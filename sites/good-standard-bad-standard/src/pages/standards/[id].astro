@@ -74,7 +74,7 @@ const states = {
       </p>
       <ul class="proofs">
         {score.rules.map((rule) => (
-          <li>
+          <li id={rule.id}>
             <span class:list={["box", rule.status]} aria-hidden="true">
               {rule.status === "verified"
                 ? "✓"
@@ -90,13 +90,16 @@ const states = {
               <p>{rule.evidence}</p>
               {rule.source && (
                 <div class="citation">
-                  <a href={rule.source}>Inspect source ↗</a>
+                  <a href={rule.source}>{rule.kind} ↗</a>
                   {rule.reviewedOn && (
                     <time datetime={rule.reviewedOn}>
                       Reviewed {rule.reviewedOn}
                     </time>
                   )}
                 </div>
+              )}
+              {rule.status === "unknown" && (
+                <p>{rule.question} <a href={rule.contributionUrl}>Contribute evidence ↗</a></p>
               )}
               {rule.tests?.map((test) => (
                 <p>

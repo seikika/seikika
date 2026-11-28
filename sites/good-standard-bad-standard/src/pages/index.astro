@@ -156,7 +156,7 @@ const languages = options(standards.flatMap((s) => s.data.languages));
             </div>
             <h3>{d.name}</h3>
             <p>{d.standard}</p>
-            <EvidenceScore id={id} />
+            <EvidenceScore id={id} showQuestion />
             <div class="cardfoot">
               <span>{d.languages.slice(0, 2).join(" / ")}</span>
               {d.package && <span class="package-tag">◆ Package</span>}

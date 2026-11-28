@@ -19,31 +19,36 @@
         "status": "verified",
         "detail": "Chrome defines the performance score as the weighted combination of individual metric scores. It places scores from 90 through 100 in the good range.",
         "source": "https://developer.chrome.com/docs/lighthouse/performance/performance-scoring",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "measurement": {
         "status": "verified",
         "detail": "Chrome recommends repeated runs and aggregate results to account for measurement variability. Compare the same route and settings across revisions.",
         "source": "https://developer.chrome.com/docs/lighthouse/performance/lighthouse-variability",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "ci": {
         "status": "verified",
         "detail": "The Lighthouse CI assertion configuration accepts minimum category scores, aggregation methods and error severity. A failing error-level assertion can fail the CI run.",
         "source": "https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md#assert",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "adoption": {
         "status": "verified",
         "detail": "Shopify requires a minimum average Lighthouse performance score of 60 across product, collection and home pages on both desktop and mobile for Theme Store submissions.",
         "source": "https://shopify.dev/docs/storefronts/themes/store/requirements",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Downstream requirement"
       },
       "firstRun": {
         "status": "verified",
         "detail": "Chrome's guide lists the browser and Node prerequisites, installs Lighthouse, runs it against one URL and explains how to open or export the resulting audit report.",
         "source": "https://developer.chrome.com/docs/lighthouse/overview#install-and-run-the-node-command-line-tool",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "guidance": {
         "status": "verified",
@@ -53,8 +58,9 @@
       },
       "conformance": {
         "status": "verified",
-        "detail": "The catalog publishes a synthetic fixed-route comparison: the two mobile medians must be 84 and 89, the candidate misses a budget of 90, and one desktop capture must be excluded. The fixture tests budget interpretation.",
-        "source": "https://good-standard-bad-standard.pages.dev/evidence/lighthouse/agent-trial.mjs",
+        "kind": "Fixture replay",
+        "detail": "Lighthouse 13.6.0 scored the same mobile checkout route three times per variant. The clean median was 100. A four-second render-blocking script lowered it to 56, failing the stated budget of 90. Six raw reports are archived.",
+        "source": "https://goodstandardbadstandard.com/evidence/lighthouse/",
         "reviewedOn": "2026-11-28"
       },
       "portability": {
@@ -140,37 +146,43 @@
         "status": "verified",
         "detail": "Ruff's selection and ignore lists determine the active Python lint rules. The documented default selects Pyflakes and a subset of pycodestyle.",
         "source": "https://docs.astral.sh/ruff/linter/",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "measurement": {
         "status": "verified",
         "detail": "Ruff check reports violations for the configured paths and selection. Its default exit status distinguishes findings from abnormal termination.",
         "source": "https://docs.astral.sh/ruff/linter/",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "adoption": {
         "status": "verified",
         "detail": "pandas pins Ruff's pre-commit integration and configures ruff-check hooks. This demonstrates a downstream project running the lint check on contributions.",
-        "source": "https://github.com/pandas-dev/pandas/blob/main/.pre-commit-config.yaml",
-        "reviewedOn": "2026-11-28"
+        "source": "https://github.com/pandas-dev/pandas/blob/cba083cdf1fdcb722e29eb9c37f8749d63b21fe9/.pre-commit-config.yaml",
+        "reviewedOn": "2026-11-28",
+        "kind": "Downstream configuration"
       },
       "firstRun": {
         "status": "verified",
         "detail": "Ruff's tutorial installs the tool, creates an example Python project and shows ruff check producing F401 for a specific unused import.",
         "source": "https://docs.astral.sh/ruff/tutorial/",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "conformance": {
         "status": "verified",
-        "detail": "The worked fixture includes an unused os import, its expected F401 location and the clean result after the import is removed. This checks one default lint rule.",
-        "source": "https://docs.astral.sh/ruff/tutorial/",
+        "kind": "Fixture replay",
+        "detail": "The catalog ran Ruff 0.14.0 on two otherwise identical functions with only F821 enabled. The valid parameter read exited 0. Its misspelling exited 1 with the expected undefined-name diagnostic.",
+        "source": "https://goodstandardbadstandard.com/evidence/ruff/",
         "reviewedOn": "2026-11-28"
       },
       "ci": {
         "status": "verified",
         "detail": "The GitHub Actions and GitLab examples invoke ruff check on the checkout. The lint step can fail the pipeline while making its diagnostics available to developers.",
         "source": "https://docs.astral.sh/ruff/integrations/",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "guidance": {
         "status": "verified",
@@ -1817,25 +1829,36 @@
         "status": "verified",
         "detail": "The syntax check models required sections and valid shapes in a GitHub Actions workflow. For example, a jobs mapping cannot be empty.",
         "source": "https://github.com/rhysd/actionlint/blob/main/docs/checks.md",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "measurement": {
         "status": "verified",
         "detail": "With default reporting, a finding includes its file location, message and rule. Exit status 1 signifies detected workflow problems.",
         "source": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
       },
       "conformance": {
         "status": "verified",
-        "detail": "Published example workflows are paired with the expected diagnostic text and line position, including an empty jobs mapping.",
-        "source": "https://github.com/rhysd/actionlint/blob/main/docs/checks.md",
+        "kind": "Fixture replay",
+        "detail": "With actionlint 1.7.12, a workflow using github.event_name exited 0. The same input using githbu.event_name exited 1 with an expression diagnostic at the mutated token.",
+        "source": "https://goodstandardbadstandard.com/evidence/actionlint/",
         "reviewedOn": "2026-11-28"
       },
       "ci": {
         "status": "verified",
         "detail": "The usage guide documents CI integration and distinct exit statuses for clean input, lint findings, invalid arguments and fatal errors.",
         "source": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md",
-        "reviewedOn": "2026-11-28"
+        "reviewedOn": "2026-11-28",
+        "kind": "Upstream documentation"
+      },
+      "adoption": {
+        "status": "verified",
+        "detail": "The Python Enhancement Proposals repository pins actionlint v1.7.12 as a pre-commit hook for its GitHub workflows.",
+        "reviewedOn": "2026-11-28",
+        "source": "https://github.com/python/peps/blob/c245830396106da832e7761e2a57cfec2265946e/.pre-commit-config.yaml#L75-L78",
+        "kind": "Downstream configuration"
       }
     }
   },
@@ -3335,6 +3358,75 @@
         "detail": "The guide covers local browser prerequisites and setup, then runs dom/historical.html in Chrome and describes how the runner collects the result.",
         "source": "https://web-platform-tests.org/running-tests/from-local-system.html",
         "reviewedOn": "2026-11-28"
+      }
+    }
+  },
+  {
+    "id": "community-rubric",
+    "name": "Community evidence rubric",
+    "standard": "Score a practice against eight published evidence criteria",
+    "description": "Apply the same versioned criteria to a practice, retain sources for each judgment and publish the unknowns. This entry assesses the rubric itself.",
+    "category": "Standards quality",
+    "languages": ["Language-agnostic"],
+    "source": "https://good-standard-bad-standard.pages.dev/about/#criteria",
+    "command": "node grade.mjs --self-test",
+    "prompt": "Read the eight rubric criteria and the ten fictional packets in /compatibility/v1/cases.json. Judge only the named dimension in each packet as verified, contrary or unknown. Before opening the answer key, record each case ID, status and reason. Grade the locked answers and report which scope or evidence condition explains each disagreement.",
+    "evidence": {
+      "definition": {
+        "status": "verified",
+        "detail": "The public v1 rubric defines eight criteria and the evidence conditions that distinguish verified, contrary and unknown.",
+        "source": "https://good-standard-bad-standard.pages.dev/about/#criteria",
+        "reviewedOn": "2026-11-28",
+        "kind": "Published rubric"
+      },
+      "measurement": {
+        "status": "verified",
+        "detail": "The method awards one point for each verified dimension, retains all eight in the denominator and reports contrary and unknown separately.",
+        "source": "https://good-standard-bad-standard.pages.dev/about/#score",
+        "reviewedOn": "2026-11-28",
+        "kind": "Published scoring procedure"
+      },
+      "conformance": {
+        "status": "verified",
+        "detail": "Ten synthetic cases cover every dimension. A published key and executable comparator give scored outcomes for candidate judgments.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#calibration",
+        "reviewedOn": "2026-11-28",
+        "kind": "Reference cases and answer key"
+      },
+      "firstRun": {
+        "status": "verified",
+        "detail": "The kit specifies Node 24, the three files to download, a first invocation and the expected message for a correct reference run.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#run",
+        "reviewedOn": "2026-11-28",
+        "kind": "Reproducible walkthrough"
+      },
+      "guidance": {
+        "status": "verified",
+        "detail": "The kit bounds an agent to the named dimension of each packet, requires a sealed judgment before revealing the key and directs the agent to explain each disagreement using the scope of the evidence.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#judge",
+        "reviewedOn": "2026-11-28",
+        "kind": "Scoped evaluator instructions"
+      },
+      "ci": {
+        "status": "unknown",
+        "detail": "The site’s build checks the reference judgments and rejects mismatches. A public CI job enforcing that build for this microsite has not been verified.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#limits",
+        "reviewedOn": "2026-11-28",
+        "kind": "Build coverage statement"
+      },
+      "adoption": {
+        "status": "unknown",
+        "detail": "The catalog applies its own rubric. The calibration reviewed here includes no evidence of an independent downstream implementation.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#limits",
+        "reviewedOn": "2026-11-28",
+        "kind": "First-party usage disclosure"
+      },
+      "portability": {
+        "status": "unknown",
+        "detail": "Two independent Codex agent sessions evaluated the same cases. A second distinct functioning agent harness has not been demonstrated.",
+        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#calibration",
+        "reviewedOn": "2026-11-28",
+        "kind": "Blind evaluator record"
       }
     }
   }

@@ -1,3 +1,7 @@
+import { grade } from "../public/compatibility/v1/grade.mjs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   asRecord,
@@ -138,3 +142,59 @@ assert.equal(
   ).reviewedOn,
   "2026-11-27",
 );
+
+// Exercise the published kit through its actual command-line entry point.
+
+execFileSync(
+  process.execPath,
+  [
+    fileURLToPath(
+      new URL("../public/compatibility/v1/grade.mjs", import.meta.url),
+    ),
+    "--self-test",
+  ],
+  { stdio: "inherit" },
+);
+
+const packet = (name) =>
+  JSON.parse(
+    readFileSync(
+      new URL("../public/compatibility/v1/" + name, import.meta.url),
+      "utf8",
+    ),
+  );
+const cases = packet("cases.json");
+const referenceKey = packet("expected.json");
+const calibration = packet("review.json");
+assert.deepEqual(
+  new Set(cases.map((item) => item.dimension)),
+  new Set(rubric.map((dimension) => dimension.id)),
+);
+assert.equal(calibration.reviews.length, 2);
+for (const review of calibration.reviews) {
+  assert.deepEqual(
+    Object.keys(review.answers).sort(),
+    Object.keys(referenceKey).sort(),
+  );
+  for (const [id, answer] of Object.entries(review.answers)) {
+    assert.ok(
+      answer.reason &&
+        ["verified", "contrary", "unknown"].includes(answer.status),
+      id,
+    );
+  }
+}
+assert.equal(
+  calibration.initialKey[calibration.decision.id],
+  calibration.decision.initial,
+);
+assert.equal(referenceKey[calibration.decision.id], calibration.decision.final);
+assert.notEqual(calibration.decision.initial, calibration.decision.final);
+
+for (const malformed of [42, "made-up", null]) {
+  assert.throws(
+    () => grade({ median: malformed }, referenceKey),
+    /Invalid status/,
+  );
+}
+assert.equal(grade({}, referenceKey).matched, 0);

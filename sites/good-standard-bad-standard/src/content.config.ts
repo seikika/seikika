@@ -4,6 +4,7 @@ import { file } from "astro/loaders";
 
 const evidenceFact = z.object({
   status: z.enum(["verified", "contrary", "unknown"]),
+  kind: z.string().min(1).optional(),
   detail: z.string().min(1),
   reviewedOn: z.iso.date(),
   source: z.url(),

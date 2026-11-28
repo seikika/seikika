@@ -5,6 +5,7 @@ export const GET: APIRoute = async ({ site, url }) => {
   const paths = [
     "/",
     "/about/",
+    "/compatibility/",
     "/agents/",
     ...(await sortedEntries()).map(({ id }) => routes(id).html),
   ];

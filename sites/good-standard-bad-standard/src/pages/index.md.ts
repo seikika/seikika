@@ -8,7 +8,7 @@ export async function GET() {
     const group = groups.get(data.category) ?? [];
     const score = scoreFor(id);
     group.push(
-      `- [${data.name}](${routes(id).markdown}) — ${data.standard} (${data.languages.join(", ")}) · ${score.passed}/${score.total} verified`,
+      `- [${data.name}](${routes(id).markdown}) — ${data.standard} (${data.languages.join(", ")}) · ${score.passed}/${score.total} verified · ${score.unknown} unresolved · ${score.contrary} contrary`,
     );
     groups.set(data.category, group);
   }

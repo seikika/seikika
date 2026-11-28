@@ -2,55 +2,6 @@
 import Layout from "../layouts/Layout.astro";
 import rubric from "../../scoring/rubric.json";
 
-const notes = [
-  [
-    "definition",
-    "Can two readers identify the same obligation?",
-    "Look for the intended outcome, who or what must conform, and which requirements are optional. A version or dated specification gives both readers the same starting point.",
-  ],
-  [
-    "measurement",
-    "Can someone repeat the measurement?",
-    "Identify the inputs, procedure, units and conditions. If timing or human judgment can change the result, explain how to compare observations.",
-  ],
-  [
-    "conformance",
-    "What would demonstrate a violation?",
-    "Look for published test cases, reference fixtures or a conformance suite with expected results. Passing and failing examples reveal how the rule handles boundary cases.",
-  ],
-  [
-    "ci",
-    "Can a change trigger a useful check?",
-    "Find a documented CI check that can block a change. Trace how its failure reaches the reviewer with enough detail to locate the problem. A documented manual follow-up can complement the automated check.",
-  ],
-  [
-    "adoption",
-    "Has another team put it to work?",
-    "Look for an identifiable downstream project, implementation or deployment using this practice. A linked configuration is stronger evidence than a download count.",
-  ],
-  [
-    "firstRun",
-    "Can a newcomer complete a first run?",
-    "Start from the documented prerequisites and follow the first invocation. The guide should say what success or failure looks like so a newcomer can recognize the result.",
-  ],
-  [
-    "guidance",
-    "Can an agent act on a specific finding?",
-    "Look for bounded instructions that identify the scope, the action to take, the expected result and what to do if the check fails. A worked example lets an agent compare its own findings.",
-  ],
-  [
-    "portability",
-    "Does the practice work in two agent harnesses?",
-    "Look for published passing results from two named agent harnesses applying the same practice. A portable skill file makes this experiment possible. The results establish whether it worked.",
-  ],
-] as const;
-
-const questions = rubric.map(({ id, label }) => {
-  const note = notes.find(([key]) => key === id);
-  if (!note) throw new Error(`Missing methodology explanation for ${id}`);
-  return { label, question: note[1], evidence: note[2] };
-});
-
 const sources = [
   [
     "ISO and IEC",
@@ -225,16 +176,20 @@ const sources = [
             source that a reader can inspect.
           </p>
           <dl class="criteria">
-            {questions.map(({ label, question, evidence }) => (
+            {rubric.map(({ label, question, guidance }) => (
               <div>
                 <dt>
                   <span>{label}</span>
                   {question}
                 </dt>
-                <dd>{evidence}</dd>
+                <dd>{guidance}</dd>
               </div>
             ))}
           </dl>
+        </section>
+        <section id="calibration">
+          <h2>Does the rubric meet its own criteria?</h2>
+          <p>Read the <a href="/standards/community-rubric/">rubric’s self-assessment</a>, then <a href="/compatibility/">try its compatibility kit</a>. Ten worked cases show which judgments two independent evaluators made and where their answers changed the original key.</p>
         </section>
         <section id="score">
           <h2>Reading a score</h2>
@@ -286,6 +241,14 @@ const sources = [
         </section>
         <section id="reproduce">
           <h2>Reproduce the scores</h2>
+          <h3>Run a passing and failing example</h3>
+          <p>Choose one claim to test on your machine. Each fixture gives the tool version, both inputs and the expected outcome.</p>
+          <div class="citations">
+            <a href="/evidence/actionlint/">Workflow validation with actionlint ↗</a>
+            <a href="/evidence/ruff/">Undefined names with Ruff ↗</a>
+            <a href="/evidence/lighthouse/">Mobile budgets with Lighthouse ↗</a>
+          </div>
+          <h3>Recount the published judgments</h3>
           <p>
             With Node.js 22 or later and curl, run these commands in an empty
             directory. The verifier recounts the eight evidence checks from the

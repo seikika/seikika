@@ -1,0 +1,28 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+
+export function getStaticPaths() {
+  const documents = import.meta.glob("../../../evidence/*.md", { eager: true });
+  return Object.entries(documents).map(([path, document]) => ({
+    params: { id: path.split("/").pop().slice(0, -3) },
+    props: { document },
+  }));
+}
+const { Content, getHeadings } = Astro.props.document;
+const title = getHeadings().find(({depth}) => depth === 1).text;
+const { id } = Astro.params;
+---
+<Layout title={title + " · Good Standard, Bad Standard"} description={title} markdown={`/evidence/${id}/fixture.md`}>
+  <article class="content fixture">
+    <a class="crumb" href={`/standards/${id}/#conformance`}>← Conformance assessment</a>
+    <Content />
+    <a href={`/evidence/${id}/fixture.md`}>Read as Markdown ↗</a>
+  </article>
+</Layout>
+<style>
+  .fixture :global(h1) { font-size: clamp(2.4rem, 6vw, 4.5rem); max-width: 19ch; }
+  .fixture :global(h2) { margin-top: 2rem; }
+  .fixture :global(pre) { padding: 1rem; overflow: auto; border-radius: 6px; }
+  .fixture :global(table) { border-collapse: collapse; margin-block: 1rem; }
+  .fixture :global(th), .fixture :global(td) { border-bottom: 1px solid #bdc7b4; padding: .5rem; }
+</style>

@@ -1,9 +1,10 @@
 ---
 import { scoreFor } from "../lib/scores";
-const { id } = Astro.props;
+const { id, showQuestion = false } = Astro.props;
 const score = scoreFor(id);
 const unknown = score.unknown;
 const contrary = score.contrary;
+const open = showQuestion && score.rules.find((rule) => rule.status === "unknown");
 ---
 
 <div
@@ -13,7 +14,7 @@ const contrary = score.contrary;
   data-total={score.total}
 >
   <div>
-    <span class="score-title">Evidence score</span>
+    <span class="score-title">Evidence coverage</span>
     <strong>
       {score.passed}
       <small> / {score.total}</small>
@@ -25,9 +26,10 @@ const contrary = score.contrary;
     ))}
   </div>
   <span class="score-note">
-    {score.passed} verified · {unknown} unknown
+    {score.passed} supported · {unknown} unresolved
     {contrary ? " · " + contrary + " contrary" : ""}
   </span>
+  {open && <span class="open-question"><b>Open question</b> {open.question}</span>}
 </div>
 <style>
   .score-strip {
@@ -72,6 +74,8 @@ const contrary = score.contrary;
   .tally .contrary {
     background: #b65232;
   }
+  .open-question { font-size: 13px; line-height: 1.45; }
+  .open-question b { display: block; }
   .score-note {
     font-size: 12px;
     color: #4a5745;
