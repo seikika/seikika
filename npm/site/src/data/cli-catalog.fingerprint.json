@@ -699,6 +699,202 @@
       "usage": "seikika query [OPTIONS] --kind <KIND>"
     },
     {
+      "name": "rebellion assignments",
+      "about": "List the portal's assignment bindings and the principals delegated to act on each",
+      "mcpTool": null,
+      "args": [],
+      "usage": "seikika rebellion assignments [OPTIONS]"
+    },
+    {
+      "name": "rebellion digest",
+      "about": "Compute the digest of the loaded rule to pin when delegating authority to hold a gate",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "scorecard",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "rule",
+          "long": null,
+          "positional": true
+        }
+      ],
+      "usage": "seikika rebellion digest [OPTIONS] <SCORECARD> <RULE>"
+    },
+    {
+      "name": "rebellion file",
+      "about": "Raise a challenge for the adopter to consider",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "assignment",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "scope",
+          "long": "scope",
+          "positional": false
+        },
+        {
+          "name": "revision",
+          "long": "revision",
+          "positional": false
+        },
+        {
+          "name": "case_id",
+          "long": "case-id",
+          "positional": false
+        },
+        {
+          "name": "reason",
+          "long": "reason",
+          "positional": false
+        },
+        {
+          "name": "category",
+          "long": "category",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        },
+        {
+          "name": "event_id",
+          "long": "event-id",
+          "positional": false
+        }
+      ],
+      "usage": "seikika rebellion file [OPTIONS] --reason <REASON> <ASSIGNMENT>"
+    },
+    {
+      "name": "rebellion identity",
+      "about": "Show the local account used to authorize and attribute decisions",
+      "mcpTool": null,
+      "args": [],
+      "usage": "seikika rebellion identity [OPTIONS]"
+    },
+    {
+      "name": "rebellion list",
+      "about": "List current case summaries, including the case’s recorded gate decision and review state",
+      "mcpTool": null,
+      "args": [],
+      "usage": "seikika rebellion list [OPTIONS]"
+    },
+    {
+      "name": "rebellion reject",
+      "about": "Declare rejection on behalf of the assigned adopter. The gate is decided separately",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "assignment",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "scope",
+          "long": "scope",
+          "positional": false
+        },
+        {
+          "name": "revision",
+          "long": "revision",
+          "positional": false
+        },
+        {
+          "name": "case_id",
+          "long": "case-id",
+          "positional": false
+        },
+        {
+          "name": "reason",
+          "long": "reason",
+          "positional": false
+        },
+        {
+          "name": "category",
+          "long": "category",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        },
+        {
+          "name": "event_id",
+          "long": "event-id",
+          "positional": false
+        }
+      ],
+      "usage": "seikika rebellion reject [OPTIONS] --reason <REASON> <ASSIGNMENT>"
+    },
+    {
+      "name": "rebellion respond",
+      "about": "Append an attributed decision, appeal, or gate change to an existing case",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "case",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "action",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "previous",
+          "long": "previous",
+          "positional": false
+        },
+        {
+          "name": "until",
+          "long": "until",
+          "positional": false
+        },
+        {
+          "name": "reason",
+          "long": "reason",
+          "positional": false
+        },
+        {
+          "name": "category",
+          "long": "category",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        },
+        {
+          "name": "event_id",
+          "long": "event-id",
+          "positional": false
+        }
+      ],
+      "usage": "seikika rebellion respond [OPTIONS] --previous <PREVIOUS> --reason <REASON> <CASE> <ACTION>"
+    },
+    {
+      "name": "rebellion show",
+      "about": "Inspect a case and the events this account is permitted to read",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "case",
+          "long": null,
+          "positional": true
+        }
+      ],
+      "usage": "seikika rebellion show [OPTIONS] <CASE>"
+    },
+    {
       "name": "refresh",
       "about": "Ask the connectors behind an entity to re-read it, and wait for the fresh snapshot",
       "mcpTool": "refresh_entity",
@@ -1515,6 +1711,64 @@
       }
     },
     {
+      "name": "record_standard_decision",
+      "description": "Declare or review an intentional rejection of an assigned standard. Read standard_decisions for the exact assignment, revision, current head and delegated actions. Supply a stable event ID for retries. The response records the case decision. Read standard_decisions for effective enforcement.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "description": "One of your delegated actions from standard_decisions.",
+            "type": "string"
+          },
+          "assignment": {
+            "description": "Assigned requirement ID.",
+            "type": "string"
+          },
+          "caseId": {
+            "description": "Stable case ID, newly chosen for an initial declaration.",
+            "type": "string"
+          },
+          "category": {
+            "description": "Optional defect category, for example disproportionate burden.",
+            "type": "string"
+          },
+          "eventId": {
+            "description": "Unique stable ID of this event.",
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Private evidence reference for authorized review.",
+            "type": "string"
+          },
+          "previous": {
+            "description": "Current case head, required after the opening event.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Specific rationale for the decision.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "Exact immutable assignment revision.",
+            "type": "string"
+          },
+          "until": {
+            "description": "Future Unix timestamp in seconds required for a hold.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assignment",
+          "revision",
+          "caseId",
+          "eventId",
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "refresh_entity",
       "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible.",
       "cliCommands": [
@@ -1644,6 +1898,33 @@
         "required": [
           "query"
         ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "standard_decision_history",
+      "description": "Read the accessible decision history and supporting evidence for a case.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "caseId": {
+            "description": "Case ID from standard_decisions.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "standard_decisions",
+      "description": "List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a superseded binding).",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {},
+        "required": [],
         "type": "object"
       }
     }

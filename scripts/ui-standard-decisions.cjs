@@ -62,6 +62,7 @@ async function run() {
     await page.getByRole("textbox", { name: "Reason", exact: true }).fill(reason);
     await page.getByRole("textbox", { name: /evidence reference/i }).fill("private://fixture");
     await page.getByRole("button", { name: "Record reject", exact: true }).click();
+    await page.getByText(/Effective gate enforcing/).waitFor();
     await page.getByRole("button", { name: "Read decision history" }).click();
     await page.getByText(reason, { exact: true }).waitFor();
 

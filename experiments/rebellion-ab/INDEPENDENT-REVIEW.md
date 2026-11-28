@@ -14,3 +14,5 @@ A fresh reviewer inspected checkout `72e0da27` with no prior conversation and no
 The independent reviewer reran the targeted ratchet, rollup and real OpenFGA tests and identified the follow-up live-report discrepancy after the first fix. The serving team added cross-projection regression coverage. Reviewers of the industry handoffs saw anonymized text and raw rule outcomes. The mechanical grader independently replayed the documented consumer contracts with Cargo and pip. A textual review cannot establish that a subject actually ran every command it reports.
 
 The original pilot is preserved at its original oracle version. These corrections do not retroactively convert its rejected or inconclusive cases into successes. [Original results](RESULTS.md)
+
+A [second review before merge](PERSONA-REVIEW.md) followed one disputed standard through export, appeal and a contributor's decision whether to file. It records the additional defects found, the regression coverage and the questions that require a human field pilot.
