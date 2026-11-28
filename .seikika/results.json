@@ -5755,6 +5755,9 @@
       "package-json:experiments/typescript-builder/package.json": {
         "level": "gold"
       },
+      "package-json:extensions/connectors/node/package.json": {
+        "level": "gold"
+      },
       "package-json:npm/report-ui/package.json": {
         "level": "gold"
       },
