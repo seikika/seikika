@@ -608,6 +608,11 @@
       }
     },
     "maintainer-skill": {
+      "skill:.agents/skills/write-seikika-docs": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
       "skill:plugins/seikika-operator/skills/actions": {
         "has-evals": [
           "6997dad5"
@@ -810,6 +815,16 @@
         ]
       },
       "skill:plugins/seikika-operator/skills/serve": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/skills-check": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/skills-compile": {
         "has-evals": [
           "6997dad5"
         ]
@@ -5021,6 +5036,9 @@
       "doc:docs/decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8HR6WJPKBYJPZDXC25AMW2N.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5393,6 +5411,9 @@
       "doc:experiments/typescript-builder/README.md": {
         "level": "silver"
       },
+      "doc:experiments/writing-skills/README.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/README.md": {
         "level": "silver"
       },
@@ -5514,6 +5535,12 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/serve/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/skills-check/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/skills-compile/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/test/SKILL.md": {
@@ -5753,6 +5780,9 @@
         "level": "gold"
       },
       "example:experiments/typescript-builder/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/writing-skills/README.md": {
         "level": "gold"
       }
     },
@@ -6118,6 +6148,12 @@
       }
     },
     "maintainer-skill": {
+      "skill:.agents/skills/write-seikika-docs": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
       "skill:plugins/seikika-operator/skills/actions": {
         "failing": {
           "has-evals": 1
@@ -6348,6 +6384,18 @@
         "level": "bronze"
       },
       "skill:plugins/seikika-operator/skills/serve": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/skills-check": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/skills-compile": {
         "failing": {
           "has-evals": 1
         },
@@ -12877,6 +12925,12 @@
       "command:serve": {
         "level": "silver"
       },
+      "command:skills-check": {
+        "level": "silver"
+      },
+      "command:skills-compile": {
+        "level": "silver"
+      },
       "command:test": {
         "level": "silver"
       },
@@ -13225,6 +13279,12 @@
         "level": "bronze"
       },
       "command:serve": {
+        "level": "skipped"
+      },
+      "command:skills-check": {
+        "level": "skipped"
+      },
+      "command:skills-compile": {
         "level": "skipped"
       },
       "command:test": {

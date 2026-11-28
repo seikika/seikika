@@ -1,0 +1,9 @@
+{
+  "name": "write-seikika-docs",
+  "description": "Use while drafting or revising public Seikika pages under npm/site/src/content/docs, including guides, procedures and runnable examples. Check a saved draft and capture verification evidence before opening the PR.",
+  "portal": ".seikika/writing/seikika.yaml",
+  "scorecard": "maintainer-site",
+  "guide": "npm/site/src/content/docs/maintainers/writing.md",
+  "sections": ["Make examples verifiable", "Write for accessibility", "Review a change"],
+  "exampleEntity": "site-page:npm/site/src/content/docs/agents/reads.md"
+}

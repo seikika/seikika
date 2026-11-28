@@ -1,0 +1,72 @@
+diff --git a/npm/site/src/content/docs/agents/reads.md b/npm/site/src/content/docs/agents/reads.md
+index 9b709a5..90cae62 100644
+--- a/npm/site/src/content/docs/agents/reads.md
++++ b/npm/site/src/content/docs/agents/reads.md
+@@ -37,0 +38,20 @@ If you need a newer source value, ask the portal to [refresh one entity](/users/
++
++## Decide whether to adopt a standard
++
++Read the assigned revision and ask what outcome it protects. Try the project's own check in a disposable copy and compare its result with the scorecard. A passing check can miss a real defect. In one trial, a rule told a published Rust crate to remove its root `Cargo.toml`. The agent tested removal and restoration and showed that Cargo needed the manifest to find the crate. [Agent trials and their limits](/philosophy/agent-trials/)
++
++- If the requirement works here, implement it and check both the project and the scorecard.
++- If you agree but a dependency or release blocks rollout, record the blocker, owner and next opportunity in your usual tracker.
++- If following the requirement breaks the intended outcome, or the check rewards a broken result, preserve the counterexample. Name the assignment, revision, scope and consequence, even if the gate passes.
++
++From the repository root, use the source CLI to check your identity, the scope of your delegation and any existing case.
++
++```sh
++seikika rebellion identity
++seikika rebellion assignments
++seikika rebellion list
++```
++
++A filer can raise a concern with `seikika rebellion file`. A delegate can use `seikika rebellion reject` to speak for the assigned team. Include a reference the steward can inspect. If the checkout has no charter or you lack authority to file, give the evidence to your operator. The gate keeps its current decision. For a worked filing and the served portal tools, see [Hear a challenge to the rule](/operators/standards/#hear-a-challenge-to-the-rule).
++
++Keep the case ID. When the author publishes a successor, rerun the original counterexample and a broken control with the new revision installed. Record what you observed on the original case. [Verify a successor](/operators/standards/#verify-a-successor) · [Why teams need room to dissent](/philosophy/dissent/)
+diff --git a/npm/site/src/content/docs/authors/index.md b/npm/site/src/content/docs/authors/index.md
+index b3a3f5f..a365053 100644
+--- a/npm/site/src/content/docs/authors/index.md
++++ b/npm/site/src/content/docs/authors/index.md
+@@ -59,0 +60,8 @@ For the publishing checklist and release handoff, see [Package author developmen
++
++## Correct a challenged standard
++
++A counterexample from one adopter can expose a defect even when the same rule serves another team. If a parent report shows a rejection, use your steward access on the originating portal to read the team's reason and evidence. Acknowledge the case and restate the outcome the team needs to protect. Ask which consumers depend on the current behavior. [How to hear an objection](/philosophy/dissent/#how-to-hear-an-objection)
++
++Reproduce the reported behavior at the disputed pin in a disposable checkout. Turn it into a fixture and add a control that should still fail. For example, a corrected crate-layout rule should pass when Cargo discovers the published crate and fail when its root manifest is missing. Run the package tests above. If another adopter needs the existing behavior, narrow the rule to the affected scope. [Evidence from two teams with different release contracts](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
++
++Record a reasoned disposition on the case. If you uphold the rule, explain what the evidence established and how the team can appeal. If you correct, narrow or replace it, publish the versioned source and give the adopter the new pin, fixture results and steps to repeat the check. The adopter owns the final test in its checkout. [Record the decision and verify the successor](/operators/standards/#verify-a-successor)
+diff --git a/npm/site/src/content/docs/operators/standards.md b/npm/site/src/content/docs/operators/standards.md
+index dfd7455..6590bb4 100644
+--- a/npm/site/src/content/docs/operators/standards.md
++++ b/npm/site/src/content/docs/operators/standards.md
+@@ -86,0 +87,20 @@ In a running portal open **Standard decisions** or **Challenge standard** on a r
++## Verify a successor
++
++After the source steward tests the objection and publishes a revision, record the disposition on the original case. For the crate example, the steward might run the command below. Replace `CASE` with the case ID and `HEAD` with the latest event ID from `seikika rebellion show CASE`. Read the case again before each response. If the predecessor is stale, review the intervening event. [Test a correction as the package author](/authors/#correct-a-challenged-standard)
++
++```sh
++seikika rebellion respond CASE correct --previous HEAD \
++  --reason "Published 2.0.0. The crate passes with its root manifest and fails without it."
++```
++
++With the adopter, update the installed package pin and lock, then set the assignment's `revision` to the installed successor in the charter. Keep the assignment ID and the original journal. Review the successor's gate before promotion. Run the project check and portal report on the affected checkout, then repeat on a disposable copy that should fail. For the crate example, check Cargo discovery as well as the rule in both states.
++
++When both checks support the remedy, the adopter delegate records verification against the original case. Use a fresh event head and name the revision tested.
++
++```sh
++seikika rebellion respond CASE verify --previous HEAD \
++  --reason "Checked 2.0.0. Cargo and the rule both require the root manifest."
++```
++
++If the remedy misses the defect, keep the case under review and send the new evidence to the steward. After a verified fix, inspect the case history and refresh any published reports. The current assignment should show the successor's result. The historical revision should retain the original rejection and its disposition. [Observed hearing from filing through verification](/philosophy/agent-trials/#what-the-standard-author-did-next)
++
+diff --git a/npm/site/src/content/docs/philosophy/index.md b/npm/site/src/content/docs/philosophy/index.md
+index b4052e5..28e2744 100644
+--- a/npm/site/src/content/docs/philosophy/index.md
++++ b/npm/site/src/content/docs/philosophy/index.md
+@@ -13,0 +14,4 @@ Seikika calls an explicit, reasoned rejection of a requirement **rebellion**. Th
++One adoption trial followed a published Rust crate from a disputed rule to a verified fix. The team showed how the required edit broke Cargo discovery. The author tested a replacement. A fresh adopter then checked both a healthy crate and a broken one before recording verification on the original case. The report retained the team's earlier objection. [Agent trial evidence and limitations](/philosophy/agent-trials/)
++
++To apply this in your own portal, start with the decision you own. [Decide whether to adopt a standard](/agents/reads/#decide-whether-to-adopt-a-standard) · [Correct a challenged standard](/authors/#correct-a-challenged-standard) · [Hear a challenge and manage the gate](/operators/standards/#hear-a-challenge-to-the-rule)
++

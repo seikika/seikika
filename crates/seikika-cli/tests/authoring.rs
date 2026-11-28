@@ -1,0 +1,58 @@
+//! Exercise compilation and drift through the public CLI.
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+const RECIPE: &str = ".seikika/writing-skill.json";
+const GUIDE: &str = "npm/site/src/content/docs/maintainers/writing.md";
+const CARD: &str = ".seikika/standards/site.yaml";
+const PORTAL: &str = ".seikika/writing/seikika.yaml";
+const INSTALLED: &str = ".agents/skills/write-seikika-docs/SKILL.md";
+
+fn compile(root: &Path, args: &[&str], status: i32) -> Output {
+    let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .current_dir(root)
+        .args(["skills", "compile", RECIPE])
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(status), "{output:?}");
+    output
+}
+
+#[test]
+fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in [RECIPE, GUIDE, CARD, PORTAL] {
+        let dest = root.join(name);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(source.join(name), dest).unwrap();
+    }
+
+    let check = ["--check", INSTALLED];
+    let install = ["--out-dir", ".agents/skills"];
+    compile(root, &check, 1);
+    let original = compile(root, &[], 0).stdout;
+    compile(root, &install, 0);
+    compile(root, &check, 0);
+    assert_eq!(fs::read(root.join(INSTALLED)).unwrap(), original);
+
+    let card = fs::read_to_string(root.join(CARD)).unwrap();
+    fs::write(root.join(CARD), card.replace("size() >= 3", "size() >= 4")).unwrap();
+    compile(root, &check, 1);
+    let guide = fs::read_to_string(root.join(GUIDE)).unwrap();
+    let duplicate = format!("{guide}\n## Review a change\nSecond procedure.");
+    fs::write(root.join(GUIDE), duplicate).unwrap();
+    let error = compile(root, &install, 2);
+    assert!(String::from_utf8_lossy(&error.stderr).contains("ambiguous"));
+    assert_eq!(fs::read(root.join(INSTALLED)).unwrap(), original);
+    fs::write(
+        root.join(GUIDE),
+        guide.replace("## Review a change", "## New title"),
+    )
+    .unwrap();
+    let error = compile(root, &install, 2);
+    assert!(String::from_utf8_lossy(&error.stderr).contains("missing guide heading"));
+}
