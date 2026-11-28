@@ -97,6 +97,39 @@ fn closes_snapshot(msgs: &[Value], kind: &str) -> bool {
     closed
 }
 
+fn resync_check(msgs: &[Value], kind: &str, id: &str) -> (bool, String) {
+    let records: Vec<&Value> = msgs.iter().filter(|m| m["type"] == "record").collect();
+    let wrong_kind = records.iter().filter(|m| m["kind"] != kind).count();
+    let untagged = records.iter().filter(|m| m["command_id"] != id).count();
+    let snap = closes_snapshot(msgs, kind);
+    let done = msgs
+        .last()
+        .filter(|m| m["type"] == "complete" && m["command_id"] == id);
+    let complete = done.map(|m| m["status"].clone()).unwrap_or(Value::Null);
+    let reason: String = done
+        .and_then(|m| m["errors"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["message"].as_str())
+        .map(|e| format!(": {e}"))
+        .collect();
+    let acked = msgs
+        .first()
+        .is_some_and(|m| m["type"] == "ack" && m["command_id"] == id);
+    (
+        acked
+            && !records.is_empty()
+            && wrong_kind == 0
+            && msgs.iter().all(|m| correlated(m, id))
+            && snap
+            && complete == "succeeded",
+        format!(
+            "{} records, ack={acked}, snapshot_complete={snap}, complete={complete}{reason}, wrong kind={wrong_kind}, untagged={untagged}",
+            records.len()
+        ),
+    )
+}
+
 fn refresh_succeeded(msgs: &[Value], id: &str, kind: &str, present: &str, missing: &str) -> bool {
     let events: Vec<_> = msgs
         .iter()
@@ -230,48 +263,13 @@ pub async fn run(
                 t,
             )
             .await;
-        let records: Vec<&Value> = msgs.iter().filter(|m| m["type"] == "record").collect();
-        let wrong_kind = records
-            .iter()
-            .filter(|m| m["kind"] != kind.as_str())
-            .count();
-        let untagged = records
-            .iter()
-            .filter(|m| m["command_id"] != id.as_str())
-            .count();
-        let snap = closes_snapshot(&msgs, kind);
-        let done = msgs
-            .last()
-            .filter(|m| m["type"] == "complete" && m["command_id"] == id);
-        let complete = done.map(|m| m["status"].clone()).unwrap_or(Value::Null);
-        let reason: String = done
-            .and_then(|m| m["errors"].as_array())
-            .into_iter()
-            .flatten()
-            .filter_map(|e| e["message"].as_str())
-            .map(|e| format!(": {e}"))
-            .collect();
-        let acked = msgs
-            .first()
-            .is_some_and(|m| m["type"] == "ack" && m["command_id"] == id);
-        check(
-            &format!("resync {kind}"),
-            acked
-                && !records.is_empty()
-                && wrong_kind == 0
-                && msgs.iter().all(|m| correlated(m, &id))
-                && snap
-                && complete == "succeeded",
-            format!(
-                "{} records, ack={acked}, snapshot_complete={snap}, complete={complete}{reason}, wrong kind={wrong_kind}, untagged={untagged}",
-                records.len()
-            ),
-        );
+        let (passed, detail) = resync_check(&msgs, kind, &id);
+        check(&format!("resync {kind}"), passed, detail);
         if sample.is_none()
             && reg["capabilities"]["refresh"][kind]
                 .as_array()
                 .is_some_and(|a| a.iter().any(|x| x == "external_ids"))
-            && let Some(r) = records.first()
+            && let Some(r) = msgs.iter().find(|m| m["type"] == "record")
         {
             sample = Some((
                 kind.clone(),
