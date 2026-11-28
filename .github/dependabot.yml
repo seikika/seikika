@@ -56,7 +56,7 @@ updates:
     groups:
       # All CodeQL steps in a workflow must use the same release.
       codeql-actions:
-        patterns: [github/codeql-action, "github/codeql-action/*"]
+        patterns: [github/codeql-action, github/codeql-action/*]
       actions-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
