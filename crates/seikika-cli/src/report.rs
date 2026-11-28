@@ -96,6 +96,7 @@ fn resync(
     kinds: &[String],
 ) -> Result<Vec<Value>, String> {
     let mut child = Command::new(program)
+        .envs([seikika_connect::STDIO_PROTOCOL])
         .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -125,6 +126,7 @@ fn resync(
                 }
                 out.push(m);
             }
+            Some("complete") if m["command_id"] != cmd["command_id"] => continue,
             Some("complete") if m["status"] != "succeeded" => {
                 let _ = child.kill();
                 let _ = child.wait();

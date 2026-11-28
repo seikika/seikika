@@ -358,6 +358,7 @@ fn start(
         tokio::process::Command::new(program)
             .env_clear()
             .envs(connector_env())
+            .envs([seikika_connect::STDIO_PROTOCOL])
             .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

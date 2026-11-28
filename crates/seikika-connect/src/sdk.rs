@@ -203,12 +203,18 @@ async fn run_command(src: &mut impl Source, cmd: &Value) -> Vec<Value> {
 ///
 /// Run this on a Tokio runtime. It registers on stdout, then serves commands serially until stdin
 /// closes or a read fails. It skips malformed JSON and non-command messages. Output write failures
-/// are discarded. Send application diagnostics to stderr so stdout stays machine-readable.
+/// are discarded. If the host explicitly selects an unsupported wire major, this function
+/// reports it on stderr and returns before registration. Send application diagnostics to stderr so stdout stays machine-readable.
 ///
 /// # Panics
 ///
 /// Panics if polled outside a Tokio runtime.
 pub async fn run_stdio(mut src: impl Source) {
+    let (key, version) = crate::STDIO_PROTOCOL;
+    if std::env::var_os(key).is_some_and(|v| v != version) {
+        eprintln!("unsupported Seikika connector protocol");
+        return;
+    }
     let mut stdout = tokio::io::stdout();
     let instance = format!("{}-{}", src.name(), std::process::id());
     let write = |v: &Value| format!("{v}\n");

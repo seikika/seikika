@@ -2,7 +2,7 @@
 //!
 //! `seikika connector test` uses this kit. [`run`] starts a connector and checks these behaviors:
 //!
-//! 1. The connector registers first, and its resync capabilities name only manifest record kinds.
+//! 1. The connector registers first, and its capabilities name only manifest record kinds.
 //! 2. Registration and command responses validate against the [connector message schema].
 //! 3. A `resync` of each advertised kind emits records of that kind, `snapshot_complete`, and a
 //!    successful `complete`. Every record carries the command ID.
@@ -41,8 +41,8 @@ struct Conn {
 }
 
 impl Conn {
-    async fn read(&mut self, timeout: Duration) -> Option<Value> {
-        match tokio::time::timeout(timeout, self.lines.next_line()).await {
+    async fn read(&mut self, deadline: tokio::time::Instant) -> Option<Value> {
+        match tokio::time::timeout_at(deadline, self.lines.next_line()).await {
             Ok(Ok(Some(l))) => serde_json::from_str(&l).ok(),
             _ => None,
         }
@@ -56,9 +56,14 @@ impl Conn {
     /// Send a command and collect messages until its `complete`.
     async fn exchange(&mut self, cmd: &Value, timeout: Duration) -> Vec<Value> {
         let deadline = tokio::time::Instant::now() + timeout;
-        self.send(cmd).await;
+        if tokio::time::timeout_at(deadline, self.send(cmd))
+            .await
+            .is_err()
+        {
+            return Vec::new();
+        }
         let mut out = Vec::new();
-        while let Ok(Some(m)) = tokio::time::timeout_at(deadline, self.read(timeout)).await {
+        while let Some(m) = self.read(deadline).await {
             let done = m["type"] == "complete" && m["command_id"] == cmd["command_id"];
             out.push(m);
             if done {
@@ -67,6 +72,35 @@ impl Conn {
         }
         out
     }
+}
+
+// Diagnostics and cursor messages can be unsolicited. The result of a command
+// must carry that command's ID even when there is only one request in flight.
+fn correlated(m: &Value, id: &str) -> bool {
+    match m["type"].as_str() {
+        Some("state") => true,
+        Some("log") if m.get("command_id").is_none() => true,
+        _ => m["command_id"] == id,
+    }
+}
+
+fn refresh_succeeded(msgs: &[Value], id: &str, kind: &str, present: &str, missing: &str) -> bool {
+    let events: Vec<_> = msgs
+        .iter()
+        .filter(|m| !matches!(m["type"].as_str(), Some("log" | "state")))
+        .collect();
+    let [ack, first, second, done] = events.as_slice() else {
+        return false;
+    };
+    let is_record =
+        |m: &Value| m["type"] == "record" && m["kind"] == kind && m["externalId"] == present;
+    let is_miss =
+        |m: &Value| m["type"] == "not_found" && m["kind"] == kind && m["externalId"] == missing;
+    msgs.iter().all(|m| correlated(m, id))
+        && ack["type"] == "ack"
+        && done["type"] == "complete"
+        && done["status"] == "succeeded"
+        && ((is_record(first) && is_miss(second)) || (is_miss(first) && is_record(second)))
 }
 
 fn command(id: &str, body: Value) -> Value {
@@ -105,6 +139,7 @@ pub async fn run(
     let child = Command::new(program)
         .args(args)
         .envs(envs.iter().cloned())
+        .envs([crate::STDIO_PROTOCOL])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -137,7 +172,10 @@ pub async fn run(
     };
 
     // 1. register
-    let reg = conn.read(t).await.unwrap_or(Value::Null);
+    let reg = conn
+        .read(tokio::time::Instant::now() + t)
+        .await
+        .unwrap_or(Value::Null);
     let ok = reg["type"] == "register";
     let resync_kinds: BTreeSet<String> = reg["capabilities"]["resync"]
         .as_array()
@@ -210,7 +248,7 @@ pub async fn run(
             acked
                 && !records.is_empty()
                 && wrong_kind == 0
-                && untagged == 0
+                && msgs.iter().all(|m| correlated(m, &id))
                 && snap
                 && complete == "succeeded",
             format!(
@@ -270,35 +308,11 @@ pub async fn run(
                     .collect::<Vec<_>>()
             };
             check("refresh is idempotent", data(&a) == data(&b), String::new());
-            let completed = |msgs: &[Value], id: &str| {
-                msgs.first().is_some_and(|m| m["type"] == "ack")
-                    && msgs
-                        .last()
-                        .is_some_and(|m| m["type"] == "complete" && m["status"] == "succeeded")
-                    && msgs
-                        .iter()
-                        .filter(|m| m["type"] != "log" && m["type"] != "state")
-                        .all(|m| m["command_id"] == id)
-                    && msgs
-                        .iter()
-                        .filter(|m| matches!(m["type"].as_str(), Some("record" | "not_found")))
-                        .all(|m| m["kind"] == kind)
-                    && ids(msgs, "record") == BTreeSet::from([ext.clone()])
-                    && ids(msgs, "not_found")
-                        == BTreeSet::from(["missing:does-not-exist".to_owned()])
-                    && msgs
-                        .iter()
-                        .filter(|m| matches!(m["type"].as_str(), Some("record" | "not_found")))
-                        .count()
-                        == 2
-                    && !msgs
-                        .iter()
-                        .any(|m| matches!(m["type"].as_str(), Some("snapshot_complete" | "delete")))
-            };
             check(
                 "refreshes acknowledge and complete the requested scope",
-                completed(&a, "cmd_refresh1") && completed(&b, "cmd_refresh2"),
-                String::new(),
+                refresh_succeeded(&a, "cmd_refresh1", &kind, &ext, "missing:does-not-exist")
+                    && refresh_succeeded(&b, "cmd_refresh2", &kind, &ext, "missing:does-not-exist"),
+                format!("first exchange: {} messages, repeat: {}", a.len(), b.len()),
             );
             let mut errs = invalid(&a);
             errs.extend(invalid(&b));
@@ -360,6 +374,7 @@ pub async fn drive_resync(
     let mut child = Command::new(program)
         .args(args)
         .envs(envs.iter().cloned())
+        .envs([crate::STDIO_PROTOCOL])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -375,7 +390,7 @@ pub async fn drive_resync(
     };
     let t = Duration::from_secs(60);
     let reg = conn
-        .read(t)
+        .read(tokio::time::Instant::now() + t)
         .await
         .ok_or_else(|| "connector did not register".to_owned())?;
     if reg["type"] != "register" {
@@ -394,5 +409,36 @@ pub async fn drive_resync(
     if msgs.is_empty() {
         return Err("no messages for resync".into());
     }
+    if !msgs.iter().all(|m| correlated(m, id)) {
+        return Err("response carries a missing or mismatched command ID".into());
+    }
     Ok(msgs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refresh_rejects_incomplete_duplicate_and_unrelated_results() {
+        let id = "cmd_refresh";
+        let valid = [
+            json!({"type":"ack", "command_id":id}),
+            json!({"type":"not_found", "kind":"item", "externalId":"missing:x", "command_id":id}),
+            json!({"type":"record", "kind":"item", "externalId":"item:1", "command_id":id, "data":{}}),
+            json!({"type":"complete", "status":"succeeded", "command_id":id}),
+        ];
+        let passes = |msgs: &[Value]| refresh_succeeded(msgs, id, "item", "item:1", "missing:x");
+        assert!(passes(&valid));
+        assert!(!passes(&valid[..3]));
+        let mut wrong = valid.clone();
+        wrong[2]["command_id"] = json!("cmd_earlier");
+        assert!(!passes(&wrong));
+        let mut duplicate = valid.to_vec();
+        duplicate.insert(2, valid[1].clone());
+        assert!(!passes(&duplicate));
+        let mut failed = valid;
+        failed[3]["status"] = json!("failed");
+        assert!(!passes(&failed));
+    }
 }
