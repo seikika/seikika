@@ -68,3 +68,9 @@ lives only in `.seikika/fixtures/workspace.ndjson`, so a fixture is not publishe
 - GitHub Pages project sites: `actions/upload-pages-artifact` and `actions/deploy-pages` in `.github/workflows/pages.yml`.
 - [repo-portals.md](./repo-portals.md) §4, the one-file HTML report and the `<seikika-report>` slots (D92, D93).
 - [packages.md](./packages.md), D89. This site does not implement the package registry.
+
+## Authoring feedback
+
+The writing recipe selects the site scorecard and review instructions for a generated repository skill. Its dedicated portal includes the same scorecard as the full report and gathers the page cohort so draft checks can detect duplicate titles. The CLI returns a result for the requested entity. The guide describes how to check a saved draft, how to use the evidence and what to verify by hand. [Writing guide](../../npm/site/src/content/docs/maintainers/writing.md) · [Decision and alternatives](../decisions/D01M8HR6WJPKBYJPZDXC25AMW2N.md)
+
+To bind another standard, copy the [recipe](../../.seikika/writing-skill.json). Choose a unique Agent Skills directory name and a description that says when to use it. Set `portal` to a trusted manifest, `scorecard` to the loaded card name, `guide` to the owner's Markdown file and `sections` to its exact level-two headings in the order the writer needs them. Paths resolve from the checkout root. Choose an `exampleEntity` that the portal actually scores. The compiler renders every rule and fingerprints the scorecard, including its expressions. The check runs the configured portal's collectors, so keep that manifest focused on the records the selected rules require. Review the generated file before making it discoverable to agents.

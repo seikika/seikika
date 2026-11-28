@@ -48,3 +48,14 @@ mise exec -- target/debug/seikika report .seikika --skip runner,github-actions -
 The check compares the current results against the committed baseline. Review the differences before updating it. See the [repository portal README](https://github.com/seikika/seikika/blob/main/.seikika/README.md) for the full check and tool setup.
 
 Report bugs and propose changes in [GitHub Issues](https://github.com/seikika/seikika/issues). For vulnerabilities, follow the [security policy](https://github.com/seikika/seikika/security/policy).
+
+## Check a package or schema before release
+
+Use a Seikika source build with `skills check` and the workspace connector. From the repository root, check the saved manifest or schema. Replace the example entity path with the one you changed.
+
+```sh
+seikika skills check .seikika/edit-package/recipe.json package-json:npm/site/package.json
+seikika skills check .seikika/edit-schema/recipe.json json-schema:crates/seikika-model/schema/executor-messages.schema.json
+```
+
+On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For an executor schema, run the reference validator against both a permitted reply and a reply missing its required run ID. Record what the consumer accepted and rejected. Each recipe names the owner guide and manual review steps.

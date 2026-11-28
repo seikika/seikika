@@ -1291,6 +1291,47 @@
       "usage": "seikika serve [OPTIONS] [PATH]"
     },
     {
+      "name": "skills check",
+      "about": "Score one working-tree entity with the recipe's portal and print its rules and evidence",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "recipe",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "entity",
+          "long": null,
+          "positional": true
+        }
+      ],
+      "usage": "seikika skills check <RECIPE> <ENTITY>"
+    },
+    {
+      "name": "skills compile",
+      "about": "Print a portable SKILL.md derived from the recipe, guide and loaded scorecard",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "recipe",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "out_dir",
+          "long": "out-dir",
+          "positional": false
+        },
+        {
+          "name": "check",
+          "long": "check",
+          "positional": false
+        }
+      ],
+      "usage": "seikika skills compile [OPTIONS] <RECIPE>"
+    },
+    {
       "name": "test",
       "about": "Recompute derived state from the portal's fixtures and run its expectation files (tests/*.test.yaml), and the action cases its manifest lists under `tests`. Exit code 1 if any expectation fails",
       "mcpTool": null,

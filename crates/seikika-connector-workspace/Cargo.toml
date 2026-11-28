@@ -17,7 +17,7 @@ serde_json.workspace = true
 serde_norway.workspace = true
 sha2.workspace = true
 syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
-tempfile = "3"
+tempfile.workspace = true
 tokio.workspace = true
 seikika-connect = { workspace = true, features = ["github-app"] }
 seikika-model.workspace = true
