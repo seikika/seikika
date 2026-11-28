@@ -1,0 +1,10 @@
+{
+  "name": "@seikika/connector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Seikika v1 stdio pull connector SDK",
+  "engines": { "node": ">=22" },
+  "exports": { ".": { "types": "./index.d.mts", "import": "./index.mjs" } }
+}

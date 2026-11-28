@@ -1,0 +1,24 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: dashboard-inventory
+  title: Dashboard inventory
+  owner: group:platform
+  seikika: "0.1"
+
+connectors:
+  - name: grafana-dashboards
+    package: builtin:grafana-dashboards
+    runtime: in-image
+    config: {url: "http://127.0.0.1:3000", uid: seikika-runtime}
+    records: [dashboard]
+    refresh: {dashboard: [external_ids]}
+
+kinds:
+  - name: Dashboard
+    identityFrom: [connector:grafana-dashboards]
+    fields: {title: {type: string}}
+    sources: {default: [connector:grafana-dashboards]}
+    map:
+    - from: grafana-dashboards/dashboard
+      id: "'dashboard:' + record.uid"
+      set: "{'title': record.title}"

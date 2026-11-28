@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seikika-connector"
+version = "0.1.0"
+requires-python = ">=3.10"
+description = "Seikika v1 stdio pull connector SDK"
+license = {text = "MIT"}
+
+[tool.setuptools]
+py-modules = ["seikika_connector"]
