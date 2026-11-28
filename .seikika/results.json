@@ -3201,8 +3201,7 @@
       "sdlc-stage:maintainer/release": {
         "built": [
           "2a7bf369",
-          "6d08d998",
-          "b923c5ea",
+          "7cb13e5d",
           "e13e2416"
         ]
       },
@@ -4407,6 +4406,12 @@
         "level": "silver"
       },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/README.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md": {
         "level": "silver"
       },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
@@ -12840,7 +12845,7 @@
       },
       "sdlc-stage:maintainer/release": {
         "failing": {
-          "built": 4
+          "built": 3
         },
         "level": "silver"
       },

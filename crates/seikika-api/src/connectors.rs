@@ -671,8 +671,65 @@ mod tests {
     use super::*;
     use seikika_secrets::backends::EnvBackend;
     use seikika_secrets::{SecretResolver, resolve_config as resolve_with};
+    use seikika_store::{MemStore, SharedMem};
     use std::collections::BTreeMap;
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
+
+    #[tokio::test]
+    async fn resync_holds_deletes_at_the_threshold_and_applies_smaller_changes() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        let record = |i| {
+            json!({
+            "type": "record", "kind": "repository", "externalId": format!("repo:{i}"),
+                "data": {}
+            })
+        };
+        assert!(
+            ingest_messages(&state, "github", (0..10).map(record).collect())
+                .await
+                .is_ok()
+        );
+
+        for (kept, expected) in [(1, 10), (2, 2)] {
+            let command = state.hub.enqueue(Request {
+                connector: "github".into(),
+                command: "resync",
+                kind: None,
+                kinds: vec!["repository".into()],
+                external_ids: vec![],
+                reason: "threshold test".into(),
+                priority: "background",
+                timeout: Duration::from_secs(30),
+                requested_by: "user:test".into(),
+            });
+            let mut batch: Vec<Value> = (0..kept)
+                .map(|i| {
+                    let mut msg = record(i);
+                    msg["command_id"] = json!(command);
+                    msg
+                })
+                .collect();
+            batch.push(
+                json!({"type":"snapshot_complete", "kind":"repository", "command_id":command}),
+            );
+            batch.push(json!({"type":"complete", "command_id":command, "status":"succeeded"}));
+            assert!(ingest_messages(&state, "github", batch).await.is_ok());
+            let records = state.store.snapshot().await.unwrap().records;
+            let ids: BTreeSet<_> = records.into_iter().map(|r| r.external_id).collect();
+            assert_eq!(ids, (0..expected).map(|i| format!("repo:{i}")).collect());
+        }
+    }
 
     #[test]
     fn connectors_inherit_no_server_credentials() {

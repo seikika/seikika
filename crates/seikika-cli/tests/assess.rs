@@ -354,12 +354,13 @@ fn reviews_stop_at_one_level() {
     );
 
     // An original with a passing assessment can still need its review repaired.
-    std::fs::write(dir.join("assessments/moved-original.yaml"), ASSESSMENT).unwrap();
+    let original = dir.join("assessments/moved-original.yaml");
+    std::fs::write(&original, ASSESSMENT).unwrap();
     let failing = std::fs::read_to_string(&file)
         .unwrap()
         .replace("verdict: pass", "verdict: fail");
     std::fs::write(&file, failing).unwrap();
-    let queue = stdout(&seikika(&[
+    let queue_args = [
         "assess",
         "check",
         p,
@@ -372,7 +373,8 @@ fn reviews_stop_at_one_level() {
         "--share-rubrics",
         "-o",
         "json",
-    ]));
+    ];
+    let queue = stdout(&seikika(&queue_args));
     let queue: Value = serde_json::from_str(&queue).unwrap();
     let row = &queue["queue"][0];
     assert_eq!(row["action"], "repair");
@@ -383,12 +385,28 @@ fn reviews_stop_at_one_level() {
         "assessments/moved-original.yaml"
     );
     assert_eq!(row["primaryRubric"], "thing-review");
+    assert_eq!(
+        row["primaryBrief"]["recordedAssessment"],
+        serde_json::json!({"state":"fresh","subjectHash":"0123456789ab","rubricHash":null})
+    );
     assert_eq!(queue["rubrics"]["thing-review"]["name"], "thing-review");
     assert_eq!(
         queue["rubrics"]["assessment-review"]["name"],
         "assessment-review"
     );
     assert!(row["primaryBrief"].get("rubric").is_none());
+    std::fs::write(
+        &original,
+        ASSESSMENT.replace("0123456789ab", "999999999999"),
+    )
+    .unwrap();
+    let stale: Value = serde_json::from_str(&stdout(&seikika(&queue_args))).unwrap();
+    let brief = &stale["queue"][0]["primaryBrief"];
+    assert_eq!(brief["subjectHash"], "0123456789ab");
+    assert_eq!(
+        brief["recordedAssessment"],
+        serde_json::json!({"state":"stale","subjectHash":"999999999999","rubricHash":null})
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

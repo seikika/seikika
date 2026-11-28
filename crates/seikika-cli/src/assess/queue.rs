@@ -1,6 +1,8 @@
 //! Scoped assessment work from the same snapshot as the validation check.
 
-use super::{AssessmentFile, Check, LocalAssessments, assess, entity_body, version_changes};
+use super::{
+    AssessmentFile, Check, LocalAssessments, assess, entity_body, status, version_changes,
+};
 use seikika_derive::{CampaignEntity, CampaignProgress, Derived, Entity};
 use seikika_model::{Manifest, manifest::Rubric};
 use serde_json::{Value, json};
@@ -405,9 +407,22 @@ fn primary_brief(
     let body = entity_body(derived, assessed)
         .ok_or_else(|| format!("no original assessment subject {assessed}"))?;
     let mut brief = assess::brief(manifest, &body, Some(rubric))?;
-    if let Some(file) = files.by_key.get(&(rubric.to_owned(), assessed.to_owned())) {
+    let file = files.by_key.get(&(rubric.to_owned(), assessed.to_owned()));
+    if let Some(file) = file {
         brief["file"] = json!(file.path);
     }
+    let recorded = file.map(|file| &file.doc);
+    let state = status(
+        brief.get("subjectHash"),
+        brief["rubricHash"].as_str().unwrap_or_default(),
+        recorded,
+        assessed,
+    );
+    brief["recordedAssessment"] = json!({
+        "state": state["state"],
+        "subjectHash": recorded.and_then(|doc| doc.get("subjectHash")),
+        "rubricHash": recorded.and_then(|doc| doc.get("rubricHash")),
+    });
     Ok(brief)
 }
 
@@ -588,6 +603,9 @@ fn write_briefs(out: &mut String, row: &Value) {
     }
     if let Some(brief) = row.get("primaryBrief") {
         out.push_str("\n### Original assessment subject\n\n");
+        if let Some(state) = brief["recordedAssessment"]["state"].as_str() {
+            let _ = writeln!(out, "Stored assessment is {state}.\n");
+        }
         out.push_str(&assess::markdown(brief));
     } else if let Some(error) = row["primaryBriefUnavailable"].as_str() {
         let _ = writeln!(out, "  Original subject brief unavailable. {error}");
