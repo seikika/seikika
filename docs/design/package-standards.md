@@ -112,3 +112,9 @@ pnpm/Expo **workspace** standards must not copy it as the whole story
   run `npm ci` in CI): https://github.com/ossf/package-manager-best-practices/blob/main/published/npm.md
 - This repository's `npm/ui/package.json`, `experiments/typescript-builder/package.json`, and the `ui`
   and `typescript-builder` jobs in `.github/workflows/ci.yml`.
+
+## Verify a manifest change
+
+1. Confirm whether the package is published, which tool installs it and where that tool finds its lockfile. Preserve its existing distribution contract.
+2. Run the package command that a consumer or CI will actually invoke. Check its exit status against a healthy checkout and a temporary change that should fail.
+3. Restore the healthy checkout. Record the command, runtime version, both results and any unavailable checks. A nonempty script satisfies a metadata rule even when the script does no work.
