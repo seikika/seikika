@@ -1,38 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-cli/has-help
 rubric: assessment-quality
-subjectHash: fe49e7d8049a
+subjectHash: 44c2fefdc6c2
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-cli/has-help.yaml
-      against the cited sources. docs/design/thresholds.md now records ten
-      characters as a chosen floor for both operator and user commands. The
-      assessment says the threshold has no source there.
-    suggestion: >-
-      Update the rationale citation and distinguish the remaining question
-      about a different MCP threshold.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-cli/has-help.yaml.
+      crates/seikika-cli/src/main.rs exposes the command help summary, and
+      .seikika/standards/cli.yaml applies the user-facing bronze threshold.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the clap help source, the remediation, the bronze
-      threshold and missing user-specific fail-path coverage.
-      .seikika/standards/cli.yaml uses the same help predicate on both CLI
-      cards.
+      The original considers whether the CLI parser emits the text and whether
+      the specific length is justified. Both are inspectable in
+      .seikika/standards/cli.yaml and docs/design/thresholds.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs shows the about lookup, and
-      .seikika/standards/cli.yaml shows the threshold without requiring any
-      judgement about the quality of a ten-character string.
+      The help command and test fixtures in .seikika/tests/standards.test.yaml
+      distinguish missing help and a summary that clears the length.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The threshold now has a rationale in docs/design/thresholds.md.
-      Comparing the CLI and MCP thresholds would require a separate argument
-      about the information expected from each surface.
+      The remedy in .seikika/standards/cli.yaml leads to the parser summary
+      defined in crates/seikika-cli/src/main.rs; useful semantics remain a
+      review concern.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

@@ -910,10 +910,12 @@ scorecards:
     - name: has-fixtures
       level: bronze
       check: entity.fixtureRecords > 0
-      evidence: "['no fixtures/' + entity.name + '.ndjson in portal ' + entity.portal]"
+      evidence: >-
+        ['no retained records in fixtures/' + entity.name + '.ndjson in portal '
+        + entity.portal]
       fix: >-
-        Add fixtures/<connector>.ndjson with representative records, so tests
-        run without the live system.
+        Add representative records for a declared kind to
+        fixtures/<connector>.ndjson and keep them in the fixture after ingest.
       rationale: >-
         Without fixture records, the connector's mappings run only against the
         live system, so tests and CI never exercise them.

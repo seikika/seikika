@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-mcp/documented
 rubric: assessment-quality
-subjectHash: 979bcec8e3c3
+subjectHash: daa2dfa352fa
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-mcp/documented.yaml
-      against the cited sources. docs/v1-spec.md now lists the get_run
-      argument as run, matching crates/seikika-api/src/mcp.rs. The
-      assessment’s summary still describes the older mismatch.
-    suggestion: >-
-      Update the example to reflect the corrected contract while retaining the
-      presence-versus-accuracy distinction.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/documented.yaml.
+      .seikika/standards/cli.yaml checks mention of the tool by name in
+      docs/v1-spec.md; it is a doc coverage indicator.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the authoritative file, exact backticked names,
-      fixture evidence and the rationale for restricting the source in
-      .seikika/standards/cli.yaml.
+      The assessment considers the named spec, selection by inline spans and
+      the scope of silver. .seikika/tests/standards.test.yaml records matching
+      cases.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/standards/cli.yaml and .seikika/standards/docs.yaml show how
-      code spans become documentation relationships.
-      .seikika/tests/standards.test.yaml covers a missing documentation
-      pointer.
+      The doc corpus and code-span relation in .seikika/standards/docs.yaml
+      make the documentation detection reproducible.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding a tool’s code span to docs/v1-spec.md satisfies
-      .seikika/standards/cli.yaml. The original four criteria pass and contain
-      no attached repair suggestions.
+      Updating the relevant tool row in docs/v1-spec.md targets the exact
+      evidence path cited by .seikika/standards/cli.yaml.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

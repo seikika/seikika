@@ -97,6 +97,11 @@
           "positional": false
         },
         {
+          "name": "require_meets",
+          "long": "require-meets",
+          "positional": false
+        },
+        {
           "name": "output",
           "long": "output",
           "positional": false

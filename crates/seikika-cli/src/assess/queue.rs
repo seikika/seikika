@@ -61,6 +61,17 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
+    pub(super) fn meets(&self) -> bool {
+        self.campaign.is_some_and(|campaign| {
+            !self.matched.is_empty()
+                && campaign
+                    .entities
+                    .iter()
+                    .filter(|(id, _)| self.includes(id))
+                    .all(|(id, row)| row.meeting && self.matched.contains(id.as_str()))
+        })
+    }
+
     fn progress(&self) -> Option<Value> {
         let campaign = self.campaign?;
         let meeting = self

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rubric/guided
 rubric: assessment-quality
-subjectHash: 923c5488a884
+subjectHash: 67fe090abfd7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,30 +9,32 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml
-      against the cited sources. crates/seikika-cli/src/model.rs now requires
-      ten words, a whole outcome word and a condition.
-      docs/design/thresholds.md documents that floor. The assessment describes
-      the older five-word and substring check.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml.
+      The cited generic example is rejected by the guidance regression in
+      crates/seikika-cli/src/model.rs. The heuristic still cannot judge
+      whether text is specific to the criterion in every case.
     suggestion: >-
-      Update the evidence using the current predicate and rerun the short and
-      substring-only examples.
+      Replace the rejected example with a substantive current fixture or
+      narrow the remaining claim to semantic quality.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment identifies the limitations of lexical checks. The current
-      examples in crates/seikika-cli/src/model.rs cover both exact outcome
-      matching and the earlier generic sentence.
+      The original distinguishes structural guidance and a real
+      criterion-specific boundary.
+      packages/meta-scoring/fragments/catalog.yaml states the expected
+      outcome.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/model.rs defines the thresholds and lexical
-      forms, and docs/design/thresholds.md explains the chosen floor, so the
-      old acceptance claims can be checked against current behavior.
+      The positive and negative unit cases in crates/seikika-cli/src/model.rs
+      reproduce the word and outcome tests. docs/design/thresholds.md records
+      threshold policy.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The whole-outcome improvement is in crates/seikika-cli/src/model.rs. Any
-      further suggestion should identify a gap that remains after the current
-      word and condition checks.
+      Adding concrete pass and fail conditions to the named rubric criterion
+      follows the remedy in packages/meta-scoring/fragments/catalog.yaml.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

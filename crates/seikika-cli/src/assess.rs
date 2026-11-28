@@ -35,6 +35,9 @@ pub struct Check {
     /// Fail when a recorded assessment or review in scope is stale.
     #[arg(long)]
     require_fresh: bool,
+    /// Fail unless a nonempty campaign scope has applicable rubrics and every subject meets.
+    #[arg(long, requires_all = ["campaign", "queue"])]
+    require_meets: bool,
     /// Output: md (default) or json.
     #[arg(short = 'o', long, default_value = "md", value_parser = ["md", "json"])]
     output: String,
@@ -273,7 +276,11 @@ fn check_report(
         rubrics.insert(r.name.clone(), json!(rows));
     }
     scope.check_matches()?;
-    let code = u8::from(!files.invalid.is_empty() || options.require_fresh && stale);
+    let code = u8::from(
+        !files.invalid.is_empty()
+            || options.require_fresh && stale
+            || options.require_meets && !scope.meets(),
+    );
     let report = if options.queue {
         queue::report(options, m, d, &scope, work, &files.invalid)
     } else {

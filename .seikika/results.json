@@ -920,16 +920,6 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-kind/tested": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/described": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {
         "cites-everything": [
           "833e4fc9",
@@ -4489,6 +4479,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-11/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-12/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6975,10 +6968,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-kind/tested": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-rubric/described": {
         "level": "gold"
@@ -7026,10 +7016,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/described": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/every-level-has-rules": {
         "level": "gold"

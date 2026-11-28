@@ -124,3 +124,5 @@ The [ninth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch
 The [tenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-10/README.md) records comparison-rule reviews and verification of the benchmark's post-restart ownership evidence.
 
 The [eleventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-11/README.md) records review-rule improvements and verifies that an independent replacement gets a brief while the original contributor still routes to handoff.
+
+The [twelfth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-12/README.md) corrects connector fixture counts and verifies the new Meets gate even when a queue filter hides every open repair.

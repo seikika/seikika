@@ -223,14 +223,12 @@ fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local:
         })
         .collect();
     let freshness: BTreeSet<&str> = c.freshness.keys().map(String::as_str).collect();
-    let fixtures = std::fs::read_to_string(
-        local
-            .root
-            .join("fixtures")
-            .join(format!("{}.ndjson", c.name)),
-    )
-    .map(|t| t.lines().filter(|l| !l.trim().is_empty()).count())
-    .unwrap_or(0);
+    let fixtures: usize = local
+        .fixture_records
+        .get(&c.name)
+        .into_iter()
+        .flat_map(|counts| c.records.iter().filter_map(|kind| counts.get(kind)))
+        .sum();
     json!({
         "portal": portal, "name": c.name, "runtime": c.runtime, "package": c.package, "records": c.records,
         "unmapped": c.records.iter().filter(|r| !mapped.contains(r.as_str())).collect::<Vec<_>>(),

@@ -309,6 +309,9 @@ seikika assess check .seikika --skip runner,github-actions \
   collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.
   Invalid files anywhere in the portal still fail validation. `--require-fresh` applies to
   the selected rubric and entities before the queue is limited.
+  Use `--require-meets` with `--queue --campaign NAME` to fail a verification run if the
+  selected campaign scope is empty, contains a subject without an applicable rubric, or
+  contains a subject below Meets. Action filters and display limits leave the gate unchanged.
 - A run manifest records the checked-out Git commit and tree, a dirty flag, tool versions,
   connector coverage, rubric hashes, and digests of parsed assessment files, collected input and
   output. For dirty work, retain the patch and files alongside it. Skipped connectors, unknown

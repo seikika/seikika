@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-mcp/described
 rubric: assessment-quality
-subjectHash: 64c261a5bc51
+subjectHash: 2d6eb2c174d6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-mcp/described.yaml
-      against the cited sources. docs/design/thresholds.md now gives a
-      rationale for the twenty-character floor and explains the distinction
-      from CLI help. The assessment reports that rationale as absent.
-    suggestion: >-
-      Update the threshold evidence while preserving the separate observation
-      that length alone cannot establish when a tool is appropriate.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/described.yaml.
+      .seikika/standards/cli.yaml sets a length threshold on the MCP
+      description. crates/seikika-api/src/mcp.rs contains the authored
+      summaries the assessment is evaluating.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes the tool’s length predicate from
-      description content and covers the evidence and remediation in
-      .seikika/standards/cli.yaml.
+      The source distinguishes a description’s existence, character count and
+      useful instructions. The rule in .seikika/standards/cli.yaml checks one
+      of those signals.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-api/src/mcp.rs provides concrete tool descriptions and
-      .seikika/standards/cli.yaml reads their length. A reviewer can check
-      both without inferring quality from the score.
+      The tool catalog and fixture in crates/seikika-api/src/mcp.rs and
+      .seikika/tests/standards.test.yaml can reproduce the threshold without
+      using a live external service.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Documenting the rationale was actionable and is now addressed in
-      docs/design/thresholds.md. Testing routing guidance would require a
-      separate criterion.
+      The rule fix in .seikika/standards/cli.yaml locates source and desired
+      content. Review remains responsible for whether that content is helpful.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

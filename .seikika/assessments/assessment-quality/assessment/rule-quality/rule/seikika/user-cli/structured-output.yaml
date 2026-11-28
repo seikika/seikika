@@ -1,40 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-cli/structured-output
 rubric: assessment-quality
-subjectHash: 2a49792e981f
+subjectHash: 6975bcf7e94e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-cli/structured-output.yaml
-      against the cited sources. .seikika/standards/cli.yaml now reports the
-      missing format flag, and .seikika/tests/standards.test.yaml pins both a
-      passing owner command and the stdio bridge exemption. The assessment’s
-      claim that the fixtures only cover failure no longer holds.
-    suggestion: >-
-      Update the fixture observation and separately assess the remaining lack
-      of runtime JSON validation.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-cli/structured-output.yaml.
+      crates/seikika-cli/src/main.rs still recognizes the option names without
+      checking accepted JSON values. The original correctly identifies the gap
+      between the proxy and the rule in .seikika/standards/cli.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs still sets structuredOutput using
-      argument names. The assessment identifies the gap between that signal
-      and JSON on stdout and explains why the bridge is exempt in
-      .seikika/standards/cli.yaml.
+      The assessment distinguishes a declared option and successful
+      serialization. .seikika/standards/cli.yaml shows which is measured.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs shows the flag-name predicate, and
-      crates/seikika-cli/src/client.rs shows response rendering.
-      .seikika/tests/standards.test.yaml checks the independent fixture
-      branches.
+      The CLI argument metadata in crates/seikika-cli/src/main.rs and existing
+      fixtures in .seikika/tests/standards.test.yaml make the structural
+      signal reproducible.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Testing JSON output per command would address the substantive finding in
-      crates/seikika-cli/src/main.rs. Checking declared values would improve
-      the static signal but would still leave runtime output to a test.
+      The commands named in .seikika/standards/cli.yaml specify the intended
+      JSON output. A runtime output test would verify more than declaration.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

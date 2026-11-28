@@ -1,56 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-connector/has-fixtures
 rubric: assessment-quality
-subjectHash: 224bed9b9751
-assessor: {kind: agent, name: cursor-reviewer-03, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: fb901968f890
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      One count is wrong. The measures-intent reason in
-      .seikika/assessments/rule-quality/rule/seikika/meta-connector/has-fixtures.yaml
-      says S4S's workspace connector "declares 20 record kinds
-      (.seikika/seikika.yaml:188-209)" and that "the other 19" go unexercised.
-      Lines 189-209 list 21 records (crate through product). The 20-entry list
-      is `refresh:` at :211-230, which leaves out `assessment`. The rest
-      holds. The line count is crates/seikika-cli/src/model.rs:221-228,
-      read_fixtures parses any JSON (crates/seikika-store/src/lib.rs:189-201),
-      and ingest drops messages without a `type`
-      (crates/seikika-store/src/lib.rs:120-128). The fixture path is
-      crates/seikika-store/src/lib.rs:173, and demo/feed is pinned at
-      .seikika/tests/standards.test.yaml:827-829.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/has-fixtures.yaml.
+      The line-count interpretation in crates/seikika-cli/src/model.rs was
+      correct at the earlier revision, but the original example of a bare
+      object is rejected by crates/seikika-model/src/messages.rs. Real valid
+      records followed by deletes exposed the bug in the normal command.
     suggestion: >-
-      Say 21 record kinds and "the other 20". The verdict stands either way.
+      Replace the malformed-object example with the valid upsert and delete
+      fixture, and verify the retained-record count.
   - criterion: complete
     verdict: pass
     reason: >-
-      measures-intent and hard-to-game fail correctly. One `{}` line passes
-      (model.rs:227, lib.rs:128), and one record of one kind passes for all of
-      them, against the per-mapping rationale at
-      .seikika/standards/meta.yaml:874-876. fix-leads-to-pass is right: the
-      evidence names the file (meta.yaml:870). threshold-justified is right:
-      "at least one" at bronze (scorecards-for-scorecards.md:209,
-      meta.yaml:855).
+      The assessment correctly separates a file existing from having
+      representative records. packages/meta-scoring/fragments/catalog.yaml now
+      describes the latter as records that survive ingest.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The `{}` route needs nothing but lib.rs:189-201 and :120-128 to confirm.
-      The per-kind gap follows from model.rs:221-228 counting one file per
-      connector. meta-kind's in-fixtures doesn't close it, because a kind can
-      be fed by another connector, so a second assessor would still fail
-      measures-intent.
+      crates/seikika-cli/tests/assess.rs demonstrates duplicates and deletes
+      using valid files. crates/seikika-cli/src/model.rs now consumes the
+      resulting retained input counts.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestions in
-      .seikika/assessments/rule-quality/rule/seikika/meta-connector/has-fixtures.yaml
-      would flip both fails. A `withoutFixtures` list, counting only `type:
-      record` messages of declared kinds, makes `{}` and the one-kind route
-      fail. It mirrors `withoutFreshness` (model.rs:232).
+      The revised advice in packages/meta-scoring/fragments/catalog.yaml names
+      the fixture path and declared record kind, which addresses the missing
+      evidence rather than merely creating a file.
 summary: >-
-  The verdicts are right and the suggestions would work: one `{}` line, or
-  one record for one of many kinds, passes the rule. One count is wrong.
-  S4S's workspace connector declares 21 record kinds, not 20
-  (.seikika/seikika.yaml:189-209), so `supported` fails on that sentence,
-  though no verdict changes.
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

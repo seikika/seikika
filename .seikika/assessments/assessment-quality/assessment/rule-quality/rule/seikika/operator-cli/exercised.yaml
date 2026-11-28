@@ -1,40 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/operator-cli/exercised
 rubric: assessment-quality
-subjectHash: c2b3394834a1
+subjectHash: c0ce5142a74f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/operator-cli/exercised.yaml
-      against the cited sources. .seikika/standards/cli.yaml now describes the
-      evidence as a missing mention in a script, integration test or workflow
-      record. The assessment attributes the older script-and-test-only message
-      to the current rule.
-    suggestion: >-
-      Update the quoted evidence while preserving the finding that a static
-      mention alone does not prove execution.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/exercised.yaml.
+      The capture configuration in .seikika/seikika.yaml is text-based. The
+      rule in .seikika/standards/cli.yaml uses its results as a proxy for
+      actual execution.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/seikika.yaml configures a text capture, and
-      .seikika/standards/cli.yaml maps its incoming relationships onto
-      exercisedBy. The assessment identifies the gap for Rust argument arrays,
-      which is independent of the wording change.
+      The assessment distinguishes CLI invocation, text mentions and an
+      actionable test. The current explanatory sources are
+      .seikika/standards/cli.yaml and .seikika/standards/docs.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs describes the commands and
-      .seikika/tests/standards.test.yaml demonstrates the static
-      missing-mention result. Existing test invocation shapes can be inspected
-      in crates/seikika-cli/tests/assess.rs.
+      The command capture pattern in .seikika/seikika.yaml and fixture in
+      .seikika/tests/standards.test.yaml let a reader check the difference
+      between presence and execution.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Collecting evidence from actual test runs would address the substantive
-      distinction in .seikika/standards/cli.yaml. The diagnostic now states
-      which sources and type of evidence the rule uses.
+      The proposed distinction between executing a test and seeing a command
+      name addresses the gap in .seikika/standards/cli.yaml; the remedy should
+      verify the actual invocation.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.
