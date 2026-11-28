@@ -18,6 +18,7 @@ pub(super) struct Record<'a> {
     pub inputs: &'a InputSnapshot,
     pub files_hash: String,
     pub output: &'a str,
+    pub campaign_progress: Option<&'a Value>,
     pub code: u8,
     pub started: Instant,
 }
@@ -176,6 +177,7 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         inputs,
         files_hash,
         output,
+        campaign_progress,
         code,
         started,
     } = run;
@@ -198,6 +200,9 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     doc["inputsSha256"] = json!(json_digest(&(&inputs.records, &inputs.native)));
     doc["parsedAssessmentFilesSha256"] = json!(files_hash);
     doc["outputSha256"] = json!(hex(Sha256::digest(output.as_bytes())));
+    if let Some(progress) = campaign_progress {
+        doc["campaignProgress"] = progress.clone();
+    }
     doc["connectors"] = coverage;
     doc["additionalInputRecords"] = extra_records;
     doc["rubricHashes"] = json!(rubrics);

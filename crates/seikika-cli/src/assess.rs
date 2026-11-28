@@ -358,6 +358,7 @@ pub fn check(mut options: Check) -> ExitCode {
                 inputs: &inputs,
                 files_hash,
                 output: &output,
+                campaign_progress: report.get("campaignProgress"),
                 code,
                 started,
             },

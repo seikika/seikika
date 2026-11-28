@@ -290,6 +290,8 @@ seikika assess check .seikika --skip runner,github-actions \
   `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
   An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
   Selecting an action or limiting displayed items leaves that evidence intact.
+  When a campaign queue is collected with `--run-manifest`, the manifest carries the same
+  progress and passing IDs from that collection.
 - Use `--share-rubrics` with `--with-briefs -o json` to emit each rubric once in the top-level
   `rubrics` object. To reconstruct a complete brief, set its `rubric` field from the object entry
   named by the queue item's `rubric` field.

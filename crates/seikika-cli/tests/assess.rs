@@ -485,6 +485,7 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     assert_eq!(record["connectors"]["things"]["status"], "fixture");
     assert_eq!(record["scope"]["action"], "assess");
     assert_eq!(record["exitCode"], 0);
+    assert!(record.get("campaignProgress").is_none());
     assert_eq!(
         record["outputSha256"],
         Sha256::digest(&output.stdout)
@@ -551,7 +552,20 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
         let output = seikika(&[base.as_slice(), &["--action", action, "-o", "json"]].concat());
         serde_json::from_str::<Value>(&stdout(&output)).unwrap()
     };
-    let limited = queue("assess");
+    let record = root.join("campaign-run.json");
+    let args = [
+        base.as_slice(),
+        &[
+            "--action",
+            "assess",
+            "--run-manifest",
+            record.to_str().unwrap(),
+            "-o",
+            "json",
+        ],
+    ]
+    .concat();
+    let limited: Value = serde_json::from_str(&stdout(&seikika(&args))).unwrap();
     assert_eq!(limited["totalPending"], 2);
     assert_eq!(limited["returned"], 1);
     assert_eq!(
@@ -564,6 +578,8 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
     let filtered = queue("repair");
     assert_eq!(filtered["returned"], 0);
     assert_eq!(filtered["campaignProgress"], limited["campaignProgress"]);
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["campaignProgress"], limited["campaignProgress"]);
     assert!(
         stdout(&seikika(&base))
             .contains("Campaign meeting 1/3 in the selected scope and 1/4 overall.")

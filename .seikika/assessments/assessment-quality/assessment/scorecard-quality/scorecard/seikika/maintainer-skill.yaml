@@ -11,33 +11,29 @@ verdicts:
     reason: >-
       I reviewed
       .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-skill.yaml.
-      .seikika/standards/skills.yaml applies its three levels to one Skill
-      kind. Its old eval definition used an array-count proxy, and
-      docs/design/skill-standards.md records the initial rationale for
-      deferring overlap checks.
+      .seikika/standards/skills.yaml applies the ladder to a skill directory
+      with structure, instructional feedback and evaluation rules.
+      docs/design/skill-standards.md records the deferred description
+      collision check.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original covers both the evaluation placeholder and competition for
-      space with other supporting files.
-      crates/seikika-connector-workspace/src/skills.rs counts evals among
-      those files.
+      The review covers skill scope, adjacent descriptions and whether gold
+      criteria supply distinct evidence. The card and
+      docs/design/skill-standards.md name those obligations.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fixture requirements in .seikika/tests/standards.test.yaml and the
-      pre-fix eval count in crates/seikika-connector-workspace/src/skills.rs
-      support the ladder concern. Routing overlap remains a judgment until a
-      candidate set is defined.
+      The skill fixtures in .seikika/tests/standards.test.yaml and the
+      extractor in crates/seikika-connector-workspace/src/skills.rs isolate
+      command-fence and evaluation evidence. A routing comparison requires
+      actual paired descriptions and an explicit protocol.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The proposal strengthens evals and changes what supporting files count.
-      It leaves the weak boundaries proxy in .seikika/standards/skills.yaml,
-      which the assessment also names.
-    suggestion: >-
-      State a separate actionable change or evidence requirement for the
-      boundaries criterion.
+      The proposed overlap evaluation needs a separate fixture or measured
+      agent study. The current fields in .seikika/standards/skills.yaml could
+      expose a defined result.
 summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

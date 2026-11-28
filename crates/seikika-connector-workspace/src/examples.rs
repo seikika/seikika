@@ -5,7 +5,6 @@
 //! command that checks it, and whether it points at a design doc or a decision. Thresholds live
 //! in the manifest. The reference portal's `expected/` outputs are not regenerated here.
 
-use pulldown_cmark::{Event, Parser, Tag};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -44,25 +43,10 @@ fn cites_design(text: &str) -> bool {
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
     let mut missing = Vec::new();
-    for destination in Parser::new(text).filter_map(|event| match event {
-        Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) => Some(dest_url),
-        _ => None,
-    }) {
-        let target = destination
-            .split_once('#')
-            .map_or(destination.as_ref(), |(target, _)| target);
-        if target.is_empty() {
-            continue;
-        }
-        if target.starts_with("http://")
-            || target.starts_with("https://")
-            || target.starts_with("mailto:")
-        {
-            continue;
-        }
-        let path = resolve(rel, target);
+    for target in super::local_markdown_paths(text) {
+        let path = resolve(rel, &target);
         if !root.join(&path).exists() {
-            missing.push(target.to_owned());
+            missing.push(target);
         }
     }
     missing.sort();

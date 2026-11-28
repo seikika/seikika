@@ -114,3 +114,5 @@ The [fourth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batc
 The [fifth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-05/README.md) records Markdown link and status evidence fixes and verifies exact passing IDs for explicit cohorts.
 
 The [sixth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-06/README.md) records measured local stage gates and the authorship correction that removed seven previously counted self-reviews.
+
+The [seventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-07/README.md) records maintainer scorecard reviews, parsed site link checks and matching campaign summaries in queue output and run manifests.

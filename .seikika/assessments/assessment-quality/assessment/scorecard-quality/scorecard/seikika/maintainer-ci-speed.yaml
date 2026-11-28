@@ -1,42 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-ci-speed
 rubric: assessment-quality
-subjectHash: 8381d0a74998
+subjectHash: b69069214f69
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-speed.yaml
-      against the cited sources. The duration still begins at run_started_at
-      in crates/seikika-connector-github/src/runs.rs, but
-      packages/github-actions/fragments/github-actions.yaml now reports the
-      value and limit in seconds and gives advice scoped to the measured
-      branch.
-    suggestion: >-
-      Refresh the silver actionability verdict and keep any remaining findings
-      about timing scope and job detail.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-speed.yaml.
+      packages/github-actions/fragments/github-actions.yaml scores
+      cancellation and execution latency together for maintainers. The elapsed
+      time in crates/seikika-connector-github/src/runs.rs starts from
+      run_started_at, so queue delay is a separate unanswered question.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers scope, level progression, missing timing data, and
-      use of the evidence. The bronze and fast-feedback checks are both named
-      in packages/github-actions/fragments/github-actions.yaml.
+      The original considers both runner waste and time to feedback.
+      docs/design/thresholds.md gives separate rationale for this card and the
+      reliability card.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The timing source is inspectable in
-      crates/seikika-connector-github/src/runs.rs, and
-      .seikika/tests/standards.test.yaml covers both sides of the speed
-      threshold. The connector skip configuration explains unknown live
-      history in the checked-in baseline.
+      crates/seikika-connector-github/src/runs.rs exposes the timing input and
+      .seikika/tests/standards.test.yaml checks timing and cancellation
+      records. The exact number of live workflows needs the original baseline,
+      while the rule behavior is reproducible.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestions specify PR timing from creation and slow-job details,
-      which address findings that remain. The seconds and branch wording
-      changes are already in
-      packages/github-actions/fragments/github-actions.yaml.
+      The proposed queue-inclusive measurement targets the user-visible
+      feedback gap in packages/github-actions/fragments/github-actions.yaml;
+      the active concurrency suggestion still applies to its structural rule.
+summary: >-
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

@@ -350,8 +350,22 @@ fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>) {
 }
 
 fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
-    use pulldown_cmark::{Event, LinkType, Parser, Tag};
+    use pulldown_cmark::LinkType;
 
+    markdown_destinations(text)
+        .filter(|(link_type, _)| {
+            matches!(
+                link_type,
+                LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
+            )
+        })
+        .map(|(_, url)| url.into_string())
+}
+
+fn markdown_destinations(
+    text: &str,
+) -> impl Iterator<Item = (pulldown_cmark::LinkType, pulldown_cmark::CowStr<'_>)> + '_ {
+    use pulldown_cmark::{Event, Parser, Tag};
     Parser::new(text).filter_map(|event| match event {
         Event::Start(
             Tag::Link {
@@ -364,14 +378,18 @@ fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
                 dest_url,
                 ..
             },
-        ) if matches!(
-            link_type,
-            LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
-        ) =>
-        {
-            Some(dest_url.into_string())
-        }
+        ) => Some((link_type, dest_url)),
         _ => None,
+    })
+}
+
+fn local_markdown_paths(text: &str) -> impl Iterator<Item = String> + '_ {
+    markdown_destinations(text).filter_map(|(_, url)| {
+        let path = url.split_once('#').map_or(url.as_ref(), |(path, _)| path);
+        let external = ["http://", "https://", "mailto:", "//"]
+            .into_iter()
+            .any(|prefix| path.starts_with(prefix));
+        (!path.is_empty() && !external).then(|| path.to_owned())
     })
 }
 

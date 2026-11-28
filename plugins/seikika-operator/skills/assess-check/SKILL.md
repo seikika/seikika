@@ -25,4 +25,5 @@ from the top-level `rubrics` entry named by its queue item's `rubric` field.
 Read `campaignProgress` for verification totals in the selected scope and across the campaign.
 For an explicit cohort, compare `selected.meetingEntities` across runs to identify changed passes.
 Run the check again with `--entity ID --rubric RUBRIC --require-fresh` after updating that subject.
-Use `--run-manifest PATH` to retain version, connector and output evidence for the verification run.
+Use `--run-manifest PATH` to retain campaign progress, version, connector and output evidence for the
+verification run.

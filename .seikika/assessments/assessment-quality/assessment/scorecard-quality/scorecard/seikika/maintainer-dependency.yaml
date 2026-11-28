@@ -1,43 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-dependency
 rubric: assessment-quality
-subjectHash: 8fbc55b3cc5a
+subjectHash: fef3bdc0f828
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-dependency.yaml
-      against the cited sources. The normal-dependency scope and
-      unused-dependency gap still match
-      crates/seikika-connector-workspace/src/deps.rs. The regex worked example
-      no longer reflects Cargo.toml or .seikika/results.json, which show the
-      workspace declaration and a gold result.
-    suggestion: >-
-      Refresh the measured distribution and describe regex as a completed
-      example. Keep the transitive duplicate issue tied to the dependency that
-      still exhibits it.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-dependency.yaml.
+      .seikika/standards/dependencies.yaml defines source, lockfile and
+      workspace dependency policy for the direct dependency.
+      crates/seikika-connector-workspace/src/deps.rs derives the inputs from
+      Cargo metadata and lock contents.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment addresses the reproducibility scope, level progression,
-      unused and build dependencies, and the fix limits for a transitive
-      duplicate. The boundaries are documented in
-      docs/design/dependency-standards.md.
+      The review considers all three levels and the missing unused-dependency
+      check without treating it as an advisory or license issue.
+      docs/design/dependency-standards.md describes those boundaries.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The current outcomes can be counted in .seikika/results.json. The
-      fixtures and evidence for multiple resolved versions are in
-      .seikika/tests/standards.test.yaml, and Cargo.lock records the resolved
-      syn majors.
+      The unbounded and lock-source cases in
+      .seikika/tests/standards.test.yaml reproduce the evidence shape.
+      Cargo.toml is the named edit location for the policy.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested cargo-machete input and evidence locate the
-      unused-dependency gap without conflating it with advisories.
-      docs/design/dependency-standards.md already states that build
-      dependencies are excluded from collection.
+      A dependency-use check would address the missing signal identified in
+      .seikika/standards/dependencies.yaml. The existing requirement and
+      lockfile remediation still acts at the intended source.
+summary: >-
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

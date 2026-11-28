@@ -316,3 +316,7 @@ The repository quickstart recorded a baseline, exited 1 after moving its linked 
 
 - Compared the identity, ownership, deployment, and linking contracts in Backstage, Port, OpsLevel, and Cortex with the observability playbook. Checked the documented Cloudflare and Grafana response shapes against the demo's actual endpoints. [Design, trade-offs, and primary sources](design/service-catalog.md)
 - Ran the service catalog kit against Grafana LGTM 0.41.2 in Docker and the loopback Cloudflare and GitHub emulators. Both connectors passed all ten stdio conformance checks. The signed-out page matched the active 80/20 version split, a GitHub repository, and isolated Prometheus values for the configured service. It distinguished zero from missing data, and a failed Cloudflare read produced no replacement snapshot. Chromium exercised search, the entity deep link, and dashboard and runbook links.
+
+## 2026-11-28 · Assessment workflow skills
+
+- Validated the operator plugin and MCP manifests against the vendored Agent Plugins 1.0.0 schemas. All 44 skills passed the Agent Skills reference validator at commit `83021e2be457`. The updated skills cover contributor attribution and campaign summaries in run manifests. [Assessment replay evidence](audits/evidence/assessment-improvement-2026-11-28/batch-07/README.md)
