@@ -247,6 +247,12 @@ async function checkCatalog() {
   await checkSearchAudience(browser, live, true);
   await checkSearchAudience(browser, live, false);
   await checkExample(page, entityUrl, true);
+  const assignments = page.waitForResponse(r => new URL(r.url()).pathname === "/v1/rebellion");
+  await page.getByRole("link", { name: "Standard decisions", exact: true }).click();
+  assert.equal((await assignments).status(), 200);
+  await page.getByRole("heading", { name: "Standard decisions", exact: true }).waitFor();
+  await page.evaluate(() => { location.hash = "standard-decisions?entity=repository%3Aabsent-fixture"; });
+  await page.getByText(/No visible standard assignments match this scope/).waitFor();
   console.log("PASS live entity SSR, localized fields, controls, projection, keyboard, responsive grids and remount");
   if (process.env.SEIKIKA_OPENFGA_BIN) {
     await page.goto(live + "/?as=erin#entity/user%3Aalice");
