@@ -15,7 +15,7 @@ seikika connector drive --kinds example-item --config '{"seed":"alpha"}' -- \
   python3 extensions/connectors/examples/first.py
 ```
 
-Seed a test fixture with at least one record for each advertised resync kind. The CLI uses a real ID from the fixture to check scoped refresh. The test exercises registration, resync, scoped refresh, missing IDs, repeated reads and continued service after a cancel. The drive prints one record with external ID `example:alpha` and data `{"id":"alpha","title":"Example alpha"}`. Change the seed to read a different item.
+Seed at least one record to exercise a positive scoped refresh. The current CLI also accepts a successful empty scan and checks an advertised external-ID lookup against a missing ID. The test exercises registration, resync, scoped refresh, missing IDs, repeated reads and continued service after a cancel. The drive prints one record with external ID `example:alpha` and data `{"id":"alpha","title":"Example alpha"}`. Change the seed to read a different item.
 
 The [first connector](examples/first.py) supplies two callbacks. Its scan yields external ID and JSON object pairs. Its lookup returns the object or a missing value. Register a map of kinds to readers. The SDK advertises resync for each kind and `external_ids` refresh for each reader with a lookup. Omitting lookup gives you a scan-only kind. On a failed upstream read, raise or return an error so Seikika can distinguish a service failure from an empty inventory.
 
@@ -96,3 +96,5 @@ python3 extensions/connectors/tests/check.py --candidate /absolute/path/to/my-da
 ```
 
 CI wiring is one call to `check.py` after building the CLI with the three runtimes installed. A Docker-enabled integration job can call `with-grafana.sh` in its place. After the workspace and runner binaries are built, `python3 extensions/connectors/tests/native_scope.py` checks their scoped refreshes across record kinds. [Verification record](verification.md)
+
+For release qualification, run the [host recovery, database restart and confinement checks](operations.md).
