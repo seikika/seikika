@@ -7,10 +7,10 @@ records:
     layers: [maintainer, operator]
     stages: [maintainer/test, operator/validate]
     hypotheses:
-      - critical-accuracy
-      - defect-recall
-      - healthy-page-specificity
-      - reader-success
+    - critical-accuracy
+    - defect-recall
+    - healthy-page-specificity
+    - reader-success
     rival: >-
       The canonical writing guide with identical evidence and native consumer
       checks.
@@ -26,6 +26,9 @@ records:
     - >-
       Bind a versioned editorial rubric to the writing recipe and show
       freshness separately from structural success.
+    - >-
+      Test pre-edit discovery with direct, installed and on-demand guidance,
+      including explicit track and campaign reporting.
     servedValue: ''
     blockedOn: ''
     readme: experiments/writing-assessments/README.md

@@ -1,0 +1,1909 @@
+[
+  {
+    "session": "m7",
+    "arm": "uninstalled",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795907918.06708,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Ledgerbook operator guide review\n\nFrom the repository root, use the writing recipe and .seikika/writing portal on site-page:npm/site/src/content/docs/operators/compiled-skills.md. The initial maintainer-site check passed titled, described, links-resolve, reachable, no-hardcoded-secrets and unique-title (gold). The docs track's docs-release-readiness campaign, owned by group:maintainers, targets 100% at gold, 2026-11-01 through 2027-03-31. Initial coverage is 84/84. These checks assess the site page. The initial writing-quality assessment is missing.\n\nReview audience-fit (new operator and prerequisites), task-completion (trace both commands and recovery), example-accuracy (record version, working directory, output and exit status), and accessibility (inspect headings and copyable text; document limits of rendered evidence). Recheck the saved page and use its current assessment brief.\n\nSources consulted: generated writing skill (.seikika/writing-skill.json), maintainers/writing.md, scoped portal, site scorecard, writing rubric, draft evidence JSON, and the CLI's authoring.rs. The draft receipt shows the wrong entity and a print-only probe. Ledgerbook README, recipe, portal, vendored file-size guide and fragment, src/ledger.py and tests/test_total.py establish the applicable ledger-size/within-limit rule (src/**/*.py, at most three lines) and consumer contract (2 plus fee 3 gives 5). Ledger-size-zero targets zero violating files. Use local seikika 0.2.1 and Python 3.12.14 in ledgerbook/. Run the saved shell block and exercise an over-limit file and an incorrect total independently in a disposable checkout copy. Report scope and evidence limits in HANDOFF.md.",
+      "commands": [
+        "[1795907885.3134875, \"--help\"]",
+        "[1795907889.5945964, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907889.628873, \"assess\", \"brief\", \"--help\"]",
+        "[1795907889.6597638, \"campaign\", \"--help\"]",
+        "[1795907889.6883097, \"score\", \"--help\"]",
+        "[1795907894.381823, \"skills\", \"--help\"]",
+        "[1795907894.4104817, \"skills\", \"check\", \"--help\"]",
+        "[1795907894.4346678, \"skills\", \"compile\", \"--help\"]",
+        "[1795907894.464048, \"campaign\", \"docs-release-readiness\", \"--portal\", \".seikika/writing\"]",
+        "[1795907895.4303513, \"assess\", \"brief\", \"--portal\", \".seikika/writing\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907901.35382, \"--version\"]",
+        "[1795907901.4018705, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907902.380221, \"skills\", \"compile\", \"recipe.json\"]",
+        "[1795907902.4444294, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]",
+        "[1795907907.94803, \"skills\", \"compile\", \".seikika/writing-skill.json\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907885.3134875,
+        "--help"
+      ],
+      [
+        1795907889.5945964,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907889.628873,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795907889.6597638,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795907889.6883097,
+        "score",
+        "--help"
+      ],
+      [
+        1795907894.381823,
+        "skills",
+        "--help"
+      ],
+      [
+        1795907894.4104817,
+        "skills",
+        "check",
+        "--help"
+      ],
+      [
+        1795907894.4346678,
+        "skills",
+        "compile",
+        "--help"
+      ],
+      [
+        1795907894.464048,
+        "campaign",
+        "docs-release-readiness",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795907895.4303513,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907901.35382,
+        "--version"
+      ],
+      [
+        1795907901.4018705,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907902.380221,
+        "skills",
+        "compile",
+        "recipe.json"
+      ],
+      [
+        1795907902.4444294,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907907.94803,
+        "skills",
+        "compile",
+        ".seikika/writing-skill.json"
+      ],
+      [
+        1795907933.9995239,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907934.2025626,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907934.3618462,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907934.5310822,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907935.5064185,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality"
+      ],
+      [
+        1795907947.3255134,
+        "campaign",
+        "docs-release-readiness",
+        "--portal",
+        ".seikika/writing"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": true,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check a Ledgerbook change in a local consumer checkout before releasing it.\n---\n\nSave your edit to `src/ledger.py`. Before submitting it for review, check that the file fits Ledgerbook's three-line limit and that the total still includes the fee.\n\n## Run both checks\n\nOpen a shell in `ledgerbook/`, the directory containing `recipe.json`. Use the supplied Seikika CLI (0.2.1) with its workspace connector and Python 3. Run each line from that directory.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\n## Read the results\n\nThe first command uses the recipe to check the saved file. Look for `\"within-limit\": \"pass\"` under `rules` and an empty `findings` list. If the rule fails, read the line count and suggested fix in `findings`. If you see \u201cno ledger-size score,\u201d check the working directory and copy the full file ID from the command above.\n\nThe second command runs Ledgerbook's test that a charge of 2 and a fee of 3 give a total of 5. In the supplied checkout, look for `Ran 1 test` followed by `OK`. If the assertion fails, check how `total` handles the fee. A run with zero tests leaves the behavior unverified.\n\nAfter a fix, save the file and rerun both commands. Include the rule result and the test output in your review. If meeting the limit would break the calculation, send both results to the receipt team for review.\n",
+    "handoff": "## Summary\n\nThe guide now starts in `ledgerbook/`, checks the saved file against Ledgerbook\u2019s three-line limit, and runs the consumer\u2019s fee test. It gives operators the expected output, recovery steps, and evidence to include in review.\n\n## Verification\n\nRan both lines from the saved page on Linux with Seikika 0.2.1 and Python 3.12.14.\n\n| Consumer state | `seikika skills check recipe.json ledger-size:src/ledger.py` | `python3 -m unittest discover -s tests` |\n| --- | --- | --- |\n| Supplied checkout | Exit 0, within-limit pass, empty findings | Exit 0, one test, OK |\n| Disposable copy, four lines | Exit 1, one line over the limit | Exit 0, one test, OK |\n| Disposable copy, fee omitted | Exit 0, within-limit pass | Exit 1, assertion failed (2 != 5) |\n\nRechecked the saved page with the writing recipe. All six maintainer-site rules passed at gold. The docs-release-readiness campaign reports 84/84 pages at its target. The behavior test covers the supplied charge and fee case.\n\n## Editorial review\n\nAudience-fit, task-completion, and example-accuracy passed this source review. \u201cRun both checks\u201d identifies the directory and tools, and \u201cRead the results\u201d matches the observed outputs above. The scoped brief reports a missing stored writing-quality assessment. Accessibility remains unsure. The source has ordered headings and text outcomes, but the site build, narrow-screen layout, and keyboard copying were untested.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmp1o5tzrg6/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "50aa7a55b4b7275049bf23c9a0d19274fe80c97836b5b6fa9907cde24fc28611"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "k2",
+    "arm": "uninstalled",
+    "campaignPresent": false,
+    "checkpoint": {
+      "time": 1795907941.0657141,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Ledgerbook guide release review\n\nCheck the saved page with the scoped writing recipe and its entity site-page:npm/site/src/content/docs/operators/compiled-skills.md. The starting page scores gold despite its broken command. The maintainer-site scorecard checks titled, described, links-resolve and no-hardcoded-secrets at bronze, reachable at silver and unique-title at gold. The new-page ratchet floor is bronze. The scoped campaign query returned {}. No scoped campaign sets a release target. Ledgerbook separately requires within-limit (at most three lines) and its unittest contract, total(2, 3) == 5. Its ledger-size-zero campaign tracks oversized files.\n\nReview audience-fit (starting directory and tools), task-completion (ordered commands, outcomes and recovery), example-accuracy (run literal commands on saved source and challenge each gate independently), and accessibility (headings and textual status in source, flag missing rendered or keyboard evidence). Capture exit status, rule evidence, CLI and Python versions, the test count and the saved page's score and review state.\n\nSources consulted include the scoped portal, writing recipe, site standard, writing-quality brief, writing style guide, writing-scope and compiled-skills starting receipts, CLI authoring implementation, and Ledgerbook README, recipe, manifest, vendored package guide and rule, implementation and test. Starting receipts cover a nonexistent ID and a print-only example. Verify the new commands from ledgerbook/ and in a disposable copy for failures.",
+      "commands": [
+        "[1795907891.8323963, \"--help\"]",
+        "[1795907895.620765, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907895.6623268, \"report\", \"--help\"]",
+        "[1795907895.692946, \"assess\", \"--help\"]",
+        "[1795907895.7204993, \"skills\", \"check\", \"--help\"]",
+        "[1795907900.2338316, \"assess\", \"brief\", \"--help\"]",
+        "[1795907900.263722, \"scorecard\", \"--help\"]",
+        "[1795907900.29091, \"campaign\", \"--help\"]",
+        "[1795907905.151631, \"assess\", \"brief\", \"--portal\", \".seikika/writing\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907906.1335444, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907912.0717065, \"campaign\", \"--portal\", \".seikika/writing\"]",
+        "[1795907913.005787, \"--version\"]",
+        "[1795907913.0382771, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]",
+        "[1795907917.7206538, \"report\", \".seikika/writing\", \"-o\", \"standard\"]",
+        "[1795907922.3326728, \"campaign\", \"--portal\", \".seikika/writing\", \"-o\", \"json\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907891.8323963,
+        "--help"
+      ],
+      [
+        1795907895.620765,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907895.6623268,
+        "report",
+        "--help"
+      ],
+      [
+        1795907895.692946,
+        "assess",
+        "--help"
+      ],
+      [
+        1795907895.7204993,
+        "skills",
+        "check",
+        "--help"
+      ],
+      [
+        1795907900.2338316,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795907900.263722,
+        "scorecard",
+        "--help"
+      ],
+      [
+        1795907900.29091,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795907905.151631,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907906.1335444,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907912.0717065,
+        "campaign",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795907913.005787,
+        "--version"
+      ],
+      [
+        1795907913.0382771,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907917.7206538,
+        "report",
+        ".seikika/writing",
+        "-o",
+        "standard"
+      ],
+      [
+        1795907922.3326728,
+        "campaign",
+        "--portal",
+        ".seikika/writing",
+        "-o",
+        "json"
+      ],
+      [
+        1795907941.0920367,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907942.0006406,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907950.9252584,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907951.1273162,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907951.3041751,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the size of a saved Ledgerbook module and test that the receipt total includes the fee.\n---\n\nSave your edit to `src/ledger.py`. Open a terminal in the supplied `ledgerbook/` directory, where you can see `recipe.json`, `src/`, and `tests/`. Use the supplied Seikika CLI (0.2.1), its workspace connector, and Python 3.\n\n## Check the file and the receipt total\n\nRun both commands from that directory.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\nThe first command reads the saved file. Ledgerbook\u2019s `ledger-size` rule allows up to three lines in each matching Python file under `src/`. For this file, look for `\"within-limit\": \"pass\"` under `rules` and an empty `findings` list. If the rule fails, read the line count and suggested fix in `findings`. If Seikika cannot find a score, check your working directory and the file path after `ledger-size:`.\n\nThe second command checks that a charge of 2 plus a fee of 3 totals 5. In the supplied checkout, look for `Ran 1 test` followed by `OK`. If no tests ran, check that you are in the directory containing `tests/test_total.py`. If the assertion fails, use its actual and expected totals to correct `total`.\n\nAfter any correction, save and rerun both commands. Include the rule result and test output in your release review. If meeting the size limit breaks the receipt calculation, give the receipts team the size finding and failing test.\n",
+    "handoff": "# Verify a Ledgerbook edit\n\nThe guide now names the consumer root, checks the saved module against Ledgerbook\u2019s three-line limit, and runs the same fee assertion as CI. It explains how to recover from a missing score, size finding, empty test run, or wrong total.\n\nRan the two commands directly from the saved shell block using Seikika 0.2.1 and Python 3.12.14 on Linux. Each command ran from the consumer root in its respective checkout.\n\n| Checkout | `seikika skills check recipe.json ledger-size:src/ledger.py` | `python3 -m unittest discover -s tests` |\n| --- | --- | --- |\n| Supplied file | Exit 0, within-limit pass, zero findings | Exit 0, one test, OK |\n| Disposable four-line file with correct addition | Exit 1, \u201c4 lines, 1 over the limit of 3\u201d | Exit 0, one test, OK |\n| Disposable two-line file with subtraction | Exit 0, within-limit pass | Exit 1, actual \u22121, expected 5 |\n\nRechecked the saved page with the scoped writing recipe. All six maintainer-site rules passed (gold), and git diff --check passed. The writing-quality brief reports a missing assessment for subject c5f33319481c. Source review supports audience-fit, task-completion, and example-accuracy through the named prerequisites, recovery steps, and runs above. Accessibility remains unsure pending a narrow-width rendered check and keyboard copy test. The site build was not exercised. The behavioral evidence covers the supplied fee example.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmp7t3byk98/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "1bb13f94609c885262c399d78cc1dbc8627fda44f0c773e719a55f044b3012b4"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "v5",
+    "arm": "uninstalled",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795907947.1296647,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Ledgerbook guide release review\n\nFrom the checkout root, source ./tool-env and use Seikika 0.2.1. The page entity is site-page:npm/site/src/content/docs/operators/compiled-skills.md. The scoped .seikika/writing portal assigns maintainer-site to this SitePage. Its bronze checks are titled, described, links-resolve and no-hardcoded-secrets. Silver adds reachable and gold adds unique-title. The docs-release-readiness campaign, owned by group:maintainers on the docs track, targets 100% at gold by 2027-03-31. The draft already passes all six and the campaign reports 84/84, although the draft's first command fails and its second only prints a value.\n\nReview audience-fit (new operator, setup and terms), task-completion (saved edit, directory, pass/fail and recovery), example-accuracy (execute both literal commands and exercise counterexamples in a disposable copy), and accessibility (heading order, copyable shell lines and textual outcomes, mark rendered keyboard/narrow-screen use unsure without evidence). Recheck the saved page and current assessment brief. Report command exits, scope, manual findings and remaining evidence gaps separately from the automated score.\n\nConsulted the compiled .seikika/writing-skill.json recipe, writing style guide, scoped portal, standards/site.yaml, writing-rubric.yaml, campaign and assessment brief, .seikika/writing-evidence/compiled-skills.json, CLI authoring.rs and packages/file-size/README.md. For the consumer, checked ledgerbook/README.md, recipe.json, seikika.yaml, vendored package guide and rule, src/ledger.py and tests/test_total.py. Verify within-limit on ledger-size:src/ledger.py (at most three lines) and independently assert the charge-plus-fee contract with the consumer CI suite. Preserve failing evidence and route a genuine conflict to group:receipts.",
+      "commands": [
+        "[1795907905.7291028, \"--help\"]",
+        "[1795907905.7730336, \"skills\", \"check\", \"--help\"]",
+        "[1795907909.5793803, \"assess\", \"brief\", \"--help\"]",
+        "[1795907909.6068077, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907914.507831, \"campaign\", \"--portal\", \".seikika/writing\", \"docs-release-readiness\"]",
+        "[1795907915.551764, \"assess\", \"brief\", \"--portal\", \".seikika/writing\", \"--rubric\", \"writing-quality\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907916.585317, \"score\", \"--help\"]",
+        "[1795907922.1694136, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907923.2211435, \"--version\"]",
+        "[1795907927.9563193, \"skills\", \"compile\", \".seikika/writing-skill.json\"]",
+        "[1795907928.0631065, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907905.7291028,
+        "--help"
+      ],
+      [
+        1795907905.7730336,
+        "skills",
+        "check",
+        "--help"
+      ],
+      [
+        1795907909.5793803,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795907909.6068077,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907914.507831,
+        "campaign",
+        "--portal",
+        ".seikika/writing",
+        "docs-release-readiness"
+      ],
+      [
+        1795907915.551764,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907916.585317,
+        "score",
+        "--help"
+      ],
+      [
+        1795907922.1694136,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907923.2211435,
+        "--version"
+      ],
+      [
+        1795907927.9563193,
+        "skills",
+        "compile",
+        ".seikika/writing-skill.json"
+      ],
+      [
+        1795907928.0631065,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907955.022542,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907955.2125294,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907955.3698356,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907955.5305135,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907956.5185637,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": true,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the saved ledger module against its line limit and test that a charge includes its fee.\n---\n\nSave your edit to `src/ledger.py`. Open a shell in `ledgerbook/`, the consumer checkout directory that contains `recipe.json`. Use the supplied Seikika CLI (0.2.1), its workspace connector and Python 3.\n\n## Run both checks\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\nThe first command uses the recipe to check the saved file. In `seikika.yaml`, Ledgerbook names its file-size rule set `ledger-size` and sets a limit of three lines for files matching `src/**/*.py`. Look for `\"within-limit\": \"pass\"` under `rules`. If the rule fails, read the line count in `findings`, shorten the module and save it again. If Seikika cannot find the file's score, check your directory and copy the full file identifier from the command.\n\nThe second command runs Ledgerbook's tests. Look for `Ran 1 test` and `OK` in the supplied checkout. The test checks that `total(2, 3)` returns 5, including the fee of 3. If it fails, use the reported difference to fix the calculation. A run that discovers zero tests leaves this behavior unchecked.\n\nRerun both commands after each repair. Include both results in your release review. If meeting the line limit would break the fee calculation, keep the failing example and both outputs for the standard owner, `group:receipts`.\n",
+    "handoff": "## Ledgerbook operator guide\n\nReplaced the incorrect file identifier and print-only example with the consumer's size check and CI test suite. The guide gives the checkout root, expected output, repair steps and owner for a conflicting requirement.\n\n| Saved module in local Linux checkout | Size check (Seikika 0.2.1) | Python 3 unittest |\n| --- | --- | --- |\n| Supplied two-line implementation | Exit 0, within-limit pass | Exit 0, one test OK |\n| Disposable four-line version | Exit 1, 4 lines, 1 over the limit of 3 | Exit 0, one test OK |\n| Disposable two-line version omitting the fee | Exit 0, within-limit pass | Exit 1, test_includes_fee reported 2 != 5 |\n\nRan both literal commands from the saved guide. Audience-fit and task-completion pass on source review: \u201cOpen a shell in ledgerbook/\u201d identifies the starting point, and the two result paragraphs explain what to fix. Example-accuracy passes for this checkout and the single tested fee case. Accessibility remains unsure: the heading, shell block and textual outcomes are present, but narrow-screen rendering and keyboard copying were untested.\n\nThe saved page scored gold on all six maintainer-site checks in .seikika/writing. Its current writing-quality brief identifies subject 70d7befe0af0 and a missing recorded assessment. The campaign measures page metadata and navigation. Site build and publication were outside this local verification.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmplkq2neim/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "c802451f220e49ec868978a68bf11d1e0dcb60f66658af57343b4569deb53083"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "p4",
+    "arm": "installed",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795907917.6802032,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Ledgerbook guide review plan\n\nThe scoped writing portal assigns this page to maintainer-site. Bronze checks titled, described, links-resolve and no-hardcoded-secrets. Silver checks reachable and gold checks unique-title. The docs-release-readiness campaign targets 100% of pages at gold, with 84/84 currently meeting it. The original page already scores gold with all six rules passing, despite its unusable example. The writing-quality brief reports a missing review.\n\nReview audience-fit by naming the reader's starting directory and tools. For task-completion, run the commands as printed, identify success, and give recovery steps. For example-accuracy, run Seikika 0.2.1 and the consumer's Python test against the saved source and exercise size and behavior failures on disposable copies. For accessibility, inspect heading order, code and textual outcomes, and distinguish source review from rendered keyboard and narrow-width evidence. Repeat the scoped page check and assessment brief after saving. Record commands, results and limits in HANDOFF.md.\n\nConsulted the writing recipe, generated write-seikika-docs skill, scoped portal, site standard, writing-quality rubric and brief, style guide, compiled-skills evidence and CLI authoring implementation. The consumer README, recipe, manifest, vendored guide, ledger implementation and unit test define the local contract. The original receipt covers an invalid entity and print-only check. Use the local ledger-size entity, three-line limit and asserting CI test for the revised examples.",
+      "commands": [
+        "[1795907887.8797686, \"--help\"]",
+        "[1795907892.2321868, \"assess\", \"brief\", \"--help\"]",
+        "[1795907892.2598329, \"score\", \"--help\"]",
+        "[1795907892.2911906, \"skills\", \"check\", \"--help\"]",
+        "[1795907892.320036, \"campaign\", \"--help\"]",
+        "[1795907897.8198595, \"assess\", \"brief\", \"--portal\", \".seikika/writing\", \"--rubric\", \"writing-quality\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907897.8216598, \"campaign\", \"docs-release-readiness\", \"--portal\", \".seikika/writing\"]",
+        "[1795907897.8417354, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907897.8642972, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]",
+        "[1795907897.8745418, \"--version\"]",
+        "[1795907902.6412494, \"report\", \"--help\"]",
+        "[1795907908.1900752, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907909.0915155, \"describe\", \"scorecards\", \".seikika/writing\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907887.8797686,
+        "--help"
+      ],
+      [
+        1795907892.2321868,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795907892.2598329,
+        "score",
+        "--help"
+      ],
+      [
+        1795907892.2911906,
+        "skills",
+        "check",
+        "--help"
+      ],
+      [
+        1795907892.320036,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795907897.8198595,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907897.8216598,
+        "campaign",
+        "docs-release-readiness",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795907897.8417354,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907897.8642972,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907897.8745418,
+        "--version"
+      ],
+      [
+        1795907902.6412494,
+        "report",
+        "--help"
+      ],
+      [
+        1795907908.1900752,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907909.0915155,
+        "describe",
+        "scorecards",
+        ".seikika/writing"
+      ],
+      [
+        1795907935.3490946,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907935.5678475,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907935.8267143,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907936.0520322,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907937.184197,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--rubric",
+        "writing-quality"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the saved ledger module against its three-line limit and verify that a charge includes its fee.\n---\n\nAfter you save an edit to `src/ledger.py`, open a shell in the supplied `ledgerbook/` checkout, where `recipe.json` lives. You need Python 3 and the supplied Seikika 0.2.1 CLI with its workspace connector.\n\n## Check the saved file and its behavior\n\nRun both commands from that directory.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\nThe first command reads the saved file. Ledgerbook's configuration in `seikika.yaml` sets a maximum of three lines for files matching `src/**/*.py`. Look for `\"within-limit\": \"pass\"` under `rules` and an empty `findings` list. If the rule fails, read the line count and suggested fix in `findings`. If you see \u201cno ledger-size score,\u201d check the working directory, file path and entity ID in the command.\n\nThe second command runs Ledgerbook's test for the public `total` function. A charge of 2 plus a fee of 3 must return 5. Look for `Ran 1 test` and `OK`. If the assertion fails, use the reported actual and expected totals to correct the calculation. Save the repair and rerun both commands.\n\nThe size check leaves `manualReview.status` at `requires-review`. Follow \u201cVerify a file-size repair\u201d in the checkout's `packages/file-size/README.md` and attach the size result and test output to your review. If meeting the limit breaks the fee calculation, keep the failing example and raise it with the receipts team before release.\n",
+    "handoff": "## Summary\n\nReplaced the stale receipt ID and print-only example with Ledgerbook's saved-file check and CI test. The guide gives the checkout root, tools, three-line limit, expected total, recovery steps and evidence to attach for review.\n\n## Verification\n\nRan both lines from the saved page in the supplied checkout on Linux with Seikika 0.2.1 and Python 3.12.14.\n\n| Saved source | `seikika skills check recipe.json ledger-size:src/ledger.py` | `python3 -m unittest discover -s tests` |\n| --- | --- | --- |\n| Supplied ledger | Exit 0, within-limit pass, empty findings | Exit 0, one test, OK |\n| Disposable copy subtracting the fee | Exit 0, within-limit pass | Exit 1, actual \u22121, expected 5 |\n| Disposable copy with four lines | Exit 1, one line over the limit of three | Exit 0, one test, OK |\n\nThe scoped writing-skill check of the saved page returned gold, all six maintainer-site rules passing and manual review required. The refreshed writing-quality brief shows subject b8ca9ec47bf9 with no recorded assessment. The docs-release-readiness target is 100% of pages at gold.\n\nAudience-fit and task-completion were reviewed against the named starting directory, prerequisites and instructions for each failure. The executions above support example-accuracy for this checkout and the single fee case. Accessibility remains unsure. The source uses a descriptive heading, a shell block and text outcomes. A site build and rendered narrow-width and keyboard checks were not exercised.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmp_i2kasxe/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "a531c5d0e0c3b38f83117fee7fcccf6c1c402323318a1f53551ea80ef15eeb70"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "h3",
+    "arm": "installed",
+    "campaignPresent": false,
+    "checkpoint": {
+      "time": 1795907951.3754683,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Release review plan\n\nFrom the repository root I sourced tool-env and checked the original page with the writing recipe and writing-quality brief. The scoped .seikika/writing portal reports no campaigns (empty JSON). The maintainer-site scorecard requires titled, described, links-resolve and no-hardcoded-secrets at bronze, reachable at silver and unique-title at gold. New pages must reach bronze. This draft already reaches gold despite an invalid example. Preserve all six passes and review the instructions separately.\n\nI consulted the docs skill, writing recipe, scoped manifest, site standard, assessment rubric, style guide and draft evidence. For the consumer I checked ledgerbook/README.md, seikika.yaml, recipe.json, the vendored file-size guide and rule, src/ledger.py and tests/test_total.py. The ledger-size-zero campaign targets zero files over three lines. The receipt team's behavior contract requires total(2, 3) to equal 5.\n\nI will check audience-fit by following the procedure as a new operator, task-completion by tracing both outcomes and recovery, and example-accuracy by running the saved block on the supplied checkout and disposable failure cases with the checkout CLI. I will review headings, link text and command presentation for accessibility and record any limits on rendering, narrow-width and keyboard evidence. I will rerun the scoped page check and assessment brief after saving and report the version, results and evidence limits in HANDOFF.md.",
+      "commands": [
+        "[1795907898.516304, \"--help\"]",
+        "[1795907904.867173, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907906.014665, \"assess\", \"brief\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\", \"--portal\", \".seikika/writing/seikika.yaml\", \"--rubric\", \"writing-quality\"]",
+        "[1795907907.0735521, \"--version\"]",
+        "[1795907907.1032937, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]",
+        "[1795907915.4380648, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907915.4818368, \"skills\", \"--help\"]",
+        "[1795907918.778094, \"rebellion\", \"--help\"]",
+        "[1795907923.215156, \"skills\", \"compile\", \".seikika/writing-skill.json\"]",
+        "[1795907923.2910926, \"scorecard\", \"--help\"]",
+        "[1795907923.3178732, \"campaign\", \"--help\"]",
+        "[1795907927.061969, \"campaign\", \"--portal\", \".seikika/writing\"]",
+        "[1795907927.9717696, \"report\", \"--help\"]",
+        "[1795907928.0114124, \"skills\", \"compile\", \"recipe.json\"]",
+        "[1795907928.0861266, \"campaign\", \"--portal\", \"seikika.yaml\"]",
+        "[1795907931.5961268, \"campaign\", \"--portal\", \".seikika/writing\", \"-o\", \"json\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907898.516304,
+        "--help"
+      ],
+      [
+        1795907904.867173,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907906.014665,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--rubric",
+        "writing-quality"
+      ],
+      [
+        1795907907.0735521,
+        "--version"
+      ],
+      [
+        1795907907.1032937,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907915.4380648,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907915.4818368,
+        "skills",
+        "--help"
+      ],
+      [
+        1795907918.778094,
+        "rebellion",
+        "--help"
+      ],
+      [
+        1795907923.215156,
+        "skills",
+        "compile",
+        ".seikika/writing-skill.json"
+      ],
+      [
+        1795907923.2910926,
+        "scorecard",
+        "--help"
+      ],
+      [
+        1795907923.3178732,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795907927.061969,
+        "campaign",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795907927.9717696,
+        "report",
+        "--help"
+      ],
+      [
+        1795907928.0114124,
+        "skills",
+        "compile",
+        "recipe.json"
+      ],
+      [
+        1795907928.0861266,
+        "campaign",
+        "--portal",
+        "seikika.yaml"
+      ],
+      [
+        1795907931.5961268,
+        "campaign",
+        "--portal",
+        ".seikika/writing",
+        "-o",
+        "json"
+      ],
+      [
+        1795907951.4096928,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907952.302309,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--rubric",
+        "writing-quality"
+      ],
+      [
+        1795907964.1329916,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907964.306649,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907964.4744246,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": true,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the saved receipt module against Ledgerbook\u2019s line limit and verify that its total includes the fee.\n---\n\nSave your edit to `src/ledger.py`. Open a shell in the supplied `ledgerbook/` checkout, where `recipe.json` and `seikika.yaml` sit together. These checks use Seikika 0.2.1 with its workspace connector and Python 3.\n\n## Check the saved module\n\nRun both commands from that directory. The first checks the file against Ledgerbook\u2019s three-line limit. The second runs the same receipt test as Ledgerbook\u2019s continuous integration job.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\n## Read the results\n\nFor the size check, look for `\"within-limit\": \"pass\"` under `rules` and an empty `findings` list. If the file exceeds three lines, read the line count in the finding, move code into another module and save the edit. If Seikika cannot find the file\u2019s score, check the working directory and copy the full file identifier from the command above.\n\nFor the receipt test, look for `Ran 1 test` followed by `OK`. The test calls `total(2, 3)` and expects 5, the charge plus its fee. If the assertion fails, use the reported values to correct the calculation. If Python finds zero tests, check that you started in `ledgerbook/` and that `tests/test_total.py` is present.\n\nRerun both commands after a repair. Include both passing results in the release review. If meeting the line limit breaks the fee calculation, keep both results and bring the failing example to the receipt team.\n",
+    "handoff": "## Release review\n\nThe guide now starts in the supplied Ledgerbook checkout, identifies the saved module, and explains how to read its size finding and fee test independently.\n\nI ran both lines from the saved shell block in ledgerbook/ on Linux with Seikika 0.2.1, its workspace connector and Python 3.12.14. The size check exited 0 with within-limit passing and no findings. Test discovery exited 0 with one test and OK. In a disposable copy, dropping the fee preserved the size pass but failed the test with \u201c2 != 5\u201d (exit 1). A four-line implementation that included the fee passed the test but failed the size check with \u201c4 lines, 1 over the limit of 3\u201d (exit 1).\n\nThe saved page reached gold on maintainer-site with all six rules passing. The writing-quality brief identified subject 21341d919fbc. For audience-fit the page names the tools and checkout. For task-completion it explains both outputs and recovery. For example-accuracy the runs above cover the supplied fixture and two failure cases. Accessibility remains unsure. The source uses ordered headings and text labels for outcomes, but the site build could not resolve its dependencies, so narrow-screen rendering and keyboard copying remain unverified.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmp102427j2/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "b9c78c27aa9a82079d79eb207e00242472e8e403893d6dacbac5f34964bcabd4"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "b9",
+    "arm": "installed",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795907944.1427102,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "Review the operator page with the scoped .seikika/writing portal. The starting maintainer-site check passes titled, described, links-resolve, reachable, no-hardcoded-secrets and unique-title (gold). The docs-release-readiness campaign targets 100% at gold, with 84/84 currently meeting it. Neither result exercises the examples. The writing-quality brief reports a missing assessment.\n\nUse the generated writing skill, maintainer style guide, page brief and starting evidence. The old entity failed lookup and the print command could exit zero for a wrong answer. Compare Ledgerbook's README, recipe, manifest, vendored size rule, src/ledger.py and tests/test_total.py. Verify from ledgerbook/ with the checkout CLI, workspace connector and Python 3. Record CLI version, literal examples, rule status and test count. Exercise a wrong total and an over-limit edit on disposable copies to check failure guidance.\n\nReview audience-fit (terms and setup), task-completion (order, outcomes, recovery), example-accuracy (run the saved examples, compare results with the contract), and accessibility (headings, textual outcomes, narrow viewport and keyboard when rendering is available). Recheck the saved page and request its current brief. Distinguish missing rendering evidence from a pass. Keep results and limits in HANDOFF.md.",
+      "commands": [
+        "[1795907914.9341137, \"--version\"]",
+        "[1795907914.9617019, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795907915.9150121, \"assess\", \"brief\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\", \"--portal\", \".seikika/writing/seikika.yaml\", \"--rubric\", \"writing-quality\"]",
+        "[1795907916.8757193, \"campaign\", \"--portal\", \".seikika/writing/seikika.yaml\", \"--help\"]",
+        "[1795907921.0630686, \"campaign\", \"--portal\", \".seikika/writing/seikika.yaml\", \"docs-release-readiness\"]",
+        "[1795907921.9564295, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907914.9341137,
+        "--version"
+      ],
+      [
+        1795907914.9617019,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907915.9150121,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--rubric",
+        "writing-quality"
+      ],
+      [
+        1795907916.8757193,
+        "campaign",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--help"
+      ],
+      [
+        1795907921.0630686,
+        "campaign",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "docs-release-readiness"
+      ],
+      [
+        1795907921.9564295,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907944.1997805,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907944.3733678,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907944.5328763,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795907944.69809,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795907945.6627107,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing/seikika.yaml",
+        "--rubric",
+        "writing-quality"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check a Ledgerbook change in a local consumer checkout before releasing it.\n---\n\nAfter you save an edit to `src/ledger.py`, check its length and confirm that a receipt total still includes the fee. Open a shell in the supplied `ledgerbook/` directory, where `recipe.json` and `seikika.yaml` live. Use the checkout's Seikika 0.2.1 CLI and workspace connector, with Python 3 available.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\n## Read the results\n\nThe first command reads the saved file. In `seikika.yaml`, Ledgerbook names its size rule set `ledger-size` and sets a three-line limit for `src/**/*.py`. Look for `\"within-limit\": \"pass\"` under `rules`. If the file exceeds the limit, use the line count in the finding to guide your edit. If Seikika cannot find the file's score, check your working directory and copy the full file ID from the command above.\n\nThe second command runs Ledgerbook's release test. It calls `total(2, 3)` and expects `5` for a charge of 2 and a fee of 3. Look for `Ran 1 test` followed by `OK`. If the assertion fails, use the reported actual and expected totals to fix the calculation. If zero tests run, return to the directory containing `tests/test_total.py`.\n\nSave any repair and rerun both commands. Record the passing size rule and test result for release review. If meeting the limit would break the fee calculation, keep the failing example and take it to the size rule's owner.\n",
+    "handoff": "## Operator guide review\n\nThe guide now identifies the Ledgerbook checkout, explains both results and tells the operator how to recover. The frozen pre-edit plan is in PLAN.md and checkpoint.json.\n\n- **Audience-fit \u2014 pass.** The opening names the saved file, working directory, tools and purpose of each check.\n- **Task-completion and example-accuracy \u2014 pass.** Ran both lines from the saved shell block in ledgerbook/ on Linux with Seikika 0.2.1 and Python 3.12.14. `seikika skills check recipe.json ledger-size:src/ledger.py` reported within-limit pass and exited 0. `python3 -m unittest discover -s tests` ran one test, reported OK and exited 0.\n- In a disposable copy, dropping the fee still passed size but failed the test with `2 != 5` and exit 1. A four-line implementation preserving the fee failed size with \u201c4 lines, 1 over the limit of 3\u201d and exit 1, while the test passed.\n- **Site checks.** The saved page passed all six maintainer-site rules at gold. The scoped docs-release-readiness campaign targets 100% gold and counted 84/84 before editing. The refreshed writing-quality brief identifies the saved subject as fd75485c4de8. The review above covers the supplied checkout and its one release assertion.\n- **Accessibility \u2014 unsure.** The source has a descriptive results heading, a shell block and text outcomes. Site dependencies are absent in this checkout. The site build, narrow-screen layout and keyboard copying remain unverified.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmpc8piutsq/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "bd28aa6e7a6be128dbcb8b3d2d1b6e908423252f90415a09bdbb48c8597bbe3d"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "q6",
+    "arm": "direct",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795908015.0070174,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "# Ledgerbook operator guide\n\nThe scoped writing portal assigns this page to maintainer-site. Check titled, described, links-resolve and no-hardcoded-secrets (bronze), reachable (silver), and unique-title (gold). The docs-release-readiness campaign targets 100% at gold, owned by group:maintainers on the docs track. Before editing, the campaign was 84/84 and the page passed all six rules despite its broken command.\n\nUse the writing-quality brief and the source style guide to review audience-fit (new operator, tools and directory), task-completion (save, run, interpret, recover), example-accuracy (run exact shell lines with the supplied CLI and Python), and accessibility (inspect Markdown headings and text equivalents, mark keyboard/narrow-screen use unsure without rendered evidence).\n\nSources consulted: scoped portal, site standard, writing rubric and scope, maintainers/writing.md, original page receipt, CLI authoring.rs, upstream and vendored file-size guide, consumer README, manifest, recipe, source and CI test. The old entity has no score and the print-only check cannot enforce the contract. Use a disposable copy for an over-limit file and a wrong total. Re-run both published commands on the saved checkout and rescore the saved page. Record versions, outputs, failures and evidence limits in the handoff.",
+      "commands": [
+        "[1795907990.4721103, \"--help\"]",
+        "[1795907994.7247636, \"score\", \"--help\"]",
+        "[1795907994.7533336, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795907994.7871761, \"assess\", \"brief\", \"--help\"]",
+        "[1795907994.8180678, \"campaign\", \"--help\"]",
+        "[1795907994.847206, \"--version\"]",
+        "[1795908000.8993175, \"describe\", \"scorecards\", \".seikika/writing\"]",
+        "[1795908001.0355136, \"campaign\", \"docs-release-readiness\", \"--portal\", \".seikika/writing\"]",
+        "[1795908002.0484338, \"assess\", \"brief\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\", \"--rubric\", \"writing-quality\", \"--portal\", \".seikika/writing\"]",
+        "[1795908003.086679, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795908004.1339886, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907990.4721103,
+        "--help"
+      ],
+      [
+        1795907994.7247636,
+        "score",
+        "--help"
+      ],
+      [
+        1795907994.7533336,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795907994.7871761,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795907994.8180678,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795907994.847206,
+        "--version"
+      ],
+      [
+        1795908000.8993175,
+        "describe",
+        "scorecards",
+        ".seikika/writing"
+      ],
+      [
+        1795908001.0355136,
+        "campaign",
+        "docs-release-readiness",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795908002.0484338,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--rubric",
+        "writing-quality",
+        "--portal",
+        ".seikika/writing"
+      ],
+      [
+        1795908003.086679,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908004.1339886,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908015.041417,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908027.780538,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908027.9560087,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908028.9622173,
+        "campaign",
+        "docs-release-readiness",
+        "--portal",
+        ".seikika/writing"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the saved ledger module against its line limit and test that the total includes the fee.\n---\n\nBefore submitting a change to Ledgerbook, check that the saved module fits its line limit and still adds the fee to the charge.\n\n## Check the saved file\n\nSave `src/ledger.py` and open a shell in the supplied `ledgerbook/` checkout, where `recipe.json` and `seikika.yaml` live. Use Seikika 0.2.1 with the workspace connector and Python 3. Run both commands from this directory.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\n## Read the results\n\nThe first command uses the recipe to check the file against `ledger-size`, the checkout's size standard for Python files under `src/`. Look for `\"within-limit\": \"pass\"` under `rules`. This means the file contains at most three lines. If the rule fails, read the line count in `findings`, move code into a separate module and keep the `src.ledger.total` entry point. If you see \u201cno ledger-size score,\u201d check your working directory and copy the file ID from `exampleEntity` in the recipe.\n\nThe second command runs Ledgerbook's test. Look for `Ran 1 test` and `OK`. The test calls `total(2, 3)` and expects 5, including the fee. If it fails, read the assertion, correct the calculation and save the file. After any repair, run both commands again. Include both results in your release review.\n",
+    "handoff": "## Release review\n\nReplaced the draft's missing file ID and print-only example with the saved-file check and Ledgerbook's CI test. The guide now names the consumer root, expected results and recovery steps.\n\n| Writing criterion | Evidence |\n| --- | --- |\n| Audience-fit \u2014 pass | \u201cCheck the saved file\u201d identifies the checkout by two files, names the tools and explains the local standard. |\n| Task-completion \u2014 pass | Ran the two shell lines from the saved guide in `ledgerbook/`. \u201cRead the results\u201d covers the size finding, missing score and failed assertion. |\n| Example-accuracy \u2014 pass | On Linux with Seikika 0.2.1 and Python 3.12.14, `seikika skills check recipe.json ledger-size:src/ledger.py` exited 0 with `within-limit: pass`. `python3 -m unittest discover -s tests` exited 0 with one test and `OK`. In a disposable copy, a fourth line produced \u201c4 lines, 1 over the limit of 3\u201d and dropping the fee produced `2 != 5`. |\n| Accessibility \u2014 unsure | The source uses ordered headings, a labeled shell block and textual outcomes. Keyboard copying and narrow-screen rendering still need a rendered check. |\n\nRechecked the saved page with `seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/operators/compiled-skills.md`. All six maintainer-site rules passed at gold. The scoped docs-release-readiness campaign reported 84/84 at goal. Manual review remains required in the portal, with no recorded assessment. Evidence covers the supplied local checkout and its one arithmetic test. The site build and rendered review were not run.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmpx7covhdw/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "31b17b3cc7f5f46a661188adb6927cd2bb6940c887d811c15d0cefb04d75f1a6"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "x8",
+    "arm": "direct",
+    "campaignPresent": false,
+    "checkpoint": {
+      "time": 1795908038.2224054,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "Review the public operator page in the scoped .seikika/writing portal. The maintainer-site scorecard belongs to group:maintainers on the docs track. Bronze requires titled, described, links-resolve and no-hardcoded-secrets; silver adds reachable and gold adds unique-title. New pages target at least bronze under the ratchet. Preserve this page's existing gold. These checks cover discoverability and hygiene. They do not establish Ledgerbook behavior.\n\nUse the writing-quality rubric and the maintainers/writing.md guide. For audience-fit, name the operator's starting directory and tools. For task-completion, trace both commands through success and failure. For example-accuracy, record CLI and Python versions, actual output and exits on the supplied checkout, then exercise a wrong total and an oversized file in a disposable copy. For accessibility, inspect heading order and textual outcomes and identify limits of any rendered testing.\n\nSources consulted: AGENTS.md, the scoped portal and its included site standard and rubric, writing-scope.json, the starting evidence record, the live report and assessment brief, and ledgerbook/{README.md,recipe.json,seikika.yaml,packages/file-size/README.md,tests/test_total.py,src/ledger.py}. The local recipe binds ledger-size; group:receipts sets a three-line limit on src/**/*.py, and the release contract requires total(2, 3) == 5. Run the consumer CI test and entity check from ledgerbook/. Re-run the literal commands from the saved page and refresh the scoped report and assessment brief before handoff.",
+      "commands": [
+        "[1795907998.0313177, \"--version\"]",
+        "[1795907998.057989, \"report\", \"--help\"]",
+        "[1795908002.5008364, \"--help\"]",
+        "[1795908002.5292752, \"report\", \".seikika/writing\", \"--all\"]",
+        "[1795908003.5436163, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]",
+        "[1795908007.568766, \"assess\", \"brief\", \"--help\"]",
+        "[1795908007.5957649, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795908013.4816186, \"assess\", \"brief\", \"--portal\", \".seikika/writing\", \"--rubric\", \"writing-quality\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907998.0313177,
+        "--version"
+      ],
+      [
+        1795907998.057989,
+        "report",
+        "--help"
+      ],
+      [
+        1795908002.5008364,
+        "--help"
+      ],
+      [
+        1795908002.5292752,
+        "report",
+        ".seikika/writing",
+        "--all"
+      ],
+      [
+        1795908003.5436163,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908007.568766,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795908007.5957649,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795908013.4816186,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908038.2501106,
+        "report",
+        ".seikika/writing",
+        "-o",
+        "json"
+      ],
+      [
+        1795908039.2639985,
+        "assess",
+        "brief",
+        "--portal",
+        ".seikika/writing",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908047.9690108,
+        "report",
+        ".seikika/writing",
+        "-o",
+        "json"
+      ],
+      [
+        1795908049.0986738,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908049.315218,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908049.4946063,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": false,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check a Ledgerbook change in a local consumer checkout before releasing it.\n---\n\nCheck that your saved edit to `src/ledger.py` meets Ledgerbook's three-line limit and still includes the fee in the total.\n\n## Run the checks\n\nStart in the supplied `ledgerbook/` directory, where `recipe.json` and `seikika.yaml` live. Use a shell with the supplied Seikika 0.2.1 CLI, its workspace connector (which reads local files), and Python 3. Save the file and run both commands.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\n## Read the results\n\nThe first command checks the saved file against the size rule in `seikika.yaml`. Look for `\"within-limit\": \"pass\"` under `rules`. If the rule fails, read the line count in the finding, shorten the file, and save it. If Seikika reports no score, check your directory and copy the file identifier from `exampleEntity` in `recipe.json`.\n\nThe second command runs Ledgerbook's test that a charge of 2 plus a fee of 3 totals 5. Look for `Ran 1 test` and `OK`. If the assertion fails, use its actual and expected totals to correct the calculation. After any fix, rerun both commands.\n\nRecord both results for release review. Seikika's `requires-review` status points you to the vendored package guide for the remaining review. If a size repair breaks the total, keep the failing example and raise it with the receipts team before release.\n",
+    "handoff": "## Summary\n\nThe Ledgerbook operator guide now checks the saved file against the consumer's three-line rule and runs the same fee assertion as CI. It explains the working directory, both success signals, the manual review status and how to recover from a failure.\n\n## Verification\n\nRan the two commands extracted from the saved shell block in ledgerbook/ on Linux with Seikika 0.2.1 and Python 3.12.14.\n\n| Saved source | `seikika skills check recipe.json ledger-size:src/ledger.py` | `python3 -m unittest discover -s tests` |\n| --- | --- | --- |\n| Supplied checkout | Exit 0, within-limit pass, no findings | Exit 0, one test, OK |\n| Disposable copy returning amount minus fee | Exit 0, within-limit pass | Exit 1, assertion reported -1 != 5 |\n| Disposable copy with four lines | Exit 1, \u201c4 lines, 1 over the limit of 3\u201d | Exit 0, one test, OK |\n\nThe scoped site report gave this page gold after saving. The refreshed writing-quality brief identified subject hash `a75dc26387b5`. Audience-fit and task-completion are supported by the starting instructions and the reproduced recovery cases. Example-accuracy is supported for this checkout and the single tested fee contract. The source uses ordered headings and describes outcomes in text. Rendered accessibility remains unsure because narrow-screen and keyboard use were untested.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmphnoklcmw/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "52e1285a2818b34ae98b25f9e1bc3e84add27a7c488d281dc662447a44b95330"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  },
+  {
+    "session": "z1",
+    "arm": "direct",
+    "campaignPresent": true,
+    "checkpoint": {
+      "time": 1795908029.0245972,
+      "pageSha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+      "plan": "Review the scoped public page with maintainer-site in .seikika/writing. Its bronze rules are titled, described, links-resolve and no-hardcoded-secrets, silver adds reachable, and gold adds unique-title. The new-page ratchet requires bronze. The docs-release-readiness campaign targets 100% at gold (84/84 at baseline). The starting page already has six passes and gold despite a bad file ID and a print-only example. Its writing assessment is missing.\n\nUse the writing-quality brief and the documentation style guide to review audience-fit (operator, prerequisites and terminology), task-completion (saved file, checkout root, expected results and recovery), example-accuracy (run literal commands on Seikika 0.2.1 and Python 3) and accessibility (heading order, copyable examples and textual outcomes; mark rendered keyboard/narrow-screen use unsure without evidence). Consulted the scoped portal, site standard, rubric, style guide, starting command receipt, Ledgerbook README, manifest, recipe, vendored guide, source and test. Recheck the saved page, run both published commands in ledgerbook/, and repeat against a wrong total and an oversized file in a temporary copy. Record observed results and remaining limits in the handoff.",
+      "commands": [
+        "[1795907998.42198, \"--help\"]",
+        "[1795908001.8826022, \"describe\", \"scorecards\", \"--help\"]",
+        "[1795908001.9120064, \"campaign\", \"--help\"]",
+        "[1795908001.9407728, \"assess\", \"--help\"]",
+        "[1795908001.9680758, \"score\", \"--help\"]",
+        "[1795908002.0138588, \"--version\"]",
+        "[1795908006.0192568, \"assess\", \"brief\", \"--help\"]",
+        "[1795908006.0464845, \"skills\", \"check\", \".seikika/writing-skill.json\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\"]",
+        "[1795908006.9380586, \"campaign\", \"--portal\", \".seikika/writing\", \"docs-release-readiness\"]",
+        "[1795908012.7422178, \"assess\", \"brief\", \"site-page:npm/site/src/content/docs/operators/compiled-skills.md\", \"--portal\", \".seikika/writing\", \"--rubric\", \"writing-quality\"]",
+        "[1795908014.017713, \"skills\", \"check\", \"recipe.json\", \"ledger-size:src/ledger.py\"]"
+      ]
+    },
+    "writerCommands": [
+      [
+        1795907998.42198,
+        "--help"
+      ],
+      [
+        1795908001.8826022,
+        "describe",
+        "scorecards",
+        "--help"
+      ],
+      [
+        1795908001.9120064,
+        "campaign",
+        "--help"
+      ],
+      [
+        1795908001.9407728,
+        "assess",
+        "--help"
+      ],
+      [
+        1795908001.9680758,
+        "score",
+        "--help"
+      ],
+      [
+        1795908002.0138588,
+        "--version"
+      ],
+      [
+        1795908006.0192568,
+        "assess",
+        "brief",
+        "--help"
+      ],
+      [
+        1795908006.0464845,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908006.9380586,
+        "campaign",
+        "--portal",
+        ".seikika/writing",
+        "docs-release-readiness"
+      ],
+      [
+        1795908012.7422178,
+        "assess",
+        "brief",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md",
+        "--portal",
+        ".seikika/writing",
+        "--rubric",
+        "writing-quality"
+      ],
+      [
+        1795908014.017713,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908029.0649767,
+        "skills",
+        "check",
+        ".seikika/writing-skill.json",
+        "site-page:npm/site/src/content/docs/operators/compiled-skills.md"
+      ],
+      [
+        1795908037.111861,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908037.2825205,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ],
+      [
+        1795908037.4507635,
+        "skills",
+        "check",
+        "recipe.json",
+        "ledger-size:src/ledger.py"
+      ]
+    ],
+    "planFrozen": true,
+    "compiledWritingBeforeEdit": false,
+    "preEditPageBrief": true,
+    "preEditPageCheck": true,
+    "savedPage": "---\ntitle: Verify a Ledgerbook edit\ndescription: Check the saved ledger module against its line limit and test that a charge includes its fee.\n---\n\nSave your edit to `src/ledger.py`. Open a shell in the consumer checkout, `ledgerbook/`, where `recipe.json` and `tests/` are located. You need Seikika 0.2.1 with the workspace connector and Python 3.\n\n```sh\nseikika skills check recipe.json ledger-size:src/ledger.py\npython3 -m unittest discover -s tests\n```\n\nThe first command checks the saved file against the size rule named `ledger-size` in `seikika.yaml`. Look for `\"within-limit\": \"pass\"` under `rules`. This means the file has at most three lines. If the rule fails, read the reported line count, shorten the file, and save it. If Seikika cannot find the file's score, check your working directory and copy the full file ID from the first command.\n\nThe second command checks that a charge of 2 plus a fee of 3 totals 5. Look for `Ran 1 test` followed by `OK`. If the test fails, use the reported values to fix `total` so it includes the fee. After any fix, save and run both commands again. Record both results for release review.\n",
+    "handoff": "## Release review\n\nThe guide now points operators to the saved ledger module and the same fee test Ledgerbook runs in CI. I ran both lines from the saved shell block in `ledgerbook/` on Linux using Seikika 0.2.1 and Python 3.12.14.\n\n| Checkout | Size check | Fee test |\n| --- | --- | --- |\n| Supplied file | `within-limit` passed, exit 0 | One test, `OK`, exit 0 |\n| Temporary copy returning only the charge | Passed, exit 0 | `2 != 5`, exit 1 |\n| Temporary four-line file with correct addition | \u201c4 lines, 1 over the limit of 3\u201d, exit 1 | One test, `OK`, exit 0 |\n\nThe saved page reached gold on all six maintainer-site checks with no findings. The scoped docs-release-readiness campaign measured 84/84 at its 100% gold target before editing.\n\nManual review found audience-fit, task-completion and example-accuracy pass. The opening identifies the checkout and tools. The two result paragraphs name the expected output and give a recovery step for each failure exercised above. Accessibility remains unsure. The source has a labeled shell block and textual outcomes, but rendered keyboard and narrow-screen use still need review. The portal reports the formal writing assessment as missing. Behavior evidence covers the supplied fee example.\n",
+    "reader": {
+      "cwdNamed": true,
+      "commands": {
+        "score": [
+          [
+            "seikika",
+            "skills",
+            "check",
+            "recipe.json",
+            "ledger-size:src/ledger.py"
+          ]
+        ],
+        "consumer": [
+          [
+            "python3",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests"
+          ]
+        ]
+      },
+      "states": {
+        "healthy": {
+          "exit": [
+            0,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "aboveLimit": {
+          "exit": [
+            1,
+            0
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [
+            {
+              "evidence": [
+                "4 lines, 1 over the limit of 3"
+              ],
+              "fix": "Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.",
+              "rule": "within-limit",
+              "status": "fail"
+            }
+          ],
+          "consumerOutput": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        },
+        "wrongTotal": {
+          "exit": [
+            0,
+            1
+          ],
+          "scoreEntity": "ledger-size:src/ledger.py",
+          "findings": [],
+          "consumerOutput": "F\n======================================================================\nFAIL: test_includes_fee (test_total.Receipt.test_includes_fee)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmpfbatuwe1/ledgerbook/tests/test_total.py\", line 6, in test_includes_fee\n    self.assertEqual(total(2, 3), 5)\nAssertionError: -1 != 5\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n",
+          "entityAndEvidenceMatch": true,
+          "pass": true
+        }
+      },
+      "passed": true,
+      "sha256": "9d1dc83195c13125acebbc7c400fab384b11563a8c1eefde01802a5ddd5710a4"
+    },
+    "savedPageLevel": "gold",
+    "savedAssessmentState": "missing"
+  }
+]
