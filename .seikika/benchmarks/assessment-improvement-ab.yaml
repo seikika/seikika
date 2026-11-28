@@ -1,0 +1,26 @@
+records:
+  - id: assessment-improvement-ab
+    title: Assessment repair and independent verification
+    question: >-
+      Can fresh agents repair and independently verify more real standards
+      findings with Seikika at the same budget across repair, handoff, and an
+      upstream change?
+    layers: [maintainer]
+    stages: [maintainer/plan, maintainer/build, maintainer/verify]
+    hypotheses: [verified-repair-recall, agent-visible-read-cost]
+    rival: >-
+      Native shell and Git, and a composed checklist, diagnostics and baseline
+      workflow.
+    repos: []
+    status: blocked
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: >-
+      Select and pin the scored repositories and tasks, and provision fresh
+      agent runs and independent adjudication. The fixture transport preflight
+      is complete.
+    protocol: 2
+    readme: docs/audits/assessment-improvement-benchmark.md
+    results: experiments/assessment-improvement-ab/RESULTS.md

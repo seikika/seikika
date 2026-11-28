@@ -6,6 +6,8 @@ Test whether Seikika helps fresh coding agents repair and independently verify r
 
 The design follows Seikika’s DX Benchmark protocol 2. It is a registration candidate. Freeze the repos, task units, executable oracle, prompts, instrumentation, versions, power calculation and participants before the scored round. The [retrospective](assessment-improvement-2026-11-28.md) supplies task types and risks. Hold it out of the scored corpus because this session already developed answers. [DX Benchmark protocol](https://github.com/seikika/seikika/blob/main/docs/design/dx-benchmarks.md)
 
+The [fixture preflight](../../experiments/assessment-improvement-ab/README.md) runs executable native, CSV and Seikika adapters through the handoff boundary. Its [results](../../experiments/assessment-improvement-ab/RESULTS.md) record two design revisions, a live-CLI fixture replay, and the cases that still need measurement with fresh agents.
+
 ## Arms
 
 | Arm | Agent environment |
