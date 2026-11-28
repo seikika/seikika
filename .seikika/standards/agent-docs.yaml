@@ -94,8 +94,8 @@ scorecards:
       check: "!entity.canonical || entity.commandLines > 0"
       evidence: "[string(entity.commandLines) + ' command lines']"
       fix: >-
-        Name the build or test command in AGENTS.md (cargo, npm, pnpm, yarn,
-        pytest, or seikika). An alias inherits the canonical file's commands.
+        Put the build or test invocation in a code span or block in AGENTS.md.
+        An alias inherits the canonical file's commands.
       rationale: >-
         An agent that is not told how to build and test guesses, and either
         skips verification or runs the wrong check.
@@ -157,11 +157,11 @@ scorecards:
     - name: no-hidden-instructions
       level: bronze
       check: entity.hiddenChars == 0
-      evidence: "[string(entity.hiddenChars) + ' hidden characters']"
+      evidence: "[string(entity.hiddenChars) + ' hidden characters or Markdown comments']"
       fix: >-
         Remove zero-width and other default-ignorable characters, bidi controls
-        and variation selectors outside emoji from the file. They are invisible
-        to a reviewer and visible to a model.
+        and variation selectors outside emoji from the file. Move instructions
+        out of hidden Markdown comments and into visible prose.
       rationale: >-
         Hidden characters let text reach the model that a reviewer never sees, a
         way to slip instructions past review into every session. It sits at

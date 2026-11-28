@@ -44,6 +44,9 @@ pub struct Check {
     /// Limit the result to a subject ID. Repeat to select multiple subjects.
     #[arg(long = "entity")]
     entities: Vec<String>,
+    /// Read one subject ID per line from a file. Blank lines and comments are ignored.
+    #[arg(long)]
+    entity_file: Option<PathBuf>,
     /// Limit the result to the subjects of a campaign.
     #[arg(long)]
     campaign: Option<String>,
@@ -276,9 +279,37 @@ fn check_report(
     Ok((report, code))
 }
 
+fn read_entity_file(options: &mut Check) -> Result<(), String> {
+    let Some(path) = &options.entity_file else {
+        return Ok(());
+    };
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut entities = text
+        .lines()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.starts_with('#'))
+        .peekable();
+    if entities.peek().is_none() {
+        return Err(format!(
+            "{} contains no assessment subject IDs",
+            path.display()
+        ));
+    }
+    let mut seen: BTreeSet<_> = options.entities.iter().cloned().collect();
+    options.entities.extend(entities.filter_map(|id| {
+        let id = id.to_owned();
+        seen.insert(id.clone()).then_some(id)
+    }));
+    Ok(())
+}
+
 /// Validate local assessment files and describe the scoped assessment work.
-pub fn check(options: &Check) -> ExitCode {
+pub fn check(mut options: Check) -> ExitCode {
     let started = std::time::Instant::now();
+    if let Err(error) = read_entity_file(&mut options) {
+        return check_error(&options, started, "scope", None, error);
+    }
+    let options = &options;
     let (root, m, inputs) =
         match crate::report::live_inputs(&options.portal, options.fixtures, &options.skip) {
             Ok(inputs) => inputs,

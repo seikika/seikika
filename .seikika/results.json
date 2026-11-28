@@ -894,11 +894,6 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-agent-doc/no-hardcoded-secrets": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/open-source-pinned": {
         "cites-everything": [
           "55caed82"
@@ -1214,11 +1209,6 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-field": {
         "cites-everything": [
           "ba345f2b"
@@ -1235,20 +1225,9 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/operator-cli": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9"
-        ]
-      },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/sdlc-stage": {
         "cites-everything": [
           "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-cli": {
-        "cites-everything": [
           "ba345f2b"
         ]
       },
@@ -4791,6 +4770,9 @@
       "doc:docs/audits/design-loop-efficiency-2026-11-24.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-01/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6842,10 +6824,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-agent-doc/no-hardcoded-secrets": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-agent-doc/no-hidden-instructions": {
         "level": "gold"
@@ -7860,10 +7839,7 @@
         "level": "silver"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain": {
         "level": "gold"
@@ -7899,10 +7875,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/operator-cli": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/review-assessment": {
         "level": "gold"
@@ -7929,10 +7902,7 @@
         "level": "silver"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-cli": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-mcp": {
         "failing": {

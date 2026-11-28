@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/within-body-budget
 rubric: assessment-quality
-subjectHash: 961339b6177c
+subjectHash: dc9af4fd388b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/within-body-budget.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/skills.rs:47-48 measures body
-      lines and a character-based token estimate. The assessment cites
-      docs/design/skill-standards.md:46 for the specification rationale, but
-      line 47 carries that guidance and line 94 states the portal limits.
-    suggestion: >-
-      Cite lines 47 and 94 for the guidance and the rule, respectively.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/within-body-budget.yaml.
+      crates/seikika-connector-workspace/src/skills.rs reports body line count
+      and a character-based estimate after stripping frontmatter. The body
+      guidance in docs/design/skill-standards.md states both bounds.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers what is counted, the role of supporting
-      references, both reported quantities and why the estimate is appropriate
-      for silver in .seikika/standards/skills.yaml.
+      The original distinguishes estimate from measured token usage and
+      relates the body threshold to moving detail out of the main loading
+      path. .seikika/standards/skills.yaml states the same split.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/skills.rs:47-48 and :100-113
-      define the measured body and estimate, and
-      .seikika/tests/standards.test.yaml gives an oversized fixture’s
-      diagnostic.
+      The fixture assertions in .seikika/tests/standards.test.yaml pin the
+      emitted line and estimate evidence. Those values are calculated directly
+      in crates/seikika-connector-workspace/src/skills.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/skills.yaml gives both limits and names where to move
-      supporting detail. The original four passing verdicts have no attached
-      suggestions.
+      The original explains what editing the body changes, with both numeric
+      bounds given in .seikika/standards/skills.yaml and the progressive
+      disclosure design in docs/design/skill-standards.md.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

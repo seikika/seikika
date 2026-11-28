@@ -132,8 +132,8 @@ scorecards:
       check: entity.numberedSteps >= 3
       evidence: "[string(entity.numberedSteps) + ' numbered step(s); want at least 3']"
       fix: >-
-        Write at least three numbered steps in SKILL.md so an agent can follow
-        the procedure.
+        Write an ordered list of at least three steps in SKILL.md so an agent
+        can follow the procedure.
       rationale: >-
         Prose without numbered steps leaves the order of work to the model,
         which can skip or reorder a step without noticing.
@@ -220,8 +220,8 @@ scorecards:
         3)']
       fix: >-
         Add at least three eval cases to evals/evals.json (a JSON array, or an
-        object with an evals array). One element is one prompt. Running them is
-        a separate, non-gating step.
+        object with an evals array). Give each case a distinct nonblank prompt
+        string. Running them is a separate step.
       rationale: >-
         Without eval cases nobody can measure whether the skill helps or notice
         when an edit makes it worse. Three is Anthropic's bar for sharing; the

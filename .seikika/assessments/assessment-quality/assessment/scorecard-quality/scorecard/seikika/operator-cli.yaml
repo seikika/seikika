@@ -1,63 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/operator-cli
 rubric: assessment-quality
-subjectHash: 4fddd0118ed8
-assessor: {kind: agent, name: cursor-reviewer-37, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 4b51eea9e8a8
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      no-obvious-gap in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml
-      says exit codes are stated in the help of validate and test only.
-      Report's help says regressions exit 1
-      (crates/seikika-cli/src/main.rs:103-104) and doctor's help says exit 1
-      when something is missing (main.rs:313). The rest holds. layer is user
-      only with an MCP tool or the name mcp
-      (.seikika/standards/cli.yaml:15-18; CLI_MCP_TOOLS at main.rs:401-413),
-      and appliesTo is operator (cli.yaml:96). run is the app developer's
-      story (docs/design/federated-actions.md:117), token create is user
-      authenticate (docs/design/user-sdlc.md:51), and install, tools install
-      and doctor are the package-author loop
-      (docs/design/package-author-sdlc.md:49-50 and :192-193). vendor is not
-      named there. .seikika/results.json has 16 operator commands at silver
-      and 6 at bronze (plan, push, token-create, vendor, connector-drive,
-      connector-records), 22 in scope. The ladder is
-      docs/design/seikika-for-seikika.md:105. Serve, push, derive, install,
-      doctor and the connector subcommands have no format flag
-      (main.rs:118-124, :265-271, :289-320, :689-711). The capture needs the
-      word seikika and a command (.seikika/seikika.yaml:111-114); assess.rs:68
-      and ratchet.rs:54 call the binary without that text.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml.
+      The layer and missing structured output concerns are visible in
+      .seikika/standards/cli.yaml. The factual claim that exit codes are
+      mentioned in help only for validate and test is contradicted by report
+      and doctor help in crates/seikika-cli/src/main.rs.
     suggestion: >-
-      Drop "only", and name report and doctor as commands whose help already
-      states an exit code. Keep the missing --format list, which the structs
-      support.
+      Correct the help inventory and identify the specific operator commands
+      still missing an exit-code explanation.
   - criterion: complete
     verdict: pass
     reason: >-
-      one-concern fails because the fallback layer mixes the user and
-      package-author commands the citations name. The ladder matches the
-      design table and silver is still unmet for six commands. The missing
-      --format gap is real even though the exit-code sentence overclaims. An
-      integration test written like the existing helpers does not match the
-      capture, so actionable fails.
+      The original spans layer scope, structured output, and the test capture
+      behavior. Those are distinct weaknesses in .seikika/standards/cli.yaml
+      and .seikika/seikika.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The layer expression, the 22 in-scope rows and the capture regex are
-      fixed. A second assessor still fails one-concern and actionable after
-      correcting the exit-code sentence.
+      The command declarations in crates/seikika-cli/src/main.rs and the
+      capture in .seikika/seikika.yaml are sufficient to reproduce the
+      reported gap between invoking a binary in a test and counting it as
+      exercised.
   - criterion: actionable
     verdict: pass
     reason: >-
-      An explicit layer, a --format json rule for the commands whose structs
-      lack one, and a capture that sees the test helpers (or a fix that
-      requires the literal "seikika <command>") would change the three fails
-      in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml.
+      Fixing how helper invocations become evidence or naming an accepted test
+      path would address the exercised-rule finding in
+      .seikika/standards/cli.yaml. The source named there can be checked
+      directly.
 summary: >-
-  The mixed layer, the six commands still at bronze, and the test helper
-  the capture misses are all in the cited files. The assessment overclaims
-  that only validate and test document an exit code: report and doctor do
-  too. Correct that sentence; the three fails still stand.
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

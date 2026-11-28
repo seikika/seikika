@@ -1,43 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/within-budget
 rubric: assessment-quality
-subjectHash: "510816911635"
-assessor: {kind: agent, name: cursor-reviewer-11, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: a4635e1f5db4
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/within-budget.yaml
-      hold. `lines` is `text.lines().count()` (agentsmd.rs:24) and the check
-      is agent-docs.yaml:104. AGENTS.md is 194 lines and 18,140 bytes, and
-      line 59 is 2,748 characters (`wc -c`, awk). CLAUDE.md ends in
-      `@AGENTS.md`. The '600 lines' pin is standards.test.yaml:487-488.
-      agents-md-standards.md:25-27,35 labels the 500 as an unratified
-      proposal, the link is agent-docs.yaml:115-116, and D75 puts it at
-      silver. The fix and rationale start a line later than cited (:106-109,
-      :111-113), which doesn't matter. The reason also says honestly that the
-      proposal was read only through the design doc.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/within-budget.yaml.
+      crates/seikika-connector-workspace/src/agentsmd.rs counts physical lines
+      and .seikika/standards/agent-docs.yaml compares the result to 500. That
+      supports the original concern about wide and wrapped text having
+      different line counts.
   - criterion: complete
     verdict: pass
     reason: >-
-      The fails follow from the rationale's own measure, "context" paid on
-      every task (agent-docs.yaml:111-113), which lines don't track. The
-      passes are right: the fix gives the number and the place, and the
-      threshold is sourced and labelled.
+      The original distinguishes the published proposal from an actual context
+      estimate and notes loading the alias and canonical file together.
+      docs/design/agents-md-standards.md documents the chosen line-based
+      check.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The 2,748-character line and the 18 KB file are measurable facts about
-      AGENTS.md:59. A second assessor reading the rationale's context-cost
-      claim would reach the same fail.
+      The inputs and result of the fixed newline count in
+      crates/seikika-connector-workspace/src/agentsmd.rs are deterministic.
+      Rewrapping the same text is sufficient to check the asserted limitation.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding a byte or word bound, with its number justified in thresholds.md,
-      means unwrapping no longer passes, which flips both fails.
+      A byte or token-estimate budget with a documented bound would address
+      the invariant named in the original. docs/design/thresholds.md is where
+      the corresponding choice belongs.
 summary: >-
-  Accurate. The line-versus-context gap is shown on this repo's own
-  AGENTS.md (one 2,748-character line, about 18 KB), every citation lands
-  within a line, and the suggestion would flip both fails.
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

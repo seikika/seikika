@@ -112,6 +112,11 @@
           "positional": false
         },
         {
+          "name": "entity_file",
+          "long": "entity-file",
+          "positional": false
+        },
+        {
           "name": "campaign",
           "long": "campaign",
           "positional": false

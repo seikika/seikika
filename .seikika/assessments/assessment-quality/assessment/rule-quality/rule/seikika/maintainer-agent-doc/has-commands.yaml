@@ -1,54 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/has-commands
 rubric: assessment-quality
-subjectHash: 7605007e515f
-assessor: {kind: agent, name: cursor-reviewer-11, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 0f65b5fc3927
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      Most citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/has-commands.yaml
-      hold. The command_lines regex is agentsmd.rs:69-72. A scratch file with
-      "# Seikika", "We never use npm here." and one more Seikika line gave
-      commandLines 3, and a file whose only commands were `go test ./...` and
-      `make test` gave 0. AGENTS.md has 16 lines containing "Seikika". D75
-      says "a test or build command". However, the hard-to-game reason claims
-      the partial fixture fails "because its text has none of the six words"
-      (.seikika/fixtures/workspace.ndjson:29). That record is hand-written and
-      has no text, and the same record carries ciMissingCommands ['cargo
-      nope']. That value could only come from a backtick `cargo nope`, which
-      command_lines would count. The cited source contradicts the claim. Also,
-      the has-commands row is agents-md-standards.md:68; line 67 is
-      links-resolve.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/has-commands.yaml.
+      The previous word matcher in
+      crates/seikika-connector-workspace/src/agentsmd.rs did accept prose. The
+      original also makes an assertion about the partial fixture source text.
+      The record in .seikika/fixtures/workspace.ndjson has synthetic command
+      facts and contains no instruction document from which that claim
+      follows.
     suggestion: >-
-      Drop the fixture sentence, or say instead that the partial record is
-      internally inconsistent (commandLines 0 alongside ['cargo nope']). Cite
-      agents-md-standards.md:22,68.
+      Remove the inference about the fixture source text and cite the
+      controlled prose-only case in the connector tests. Have a different
+      assessor review the correction.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails are right in both directions, as the scratch runs show
-      (agentsmd.rs:69-72). fix-leads-to-pass and threshold-justified are right
-      too: the fix names the six tools (agent-docs.yaml:96-98), and "at least
-      one" is D75's silver item. The inconsistent fixture is a test problem
-      for meta-rule. It does not hide a rule-quality failure.
+      The original pinpoints a prose false positive and legitimate build
+      runners missed by the former matcher in
+      crates/seikika-connector-workspace/src/agentsmd.rs. These are both
+      relevant to the requirement in .seikika/standards/agent-docs.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The verdicts rest on a one-line regex (agentsmd.rs:70) and two scratch
-      files that a second assessor can repeat, as I did.
+      The new prose-only and code examples in
+      crates/seikika-connector-workspace/src/agentsmd.rs distinguish
+      unstructured mentions from invocations. The historical matcher at
+      b9a38a0f explains both sides of the result.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Counting only backtick or fenced invocations through the ci_missing
-      regex (agentsmd.rs:40-42) stops prose mentions from counting, which
-      flips hard-to-game. Adding make, go and similar runners stops the false
-      fail, which, together with the first change, flips measures-intent.
+      The proposed code-span or block check corresponds directly to the repair
+      in crates/seikika-connector-workspace/src/agentsmd.rs. The negative test
+      verifies the change.
 summary: >-
-  The verdicts are right and reproduce: words count as commands, and Go or
-  Make projects fail. But the reason misreads the partial fixture: it is a
-  hand-written record whose `cargo nope` evidence contradicts its
-  commandLines 0, so it shows nothing about "text with none of the six
-  words". One design-doc line number is also off by one.
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

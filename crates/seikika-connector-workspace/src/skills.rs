@@ -4,6 +4,7 @@
 //! ones `skills-ref validate` applies), and the counts the scorecard thresholds sit on. A
 //! leading BOM is ignored; other hidden characters are counted.
 
+use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -292,32 +293,46 @@ fn listed_words(text: &str, want: &[&str]) -> Vec<String> {
 }
 
 fn numbered_steps(body: &str) -> i64 {
-    body.lines().filter(|l| step_line(l)).count() as i64
-}
-
-fn step_line(line: &str) -> bool {
-    let t = line.trim_start();
-    let Some((n, rest)) = t.split_once('.') else {
-        return false;
-    };
-    !n.is_empty()
-        && n.bytes().all(|b| b.is_ascii_digit())
-        && rest.starts_with(|c: char| c.is_whitespace())
-        && !rest.trim().is_empty()
+    let mut lists = Vec::new();
+    let mut longest = 0;
+    for event in Parser::new(body) {
+        match event {
+            Event::Start(Tag::List(start)) => lists.push(start.map(|_| 0)),
+            Event::Start(Tag::Item) => {
+                if let Some(Some(count)) = lists.last_mut() {
+                    *count += 1;
+                }
+            }
+            Event::End(TagEnd::List(_)) => {
+                if let Some(Some(count)) = lists.pop() {
+                    longest = longest.max(count);
+                }
+            }
+            _ => {}
+        }
+    }
+    longest
 }
 
 fn code_fences(body: &str) -> i64 {
-    let mut open = false;
-    let mut blocks = 0i64;
-    for line in body.lines() {
-        if line.trim_start().starts_with("```") {
-            if !open {
-                blocks += 1;
+    let mut fenced = false;
+    let mut has_example = false;
+    let mut count = 0;
+    for event in Parser::new(body) {
+        match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => {
+                fenced = true;
+                has_example = false;
             }
-            open = !open;
+            Event::Text(text) if fenced => has_example |= !text.trim().is_empty(),
+            Event::End(TagEnd::CodeBlock) => {
+                count += i64::from(fenced && has_example);
+                fenced = false;
+            }
+            _ => {}
         }
     }
-    blocks
+    count
 }
 
 fn boundary_cues(body: &str) -> Vec<String> {
@@ -441,13 +456,14 @@ fn eval_cases(root: &Path, dir: &str) -> i64 {
 }
 
 fn cases_in(v: &Value) -> i64 {
-    if let Some(a) = v.as_array() {
-        return a.len() as i64;
-    }
-    v.get("evals")
-        .and_then(Value::as_array)
-        .map(|a| a.len() as i64)
-        .unwrap_or(0)
+    v.as_array()
+        .or_else(|| v["evals"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|case| case["prompt"].as_str().map(str::trim))
+        .filter(|prompt| !prompt.is_empty())
+        .collect::<BTreeSet<_>>()
+        .len() as i64
 }
 
 fn md_targets(text: &str) -> Vec<String> {
@@ -655,7 +671,10 @@ mod tests {
             "partial",
             &[
                 ("skills/partial/SKILL.md", md),
-                ("skills/partial/evals/evals.json", "[{\"q\":1},{\"q\":2}]"),
+                (
+                    "skills/partial/evals/evals.json",
+                    r#"[{"prompt":"one"},{"prompt":"two"}]"#,
+                ),
             ],
         );
         let rec = analyse(&tmp.0, "skills/partial/SKILL.md");
@@ -667,6 +686,27 @@ mod tests {
             json!(["skills/partial/references/missing.md"])
         );
         assert_eq!(rec["supportFiles"], 1);
+    }
+
+    #[test]
+    fn examples_and_ordered_steps_require_visible_content_in_their_own_block() {
+        let example = "```text\n1. One\n2. Two\n3. Three\n```\n\n```\n\n```\n";
+        assert_eq!(numbered_steps(example), 0);
+        assert_eq!(code_fences(example), 1);
+        assert_eq!(
+            numbered_steps("1. One\n\nSeparate paragraph.\n\n1. Two\n2. Three\n"),
+            2
+        );
+        assert_eq!(code_fences("```sh\n\n```\n"), 0);
+    }
+
+    #[test]
+    fn evals_count_distinct_nonempty_prompts() {
+        assert_eq!(cases_in(&json!([{}, 1, {"prompt": " "}])), 0);
+        assert_eq!(
+            cases_in(&json!({"evals": [{"prompt":"a"}, {"prompt":" a "}, {"prompt":"b"}]})),
+            2
+        );
     }
 
     #[test]

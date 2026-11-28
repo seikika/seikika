@@ -519,3 +519,48 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     assert_eq!(body["pendingByAction"]["assess"], 1);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_cohort_file_replays_the_explicit_scope_and_rejects_empty_input() {
+    let root = portal_with("cohort-file", MANIFEST);
+    let portal = root.to_str().unwrap();
+    let cohort = root.join("cohort.txt");
+    std::fs::write(&cohort, "# Frozen cohort\n\n thing:a \nthing:a\n").unwrap();
+    let file = cohort.to_str().unwrap();
+    let explicit = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--entity",
+        "thing:a",
+        "-o",
+        "json",
+    ]);
+    let selected = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--entity-file",
+        file,
+        "-o",
+        "json",
+    ]);
+    assert_eq!(stdout(&explicit), stdout(&selected));
+    std::fs::write(&cohort, "# No selected subjects\n").unwrap();
+    let invalid = seikika(&[
+        "assess",
+        "check",
+        "nonexistent-portal",
+        "--entity-file",
+        file,
+    ]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&invalid.stderr).contains("contains no assessment subject IDs")
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

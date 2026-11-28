@@ -584,7 +584,7 @@ assert:
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['no-hardcoded-secrets']
       == ['CLAUDE.md:2 aws-access-key'] && score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['no-hidden-instructions']
-      == ['1 hidden characters']
+      == ['1 hidden characters or Markdown comments']
   # npm manifests
   - name: >-
       a private package with a lockfile, a check script and a description

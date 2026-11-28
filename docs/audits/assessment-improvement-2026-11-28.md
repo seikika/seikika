@@ -102,3 +102,5 @@ The report also depends on connector inputs and the evaluation date. The archive
 - Git preserves the [checkpoint patch](https://github.com/seikika/seikika/commit/0467ff2d6753db0dc2fdaed7cdeb8ce7e8d0b9a5) and the [integration changes](https://github.com/seikika/seikika/pull/183). The session archive also retains the original reports, logs, notes and assessment briefs.
 
 The [framework validation follow-up](evidence/assessment-improvement-2026-11-28/validation.md) records two repair and verification loops and the observed cost of preparing a scoped brief.
+
+The [first 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-01/README.md) records agent instruction and skill fixes, outcomes, and a replay of its frozen cohort.
