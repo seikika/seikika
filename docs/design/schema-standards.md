@@ -82,3 +82,11 @@ secret). Every rule passes on one fixture and fails on another (D71).
   https://json-schema.org/draft/2020-12/json-schema-core
 - `crates/seikika-model/src/schema.rs`, which embeds the documents and compiles them as Draft 2020-12.
 - `examples/reference-portal/tools/validate.py`, which applies the same three files.
+
+## Verify a contract change
+
+1. Identify which producer emits a message and which consumer validates it. Preserve accepted historical messages unless a version change authorizes a break.
+2. Validate a permitted instance and a near miss with the dialect and schema used by the consumer. Test required fields, keys with restricted values and optional fields relevant to the change.
+3. Record which examples were accepted and rejected. A schema can have a title, stable ID and local references while still accepting an invalid message.
+
+From the Seikika checkout root, run `python3 examples/reference-portal/tools/validate.py` with PyYAML and jsonschema installed. It checks recorded protocol traffic. For an executor acknowledgment it also removes the Seikika run ID and requires rejection. Investigate a failed control before recommending release. The reference validator exercises the schema; verify live dispatch separately when claiming runtime enforcement.

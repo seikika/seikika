@@ -1,0 +1,307 @@
+//! Compile owner-reviewed guidance and evaluate a draft using its own portal.
+use clap::{Args, Subcommand};
+use seikika_model::manifest::Scorecard;
+use serde::Deserialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::fmt::Write;
+use std::fs;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+/// Arguments for compiling and using standard-derived skills.
+#[derive(Args)]
+pub struct Options {
+    #[command(subcommand)]
+    command: Operation,
+}
+
+#[derive(Subcommand)]
+enum Operation {
+    /// Print a portable SKILL.md derived from the recipe, guide and loaded scorecard.
+    Compile {
+        /// Recipe JSON, relative to the checkout root. Run from that root.
+        recipe: PathBuf,
+        /// Install the generated <name>/SKILL.md under this skills directory.
+        #[arg(long, conflicts_with = "check")]
+        out_dir: Option<PathBuf>,
+        /// Compare an installed SKILL.md with the compiled bytes. Exit 1 if missing or stale.
+        #[arg(long)]
+        check: Option<PathBuf>,
+    },
+    /// Score one working-tree entity with the recipe's portal and print its rules and evidence.
+    Check {
+        /// Recipe JSON, relative to the checkout root. Run from that root.
+        recipe: PathBuf,
+        /// Entity ID, for example site-page:npm/site/src/content/docs/agents/reads.md.
+        entity: String,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Recipe {
+    name: String,
+    description: String,
+    portal: PathBuf,
+    scorecard: String,
+    guide: PathBuf,
+    sections: Vec<String>,
+    example_entity: String,
+}
+
+fn read(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn section<'a>(guide: &'a str, title: &str) -> Result<Vec<&'a str>, String> {
+    let mut found = false;
+    let mut collecting = false;
+    let mut body = Vec::new();
+    let mut fence: Option<(char, usize)> = None;
+    for line in guide.lines() {
+        let trimmed = line.trim_start();
+        let first = trimmed.chars().next();
+        if matches!(first, Some('`' | '~')) {
+            let c = first.unwrap();
+            let len = trimmed.chars().take_while(|&x| x == c).count();
+            if let Some((marker, n)) = fence {
+                if marker == c && len >= n && trimmed[len..].trim().is_empty() {
+                    fence = None;
+                }
+            } else if len >= 3 {
+                fence = Some((c, len));
+            }
+        } else if fence.is_none() && (line.starts_with("## ") || line.starts_with("# ")) {
+            collecting = line.strip_prefix("## ").is_some_and(|h| h.trim() == title);
+            if collecting && found {
+                return Err(format!("ambiguous guide heading: {title}"));
+            }
+            found |= collecting;
+        }
+        if collecting {
+            body.push(line);
+        }
+    }
+    if !found {
+        return Err(format!("missing guide heading: {title}"));
+    }
+    Ok(body)
+}
+
+fn shell_arg(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+impl Recipe {
+    fn load(path: &Path) -> Result<Self, String> {
+        let r: Self =
+            serde_json::from_str(&read(path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+        if r.name.len() > 64
+            || !r.name.split('-').all(|part| {
+                !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            })
+        {
+            return Err("invalid Agent Skills name".into());
+        }
+        if r.description.trim().is_empty()
+            || r.description.chars().count() > 1024
+            || r.sections.is_empty()
+            || r.example_entity.trim().is_empty()
+        {
+            return Err(
+                "provide a description of 1–1024 characters, a guide section and an example entity"
+                    .into(),
+            );
+        }
+        Ok(r)
+    }
+
+    fn card<'a>(&self, manifest: &'a seikika_model::Manifest) -> Result<&'a Scorecard, String> {
+        manifest
+            .scorecards
+            .iter()
+            .find(|c| c.name == self.scorecard && !c.rules.is_empty())
+            .ok_or_else(|| format!("missing or empty scorecard: {}", self.scorecard))
+    }
+
+    fn guide_sections(&self) -> Result<String, String> {
+        let guide = read(&self.guide)?;
+        let mut excerpts = String::new();
+        for title in &self.sections {
+            let body = section(&guide, title)?.join("\n");
+            writeln!(excerpts, "\n{}", body.trim_end()).unwrap();
+        }
+        Ok(excerpts)
+    }
+
+    fn compile(&self, recipe: &Path) -> Result<String, String> {
+        let src = seikika_model::load::load(&self.portal).map_err(|e| e.to_string())?;
+        let manifest = crate::portal::manifest_from(&src)?;
+        let card = self.card(&manifest)?;
+        let digest = Sha256::digest(serde_json::to_vec(card).map_err(|e| e.to_string())?)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        let mut out = format!(
+            "---\nname: {}\ndescription: {}\n---\n\n# {}\n\nGenerated by `seikika skills compile`. Edit the sources and regenerate.\n\n",
+            json!(self.name),
+            json!(self.description),
+            card.title.as_deref().unwrap_or(&card.name)
+        );
+        let recipe_arg = recipe
+            .iter()
+            .map(|part| part.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
+        writeln!(out, "Read the authoring guidance in `{}` before drafting. After saving an edit, run the following from the repository root. Replace the example entity with the one you changed.\n\n```sh\nseikika skills check {} {}\n```\n",self.guide.display(),shell_arg(&recipe_arg),shell_arg(&self.example_entity)).unwrap();
+        writeln!(
+            out,
+            "On error, check the entity ID, working directory and availability of the portal connectors.\n\n## Automated checks\n\nPortal: `{}`. Scorecard: `{}`. Source digest: `sha256:{digest}`.\n",
+            self.portal.display(),
+            card.name
+        )
+        .unwrap();
+        for rule in &card.rules {
+            writeln!(
+                out,
+                "- **{}** ({}). {}",
+                rule.name,
+                rule.level,
+                rule.fix
+                    .as_deref()
+                    .or(rule.rationale.as_deref())
+                    .unwrap_or(&rule.check)
+            )
+            .unwrap();
+        }
+        out.push_str("\nComplete the following guide checks separately. A passing score covers the automated rules above.\n");
+        out.push_str(&self.guide_sections()?);
+        Ok(out)
+    }
+}
+
+fn compile(
+    recipe: PathBuf,
+    check: Option<PathBuf>,
+    out_dir: Option<PathBuf>,
+) -> Result<ExitCode, String> {
+    let specification = Recipe::load(&recipe)?;
+    let absolute = fs::canonicalize(&recipe).map_err(|e| e.to_string())?;
+    let root = std::env::current_dir()
+        .map_err(|e| e.to_string())?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let relative = absolute
+        .strip_prefix(root)
+        .map_err(|_| "place the recipe inside the checkout and run from its root")?;
+    let body = specification.compile(relative)?;
+    if let Some(dir) = out_dir {
+        let parent = dir.join(&specification.name);
+        fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        let path = parent.join("SKILL.md");
+        let mut builder = tempfile::Builder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            builder.permissions(fs::Permissions::from_mode(0o666));
+        }
+        let mut tmp = builder.tempfile_in(&parent).map_err(|e| e.to_string())?;
+        tmp.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
+        tmp.persist(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        println!("{}", path.display());
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(path) = check {
+        if !path.ends_with(Path::new(&specification.name).join("SKILL.md")) {
+            return Err("check the installed SKILL.md".into());
+        }
+        match fs::read(&path) {
+            Ok(contents) if contents == body.as_bytes() => {}
+            Ok(_) => {
+                eprintln!("compiled skill differs: {}", path.display());
+                return Ok(ExitCode::FAILURE);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                eprintln!("missing compiled skill: {}", path.display());
+                return Ok(ExitCode::FAILURE);
+            }
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        }
+    } else {
+        print!("{body}");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
+    let r = Recipe::load(&recipe)?;
+    r.guide_sections()?;
+    let (_, manifest, d) = crate::report::live(&r.portal, false, &[])?;
+    let card = r.card(&manifest)?;
+    let score = d
+        .scores
+        .get(&card.name)
+        .and_then(|rows| rows.get(&entity))
+        .ok_or_else(|| {
+            format!(
+                "no {} score for {entity}; check the ID and working directory",
+                card.name
+            )
+        })?;
+    let outcomes = score
+        .rules
+        .as_ref()
+        .ok_or("no rule outcomes for this entity")?;
+
+    let mut findings = Vec::new();
+    for rule in &card.rules {
+        let status = outcomes
+            .get(&rule.name)
+            .map(String::as_str)
+            .unwrap_or("unknown");
+        if status != "pass" {
+            findings.push(json!({"rule":rule.name,"status":status,"evidence":score.evidence.get(&rule.name),"fix":rule.fix}));
+        }
+    }
+    let passed = findings.is_empty();
+    let result = json!({
+        "entity": entity,
+        "scorecard": card.name,
+        "level": score.level,
+        "rules": outcomes,
+        "findings": findings,
+        "manualReview": {
+            "guide": r.guide,
+            "sections": r.sections,
+            "status": "requires-review"
+        }
+    });
+    println!("{}", serde_json::to_string_pretty(&result).unwrap());
+    Ok(if passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// Execute the requested skill operation and report configuration errors on stderr.
+pub fn run(o: Options) -> ExitCode {
+    let result = match o.command {
+        Operation::Compile {
+            recipe,
+            check,
+            out_dir,
+        } => compile(recipe, check, out_dir),
+        Operation::Check { recipe, entity } => check(recipe, entity),
+    };
+    result.unwrap_or_else(|e| {
+        eprintln!("error: {e}");
+        ExitCode::from(2)
+    })
+}
