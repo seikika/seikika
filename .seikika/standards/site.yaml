@@ -111,20 +111,20 @@ scorecards:
       check: entity.missingFiles.size() == 0
       evidence: entity.missingFiles
       fix: >-
-        Fix or remove the links in the evidence. A root-relative link must
-        include the site base and name a content page, a file under site/public,
-        or an Astro page under npm/site/src/pages.
+        Fix or remove the links in the evidence. A root-relative link must name
+        a content page, public file, or Astro route under the site's configured
+        base.
       rationale: >-
-        GitHub Pages serves the site under /seikika and Starlight does not
-        rewrite a link that already starts with /, so a link that misses the
-        base or names no page is a 404 for every reader.
+        A root-relative link resolves against the deployed site base. A wrong
+        base or missing target sends the reader to a 404.
     - name: reachable
       level: silver
       check: entity.inSidebar
       evidence: "['not in the sidebar']"
       fix: >-
         Add the page's directory to the sidebar `autogenerate` list in
-        `site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+        `npm/site/astro.config.mjs`, or link its slug there. Leave `draft`
+        unset.
       rationale: >-
         The sidebar is how a reader of the site finds a page. One it does not
         list exists only for someone who already has the URL.

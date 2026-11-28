@@ -9,6 +9,24 @@ Write for a capable developer who is new to Seikika. Give them a result they can
 
 For public Rust and npm APIs, use the [SDK documentation comments guide](/maintainers/sdk-docs/).
 
+## Check a page while you write
+
+From the Seikika checkout root, open `.agents/skills/write-seikika-docs/SKILL.md` when you start a draft. It collects the site rules and review steps. Use a source build whose `seikika skills --help` lists `check`. Save the page and run the command below, replacing the example path after `site-page:` with the page you changed.
+
+```sh
+seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
+```
+
+A passing draft has six rules marked `pass`. On a failure, use the named rule, evidence and suggested fix, then save and check again. If the command cannot find the entity, check the path and working directory. The check reads the working tree, so you can use it before staging a change. Finish the manual review below and record the commands you exercised in your pull request.
+
+After changing the scorecard or the guide sections selected in the recipe, regenerate the committed skill from the checkout root.
+
+```sh
+seikika skills compile .seikika/writing-skill.json --out-dir .agents/skills
+```
+
+The command prints the installed file path. Review its diff alongside the source change. CI checks that they agree.
+
 ## Audience and reading level
 
 - Assume readers of **Start** know Git, files, and a terminal. Introduce continuous integration (CI), the portal manifest, and scorecards before relying on those concepts. Assume no Rust, Kubernetes, or platform engineering experience unless the page needs it.
@@ -65,7 +83,7 @@ Use heading levels in order, meaningful headings, and links that make sense on t
 - Can they follow the route without opening an internal design document or guessing a command?
 - Do commands, sample output, and links match the current product?
 - Does the page explain unusual terms, likely failures, and what success looks like?
-- Did the docs build, link checks, and [site scorecard](/concepts/scorecards/#this-site) pass? Check prose and task completion by hand as well.
+- Did the docs build, link checks, and [site scorecard](https://seikika.com/concepts/scorecards/#this-site) pass? Check prose and task completion by hand as well.
 
 ## Write a README
 

@@ -84,7 +84,7 @@ Run `seikika rebellion file release-contract --revision v1 --reason "…"` if yo
 
 ### Review and verify a remedy
 
-Use the appropriate principal at each step. Replace `CASE` with the original case ID and `HEAD` with the latest event ID from `show` before each response.
+Use the appropriate principal at each step. Replace `CASE` with the original case ID and `HEAD` with the current event ID in the `case.head` field returned by `show` before each response.
 
 1. **Steward acknowledges.** Inspect the history, restate the affected contract and reproduce the counterexample. For the manifest case, test whether Cargo discovers the package both with and without its root manifest.
 2. **Steward decides.** Uphold the requirement with a reason, or correct, narrow, replace or retire it. Record the disposition. If the standard changes, publish the revision and identify which scopes should adopt it. Recording a decision in the journal does not install a new rule.

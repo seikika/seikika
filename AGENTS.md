@@ -65,6 +65,10 @@ acceptance scripts `scripts/m2…m4-acceptance.sh` need Postgres 16; M3 and M4 a
 Shell script checks use [the shell standards package](./packages/shell/README.md). Run
 `shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` for the isolated regression suite.
 
+For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
+
+When maintaining Seikika's npm manifests, use the [package skill](.agents/skills/edit-seikika-package/SKILL.md). For contracts in `crates/seikika-model/schema/`, use the [JSON Schema skill](.agents/skills/edit-seikika-schema/SKILL.md). Record the result from the relevant consumer as well as the scorecard.
+
 ## Operator plugin
 
 The cloud harness does not inject `plugins/seikika-operator`. Before a Seikika command, read

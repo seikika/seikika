@@ -1,0 +1,17 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: edit-package
+  title: package maintenance
+  owner: group:maintainers
+  seikika: "0.1"
+# Share the production rules and entity mapping. Only collect the records these rules read.
+include: [../standards/packages.yaml]
+tracks: [{name: maintainer, title: Maintenance, owner: group:maintainers}]
+connectors:
+  - name: workspace
+    package: builtin:workspace
+    runtime: in-image
+    config: {root: ., crates: false, packages: ["**/package.json"]}
+    records: [package-json]
+    refresh: {package-json: [external_ids]}
+    freshness: {package-json: 5m}
