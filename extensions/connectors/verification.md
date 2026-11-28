@@ -1,8 +1,25 @@
 # Backend connector verification
 
-The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. The verified base is `main` at `bb56539cc4a32d94833f1569177750c688905aaf`. It contains the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183) at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`. That merge has the same tree as the final PR head `cacad6d4089c2aea7495d89d889a739f13fca957`. The checks ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
+The release-candidate branch is `feature/backend-connector-wire-v1-hardening` on `main` at `89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c` (PR #186). It includes the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183) at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`. The implementation and qualification tests are at `7bafff68035c9b1973d4ef8c82e8b48e7c965a9a`. The original branch and its earlier results were preserved at `b0525d0ea74361622775ae58c48c58ede9a77435` (base `bb56539c`). Both rounds ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
 
-## What ran
+## Production qualification on the PR #186 base
+
+| Check | Observed result |
+| --- | --- |
+| `python3 extensions/connectors/tests/lifecycle.py` | A silent startup, a worker that closed stdout, and an overdue refresh each triggered recovery. The interrupted commands reported failed or timed out and the replacement served a successful read. Invalid JSON, invalid schema and out-of-scope records left the existing entity intact. |
+| Offline failure handling | Registration, response and process-exit stalls hit the configured one-second report deadline. The CLI reaped each worker. Incomplete snapshots, malformed JSON and an unsuccessful exit produced no report. A failed drive preserved a previous export byte for byte. |
+| `python3 extensions/connectors/tests/postgres.py` | Python, Node and Go each served and refreshed the same dashboard on PostgreSQL 16.16. A fresh host with all connectors off retrieved the entity. Multi-batch scans yielded exactly 1,201 and then 1,131 IDs and titles, including removal of the 70 stale records. |
+| `extensions/connectors/tests/with-grafana.sh` | Each SDK passed 27 shared vectors and 11/11 host conformance checks against both the HTTP fixture and the real provisioned Grafana. Each also passed the empty-inventory and missing-ID test, CLI drive, offline report, served entity, and scoped refresh. |
+| Release and minimum-runtime compatibility | All three SDKs passed against the 0.2.1 CLI on the loopback fixture. The current CLI passed 11/11 with the released Rust git-files connector. Current-host loopback tests passed at Python 3.10.22, Node 22.18.0 and Go 1.21.13. |
+| `scripts/m4-acceptance.sh` | GitHub 14/14 and git-files 11/11. GitHub, git-files and SCIM supplied the reference portal on PostgreSQL 16.16 and OpenFGA. All five reference files were byte-identical. Chromium observed a new snapshot after refresh. SCIM revocation took 0.91 s in this run. |
+| `extensions/connectors/tests/with-gitlab.sh --federation` | Against disposable GitLab CE, both Rust and Python passed 12/12, agreed on two groups and one project, and passed scoped refreshes. All nine federated scenarios after setup passed with Python installed as the GitLab connector. |
+| Existing service catalog | Native Grafana and Cloudflare each passed 11/11. The guest API, protected operations endpoint and browser assertions also passed with OpenFGA and Chromium. |
+| Maintainer checks | Locked workspace build, rustfmt, Clippy, Ruff, module coupling and all 42 validation-parity checks passed. Workspace tests reported 410 passed, zero failed, zero marked ignored. The default Landlock test returns early on this kernel. The repository CI verdict passed with zero regressions and 122 unknown outcomes under the documented skip list. |
+| Required confinement | The live required-mode host refused to launch the worker, `/readyz` reported one refusal, and the child never started. A restricted container also refused. The explicit positive gate exited 1 here. Run `lifecycle.py --require-landlock` on the target kernel before relying on successful confined execution. |
+
+The host scope check uses the actual dispatched command. The PR #186 deletion-threshold tests dispatch their synthetic requests before submitting replies, as real connectors do. The tests retain the upstream assertions for 90% and 80% removal. These are single-host functional tests. The two inventory sizes exercise batching and reconciliation and do not establish a throughput or latency target for a production workload. [Operations and release commands](operations.md)
+
+## Initial SDK qualification
 
 | Connector | Shared SDK command vectors | Current CLI against real Grafana | Released 0.2.1 CLI against HTTP fixture |
 | --- | ---: | --- | --- |
@@ -44,6 +61,8 @@ pnpm build
 cargo build --locked --workspace
 python3 extensions/connectors/tests/check.py
 python3 extensions/connectors/tests/native_scope.py
+python3 extensions/connectors/tests/lifecycle.py
+python3 extensions/connectors/tests/postgres.py
 extensions/connectors/tests/with-grafana.sh
 python3 extensions/connectors/tests/check.py --legacy-host --seikika /path/to/released/seikika
 extensions/connectors/tests/with-gitlab.sh --federation
@@ -51,7 +70,7 @@ extensions/connectors/tests/with-gitlab.sh --federation
 
 The regular SDK CI entry point is `check.py`. After building the native workspace and runner connectors, `native_scope.py` tests that a lookup for an ID belonging to another kind stays scoped to the request. A Docker-enabled job can run `with-grafana.sh` instead. The GitLab runner is separate because it provisions a complete CE instance and CI runner. Shared workflow wiring remains a follow-on for the integrating branch.
 
-## Host compatibility and static checks
+## Initial host compatibility and static checks
 
 | Check | Observed result |
 | --- | --- |
@@ -69,6 +88,6 @@ The regular SDK CI entry point is `check.py`. After building the native workspac
 
 ## Coverage limits
 
-The language examples cover serial stdio pull connectors. They support full scans and refresh by external ID. The host can time out a caller while a synchronous source callback is still running. Bound upstream I/O in the callback. The SDKs check expiry at work and emission boundaries, and Go passes the deadline in the callback context. The limits on frames apply to these three SDKs. The existing Rust host does not advertise a frame-size negotiation. [Wire contract](v1.md)
+The language examples cover serial stdio pull connectors. They support full scans and refresh by external ID. The host can time out a caller while a synchronous source callback is still running. Bound upstream I/O in the callback. The SDKs check expiry at work and emission boundaries, and Go passes the deadline in the callback context. The current stdio host enforces the same 8 MiB frame ceiling as the three SDKs. Frame size is fixed for this implementation and the host performs no limit negotiation. [Wire contract](v1.md)
 
 The cross-language Grafana example reads dashboard inventory. The repository's native Grafana integration also queries Prometheus metrics and has its own acceptance check. Remote connector transport and action executor SDKs are outside this stdio change. The tested platforms were Linux and the runtime versions listed above.
