@@ -22,15 +22,13 @@ verdicts:
       mechanical presence flag in
       packages/meta-scoring/fragments/catalog.yaml.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      docs/decisions/D01M868BY0KJNEYE9WBFZYEYFYH covers rationale and links,
-      and packages/meta-scoring/fragments/catalog.yaml applies a single
-      explanation fact. The assessment relies on an interpretation of how
-      inherited links satisfy the stated policy.
-    suggestion: >-
-      State the intended inherited-link case explicitly and pin it together
-      with a missing-rationale case.
+      The paired rule examples in .seikika/tests/standards.test.yaml pin
+      rationale present and absent. crates/seikika-cli/src/meta.rs derives the
+      flag from each rule’s own rationale, while D01M868BY0KJNEYE9WBFZYEYFYH
+      describes inherited links as a display fallback. A present placeholder
+      is therefore reproducibly accepted by the flag.
   - criterion: actionable
     verdict: pass
     reason: >-

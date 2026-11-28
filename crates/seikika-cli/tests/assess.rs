@@ -275,11 +275,11 @@ fn reviews_stop_at_one_level() {
     let manifest = MANIFEST
         .replace(
             "      subjectHash: {type: string}\n",
-            "      subjectHash: {type: string}\n      rubric: {type: string}\n      hash: {type: string}\n",
+            "      subjectHash: {type: string}\n      rubric: {type: string}\n      hash: {type: string}\n      entity: {type: string}\n",
         )
         .replace(
             "'verdict': record.verdict}",
-            "'verdict': record.verdict, 'rubric': record.rubric, 'hash': record.hash}",
+            "'verdict': record.verdict, 'rubric': record.rubric, 'hash': record.hash, 'entity': record.entity}",
         )
         .replace("relations: {assesses: \"[record.entity]\"}", "relations: {assesses: \"record.entity.startsWith('thing:') ? [record.entity] : []\"}")
         .replace(
@@ -311,6 +311,22 @@ fn reviews_stop_at_one_level() {
         check.contains("assessment-review: 0 fresh, 0 stale, 1 missing"),
         "{check}"
     );
+    let queue = stdout(&seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--rubric",
+        "assessment-review",
+        "-o",
+        "json",
+    ]));
+    let queue: Value = serde_json::from_str(&queue).unwrap();
+    let row = &queue["queue"][0];
+    assert_eq!(row["entity"], first);
+    assert_eq!(row["assessedEntity"], "thing:a");
+    assert!(row.get("brief").is_none());
     let file = dir.join("assessments/assessment-review/assessment/thing-review/thing/a.yaml");
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(

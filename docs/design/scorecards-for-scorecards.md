@@ -289,7 +289,8 @@ seikika assess check .seikika --skip runner,github-actions \
   Current findings include the criterion's reason, suggested change and any missing citation.
   Rows with an existing assessment file report `recordedAssessor` and any
   `recordedContributors`. A review row also identifies the original participants whose
-  assessment is under review.
+  assessment is under review. Its `assessedEntity` names the entity covered by that original
+  assessment and can be used to request a primary brief without loading the review brief.
   `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
   An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
   Selecting an action or limiting displayed items leaves that evidence intact.

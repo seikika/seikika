@@ -22,15 +22,13 @@ verdicts:
       limits. docs/design/site-standards.md explains why they are tied to
       silver.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/site.rs now has a comment
-      regression. The original also alleges arbitrary non-sidebar strings can
-      match, which calls for a second fixture outside the sidebar
-      configuration.
-    suggestion: >-
-      Separate the corrected comment case from a reproducible case with a
-      matching property outside the sidebar.
+      A scratch site-page resync marked a real sidebar slug reachable, ignored
+      a comment-only entry, and treated the same slug in an unrelated
+      customLabel property as reachable. The inputs and outputs are recorded
+      in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md.
   - criterion: actionable
     verdict: pass
     reason: >-

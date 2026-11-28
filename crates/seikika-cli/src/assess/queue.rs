@@ -314,6 +314,17 @@ pub(super) fn pending(
         "subject": { "field": rubric.subject(), "current": subject, "recorded": doc.map(|d| &d["subjectHash"]) },
         "rubric": { "current": rubric_hash, "recorded": doc.map(|d| &d["rubricHash"]) },
     });
+    add_subject_context(&mut row, entity, &review);
+    Some(row)
+}
+
+fn add_subject_context(row: &mut Value, entity: &Entity, review: &ReviewRouting<'_>) {
+    let fields = &entity.fields;
+    if entity.kind == "Assessment"
+        && let Some(assessed) = fields.get("entity").and_then(Value::as_str)
+    {
+        row["assessedEntity"] = json!(assessed);
+    }
     if review.is_review {
         row["originalAssessor"] = json!(review.author);
         if let Some(contributors) = fields
@@ -326,7 +337,6 @@ pub(super) fn pending(
     if let Some(path) = fields.get("path") {
         row["subjectPath"] = path.clone();
     }
-    Some(row)
 }
 
 fn add_briefs(

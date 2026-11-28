@@ -21,14 +21,13 @@ verdicts:
       between current lint coverage and optional families. The SARIF design in
       packages/sarif/fragments/sarif.yaml supports that framing.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      ruff.toml establishes the default selection; the exact output of the
-      historical extra-family command is version and tree dependent.
-      .seikika/seikika.yaml pins the normal runner.
-    suggestion: >-
-      Capture the pinned Ruff version and the targeted outputs for the current
-      tree separately from the committed lint policy.
+      Ruff 0.14.0 produced zero policy findings and 11 findings under the
+      expanded selection at e8bcf527. The recorded inputs and command in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md
+      substantiate the coverage gap and preserve the changed URL diagnostic
+      count.
   - criterion: actionable
     verdict: pass
     reason: >-

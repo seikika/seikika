@@ -328,3 +328,5 @@ The repository quickstart recorded a baseline, exited 1 after moving its linked 
 - Repeated both manifest schema checks and all 44 operator skill checks after adding the gate result to queue output and run manifests. Tested both portable stdio executable forms in the workspace connector. [Gate output replay](audits/evidence/assessment-improvement-2026-11-28/batch-13/README.md)
 
 - Repeated both manifest schema checks and all 44 operator skill checks after adding recorded assessment authorship to queue rows. [Authorship replay](audits/evidence/assessment-improvement-2026-11-28/batch-14/README.md)
+
+- Repeated both manifest schema checks and all 44 operator skill checks after exposing the original entity on assessment review queue rows. [Independent handoff replay](audits/evidence/assessment-improvement-2026-11-28/batch-15/README.md)
