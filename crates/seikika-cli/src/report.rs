@@ -119,6 +119,13 @@ fn resync(
         let Ok(mut m) = serde_json::from_str::<Value>(&line) else {
             continue;
         };
+        // Unsolicited observations have no ID. A tagged frame from another
+        // command cannot contribute data or completion to this report.
+        if m.get("command_id")
+            .is_some_and(|id| id != &cmd["command_id"])
+        {
+            continue;
+        }
         match m["type"].as_str() {
             Some("record" | "delete") => {
                 if let Some(o) = m.as_object_mut() {
@@ -126,7 +133,7 @@ fn resync(
                 }
                 out.push(m);
             }
-            Some("complete") if m["command_id"] != cmd["command_id"] => continue,
+            Some("complete") if m.get("command_id").is_none() => continue,
             Some("complete") if m["status"] != "succeeded" => {
                 let _ = child.kill();
                 let _ = child.wait();

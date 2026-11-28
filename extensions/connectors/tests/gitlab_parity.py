@@ -21,9 +21,9 @@ def main():
     root = harness["GITLAB_ROOT_TOKEN"]
     bin_dir = Path(sys.argv[2]).resolve()
 
-    def create(path, **body):
+    def create(endpoint, **body):
         request = Request(
-            url + "/api/v4" + path,
+            url + "/api/v4" + endpoint,
             data=json.dumps(body).encode(),
             method="POST",
             headers={"PRIVATE-TOKEN": root, "Content-Type": "application/json"},

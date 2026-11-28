@@ -342,6 +342,66 @@ def served(cli, program, cfg, work, legacy_host):
                 server.wait()
 
 
+def report_correlation(cli):
+    # One connector can emit unsolicited observations as well as command results.
+    # Only the report command owns tagged observations in this offline run.
+    def record(uid, **extra):
+        return {
+            "type": "record",
+            "kind": "dashboard",
+            "externalId": f"grafana:{uid}",
+            "data": {"uid": uid, "title": uid},
+            **extra,
+        }
+
+    events = [
+        {
+            "type": "register",
+            "connector": NAME,
+            "version": "1",
+            "instance": "test",
+            "capabilities": {"resync": ["dashboard"]},
+        },
+        record("foreign", command_id="cmd_other"),
+        {"type": "complete", "command_id": "cmd_other", "status": "failed"},
+        record("unsolicited"),
+        record("expected", command_id="cmd_report"),
+        {
+            "type": "delete",
+            "command_id": "cmd_other",
+            "kind": "dashboard",
+            "externalId": "grafana:expected",
+        },
+        {"type": "complete", "command_id": "cmd_report", "status": "succeeded"},
+    ]
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        executable = work / f"seikika-connector-{NAME}"
+        executable.write_text(
+            "#!/bin/sh\n"
+            + "echo "
+            + shlex.quote(json.dumps(events[0]))
+            + "\nread -r command\ncat <<'FRAMES'\n"
+            + "".join(json.dumps(m) + "\n" for m in events[1:])
+            + "FRAMES\n"
+        )
+        executable.chmod(0o755)
+        env = {
+            **clean_env(),
+            "SEIKIKA_CONNECTORS_DIR": directory,
+            "SEIKIKA_STATE_DIR": str(work / "state"),
+        }
+        success(
+            run([cli, "report", PORTAL, "-o", "web", "--out", work / "report"], env=env)
+        )
+        report = json.loads((work / "report/report.json").read_text())
+        assert set(report["catalog"]["Dashboard"]) == {
+            "dashboard:unsolicited",
+            "dashboard:expected",
+        }
+    print("Offline report correlated records, deletes and completion", flush=True)
+
+
 def grafana_checks(cli, program, language, url, grafana_url, work, legacy_host):
     protocol(program, config(url))
     upstream_errors(program, url)
@@ -431,6 +491,8 @@ def main():
         parser.error("--grafana-url must point to a local fixture")
     cli = args.seikika.resolve()
     success(run([cli, "validate", PORTAL], env=clean_env()))
+    if not args.legacy_host:
+        report_correlation(cli)
     if args.candidate is not None:
         program = [args.candidate.resolve()]
         with tempfile.TemporaryDirectory() as directory, fixture() as url:
