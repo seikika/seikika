@@ -347,8 +347,9 @@ scorecards:
         entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
         review']
       fix: >-
-        Resolve what the reviewer was unsure of, usually by citing the source a
-        verdict rests on.
+        Read the unsure criteria and suggestions in the assessment-quality
+        review under `assessments/`. Clarify the original assessment against its
+        sources, then have a different assessor review the revised file.
       rationale: >-
         A reviewer's doubt usually means a verdict rests on taste rather than a
         cited source, so a second assessor reading the same sources might reach

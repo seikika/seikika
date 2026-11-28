@@ -20,6 +20,8 @@ Do not delete an assessment to turn stale into missing. Invalid files always fai
 For a campaign, use `--queue --campaign NAME --rubric RUBRIC --with-briefs` to collect a bounded
 worklist and its briefs in one pass. Choose a next action with `--action`. Hand off independent
 reviews when the queue names the original assessor, and use the reported assessment path for updates.
+For a handoff, rerun the same scope with `--reviewer NAME` once an independent reviewer is assigned.
+An earlier self-review remains visible while the new assignment gets a fresh brief.
 Add `--share-rubrics -o json` for a batch with many briefs. Read each brief's criteria and guidance
 from the top-level `rubrics` entry named by its queue item's `rubric` field.
 Read `campaignProgress` for verification totals in the selected scope and across the campaign.

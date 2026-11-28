@@ -320,3 +320,5 @@ The repository quickstart recorded a baseline, exited 1 after moving its linked 
 ## 2026-11-28 · Assessment workflow skills
 
 - Validated the operator plugin and MCP manifests against the vendored Agent Plugins 1.0.0 schemas. All 44 skills passed the Agent Skills reference validator at commit `83021e2be457`. The updated skills cover contributor attribution and campaign summaries in run manifests. [Assessment replay evidence](audits/evidence/assessment-improvement-2026-11-28/batch-07/README.md)
+
+- Repeated the Agent Plugins 1.0.0 manifest and MCP schema checks and the Agent Skills reference checks after updating the reviewer handoff procedure. All 44 operator skills passed. [Handoff replay](audits/evidence/assessment-improvement-2026-11-28/batch-11/README.md)

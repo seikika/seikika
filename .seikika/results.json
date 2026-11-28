@@ -930,21 +930,6 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-crate/no-open-findings": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-crate/passes-review": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-sdlc-stage/no-open-findings": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {
         "cites-everything": [
           "833e4fc9",
@@ -4501,6 +4486,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-10/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-11/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -7095,16 +7083,10 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-crate/no-open-findings": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-crate/passes-review": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-rule/assessed": {
         "level": "gold"
@@ -7137,10 +7119,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-sdlc-stage/no-open-findings": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-sdlc-stage/passes-review": {
         "level": "gold"

@@ -91,6 +91,7 @@ struct ReviewRouting<'a> {
     needed: bool,
     self_review: bool,
     wrong_reviewer: bool,
+    replacement_reviewer: bool,
     missing_citations: bool,
     citation_only: bool,
 }
@@ -114,6 +115,9 @@ impl<'a> ReviewRouting<'a> {
         let authors = participants(author, entity.fields.get("contributors"));
         let review_authors = participants(assessed_by, doc.and_then(|d| d.get("contributors")));
         let self_review = is_review && !authors.is_disjoint(&review_authors);
+        let reviewer = reviewer.map(str::trim).filter(|name| !name.is_empty());
+        let wrong_reviewer =
+            is_review && reviewer.is_some_and(|name| authors.contains(&name.to_lowercase()));
         let missing_citations = is_review
             && verdict.is_some()
             && entity
@@ -137,8 +141,8 @@ impl<'a> ReviewRouting<'a> {
                     .get("reviewVerified")
                     .is_some_and(|v| v != true),
             self_review,
-            wrong_reviewer: is_review
-                && reviewer.is_some_and(|name| authors.contains(&name.trim().to_lowercase())),
+            wrong_reviewer,
+            replacement_reviewer: is_review && reviewer.is_some() && !wrong_reviewer,
             missing_citations,
             citation_only,
         }
@@ -195,8 +199,11 @@ fn next_action(
 ) -> &'static str {
     if subject.and_then(Value::as_str).is_none() || review.missing_author() {
         "collect-evidence"
-    } else if review.self_review || review.wrong_reviewer && !passed {
+    } else if review.wrong_reviewer && !passed || review.self_review && !review.replacement_reviewer
+    {
         "hand-off-review"
+    } else if review.self_review {
+        "independent-review"
     } else if review.citation_only {
         "collect-evidence"
     } else if verdict == Some("fail") || passed {
@@ -538,6 +545,28 @@ mod tests {
             assert_eq!(
                 next_action(Some(&subject), &conflicted, Some("pass"), false),
                 "hand-off-review"
+            );
+        }
+
+        let mut conflicting_doc = doc.clone();
+        conflicting_doc["contributors"] = json!([" Another Author "]);
+        for (assigned, action) in [
+            (None, "hand-off-review"),
+            (Some("  "), "hand-off-review"),
+            (Some("another author"), "hand-off-review"),
+            (Some("new reviewer"), "independent-review"),
+        ] {
+            let replacement = ReviewRouting::new(
+                &entity,
+                &rubric,
+                Some(&conflicting_doc),
+                assigned,
+                Some("fail"),
+            );
+            assert!(replacement.self_review);
+            assert_eq!(
+                next_action(Some(&subject), &replacement, Some("fail"), false),
+                action
             );
         }
     }

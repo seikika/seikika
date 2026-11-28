@@ -1115,8 +1115,10 @@ scorecards:
         entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
         assessment']
       fix: >-
-        Resolve what the assessor was unsure of: usually a level whose purpose
-        isn't written down.
+        Read the unsure criteria and suggestions in the scorecard's assessment
+        under `assessments/`. Clarify the scorecard rationale or cite the
+        evidence for its levels, then run `seikika assess brief <scorecard id>
+        --portal <manifest>` and reassess.
       rationale: >-
         An unsure verdict usually marks a level whose purpose nobody wrote down,
         and a level nobody can justify is one readers can't trust.

@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-rule/no-doubts
 rubric: assessment-quality
-subjectHash: 7dcedeec20d5
+subjectHash: 9aff057d9c11
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/review-rule/no-doubts.yaml
-      against the cited sources. The individual rule still requires a fresh
-      assessment with no unsure criteria, but
-      packages/meta-scoring/fragments/catalog.yaml now requires independent
-      verification in the sibling gold rule. The original claim about the
-      entire card is obsolete, and the fix was clarified during this review.
-    suggestion: >-
-      Reassess resistance to unsupported agreement for the individual
-      predicate while acknowledging the separate gold requirement.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/no-doubts.yaml.
+      packages/meta-scoring/fragments/catalog.yaml requires current evidence
+      with no unsure criteria. Its independently reviewed and grounding checks
+      belong to other rules.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes the meaning of an unsure criterion from
-      remediation and explains gold placement using docs/design/thresholds.md.
+      The source considers the actual evidence, the temptation to change a
+      verdict, and threshold rationale in docs/design/thresholds.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The doubts predicate and no-current-assessment evidence are in
-      packages/meta-scoring/fragments/catalog.yaml.
-      .seikika/tests/standards.test.yaml includes explicit doubts and
-      freshness cases.
+      .seikika/tests/standards.test.yaml can reproduce the difference between
+      fresh and stale rule judgments, while
+      packages/meta-scoring/fragments/catalog.yaml shows that an unsure count
+      is evaluated directly.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed fix names the evidence to update and the reassessment
-      command, now reflected in packages/meta-scoring/fragments/catalog.yaml.
+      The updated instructions in packages/meta-scoring/fragments/catalog.yaml
+      already name the assessment, the missing evidence and how to rebrief.
+      The original describes the older wording.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

@@ -357,7 +357,7 @@ scorecards:
       fix: >-
         Run `seikika assess brief sdlc-stage:<layer>/<stage> --portal .seikika`,
         have your agent write the assessment, then `seikika assess check
-        portal`.
+        .seikika`.
       rationale: >-
         A review of an older version judges a stage that no longer exists; only
         a review of the current declaration says anything about the stage as
@@ -388,7 +388,7 @@ scorecards:
         Read the unsure criteria and their suggestions in .seikika/assessments/.
         Update the stage in .seikika/sdlc/stages/<layer>.yaml or its cited
         evidence. Then run `seikika assess brief sdlc-stage:<layer>/<stage>
-        --portal portal` and re-assess.
+        --portal .seikika` and re-assess.
       rationale: >-
         An unsure verdict means the stage's own sources could not settle a
         criterion; a stage an agent is meant to carry out alone has to be clear

@@ -301,6 +301,9 @@ seikika assess check .seikika --skip runner,github-actions \
   Use `contributors` in the assessment file to name other people or agent harnesses who wrote
   or materially changed verdicts. The review and the assessment must have disjoint authorship,
   including their declared contributors.
+  When a replacement reviewer is assigned, rerun the same scope with `--reviewer NAME`. A prior
+  self-review stays visible as a reason, and a replacement without a declared author overlap
+  receives the brief for a new independent review.
 - Use `--entity` and `--rubric` to verify one repaired assessment. For a batch, save one
   entity ID per line and give the file to `--entity-file`. Empty cohort files fail before
   collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.
