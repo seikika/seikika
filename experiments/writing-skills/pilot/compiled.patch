@@ -1,0 +1,61 @@
+diff --git a/npm/site/src/content/docs/agents/reads.md b/npm/site/src/content/docs/agents/reads.md
+index 9b709a5..d31832c 100644
+--- a/npm/site/src/content/docs/agents/reads.md
++++ b/npm/site/src/content/docs/agents/reads.md
+@@ -37,0 +38,10 @@ If you need a newer source value, ask the portal to [refresh one entity](/users/
++
++## Decide whether to adopt a standard
++
++Read the rule's purpose and exact revision. Try the prescribed change in a disposable checkout and test the outcome the author wanted. A passing score can still hide a defect. For example, a release rule rewarded removing the root Cargo manifest even though Cargo needed that file to discover the crate. [What agents observed in the release trial](/philosophy/agent-trials/)
++
++If the requirement works here, implement it and run the project check and portal report. If the team agrees but needs more time, record a rollout owner and the next milestone. If more time would leave the defect intact, describe which requirement you challenge, where it applies and what happened. Include a reference the steward can inspect. [Why affected teams have a voice](/philosophy/)
++
++In a portal with standard decisions enabled, call `standard_decisions` to find the assignment, revision, existing cases and actions your account can take. Use `record_standard_decision` with `challenge` to raise your own concern or `reject` if delegated to speak for the adopter. Supply the assignment, revision, reason and fresh case and event IDs for an opening event. Keep sensitive evidence in its access-controlled store. If your account lacks the grant, give the evidence to the named delegate. Check the effective gate in `standard_decisions` before proceeding.
++
++Keep the case ID. After the author publishes a fix, test the installed successor against the original counterexample and a genuinely broken case. Record the result on the original case. [Verify the successor in your portal](/operators/standards/#verify-the-successor-in-the-adopters-portal)
+diff --git a/npm/site/src/content/docs/authors/index.md b/npm/site/src/content/docs/authors/index.md
+index b3a3f5f..4b91530 100644
+--- a/npm/site/src/content/docs/authors/index.md
++++ b/npm/site/src/content/docs/authors/index.md
+@@ -59,0 +60,8 @@ For the publishing checklist and release handoff, see [Package author developmen
++
++## Correct a challenged standard
++
++A team may agree with your goal and show that your rule rewards the wrong behavior. As source steward, acknowledge the case, restate the intended outcome and reproduce the reported consequence at the disputed pin. Ask which consumers depend on the current behavior. In the mirror trial, one team needed to withdraw a yanked file while another still served an exact hashed pin. The steward narrowed the requirement for the replay mirror. [How to hear an objection](/philosophy/dissent/#how-to-hear-an-objection) · [Evidence from the two mirrors](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
++
++Turn the counterexample into a package fixture. Pair it with a fixture where the intended safeguard really is missing. For example, a release rule for a published Rust crate should pass a discoverable package and fail its missing-manifest counterpart. Run the package tests above and the underlying project check on both. If the rule still serves its purpose, record why you uphold it and address the evidence.
++
++When you correct, narrow, replace or retire the rule, record that disposition and its rationale on the case. Give affected operators the successor version or commit, its scope, both fixture results and the original case ID. The team that reported the defect can then install the pin and verify the remedy in its own checkout. [Adopter verification](/operators/standards/#verify-the-successor-in-the-adopters-portal)
+diff --git a/npm/site/src/content/docs/operators/standards.md b/npm/site/src/content/docs/operators/standards.md
+index dfd7455..7964a5f 100644
+--- a/npm/site/src/content/docs/operators/standards.md
++++ b/npm/site/src/content/docs/operators/standards.md
+@@ -86,0 +87,15 @@ In a running portal open **Standard decisions** or **Challenge standard** on a r
++## Verify the successor in the adopter's portal
++
++Get the successor pin, the author's disposition and the original case ID. For a packaged standard, update the include, install and validate it, and review the lockfile. Update the assignment revision to identify the installed successor. Recheck its gate before rollout. A hold belongs to the revision and scope that received it. [Install and pin a package](/authors/#share-the-package-and-pin-it)
++
++In a disposable checkout, rerun the original counterexample against the installed rule. Check the real project behavior and the report, then run a control where the safeguard is missing. In the Cargo hearing, the healthy crate passed and Cargo discovered it. Removing the manifest in the control made discovery and the corrected check fail. Preserve the original baseline for this comparison. [Evidence from the release hearing](/philosophy/agent-trials/#what-the-standard-author-did-next)
++
++As the adopter's delegate, inspect the original case with `seikika rebellion show CASE`. Substitute its case ID and current event head for `CASE` and `HEAD` below. Replace the sample reason with the installed revision and what you observed.
++
++```sh
++seikika rebellion respond CASE verify --previous HEAD \
++  --reason "Verified v2 on the published crate and the missing-manifest control."
++```
++
++Read the case again to confirm verification appears in its history. If the head changed, read the intervening event before responding. If either check contradicts the proposed fix, keep the objection open and send the evidence to the steward. A filer or delegate can appeal a disputed disposition for independent review.
++
+diff --git a/npm/site/src/content/docs/philosophy/index.md b/npm/site/src/content/docs/philosophy/index.md
+index b4052e5..bfbca7d 100644
+--- a/npm/site/src/content/docs/philosophy/index.md
++++ b/npm/site/src/content/docs/philosophy/index.md
+@@ -20,0 +21,8 @@ A standard may be correct yet expensive to understand or implement. Seikika's de
++
++## Let the adopter verify the repair
++
++One counterexample can justify revising a standard. The steward tests it alongside a case where the original safeguard matters. The adopter then tests the published successor in the environment where the defect appeared. Keeping the original case makes it possible to trace what changed and who verified it.
++
++In a trial with two package mirrors, one team adopted a rule to withdraw a yanked file. Another showed that its users still depended on exact hashed pins. The steward narrowed the scope and the affected team verified its historical download. Both teams' evidence mattered to the decision. [Agent trials and their limits](/philosophy/agent-trials/)
++
++[Decide whether to adopt a standard](/agents/reads/#decide-whether-to-adopt-a-standard) · [Correct a challenged standard](/authors/#correct-a-challenged-standard) · [Verify a successor as an operator](/operators/standards/#verify-the-successor-in-the-adopters-portal)

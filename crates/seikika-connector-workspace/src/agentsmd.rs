@@ -6,6 +6,7 @@
 //! and where decisions live, whether those check commands appear in a workflow, and a size.
 //! Thresholds live in the manifest.
 
+use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -24,10 +25,10 @@ pub(crate) fn analyse(root: &Path, rel: &str, workflows: &str) -> Value {
         "lines": text.lines().count() as i64,
         "commandLines": command_lines(&text),
         "pointsAtAgents": text.contains("AGENTS.md"),
-        "mentionsDecisions": text.contains("docs/decisions"),
+        "mentionsDecisions": decision_link(root, rel, &text),
         "ciMissingCommands": ci_missing(&text, workflows),
-        "missingFiles": missing_links(root, rel, &text),
-        "hiddenChars": hidden_count(&text),
+        "missingFiles": crate::links_in(root, rel, &text).1,
+        "hiddenChars": crate::hygiene::hidden_count(&text) + crate::hygiene::html_comments(&text),
         "secretHits": secrets(rel, &text),
     })
 }
@@ -67,54 +68,45 @@ fn ci_missing(text: &str, workflows: &str) -> Vec<String> {
 }
 
 fn command_lines(text: &str) -> i64 {
-    let re = compile(r"(?i)\b(cargo|npm|pnpm|yarn|pytest|seikika)\b");
-    text.lines().filter(|l| re.is_match(l)).count() as i64
-}
-
-fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
-    let re = compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)");
-    let mut missing = Vec::new();
-    for cap in re.captures_iter(text) {
-        let Some(target) = cap.get(1).map(|m| m.as_str()) else {
-            continue;
-        };
-        if target.starts_with("http://")
-            || target.starts_with("https://")
-            || target.starts_with("mailto:")
-        {
-            continue;
-        }
-        let path = resolve(rel, target);
-        if !root.join(&path).is_file() {
-            missing.push(target.to_owned());
-        }
-    }
-    missing.sort();
-    missing.dedup();
-    missing
-}
-
-fn resolve(file: &str, target: &str) -> String {
-    let base = Path::new(file).parent().unwrap_or(Path::new(""));
-    let mut parts: Vec<&str> = base
-        .components()
-        .map(|c| c.as_os_str().to_str().unwrap_or(""))
-        .filter(|s| !s.is_empty())
-        .collect();
-    for part in target.split(['/', '\\']) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
+    let invocation = compile(
+        r"^(?:mise exec -- )?(?:(?:\./)?(?:target/debug/)?)?(?:(?:cargo|npm|pnpm|yarn|go|make|just|uv|bun|gradle|mvn|seikika)\s+[A-Za-z0-9_./-]+|pytest(?:\s|$))",
+    );
+    let mut fenced = false;
+    let mut count = 0;
+    for event in Parser::new(text) {
+        match event {
+            Event::Start(Tag::CodeBlock(_)) => fenced = true,
+            Event::End(TagEnd::CodeBlock) => fenced = false,
+            Event::Code(cmd) => count += i64::from(invocation.is_match(cmd.trim_start())),
+            Event::Text(block) if fenced => {
+                count += block
+                    .lines()
+                    .filter(|line| invocation.is_match(line.trim_start()))
+                    .count() as i64;
             }
-            other => parts.push(other),
+            _ => {}
         }
     }
-    parts.join("/")
+    count
 }
 
-fn hidden_count(text: &str) -> i64 {
-    crate::hygiene::hidden_count(text)
+fn decision_link(root: &Path, rel: &str, text: &str) -> bool {
+    let dir = Path::new(rel).parent().unwrap_or(Path::new(""));
+    Parser::new(text).any(|event| {
+        let Event::Start(Tag::Link { dest_url, .. }) = event else {
+            return false;
+        };
+        let target = dest_url
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches('/');
+        target
+            .split('/')
+            .any(|part| matches!(part, "decisions" | "decisions.md"))
+            && !target.contains("://")
+            && crate::resolves(root, dir, target)
+    })
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
@@ -178,6 +170,35 @@ mod tests {
         assert_eq!(rec["pointsAtAgents"], false);
         assert_eq!(rec["missingFiles"], json!(["docs/nope.md"]));
         assert_eq!(rec["secretHits"], json!(["CLAUDE.md:2 aws-access-key"]));
+    }
+
+    #[test]
+    fn prose_is_not_a_build_command_or_a_decision_link() {
+        let body = "# Seikika\n\nThis project does not use npm. See docs/decisions.\n";
+        let tmp = scratch("prose", &[("AGENTS.md", body)]);
+        let record = analyse(&tmp.0, "AGENTS.md", "");
+        assert_eq!(record["commandLines"], 0);
+        assert_eq!(record["mentionsDecisions"], false);
+        assert_eq!(
+            command_lines("Run `go test ./...`.\n\n```sh\nmake check\n```\n"),
+            2
+        );
+    }
+
+    #[test]
+    fn instruction_links_use_the_document_checker_and_count_hidden_comments() {
+        let body = "See [the decision log][log].\n\n[log]: docs/decisions/\n\n```md\n[example](missing.md)\n```\n\n<!-- internal note -->\n";
+        let tmp = scratch(
+            "links",
+            &[
+                ("AGENTS.md", body),
+                ("docs/decisions/README.md", "# Decisions\n"),
+            ],
+        );
+        let record = analyse(&tmp.0, "AGENTS.md", "");
+        assert_eq!(record["missingFiles"], json!([]));
+        assert_eq!(record["mentionsDecisions"], true);
+        assert_eq!(record["hiddenChars"], 1);
     }
 
     #[test]

@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/docs-search
+rubric: assessment-quality
+subjectHash: 177f05dcf4ee
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs-search.yaml.
+      .seikika/standards/backstage-comparison.yaml asks for text inside
+      documentation, while the snapshot in
+      experiments/backstage-compare/facts.yaml has a manual fact and no
+      observed full-text query.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes showing a document, indexing its content
+      and querying that content. experiments/backstage-compare/RESEARCH.md
+      specifies the comparison scenario.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The benchmark assembly in experiments/backstage-compare/snapshot.py
+      explains the reproduced value; the listing/search entry points in
+      crates/seikika-api/src/routes.rs let a reviewer see the difference from
+      full-text indexing.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      A fixture with a query term appearing only in a document would test the
+      actual missing behavior named in
+      .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

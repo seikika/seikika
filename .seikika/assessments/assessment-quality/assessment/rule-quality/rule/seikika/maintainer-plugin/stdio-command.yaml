@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command
+rubric: assessment-quality
+subjectHash: 7655781abe77
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml.
+      The old mcp.json placeholder example reproduced a real defect. The
+      connector now requires a bare executable or a ./ path and the documented
+      fix reflects that.
+    suggestion: >-
+      Refresh the assessment using the positive and negative cases in
+      crates/seikika-connector-workspace/src/plugins.rs and distinguish
+      argument contents from command portability.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original evaluates a single string, path forms and argument
+      behavior. The vendored MCP schema in
+      crates/seikika-model/schema/agent-plugins-1.0.0/mcp.schema.json
+      delegates command resolution to the specification.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The runtime connector test in
+      crates/seikika-connector-workspace/src/plugins.rs covers both path forms
+      and rejects the formerly accepted placeholder.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      .seikika/standards/plugins.yaml now names mcp.json, permissible command
+      forms and the location of arguments.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

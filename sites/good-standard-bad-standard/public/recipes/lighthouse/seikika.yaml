@@ -1,0 +1,5 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: lighthouse-example, owner: group:maintainers, seikika: "0.1"}
+include:
+  - package: ./package
+    with: {minimum: 90, command: [node, records.mjs, report.json]}

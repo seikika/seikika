@@ -42,21 +42,11 @@ fn cites_design(text: &str) -> bool {
 }
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
-    let re = compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)");
     let mut missing = Vec::new();
-    for cap in re.captures_iter(text) {
-        let Some(target) = cap.get(1).map(|m| m.as_str()) else {
-            continue;
-        };
-        if target.starts_with("http://")
-            || target.starts_with("https://")
-            || target.starts_with("mailto:")
-        {
-            continue;
-        }
-        let path = resolve(rel, target);
+    for target in super::local_markdown_paths(text) {
+        let path = resolve(rel, &target);
         if !root.join(&path).exists() {
-            missing.push(target.to_owned());
+            missing.push(target);
         }
     }
     missing.sort();
@@ -113,6 +103,33 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn markdown_link_forms_resolve_and_examples_in_code_stay_unchecked() {
+        let body = r#"# Reference
+
+[Working file](<other file.md> "example")
+[Missing file](./gone.md "example")
+See [a referenced file][ref].
+
+[ref]: ./missing-reference.md
+
+```md
+[Demonstration link](./code-only.md)
+```
+"#;
+        let tmp = scratch(
+            "link-forms",
+            &[
+                ("examples/demo/README.md", body),
+                ("examples/demo/other file.md", "# A real target"),
+            ],
+        );
+        assert_eq!(
+            analyse(&tmp.0, "examples/demo/README.md")["missingFiles"],
+            json!(["./gone.md", "./missing-reference.md"])
+        );
     }
 
     #[test]

@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-ci-security/pinned-to-sha
+rubric: assessment-quality
+subjectHash: c3a62522b897
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/pinned-to-sha.yaml.
+      crates/seikika-connector-workspace/src/workflows.rs reads step and
+      reusable-workflow uses references. The exclusions described by the
+      original follow from this extraction scope and the rule worded in
+      packages/github-actions/fragments/github-actions.yaml.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original addresses the boundary of Docker inputs, line evidence,
+      commit syntax and resolved validity. The first two come from
+      crates/seikika-connector-workspace/src/workflows.rs; the stated
+      objective is in packages/github-actions/fragments/github-actions.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/workflows.rs tests short Docker
+      references and SHA-qualified action references, and
+      .seikika/tests/standards.test.yaml covers a live-shaped pin evidence
+      example. Verification of existence is a separate lookup.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed container coverage is a concrete extension to
+      crates/seikika-connector-workspace/src/workflows.rs. The advice in
+      packages/github-actions/fragments/github-actions.yaml should keep the
+      new evidence types identifiable.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

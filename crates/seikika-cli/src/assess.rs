@@ -4,11 +4,81 @@
 //! from the portal's `assessments/` directory through a connector, or pushed to a server
 //! (`submit`).
 
+mod queue;
+mod run;
+
 use seikika_api::assess;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
+
+type AssessmentKey = (String, String);
+
+struct AssessmentFile {
+    path: String,
+    doc: Value,
+}
+
+/// CLI options for assessment validation and the scoped work queue.
+#[derive(clap::Args)]
+pub struct Check {
+    /// A portal directory (containing seikika.yaml) or a manifest file.
+    #[arg(default_value = ".")]
+    portal: PathBuf,
+    /// Use the portal's fixtures instead of running its connectors.
+    #[arg(long)]
+    fixtures: bool,
+    /// Connectors not to run (comma-separated), e.g. a slow runner.
+    #[arg(long, value_delimiter = ',')]
+    skip: Vec<String>,
+    /// Fail when a recorded assessment or review in scope is stale.
+    #[arg(long)]
+    require_fresh: bool,
+    /// Fail unless a nonempty campaign scope has applicable rubrics and every subject meets.
+    #[arg(long, requires_all = ["campaign", "queue"])]
+    require_meets: bool,
+    /// Output: md (default) or json.
+    #[arg(short = 'o', long, default_value = "md", value_parser = ["md", "json"])]
+    output: String,
+    /// Limit the result to this rubric.
+    #[arg(long)]
+    rubric: Option<String>,
+    /// Limit the result to a subject ID. Repeat to select multiple subjects.
+    #[arg(long = "entity")]
+    entities: Vec<String>,
+    /// Read one subject ID per line from a file. Blank lines and comments are ignored.
+    #[arg(long)]
+    entity_file: Option<PathBuf>,
+    /// Limit the result to the subjects of a campaign.
+    #[arg(long)]
+    campaign: Option<String>,
+    /// Print the unresolved work, grouped by its next action.
+    #[arg(long)]
+    queue: bool,
+    /// Limit the queue to this many items (default: 20).
+    #[arg(long, requires = "queue", value_parser = clap::value_parser!(u32).range(1..))]
+    limit: Option<u32>,
+    /// Show only work with this next action.
+    #[arg(long, requires = "queue", value_parser = ["assess", "repair", "collect-evidence", "independent-review", "hand-off-review"])]
+    action: Option<String>,
+    /// Add a brief to each eligible item using the same collected snapshot.
+    #[arg(long, requires = "queue")]
+    with_briefs: bool,
+    /// Include the original subject's current brief for review repairs and evidence requests.
+    #[arg(long, requires = "with_briefs")]
+    with_primary_briefs: bool,
+    /// In JSON queues, emit each brief rubric once, keyed by name.
+    #[arg(long, requires = "with_briefs")]
+    share_rubrics: bool,
+    /// Named reviewer to check for conflicts with original assessors.
+    #[arg(long, requires = "queue")]
+    reviewer: Option<String>,
+    /// Write a JSON run record with input, output, and version digests.
+    #[arg(long)]
+    run_manifest: Option<PathBuf>,
+}
 
 fn fail(m: impl std::fmt::Display) -> ExitCode {
     eprintln!("error: {m}");
@@ -67,85 +137,258 @@ fn read_file(path: &Path) -> Result<Value, String> {
     serde_norway::from_str::<Value>(&text).map_err(|e| e.to_string())
 }
 
+fn checked_file(
+    m: &seikika_model::Manifest,
+    d: &seikika_derive::Derived,
+    doc: Result<Value, String>,
+) -> Result<(AssessmentKey, Value), Vec<String>> {
+    let doc = doc.map_err(|e| vec![e])?;
+    let problems = assess::problems(m, &doc);
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let name = doc["rubric"].as_str().unwrap_or_default();
+    let id = doc["entity"].as_str().unwrap_or_default();
+    let subject = d
+        .entities
+        .get(id)
+        .ok_or_else(|| vec![format!("no entity {id}")])?;
+    let rubric = assess::rubric(m, &subject.kind, Some(name)).map_err(|e| vec![e])?;
+    if !assess::applies(rubric, &subject.fields) {
+        return Err(vec![format!("rubric {name} does not apply to {id}")]);
+    }
+    Ok(((name.to_owned(), id.to_owned()), doc))
+}
+
+/// Compare the two version inputs separately. Legacy assessments can bind only the subject.
+fn version_changes(
+    current_subject: Option<&Value>,
+    current_rubric: &str,
+    doc: &Value,
+) -> (bool, bool) {
+    (
+        current_subject != Some(&doc["subjectHash"]),
+        doc["rubricHash"]
+            .as_str()
+            .is_some_and(|hash| hash != current_rubric),
+    )
+}
+
 /// One entity's state against one rubric.
-fn status(d: &seikika_derive::Derived, subject: &str, a: Option<&Value>, id: &str) -> Value {
-    let now = d.entities[id].fields.get(subject).cloned();
-    match a {
-        None => json!({"entity": id, "state": "missing"}),
-        Some(a) => {
-            let r = seikika_connect::assessment::record(a, None);
-            let fresh = now.as_ref() == Some(&a["subjectHash"]);
-            json!({"entity": id, "state": if fresh { "fresh" } else { "stale" },
-                   "verdict": r["verdict"], "failing": r["failing"], "unsure": r["unsure"], "at": a["at"]})
+fn status(subject: Option<&Value>, rubric_hash: &str, a: Option<&Value>, id: &str) -> Value {
+    let Some(a) = a else {
+        return json!({"entity": id, "state": "missing"});
+    };
+    let r = seikika_connect::assessment::record(a, None);
+    let (subject_changed, rubric_changed) = version_changes(subject, rubric_hash, a);
+    let state = if subject_changed || rubric_changed {
+        "stale"
+    } else {
+        "fresh"
+    };
+    json!({"entity": id, "state": state, "verdict": r["verdict"],
+           "failing": r["failing"], "unsure": r["unsure"], "at": a["at"]})
+}
+
+fn check_error(
+    options: &Check,
+    started: std::time::Instant,
+    stage: &str,
+    connector: Option<&str>,
+    error: impl std::fmt::Display,
+) -> ExitCode {
+    if let Err(write_error) = run::write_failure(options, started, stage, connector) {
+        eprintln!("error: {write_error}");
+    }
+    fail(error)
+}
+
+struct LocalAssessments {
+    by_key: BTreeMap<AssessmentKey, AssessmentFile>,
+    invalid: BTreeMap<String, Vec<String>>,
+    digest: Option<String>,
+}
+
+fn local_assessments(
+    root: &Path,
+    m: &seikika_model::Manifest,
+    d: &seikika_derive::Derived,
+    record_run: bool,
+) -> LocalAssessments {
+    let files = read_dir(&root.join("assessments"));
+    let digest = record_run.then(|| run::json_digest(&files));
+    let mut by_key = BTreeMap::new();
+    let mut invalid = BTreeMap::new();
+    for (rel, doc) in files {
+        let path = format!("assessments/{rel}");
+        match checked_file(m, d, doc) {
+            Ok((key, doc)) => match by_key.entry(key) {
+                std::collections::btree_map::Entry::Vacant(entry) => {
+                    entry.insert(AssessmentFile { path, doc });
+                }
+                std::collections::btree_map::Entry::Occupied(entry) => {
+                    let (rubric, subject) = entry.key();
+                    invalid.insert(
+                        path,
+                        vec![format!("duplicate assessment for {rubric} on {subject}")],
+                    );
+                }
+            },
+            Err(problems) => {
+                invalid.insert(path, problems);
+            }
         }
+    }
+    LocalAssessments {
+        by_key,
+        invalid,
+        digest,
     }
 }
 
-/// Validate `<portal>/assessments/` and print, per rubric, each entity's state.
-/// Invalid files always fail. Require freshness explicitly when the caller needs current judgments.
-pub fn check(
-    portal: &Path,
-    fixtures: bool,
-    skip: &[String],
-    output: &str,
-    require_fresh: bool,
-) -> ExitCode {
-    let (root, m, d) = match crate::report::live(portal, fixtures, skip) {
-        Ok(x) => x,
-        Err(e) => return fail(e),
-    };
-    let mut invalid = BTreeMap::new();
-    let mut by_key: BTreeMap<(String, String), Value> = BTreeMap::new();
-    for (rel, doc) in read_dir(&root.join("assessments")) {
-        let mut problems = match &doc {
-            Ok(v) => assess::problems(&m, v),
-            Err(e) => vec![e.clone()],
-        };
-        if let Ok(v) = doc {
-            let entity = v["entity"].as_str().unwrap_or_default().to_owned();
-            if problems.is_empty() && !d.entities.contains_key(&entity) {
-                problems.push(format!("no entity {entity}"));
-            }
-            if problems.is_empty() {
-                by_key.insert((v["rubric"].as_str().unwrap_or("").into(), entity), v);
-            }
-        }
-        if !problems.is_empty() {
-            invalid.insert(format!("assessments/{rel}"), problems);
-        }
-    }
+fn check_report(
+    options: &Check,
+    m: &seikika_model::Manifest,
+    d: &seikika_derive::Derived,
+    files: &LocalAssessments,
+) -> Result<(Value, u8), String> {
+    let mut scope = queue::Scope::new(options, m, d)?;
     let mut rubrics = serde_json::Map::new();
+    let mut work = Vec::new();
+    let mut stale = false;
     for r in &m.rubrics {
-        let rows: Vec<Value> = d
-            .entities
-            .iter()
-            .filter(|(_, e)| e.kind == r.kind && assess::applies(r, &e.fields))
-            .map(|(id, _)| {
-                status(
-                    &d,
-                    r.subject(),
-                    by_key.get(&(r.name.clone(), id.clone())),
-                    id,
-                )
-            })
-            .collect();
+        if !scope.rubric(r) {
+            continue;
+        }
+        let rubric_hash = assess::rubric_hash(r);
+        let mut rows = Vec::new();
+        for (id, entity) in &d.entities {
+            if entity.kind != r.kind || !assess::applies(r, &entity.fields) || !scope.includes(id) {
+                continue;
+            }
+            scope.matched.insert(id);
+            let file = files.by_key.get(&(r.name.clone(), id.clone()));
+            let subject = entity.fields.get(r.subject());
+            let row = status(subject, &rubric_hash, file.map(|f| &f.doc), id);
+            stale |= row["state"] == "stale";
+            if options.queue {
+                work.extend(queue::pending(r, entity, file, row, &rubric_hash, &scope));
+            } else {
+                rows.push(row);
+            }
+        }
         rubrics.insert(r.name.clone(), json!(rows));
     }
-    let report = json!({"rubrics": rubrics, "invalid": invalid});
-    if output == "json" {
-        println!("{}", seikika_derive::pyjson::pretty(&report));
+    scope.check_matches()?;
+    let (report, scope_meets) = if options.queue {
+        queue::report(options, m, d, &scope, work, files)
     } else {
-        print!("{}", check_markdown(&report));
+        (json!({"rubrics": rubrics, "invalid": files.invalid}), false)
+    };
+    let code = u8::from(
+        !files.invalid.is_empty()
+            || options.require_fresh && stale
+            || options.require_meets && !scope_meets,
+    );
+    Ok((report, code))
+}
+
+fn read_entity_file(options: &mut Check) -> Result<(), String> {
+    let Some(path) = &options.entity_file else {
+        return Ok(());
+    };
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut entities = text
+        .lines()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.starts_with('#'))
+        .peekable();
+    if entities.peek().is_none() {
+        return Err(format!(
+            "{} contains no assessment subject IDs",
+            path.display()
+        ));
     }
-    let stale = rubrics.values().any(|rows| {
-        rows.as_array()
-            .is_some_and(|rows| rows.iter().any(|r| r["state"] == "stale"))
-    });
-    if invalid.is_empty() && !(require_fresh && stale) {
-        ExitCode::SUCCESS
+    let mut seen: BTreeSet<_> = options.entities.iter().cloned().collect();
+    options.entities.extend(entities.filter_map(|id| {
+        let id = id.to_owned();
+        seen.insert(id.clone()).then_some(id)
+    }));
+    Ok(())
+}
+
+/// Validate local assessment files and describe the scoped assessment work.
+pub fn check(mut options: Check) -> ExitCode {
+    let started = Instant::now();
+    if options.share_rubrics && options.output != "json" {
+        return check_error(
+            &options,
+            started,
+            "scope",
+            None,
+            "--share-rubrics requires JSON output (-o json)",
+        );
+    }
+    if let Err(error) = read_entity_file(&mut options) {
+        return check_error(&options, started, "scope", None, error);
+    }
+    let options = &options;
+    let (root, m, inputs) =
+        match crate::report::live_inputs(&options.portal, options.fixtures, &options.skip) {
+            Ok(inputs) => inputs,
+            Err(error) => {
+                return check_error(
+                    options,
+                    started,
+                    error.stage,
+                    error.connector.as_deref(),
+                    error.message,
+                );
+            }
+        };
+    let collected = Instant::now();
+    let d = crate::report::derive_live(&m, &inputs);
+    let derived = Instant::now();
+    let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
+    let (report, code) = match check_report(options, &m, &d, &files) {
+        Ok(report) => report,
+        Err(error) => return check_error(options, started, "scope", None, error),
+    };
+    let checked = Instant::now();
+    let output = if options.output == "json" {
+        format!("{}\n", seikika_derive::pyjson::pretty(&report))
+    } else if options.queue {
+        queue::markdown(&report)
     } else {
-        ExitCode::FAILURE
+        check_markdown(&report)
+    };
+    let rendered = Instant::now();
+    if let (Some(path), Some(files_hash)) = (&options.run_manifest, files.digest)
+        && let Err(error) = run::write(
+            path,
+            run::Record {
+                options,
+                root: &root,
+                manifest: &m,
+                inputs: &inputs,
+                files_hash,
+                output: &output,
+                campaign_progress: report.get("campaignProgress"),
+                code,
+                started,
+                phases: run::Phases {
+                    collected,
+                    derived,
+                    checked,
+                    rendered,
+                },
+            },
+        )
+    {
+        return fail(error);
     }
+    print!("{output}");
+    ExitCode::from(code)
 }
 
 fn check_markdown(report: &Value) -> String {
@@ -219,6 +462,7 @@ pub fn submit(o: &Submit) -> ExitCode {
         Err(e) => return fail(e),
     };
     let mut lines = Vec::new();
+    let mut submitted = BTreeSet::new();
     for f in &o.files {
         let doc = match read_file(f) {
             Ok(d) => d,
@@ -228,8 +472,22 @@ pub fn submit(o: &Submit) -> ExitCode {
         if !problems.is_empty() {
             return fail(format!("{}: {}", f.display(), problems.join("; ")));
         }
+        if let Some(hash) = doc["rubricHash"].as_str()
+            && m.rubrics.iter().any(|r| {
+                Some(r.name.as_str()) == doc["rubric"].as_str() && assess::rubric_hash(r) != hash
+            })
+        {
+            return fail(format!("{}: rubric changed since the brief", f.display()));
+        }
+        let external_id = seikika_connect::assessment::external_id(&doc);
+        if !submitted.insert(external_id.clone()) {
+            return fail(format!(
+                "{}: duplicate assessment {external_id}",
+                f.display()
+            ));
+        }
         let rec = json!({"type": "record", "kind": "assessment",
-            "externalId": seikika_connect::assessment::external_id(&doc),
+            "externalId": external_id,
             "data": seikika_connect::assessment::record(&doc, None)});
         lines.push(rec.to_string());
     }

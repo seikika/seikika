@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:sdlc-stage-quality/sdlc-stage:operator/build-connector
+rubric: assessment-quality
+subjectHash: dfef35444fbf
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/build-connector.yaml.
+      The conformance checks in crates/seikika-connect/src/conformance.rs
+      exercise the connector protocol, and crates/seikika-cli/tests/install.rs
+      covers installed artifacts. .seikika/sdlc/stages/operator.yaml lists the
+      same checks.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes running a conformance check, compiling the
+      scaffold and consuming an already-built artifact.
+      examples/connector-scaffold/Cargo.toml and
+      docs/design/connector-control.md show those separate paths.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The lists in .github/workflows/ci.yml and scripts/m4-acceptance.sh show
+      multiple callers of connector conformance, while
+      crates/seikika-connect/src/conformance.rs defines the failures.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The suggested released SDK and documented local timing address separate
+      gaps in docs/design/package-author-sdlc.md and
+      .seikika/sdlc/stages/operator.yaml.
+summary: >-
+  Independently checked the stage assessment against the current
+  declarations, docs and executable checks.

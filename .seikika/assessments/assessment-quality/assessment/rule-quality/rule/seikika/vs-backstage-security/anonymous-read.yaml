@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-security/anonymous-read
+rubric: assessment-quality
+subjectHash: 03b4d77fc441
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-security/anonymous-read.yaml.
+      experiments/backstage-compare/surface.py captures an anonymous response
+      outcome, while .seikika/standards/backstage-comparison.yaml presents a
+      broader concern about catalog visibility. The original identifies this
+      scope boundary.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers fixture authentication, the scored route and
+      the difference between the checked route and the entire portal.
+      experiments/backstage-compare/RESEARCH.md defines the probe.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived status and published rule in
+      experiments/backstage-compare/surface.py and
+      .seikika/standards/backstage-comparison.yaml provide reproducible
+      evidence for that one comparison.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Changing the read authorization path in crates/seikika-api/src/access.rs
+      addresses the measured result. Reviewing the remaining routes is a
+      separate task.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

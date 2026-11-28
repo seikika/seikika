@@ -1,0 +1,76 @@
+{
+  "elapsedSeconds": 55.245,
+  "binarySha256": "7125ba08525907a4e18b9ca2d260470b4797ee52f6f47034ca4b05f2d9040446",
+  "coverageProbes": {
+    "package": {
+      "withoutLocalLock": {
+        "lockedRule": "pass",
+        "npmCiExit": 1
+      },
+      "withLocalLock": {
+        "lockedRule": "pass",
+        "npmCiExit": 0
+      }
+    },
+    "schema": {
+      "originalExit": 0,
+      "revisedExit": 1,
+      "original": "validated seikika.yaml + 40 messages: 0 error(s)\n",
+      "revised": "ERROR protocol/install-approved-app.executor.ndjson:4: accepted reply validates without run_id\nvalidated seikika.yaml + 40 messages: 1 error(s)\n"
+    }
+  },
+  "matchesFirstRunAcrossStates": 45,
+  "checkSeconds": {
+    "writing": [
+      0.991,
+      0.83,
+      0.963,
+      0.857,
+      0.859,
+      0.894,
+      0.954,
+      0.88,
+      0.825,
+      1.002,
+      0.933,
+      0.887,
+      0.914,
+      0.913,
+      0.935
+    ],
+    "package": [
+      0.754,
+      0.725,
+      0.724,
+      0.716,
+      0.689,
+      0.713,
+      0.677,
+      0.703,
+      0.726,
+      0.766,
+      0.69,
+      0.748,
+      0.673,
+      0.719,
+      0.653
+    ],
+    "schema": [
+      0.299,
+      0.18,
+      0.285,
+      0.281,
+      0.226,
+      0.267,
+      0.161,
+      0.15,
+      0.149,
+      0.133,
+      0.152,
+      0.15,
+      0.147,
+      0.151,
+      0.139
+    ]
+  }
+}

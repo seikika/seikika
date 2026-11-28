@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/api-docs
+rubric: assessment-quality
+subjectHash: 97b18eeed175
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/api-docs.yaml.
+      .seikika/standards/backstage-comparison.yaml scores displayed API
+      definitions, while experiments/backstage-compare/facts.yaml supplies a
+      manually asserted result. experiments/backstage-compare/RESEARCH.md
+      names the intended capability.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment covers the user-visible requirement and lack of a real
+      fixture checking the rendered definition. docs/v1-spec.md describes the
+      integration point separately.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived fact and mapping in
+      experiments/backstage-compare/facts.yaml and
+      experiments/backstage-compare/snapshot.py reproduce the score. A
+      rendered API fixture is needed to establish actual behavior.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed explicit API entity and rendered-output check would make
+      the generic advice in .seikika/standards/backstage-comparison.yaml
+      verifiable.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

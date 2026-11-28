@@ -1,0 +1,34 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:repo/docs/links-resolve
+rubric: rule-quality
+subjectHash: 32fb10940f10
+assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml checks brokenLinks, and
+      crates/seikika-connector-workspace/src/main.rs now handles used
+      reference definitions and ordinary local Markdown fragments.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/main.rs distinguishes file
+      targets and supported anchors from external or unsupported fragment
+      forms. The link tests pin ordinary valid and missing cases.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml names unresolved relative
+      links in evidence and explains that they can be fixed or removed.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml uses zero unresolved links as
+      a bronze prerequisite because one broken link can hide an instruction.
+summary: >-
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

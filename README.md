@@ -8,7 +8,8 @@ ownership, scorecards, and self-service actions for developers and agents.
 
 | If you want to | Start here |
 | --- | --- |
-| Check one repository | [Follow the repository quickstart](https://seikika.com/start/quickstart/) to record a baseline and catch a broken link. A baseline saves the results you compare later. |
+| Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
+| Create a portal or check one repository | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
 | Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |
 | Bring GitHub or other data into a portal | [Browse the connector directory](https://seikika.com/connectors/) for setup guides. |
 | Find the right CLI and connector | [Install Seikika](https://seikika.com/start/install/) for release and source build options. |
@@ -21,7 +22,7 @@ and the [releases](https://github.com/seikika/seikika/releases) for available bi
 - **Portal operators** can [enforce standards in CI](https://seikika.com/operators/ci/)
   or [deploy a shared portal](https://seikika.com/operators/deploy/).
 - **Package authors** can [share standards and write connectors](https://seikika.com/authors/) or
-  browse the [first-party standards packages](packages/README.md).
+  browse the [first-party standards packages](https://seikika.com/packages/).
 - **Developers and agents** can [read the catalog and request actions](https://seikika.com/users/).
 - **Maintainers** can [build and check a source checkout](https://seikika.com/start/run/).
   See the [contribution workflow](AGENTS.md), [workspace crates](crates/README.md),
@@ -34,7 +35,7 @@ self-service actions are implemented. Durable action runs and action pages in th
 portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
 
 Seikika [scores this repository](https://seikika.com/report/) using its own standards.
-The [developer experience benchmarks](portal/benchmarks/) record how agents fare
+The [developer experience benchmarks](.seikika/benchmarks/) record how agents fare
 on open-source tasks with Seikika and other tools.
 
 ## Help and license

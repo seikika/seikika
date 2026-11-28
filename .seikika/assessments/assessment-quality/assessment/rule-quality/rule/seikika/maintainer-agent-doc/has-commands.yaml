@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/has-commands
+rubric: assessment-quality
+subjectHash: 0f65b5fc3927
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/has-commands.yaml.
+      The previous word matcher in
+      crates/seikika-connector-workspace/src/agentsmd.rs did accept prose. The
+      original also makes an assertion about the partial fixture source text.
+      The record in .seikika/fixtures/workspace.ndjson has synthetic command
+      facts and contains no instruction document from which that claim
+      follows.
+    suggestion: >-
+      Remove the inference about the fixture source text and cite the
+      controlled prose-only case in the connector tests. Have a different
+      assessor review the correction.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original pinpoints a prose false positive and legitimate build
+      runners missed by the former matcher in
+      crates/seikika-connector-workspace/src/agentsmd.rs. These are both
+      relevant to the requirement in .seikika/standards/agent-docs.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The new prose-only and code examples in
+      crates/seikika-connector-workspace/src/agentsmd.rs distinguish
+      unstructured mentions from invocations. The historical matcher at
+      b9a38a0f explains both sides of the result.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed code-span or block check corresponds directly to the repair
+      in crates/seikika-connector-workspace/src/agentsmd.rs. The negative test
+      verifies the change.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

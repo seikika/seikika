@@ -48,15 +48,31 @@ with SBOM and provenance), and promotion is by digest.
 
 The inner loop is designed for speed; see [developer-velocity.md](./developer-velocity.md).
 
+For an executable authoring and validation gate, run `seikika validate <portal>`. Follow it
+with `seikika test <portal>` to check the fixture expectations. CI exercises both the
+[reference portal](../../examples/reference-portal/) and the
+[repo portal starter](../../examples/repo-portal-starter/).
+
+Three warm runs on 2026-11-28 using the prebuilt CLI from commit `0f28bbf3` took
+0.053–0.067 s to validate the reference portal and 0.043–0.100 s to validate the starter.
+Fixture tests took 0.071–0.072 s on the starter and 1.271–1.329 s on the self-portal.
+These are command elapsed times after building the CLI. See the
+[measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
+
 ```bash
 seikika dev                      # watch → TS builder (if any) → validate → full recompute over fixtures → tests; API/MCP/UI at :7000
 seikika check                    # changed definitions only: manifest, CEL types, authz model (≤ 300 ms target)
 seikika test --affected          # tests whose inputs changed, in parallel, with a content-addressed result cache
 seikika test --all               # everything, no cache (what CI runs on merge)
-seikika plan --local             # full plan sections against fixtures/synthetic data
+seikika plan --local --base ./seikika.base.yaml  # compare with the base manifest over local fixtures
 seikika plan --remote prod       # remote plan (§4) using *your* identity; details redacted to your permissions
 seikika preview up               # docker compose: the built image + Postgres + fixtures
 ```
+
+For a local plan, use a copy of the base revision's manifest and its referenced files.
+For a standalone manifest, `git show main:seikika.yaml > seikika.base.yaml` from the portal root
+creates the base file shown above. The plan prints a diff. Score drops in that diff do
+not change the command's exit status.
 
 That block is the authoring loop: fixtures in, a recompute, a local API. The deploy loop, which
 runs the image against a GitHub API and a SCIM feed instead of `--fixtures`, is

@@ -1,0 +1,36 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:repo/repo-hygiene/owners-are-teams
+rubric: rule-quality
+subjectHash: 1d98aaf39154
+assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml and
+      D01M7Y57FVX0XYNGMX0A0XJ4GK9 explicitly allow all team handles or all
+      personal handles. The rule name emphasizes team ownership, while the
+      policy itself covers both.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/repo.rs tests team-only and
+      personal-only lists and rejects mixing or email. The straightforward
+      repair is an internally consistent owner list.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml tells readers which CODEOWNERS
+      entries to replace and gives both supported handle formats.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml puts owner format at silver
+      above basic repository identity, matching the personal-repository
+      exception in D01M7Y57FVX0XYNGMX0A0XJ4GK9.
+summary: >-
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

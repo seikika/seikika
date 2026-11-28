@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-security
+rubric: assessment-quality
+subjectHash: b025dfe42c73
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml.
+      .seikika/standards/backstage-comparison.yaml defines the component
+      security rules and experiments/backstage-compare/RESEARCH.md records the
+      original probe set. The review distinguishes those from later product
+      state.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers the single tier, omitted affordances and the
+      lack of a direct remedy for the measured extension and interface
+      findings. .seikika/standards/backstage-comparison.yaml has separate
+      rules for those concerns.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The pinned rounds and their adjudication in
+      experiments/backstage-compare/RESULTS.md and
+      experiments/backstage-compare/ADJUDICATION.md explain the published
+      limits and scoring. experiments/backstage-compare/facts.yaml preserves
+      the result the original assessment evaluates.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed improvements target rules and probe coverage declared in
+      .seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md, and distinguish changes to
+      evidence from changes to measured behavior.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

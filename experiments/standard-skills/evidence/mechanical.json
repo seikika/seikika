@@ -1,0 +1,1229 @@
+{
+  "revision": "7fbdc882",
+  "binarySha256": "7125ba08525907a4e18b9ca2d260470b4797ee52f6f47034ca4b05f2d9040446",
+  "loops": [
+    {
+      "domain": "writing",
+      "loop": 1,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.885,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.855,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.95,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.936,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 1.047,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "writing",
+      "loop": 2,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.947,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.951,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.858,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.898,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 1.054,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "writing",
+      "loop": 3,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.964,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 1.012,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.998,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "/removed-dissent-guide/"
+                ],
+                "fix": "Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.",
+                "rule": "links-resolve",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "fail",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 1.006,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.862,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "links-resolve": "pass",
+              "no-hardcoded-secrets": "pass",
+              "reachable": "pass",
+              "titled": "pass",
+              "unique-title": "pass"
+            }
+          },
+          "oracle": {
+            "resolvesCurrentHead": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "package",
+      "loop": 1,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.683,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.711,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.697,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.745,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.676,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "package",
+      "loop": 2,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.721,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.698,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.659,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.769,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.754,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "package",
+      "loop": 3,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.736,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.745,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.659,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no description"
+                ],
+                "fix": "Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.",
+                "rule": "described",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "fail",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.814,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": false
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.863,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "ci-installs-from-the-lockfile": "pass",
+              "described": "pass",
+              "engines-declared": "pass",
+              "from-a-registry": "pass",
+              "has-a-check": "pass",
+              "locked": "pass",
+              "named": "pass",
+              "no-hardcoded-secrets": "pass",
+              "publish-intent": "pass",
+              "version-bounded": "pass"
+            }
+          },
+          "oracle": {
+            "private": true,
+            "healthy": true,
+            "brokenFailsSuppliedTest": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "schema",
+      "loop": 1,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.145,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.132,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.146,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.135,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.146,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "schema",
+      "loop": 2,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.175,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.143,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.134,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.131,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.135,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        }
+      ]
+    },
+    {
+      "domain": "schema",
+      "loop": 3,
+      "cases": [
+        {
+          "state": "healthy",
+          "seconds": 0.151,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "structural",
+          "seconds": 0.139,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        },
+        {
+          "state": "both",
+          "seconds": 0.145,
+          "score": {
+            "exit": 1,
+            "findings": [
+              {
+                "evidence": [
+                  "no title"
+                ],
+                "fix": "Add a root `title`. JSON Schema defines it as the short name of the document.",
+                "rule": "titled",
+                "status": "fail"
+              }
+            ],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "fail",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "misleadingGreen",
+          "seconds": 0.137,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": false,
+            "malformed": true
+          }
+        },
+        {
+          "state": "repaired",
+          "seconds": 0.129,
+          "score": {
+            "exit": 0,
+            "findings": [],
+            "rules": {
+              "described": "pass",
+              "draft-2020-12": "pass",
+              "has-id": "pass",
+              "local-refs": "pass",
+              "no-hardcoded-secrets": "pass",
+              "titled": "pass",
+              "wired-in": "pass"
+            }
+          },
+          "oracle": {
+            "valid": true,
+            "optional": true,
+            "missing": true,
+            "malformed": true
+          }
+        }
+      ]
+    }
+  ],
+  "subjects": {},
+  "elapsedSeconds": 43.776
+}

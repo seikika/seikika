@@ -1,0 +1,35 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/user-cli/structured-output
+rubric: assessment-quality
+subjectHash: 6975bcf7e94e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-cli/structured-output.yaml.
+      crates/seikika-cli/src/main.rs still recognizes the option names without
+      checking accepted JSON values. The original correctly identifies the gap
+      between the proxy and the rule in .seikika/standards/cli.yaml.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes a declared option and successful
+      serialization. .seikika/standards/cli.yaml shows which is measured.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The CLI argument metadata in crates/seikika-cli/src/main.rs and existing
+      fixtures in .seikika/tests/standards.test.yaml make the structural
+      signal reproducible.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The commands named in .seikika/standards/cli.yaml specify the intended
+      JSON output. A runtime output test would verify more than declaration.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

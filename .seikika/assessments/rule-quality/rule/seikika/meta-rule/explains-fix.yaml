@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/meta-rule/explains-fix
+rubric: rule-quality
+subjectHash: 28329dd02fde
+assessor: {kind: agent, name: cursor-assessor-02, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml checks a minimum word
+      count. crates/seikika-cli/src/meta.rs derives that count lexically.
+      Neither proves an agent knows what to change or where.
+    suggestion: >-
+      Keep the lexical minimum as a floor and judge actionable content
+      separately.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml accepts five filler words
+      for this predicate, and fix-names-a-place has other evidence branches.
+      Extra words can raise the tier without clarifying a code change.
+    suggestion: >-
+      Test a five-word generic instruction as distinct from one naming a
+      change and location.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml gives the actual word count
+      and explicitly asks for at least five words naming what and where. That
+      instruction satisfies the measured predicate.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md labels five words as chosen and describes the
+      short actionable example behind the floor.
+summary: >-
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

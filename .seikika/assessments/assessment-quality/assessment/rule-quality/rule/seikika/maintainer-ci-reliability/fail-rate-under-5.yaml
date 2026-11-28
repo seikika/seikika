@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/fail-rate-under-5
+rubric: assessment-quality
+subjectHash: c8d8d3c68402
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-5.yaml.
+      packages/github-actions/fragments/github-actions.yaml evaluates minimum
+      decided runs and a first-try failure rate.
+      crates/seikika-connector-github/src/runs.rs independently establishes
+      which conclusions enter those inputs.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment addresses both ways to miss gold and the reviewer burden
+      rationale. The rule in
+      packages/github-actions/fragments/github-actions.yaml and justification
+      in docs/design/thresholds.md cover the same conditions.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The rerun and cancellation tests in
+      crates/seikika-connector-github/src/runs.rs, together with the sample
+      threshold in packages/github-actions/fragments/github-actions.yaml,
+      provide the two comparisons the assessment uses. The threshold claim can
+      be checked in docs/design/thresholds.md.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed small-sample guidance and numeric justification map to two
+      independent parts of
+      packages/github-actions/fragments/github-actions.yaml and
+      docs/design/thresholds.md. They can be changed and validated separately.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

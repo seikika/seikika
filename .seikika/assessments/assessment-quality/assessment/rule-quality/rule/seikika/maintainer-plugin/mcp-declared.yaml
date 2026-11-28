@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-plugin/mcp-declared
+rubric: assessment-quality
+subjectHash: 786812e25ad0
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml.
+      The current crates/seikika-connector-workspace/src/plugins.rs validates
+      the document with the bundled schema in
+      crates/seikika-model/src/schema.rs. The URL-only result in the
+      assessment no longer follows.
+    suggestion: >-
+      Verify missing and malformed server declarations against the current
+      schema, keeping the portability assessment separate.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers presence, schema conformance and unportable
+      vendor-only configuration. .seikika/standards/plugins.yaml and
+      docs/design/plugin-standards.md describe that distinction.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The dynamic plugin fixtures in
+      crates/seikika-connector-workspace/src/plugins.rs and the scored one in
+      .seikika/tests/standards.test.yaml can demonstrate missing and invalid
+      MCP manifests.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The original instruction to add the valid root file matches the two
+      preconditions in .seikika/standards/plugins.yaml.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

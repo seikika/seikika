@@ -1,0 +1,34 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-derive
+rubric: crate-design
+subjectHash: c25a5b12aa34
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-27
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/src/lib.rs exposes full recompute over an input
+      snapshot. crates/seikika-derive/src/plan.rs and
+      crates/seikika-derive/src/testing.rs operate on that derived state, as
+      described in docs/v1-spec.md.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/src/lib.rs exposes the DerivedState boundary.
+      crates/seikika-cli/src/report.rs uses derived state, and plan comparison
+      uses the public diff API in crates/seikika-derive/src/plan.rs.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/src/lib.rs keeps the concrete pipeline behind the
+      DerivedState trait. Its arguments and result use Seikika types, while
+      its rayon use stays internal.
+  - criterion: tests-match-risk
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/tests/reference.rs pins all five outputs and their
+      bytes, checks reordered arrivals and a no-op plan, and asserts concrete
+      changes for an edited manifest. Error diagnostics outside the reference
+      behavior remain a coverage gap.

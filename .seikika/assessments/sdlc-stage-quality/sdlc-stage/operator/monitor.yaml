@@ -1,0 +1,64 @@
+apiVersion: seikika.com/assessment/v1
+entity: sdlc-stage:operator/monitor
+rubric: sdlc-stage-quality
+subjectHash: 75fb27b316e3
+assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: executable-exit
+    verdict: unsure
+    reason: >-
+      .seikika/sdlc/stages/operator.yaml lists the m4 acceptance script, while
+      the pinned collector in experiments/otel-testbed/scripts/score.sh
+      exercises OTLP separately.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      verifies released Prometheus output on the reference portal.
+    suggestion: >-
+      Bind both metric transport checks to the exit, including an OTLP run
+      from the released artifact.
+  - criterion: agent-can-complete
+    verdict: pass
+    reason: >-
+      The operator stage in .seikika/sdlc/stages/operator.yaml gives the serve
+      command and observability design. The local released-artifact check uses
+      a fixture portal and no remote connector credentials.
+  - criterion: reuses-artifacts
+    verdict: unsure
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      proves v0.2.1 can be monitored through its published Prometheus
+      endpoint. The released OTLP exporter has not been exercised by that
+      check.
+    suggestion: >-
+      Verify release OTLP export using the pinned collector and the same
+      released CLI.
+  - criterion: decoupled-from-core
+    verdict: pass
+    reason: >-
+      docs/design/observability.md describes configured exporters and standard
+      metrics emitted by the current runtime, so an operator can use released
+      features without changing core behavior.
+  - criterion: fast-feedback
+    verdict: unsure
+    reason: >-
+      experiments/otel-testbed/scripts/score.sh contains readiness and scrape
+      checks, but the released artifact replay recorded two outputs rather
+      than a baseline time for the complete stage.
+    suggestion: >-
+      Measure time to readiness and stable results separately for the released
+      Prometheus and OTLP checks.
+  - criterion: beyond-one-reference
+    verdict: fail
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      verifies the released endpoint on examples/reference-portal. The current
+      stage in .seikika/sdlc/stages/operator.yaml has no second portal check.
+    suggestion: >-
+      Add another independently configured portal to the operator monitoring
+      acceptance checks.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+contributors: [Codex]

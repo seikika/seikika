@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-dependency/from-a-registry
+rubric: assessment-quality
+subjectHash: 8417646ac4c1
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-dependency/from-a-registry.yaml.
+      The rule in .seikika/standards/dependencies.yaml consumes lockfile
+      source facts. crates/seikika-connector-workspace/src/deps.rs parses
+      Cargo.lock and explicitly identifies git sources.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes git-sourced dependencies from vendored
+      content and explains the bronze policy in
+      docs/design/dependency-standards.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The git-source entry in .seikika/tests/standards.test.yaml verifies both
+      the fail decision and its displayed source, using the same prefix tested
+      in crates/seikika-connector-workspace/src/deps.rs.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The registry or vendoring remediation named in
+      .seikika/standards/dependencies.yaml applies to the source that
+      crates/seikika-connector-workspace/src/deps.rs reports.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

@@ -1,0 +1,58 @@
+apiVersion: seikika.com/assessment/v1
+entity: sdlc-stage:maintainer/release
+rubric: sdlc-stage-quality
+subjectHash: a9ae149a5157
+assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: executable-exit
+    verdict: pass
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      records the v0.2.1 tag workflow succeeding on five archive targets, the
+      release image build and attestation, and a pinned mise install.
+      .seikika/sdlc/stages/maintainer.yaml includes the generated release and
+      reusable image workflows.
+  - criterion: agent-can-complete
+    verdict: fail
+    reason: >-
+      docs/RELEASING.md reserves tagging a reviewed green main commit for a
+      maintainer. The stage still requires a release decision and repository
+      authority.
+    suggestion: >-
+      Keep the release decision and credentials with the maintainer, and make
+      the version and validated ref explicit before that handoff.
+  - criterion: reuses-artifacts
+    verdict: pass
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      records the published archives and image assembled from
+      checksum-verified binaries. The smoke job installs the tagged CLI and
+      connector.
+  - criterion: decoupled-from-core
+    verdict: pass
+    reason: >-
+      docs/RELEASING.md describes the version plan, workflows and tagged
+      assets. Running the stage requires version inputs and authorized
+      workflow execution rather than extending a crate or schema.
+  - criterion: fast-feedback
+    verdict: fail
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      records one successful release at 18 minutes 24 seconds and a 17-second
+      CI plan. The plan does not establish the full publication exit.
+    suggestion: >-
+      Record both preparation time and end-to-end publication time with more
+      than one tagged release.
+  - criterion: beyond-one-reference
+    verdict: pass
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml makes one published tag the
+      deliverable, so the release exit does not depend on completing several
+      example portals.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+contributors: [Codex]

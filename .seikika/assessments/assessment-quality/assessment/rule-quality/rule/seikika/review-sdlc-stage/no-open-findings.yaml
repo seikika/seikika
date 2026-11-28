@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/review-sdlc-stage/no-open-findings
+rubric: assessment-quality
+subjectHash: f7353d98efaf
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-sdlc-stage/no-open-findings.yaml.
+      .seikika/standards/sdlc.yaml retains failed criteria from stale stage
+      assessments, so the documented bronze policy in
+      docs/design/thresholds.md applies.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes keeping a stale record from independently
+      deciding whether an older finding was wrong.
+      docs/design/scorecards-for-scorecards.md explains that policy.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The stage review fixtures in .seikika/tests/standards.test.yaml and
+      assessment identity function in crates/seikika-connect/src/assessment.rs
+      give reproducible inputs for the distinction.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The guidance in .seikika/standards/sdlc.yaml identifies where to fix a
+      finding or record a different assessment. Independent adjudication needs
+      reviewer assignment.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

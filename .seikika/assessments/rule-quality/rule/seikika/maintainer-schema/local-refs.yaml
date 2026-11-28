@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-schema/local-refs
+rubric: rule-quality
+subjectHash: d23816a64a38
+assessor: {kind: agent, name: cursor-assessor-10, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/specs.rs now checks both
+      reference keywords and recognizes an exact root ID with or without a
+      fragment. It does not resolve nested identifiers or equivalent relative
+      references, so some embedded resources can still be flagged.
+    suggestion: >-
+      Resolve references in schema resource scope and verify nested and
+      relative identifiers before claiming all in-document resources are
+      recognized.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      The direct way to clear the check in
+      crates/seikika-connector-workspace/src/specs.rs is to put a definition
+      inside the document and reference it by fragment or the root ID.
+      Embedded schema compilation in crates/seikika-model/src/schema.rs
+      separately checks resolution.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/schemas.yaml names both keywords and reports the
+      offending references. crates/seikika-connector-workspace/src/specs.rs
+      pins an accepted root self-reference and a near-match resource that
+      remains external.
+  - criterion: threshold-justified
+    verdict: unsure
+    reason: >-
+      docs/decisions/D01M7W5BEAG0000000000000000.md places this at gold.
+      Embedded Rust compilation already blocks many external cases.
+      Independence from silver has not been shown for all validator paths.
+    suggestion: >-
+      Document a valid silver schema with an external reference in a supported
+      validator path or revisit the placement.
+summary: >-
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

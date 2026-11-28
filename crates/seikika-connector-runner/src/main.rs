@@ -71,6 +71,7 @@ struct Runner {
 /// Captured output of one command.
 struct Run {
     ok: bool,
+    exit_code: Option<i32>,
     stdout: String,
     stderr: String,
     millis: u64,
@@ -202,8 +203,21 @@ impl<'o> Sink<'o> {
         }
     }
 
-    fn not_found(&mut self, kind: &str, id: &str) {
-        self.out.not_found(kind, id);
+    fn finish_refresh(&mut self, ids: &[String]) {
+        let requested = self
+            .kinds
+            .as_ref()
+            .and_then(|kinds| kinds.first())
+            .map(String::as_str);
+        for id in ids {
+            if self.emitted.insert(id.clone()) {
+                // Legacy commands without kind used the ID prefix as the kind.
+                let kind = requested.unwrap_or_else(|| {
+                    id.split_once(':').map_or(id.as_str(), |(prefix, _)| prefix)
+                });
+                self.out.not_found(kind, id);
+            }
+        }
     }
 
     fn snapshot_complete(&mut self, kind: &str) {
@@ -250,8 +264,12 @@ impl Runner {
                     | "actionlint"
                     | "semgrep"
                     | "scorecard"
+                    | "exit"
             ) {
                 return Err(format!("job {name}: unknown parser {parse}"));
+            }
+            if parse == "exit" && j["per"] == "crate" {
+                return Err(format!("job {name}: exit parser requires a single command"));
             }
             let kinds = j["kinds"]
                 .as_array()
@@ -296,7 +314,16 @@ impl Runner {
 
     async fn run_in(&self, argv: &[String], dir: &std::path::Path) -> Run {
         let start = Instant::now();
-        let out = tokio::process::Command::new(&argv[0])
+        // Source builds and release bundles put the CLI next to this connector.
+        let bundled = (argv[0] == "seikika")
+            .then(std::env::current_exe)
+            .and_then(Result::ok)
+            .map(|path| path.with_file_name(format!("seikika{}", std::env::consts::EXE_SUFFIX)))
+            .filter(|path| path.is_file());
+        let program = bundled
+            .as_deref()
+            .unwrap_or_else(|| std::path::Path::new(&argv[0]));
+        let out = tokio::process::Command::new(program)
             .args(&argv[1..])
             .current_dir(dir)
             .output()
@@ -305,12 +332,14 @@ impl Runner {
         match out {
             Ok(o) => Run {
                 ok: o.status.success(),
+                exit_code: o.status.code(),
                 stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
                 stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
                 millis,
             },
             Err(e) => Run {
                 ok: false,
+                exit_code: None,
                 stdout: String::new(),
                 stderr: format!("cannot run {}: {e}", argv[0]),
                 millis,
@@ -507,6 +536,42 @@ impl Runner {
         Ok(())
     }
 
+    /// Run a repository check whose ordinary exit code is its verdict.
+    async fn run_exit(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
+        let run = self.run(&job.command).await;
+        let Some(code) = run.exit_code else {
+            if job.optional && run.stderr.starts_with("cannot run ") {
+                out.log(
+                    "warning",
+                    &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
+                );
+                return Ok(());
+            }
+            return Err(format!(
+                "job {} did not exit normally: {}",
+                job.name,
+                tail(&run.stderr, 500)
+            ));
+        };
+        let evidence: Vec<String> = if code == 0 {
+            Vec::new()
+        } else {
+            [run.stderr.as_str(), run.stdout.as_str()]
+                .into_iter()
+                .map(|output| tail(output, 2000).trim().to_owned())
+                .filter(|output| !output.is_empty())
+                .collect()
+        };
+        out.record(
+            &job.name,
+            &format!("{}:check", job.name),
+            json!({
+                "name": job.name, "command": shell_words(&job.command), "exitCode": code, "evidence": evidence
+            }),
+        );
+        Ok(())
+    }
+
     async fn run_ndjson(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
         let run = self.run(&job.command).await;
         if !run.ok {
@@ -529,6 +594,16 @@ impl Runner {
         Ok(())
     }
 
+    async fn run_job(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
+        match job.parse.as_str() {
+            "tally" => self.run_tally(job, out).await,
+            "exit" => self.run_exit(job, out).await,
+            "scorecard" => self.run_scorecard(job, out).await,
+            "sarif" | "zizmor" | "actionlint" | "semgrep" => self.run_lint(job, out).await,
+            _ => self.run_ndjson(job, out).await,
+        }
+    }
+
     /// Run every job (resync), or only the jobs and crates named by `ids` (refresh).
     async fn execute(
         &self,
@@ -537,7 +612,11 @@ impl Runner {
         resync: bool,
     ) -> Result<(), String> {
         // Only per-crate jobs need Cargo: zizmor, actionlint and NDJSON jobs run in any repository.
-        let crates = if self.jobs.iter().any(|j| j.per_crate) {
+        let crates = if self
+            .jobs
+            .iter()
+            .any(|j| j.per_crate && out.wanted_kind(&j.name))
+        {
             self.crates().await?
         } else {
             BTreeMap::new()
@@ -548,19 +627,8 @@ impl Runner {
             }
             if job.per_crate {
                 self.execute_per_crate(job, &crates, ids, out).await;
-            } else if self.selected(job, ids) {
-                if job.parse == "tally" {
-                    self.run_tally(job, out).await?;
-                } else if job.parse == "scorecard" {
-                    self.run_scorecard(job, out).await?;
-                } else if matches!(
-                    job.parse.as_str(),
-                    "sarif" | "zizmor" | "actionlint" | "semgrep"
-                ) {
-                    self.run_lint(job, out).await?;
-                } else {
-                    self.run_ndjson(job, out).await?;
-                }
+            } else if self.selected(job, ids, out.kinds.is_some()) {
+                self.run_job(job, out).await?;
             } else {
                 continue;
             }
@@ -570,16 +638,8 @@ impl Runner {
                 }
             }
         }
-        // Refresh: anything asked for that no job produced (and no per-crate job already reported).
-        for id in ids.into_iter().flatten() {
-            let per_crate = self
-                .jobs
-                .iter()
-                .any(|j| j.per_crate && id.starts_with(&format!("{}:", j.name)));
-            if !per_crate && !out.emitted.contains(id) {
-                let kind = id.split(':').next().unwrap_or("record").to_owned();
-                out.not_found(&kind, id);
-            }
+        if let Some(ids) = ids {
+            out.finish_refresh(ids);
         }
         Ok(())
     }
@@ -598,20 +658,18 @@ impl Runner {
                 self.run_for_crate(job, name, manifest, out).await;
             }
         }
-        let prefix = format!("{}:", job.name);
-        for id in ids.into_iter().flatten().filter(|i| i.starts_with(&prefix)) {
-            if !crates.contains_key(&id[prefix.len()..]) {
-                out.not_found(&job.name, id);
-            }
-        }
     }
 
     /// Whether a once-per-run job runs: always on resync; on refresh when an id is its own (tally
     /// ids carry the job name; ndjson ids are whatever the command printed).
-    fn selected(&self, job: &Job, ids: Option<&[String]>) -> bool {
+    fn selected(&self, job: &Job, ids: Option<&[String]>, scoped: bool) -> bool {
         let Some(ids) = ids else { return true };
         if job.prefixed() {
             ids.iter().any(|i| i.starts_with(&format!("{}:", job.name)))
+        } else if scoped {
+            // The caller matched this job by the requested kind. An NDJSON
+            // record can use any external ID prefix, including another job's.
+            !ids.is_empty()
         } else {
             self.owns_any(ids)
         }
@@ -674,7 +732,8 @@ impl Source for Runner {
                     .flatten()
                     .filter_map(|v| v.as_str().map(str::to_owned))
                     .collect();
-                let mut sink = Sink::new(out, Some(ids.clone()), None);
+                let kinds = cmd["kind"].as_str().map(|kind| vec![kind.to_owned()]);
+                let mut sink = Sink::new(out, Some(ids.clone()), kinds);
                 self.execute(Some(&ids), &mut sink, false).await
             }
             other => Err(format!("unsupported command {other:?}")),
@@ -803,6 +862,7 @@ mod tests {
     fn run(ok: bool, stdout: &str) -> Run {
         Run {
             ok,
+            exit_code: Some(if ok { 0 } else { 1 }),
             stdout: stdout.into(),
             stderr: String::new(),
             millis: 5,

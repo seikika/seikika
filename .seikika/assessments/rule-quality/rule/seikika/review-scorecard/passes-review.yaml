@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/review-scorecard/passes-review
+rubric: rule-quality
+subjectHash: 4d099074f3ea
+assessor: {kind: agent, name: cursor-assessor-05, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml now requires reviewVerified
+      in addition to freshness, no failures and resolving citations. An
+      assessment with a citation alone cannot reach gold.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml combines automated
+      resolution and a recorded passing independent review. The automated
+      component can check an existing target, while the independent reviewer
+      must establish that it supports the claim.
+    suggestion: >-
+      Ask the independent reviewer to verify that each cited source supports
+      the criterion and the entire scorecard ladder.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml identifies uncited
+      criteria, points to the assessment file and directs a passing
+      independent review of the current version.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml places verified passing
+      review at gold because the full scorecard ladder applies to every entity
+      it scores.
+summary: >-
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-agent-surface/tools-list-size
+rubric: assessment-quality
+subjectHash: 9032efbdfcad
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-agent-surface/tools-list-size.yaml.
+      experiments/backstage-compare/surface.py counts the compact tool list
+      bytes, and experiments/backstage-compare/snapshot.py carries that field
+      to the comparative check in
+      .seikika/standards/backstage-comparison.yaml.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes payload size from whether the tools provide
+      adequate coverage. experiments/backstage-compare/RESEARCH.md describes
+      those extra measurements separately.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived surface JSON linked by
+      experiments/backstage-compare/README.md and the threshold documented in
+      experiments/backstage-compare/ADJUDICATION.md make the result
+      reproducible without rerunning either server.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Description and schema size can be changed at
+      crates/seikika-api/src/mcp.rs, which is the actual source the rule in
+      .seikika/standards/backstage-comparison.yaml points to.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

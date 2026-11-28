@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/meta-scorecard/explains-why
+rubric: assessment-quality
+subjectHash: "360291380339"
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-scorecard/explains-why.yaml.
+      The cited policy rationale lives in
+      docs/decisions/D01M868BY0KJNEYE9WBFZYEYFYH.md.
+      packages/meta-scoring/fragments/catalog.yaml reads explanation presence,
+      which supports the claimed placeholder route.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes link evidence from text presence and raises
+      the separate placement of the scorecard and rule criteria. Both
+      conditions are visible in packages/meta-scoring/fragments/catalog.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The presence calculation in crates/seikika-cli/src/model.rs gives a
+      deterministic result for a generic rationale even when evaluating
+      whether it is a good rationale requires judgment.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The suggested split between written rationale and cited context directly
+      addresses the gaps named by packages/meta-scoring/fragments/catalog.yaml
+      and the decision.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

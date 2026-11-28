@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-supply-chain/dependabot
+rubric: assessment-quality
+subjectHash: 3c65fa494cf2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-supply-chain/dependabot.yaml.
+      crates/seikika-connector-workspace/src/repo.rs compares three static
+      ecosystems against names captured from text, without deriving
+      directories from manifests. .seikika/standards/repository.yaml names the
+      limited list.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original compares ecosystem names with actual coverage of npm, pip
+      and container files. .github/dependabot.yml gives the declared
+      directories.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The focused and unsafe cases in .seikika/tests/standards.test.yaml pin
+      what missing items look like. The parser in
+      crates/seikika-connector-workspace/src/repo.rs lets a reviewer compare
+      comments with actual configuration.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      A structured parse and mapping from affected manifests to update entries
+      would make the current per-ecosystem remedy in
+      .seikika/standards/repository.yaml precise.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

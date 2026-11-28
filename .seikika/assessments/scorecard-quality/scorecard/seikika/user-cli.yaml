@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/user-cli
+rubric: scorecard-quality
+subjectHash: d16fd582afa6
+assessor: {kind: agent, name: cursor-assessor-14, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/cli.yaml scopes this card to caller-facing commands
+      whose output scripts consume.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      .seikika/standards/cli.yaml puts help and declared structured output at
+      bronze, with documented flags and exercise at silver.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      .seikika/standards/cli.yaml has no rule scoring documentation
+      discoverability or tested CLI/MCP parity. crates/seikika-cli/src/main.rs
+      and crates/seikika-api/src/mcp.rs define the two surfaces whose search
+      behavior should be compared.
+    suggestion: >-
+      Test equivalent supported reads on both surfaces when the product claims
+      they are interchangeable.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      .seikika/standards/cli.yaml instructs an author to add an acceptance or
+      integration test but scores captured exercise references. A test using a
+      different invocation shape can be hard to recognize in that signal.
+    suggestion: >-
+      Measure executed CLI coverage from integration commands or document the
+      exact capture pattern where the score remains static.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

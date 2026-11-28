@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/vs-backstage-org-fit
+rubric: scorecard-quality
+subjectHash: c831646e4a55
+assessor: {kind: agent, name: cursor-assessor-17, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/backstage-comparison.yaml addresses whether the
+      product supports both repository-local and federated organizational
+      work.
+  - criterion: levels-are-a-ladder
+    verdict: fail
+    reason: >-
+      .seikika/standards/backstage-comparison.yaml joins repo-local and
+      federation booleans at one bronze tier. Independent capabilities can be
+      useful separately even when the overall tier remains low.
+    suggestion: >-
+      Show the individual capability outcomes prominently or distinguish
+      repository-local usability from federation progression.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      .seikika/comparisons/seikika.yaml records a frozen historical federates
+      value. docs/design/federation-inventory.md now describes implemented
+      inventory, while the comparison still lacks a newer measured counterpart
+      for each product and the full standards flow.
+    suggestion: >-
+      Register a fresh comparison of the two currently tested releases with
+      equivalent inventory and standards-flow probes.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      .seikika/standards/backstage-comparison.yaml now names
+      examples/github-org-federation and asks the operator to record each
+      product result in a subsequent benchmark.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

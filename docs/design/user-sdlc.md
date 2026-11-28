@@ -50,7 +50,8 @@ The parts that make layer 4 first-class are still to build:
 | **Develop** | Run against realistic data | `seikika serve --fixtures` on the portal repo (or the reference portal); preview portals per operator PR | ✅ local; previews in M6 |
 | | Authenticate | PATs (`seikika token create`), OIDC bearer tokens, the identity-aware proxy; dev header locally | ✅ |
 | | Authenticate an app | Service identities with their own relations (not a person's PAT) | Planned (§5) |
-| **Test** | Get deterministic reads | Snapshot ids on every response; `min_snapshot` to read your own writes | ✅ |
+| **Test** | Get deterministic reads | Run the portal with `seikika serve --fixtures` over committed fixtures | ✅ |
+| | Read your own writes | REST `min_snapshot` waits for at least the requested input version, then returns the current snapshot | ✅ |
 | | Test the hidden-data path | Facet redaction markers that say which relation is needed, so apps handle "hidden" explicitly | ✅ |
 | | Check contracts | Schema-checked MCP tool inputs; stable problem codes (`not-found`, `forbidden`, `snapshot-not-ready` …) | ✅ codes; every built-in MCP tool contract-tested over `tools/call` (`crates/seikika-api/tests/mcp.rs`, D65); a kit for users' own CI planned |
 | | Test actions | Previews are side-effect free; confirm tokens; postconditions | Preview gate ✅ (M3); runs in M5 |

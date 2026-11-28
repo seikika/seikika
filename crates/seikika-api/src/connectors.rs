@@ -10,13 +10,16 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_connect::Request;
+use seikika_connect::stdio::{FrameReader, MAX_FRAME_BYTES};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
+use std::io;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, ChildStdout};
 
 /// Share of a kind's records a resync may delete before the deletes are held (ocean.md lesson 6).
 const DELETION_THRESHOLD: f64 = 0.9;
@@ -141,12 +144,17 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
         .filter(|k| s.hub.can_resync(connector, k) && s.hub.last_read(connector, k).is_none())
         .cloned()
         .collect();
-    for kind in kinds {
+    let grouped = if is_github_org(c) {
+        vec![kinds]
+    } else {
+        kinds.into_iter().map(|kind| vec![kind]).collect()
+    };
+    for kinds in grouped.into_iter().filter(|kinds| !kinds.is_empty()) {
         s.hub.enqueue(Request {
             connector: connector.into(),
             command: "resync",
             kind: None,
-            kinds: vec![kind],
+            kinds,
             external_ids: vec![],
             reason: "initial sync".into(),
             priority: "background",
@@ -173,6 +181,9 @@ fn parse_duration(s: &str) -> Option<Duration> {
 pub async fn freshness_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
+        if let Some(lag) = s.snapshot_lag_seconds() {
+            seikika_telemetry::catalog::set_snapshot_lag(lag);
+        }
         for c in &s.manifest.connectors {
             for (kind, policy) in &c.freshness {
                 let (Some(max), Some(last)) =
@@ -245,7 +256,7 @@ pub fn binary_for(package: &str) -> String {
     file
 }
 
-fn disabled() -> bool {
+pub(crate) fn disabled() -> bool {
     std::env::var("SEIKIKA_CONNECTORS").is_ok_and(|v| v == "off")
 }
 
@@ -256,6 +267,14 @@ pub fn reads_children(s: &AppState) -> bool {
             .federation
             .as_ref()
             .is_some_and(|f| !f.children.is_empty())
+}
+
+pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> bool {
+    connector.package == "builtin:workspace"
+        && connector
+            .config
+            .as_ref()
+            .is_some_and(|config| config["githubOrg"].is_object())
 }
 
 /// Start a supervisor for every in-image connector (unless `SEIKIKA_CONNECTORS=off`).
@@ -280,7 +299,19 @@ pub fn spawn_in_image(s: &Arc<AppState>) {
     for c in in_image {
         let (state, name) = (s.clone(), c.name.clone());
         let program = binary_for(&c.package);
-        let config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+        let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+        // Forward only the existing GitHub credential, and only to the trusted organization reader.
+        if is_github_org(c)
+            && let Some(org) = config["githubOrg"].as_object_mut()
+            && org.get("token").is_none_or(Value::is_null)
+            && let Some(token) = ["GH_TOKEN", "GITHUB_TOKEN"].iter().find_map(|name| {
+                std::env::var(name)
+                    .ok()
+                    .filter(|value| !value.trim().is_empty())
+            })
+        {
+            org.insert("token".into(), token.into());
+        }
         tokio::spawn(async move { supervise(state, name, program, config).await });
     }
 }
@@ -330,6 +361,7 @@ fn start(
         tokio::process::Command::new(program)
             .env_clear()
             .envs(connector_env())
+            .envs([seikika_connect::STDIO_PROTOCOL])
             .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -367,73 +399,126 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
                 continue;
             }
         };
-        let mut stdin = child.stdin.take().unwrap();
-        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-        let (writer_state, writer_name) = (s.clone(), name.clone());
-        let writer = tokio::spawn(async move {
-            loop {
-                for cmd in writer_state
-                    .hub
-                    .take(&writer_name, Duration::from_secs(30))
-                    .await
-                {
-                    if stdin
-                        .write_all(format!("{cmd}\n").as_bytes())
-                        .await
-                        .is_err()
-                    {
-                        return;
-                    }
-                }
-                let _ = stdin.flush().await;
-            }
-        });
-        // Read messages, batching until a control boundary, 500 messages or 100 ms of quiet.
-        let mut batch: Vec<Value> = Vec::new();
-        loop {
-            match tokio::time::timeout(Duration::from_millis(100), lines.next_line()).await {
-                Ok(Ok(Some(line))) => {
-                    let Ok(m) = serde_json::from_str::<Value>(&line) else {
-                        continue;
-                    };
-                    let boundary = matches!(
-                        m["type"].as_str(),
-                        Some("register" | "complete" | "snapshot_complete")
-                    );
-                    if m["type"] == "log" {
-                        tracing::info!(connector = %name, msg = m["message"].as_str().unwrap_or(""));
-                        continue;
-                    }
-                    batch.push(m);
-                    if boundary || batch.len() >= 500 {
-                        flush(&s, &name, &mut batch).await;
-                    }
-                }
-                Ok(_) => break, // stdout closed: the process exited
-                Err(_) => flush(&s, &name, &mut batch).await,
-            }
+        let started = tokio::time::Instant::now();
+        let session = run_session(&s, &name, &mut child).await;
+        s.hub.disconnect(&name);
+        // A process can close a pipe while it is still alive. Reap it before restarting.
+        let _ = child.start_kill();
+        let status = child.wait().await;
+        if started.elapsed() >= Duration::from_secs(60) {
+            backoff = Duration::from_secs(1);
         }
-        flush(&s, &name, &mut batch).await;
-        writer.abort();
-        let status = child
-            .wait()
-            .await
-            .map(|st| st.to_string())
-            .unwrap_or_default();
-        tracing::warn!(connector = %name, %status, ?backoff, "connector exited; restarting");
+        tracing::warn!(connector = %name, ?session, ?status, ?backoff, "connector session ended; restarting");
         tokio::time::sleep(backoff).await;
         backoff = (backoff * 2).min(Duration::from_secs(30));
     }
 }
 
-async fn flush(s: &Arc<AppState>, name: &str, batch: &mut Vec<Value>) {
-    if batch.is_empty() {
-        return;
+type ConnectorFrames = FrameReader<BufReader<ChildStdout>>;
+
+async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Result<()> {
+    let stdin = child.stdin.take().expect("piped connector stdin");
+    let mut frames = FrameReader::new(BufReader::new(
+        child.stdout.take().expect("piped connector stdout"),
+    ));
+    let first = tokio::time::timeout(Duration::from_secs(30), frames.next_frame())
+        .await
+        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "registration timed out"))??;
+    let Some((register, _)) = first.filter(|(m, _)| m["type"] == "register") else {
+        return Err(io::Error::other("expected connector registration"));
+    };
+    ingest_batch(s, name, vec![register]).await?;
+    s.hub.begin_session(name);
+    tokio::select! {
+        result = watch_deadlines(s, name) => result,
+        result = write_commands(s, name, stdin) => result,
+        result = read_messages(s, name, &mut frames) => result,
     }
-    let msgs = std::mem::take(batch);
-    if let Err(r) = ingest_messages(s, name, msgs).await {
-        tracing::error!(connector = %name, status = %r.status(), "connector batch rejected");
+}
+
+async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let cutoff = seikika_connect::hub::now().saturating_sub(5);
+        if s.hub.session_overdue(name, cutoff) {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "connector command exceeded its deadline",
+            ));
+        }
     }
+}
+
+async fn write_commands(s: &Arc<AppState>, name: &str, mut stdin: ChildStdin) -> io::Result<()> {
+    loop {
+        for cmd in s.hub.take(name, Duration::from_secs(30)).await {
+            stdin.write_all(format!("{cmd}\n").as_bytes()).await?;
+        }
+    }
+}
+
+async fn read_messages(
+    s: &Arc<AppState>,
+    name: &str,
+    frames: &mut ConnectorFrames,
+) -> io::Result<()> {
+    let mut batch = Vec::new();
+    let mut bytes = 0;
+    loop {
+        let next = if batch.is_empty() {
+            frames.next_frame().await?
+        } else {
+            match tokio::time::timeout(Duration::from_millis(100), frames.next_frame()).await {
+                Ok(frame) => frame?,
+                Err(_) => {
+                    ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+                    bytes = 0;
+                    continue;
+                }
+            }
+        };
+        let Some((message, size)) = next else {
+            return ingest_batch(s, name, batch).await;
+        };
+        if !s.hub.accepts_session_response(name, &message) {
+            return Err(io::Error::other(
+                "connector response outside the dispatched command scope",
+            ));
+        }
+        if message["type"] == "log" {
+            if !seikika_model::schema::connector_messages().is_valid(&message) {
+                return Err(io::Error::other("invalid connector log frame"));
+            }
+            tracing::info!(connector = %name, msg = message["message"].as_str().unwrap_or(""));
+            continue;
+        }
+        if message["type"] == "register" {
+            return Err(io::Error::other("duplicate registration"));
+        }
+        if bytes + size > MAX_FRAME_BYTES {
+            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+            bytes = 0;
+        }
+        let boundary = matches!(
+            message["type"].as_str(),
+            Some("complete" | "snapshot_complete")
+        );
+        bytes += size;
+        batch.push(message);
+        if boundary || batch.len() >= 500 {
+            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+            bytes = 0;
+        }
+    }
+}
+
+async fn ingest_batch(s: &Arc<AppState>, name: &str, messages: Vec<Value>) -> io::Result<()> {
+    if !messages.is_empty() {
+        ingest_messages(s, name, messages)
+            .await
+            .map_err(|r| io::Error::other(format!("connector batch rejected ({})", r.status())))?;
+    }
+    Ok(())
 }
 
 /// Query of the long-poll command stream: how long to wait, in seconds.
@@ -643,8 +728,67 @@ mod tests {
     use super::*;
     use seikika_secrets::backends::EnvBackend;
     use seikika_secrets::{SecretResolver, resolve_config as resolve_with};
+    use seikika_store::{MemStore, SharedMem};
     use std::collections::BTreeMap;
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
+
+    #[tokio::test]
+    async fn resync_holds_deletes_at_the_threshold_and_applies_smaller_changes() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        let record = |i| {
+            json!({
+            "type": "record", "kind": "repository", "externalId": format!("repo:{i}"),
+                "data": {}
+            })
+        };
+        assert!(
+            ingest_messages(&state, "github", (0..10).map(record).collect())
+                .await
+                .is_ok()
+        );
+
+        for (kept, expected) in [(1, 10), (2, 2)] {
+            let command = state.hub.enqueue(Request {
+                connector: "github".into(),
+                command: "resync",
+                kind: None,
+                kinds: vec!["repository".into()],
+                external_ids: vec![],
+                reason: "threshold test".into(),
+                priority: "background",
+                timeout: Duration::from_secs(30),
+                requested_by: "user:test".into(),
+            });
+            let dispatched = state.hub.take("github", Duration::ZERO).await;
+            assert_eq!(dispatched[0]["command_id"], command);
+            let mut batch: Vec<Value> = (0..kept)
+                .map(|i| {
+                    let mut msg = record(i);
+                    msg["command_id"] = json!(command);
+                    msg
+                })
+                .collect();
+            batch.push(
+                json!({"type":"snapshot_complete", "kind":"repository", "command_id":command}),
+            );
+            batch.push(json!({"type":"complete", "command_id":command, "status":"succeeded"}));
+            assert!(ingest_messages(&state, "github", batch).await.is_ok());
+            let records = state.store.snapshot().await.unwrap().records;
+            let ids: BTreeSet<_> = records.into_iter().map(|r| r.external_id).collect();
+            assert_eq!(ids, (0..expected).map(|i| format!("repo:{i}")).collect());
+        }
+    }
 
     #[test]
     fn connectors_inherit_no_server_credentials() {

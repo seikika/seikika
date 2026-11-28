@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/meta-scorecard/every-level-has-rules
+rubric: assessment-quality
+subjectHash: 1c5939e2fa56
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-scorecard/every-level-has-rules.yaml.
+      packages/meta-scoring/fragments/catalog.yaml compares declared levels
+      against occupied rule levels. The condition described by the original
+      directly follows from those fields.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes an empty level from an unreachable level with
+      rules. Separate fixture-reachability checks in
+      packages/meta-scoring/fragments/catalog.yaml address the latter.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The scorecard checks in .seikika/tests/standards.test.yaml and count in
+      crates/seikika-cli/src/meta.rs provide an observable reproduction of the
+      declared-versus-occupied level case.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Adding a rule to the empty level or removing the unused level addresses
+      exactly the evidence produced by
+      packages/meta-scoring/fragments/catalog.yaml.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

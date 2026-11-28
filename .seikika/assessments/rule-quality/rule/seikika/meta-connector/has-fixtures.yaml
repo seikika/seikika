@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/meta-connector/has-fixtures
+rubric: rule-quality
+subjectHash: 79a84572bae3
+assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      crates/seikika-cli/src/model.rs sums retained fixture records for
+      declared kinds and packages/meta-scoring/fragments/catalog.yaml passes
+      when the total is positive. One represented kind can therefore pass
+      while the other declared mappings have no fixture.
+    suggestion: >-
+      Report represented and absent fixture kinds separately if the standard
+      is meant to cover every declared mapping.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-cli/tests/assess.rs verifies that duplicate and deleted
+      records do not inflate the count. A single valid record can still clear
+      the connector-level floor even with multiple declared kinds in
+      crates/seikika-cli/src/model.rs.
+    suggestion: >-
+      Pin a multi-kind fixture to distinguish the connector floor from
+      per-kind coverage.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml names
+      fixtures/<connector>.ndjson and a declared kind. Adding a representative
+      retained record addresses the evidence.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml treats at least one
+      surviving record as a bronze fixture floor and reserves stronger
+      capabilities for later levels.
+summary: >-
+  Updated this assessment against the current meta-standard and its
+  retained tests. The original scope and credit are preserved. The
+  remaining finding names a limit that still needs repair.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

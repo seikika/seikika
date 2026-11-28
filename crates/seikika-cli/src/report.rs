@@ -9,12 +9,21 @@
 //! improvements; `--ci` also fails when the file is out of date, so the committed file always
 //! matches the code.
 
+use seikika_api::report::rebellion::{LocalDecisions, now as decision_time};
+use seikika_api::report::{
+    ReportPublications, campaign_defs, is_peer, number, paydown, snapshot_with_publications,
+    title_of,
+};
+#[cfg(test)]
+use seikika_api::report::{public_entity_overviews, unassessed};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{Command, ExitCode};
+
+mod connector;
+use connector::resync;
 
 #[derive(clap::Args)]
 pub struct Options {
@@ -82,55 +91,20 @@ pub struct Options {
 
 const FORMAT: &str = "seikika-report/v1";
 
-/// Run one in-image connector's resync and return its record and delete messages.
-fn resync(
-    name: &str,
-    program: &str,
-    config: &Value,
-    kinds: &[String],
-) -> Result<Vec<Value>, String> {
-    let mut child = Command::new(program)
-        .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .map_err(|e| format!("connector {name}: cannot start {program}: {e}"))?;
-    // The kinds the manifest declares: some connectors (github) resync only the kinds named.
-    let cmd =
-        json!({"type": "command", "command": "resync", "command_id": "report", "kinds": kinds});
-    child
-        .stdin
-        .take()
-        .ok_or("no stdin")?
-        .write_all(format!("{cmd}\n").as_bytes())
-        .map_err(|e| format!("connector {name}: {e}"))?;
-    let mut out = Vec::new();
-    for line in BufReader::new(child.stdout.take().ok_or("no stdout")?).lines() {
-        let line = line.map_err(|e| format!("connector {name}: {e}"))?;
-        let Ok(mut m) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        match m["type"].as_str() {
-            Some("record" | "delete") => {
-                if let Some(o) = m.as_object_mut() {
-                    o.remove("command_id");
-                }
-                out.push(m);
-            }
-            Some("complete") if m["status"] != "succeeded" => {
-                let _ = child.kill();
-                return Err(format!(
-                    "connector {name}: resync {}: {}",
-                    m["status"], m["errors"]
-                ));
-            }
-            Some("complete") => break,
-            _ => {}
+pub(crate) struct EvaluationError {
+    pub stage: &'static str,
+    pub connector: Option<String>,
+    pub message: String,
+}
+
+impl EvaluationError {
+    fn at(stage: &'static str, message: impl std::fmt::Display) -> Self {
+        Self {
+            stage,
+            connector: None,
+            message: message.to_string(),
         }
     }
-    let _ = child.wait();
-    Ok(out)
 }
 
 /// Inputs from the connectors (in parallel) or the fixtures.
@@ -139,9 +113,9 @@ fn inputs(
     skip: &[String],
     root: &std::path::Path,
     m: &seikika_model::Manifest,
-) -> Result<seikika_store::MemStore, String> {
+) -> Result<seikika_store::MemStore, EvaluationError> {
     if fixtures {
-        return seikika_store::load_fixtures(root).map_err(|e| e.to_string());
+        return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
     }
     let jobs: Vec<_> = m
         .connectors
@@ -154,32 +128,41 @@ fn inputs(
             c.name
         );
     }
-    let results: Vec<Result<(String, Vec<Value>), String>> = std::thread::scope(|scope| {
+    let results: Vec<_> = std::thread::scope(|scope| {
         let handles: Vec<_> = jobs
             .iter()
             .map(|c| {
-                scope.spawn(move || {
+                let handle = scope.spawn(move || {
                     let program = seikika_api::connectors::binary_for(&c.package);
                     let config = seikika_api::connectors::resolve_config(
                         &c.name,
                         c.config.as_ref().unwrap_or(&Value::Null),
                     );
-                    resync(&c.name, &program, &config, &c.records).map(|r| (c.name.clone(), r))
-                })
+                    resync(&c.name, &program, &config, &c.records)
+                });
+                (&c.name, handle)
             })
             .collect();
         handles
             .into_iter()
-            .map(|h| {
-                h.join()
-                    .unwrap_or_else(|_| Err("connector thread panicked".into()))
+            .map(|(name, handle)| {
+                (
+                    name,
+                    handle
+                        .join()
+                        .unwrap_or_else(|_| Err("connector thread panicked".into())),
+                )
             })
             .collect()
     });
     let mut store = seikika_store::MemStore::new();
-    for r in results {
-        let (name, batch) = r?;
-        store.ingest(&name, &batch);
+    for (name, result) in results {
+        let batch = result.map_err(|message| EvaluationError {
+            stage: "connector",
+            connector: Some(name.clone()),
+            message,
+        })?;
+        store.ingest(name, &batch);
     }
     Ok(store)
 }
@@ -205,8 +188,8 @@ fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
                     (r.clone(), n)
                 })
                 .collect();
-            // `unknown`: the rule couldn't be evaluated (its data is missing). Never a regression
-            // or an improvement. `--ci` refuses it unless the rule's `dataFrom` connector was skipped.
+            // Missing data leaves the rule unevaluated. Comparable rows report this
+            // separately. A compact floor cannot establish that a new row is clean.
             let unknown: Vec<&String> = s
                 .rules
                 .iter()
@@ -236,29 +219,6 @@ fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
         cards.insert(card.clone(), Value::Object(rows));
     }
     Value::Object(cards)
-}
-
-/// A peer in a comparative scorecard: another product's facts, shown beside the subject's but
-/// never this portal's debt, so never in the baseline, the ratchet or the health views.
-fn is_peer(d: &Derived, card: &str, id: &str) -> bool {
-    d.comparisons
-        .get(card)
-        .is_some_and(|c| c.peers.iter().any(|p| p == id))
-}
-
-/// Scores without the peers of comparative scorecards (see `is_peer`).
-fn own_scores(d: &Derived) -> Map<String, Value> {
-    d.scores
-        .iter()
-        .map(|(card, rows)| {
-            let rows: Map<String, Value> = rows
-                .iter()
-                .filter(|(id, _)| !is_peer(d, card, id))
-                .map(|(id, s)| (id.clone(), json!(s)))
-                .collect();
-            (card.clone(), Value::Object(rows))
-        })
-        .collect()
 }
 
 /// Per scorecard, entity and failing rule counted by its evidence: each item's key
@@ -308,15 +268,6 @@ fn mark_known(regressions: &mut [Change], before: &Value) {
     }
 }
 
-/// A JSON number, integral when it can be (line counts stay `1070`, not `1070.0`).
-fn number(x: f64) -> Value {
-    if x.fract() == 0.0 && x.abs() < 9.0e15 {
-        json!(x as i64)
-    } else {
-        json!(x)
-    }
-}
-
 /// How many rule outcomes in `results` are `unknown`.
 fn unknown_count(results: &Value) -> usize {
     results
@@ -356,6 +307,8 @@ pub(crate) struct Change {
     /// The keys of the rule's evidence in the baseline (crate::causes::evidence_key), when it
     /// recorded them: the detail then marks the new items instead of showing the whole list.
     pub(crate) known: Option<Vec<String>>,
+    /// Local decision IDs authorizing a hold of this exact regression.
+    pub(crate) hold_cases: Vec<String>,
 }
 
 impl std::fmt::Display for Change {
@@ -365,14 +318,28 @@ impl std::fmt::Display for Change {
 }
 
 impl Change {
-    pub(crate) fn to_json(&self) -> Value {
+    fn to_json(&self, publish_case: &dyn Fn(&str) -> bool) -> Value {
         let mut v =
             json!({"scorecard": self.scorecard, "entity": self.entity, "message": self.message});
+        if !self.hold_cases.is_empty() {
+            let cases: Vec<_> = self
+                .hold_cases
+                .iter()
+                .filter(|id| publish_case(id))
+                .collect();
+            v["holdCases"] = json!(cases);
+            v["rules"] = json!(self.rules);
+        }
         if !self.detail.is_empty() {
             v["detail"] = json!(self.detail);
         }
         if !self.causes.is_empty() {
-            v["causes"] = Value::Array(self.causes.iter().map(Change::to_json).collect());
+            v["causes"] = Value::Array(
+                self.causes
+                    .iter()
+                    .map(|cause| cause.to_json(publish_case))
+                    .collect(),
+            );
         }
         v
     }
@@ -511,16 +478,8 @@ fn compare_with(
         let is_compact = compact.contains(card.as_str());
         for (id, now) in &a {
             let at = At { card, id };
-            let clean = now.get("failing").is_none() && now.get("unknown").is_none();
             if is_compact && !b.contains_key(id) {
-                // Compact baselines omit clean entities, so this one was clean or didn't exist.
-                if !clean {
-                    let rules: Vec<String> = obj(&now["failing"]).keys().cloned().collect();
-                    c.regressions.push(at.say(format!(
-                        "{} now fails (it was clean, or is new)",
-                        rules.join(", ")
-                    )));
-                }
+                compact_regressions(&mut c, &at, now);
                 continue;
             }
             match b.get(id) {
@@ -550,6 +509,22 @@ fn compare_with(
         }
     }
     c
+}
+
+/// A compact baseline omits clean entities. Each new failure can have its own
+/// local hold. Unknown coverage independently prevents confirming the top-level floor.
+fn compact_regressions(c: &mut Comparison, at: &At, now: &Value) {
+    for rule in obj(&now["failing"]).keys() {
+        c.regressions
+            .push(at.about(rule, format!("{rule} now fails (it was clean, or is new)")));
+    }
+    let unknown = strings(&now["unknown"]);
+    if !unknown.is_empty() {
+        c.regressions.push(at.say(format!(
+            "cannot confirm the new or previously clean entity meets the floor: unknown ({})",
+            unknown.join(", ")
+        )));
+    }
 }
 
 fn obj(v: &Value) -> Map<String, Value> {
@@ -676,35 +651,6 @@ fn campaign_starts(
             rec["restartedFrom"] = from;
         }
         out.insert(c.name.clone(), rec);
-    }
-    out
-}
-
-/// `from` → `now`, and how far that is towards zero. Negative is backwards.
-fn progress_towards_zero(from: f64, now: f64) -> Value {
-    let percent = if from > 0.0 {
-        ((from - now) / from * 1000.0).round() / 10.0
-    } else if now > 0.0 {
-        0.0
-    } else {
-        100.0
-    };
-    json!({"from": number(from), "now": number(now), "percentDone": percent})
-}
-
-/// How far a campaign has come since its recorded start: in entities short of the goal, and in
-/// its rules' measure when they have one (occurrences, lines over a limit).
-fn paydown(start: &Value, p: &seikika_derive::CampaignProgress) -> Value {
-    let mut out = json!({
-        "start": start["start"],
-        "recorded": start["recorded"],
-        "entitiesShort": progress_towards_zero(
-            start["short"].as_f64().unwrap_or(0.0),
-            (p.in_scope - p.meeting) as f64
-        ),
-    });
-    if let (Some(a), Some(b)) = (start["measure"].as_f64(), p.measure) {
-        out["measure"] = progress_towards_zero(a, b);
     }
     out
 }
@@ -848,68 +794,6 @@ fn entity_md(s: &mut String, id: &str, r: &seikika_derive::Score, name: &dyn Fn(
             let _ = writeln!(s, "  - {rule}: … {} more", items.len() - 5);
         }
     }
-}
-
-/// Comparisons as the web report reads them: the compared entities' titles, scores and facts,
-/// the fields each rule reads, and every field's description, so a reader sees what was
-/// measured, and how, without the docs.
-fn comparison_defs(m: &seikika_model::Manifest, d: &Derived) -> Map<String, Value> {
-    d.comparisons
-        .iter()
-        .map(|(name, c)| {
-            let mut v = json!(c);
-            let ids = || std::iter::once(&c.subject).chain(&c.peers);
-            v["titles"] = ids()
-                .map(|id| (id.clone(), json!(title_of(d, id))))
-                .collect::<Map<String, Value>>()
-                .into();
-            v["facts"] = ids()
-                .filter_map(|id| Some((id.clone(), json!(d.entities.get(id)?.fields))))
-                .collect::<Map<String, Value>>()
-                .into();
-            let sc = m.scorecards.iter().find(|s| &s.name == name);
-            let kind = sc.and_then(|sc| m.kinds.iter().find(|k| k.name == sc.kind));
-            if let (Some(sc), Some(kind)) = (sc, kind) {
-                let reads: Map<String, Value> = sc
-                    .rules
-                    .iter()
-                    .map(|r| {
-                        let mut fields: Vec<String> = std::iter::once(r.check.as_str())
-                            .chain(r.value.as_deref())
-                            .filter_map(|cel| seikika_expr::analysis::analyse(cel).ok())
-                            .flat_map(|a| a.fields)
-                            .filter(|f| kind.fields.contains_key(f))
-                            .collect();
-                        fields.sort();
-                        fields.dedup();
-                        (r.name.clone(), json!(fields))
-                    })
-                    .collect();
-                v["reads"] = reads.into();
-                v["fields"] = kind
-                    .fields
-                    .iter()
-                    .map(|(f, fd)| (f.clone(), json!(fd.description.as_deref().map(str::trim))))
-                    .collect::<Map<String, Value>>()
-                    .into();
-            }
-            let scores = d.scores.get(name);
-            v["scores"] = ids()
-                .filter_map(|id| Some((id.clone(), json!(scores?.get(id)?))))
-                .collect::<Map<String, Value>>()
-                .into();
-            (name.clone(), v)
-        })
-        .collect()
-}
-
-/// An entity's display name: its `title` field, else its id.
-fn title_of<'a>(d: &'a Derived, id: &'a str) -> &'a str {
-    d.entities
-        .get(id)
-        .and_then(|e| e.fields.get("title"))
-        .and_then(Value::as_str)
-        .unwrap_or(id)
 }
 
 /// A comparative scorecard as one table: a row per rule, a column per entity (outcome and
@@ -1197,269 +1081,15 @@ fn standard(o: &Options, m: &seikika_model::Manifest) -> String {
     s
 }
 
-fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
-    let judged = crate::judged::judged_rules(m);
-    m.scorecards
-        .iter()
-        .map(|sc| {
-            let rules: Map<String, Value> = sc
-                .rules
-                .iter()
-                .map(|r| {
-                    let basis = if judged.contains(&(sc.name.clone(), r.name.clone())) {
-                        "judged"
-                    } else {
-                        "measured"
-                    };
-                    let mut def = json!({
-                        "level": r.level,
-                        "fix": r.fix,
-                        "check": r.check,
-                        "basis": basis
-                    });
-                    if let Some(t) = &r.title {
-                        def["title"] = json!(t.trim());
-                    }
-                    if let Some(why) = &r.rationale {
-                        def["rationale"] = json!(why.trim());
-                    }
-                    if !r.links.is_empty() {
-                        def["links"] = json!(r.links);
-                    }
-                    if r.value.is_some() {
-                        def["value"] = json!(r.value);
-                        def["better"] = json!(r.better);
-                        def["unit"] = json!(r.unit);
-                    }
-                    (r.name.clone(), def)
-                })
-                .collect();
-            let mut def = json!({
-                "title": sc.title,
-                "description": sc.description.as_deref().map(str::trim),
-                "rationale": sc.rationale.as_deref().map(str::trim),
-                "links": sc.links,
-                "kind": sc.kind,
-                "levels": sc.levels,
-                "owner": sc.owner,
-                "track": sc.track,
-                "rules": rules
-            });
-            if let Some(c) = &sc.compare {
-                def["compare"] = json!(c);
-            }
-            if let Some(a) = &sc.applies_to {
-                def["appliesTo"] = json!(a.trim());
-            }
-            (sc.name.clone(), def)
-        })
-        .collect()
-}
-
-fn campaign_defs(
-    m: &seikika_model::Manifest,
-    d: &Derived,
-    starts: &Map<String, Value>,
-) -> Map<String, Value> {
-    m.campaigns
-        .iter()
-        .map(|c| {
-            let progress = d.campaigns.get(&c.name);
-            let since = starts
-                .get(&c.name)
-                .zip(progress)
-                .map(|(s, p)| paydown(s, p));
-            let includes: Vec<Value> = c
-                .includes
-                .iter()
-                .map(|i| {
-                    json!({
-                        "scorecard": i.scorecard,
-                        "atLeast": i.at_least,
-                        "rules": i.rules
-                    })
-                })
-                .collect();
-            (
-                c.name.clone(),
-                json!({
-                    "title": c.title,
-                    "track": c.track,
-                    "owner": c.owner,
-                    "description": c.description,
-                    "start": c.start,
-                    "end": c.end,
-                    "targetPercent": c.target_percent(),
-                    "draft": c.draft,
-                    "includes": includes,
-                    "status": progress.map(|p| &p.status),
-                    "inScope": progress.map(|p| p.in_scope),
-                    "meeting": progress.map(|p| p.meeting),
-                    "percent": progress.map(|p| p.percent),
-                    "onTarget": progress.map(|p| p.on_target),
-                    "measure": progress.and_then(|p| p.measure).map(number),
-                    "sinceStart": since,
-                    "milestones": progress.map(|p| &p.milestones),
-                    "entities": progress.map(|p| &p.entities),
-                }),
-            )
-        })
-        .collect()
-}
-
-/// Per scorecard with judged rules, the scored entities no assessment points at. Their judged
-/// rules were decided with no judgement to read, so a pass there means "nothing found yet".
-fn unassessed(m: &seikika_model::Manifest, d: &Derived) -> Map<String, Value> {
-    let kinds = crate::judged::assessment_kinds(m);
-    let cards: BTreeSet<String> = crate::judged::judged_rules(m)
-        .into_iter()
-        .map(|(sc, _)| sc)
-        .collect();
-    let assessed = |id: &str| {
-        d.entities.get(id).is_some_and(|e| {
-            e.inbound.values().flatten().any(|src| {
-                d.entities
-                    .get(src)
-                    .is_some_and(|s| kinds.contains(s.kind.as_str()))
-            })
-        })
-    };
-    cards
-        .iter()
-        .filter_map(|card| {
-            let ids: Vec<&String> = d
-                .scores
-                .get(card)?
-                .keys()
-                .filter(|id| !is_peer(d, card, id) && !assessed(id))
-                .collect();
-            (!ids.is_empty()).then(|| (card.clone(), json!(ids)))
-        })
-        .collect()
-}
-
-/// Snapshot rendered by the Astro report.
-fn report_json(m: &seikika_model::Manifest, d: &Derived, starts: &Map<String, Value>) -> String {
-    let tracks: Map<String, Value> = m
-        .tracks
-        .iter()
-        .map(|t| {
-            (
-                t.name.clone(),
-                json!({
-                    "title": t.title,
-                    "owner": t.owner,
-                    "description": t.description.as_deref().map(str::trim),
-                    "links": t.links
-                }),
-            )
-        })
-        .collect();
-    let mut catalog: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for (id, e) in &d.entities {
-        catalog.entry(e.kind.clone()).or_default().push(id.clone());
-    }
-    let kind_groups: Vec<Value> = m
-        .kind_groups
-        .iter()
-        .map(|g| {
-            json!({
-                "name": g.name,
-                "title": g.title,
-                "description": g.description.as_deref().map(str::trim),
-                "kinds": g.kinds
-            })
-        })
-        .collect();
-    let kinds: Map<String, Value> = m
-        .kinds
-        .iter()
-        .map(|k| {
-            (
-                k.name.clone(),
-                json!({"title": k.title, "description": k.description.as_deref().map(str::trim)}),
-            )
-        })
-        .collect();
-    json!({
-        "portal": m.portal.title.as_deref().unwrap_or(&m.portal.name),
-        "snapshot": d.snapshot,
-        "catalog": catalog,
-        "entityOverview": public_entity_overviews(m, d),
-        "kinds": kinds,
-        "kindGroups": kind_groups,
-        "tracks": tracks,
-        "campaigns": campaign_defs(m, d, starts),
-        "scorecards": scorecard_defs(m),
-        "scores": own_scores(d),
-        "unassessed": unassessed(m, d),
-        "comparisons": comparison_defs(m, d),
-        "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
-    })
-    .to_string()
-}
-
-/// Catalog presentation fields that are visible to the portal's general audience.
-fn public_entity_overviews(m: &seikika_model::Manifest, d: &Derived) -> Map<String, Value> {
-    const FIELDS: &[&str] = &[
-        "title",
-        "displayName",
-        "name",
-        "description",
-        "owner",
-        "ownership",
-        "links",
-        "repositoryUrl",
-        "sourceUrl",
-        "docsUrl",
-        "runbookUrl",
-        "grafanaUrl",
-        "dashboardUrl",
-        "onCallUrl",
-        "registryUrl",
-    ];
-    let kinds: BTreeMap<_, _> = m
-        .kinds
-        .iter()
-        .map(|kind| (&kind.name, &kind.fields))
-        .collect();
-    d.entities
-        .iter()
-        .filter_map(|(id, entity)| {
-            let defs = kinds.get(&entity.kind)?;
-            let mut overview = Map::new();
-            for name in FIELDS {
-                let Some(field) = defs.get(*name) else {
-                    continue;
-                };
-                if !matches!(field.facet.as_deref(), None | Some("public")) {
-                    continue;
-                }
-                let Some(value) = entity.fields.get(*name) else {
-                    continue;
-                };
-                let presentation = if *name == "ownership" {
-                    json!({ "owner": value["owner"].as_str(), "status": value["status"].as_str() })
-                } else {
-                    value.clone()
-                };
-                overview.insert((*name).to_owned(), presentation);
-            }
-            (!overview.is_empty()).then(|| (id.clone(), Value::Object(overview)))
-        })
-        .collect()
-}
-
 /// A self-contained page built from the same Astro integration used by GitHub Pages.
 fn html_page(data_json: &str) -> String {
     let embedded = data_json.replace('<', "\\u003c");
-    include_str!("report.html")
-        .replace("/*CLIENT*/", include_str!("seikika-report.js"))
+    include_str!("../report-dist/report.html")
+        .replace(
+            "/*CLIENT*/",
+            include_str!("../report-dist/seikika-report.js"),
+        )
         .replace("/*DATA*/", &embedded)
-}
-
-fn html(m: &seikika_model::Manifest, d: &Derived, starts: &Map<String, Value>) -> String {
-    html_page(&report_json(m, d, starts))
 }
 
 /// One-file `index.html`, its client bundle, and `report.json` for an Astro host.
@@ -1469,19 +1099,13 @@ fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<(), String>
         let path = dir.join(name);
         std::fs::write(&path, body).map_err(|e| format!("{}: {e}", path.display()))
     };
-    write("seikika-report.js", include_str!("seikika-report.js"))?;
+    write(
+        "seikika-report.js",
+        include_str!("../report-dist/seikika-report.js"),
+    )?;
     write("report.json", data_json)?;
     write("index.html", &html_page(data_json))?;
     Ok(())
-}
-
-fn write_web(
-    dir: &std::path::Path,
-    m: &seikika_model::Manifest,
-    d: &Derived,
-    starts: &Map<String, Value>,
-) -> Result<(), String> {
-    write_web_parts(dir, &report_json(m, d, starts))
 }
 
 /// `seikika connector records`: one resync of a portal's connector, its records printed as NDJSON.
@@ -1594,14 +1218,39 @@ pub fn live(
     fixtures: bool,
     skip: &[String],
 ) -> Result<(PathBuf, seikika_model::Manifest, Derived), String> {
-    let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
-    let m = crate::portal::manifest_from(&src)?;
-    let store = inputs(fixtures, skip, &src.root, &m)?;
-    let d = FullRecompute.recompute(&m, &store.snapshot());
-    for diag in &d.diagnostics {
+    let (root, manifest, inputs) = live_inputs(path, fixtures, skip).map_err(|e| e.message)?;
+    let derived = derive_live(&manifest, &inputs);
+    Ok((root, manifest, derived))
+}
+
+pub(crate) fn live_inputs(
+    path: &std::path::Path,
+    fixtures: bool,
+    skip: &[String],
+) -> Result<
+    (
+        PathBuf,
+        seikika_model::Manifest,
+        seikika_store::InputSnapshot,
+    ),
+    EvaluationError,
+> {
+    let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
+    let manifest =
+        crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
+    let store = inputs(fixtures, skip, &src.root, &manifest)?;
+    Ok((src.root, manifest, store.snapshot()))
+}
+
+pub(crate) fn derive_live(
+    manifest: &seikika_model::Manifest,
+    inputs: &seikika_store::InputSnapshot,
+) -> Derived {
+    let derived = FullRecompute.recompute(manifest, inputs);
+    for diag in &derived.diagnostics {
         eprintln!("WARN  {}: {} [{}]", diag.location, diag.message, diag.code);
     }
-    Ok((src.root, m, d))
+    derived
 }
 
 /// The ratchet's outcome: for people (`summary`) and for pipelines (`--verdict`, D96).
@@ -1614,9 +1263,26 @@ struct Verdict {
     comparison: Comparison,
     /// Regressions `--accept` recorded (an intended change to those scorecards).
     accepted: Vec<Change>,
+    held: Vec<Change>,
     unknown: usize,
     /// Each campaign's recorded starting point (from the baseline, or this run's when new).
     starts: Map<String, Value>,
+}
+
+impl Verdict {
+    fn new(now: &Value, starts: Map<String, Value>) -> Self {
+        Self {
+            result: "pass",
+            code: 0,
+            summary: String::new(),
+            written: false,
+            comparison: Comparison::default(),
+            accepted: Vec::new(),
+            held: Vec::new(),
+            unknown: unknown_count(now),
+            starts,
+        }
+    }
 }
 
 /// Rules whose `dataFrom` connector is in `--skip`. Their `unknown` is expected: the connector
@@ -1682,6 +1348,7 @@ fn change_lines(v: &Verdict, m: &seikika_model::Manifest, d: &Derived) -> Vec<St
     let c = &v.comparison;
     let mut lines = crate::causes::gate(d, &c.regressions, &crate::judged::judged_rules(m));
     for (mark, changes) in [
+        ("held     ", &v.held),
         ("✓ accept ", &v.accepted),
         ("✓ better ", &c.improvements),
         ("· changed", &c.other),
@@ -1690,6 +1357,69 @@ fn change_lines(v: &Verdict, m: &seikika_model::Manifest, d: &Derived) -> Vec<St
     }
     lines.extend(paydown_lines(&v.starts, d));
     lines
+}
+
+type GateHolds = BTreeMap<(String, String, String), Vec<String>>;
+
+/// Only attributed rule regressions are eligible. Floors, unknown coverage and
+/// independently evaluated aggregate rules continue to enforce their own gates.
+fn apply_holds(v: &mut Verdict, holds: &GateHolds) {
+    v.comparison.regressions.retain_mut(|r| {
+        if r.rules.is_empty() {
+            return true;
+        }
+        let ids: Option<Vec<_>> = r
+            .rules
+            .iter()
+            .map(|rule| holds.get(&(r.scorecard.clone(), r.entity.clone(), rule.clone())))
+            .collect();
+        let Some(ids) = ids else {
+            return true;
+        };
+        r.hold_cases = ids.into_iter().flatten().cloned().collect();
+        v.held.push(r.clone());
+        false
+    });
+}
+
+/// Compare a throwaway projection for strict freshness only. Never persist this view:
+/// the actual results, levels, evidence and original baseline remain independently visible.
+fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
+    let mut projected = stored.clone();
+    for change in held {
+        let old = &before[&change.scorecard][&change.entity];
+        let current = &mut projected[&change.scorecard][&change.entity];
+        let Some(failing) = current["failing"].as_object_mut() else {
+            continue;
+        };
+        for rule in &change.rules {
+            match old["failing"].get(rule) {
+                Some(v) => {
+                    failing.insert(rule.clone(), v.clone());
+                }
+                None => {
+                    failing.remove(rule);
+                }
+            }
+        }
+        if failing.is_empty() {
+            current.as_object_mut().unwrap().remove("failing");
+        }
+        if current["failing"] == old["failing"]
+            && current["unknown"] == old["unknown"]
+            && current["waived"] == old["waived"]
+        {
+            if old.is_null() {
+                projected[&change.scorecard]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(&change.entity);
+            } else {
+                current["level"] = old["level"].clone();
+            }
+        }
+    }
+    projected
 }
 
 /// The verdict against an existing baseline: sets `v.result` and `v.code`, writes the file when
@@ -1750,6 +1480,66 @@ fn decide(
     })
 }
 
+fn decide_with_holds(
+    o: &Options,
+    v: &mut Verdict,
+    path: &std::path::Path,
+    differs: bool,
+    unexpected: usize,
+    new_held_failure: bool,
+    write: &dyn Fn() -> Result<(), String>,
+) -> Result<String, String> {
+    let mut text = if o.update && (new_held_failure || !v.held.is_empty()) {
+        v.result = "baseline-protected";
+        v.code = 1;
+        "retained the last baseline to avoid recording a new or worsened held failure".into()
+    } else {
+        decide(o, v, path, differs, unexpected, write)?
+    };
+    if !v.held.is_empty() {
+        use std::fmt::Write as _;
+        if !differs && v.code == 0 {
+            text = "local gate permits this change".to_owned();
+        }
+        let _ = write!(text, "; {} regression(s) under a local hold", v.held.len());
+    }
+    Ok(text)
+}
+
+/// Some newly observed failures are changes rather than regressions, for example
+/// when previously unknown data becomes available. Holds still protect their baseline.
+fn adds_held_failure(before: &Value, now: &Value, holds: &GateHolds) -> bool {
+    holds.keys().any(|(card, entity, rule)| {
+        now[card][entity]["failing"].get(rule).is_some()
+            && before[card][entity]["failing"].get(rule).is_none()
+    })
+}
+
+fn initialize_baseline(
+    o: &Options,
+    path: &std::path::Path,
+    now: &Value,
+    holds: &GateHolds,
+    mut v: Verdict,
+    write: &dyn Fn() -> Result<(), String>,
+) -> Result<Verdict, String> {
+    if o.update && adds_held_failure(&Value::Null, now, holds) {
+        return Err("a held failure cannot be used to create a baseline".into());
+    }
+    if o.update {
+        write()?;
+        v.written = true;
+        v.summary = format!("baseline: created {}\n", path.display());
+    } else {
+        (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
+        v.summary = format!(
+            "baseline: {} doesn't exist; create it with --update\n",
+            path.display()
+        );
+    }
+    Ok(v)
+}
+
 /// Compare `now` with the baseline at `path`; write it when `--update` allows.
 fn ratchet(
     o: &Options,
@@ -1758,6 +1548,7 @@ fn ratchet(
     d: &Derived,
     now: &Value,
     policy: &NewPolicy,
+    holds: &GateHolds,
 ) -> Result<Verdict, String> {
     check_accept(o, m)?;
     let before = std::fs::read_to_string(path)
@@ -1776,40 +1567,34 @@ fn ratchet(
         std::fs::write(path, seikika_derive::pyjson::pretty(&doc))
             .map_err(|e| format!("{}: {e}", path.display()))
     };
-    let mut v = Verdict {
-        result: "pass",
-        code: 0,
-        summary: String::new(),
-        written: false,
-        comparison: Comparison::default(),
-        accepted: Vec::new(),
-        unknown: unknown_count(now),
-        starts,
-    };
+    let mut v = Verdict::new(now, starts);
     let Some(b) = before else {
-        if o.update {
-            write()?;
-            v.written = true;
-            v.summary = format!("baseline: created {}\n", path.display());
-        } else {
-            (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
-            v.summary = format!(
-                "baseline: {} doesn't exist; create it with --update\n",
-                path.display()
-            );
-        }
-        return Ok(v);
+        return initialize_baseline(o, path, now, holds, v, &write);
     };
     v.comparison = compare_with(&b["results"], now, policy, &compact);
+    mark_known(&mut v.comparison.regressions, &b["evidence"]);
+    explain_regressions(&mut v.comparison, &b["results"], now, m, d);
+    apply_holds(&mut v, holds);
     (v.accepted, v.comparison.regressions) = std::mem::take(&mut v.comparison.regressions)
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
-    mark_known(&mut v.comparison.regressions, &b["evidence"]);
-    explain_regressions(&mut v.comparison, &b["results"], now, m, d);
     let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
-    let differs = b["results"] != doc["results"] || recorded != v.starts;
+    let differs = if v.held.is_empty() {
+        b["results"] != doc["results"]
+    } else {
+        b["results"] != strict_results(&b["results"], &doc["results"], &v.held)
+    } || recorded != v.starts;
     let unexpected = unexpected_unknowns(m, &o.skip, now);
-    let mut text = decide(o, &mut v, path, differs, unexpected, &write)?;
+    let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
+    let mut text = decide_with_holds(
+        o,
+        &mut v,
+        path,
+        differs,
+        unexpected,
+        new_held_failure,
+        &write,
+    )?;
     // Keys explain; they never fail a check. --update keeps them current when nothing else moved.
     if o.update && v.code == 0 && !v.written && b["evidence"] != doc["evidence"] {
         write()?;
@@ -1915,6 +1700,7 @@ fn against(
     m: &seikika_model::Manifest,
     d: &Derived,
     now: &Value,
+    holds: &GateHolds,
 ) -> Result<Verdict, String> {
     let (before, keys) = results_at(o, rev)?;
     let mut v = Verdict {
@@ -1924,11 +1710,13 @@ fn against(
         written: false,
         comparison: compare_with(&before, now, &new_policy(m), &BTreeSet::new()),
         accepted: Vec::new(),
+        held: Vec::new(),
         unknown: unknown_count(now),
         starts: Map::new(),
     };
     mark_known(&mut v.comparison.regressions, &keys);
     explain_regressions(&mut v.comparison, &before, now, m, d);
+    apply_holds(&mut v, holds);
     let n = v.comparison.regressions.len();
     if n > 0 {
         (v.result, v.code) = ("regressed", 1);
@@ -1942,15 +1730,20 @@ fn against(
 }
 
 /// The `--verdict` document: what a pipeline needs to decide, annotate and comment.
-fn verdict_json(o: &Options, v: &Verdict) -> Value {
-    let list = |c: &[Change]| c.iter().map(Change::to_json).collect::<Vec<_>>();
+fn verdict_json(o: &Options, v: &Verdict, publish_case: impl Fn(&str) -> bool) -> Value {
+    let list = |changes: &[Change]| {
+        changes
+            .iter()
+            .map(|change| change.to_json(&publish_case))
+            .collect::<Vec<_>>()
+    };
     let mode = match (&o.baseline, o.ci, o.update) {
         (None, ..) => "report",
         (_, true, _) => "ci",
         (_, _, true) => "update",
         _ => "check",
     };
-    json!({
+    let mut doc = json!({
         "format": "seikika-verdict/v1",
         "result": v.result,
         "exitCode": v.code,
@@ -1962,7 +1755,13 @@ fn verdict_json(o: &Options, v: &Verdict) -> Value {
         "improvements": list(&v.comparison.improvements),
         "accepted": list(&v.accepted),
         "changes": list(&v.comparison.other),
-    })
+    });
+    if !v.held.is_empty() {
+        doc["heldRegressions"] = json!(list(&v.held));
+        doc["counterfactualResult"] = json!("regressed");
+        doc["counterfactualExitCode"] = json!(1);
+    }
+    doc
 }
 
 /// An entity's string, number and boolean fields.
@@ -2021,114 +1820,174 @@ fn failures(m: &seikika_model::Manifest, d: &Derived) -> Value {
 }
 
 pub fn run(o: &Options) -> ExitCode {
-    let save = |doc: &Value| {
-        if let Some(p) = &o.verdict
-            && let Err(e) = std::fs::write(p, seikika_derive::pyjson::pretty(doc))
-        {
-            eprintln!("error: {}: {e}", p.display());
+    match execute(o) {
+        Ok(code) => code,
+        Err(message) => {
+            eprintln!("error: {message}");
+            save_verdict(
+                o,
+                &json!({"format":"seikika-verdict/v1","result":"error","exitCode":2,"message":message}),
+            );
+            ExitCode::from(2)
         }
-    };
-    let fail = |m: String| {
-        eprintln!("error: {m}");
-        save(
-            &json!({"format": "seikika-verdict/v1", "result": "error", "exitCode": 2, "message": m}),
-        );
-        ExitCode::from(2)
-    };
-    let (_, m, d) = match live(&o.path, o.fixtures, &o.skip) {
-        Ok(x) => x,
-        Err(e) => return fail(e),
-    };
+    }
+}
+
+fn save_verdict(o: &Options, doc: &Value) {
+    if let Some(p) = &o.verdict
+        && let Err(e) = std::fs::write(p, seikika_derive::pyjson::pretty(doc))
+    {
+        eprintln!("error: {}: {e}", p.display());
+    }
+}
+
+fn execute(o: &Options) -> Result<ExitCode, String> {
+    let (root, m, d) = live(&o.path, o.fixtures, &o.skip)?;
     let now = results(&d, &advisory(&m));
+    let decisions = LocalDecisions::load(&root, decision_time())
+        .map_err(|e| format!("standard decisions: {e}"))?;
+    let holds = decisions.holds(&m);
     let v = match (&o.baseline, &o.against) {
-        (_, Some(rev)) => match against(o, rev, &m, &d, &now) {
-            Ok(v) => v,
-            Err(e) => return fail(e),
-        },
-        (Some(path), None) => match ratchet(o, path, &m, &d, &now, &new_policy(&m)) {
-            Ok(v) => v,
-            Err(e) => return fail(e),
-        },
+        (_, Some(rev)) => against(o, rev, &m, &d, &now, &holds)?,
+        (Some(path), None) => ratchet(o, path, &m, &d, &now, &new_policy(&m), &holds)?,
         (None, None) if !o.accept.is_empty() => {
-            return fail("--accept needs --baseline and --update".into());
+            return Err("--accept needs --baseline and --update".into());
         }
-        (None, None) => Verdict {
-            result: "pass",
-            code: 0,
-            summary: String::new(),
-            written: false,
-            comparison: Comparison::default(),
-            accepted: Vec::new(),
-            unknown: unknown_count(&now),
-            starts: Map::new(),
-        },
+        (None, None) => Verdict::new(&now, Map::new()),
     };
-    save(&verdict_json(o, &v));
-    let (code, summary) = (ExitCode::from(v.code), v.summary);
+    if o.verdict.is_some() {
+        save_verdict(o, &verdict_json(o, &v, |_| true));
+    }
+    let (code, summary) = (ExitCode::from(v.code), &v.summary);
     let output = o.output.as_deref().unwrap_or("md");
+    let web = std::cell::OnceCell::new();
+    let web = || {
+        web.get_or_init(|| {
+            let publications = ReportPublications::load(&root, &m);
+            snapshot_with_publications(&m, &d, &v.starts, None, &publications).to_string()
+        })
+    };
     let gate =
         o.output.is_none() && o.out.is_none() && (o.baseline.is_some() || o.against.is_some());
-    if let Some(p) = &o.html
-        && let Err(e) = std::fs::write(p, html(&m, &d, &v.starts))
-    {
-        return fail(format!("{}: {e}", p.display()));
+    if let Some(p) = &o.html {
+        std::fs::write(p, html_page(web())).map_err(|e| format!("{}: {e}", p.display()))?;
     }
     if output == "web" {
-        let Some(dir) = &o.out else {
-            return fail("-o web writes a directory; pass --out DIR".into());
-        };
-        if let Err(e) = write_web(dir, &m, &d, &v.starts) {
-            return fail(e);
-        }
+        let dir = o
+            .out
+            .as_ref()
+            .ok_or("-o web writes a directory; pass --out DIR")?;
+        write_web_parts(dir, web())?;
         eprint!("{summary}");
-        return code;
+        return Ok(code);
     }
     if gate {
         print!("{summary}");
         if v.code != 0 {
             println!("every scorecard: add -o md, or --out FILE");
         }
-        return code;
+        return Ok(code);
     }
     let body = match output {
-        "json" => {
-            let mut doc = json!({
-                "format": FORMAT,
-                "snapshot": d.snapshot,
-                "scores": d.scores,
-                "results": now,
-                "campaigns": campaign_defs(&m, &d, &v.starts),
-            });
-            if !d.comparisons.is_empty() {
-                doc["comparisons"] = json!(d.comparisons);
-            }
-            seikika_derive::pyjson::pretty(&doc)
-        }
+        "json" => report_json(o, &m, &d, &now, &v, &decisions),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
-        "html" => html(&m, &d, &v.starts),
-        "md" => markdown(&m, &d, o.all),
+        "html" => html_page(web()),
+        "md" => {
+            let mut body = markdown(&m, &d, o.all);
+            if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
+                decisions_md(&mut body, &local);
+            }
+            body
+        }
         other => {
-            return fail(format!(
+            return Err(format!(
                 "-o {other}: expected md, json, failures, standard, html or web"
             ));
         }
     };
     match &o.out {
-        Some(p) => {
-            if let Err(e) = std::fs::write(p, body) {
-                return fail(format!("{}: {e}", p.display()));
-            }
-        }
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
         None => print!("{body}"),
     }
     eprint!("{summary}");
-    code
+    Ok(code)
+}
+
+fn report_json(
+    options: &Options,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    now: &Value,
+    v: &Verdict,
+    decisions: &LocalDecisions,
+) -> String {
+    let mut doc = json!({
+        "format":FORMAT,
+        "snapshot":d.snapshot,
+        "scores":d.scores,
+        "results":now,
+        "campaigns":campaign_defs(m,d,&v.starts)
+    });
+    if let Some(publication) = decisions.publication(d, m, |_, _| true) {
+        doc["rebellion"] = publication;
+    }
+    if !v.held.is_empty() {
+        // A local hold can apply even when the adopter keeps its case private. Export
+        // only attribution already visible in the report's published assignment rows.
+        let visible: BTreeSet<&str> = doc["rebellion"]["assignments"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|assignment| assignment["cases"].as_array())
+            .flatten()
+            .filter_map(|case| case["caseId"].as_str())
+            .collect();
+        doc["gateVerdict"] = verdict_json(options, v, |id| visible.contains(id));
+    }
+    if !d.comparisons.is_empty() {
+        doc["comparisons"] = json!(d.comparisons);
+    }
+    seikika_derive::pyjson::pretty(&doc)
+}
+
+fn decisions_md(body: &mut String, local: &Value) {
+    body.push_str("\n## Standard decisions\n\n");
+    for row in local["assignments"].as_array().into_iter().flatten() {
+        for case in row["cases"].as_array().into_iter().flatten() {
+            let field = |v: &Value| inline_code(v.as_str().unwrap_or("unknown"));
+            body.push_str(&format!(
+                "- {} for {} · {} · observed {} · {} · gate {} · review {}\n",
+                field(&row["standard"]),
+                field(&row["scope"]),
+                field(&case["caseId"]),
+                field(&row["observed"]),
+                field(&case["stance"]),
+                field(&case["gate"]),
+                field(&case["review"])
+            ));
+        }
+    }
+    if local["assignments"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .all(|a| a["cases"].as_array().is_none_or(Vec::is_empty))
+    {
+        body.push_str("No declarations in the published assignments.\n");
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_connector_that_exits_without_completing_fails_the_report() {
+        let error = resync("broken", "true", &json!({}), &["repo".into()]).unwrap_err();
+        assert!(error.contains("connector broken: expected connector registration"));
+    }
 
     fn s(v: &[Change]) -> Vec<String> {
         v.iter().map(ToString::to_string).collect()
@@ -2420,7 +2279,7 @@ kinds:
         write_web_parts(&dir, data).unwrap();
         assert_eq!(
             std::fs::read_to_string(dir.join("seikika-report.js")).unwrap(),
-            include_str!("seikika-report.js")
+            include_str!("../report-dist/seikika-report.js")
         );
         assert_eq!(
             std::fs::read_to_string(dir.join("report.json")).unwrap(),

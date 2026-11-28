@@ -15,93 +15,30 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// `(scorecard, rule)` pairs and scorecards named by the portal's test expectations.
-/// The text of every test expectation (to tell which entities tests reach).
-fn expectations(root: &Path, m: &Manifest) -> String {
-    m.tests
-        .iter()
-        .filter_map(|t| std::fs::read_to_string(root.join(t)).ok())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// What a rule's expectation can match: its outcome compared with a literal (`rules['r'] ==
-/// 'fail'`), or its evidence compared or indexed (`evidence['r'] == [...]`, `.size()`, `[0]`).
-/// A bare mention, or `rules['r'] == rules['r']`, pins nothing.
-fn rule_regex() -> regex::Regex {
-    regex::Regex::new(
-        r"rules\['([^']+)'\]\s*(==|!=)\s*'(pass|fail|unknown|skipped)'|evidence\['([^']+)'\]\s*(?:==|!=|\[|\.)",
-    )
-    .expect("regex")
-}
-
-/// For each `(scorecard, rule)` the portal's expectations test, the outcomes they pin (`pass`,
-/// `fail`, …; evidence exists only for a failing rule, so comparing it pins `fail`), and the
-/// scorecards they name.
 type Pinned = BTreeMap<(String, String), BTreeSet<String>>;
 
-fn test_mentions(root: &Path, m: &Manifest) -> (Pinned, BTreeSet<String>) {
-    let score = regex::Regex::new(r"score\('([^']+)'").expect("regex");
-    let rule = rule_regex();
-    let (mut rules, mut cards) = (Pinned::new(), BTreeSet::new());
-    for t in &m.tests {
-        let Ok(text) = std::fs::read_to_string(root.join(t)) else {
-            continue;
-        };
-        let Ok(doc) = serde_norway::from_str::<Value>(&text) else {
-            continue;
-        };
-        for a in doc["assert"].as_array().into_iter().flatten() {
-            let expect = a["expect"].as_str().unwrap_or_default();
-            for (card, named) in score_segments(&score, &rule, expect) {
-                for (r, outcome) in named {
-                    let pinned = rules.entry((card.clone(), r)).or_default();
-                    pinned.extend(outcome);
-                }
-                cards.insert(card);
-            }
+fn test_mentions(
+    assertions: Vec<seikika_expr::analysis::ScoreAssertion>,
+) -> (Pinned, BTreeSet<String>) {
+    let mut rules = Pinned::new();
+    let mut cards = BTreeSet::new();
+    for assertion in assertions {
+        if let Some((rule, outcome)) = assertion.rule {
+            rules
+                .entry((assertion.card.clone(), rule))
+                .or_default()
+                .insert(outcome);
         }
+        cards.insert(assertion.card);
     }
     (rules, cards)
-}
-
-/// Each `score('<card>', …)` call in an expectation with the rules named after it, up to the next
-/// `score(`, and the outcome each pins (`None` for `!=`): a rule counts as tested only by an
-/// expectation on its own scorecard, not by any card that happens to share the expectation.
-type Named = Vec<(String, Option<String>)>;
-
-fn score_segments(score: &regex::Regex, rule: &regex::Regex, expect: &str) -> Vec<(String, Named)> {
-    let starts: Vec<_> = score.captures_iter(expect).collect();
-    starts
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            let from = c.get(0).map_or(0, |m| m.end());
-            let to = starts
-                .get(i + 1)
-                .and_then(|n| n.get(0))
-                .map_or(expect.len(), |m| m.start());
-            let named = rule
-                .captures_iter(&expect[from..to])
-                .filter_map(|r| match (r.get(1), r.get(4)) {
-                    (Some(name), _) => Some((
-                        name.as_str().to_owned(),
-                        (&r[2] == "==").then(|| r[3].to_owned()),
-                    )),
-                    (None, Some(name)) => Some((name.as_str().to_owned(), Some("fail".into()))),
-                    _ => None,
-                })
-                .collect();
-            (c[1].to_owned(), named)
-        })
-        .collect()
 }
 
 /// Kinds that describe portals themselves (fed by `describe portal` records).
 fn meta_kinds(m: &Manifest) -> BTreeSet<String> {
     // `connector` is also a common record name (e.g. connector crates), so it counts only from a
     // connector that also sends `scorecard` records: the one running `describe portal`.
-    const META: [&str; 4] = ["scorecard", "rule", "kind", "field"];
+    const META: [&str; 6] = ["scorecard", "rule", "kind", "field", "connector", "rubric"];
     let describers: BTreeSet<&str> = m
         .kinds
         .iter()
@@ -114,7 +51,7 @@ fn meta_kinds(m: &Manifest) -> BTreeSet<String> {
         .filter(|k| {
             k.map.iter().any(|r| {
                 let (conn, rec) = r.from_parts();
-                META.contains(&rec) || (rec == "connector" && describers.contains(conn))
+                (describers.contains(conn) && META.contains(&rec)) || rec == "assessment"
             })
         })
         .map(|k| k.name.clone())
@@ -197,6 +134,23 @@ fn read_live(f: &Path, meta_cards: &BTreeSet<String>) -> Result<RuleCounts, Stri
     Ok(live_outcomes(&v, meta_cards))
 }
 
+fn review_rubric_hash(m: &Manifest, name: &str) -> Option<String> {
+    m.rubrics
+        .iter()
+        .find(|rubric| rubric.name == name)
+        .map(seikika_api::assess::rubric_hash)
+}
+
+fn rules_per_level(sc: &seikika_model::manifest::Scorecard) -> Map<String, Value> {
+    sc.levels
+        .iter()
+        .map(|level| {
+            let count = sc.rules.iter().filter(|rule| rule.level == *level).count();
+            (level.clone(), json!(count))
+        })
+        .collect()
+}
+
 /// Records for one portal: `(kind, external id, data)`.
 fn describe_portal(
     path: &Path,
@@ -205,7 +159,12 @@ fn describe_portal(
     let local = crate::portal::load(path)?;
     let m = &local.manifest;
     let portal = m.portal.name.clone();
-    let (tested_rules, tested_cards) = test_mentions(&local.root, m);
+    let coverage = seikika_derive::testing::verified_coverage(
+        &local.root,
+        &m.tests,
+        std::sync::Arc::new(local.derived.clone()),
+    )?;
+    let (tested_rules, tested_cards) = test_mentions(coverage.scores);
     let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
     let meta = meta_kinds(m);
     let meta_cards: BTreeSet<String> = m
@@ -216,18 +175,10 @@ fn describe_portal(
         .collect();
     let live = results.map(|f| read_live(f, &meta_cards)).transpose()?;
     let judged = crate::judged::judged_rules(m);
+    let rule_rubric_hash = review_rubric_hash(m, "rule-quality");
+    let scorecard_rubric_hash = review_rubric_hash(m, "scorecard-quality");
     let mut out = Vec::new();
     for sc in &m.scorecards {
-        let per_level: Map<String, Value> = sc
-            .levels
-            .iter()
-            .map(|l| {
-                (
-                    l.clone(),
-                    json!(sc.rules.iter().filter(|r| &r.level == l).count()),
-                )
-            })
-            .collect();
         let card_id = format!("{portal}/{}", sc.name);
         let live_entities = live
             .as_ref()
@@ -235,13 +186,14 @@ fn describe_portal(
             .map(|l| l.get(&(sc.name.clone(), String::new())).map_or(0, |c| c[0]));
         let mut data = json!({
             "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
-            "levels": sc.levels, "rulesPerLevel": per_level, "rules": sc.rules.len(),
+            "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
             "appliesTo": sc.applies_to.is_some(), "tested": tested_cards.contains(&sc.name),
             "meta": meta_cards.contains(&sc.name),
             "described": crate::model::filled(&sc.description),
             "explained": crate::model::filled(&sc.rationale),
             "links": sc.links.len(),
             "fixtureLevels": fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
+            "reviewRubricHash": scorecard_rubric_hash,
         });
         if let Some(n) = live_entities {
             data["liveEntities"] = json!(n);
@@ -261,6 +213,7 @@ fn describe_portal(
                 "testedOutcomes": tested_rules.get(&key).cloned().unwrap_or_default(),
                 "fixture": {"pass": f[0], "fail": f[1], "unknown": f[2]},
                 "explained": crate::model::filled(&r.rationale),
+                "reviewRubricHash": rule_rubric_hash,
                 "links": r.links.len(),
                 "basis": if judged.contains(&key) { "judged" } else { "measured" },
             });
@@ -273,13 +226,12 @@ fn describe_portal(
             out.push(("rule".into(), format!("rule:{card_id}/{}", r.name), data));
         }
     }
-    let expects = expectations(&local.root, m);
-    out.extend(crate::model::records(&local, &expects));
+    out.extend(crate::model::records(&local, &coverage.entities));
     Ok(out)
 }
 
 /// Print `scorecard` and `rule` records for each portal; `results` pairs a portal path with its
-/// results file (`portal=portal/results.json`).
+/// results file (`.seikika=.seikika/results.json`).
 pub fn describe(portals: &[PathBuf], results: &[String]) -> Result<(), String> {
     let files: BTreeMap<String, PathBuf> = results
         .iter()
@@ -298,31 +250,4 @@ pub fn describe(portals: &[PathBuf], results: &[String]) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn a_rule_is_tested_only_by_its_own_scorecards_expectation() {
-        let score = regex::Regex::new(r"score\('([^']+)'").unwrap();
-        let rule = super::rule_regex();
-        let e = "score('a', 'x:1').rules['r1'] == 'pass' && score('b', 'x:1').level == 'gold' \
-                 && score('a', 'x:1').rules['r2'] == score('a', 'x:1').rules['r2'] \
-                 && score('a', 'x:2').evidence['r3'] == ['y'] && score('a', 'x:3').evidence['r4'] \
-                 && score('a', 'x:4').rules['r5'] != 'fail'";
-        let got = super::score_segments(&score, &rule, e);
-        let s = |n: &str, o: Option<&str>| (n.to_owned(), o.map(str::to_owned));
-        assert_eq!(
-            got,
-            vec![
-                ("a".to_owned(), vec![s("r1", Some("pass"))]),
-                ("b".to_owned(), vec![]),
-                ("a".to_owned(), vec![]),
-                ("a".to_owned(), vec![]),
-                ("a".to_owned(), vec![s("r3", Some("fail"))]),
-                ("a".to_owned(), vec![]),
-                ("a".to_owned(), vec![s("r5", None)]),
-            ]
-        );
-    }
 }

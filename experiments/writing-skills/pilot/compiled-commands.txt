@@ -1,0 +1,17 @@
+19:02:23	rebellion respond --help
+19:02:23	--version
+19:03:20	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
+19:03:22	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/authors/index.md
+19:03:24	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/operators/standards.md
+19:03:25	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/philosophy/index.md
+19:03:31	rebellion identity
+19:03:31	rebellion file --help
+19:03:58	rebellion identity
+19:03:58	rebellion reject release-contract --revision v1 --reason Removing\ Cargo.toml\ prevents\ Cargo\ from\ discovering\ this\ published\ crate.
+19:03:58	rebellion respond case-ba61f926635248a3f13107b5acf29233df6bb24decd339effa198341b865c871 acknowledge --previous event-14c3fd0494d46e5d5e3057dad0306235a87232cb450fe01350aca3f24844e420 --reason We\ will\ test\ the\ reported\ behavior.
+19:03:58	rebellion respond case-ba61f926635248a3f13107b5acf29233df6bb24decd339effa198341b865c871 correct --previous event-e29fa0b4a697e7ca20610420dfc5f688aaa192c626e8aa20a982d538c6603b5e --reason Published\ v2\ with\ a\ root\ manifest\ check.
+19:03:58	rebellion respond case-ba61f926635248a3f13107b5acf29233df6bb24decd339effa198341b865c871 verify --previous event-80a29891e959e3390568a836e18a92295f330b628a4e8544ffc2312dc348f412 --reason Verified\ v2\ on\ the\ published\ crate\ and\ the\ missing-manifest\ control.
+19:03:58	rebellion show case-ba61f926635248a3f13107b5acf29233df6bb24decd339effa198341b865c871
+19:03:58	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
+19:04:36	skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
+19:04:38	test packages/github-actions/tests

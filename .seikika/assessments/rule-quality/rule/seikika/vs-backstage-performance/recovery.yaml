@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/vs-backstage-performance/recovery
+rubric: rule-quality
+subjectHash: 921248963fd6
+assessor: {kind: agent, name: cursor-assessor-16, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      experiments/backstage-compare/measure.py restarts the process group on
+      its existing database and times readiness plus a terminal catalog read.
+      The harness then verifies an ownership digest.
+      experiments/backstage-compare/RESULTS.md is a historical measurement
+      rather than a replay of the current harness.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      experiments/backstage-compare/measure.py skips a fresh ingest and checks
+      restored ownership against the pre-kill data after passing readiness and
+      a terminal read. A process that only claims readiness cannot finish the
+      run.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/backstage-comparison.yaml names
+      crates/seikika-api/src/state.rs, recompute on restart and the comparison
+      harness.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      experiments/backstage-compare/README.md pre-registers 60 seconds and
+      docs/plan.md gives the corresponding startup bound. Recovery of a
+      settled catalog is the timing the harness reports.
+summary: >-
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

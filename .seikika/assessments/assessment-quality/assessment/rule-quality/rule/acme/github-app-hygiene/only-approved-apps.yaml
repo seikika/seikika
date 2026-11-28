@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:acme/github-app-hygiene/only-approved-apps
+rubric: assessment-quality
+subjectHash: b189e0d9c93f
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/acme/github-app-hygiene/only-approved-apps.yaml.
+      examples/reference-portal/seikika.yaml checks installed-app slugs
+      against the list. The action option logic consumes eligibility
+      elsewhere, supporting the distinction in the original.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original covers connector visibility, eligibility and the finding
+      workflow. docs/examples/approved-github-apps.md explains the inventory
+      and approval scenario.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      examples/reference-portal/tests/apps.test.yaml shows a failing
+      unapproved app and passing approved apps.
+      examples/reference-portal/seikika.yaml lets readers inspect which action
+      names exist.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed per-app evidence and current approval path would fill the
+      gaps in examples/reference-portal/seikika.yaml. The missing action named
+      by the original can be checked in that manifest.
+summary: >-
+  Read the independently authored assessment and checked its claims
+  against the present code, tests and design.

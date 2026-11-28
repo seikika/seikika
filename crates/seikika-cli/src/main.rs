@@ -2,16 +2,20 @@
 
 mod action_tests;
 mod assess;
+mod authoring;
 mod causes;
 mod client;
+mod connector_snapshot;
 #[cfg(unix)]
 mod detach;
 mod find;
+mod init;
 mod install;
 mod judged;
 mod meta;
 mod model;
 mod portal;
+mod rebellion;
 mod report;
 mod run;
 mod server;
@@ -41,6 +45,15 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Create a portal with an interactive choice of connectors and standards packages.
+    Init {
+        /// Portal directory to create or initialize.
+        #[arg(default_value = ".seikika")]
+        path: PathBuf,
+        /// Use the default Workspace connector and skip the prompts.
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
     Validate {
@@ -107,6 +120,10 @@ enum Command {
     /// compare against a committed results file (a ratchet): regressions exit 1, --update records
     /// improvements, --ci also fails when the file is out of date.
     Report(report::Options),
+    /// Compile an agent skill or check one draft entity against its recipe.
+    Skills(authoring::Options),
+    /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
+    Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
     /// `seikika run` lists the actions, `seikika run <action> --input k=v` previews (effects and a
     /// confirm token), `--confirm <token>` runs it and verifies its postcondition, and a child
@@ -351,23 +368,7 @@ enum AssessWhat {
     },
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
-    Check {
-        /// A portal directory (containing seikika.yaml) or a manifest file.
-        #[arg(default_value = ".")]
-        portal: PathBuf,
-        /// Use the portal's fixtures instead of running its connectors.
-        #[arg(long)]
-        fixtures: bool,
-        /// Connectors not to run (comma-separated), e.g. a slow runner.
-        #[arg(long, value_delimiter = ',')]
-        skip: Vec<String>,
-        /// Fail when a recorded assessment or review is stale.
-        #[arg(long)]
-        require_fresh: bool,
-        /// Output: md (default) or json.
-        #[arg(short = 'o', long, default_value = "md")]
-        output: String,
-    },
+    Check(assess::Check),
     /// Validate assessment files and push them to a running server as `assessment` records of a
     /// remote connector (for portals whose assessments live in Postgres, not in a repository).
     Submit {
@@ -532,7 +533,7 @@ enum ToolsCommand {
         /// The repository root.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// The portal to compare with (default: the root's seikika.yaml, else portal/seikika.yaml).
+        /// The portal to compare with (default: the root's seikika.yaml, .seikika/seikika.yaml, or portal/seikika.yaml).
         #[arg(long)]
         portal: Option<PathBuf>,
         /// Output format.
@@ -727,6 +728,10 @@ fn main() -> ExitCode {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
     match command {
+        Command::Init { path, yes } => match init::run(&path, yes) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => fail(e),
+        },
         Command::Validate { path, format } => validate(&path, format),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
@@ -754,6 +759,8 @@ fn main() -> ExitCode {
             skip,
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
+        Command::Skills(o) => authoring::run(o),
+        Command::Rebellion(o) => rebellion::run(o),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
         Command::Mcp { remote } => client::bridge(&remote.target()),
@@ -1086,6 +1093,17 @@ fn connector_drive(
         kinds,
     )) {
         Ok(msgs) => {
+            let mut snapshot = connector_snapshot::Snapshot::new(kinds);
+            let mut complete = false;
+            for message in &msgs {
+                match snapshot.observe(message) {
+                    Ok(done) => complete = done,
+                    Err(e) => return fail(e),
+                }
+            }
+            if !complete {
+                return fail("resync did not complete successfully");
+            }
             let lines = match drive_output_lines(format, &msgs) {
                 Ok(lines) => lines,
                 Err(e) => return fail(e),
@@ -1098,14 +1116,7 @@ fn connector_drive(
             } else {
                 print!("{body}");
             }
-            let ok = msgs
-                .iter()
-                .any(|m| m["type"] == "complete" && m["status"] == "succeeded");
-            if ok {
-                ExitCode::SUCCESS
-            } else {
-                fail("resync did not complete successfully")
-            }
+            ExitCode::SUCCESS
         }
         Err(e) => fail(e),
     }
@@ -1188,13 +1199,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             &skip,
             &output,
         ),
-        AssessWhat::Check {
-            portal,
-            fixtures,
-            skip,
-            output,
-            require_fresh,
-        } => assess::check(&portal, fixtures, &skip, &output, require_fresh),
+        AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Submit {
             files,
             portal,
@@ -1209,6 +1214,18 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             token,
         }),
     }
+}
+
+fn undescribed_mcp_inputs(properties: &serde_json::Map<String, serde_json::Value>) -> Vec<&str> {
+    properties
+        .iter()
+        .filter(|(_, property)| {
+            property["description"]
+                .as_str()
+                .is_none_or(|s| s.trim().is_empty())
+        })
+        .map(|(name, _)| name.as_str())
+        .collect()
 }
 
 /// One `command` record per CLI (sub)command and one `mcp-tool` record per built-in MCP tool.
@@ -1258,11 +1275,7 @@ fn describe() -> ExitCode {
             .as_object()
             .cloned()
             .unwrap_or_default();
-        let undescribed: Vec<&String> = props
-            .iter()
-            .filter(|(_, p)| p.get("description").is_none())
-            .map(|(k, _)| k)
-            .collect();
+        let undescribed = undescribed_mcp_inputs(&props);
         let name = t["name"].as_str().unwrap_or_default();
         let cli: Vec<&str> = CLI_MCP_TOOLS
             .iter()
@@ -1271,6 +1284,7 @@ fn describe() -> ExitCode {
             .collect();
         out.push(json!({"type": "record", "kind": "mcp-tool", "externalId": format!("mcp:{name}"),
             "data": {"name": name, "description": t["description"], "annotations": t["annotations"],
+                     "inputSchema": t["inputSchema"],
                      "properties": props.keys().collect::<Vec<_>>(), "required": t["inputSchema"]["required"],
                      "undescribedProperties": undescribed, "cliCommands": cli}}));
     }
@@ -1278,6 +1292,21 @@ fn describe() -> ExitCode {
         println!("{line}");
     }
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+#[test]
+fn mcp_input_descriptions_must_contain_text() {
+    let props = serde_json::json!({
+        "blank": {"description": "  "},
+        "missing": {},
+        "number": {"description": 42},
+        "valid": {"description": "Entity identifier"}
+    });
+    assert_eq!(
+        undescribed_mcp_inputs(props.as_object().unwrap()),
+        ["blank", "missing", "number"]
+    );
 }
 
 #[cfg(test)]

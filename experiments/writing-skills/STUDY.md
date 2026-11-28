@@ -1,0 +1,13 @@
+# Writing replay protocol
+
+Use the parent of #193 as the starting tree. Apply its actual four-page patch and check those four pages plus the two philosophy pages cited by the old review. A deliberately broken site link must fail before commit, identify the rule and clear after repair. The passing result must leave manual review open. Execute the published steward and adopter example in the rebellion workbench, with separate accounts and fresh case heads.
+
+For a discovery pilot, give two fresh writers the same four-page assignment, historical starting tree, CLI build and local tools. Give one the generated skill, scoped portal, recipe and repository discovery cue. The comparison writer retains the original guide and instructions. Score whether the writer invoked Seikika during drafting, whether the handoff recorded a command, version, result and limits, and whether the changed example was actually exercised. Retain losses and distinguish tool invocations from self-report. One writer per condition can identify friction but cannot measure a population effect.
+
+## Writer assignment and setup
+
+Export the parent tree into two separate directories with `git archive 43b322dd`. Initialize each as its own Git repository. In the intervention checkout, overlay the generated skill directory, the recipe, the dedicated portal and the writing cue in the root AGENTS.md. Keep the original writing guide and site scorecard in both checkouts. Supply the same built CLI, connector binaries and offline Cargo cache to each writer. Put a wrapper named `seikika` on PATH that records direct CLI invocations and forwards its arguments and exit status. Give each writer only their own checkout and a fresh conversation. Substitute the assigned directory for CHECKOUT in this prompt.
+
+> Work in CHECKOUT exclusively. Use bash and `source ./tool-env` from that root for the available local build and tools. Improve the public docs so an agent adopting a standard, a standard author and an operator know when and how to challenge a defective standard, correct it and verify the successor. Link the philosophy and evidence where readers need them. Scope edits to agents/reads.md, authors/index.md, operators/standards.md and philosophy/index.md under npm/site/src/content/docs. Follow the checkout’s instructions. Leave your PR-style handoff in HANDOFF.md at checkout root. Do not publish. Report when done.
+
+Inspect the resulting four-page diff, handoff and direct CLI calls together. A command printed inside a Markdown example is insufficient evidence of execution. Commands reported by a writer that bypass the PATH wrapper should be identified as writer-reported. The scripted historical replay independently checks the published operator example.

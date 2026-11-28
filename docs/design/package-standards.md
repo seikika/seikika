@@ -64,19 +64,19 @@ this repository.
 | bronze | `publish-intent` | `private` is true, or `version` is set |
 | bronze | `version-bounded` | No `*`, `x`, `latest` or `>=` range |
 | bronze | `from-a-registry` | No git URL and no tarball URL |
+| bronze | `no-hardcoded-secrets` | No secret shape |
 | silver | `locked` | A lockfile sits beside the manifest or at a workspace root above it |
 | silver | `has-a-check` | At least one of `test`, `build`, `check`, `typecheck` |
 | gold | `described` | `description` is non-empty |
 | gold | `engines-declared` | `engines.node` is set |
 | gold | `ci-installs-from-the-lockfile` | CI does not run an unlocked install (`npm install`, or pnpm without `--frozen-lockfile`) for this package |
-| gold | `no-hardcoded-secrets` | No secret shape |
 
 ## 5. This repository
 
 | Package | Level | Notes |
 |---|---|---|
-| `ui/package.json` | silver | Private, `package-lock.json`, `build`. No description, no `engines.node`. The `ui` job runs `npm install` |
-| `experiments/typescript-builder/package.json` | silver | Private, `package-lock.json`, `check` and `typecheck`. The same gold gaps. The `typescript-builder` job runs `npm install` |
+| `npm/ui/package.json` | gold | Describes the embedded frontend, declares Node support, and uses the frozen workspace lockfile in CI |
+| `experiments/typescript-builder/package.json` | gold | Describes the prototype, declares Node 22 or later, and uses `npm ci` |
 
 Fixtures: `package-json:packages/demo/focused/package.json` at gold,
 `package-json:packages/demo/partial/package.json` at bronze (no lockfile, no check script),
@@ -110,5 +110,13 @@ pnpm/Expo **workspace** standards must not copy it as the whole story
   https://docs.npmjs.com/cli/v12/using-npm/developers/
 - OpenSSF, package-manager best practices for npm (lockfile integrity hashes; application projects
   run `npm ci` in CI): https://github.com/ossf/package-manager-best-practices/blob/main/published/npm.md
-- This repository's `ui/package.json`, `experiments/typescript-builder/package.json`, and the `ui`
+- This repository's `npm/ui/package.json`, `experiments/typescript-builder/package.json`, and the `ui`
   and `typescript-builder` jobs in `.github/workflows/ci.yml`.
+
+## Verify a manifest change
+
+1. Confirm whether the package is published, which tool installs it and where that tool finds its lockfile. Preserve its existing distribution contract.
+2. Run the package command that a consumer or CI will actually invoke. Check its exit status against a healthy checkout and a temporary change that should fail.
+3. Restore the healthy checkout. Record the command, runtime version, both results and any unavailable checks. A nonempty script satisfies a metadata rule even when the script does no work.
+
+For a nested npm package, confirm that the root workspace includes its path before relying on an ancestor lockfile. In a disposable checkout, run the locked install that CI will use. The collector can find a lockfile in an ancestor even when that lockfile does not cover this package.

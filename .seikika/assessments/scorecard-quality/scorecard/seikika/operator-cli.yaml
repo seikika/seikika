@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/operator-cli
+rubric: scorecard-quality
+subjectHash: c4b088f1cbd8
+assessor: {kind: agent, name: cursor-assessor-14, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/cli.yaml now scopes its operator card to entity.layer
+      == operator. The command metadata in crates/seikika-cli/src/main.rs
+      supplies the layer.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      .seikika/standards/cli.yaml places help and documentation at bronze and
+      per-argument help plus exercise evidence at silver.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      .seikika/standards/cli.yaml still uses recorded command mentions as
+      exercise evidence and has no scored output or exit-code contract at this
+      layer. crates/seikika-cli/src/main.rs documents exits for commands
+      including report and doctor.
+    suggestion: >-
+      Use executed, asserted command outcomes for a representative operator
+      script and record parseability and exit expectations there.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/cli.yaml name the CLI variant, docs or
+      acceptance paths. The exercise detector can still count a mention
+      without showing that an acceptance gate ran it.
+    suggestion: >-
+      Verify exercise using the test command and report whether it asserted
+      the documented output and exit code.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

@@ -267,13 +267,14 @@ def main():
         loaded_s = time.monotonic() - t0
         time.sleep(2)
         rss_loaded = tree_rss_mb(proc.pid)
-        # Equivalence gate: every owner's components, as the catalog has them, before any timing.
-        served = digest(f"{g}/{c}" for g in spread(n)[1] for c in arm.owned(g))
+        # Equivalence gate: every owner's components, as the catalog has them, before load testing.
+        owners = spread(n)[1]
+        served = digest(f"{g}/{c}" for g in owners for c in arm.owned(g))
         if served != expected_owners(catalog):
             raise SystemExit(f"{arm.name}: lists do not serve the catalog's owners")
         reads = list(oha(arm.reads(n), arm.headers))
         rss_peak = tree_rss_mb(proc.pid)
-        # Recovery: kill -9, restart on the same database, time until the whole catalog reads.
+        # Time readiness and the terminal catalog read, then verify restored ownership.
         kill_tree(proc.pid)
         proc.wait()
         t1 = time.monotonic()
@@ -281,6 +282,9 @@ def main():
         if not wait(arm.ready, 300) or not wait(lambda: arm.loaded(n), 900):
             raise SystemExit(f"{arm.name}: did not recover after kill -9")
         recovered_s = time.monotonic() - t1
+        restored = digest(f"{g}/{c}" for g in owners for c in arm.owned(g))
+        if restored != served:
+            raise SystemExit(f"{arm.name}: catalog ownership differs after recovery")
         result = {"arm": arm.name, "components": n, "readyS": round(ready_s, 2),
                   "catalogReadableS": round(loaded_s, 2), "rssIdleMb": rss_idle,
                   "rssLoadedMb": rss_loaded, "rssAfterLoadMb": rss_peak,

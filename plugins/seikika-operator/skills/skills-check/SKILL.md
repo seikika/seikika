@@ -1,0 +1,17 @@
+---
+name: skills-check
+description: Checks one saved draft against a recipe's portal and returns rule evidence and open manual checks. Use when editing a page or reproducing an author's finding.
+---
+
+# Check a working draft
+
+1. Run from the repository root with the connector binaries for the recipe's portal available.
+2. Pass the entity ID from the generated skill, replacing the example path with the draft.
+3. Inspect each nonpassing rule, its evidence and its fix. Save the edit and rerun. Exit 0 requires every rule to pass. Exit 1 means at least one did not pass. An unknown entity or an unavailable portal or connector exits 2.
+4. Open the guide sections in the manual review response. Run the examples and record results where the guide requires them. The command checks automated rules only.
+
+```sh
+seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md
+```
+
+On error, check that the entity ID belongs to the selected scorecard and that the portal’s connectors are available.

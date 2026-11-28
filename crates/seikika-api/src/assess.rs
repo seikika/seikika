@@ -3,6 +3,7 @@
 //! calls a model: the agent the developer already runs reads the brief (from `seikika assess brief`
 //! or the `assessment_brief` MCP tool), assesses, and writes an assessment file or pushes it.
 
+pub use seikika_connect::assessment::{problems, rubric_hash};
 use seikika_model::Manifest;
 use seikika_model::manifest::Rubric;
 use serde_json::{Map, Value, json};
@@ -73,16 +74,18 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
             )
         })
         .collect();
+    let rubric_hash = rubric_hash(r);
     let template = format!(
-        "apiVersion: seikika.com/assessment/v1\nentity: {id}\nrubric: {}\nsubjectHash: \"{hash}\"\n\
+        "apiVersion: seikika.com/assessment/v1\nentity: {id}\nrubric: {}\nsubjectHash: \"{hash}\"\nrubricHash: \"{rubric_hash}\"\n\
          assessor: {{kind: agent, name: \"\", model: \"\"}}\nat: \"\"\nverdicts:\n{verdicts}summary: \"\"\n",
         r.name
     );
     Ok(json!({
         "entity": id, "kind": kind,
-        "rubric": {"name": r.name, "description": r.description, "subject": r.subject(),
+        "rubric": {"name": r.name, "description": r.description, "subject": r.subject(), "links": r.links,
                    "criteria": r.criteria.iter().map(|c| json!({"name": c.name, "question": c.question, "guidance": c.guidance})).collect::<Vec<_>>()},
         "subjectHash": hash,
+        "rubricHash": rubric_hash,
         "file": file_for(&r.name, id),
         "template": template,
         "facts": entity["fields"],
@@ -131,38 +134,4 @@ pub fn markdown(b: &Value) -> String {
         b["template"].as_str().unwrap_or("")
     );
     s
-}
-
-/// Problems with an assessment document against the schema and the portal's rubrics.
-pub fn problems(m: &Manifest, doc: &Value) -> Vec<String> {
-    let mut out: Vec<String> =
-        seikika_model::schema::errors(seikika_model::schema::assessment(), doc)
-            .into_iter()
-            .map(|(p, e)| format!("{}: {e}", if p.is_empty() { "/" } else { &p }))
-            .collect();
-    let Some(r) = m
-        .rubrics
-        .iter()
-        .find(|r| Some(r.name.as_str()) == doc["rubric"].as_str())
-    else {
-        out.push(format!("unknown rubric {}", doc["rubric"]));
-        return out;
-    };
-    let named: Vec<&str> = doc["verdicts"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|v| v["criterion"].as_str())
-        .collect();
-    for c in &r.criteria {
-        if !named.contains(&c.name.as_str()) {
-            out.push(format!("no verdict for criterion {}", c.name));
-        }
-    }
-    for n in named {
-        if !r.criteria.iter().any(|c| c.name == n) {
-            out.push(format!("{n} is not a criterion of {}", r.name));
-        }
-    }
-    out
 }

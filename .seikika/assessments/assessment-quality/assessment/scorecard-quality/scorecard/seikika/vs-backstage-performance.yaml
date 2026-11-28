@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-performance
+rubric: assessment-quality
+subjectHash: 058a7df09cea
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml.
+      .seikika/standards/backstage-comparison.yaml scores readiness,
+      ingestion, reads and recovery using one tier.
+      experiments/backstage-compare/README.md states the corpus, repeat
+      conditions and scope.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review addresses the cost to reach the threshold and whether
+      eventual freshness and search have independent measurements, as
+      described in experiments/backstage-compare/RESEARCH.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The exercise and published artifacts in experiments/backstage-compare
+      and the fact mapping in .seikika/comparisons/seikika.yaml make the
+      narrower benchmark replayable.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The profiling and implementation guidance in
+      .seikika/standards/backstage-comparison.yaml identifies where to improve
+      latency, and the proposed additional experiments in
+      experiments/backstage-compare/RESEARCH.md would measure separate
+      behavior.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

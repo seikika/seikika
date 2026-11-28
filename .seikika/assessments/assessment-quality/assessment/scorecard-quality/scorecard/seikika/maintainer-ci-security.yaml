@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security
+rubric: assessment-quality
+subjectHash: 5faf9210050e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-security.yaml.
+      packages/github-actions/fragments/github-actions.yaml distinguishes
+      actionlint correctness, offline zizmor findings and structural
+      credential policy. The original treats these inputs as separate evidence
+      sources.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review considers scope, structural versus scanner evidence and what
+      offline scanning omits. docs/design/thresholds.md records the expected
+      progression.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      .seikika/tests/standards.test.yaml exercises pinned action evidence and
+      severity-specific findings, so the stated security thresholds can be
+      reproduced locally.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed distinction between structural workflow correctness and
+      online source trust could be implemented in the actual card and guidance
+      in packages/github-actions/fragments/github-actions.yaml.
+summary: >-
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

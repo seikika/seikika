@@ -1,0 +1,18 @@
+---
+title: CLI reference
+description: Primary seikika commands and the MCP tools that share the same authorization path.
+sidebar:
+  order: 4
+draft: false
+---
+
+import CliReference from '../../../components/CliReference.vue';
+import { loadCliCatalog } from '../../../lib/cli-describe';
+
+export const catalog = loadCliCatalog();
+
+Look up a command, its flags, and the Model Context Protocol (MCP) tool it calls. The reference comes from the CLI's own help and command catalog.
+
+Run `seikika --version` and use `seikika COMMAND --help` for the options your installation supports. See [Install Seikika](/start/install/) to get the CLI or the [HTTP API reference](/users/api/) to call a portal from an HTTP client.
+
+<CliReference commands={catalog.commands} client:load />

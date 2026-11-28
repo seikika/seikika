@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-skill/one-level-deep
+rubric: assessment-quality
+subjectHash: e4ed8ef216aa
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/one-level-deep.yaml.
+      crates/seikika-connector-workspace/src/skills.rs still counts all
+      nonbinary supporting files, including evaluation data, and follows links
+      outside the skill directory. The one-hop guidance is in
+      docs/design/skill-standards.md.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes link depth from supporting file count and
+      questions the mapping from modules to files.
+      .seikika/standards/skills.yaml contains both measures.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The focused fixture in crates/seikika-connector-workspace/src/skills.rs
+      has a reference and evaluation file and measures both. The support file
+      collector makes the counting case determinate.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed changes address test-data scope and the budget proxy
+      separately. The size guidance needed to decide the policy lives in
+      docs/design/skill-standards.md and docs/design/thresholds.md.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

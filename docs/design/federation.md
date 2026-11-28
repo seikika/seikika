@@ -7,8 +7,16 @@
 > actions, read through the workspace connector's `portal` records) and *runs down* (a run is
 > dispatched to the child that owns the effect, through a runner the parent allows, with
 > approvals the parent signs). Children are keyed by where they are found. "No runtime coupling"
-> becomes "no portal queries another; a run is the one call that goes down". Results up and the
-> rest of this document remain design.
+> becomes "no portal queries another; a run is the one call that goes down".
+> The GitHub organization portal runs common scorecards from default-branch Git objects
+> and reads child report publications from that same tree. Live and static reports show the
+> combined catalog, scores, campaigns, tracks, and action forms with source labels. See the
+> [organization federation example](../../examples/github-org-federation/README.md).
+
+> **Report composition and catalog identity (D01M8FRFDEKE0F5XHG7ZSNEJ9S8):** the parent can
+> also stage complete report artifacts at build time. Source paths qualify the data, and the
+> parent can explicitly alias a child observation to one canonical catalog entity. See the
+> [inventory research and implementation](./federation-inventory.md).
 
 The remaining design covers standards distribution, catalog and score roll-up, and graduation of
 standards. It builds on
@@ -29,7 +37,7 @@ A Seikika deployment becomes a tree (or DAG) of portals:
 | Flow | What moves | How (proposed) |
 |---|---|---|
 | **Standards down** | Kinds, fields, scorecards, policies and checks published by a parent | Versioned **standard packages** a child `include`s by name and digest. The parent's rules arrive read-only, so a child can add and tighten but never weaken them |
-| **Results up** | Each child's scorecard results, evidence counts and its own entities | The parent **reads children's committed report files** (or their ingest pushes, later) as ordinary connector records. No portal calls another at runtime |
+| **Results up** | Each child's catalog, definitions, score results, assessments, comparisons, and evidence | The parent reads published Git snapshots or build-staged artifacts and composes the report from local data |
 | **Graduation** | A standard moves from one team to the company | Each move is the same rule changing home: team package → org package → company package. A stage tag (`experimental → advisory → mandatory`) controls enforcement, and `seikika plan` shows the fleet impact first |
 
 Why this shape:
@@ -42,6 +50,8 @@ Why this shape:
    into central governance without a migration. Every repo portal is already a future child.
 3. It keeps charter goal G1. A child portal is a file in a repo plus CI, and only the root needs a
    server. G3 holds too: packages and report files are plain, documented formats.
+
+An adopter can challenge the substance of a standard. The [rebellion playbook](standard-rebellion.md) covers this case across all standard sources and explains how to distinguish a declaration from a change to a mandatory gate. The [public philosophy guide](https://seikika.com/philosophy/dissent/) explains the research behind that distinction.
 
 ## 2. Vocabulary
 
@@ -76,7 +86,7 @@ scorecards:
    - add stricter `appliesTo` exclusions only through waivers (§6);
    - raise its own target level.
 
-   It may not remove, weaken or re-level a parent's rule. `seikika validate` enforces this. Parent
+   It may not remove, weaken or re-level a parent's rule definition. A chartered gate owner can hold local enforcement for an exact assignment, revision and entity. The published finding and the parent’s own gate still follow the original definition. [Standard rebellion decision](../decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md). `seikika validate` enforces this. Parent
    rules are read-only, like ownership in [source-of-truth.md](./source-of-truth.md).
 3. **Diamonds by list, not tree.** Matrix organisations and platform teams that span orgs simply
    include several packages. Conflicts between packages (the same kind with different field types)
@@ -92,7 +102,7 @@ and pinning packages from a registry: an OCI artifact, a git ref, or npm, alongs
 
 | Option | Mechanism | Pros | Cons |
 |---|---|---|---|
-| **A. Pull committed reports** (recommended first) | Children commit `seikika report` baselines (`seikika-report/v1`, already built). The parent's `git-files` connector reads them across the org's repos | No new protocol; works with leaf CI only; history is git history; the parent can't be "down" for children | Coarse: levels and evidence counts, not entity details; as fresh as the default branch |
+| **A. Compose report artifacts** (built) | Children publish `seikika report -o web` JSON in Git or the parent stages the artifact with its build | Full report data can be rendered locally. Git and build artifacts supply reproducible inputs | Refresh follows the source commit or parent build |
 | **B. Push to the parent's ingest API** | Child CI runs `seikika report -o json` and posts records to the parent as connector `child:<repo>` | Fresher; richer (child entities and fields) | Needs credentials per child; the parent must be up; the trust boundary is subtle (a child asserting facts about itself) |
 | **C. Parent runs the child's checks** | The parent clones repos and runs their `seikika report` itself (Scorecard-style fleet scan) | Uniform; doesn't trust child CI | Compute cost; needs build environments for every ecosystem |
 
@@ -100,16 +110,23 @@ and pinning packages from a registry: an OCI artifact, a git ref, or npm, alongs
 `workspace`-type facts that OpenSSF Scorecard proves can run fleet-wide. Use B only for children
 that run their own `serve`.
 
+**GitHub organization snapshot.** Seikika discovers the complete inventory visible to the operator
+and evaluates the parent scorecard through `seikika report`. The reader pins each default-branch
+commit and reads a small set of Git objects. The inventory owns repository identity and visibility.
+The parent evaluates its own rules from those facts and audits workflow files with `zizmor`.
+It reads a child's published `.seikika/report.json` separately and shows its claims under the
+child's source. The docs job builds a public-only snapshot on the same Pages pipeline as the
+repository report.
+
 **Trust.**
 - Results a child reports about itself are claims. A parent scorecard can require them to be
   *verified*: computed by the parent (C), or signed by CI (OIDC-attested report artifacts).
 - This mirrors CODEOWNERS-verified ownership (D17).
 
 **Identity.**
-- Entity ids are global (`repository:acme/payments-api`), so a child's report merges onto the
-  parent's entity.
-- Precedence follows the source-of-truth rules: the parent's own connector facts outrank
-  child-reported claims for parent-owned fields.
+- Entities and definitions are qualified by source path. The parent can declare same-kind aliases
+  for equivalent records. The canonical row retains the parent fields, and each observation and
+  score keeps its prior source. [Composition rules](./federation-inventory.md#composition-and-access)
 
 ## 5. Multi-layer hierarchies
 

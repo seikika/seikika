@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-security/anonymous-mcp
+rubric: assessment-quality
+subjectHash: 283bd5611920
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-security/anonymous-mcp.yaml.
+      experiments/backstage-compare/surface.py records an authentication
+      outcome for the MCP surface, and
+      .seikika/standards/backstage-comparison.yaml scores that recorded
+      result.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The source distinguishes the checked MCP auth boundary from other
+      endpoints. The registered comparison scope is in
+      experiments/backstage-compare/RESEARCH.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived results described in
+      experiments/backstage-compare/README.md reproduce the score, and
+      crates/seikika-api/src/mcp.rs documents the handler where the current
+      control applies.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The fix names the authenticated handler and shared authorization
+      mechanism in crates/seikika-api/src/mcp.rs, addressing the condition in
+      .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

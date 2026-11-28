@@ -1,6 +1,6 @@
 //! `seikika serve` and `seikika push`.
 
-use std::path::Path;
+use std::{env, num::NonZeroU32, path::Path};
 
 /// Resolve the listen address. An explicit `--listen` or `SEIKIKA_LISTEN` wins. Otherwise
 /// `PORT` binds every interface, which is what Cloud Run and `docker run -e PORT` inject.
@@ -78,6 +78,26 @@ impl PatLookup for PgPats {
     }
 }
 
+async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
+    const MAX_CONNECTIONS: &str = "SEIKIKA_POSTGRES_MAX_CONNECTIONS";
+    let cap = match env::var(MAX_CONNECTIONS) {
+        Ok(value) => value.parse::<NonZeroU32>().ok(),
+        Err(env::VarError::NotPresent) => {
+            return seikika_store::PgStore::connect(url)
+                .await
+                .map_err(|e| e.to_string());
+        }
+        Err(env::VarError::NotUnicode(_)) => None,
+    };
+    // The publisher pins one session while ordinary reads and writes acquire another.
+    let cap = cap
+        .filter(|n| n.get() >= 2)
+        .ok_or_else(|| format!("{MAX_CONNECTIONS} must be an integer of at least 2"))?;
+    seikika_store::PgStore::connect_with_max_connections(url, cap)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Start OpenFGA for the portal's model: on Postgres with the tuple view, else in memory.
 async fn start_authz(
     root: &Path,
@@ -134,6 +154,35 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
         ..Default::default()
     };
+    if let Ok(repositories) = env::var("SEIKIKA_PUBLIC_REPOSITORIES") {
+        if c.auth_mode != "cloudflare-access" {
+            return Err("SEIKIKA_PUBLIC_REPOSITORIES requires cloudflare-access mode".into());
+        }
+        for repository in repositories.split(',').map(str::trim) {
+            let valid = |segment: &str| {
+                !segment.is_empty()
+                    && !matches!(segment, "." | "..")
+                    && segment
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+            };
+            let (_, name) = repository
+                .split_once('/')
+                .filter(|(owner, name)| valid(owner) && valid(name))
+                .ok_or(
+                    "SEIKIKA_PUBLIC_REPOSITORIES needs comma-separated GitHub owner/repo names",
+                )?;
+            if c.public_repositories
+                .insert(
+                    format!("repository:{}", name.to_ascii_lowercase()),
+                    repository.into(),
+                )
+                .is_some()
+            {
+                return Err("SEIKIKA_PUBLIC_REPOSITORIES needs distinct repository names".into());
+            }
+        }
+    }
     if let Ok(tokens) = std::env::var("SEIKIKA_CONNECTOR_TOKENS") {
         c.connector_tokens = tokens
             .split(',')
@@ -172,6 +221,38 @@ fn harden_process() {
     }
 }
 
+fn seed_cloudflare_admin(document: &mut serde_json::Value) -> Result<(), String> {
+    let login = match env::var("SEIKIKA_SEED_ADMIN") {
+        Ok(login) => login,
+        Err(env::VarError::NotPresent) => return Ok(()),
+        Err(env::VarError::NotUnicode(_)) => return Err("invalid SEIKIKA_SEED_ADMIN".into()),
+    };
+    if env::var("SEIKIKA_AUTH_MODE").as_deref() != Ok("cloudflare-access")
+        || login.is_empty()
+        || login.len() > 128
+        || !login
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+    {
+        return Err("SEIKIKA_SEED_ADMIN requires a valid login in cloudflare-access mode".into());
+    }
+    let portal = document
+        .pointer("/portal/name")
+        .and_then(serde_json::Value::as_str)
+        .ok_or("a named portal is required to seed an admin")?;
+    let tuple = serde_json::json!({
+        "user": format!("user:{login}"),
+        "relation": "admin",
+        "object": format!("portal:{portal}"),
+    });
+    document
+        .pointer_mut("/authz/tuples")
+        .and_then(serde_json::Value::as_array_mut)
+        .ok_or("an authorization tuple list is required to seed an admin")?
+        .push(serde_json::json!({"static": [tuple]}));
+    Ok(())
+}
+
 pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: bool) -> ExitCode {
     harden_process();
     let report = match seikika_model::validate_portal(path) {
@@ -187,7 +268,11 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
         }
         return ExitCode::from(1);
     }
-    let src = seikika_model::load::load(path).expect("validated above");
+    let mut src = seikika_model::load::load(path).expect("validated above");
+    if let Err(error) = seed_cloudflare_admin(&mut src.document) {
+        eprintln!("error: authorization: {error}");
+        return ExitCode::from(2);
+    }
     let manifest = crate::portal::manifest_from(&src).expect("validated above");
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let database_url_for_fga = database_url.clone();
@@ -203,7 +288,7 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
             );
         }
         let (store, pg): (Arc<dyn Store>, _) = match database_url {
-            Some(url) => match seikika_store::PgStore::connect(&url).await {
+            Some(url) => match connect_pg_store(&url).await {
                 Ok(pg) => (Arc::new(pg.clone()), Some(pg)),
                 Err(e) => {
                     eprintln!("error: Postgres: {e}");
@@ -226,13 +311,14 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
             }
         };
         let mode = if pg.is_some() { "postgres" } else { "in-memory" };
-        let config = match config_from_env(listen) {
+        let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {
                 eprintln!("error: {e}");
                 return ExitCode::from(2);
             }
         };
+        config.report_root = Some(src.root.clone());
         let auth_mode = match Mode::parse(&config.auth_mode) {
             Ok(m) => m,
             Err(e) => {

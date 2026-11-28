@@ -47,6 +47,11 @@ for path in sorted(glob.glob(os.path.join(ROOT, "protocol", "*.ndjson"))):
         if line.strip():
             env = json.loads(line)
             check(exe if "executor" in env["dir"] else conn, env["msg"], f"{os.path.relpath(path, ROOT)}:{i}"); n += 1
+            if "executor" in env["dir"] and env["msg"].get("type") == "accepted":
+                # A valid transcript alone cannot reveal a dropped required field.
+                without_id = {key: value for key, value in env["msg"].items() if key != "run_id"}
+                if exe.is_valid(without_id):
+                    errors.append(f"{os.path.relpath(path, ROOT)}:{i}: accepted reply validates without run_id")
 
 # Cross-references the schema can't express.
 connectors = {c["name"]: set(c["records"]) for c in manifest.get("connectors", [])}

@@ -1,6 +1,6 @@
 # Scorecards for Scorecards: What Makes a Standard Good, and Where the Recursion Stops
 
-*Status: built, 2026-11-20 (D71, D79, D80). Seikika for Seikika ([portal/](../../portal/README.md))
+*Status: built, 2026-11-20 (D71, D79, D80). Seikika for Seikika ([portal/](../../.seikika/README.md))
 catalogues every part of three portals: itself, the
 [repo-portal starter](../../examples/repo-portal-starter/README.md) and the
 [reference portal](../../examples/reference-portal/README.md). Deterministic meta scorecards cover
@@ -48,8 +48,8 @@ scorecards of their own.
 | L0 | Entities: crates, docs, workflows, MCP tools … | L1 scorecards | — |
 | L1 | Scorecards and rules (ours, the starter's, the reference portal's) | L2 | the portals' manifests |
 | L1′ | Kinds, fields, connectors (the model those rules read) | L2 | the portals' manifests |
-| L2 | `meta-rule`, `meta-scorecard`, `meta-kind`, `meta-field`, `meta-connector`, `review-*` | **L2 itself**: they are rules, scorecards, kinds and fields, so they appear in their own input | the same `portal/seikika.yaml` |
-| — | Assessments (judgement) | `review-*` (advisory) | files in `portal/assessments/` |
+| L2 | `meta-rule`, `meta-scorecard`, `meta-kind`, `meta-field`, `meta-connector`, `review-*` | **L2 itself**: they are rules, scorecards, kinds and fields, so they appear in their own input | the same `.seikika/seikika.yaml` |
+| — | Assessments (judgement) | `review-*` (advisory) | files in `.seikika/assessments/` |
 
 Seikika for Seikika stops at two levels. Two things keep L2 a fixed point:
 - **Self-application.** The meta rules are tested by the same expectations they demand, and decide
@@ -229,15 +229,16 @@ exercised by fixtures. **First run, over 20 kinds, 190 fields and 9 connectors:*
    kind, the subject field and unique criterion names.
 2. **`seikika assess brief <entity> --portal <dir>`**, or the read-only **`assessment_brief`** MCP
    tool, gives the agent the rubric, the entity's facts (authorization applies, as for `get`), the
-   subject hash, the file path and a YAML template.
+   subject hash, rubric hash, file path and a YAML template.
 3. The agent reads the sources, judges each criterion `pass`, `fail` or `unsure` with a reason and a
    suggestion, and writes the file. The
    [`assess-entity`](../../plugins/seikika-operator/skills/assess-entity/SKILL.md) skill is the
    procedure.
 4. **`seikika assess check <dir>`** validates every file against
    [`crates/seikika-model/schema/assessment.schema.json`](../../crates/seikika-model/schema/assessment.schema.json) and the rubric (every
-   criterion answered, none invented, the entity exists), and lists entities as fresh, stale or
-   missing. CI runs it.
+   criterion answered exactly once, none invented, the entity and rubric match), and lists
+   entities as fresh, stale or missing. A rubric edit makes files with a recorded rubric hash
+   stale. CI runs this check.
 5. **Storage**, either:
    - **as a file**: the workspace connector reads `assessments` globs into `assessment` records
      (repository portals);
@@ -271,6 +272,132 @@ gating.
 Routine `seikika assess check` reports fresh, stale and missing subjects. It fails on invalid
 files, including missing verdicts for criteria. Land rubric additions with verdicts for the
 affected assessments. Use `--require-fresh` for release preflight and high-risk review gates.
+
+### Work through a campaign
+
+Collect a scoped queue and briefs in one derivation. Reuse the same inputs for review and verification.
+
+```sh
+seikika assess check .seikika --skip runner,github-actions \
+  --queue --campaign review-assessment-evidence --rubric assessment-quality \
+  --with-briefs --limit 5 --run-manifest /tmp/review-run.json -o json
+```
+
+- The queue distinguishes changed subject and rubric hashes from missing reviews, failed criteria,
+  and uncertain evidence. Use `--action` to select repair, evidence collection, assessment, or
+  independent review work. The result includes counts before the action and presentation limits.
+  Current findings include the criterion's reason, suggested change and any missing citation.
+  Rows with an existing assessment file report `recordedAssessor` and any
+  `recordedContributors`. A review row also identifies the original participants whose
+  assessment is under review. Its `assessedEntity` names the entity covered by that original
+  assessment and can be used to request a primary brief without loading the review brief.
+  `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
+  An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
+  Selecting an action or limiting displayed items leaves that evidence intact.
+  When a campaign queue is collected with `--run-manifest`, the manifest carries the same
+  progress and passing IDs from that collection.
+- Use `--share-rubrics` with `--with-briefs -o json` to emit each rubric once in the top-level
+  `rubrics` object. To reconstruct a complete brief, set its `rubric` field from the object entry
+  named by the queue item's `rubric` field.
+- Add `--with-primary-briefs` to include a `primaryBrief` for assessment review repairs and
+  evidence requests from the same snapshot. It identifies the original subject's current version
+  and existing assessment path even when the original already passes its own rubric. With shared rubrics, `primaryRubric`
+  identifies its rubric. The brief's `recordedAssessment` gives the stored hashes and whether
+  the original is fresh, stale, or missing. The option leaves independent handoffs without briefs.
+- Pass `--reviewer` to flag work assigned to its original assessor. Hand off those reviews to an
+  independent person or agent. Names route work and the campaign still requires a current,
+  grounded review. Establish the reviewer's identity and independence outside the queue.
+  Use `contributors` in the assessment file to name other people or agent harnesses who wrote
+  or materially changed verdicts. The review and the assessment must have disjoint authorship,
+  including their declared contributors.
+  When a replacement reviewer is assigned, rerun the same scope with `--reviewer NAME`. A prior
+  self-review stays visible as a reason, and a replacement without a declared author overlap
+  receives the brief for a new independent review.
+- To divide a handoff queue among authorized reviewers, save the `--action hand-off-review`
+  JSON with a limit large enough to include all handoff rows. Run
+  `python3 scripts/assessment-handoff.py handoffs.json > assignments.csv` to export both subject
+  paths, current versions and original participants. The script rejects truncated queues. Its
+  `--entities` option writes the matching IDs for `--entity-file`. Give each reviewer only the ID
+  file for their assignment and preserve the input queue and its run manifest with the packet.
+  The reviewer reruns the check on the pinned checkout under their own identity. Count a review
+  after verifying its current versions, evidence and independent authorship.
+- Use `--entity` and `--rubric` to verify one repaired assessment. For a batch, save one
+  entity ID per line and give the file to `--entity-file`. Empty cohort files fail before
+  collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.
+  Invalid files anywhere in the portal still fail validation. `--require-fresh` applies to
+  the selected rubric and entities before the queue is limited.
+  Use `--require-meets` with `--queue --campaign NAME` to fail a verification run if the
+  selected campaign scope is empty, contains a subject without an applicable rubric, or
+  contains a subject below Meets. Action filters and display limits leave the gate unchanged.
+  JSON output and run manifests include `campaignProgress.meetsGate` with the gate verdict,
+  empty-scope indicator, and counts of unmatched subjects and subjects below Meets with an
+  applicable rubric. Markdown shows the gate result and explains a failure.
+- A run manifest records the checked-out Git commit and tree, a dirty flag, tool versions,
+  connector coverage, rubric hashes, and digests of parsed assessment files, collected input and
+  output. For dirty work, retain the patch and files alongside it. Skipped connectors, unknown
+  tools and collector failures stay explicit. Completed checks include `phaseElapsedMs` for
+  setup and collection, derivation, checking, rendering and manifest preparation. Their rounded
+  millisecond durations partition `elapsedMs` up to rounding and end before the final write.
+  Externally managed cache state and provider token usage require separate instrumentation.
+- After a layout move, keep entity IDs and verify the subjects whose hashes changed. Refresh
+  a review binding only after comparing its cited sources and current subject with the reviewed
+  version. The CLI records the changed input and keeps the old verdict available for inspection.
+
+The [PR assessment pilot](pr-assessments.md) scopes deterministic checks and advisory judgment
+to a candidate diff. It keeps evidence, runs and budgets outside the entity-assessment baseline
+under D01M8D9AK7Q9B18B10FC38WB2BQ.
+
+### Exchange review packets
+
+After a reviewer accepts an assignment, collect their exact cohort from a clean checkout.
+Use the actual independent reviewer's identity. Put the cohort, queue, and run record in a
+working directory outside the checkout so the artifacts do not affect its Git status.
+
+```sh
+seikika assess check .seikika --skip runner,github-actions --queue \
+  --campaign review-assessment-evidence --rubric assessment-quality \
+  --entity-file "$REVIEW_WORKDIR/cohort.txt" --reviewer "$REVIEWER" --with-briefs --share-rubrics \
+  --run-manifest "$REVIEW_WORKDIR/issued.run.json" -o json > "$REVIEW_WORKDIR/issued.json"
+python3 scripts/assessment-intake.py issue \
+  --queue "$REVIEW_WORKDIR/issued.json" --manifest "$REVIEW_WORKDIR/issued.run.json" \
+  --reviewer "$REVIEWER" --kind agent > "$REVIEW_WORKDIR/packet.json"
+```
+
+The packet carries the rubric, source paths, facts, versions, and a stable assignment ID for
+each subject in that snapshot. The maximum is 20 subjects. An optional `--cohort roles.json` map
+can label each selected ID `new`, `returning`, or `control`. Controls retain a queue fingerprint
+without receiving an assignment ID. Use a known queue or passing subject for a control.
+
+The reviewer returns a JSON object with `format: seikika-assessment-return/v1`, their `reviewer`
+name, and a `results` array. Each result contains its `assignmentId` and `verdicts`, using the
+assessment rubric's criterion, verdict, reason, and suggestion fields. Include other review
+authors as `contributors` and all decisive repository-relative source files as `evidencePaths`.
+Each verdict needs a source-backed reason. A fail or unsure needs a follow-up. Partial returns
+are valid and retain the unreturned assignment IDs.
+
+Capture the same cohort again on the clean current checkout with the same checker, connector
+selection, and reviewer. Keep the queue unfiltered by action. Use a packet retained by the
+operator and verify the sender's identity through the review channel.
+
+```sh
+python3 scripts/assessment-intake.py receive \
+  --packet "$REVIEW_WORKDIR/packet.json" --results "$REVIEW_WORKDIR/return.json" \
+  --queue "$REVIEW_WORKDIR/current.json" --manifest "$REVIEW_WORKDIR/current.run.json" \
+  --reviewer "$REVIEWER" > "$REVIEW_WORKDIR/receipt.json"
+```
+
+The command checks assignment identity, current versions, contributor overlap, and controls.
+If the Git tree changed, it verifies both trees against the recorded commits. Reuse requires
+unchanged assessment and destination review paths, unchanged original and returned citations,
+and tracked regular files for the declared evidence. Seek a fresh judgment when the decisive
+evidence depends on changed or untracked files, dynamic inputs, or external facts.
+
+The receipt marks each returned item ready or rejected. A rejected item or changed control
+exits 1 and retains the receipt. An invalid capture or unverifiable Git comparison exits 2.
+The receipt contains draft assessment documents, and the operator stages the chosen ready
+documents at their declared paths after reading and reproducing the cited evidence. Run
+`seikika assess check` for freshness and the campaign ratchet before counting independent passes.
+The [fixture preflight](../../experiments/assessment-improvement-ab/RESULTS.md) exercises the round trip.
 
 **First assessments (by this session's agent, using the brief):**
 
@@ -352,7 +479,7 @@ The assessment record carries what the deterministic card needs (`seikika_connec
     real portals;
   - the ratchet's new-entity floor, including the bootstrap case;
   - meta describe, run against three portals: 83 records (68 rules, 15 scorecards).
-- **`seikika test portal`:** 40/40. Nine expectations are new; they cover every meta rule, including
+- **`seikika test .seikika`:** 40/40. Nine expectations are new; they cover every meta rule, including
   self-application: `meta-rule` scores `rule:seikika/meta-rule/tested`.
 - **The ratchet:**
   - `--update` twice is stable, and `--ci` matches (a fixed point);
@@ -363,7 +490,7 @@ The assessment record carries what the deterministic card needs (`seikika_connec
 - **The ratchet caught this change, twice:** `compare` grew past 80 lines and complexity 15, and the
   CEL walker reached complexity 17. Both were split into named steps; the baseline was not loosened.
 - **D79: the model and assessments:**
-  - `seikika test portal`: 53/53. Thirteen new expectations cover every rule of `meta-kind`,
+  - `seikika test .seikika`: 53/53. Thirteen new expectations cover every rule of `meta-kind`,
     `meta-field`, `meta-connector` and the three `review-*` cards, both ways: fresh, stale, missing,
     failing and unsure.
   - An end-to-end CLI test (`crates/seikika-cli/tests/assess.rs`) covers `describe portal`, `assess
@@ -390,6 +517,6 @@ The assessment record carries what the deterministic card needs (`seikika_connec
   `model.rs` (`describe portal`), `crates/seikika-cli/src/report.rs` (`newEntitiesAtLeast`,
   `advisory`), `crates/seikika-cli/src/assess.rs`, `crates/seikika-api/src/assess.rs`
   (`assessment_brief`), `crates/seikika-connect/src/assessment.rs`,
-  [`crates/seikika-model/schema/assessment.schema.json`](../../crates/seikika-model/schema/assessment.schema.json), `portal/seikika.yaml`
+  [`crates/seikika-model/schema/assessment.schema.json`](../../crates/seikika-model/schema/assessment.schema.json), `.seikika/seikika.yaml`
   (`Kind`, `Field`, `Connector`, `Assessment`, the meta and review scorecards, the rubrics),
-  `portal/assessments/`.
+  `.seikika/assessments/`.

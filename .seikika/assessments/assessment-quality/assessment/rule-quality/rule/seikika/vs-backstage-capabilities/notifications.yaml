@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/notifications
+rubric: assessment-quality
+subjectHash: ac39b55322bd
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/notifications.yaml.
+      .seikika/standards/backstage-comparison.yaml checks whether a user sees
+      a notification, while experiments/backstage-compare/facts.yaml contains
+      an assertion. docs/design/notifications.md describes the intended
+      delivery path.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review separates an event, its routing and a delivered notification.
+      experiments/backstage-compare/RESEARCH.md identifies the comparison
+      condition.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      experiments/backstage-compare/snapshot.py reproduces the hand-set fact.
+      Delivering a known event through a fixture sink would make the real
+      behavior reproducible.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Adding such an event and sink would verify the criterion in
+      .seikika/standards/backstage-comparison.yaml, whose source now points to
+      docs/design/notifications.md.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

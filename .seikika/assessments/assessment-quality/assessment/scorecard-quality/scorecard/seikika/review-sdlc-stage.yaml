@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/review-sdlc-stage
+rubric: assessment-quality
+subjectHash: e3306985303b
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/review-sdlc-stage.yaml.
+      The review card in .seikika/standards/sdlc.yaml uses the original stage
+      assessment, including its recorded failing, unsure and uncited criteria.
+      It has no independent review field of its own.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes a clean original stage judgment from
+      independent approval of that judgment. .seikika/standards/sdlc.yaml and
+      docs/design/scorecards-for-scorecards.md define different levels of
+      evidence.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The existing stage fixtures in .seikika/tests/standards.test.yaml
+      reproduce no-open-findings and no-doubts. A new case separates rubric
+      staleness from changes to the stage content.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed independent-review and clearer action evidence target the
+      limits of .seikika/standards/sdlc.yaml; the remaining gold conditions
+      can still be exercised as written.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

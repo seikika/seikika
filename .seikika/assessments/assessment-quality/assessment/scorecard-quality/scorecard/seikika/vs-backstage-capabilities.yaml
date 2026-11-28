@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-capabilities
+rubric: assessment-quality
+subjectHash: 4e1f8e399e12
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-capabilities.yaml.
+      .seikika/standards/backstage-comparison.yaml mixes a community rule with
+      feature checks. experiments/backstage-compare/RESEARCH.md discusses the
+      capability scenarios and project health as separate axes.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The source reviews metric scope, gate costs, coverage of named scenarios
+      and remediation. The declaration in
+      .seikika/standards/backstage-comparison.yaml and the brief in
+      experiments/backstage-compare/RESEARCH.md establish those comparisons.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The registered scenarios in experiments/backstage-compare/RESEARCH.md
+      can be checked against named rules in
+      .seikika/standards/backstage-comparison.yaml. Some different feature
+      implementations require separate acceptance proof.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The suggestion to separate facts and improve rule-specific fixes
+      addresses the current aggregate in
+      .seikika/standards/backstage-comparison.yaml; the registered brief in
+      experiments/backstage-compare/README.md remains its baseline.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

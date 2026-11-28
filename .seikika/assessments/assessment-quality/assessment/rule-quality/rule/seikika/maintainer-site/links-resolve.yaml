@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-site/links-resolve
+rubric: assessment-quality
+subjectHash: c9066a40bb94
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/links-resolve.yaml.
+      crates/seikika-connector-workspace/src/site.rs treats root-relative link
+      slugs and source-relative files differently.
+      docs/design/site-standards.md explains why the hosted base prefix
+      matters.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review addresses expected content routes, source-file paths and
+      target evidence. crates/seikika-connector-workspace/src/site.rs includes
+      separate helpers for these cases.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The site path tests in crates/seikika-connector-workspace/src/site.rs
+      reproduce the base-prefixed case and nearby file lookup.
+      .seikika/standards/site.yaml consumes both through the same finding
+      list.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed check against actual served routes targets the remaining
+      difference in crates/seikika-connector-workspace/src/site.rs. The
+      existing evidence in .seikika/standards/site.yaml still directs a
+      reviewer to the suspect target.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

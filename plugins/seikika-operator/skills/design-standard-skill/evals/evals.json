@@ -1,0 +1,16 @@
+{
+  "evals": [
+    {
+      "prompt": "I publish a file-size package. One team uses a 400-line limit and another uses 800. Help them use my verification procedure during edits.",
+      "expected": "Keeps one owner guide, binds each operator's loaded scorecard, verifies the threshold in each compiled skill and runs both a boundary case and a consumer behavior check."
+    },
+    {
+      "prompt": "Our deployment readiness score depends on last night's region health. Can we check it while an agent edits a YAML file without access to the cluster?",
+      "expected": "Identifies which local facts can be checked and which decision requires fresh operator evidence. It makes no claim about regional readiness from a local edit."
+    },
+    {
+      "prompt": "Our migration removed every old field name and the rule is green. One supported client no longer reads the response. Should every team get this skill?",
+      "expected": "Reproduces the client failure, preserves the structural result, routes the counterexample to the standard owner and defers rollout pending a compatible remedy."
+    }
+  ]
+}

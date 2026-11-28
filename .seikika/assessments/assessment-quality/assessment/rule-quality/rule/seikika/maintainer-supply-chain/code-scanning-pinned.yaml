@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned
+rubric: assessment-quality
+subjectHash: 2cb53599cc82
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-supply-chain/code-scanning-pinned.yaml.
+      crates/seikika-connector-workspace/src/repo.rs checks whether a workflow
+      text match exists. A parsed per-use pin classification in
+      crates/seikika-connector-workspace/src/workflows.rs answers a stronger
+      question.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers missing config, mixed pinning, evidence and
+      redundancy with the forwarded OpenSSF result.
+      .seikika/standards/repository.yaml records the stated retirement
+      condition.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      .seikika/tests/standards.test.yaml exercises focused and partial
+      repository states, while the small predicate in
+      crates/seikika-connector-workspace/src/repo.rs is sufficient to check
+      the claimed source of false positives.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The assessment proposes the existing per-use signal or deletion of the
+      redundant check. Both address the stated purpose of
+      .seikika/standards/repository.yaml without relying on raw text.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

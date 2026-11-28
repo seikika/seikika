@@ -1,0 +1,18 @@
+{
+  "name": "seikika-catalog-performance-checks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lighthouse": "node lighthouse.mjs",
+    "test": "node lighthouse.mjs"
+  },
+  "devDependencies": {
+    "lighthouse": "13.6.0",
+    "puppeteer-core": "25.16.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "description": "Run fixture-backed browser and Lighthouse checks on the Seikika catalog."
+}

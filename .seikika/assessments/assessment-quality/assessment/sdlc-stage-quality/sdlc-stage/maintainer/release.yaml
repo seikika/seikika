@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/release
+rubric: assessment-quality
+subjectHash: f97a83799170
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml.
+      The lack of a standalone image workflow run is insufficient evidence
+      after custom-image in .github/workflows/release.yml began calling
+      .github/workflows/image.yml. docs/RELEASING.md describes the v0.2.1
+      image flow and a local rehearsal.
+    suggestion: >-
+      Check the reusable job under the release run and verify the published
+      versioned image separately from the rehearsal.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers release archives, the image, install evidence,
+      and local feedback. These are the distinct obligations listed in
+      .seikika/sdlc/stages/maintainer.yaml.
+  - criterion: reproducible
+    verdict: unsure
+    reason: >-
+      The archived release instructions in docs/RELEASING.md allow a
+      reproducible plan. They cannot reconstruct the old release inventory
+      assertion without the original query and tag evidence.
+    suggestion: >-
+      Record release manifests or run links for the exact tag and publish a
+      timed local plan separately.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed plan timing and tagged image evidence each address a
+      condition in .seikika/sdlc/stages/maintainer.yaml and docs/RELEASING.md.
+summary: >-
+  Independently checked the stage assessment against the current
+  declarations, docs and executable checks.

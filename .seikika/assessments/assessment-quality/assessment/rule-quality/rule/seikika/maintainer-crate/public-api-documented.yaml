@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-crate/public-api-documented
+rubric: assessment-quality
+subjectHash: 78ec3193ce3e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml.
+      The claim that empty docs count is obsolete because has_doc in
+      crates/seikika-connector-workspace/src/rust.rs checks nonblank
+      documentation. Its public-item approximation still has separate
+      reachability limits.
+    suggestion: >-
+      Retest doc-hidden, empty and exported items independently and record
+      what the current walker actually counts.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original addresses both the population of public items and the
+      threshold. crates/seikika-connector-workspace/src/rust.rs and
+      .seikika/standards/crates.yaml define the two inputs separately.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The walker and documentation tests in
+      crates/seikika-connector-workspace/src/rust.rs show which attributes
+      supply documentation. A re-export fixture could pin reachability
+      separately.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed scope and threshold explanation pertain directly to the
+      sample in crates/seikika-connector-workspace/src/rust.rs and the
+      coverage rule in .seikika/standards/crates.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

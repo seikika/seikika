@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/names-the-decision-log
+rubric: assessment-quality
+subjectHash: fbc085124cf6
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml.
+      The original identifies the string match and links the actual repository
+      guidance. The former crates/seikika-connector-workspace/src/agentsmd.rs
+      at b9a38a0f does search for a substring.
+  - criterion: complete
+    verdict: fail
+    reason: >-
+      The historical pass ignores a missing link when a prose mention exists.
+      .seikika/standards/agent-docs.yaml asks for a link and the new test in
+      crates/seikika-connector-workspace/src/agentsmd.rs demonstrates that
+      exact distinction.
+    suggestion: >-
+      Reassess the old rule against the prose-only case or assess the updated
+      resolving-link behavior at its current rule hash.
+  - criterion: reproducible
+    verdict: unsure
+    reason: >-
+      The justification relies on the behavior of the existing AGENTS.md. The
+      prior substring implementation in
+      crates/seikika-connector-workspace/src/agentsmd.rs leads to a different
+      judgment on a repository that mentions the directory without linking it.
+    suggestion: >-
+      State which kind of lookup the verdict is about and cite both a
+      functioning link and a prose-only instruction file.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The original contains no failing criterion that calls for a corrective
+      suggestion. The required path in its guidance is consistent with
+      docs/design/agents-md-standards.md.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

@@ -1,6 +1,6 @@
 //! The Astro portal build, embedded so the server can ship in the Rust binary.
 
-use axum::http::{StatusCode, Uri, header};
+use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 
 const INDEX: &str = include_str!("../ui-dist/index.html");
@@ -28,12 +28,12 @@ fn escape_html(value: &str) -> String {
         .replace('"', "&quot;")
 }
 
-pub(crate) fn entity(title: &str, owner: &str) -> Response {
+pub(crate) fn entity(title: &str, owner: Option<&str>) -> Response {
     let title = escape_html(title);
-    let owner = escape_html(owner);
-    let header = format!(
-        "<header id=\"seikika-initial-entity\"><h1>{title}</h1><p>Owner: {owner}</p></header>"
-    );
+    let owner = owner
+        .map(|owner| format!("<p>Owner: {}</p>", escape_html(owner)))
+        .unwrap_or_default();
+    let header = format!("<header id=\"seikika-initial-entity\"><h1>{title}</h1>{owner}</header>");
     let page = INDEX
         .replace(
             "<title>Seikika</title>",
@@ -48,11 +48,75 @@ pub(crate) fn entity(title: &str, owner: &str) -> Response {
     result
 }
 
+// Only build-time, fingerprinted scripts and styles use this negotiation. Private HTML and
+// viewer-specific JSON retain their own cache and encoding policies.
+fn gzip_representation(headers: &HeaderMap) -> Option<bool> {
+    let (mut gzip, mut identity, mut wildcard) = (None, None, None);
+    for value in headers.get_all(header::ACCEPT_ENCODING) {
+        for item in value.to_str().unwrap_or_default().split(',') {
+            let (encoding, weight) =
+                item.trim()
+                    .split_once(';')
+                    .map_or((item, 1.0), |(name, param)| {
+                        let q = param
+                            .trim()
+                            .split_once('=')
+                            .filter(|(key, _)| key.trim().eq_ignore_ascii_case("q"))
+                            .and_then(|(_, val)| val.trim().parse::<f32>().ok())
+                            .filter(|v| (0.0..=1.0).contains(v))
+                            .unwrap_or(0.0);
+                        (name, q)
+                    });
+            match encoding.trim().to_ascii_lowercase().as_str() {
+                "gzip" => gzip = Some(weight),
+                "identity" => identity = Some(weight),
+                "*" => wildcard = Some(weight),
+                _ => {}
+            }
+        }
+    }
+    let gzip = gzip.or(wildcard).unwrap_or(0.0);
+    let plain = identity.unwrap_or(if wildcard == Some(0.0) { 0.0 } else { 1.0 });
+    if gzip > 0.0 && identity.is_none_or(|w| gzip >= w) {
+        Some(true)
+    } else if plain > 0.0 {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// Serve the embedded assets and the portal shell for client-side routes.
-pub async fn asset(uri: Uri) -> Response {
+pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
     let path = uri.path();
-    if let Some((_, ctype, body)) = ASSETS.iter().find(|(asset, _, _)| *asset == path) {
-        return response(ctype, *body);
+    if let Some((_, ctype, plain, gzip)) = ASSETS.iter().find(|(asset, ..)| *asset == path) {
+        let Some(compressed) = gzip_representation(&headers) else {
+            return (
+                StatusCode::NOT_ACCEPTABLE,
+                [(header::VARY, "Accept-Encoding")],
+            )
+                .into_response();
+        };
+        let mut res = response(ctype, if compressed { *gzip } else { *plain });
+        let h = res.headers_mut();
+        h.insert(
+            header::VARY,
+            header::HeaderValue::from_static("Accept-Encoding"),
+        );
+        h.insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("public, max-age=31536000, immutable"),
+        );
+        if compressed {
+            h.insert(
+                header::CONTENT_ENCODING,
+                header::HeaderValue::from_static("gzip"),
+            );
+        }
+        return res;
+    }
+    if path == "/robots.txt" {
+        return StatusCode::NOT_FOUND.into_response();
     }
     if path.starts_with("/v1/") || path.starts_with("/mcp") || path.starts_with("/assets/") {
         return crate::routes::problem(
@@ -68,9 +132,28 @@ pub async fn asset(uri: Uri) -> Response {
 mod tests {
     use super::*;
 
+    #[test]
+    fn static_asset_representation_honors_explicit_exclusions_and_preferences() {
+        for (value, expected) in [
+            ("", Some(false)),
+            ("br, GZip", Some(true)),
+            ("br", Some(false)),
+            ("gzip;q=0, *;q=1", Some(false)),
+            ("identity;q=1, gzip;q=0.2", Some(false)),
+            ("gzip;q=0.5, identity;q=0", Some(true)),
+            ("*;q=0", None),
+            ("*;q=0, gzip", Some(true)),
+            ("gzip;q=invalid", Some(false)),
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::ACCEPT_ENCODING, value.parse().unwrap());
+            assert_eq!(gzip_representation(&headers), expected, "{value}");
+        }
+    }
+
     #[tokio::test]
     async fn entity_uses_the_astro_document_and_escapes_text() {
-        let response = entity("<Checkout>", "Payments & Billing");
+        let response = entity("<Checkout>", Some("Payments & Billing"));
         assert_eq!(
             response.headers()[header::CACHE_CONTROL],
             "private, no-store"
@@ -81,10 +164,10 @@ mod tests {
         let html = std::str::from_utf8(&body).unwrap();
         assert!(html.contains("&lt;Checkout&gt; · Seikika"));
         assert!(html.contains("Owner: Payments &amp; Billing"));
-        assert!(ASSETS.iter().any(|(path, content_type, _)| {
+        assert!(ASSETS.iter().any(|(path, content_type, ..)| {
             content_type.starts_with("text/javascript") && html.contains(path)
         }));
-        assert!(ASSETS.iter().any(|(path, content_type, _)| {
+        assert!(ASSETS.iter().any(|(path, content_type, ..)| {
             content_type.starts_with("text/css") && html.contains(path)
         }));
     }

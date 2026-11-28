@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/open-source-pinned
+rubric: assessment-quality
+subjectHash: fb482baff554
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/open-source-pinned.yaml.
+      The earlier repoGaps at 54e5309a checked an at-sign and would accept a
+      branch name. .seikika/standards/benchmarks.yaml and the pinned-repo
+      example in docs/design/dx-benchmarks.md support the stated distinction.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment covers both reproducible versions and independence of the
+      source projects. The format check in .seikika/standards/benchmarks.yaml
+      covers version syntax, while docs/design/dx-benchmarks.md describes the
+      separate provenance requirement.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The new fixture in .seikika/fixtures/workspace.ndjson and
+      .seikika/tests/standards.test.yaml distinguish a moving ref label from a
+      hexadecimal commit ID. The previous predicate supplies the historical
+      result.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Requiring a commit-shaped pin implements the proposed corrective scope
+      for .seikika/standards/benchmarks.yaml. Confirming the commit exists and
+      the source is open requires additional evidence.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

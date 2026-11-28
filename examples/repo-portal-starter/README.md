@@ -5,13 +5,13 @@ Copy `seikika.yaml` to `.seikika/seikika.yaml` and add the
 [report action](../../actions/report/README.md): the repository is then scored on every push, and a
 pull request fails when anything gets worse than the committed `.seikika/results.json`.
 
-Once v0.2.0 is published, copy [`mise.example.toml`](mise.example.toml) to `mise.toml` at the
+Once v0.2.1 is published, copy [`mise.example.toml`](mise.example.toml) to `mise.toml` at the
 repository root or merge its entries into your existing mise config. Run `mise trust`, `mise install`, then
 `mise exec -- seikika doctor .seikika` to verify the CLI and workspace connector.
 
 | Scorecard | Kind | Bronze | Silver |
 |---|---|---|---|
-| `repo-hygiene` | Repository | README of 50+ words; a CODEOWNERS file | CODEOWNERS starts with a `*` rule; every owner is a team (`@org/team`) **or** only personal handles (`@user`); a LICENSE |
+| `repo-hygiene` | Repository | README of 50+ words; CODEOWNERS names an owner | CODEOWNERS starts with an owned catch-all; use team handles (`@org/team`) or personal handles (`@user`) consistently; readable terms in a root LICENSE, LICENCE or COPYING file |
 | `docs` | Doc (`*.md`, `docs/**/*.md`) | Relative links resolve | — |
 
 Failing rules carry their evidence: for example, individuals mixed into a team CODEOWNERS, or the
@@ -96,4 +96,4 @@ seikika test examples/repo-portal-starter              # the rules' own tests ov
 ```
 
 In a Rust workspace, set `crates: true` in the connector config for per-crate metrics, and borrow
-scorecards from [portal/seikika.yaml](../../portal/seikika.yaml) (Seikika for Seikika).
+scorecards from [.seikika/seikika.yaml](../../.seikika/seikika.yaml) (Seikika for Seikika).

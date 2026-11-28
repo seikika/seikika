@@ -1,0 +1,8 @@
+entity,before_meets,after_meets,shared_author
+assessment:sdlc-stage-quality/sdlc-stage:maintainer/monitor,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:maintainer/plan,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:operator/plan,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:operator/preview,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:operator/verify,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:package-author/build-connector,True,False,Codex
+assessment:sdlc-stage-quality/sdlc-stage:user/monitor,True,False,Codex

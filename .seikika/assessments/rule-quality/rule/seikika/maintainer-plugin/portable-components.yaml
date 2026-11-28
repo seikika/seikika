@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-plugin/portable-components
+rubric: rule-quality
+subjectHash: c209bf00b213
+assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/plugins.rs checks the
+      conventional skills directory and exempts top-level reverse-domain
+      client directories, as described in docs/design/agent-plugins.md. It
+      checks declarations, with runtime portability handled separately.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/plugins.rs walks vendor
+      dot-directories except explicitly ignored build, dependency and Git
+      directories. Moving an intended portable skill to skills/<name>/SKILL.md
+      is the direct route to clear the evidence.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/plugins.yaml gives the portable path, reverse-domain
+      alternative for client-only files, and offending paths.
+      crates/seikika-connector-workspace/src/plugins.rs now implements both
+      placements.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/agent-plugins.md explains portable discovery, and
+      docs/design/plugin-standards.md places the fixed directory convention at
+      bronze.
+summary: >-
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-connector/exercised-in-ci
+rubric: assessment-quality
+subjectHash: ce53f21a6a60
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml.
+      The original identifies a real problem with scans of scripts that CI may
+      never reach. Its comment-only example is described as a current finding
+      even though crates/seikika-connector-workspace/src/connectors.rs already
+      filters comment-only lines at 481d7fed.
+    suggestion: >-
+      Separate the historical comment result from the active issue. Cite a
+      non-comment script that is genuinely unreachable from CI.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers both a mention without a test and a script
+      without a workflow caller. .seikika/standards/connectors.yaml describes
+      the required execution evidence.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The source path predicate in
+      crates/seikika-connector-workspace/src/connectors.rs determines which
+      scripts are scanned. The existing comment regression covers the first
+      case and a script with no caller exercises the second.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Following declared run steps and recording a conformance outcome would
+      supply the execution evidence described by
+      .seikika/standards/connectors.yaml.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.
