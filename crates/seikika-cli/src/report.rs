@@ -104,7 +104,7 @@ fn resync(
         .map_err(|e| format!("connector {name}: cannot start {program}: {e}"))?;
     // The kinds the manifest declares: some connectors (github) resync only the kinds named.
     let cmd =
-        json!({"type": "command", "command": "resync", "command_id": "report", "kinds": kinds});
+        json!({"type": "command", "command": "resync", "command_id": "cmd_report", "kinds": kinds});
     child
         .stdin
         .take()

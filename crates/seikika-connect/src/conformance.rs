@@ -55,9 +55,10 @@ impl Conn {
 
     /// Send a command and collect messages until its `complete`.
     async fn exchange(&mut self, cmd: &Value, timeout: Duration) -> Vec<Value> {
+        let deadline = tokio::time::Instant::now() + timeout;
         self.send(cmd).await;
         let mut out = Vec::new();
-        while let Some(m) = self.read(timeout).await {
+        while let Ok(Some(m)) = tokio::time::timeout_at(deadline, self.read(timeout)).await {
             let done = m["type"] == "complete" && m["command_id"] == cmd["command_id"];
             out.push(m);
             if done {
@@ -156,7 +157,11 @@ pub async fn run(
         ok && errs.is_empty(),
         errs.join("; "),
     );
-    let extra: Vec<&String> = resync_kinds.difference(&declared).collect();
+    let mut advertised = resync_kinds.clone();
+    if let Some(refresh) = reg["capabilities"]["refresh"].as_object() {
+        advertised.extend(refresh.keys().cloned());
+    }
+    let extra: Vec<&String> = advertised.difference(&declared).collect();
     check(
         "capabilities only name declared record kinds",
         extra.is_empty(),
@@ -183,10 +188,12 @@ pub async fn run(
             .iter()
             .filter(|m| m["command_id"] != id.as_str())
             .count();
-        let snap = msgs
-            .iter()
-            .any(|m| m["type"] == "snapshot_complete" && m["kind"] == kind.as_str());
-        let done = msgs.iter().find(|m| m["type"] == "complete");
+        let snap = msgs.iter().any(|m| {
+            m["type"] == "snapshot_complete" && m["kind"] == kind.as_str() && m["command_id"] == id
+        });
+        let done = msgs
+            .last()
+            .filter(|m| m["type"] == "complete" && m["command_id"] == id);
         let complete = done.map(|m| m["status"].clone()).unwrap_or(Value::Null);
         let reason: String = done
             .and_then(|m| m["errors"].as_array())
@@ -195,7 +202,9 @@ pub async fn run(
             .filter_map(|e| e["message"].as_str())
             .map(|e| format!(": {e}"))
             .collect();
-        let acked = msgs.first().is_some_and(|m| m["type"] == "ack");
+        let acked = msgs
+            .first()
+            .is_some_and(|m| m["type"] == "ack" && m["command_id"] == id);
         check(
             &format!("resync {kind}"),
             acked
@@ -261,7 +270,38 @@ pub async fn run(
                     .collect::<Vec<_>>()
             };
             check("refresh is idempotent", data(&a) == data(&b), String::new());
-            let errs = invalid(&a);
+            let completed = |msgs: &[Value], id: &str| {
+                msgs.first().is_some_and(|m| m["type"] == "ack")
+                    && msgs
+                        .last()
+                        .is_some_and(|m| m["type"] == "complete" && m["status"] == "succeeded")
+                    && msgs
+                        .iter()
+                        .filter(|m| m["type"] != "log" && m["type"] != "state")
+                        .all(|m| m["command_id"] == id)
+                    && msgs
+                        .iter()
+                        .filter(|m| matches!(m["type"].as_str(), Some("record" | "not_found")))
+                        .all(|m| m["kind"] == kind)
+                    && ids(msgs, "record") == BTreeSet::from([ext.clone()])
+                    && ids(msgs, "not_found")
+                        == BTreeSet::from(["missing:does-not-exist".to_owned()])
+                    && msgs
+                        .iter()
+                        .filter(|m| matches!(m["type"].as_str(), Some("record" | "not_found")))
+                        .count()
+                        == 2
+                    && !msgs
+                        .iter()
+                        .any(|m| matches!(m["type"].as_str(), Some("snapshot_complete" | "delete")))
+            };
+            check(
+                "refreshes acknowledge and complete the requested scope",
+                completed(&a, "cmd_refresh1") && completed(&b, "cmd_refresh2"),
+                String::new(),
+            );
+            let mut errs = invalid(&a);
+            errs.extend(invalid(&b));
             check(
                 "every refresh message is valid",
                 errs.is_empty(),
@@ -285,7 +325,11 @@ pub async fn run(
             )
             .await
             .iter()
-            .any(|m| m["type"] == "complete"),
+            .any(|m| {
+                m["type"] == "complete"
+                    && m["command_id"] == "cmd_after"
+                    && m["status"] == "succeeded"
+            }),
         None => true,
     };
     check("keeps serving after cancel", still, String::new());
@@ -340,7 +384,7 @@ pub async fn drive_resync(
             reg["type"]
         ));
     }
-    let id = "drive_resync";
+    let id = "cmd_drive";
     let msgs = conn
         .exchange(
             &command(id, json!({"command": "resync", "kinds": kinds})),
