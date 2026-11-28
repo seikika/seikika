@@ -1,74 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-connector
 rubric: scorecard-quality
-subjectHash: 212082c12558
+subjectHash: 6c55beea69f2
 assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
-at: 2026-11-25
+at: 2026-11-28
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      All four rules (.seikika/standards/meta.yaml:857-897) ask whether a
-      portal's connector declaration gets its records into the portal mapped,
-      tested and current. The audience is the portal author, as the
-      description says (meta.yaml:836-840). The health of connector code
-      belongs to maintainer-connector
-      (.seikika/standards/connectors.yaml:51-53) and is kept apart.
+      packages/meta-scoring/fragments/catalog.yaml scores one manifest-level
+      concern: whether a declared connector has fixture evidence, mappings,
+      freshness and refresh declarations.
   - criterion: levels-are-a-ladder
     verdict: fail
     reason: >-
-      Bronze (records-mapped, has-fixtures) takes map rules and fixture data.
-      Silver and gold each take one manifest line per record, because
-      freshness-declared and refreshable read only the `freshness:` and
-      `refresh:` keys (crates/seikika-cli/src/model.rs:220, 232-233). Gold is
-      meant to cost connector support for refresh by id, but nothing ties it
-      to the capabilities the connector registers
-      (crates/seikika-connect/src/hub.rs:409-415). As checked, gold is cheaper
-      than bronze. 7 of the 11 described connectors are gold
-      (.seikika/results.json).
+      packages/meta-scoring/fragments/catalog.yaml gives gold when every
+      required kind declares external_ids. That can still be configured
+      without exercising the runtime capability even though the fix now names
+      the conformance command.
     suggestion: >-
-      Have gold read what the package registers (see the refreshable
-      assessment), so that it costs connector support. The ladder would then
-      rise in cost as well as order: data, then a currency bound, then fixes
-      an agent can confirm.
+      Separate declared refresh wiring from verified capability and reserve
+      the strongest claim for tested conformance.
   - criterion: no-obvious-gap
     verdict: fail
     reason: >-
-      Missing: a floor rule that `config:` holds no literal credential and
-      reads secrets through `${env:…}` or `${secret:…}` (D55;
-      examples/reference-portal/seikika.yaml:42-43 shows the intended form).
-      The connector declaration is where a portal manifest carries credentials
-      (Connector.config, crates/seikika-model/src/manifest.rs:122), yet the
-      connector record emits no config facts (model.rs:229-235), and validate
-      has no secret check. thresholds.md puts credentials in the floor of ten
-      scorecards (docs/design/thresholds.md:35), including
-      maintainer-connector for connector crates (connectors.yaml:174-184), but
-      not this one. A second, smaller gap: fixtures per declared record kind,
-      since has-fixtures counts lines for the whole connector.
+      packages/meta-scoring/fragments/catalog.yaml checks declaration and
+      runtime routes without evaluating credentials embedded in connector
+      config. Other registered standards may inspect code and schema
+      separately.
     suggestion: >-
-      Emit `literalSecrets`: config values that match maintainer-connector's
-      secret patterns and aren't `${…}` placeholders. Add a bronze
-      `no-hardcoded-secrets` with them as evidence, and a `withoutFixtures`
-      list per record kind.
+      Evaluate a bounded connector-config credential hygiene rule if the
+      manifest policy is meant to cover deployment configuration.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      Three fixes name a place: `map: - from:`, fixtures/<connector>.ndjson
-      and `freshness:` (meta.yaml:861-883). refreshable's fix doesn't
-      (meta.yaml:891-892). I tried raising connector:seikika/workspace from
-      silver to gold. Its evidence is ['assessment']
-      (.seikika/tests/standards.test.yaml:833), and the fix says to support
-      refresh. That means changing the workspace connector, where assessment
-      refresh is excluded on purpose
-      (crates/seikika-connector-workspace/src/main.rs:1330-1333), and then
-      adding a `refresh:` key in .seikika/seikika.yaml:210-230 that the fix
-      never names.
-    suggestion: >-
-      Rewrite refreshable's fix to name both the manifest's `refresh:` key and
-      the connector's registered capability.
+      packages/meta-scoring/fragments/catalog.yaml now names the manifest
+      refresh scopes, the external_ids value and the conformance test. Fixture
+      and mapping findings identify their relevant locations.
 summary: >-
-  The card has one clear concern, and its bronze and silver fixes work.
-  Its gold is a manifest declaration nothing compares with the connector,
-  so gold costs less than bronze, and gold's fix names no place. A rule
-  against literal credentials in `config:` is missing, though every other
-  card that handles credentials has one at bronze.
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

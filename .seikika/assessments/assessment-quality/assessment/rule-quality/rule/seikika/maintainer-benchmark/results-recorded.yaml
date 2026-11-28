@@ -1,56 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/results-recorded
 rubric: assessment-quality
-subjectHash: fe3fabe9f45e
-assessor: {kind: agent, name: cursor-reviewer-32, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: dc1b98870244
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
-      cites three places that do not say what the reasons claim.
-      .seikika/tests/standards.test.yaml:1191 is demo-gold's results-recorded
-      pass, and :1244 is the start of demo-bare's declared evidence. The
-      strings the fix-leads-to-pass reason says those lines pin are at :1204
-      (`not run yet`) and :1257-1258 (`no outcome`, `no results path`).
-      docs/design/dx-benchmarks.md:226 is the Silver row. The Gold sentence "A
-      run benchmark records its outcome and results" is line 227. resultGaps
-      (.seikika/standards/benchmarks.yaml:193-202) clears for `complete` or
-      `archived` once outcome and results are both set, so "the only way is
-      status: complete with a made-up outcome" is narrower than the check the
-      reason cites. spec-ab is blocked with an empty outcome
-      (.seikika/benchmarks/spec-ab.yaml:13-15) and is the only live
-      results-recorded failure in .seikika/results.json. The fix at
-      benchmarks.yaml:349-351 and the §2 and §4 citations
-      (dx-benchmarks.md:75, :140-141) do hold.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml.
+      The current card in .seikika/standards/benchmarks.yaml has separate gaps
+      for outcome text and published path. The original assigns specific
+      evidence strings to assertions in .seikika/tests/standards.test.yaml
+      that check different rule results.
     suggestion: >-
-      Point the evidence pins at standards.test.yaml:1204 and :1257, the gold
-      row at dx-benchmarks.md:227, and say archived with a non-empty outcome
-      and results path clears resultGaps the same way complete does.
+      Cite the result rule and point to the actual fixture assertions for each
+      evidence string.
   - criterion: complete
     verdict: pass
     reason: >-
-      The four passes are still the right calls. resultGaps
-      (benchmarks.yaml:200-202) separates an unrun benchmark (`not run yet`)
-      from a run one missing an outcome or a results path, which is what the
-      rule's name and the gold row ask. An empty `ran` is noted and is not, by
-      itself, a pass. Gold with no numeric threshold is justified at
-      dx-benchmarks.md:227 and benchmarks.yaml:352-354.
+      The assessment identifies the two fields and why a result is visible
+      only after a benchmark completes. .seikika/standards/benchmarks.yaml
+      states those conditions explicitly.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The verdicts follow the check and the design table. The wrong line
-      numbers are mechanical; a second reading of resultGaps and the gold row
-      still passes all four criteria.
+      The positive and negative result assertions in
+      .seikika/tests/standards.test.yaml make the declaration behavior
+      checkable after correcting their references.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
-      has no fail or unsure verdict, so there is no suggestion to apply.
+      The fix in .seikika/standards/benchmarks.yaml names the required outcome
+      text and publication path. Those are the fields affected by the
+      assessment guidance.
 summary: >-
-  The rule is judged correctly, but three citations in the assessment do
-  not land. The evidence pins are at standards.test.yaml:1204 and :1257,
-  not :1191 and :1244, and the gold sentence is dx-benchmarks.md:227, not
-  the silver row at :226. Archived entries clear the gap the same way
-  complete ones do.
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

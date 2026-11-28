@@ -579,4 +579,44 @@ mod tests {
                 && rfc3339(1_763_632_800) == "2025-11-20T10:00:00Z"
         );
     }
+
+    #[test]
+    fn a_snapshot_reconciles_only_the_ids_seen_for_its_kind() {
+        let hub = Hub::new();
+        let id = hub.enqueue(Request {
+            command: "resync",
+            kinds: vec!["repository".into(), "team".into()],
+            kind: None,
+            ..req(&[], "background")
+        });
+        let records = [
+            json!({"type": "record", "command_id": id, "kind": "repository", "externalId": "one"}),
+            json!({"type": "record", "command_id": id, "kind": "team", "externalId": "team"}),
+            json!({"type": "record", "command_id": id, "kind": "repository", "externalId": "two"}),
+        ];
+        assert!(hub.on_messages("github", &records, 1).is_empty());
+        let marker = json!({"type": "snapshot_complete", "command_id": id, "kind": "repository"});
+        assert_eq!(
+            hub.on_messages("github", &[marker], 2),
+            vec![(
+                "repository".to_owned(),
+                BTreeSet::from(["one".into(), "two".into()]),
+            )],
+        );
+    }
+
+    #[tokio::test]
+    async fn an_expired_command_is_not_dispatched() {
+        let hub = Hub::new();
+        let id = hub.enqueue(req(&["one"], "interactive"));
+        hub.inner
+            .lock()
+            .unwrap()
+            .commands
+            .get_mut(&id)
+            .unwrap()
+            .deadline = 0;
+        assert!(hub.take("github", Duration::ZERO).await.is_empty());
+        assert_eq!(hub.get(&id).unwrap().status, Status::TimedOut);
+    }
 }

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/cli-skill/has-skill
 rubric: assessment-quality
-subjectHash: 582ada86faef
+subjectHash: 10dd55c7115e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,34 +9,35 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml
-      against the cited sources. .seikika/standards/cli.yaml maps and filters
-      incoming documentation references by filename. .seikika/seikika.yaml
-      supplies the command capture used to produce those references.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml.
+      .seikika/standards/cli.yaml uses inbound document mentions as skill
+      evidence. The mention capture in .seikika/seikika.yaml can associate the
+      command with a skill written for another workflow.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers cross-skill mentions, the limitations of the
-      capture and the stated rationale in docs/design/cli-skills.md. It also
-      identifies the difference between finding a command and documenting its
-      usage.
+      The original separates the current skills catalog from the weakness in
+      the check. Its concern about accidental cross-references is
+      substantiated by .seikika/standards/cli.yaml.
   - criterion: reproducible
     verdict: unsure
     reason: >-
-      docs/design/cli-skills.md permits one skill to cover more than one
-      command. A cross-reference therefore needs to be distinguished from
-      deliberate shared coverage before the own-skill criterion can be
-      reproduced.
+      The coverage predicate in .seikika/standards/cli.yaml counts any skill
+      path. docs/design/cli-skills.md permits genuine shared coverage. The
+      current evidence cannot tell a shared skill from an incidental mention.
     suggestion: >-
-      Describe what counts as a substantive shared skill and contrast that
-      with an incidental mention.
+      Pin one permitted shared skill and one incidental command mention as
+      separate fixtures.
   - criterion: actionable
     verdict: unsure
     reason: >-
-      The suggested slug or metadata match would improve ownership, but
-      .seikika/standards/cli.yaml asks for flags and exit codes and the
-      proposal checks only flags.
+      The proposed explicit ownership only resolves coverage.
+      .seikika/standards/cli.yaml also asks the skill to document flags and
+      exit behavior.
     suggestion: >-
-      Limit the finding to routing, or explain how to verify the promised
-      usage details as well.
+      Give a separate procedure to validate invocation, flags and exit
+      behavior.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

@@ -20,5 +20,20 @@ Do not delete an assessment to turn stale into missing. Invalid files always fai
 For a campaign, use `--queue --campaign NAME --rubric RUBRIC --with-briefs` to collect a bounded
 worklist and its briefs in one pass. Choose a next action with `--action`. Hand off independent
 reviews when the queue names the original assessor, and use the reported assessment path for updates.
+Check `recordedAssessor` and `recordedContributors` for the authors of an existing verdict.
+Use `assessedEntity` on a review row when requesting the original subject's brief.
+For review repairs and evidence requests, add `--with-primary-briefs` to get the current original
+brief in the same run. With shared rubrics, read its criteria from the entry named by `primaryRubric`.
+For a handoff, rerun the same scope with `--reviewer NAME` once an independent reviewer is assigned.
+An earlier self-review remains visible while the new assignment gets a fresh brief.
+Add `--share-rubrics -o json` for a batch with many briefs. Read each brief's criteria and guidance
+from the top-level `rubrics` entry named by its queue item's `rubric` field.
+Read `campaignProgress` for verification totals in the selected scope and across the campaign.
+For an explicit cohort, compare `selected.meetingEntities` across runs to identify changed passes.
+Add `--require-meets` to the campaign queue command to verify completion. It exits with code 1
+if the scope is empty, any subject lacks an applicable rubric, or any subject is below Meets.
+Action filters and display limits leave the gate unchanged.
+Read the result and failure counts from `campaignProgress.meetsGate` in JSON and run manifests.
 Run the check again with `--entity ID --rubric RUBRIC --require-fresh` after updating that subject.
-Use `--run-manifest PATH` to retain version, connector and output evidence for the verification run.
+Use `--run-manifest PATH` to retain campaign progress, version, connector and output evidence for the
+verification run.

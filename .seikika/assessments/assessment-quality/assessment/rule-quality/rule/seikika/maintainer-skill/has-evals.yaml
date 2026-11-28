@@ -1,40 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/has-evals
 rubric: assessment-quality
-subjectHash: a5cdd546572a
+subjectHash: c72532153e12
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-evals.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/skills.rs:432-451 counts array
-      entries without parsing case fields. The three-case recommendation is in
-      docs/design/skill-standards.md:48 and :97. The assessment’s citation to
-      line 47 points to specification requirements rather than the authoring
-      guidance.
-    suggestion: >-
-      Cite the authoring recommendation at line 48 and the portal threshold at
-      line 97.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-evals.yaml.
+      The original array-length finding matches the pre-fix
+      crates/seikika-connector-workspace/src/skills.rs at b9a38a0f. The
+      sharing threshold is stated in the evaluation guidance of
+      docs/design/skill-standards.md, which gives the substantive citation.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks case validity, distinct inputs, the reported count
-      and the rationale for making this a gold check in
+      The assessment names both invalid elements and duplicate prompts, and
+      treats execution as a separate check. That matches the scope of
       .seikika/standards/skills.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/skills.rs:443-451 shows both
-      accepted containers and makes clear why array length alone gives no
-      guarantee of an executable case.
+      The new evals_count_distinct_nonempty_prompts test in
+      crates/seikika-connector-workspace/src/skills.rs pins both malformed
+      rows and repeated prompt text.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Counting distinct nonempty prompts and adding a malformed-case fixture
-      in .seikika/tests/standards.test.yaml would address the stand-in cases
-      the assessment identifies.
+      Requiring distinct nonblank prompts and exercising that contract in
+      crates/seikika-connector-workspace/src/skills.rs addresses both of the
+      reproducible cases. Execution of an eval still belongs to its runner.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

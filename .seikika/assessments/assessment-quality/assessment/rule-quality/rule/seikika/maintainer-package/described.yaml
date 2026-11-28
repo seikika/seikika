@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-package/described
 rubric: assessment-quality
-subjectHash: e25ff9c7d812
+subjectHash: b2f50b0f008d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,29 +9,32 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/described.yaml
-      against the cited sources. npm/ui/package.json now has a description,
-      and report-ui/package.json and ui-kit/package.json also have
-      descriptions. The assessment cites the earlier catalog and presents its
-      two passing manifests as the current inventory.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/described.yaml.
+      The one-character measure follows from .seikika/standards/packages.yaml.
+      The inventory claim still describes two passing manifests as current,
+      while npm/ui/package.json, npm/report-ui/package.json and
+      npm/ui-kit/package.json all have descriptions.
     suggestion: >-
-      Date the historical counts or replace them with the current package
-      report.
+      Qualify the count with its report revision or replace it with a current
+      inventory. Keep the supported placeholder finding.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/standards/packages.yaml checks positive trimmed description
-      length. The assessment distinguishes that check from judging useful
-      content and cites the intended package documentation scope.
+      The original distinguishes required presence from conveying what the
+      package is. .seikika/standards/packages.yaml only measures the former.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/npm.rs counts trimmed description
-      characters, and .seikika/tests/standards.test.yaml records the
-      missing-description evidence.
+      crates/seikika-connector-workspace/src/npm.rs trims the string and
+      counts its characters. The trivial-description case follows
+      deterministically from that fact and .seikika/standards/packages.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A justified minimum or a separate content measure would address the
-      placeholder finding under .seikika/standards/packages.yaml.
+      A documented meaningful-description check in
+      .seikika/standards/packages.yaml would target the gap. The earlier
+      observation is specific enough to pin a rejected placeholder.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

@@ -73,8 +73,7 @@ def main():
                 cells.append(f"{min(vals)} / {median(perf[arm][n], f)} / {max(vals)} ({len(vals)})"
                              if vals else "—")
             spread.append(f"| `{f}` | {n} | {cells[0]} | {cells[1]} |")
-    out_dir = ROOT / ".seikika" / "comparisons"
-    out_dir.mkdir(exist_ok=True)
+    snapshots = {}
     for arm, title in ARMS.items():
         surface = json.loads((results / f"surface-{arm}.json").read_text())
         rec = {"id": arm, "title": title, "version": VERSIONS[arm], "harness": commit,
@@ -83,14 +82,22 @@ def main():
         rec |= {f: surface[f] for f in SURFACE}
         rec |= {f: footprint[arm][f] for f in FOOTPRINT}
         rec |= {f: upgrade[arm][f] for f in UPGRADE}
-        rec |= {f: v["value"] for f, v in facts[arm].items()}
+        manual = facts[arm]
+        overlap = sorted(rec.keys() & manual.keys())
+        if overlap:
+            sys.exit(f"{arm}: manual facts duplicate collected fields: {', '.join(overlap)}")
+        rec.update((field, observation["value"]) for field, observation in manual.items())
         missing = [k for k, v in rec.items() if v is None]
         if missing:
             sys.exit(f"{arm}: no value for {', '.join(missing)}")
         header = (f"# {title}, as measured by experiments/backstage-compare at {commit}.\n"
                   "# Written by snapshot.py; rerun the harness rather than editing it.\n")
         body = yaml.safe_dump({"records": [rec]}, sort_keys=False, allow_unicode=True, width=100)
-        (out_dir / f"{arm}.yaml").write_text(header + body)
+        snapshots[arm] = header + body
+    out_dir = ROOT / ".seikika" / "comparisons"
+    out_dir.mkdir(exist_ok=True)
+    for arm, snapshot in snapshots.items():
+        (out_dir / f"{arm}.yaml").write_text(snapshot)
     print("\n".join(spread))
 
 

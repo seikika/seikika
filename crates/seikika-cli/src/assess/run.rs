@@ -11,6 +11,25 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Instant;
 
+pub(super) struct Phases {
+    pub collected: Instant,
+    pub derived: Instant,
+    pub checked: Instant,
+    pub rendered: Instant,
+}
+
+impl Phases {
+    fn elapsed_ms(&self, started: Instant, prepared: Instant) -> Value {
+        json!({
+            "setupAndCollection": (self.collected - started).as_millis(),
+            "derive": (self.derived - self.collected).as_millis(),
+            "check": (self.checked - self.derived).as_millis(),
+            "render": (self.rendered - self.checked).as_millis(),
+            "prepareManifest": (prepared - self.rendered).as_millis(),
+        })
+    }
+}
+
 pub(super) struct Record<'a> {
     pub options: &'a Check,
     pub root: &'a Path,
@@ -18,8 +37,10 @@ pub(super) struct Record<'a> {
     pub inputs: &'a InputSnapshot,
     pub files_hash: String,
     pub output: &'a str,
+    pub campaign_progress: Option<&'a Value>,
     pub code: u8,
     pub started: Instant,
+    pub phases: Phases,
 }
 
 fn hex(hash: impl AsRef<[u8]>) -> String {
@@ -80,8 +101,11 @@ fn common(options: &Check, started: Instant, code: u8) -> Value {
         "scope": {
             "campaign": options.campaign, "rubric": options.rubric, "entities": options.entities,
             "queue": options.queue, "action": options.action, "limit": options.limit,
-            "withBriefs": options.with_briefs, "reviewer": options.reviewer,
-            "requireFresh": options.require_fresh, "output": options.output,
+            "withBriefs": options.with_briefs, "withPrimaryBriefs": options.with_primary_briefs,
+            "shareRubrics": options.share_rubrics,
+            "reviewer": options.reviewer,
+            "requireFresh": options.require_fresh, "requireMeets": options.require_meets,
+            "output": options.output,
         },
         "elapsedMs": started.elapsed().as_millis(),
         "exitCode": code,
@@ -175,8 +199,10 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         inputs,
         files_hash,
         output,
+        campaign_progress,
         code,
         started,
+        phases,
     } = run;
     let (coverage, extra_records) = connector_coverage(options, manifest, inputs);
     let rubrics: BTreeMap<_, _> = manifest
@@ -197,10 +223,15 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     doc["inputsSha256"] = json!(json_digest(&(&inputs.records, &inputs.native)));
     doc["parsedAssessmentFilesSha256"] = json!(files_hash);
     doc["outputSha256"] = json!(hex(Sha256::digest(output.as_bytes())));
+    if let Some(progress) = campaign_progress {
+        doc["campaignProgress"] = progress.clone();
+    }
     doc["connectors"] = coverage;
     doc["additionalInputRecords"] = extra_records;
     doc["rubricHashes"] = json!(rubrics);
     doc["tools"] = json!(tool_versions(options, manifest));
-    doc["elapsedMs"] = json!(started.elapsed().as_millis());
+    let prepared = Instant::now();
+    doc["elapsedMs"] = json!((prepared - started).as_millis());
+    doc["phaseElapsedMs"] = phases.elapsed_ms(started, prepared);
     save(path, &doc)
 }

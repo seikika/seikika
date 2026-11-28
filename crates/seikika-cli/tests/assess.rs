@@ -275,11 +275,11 @@ fn reviews_stop_at_one_level() {
     let manifest = MANIFEST
         .replace(
             "      subjectHash: {type: string}\n",
-            "      subjectHash: {type: string}\n      rubric: {type: string}\n      hash: {type: string}\n",
+            "      subjectHash: {type: string}\n      rubric: {type: string}\n      hash: {type: string}\n      entity: {type: string}\n",
         )
         .replace(
             "'verdict': record.verdict}",
-            "'verdict': record.verdict, 'rubric': record.rubric, 'hash': record.hash}",
+            "'verdict': record.verdict, 'rubric': record.rubric, 'hash': record.hash, 'entity': record.entity}",
         )
         .replace("relations: {assesses: \"[record.entity]\"}", "relations: {assesses: \"record.entity.startsWith('thing:') ? [record.entity] : []\"}")
         .replace(
@@ -311,6 +311,22 @@ fn reviews_stop_at_one_level() {
         check.contains("assessment-review: 0 fresh, 0 stale, 1 missing"),
         "{check}"
     );
+    let queue = stdout(&seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--rubric",
+        "assessment-review",
+        "-o",
+        "json",
+    ]));
+    let queue: Value = serde_json::from_str(&queue).unwrap();
+    let row = &queue["queue"][0];
+    assert_eq!(row["entity"], first);
+    assert_eq!(row["assessedEntity"], "thing:a");
+    assert!(row.get("brief").is_none());
     let file = dir.join("assessments/assessment-review/assessment/thing-review/thing/a.yaml");
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(
@@ -336,6 +352,67 @@ fn reviews_stop_at_one_level() {
         "{}",
         String::from_utf8_lossy(&o.stderr)
     );
+
+    // An original with a passing assessment can still need its review repaired.
+    let original = dir.join("assessments/moved-original.yaml");
+    std::fs::write(&original, ASSESSMENT).unwrap();
+    let failing = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("verdict: pass", "verdict: fail");
+    std::fs::write(&file, &failing).unwrap();
+    let queue_args = [
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--rubric",
+        "assessment-review",
+        "--with-briefs",
+        "--with-primary-briefs",
+        "--share-rubrics",
+        "-o",
+        "json",
+    ];
+    let queue = stdout(&seikika(&queue_args));
+    let queue: Value = serde_json::from_str(&queue).unwrap();
+    let row = &queue["queue"][0];
+    assert_eq!(row["action"], "repair");
+    assert_eq!(row["primaryBrief"]["entity"], "thing:a");
+    assert_eq!(row["primaryBrief"]["subjectHash"], "0123456789ab");
+    assert_eq!(
+        row["primaryBrief"]["file"],
+        "assessments/moved-original.yaml"
+    );
+    assert_eq!(row["primaryRubric"], "thing-review");
+    assert_eq!(
+        row["primaryBrief"]["recordedAssessment"],
+        serde_json::json!({"state":"fresh","subjectHash":"0123456789ab","rubricHash":null})
+    );
+    assert_eq!(queue["rubrics"]["thing-review"]["name"], "thing-review");
+    assert_eq!(
+        queue["rubrics"]["assessment-review"]["name"],
+        "assessment-review"
+    );
+    assert!(row["primaryBrief"].get("rubric").is_none());
+    std::fs::write(
+        &original,
+        ASSESSMENT.replace("0123456789ab", "999999999999"),
+    )
+    .unwrap();
+    let stale: Value = serde_json::from_str(&stdout(&seikika(&queue_args))).unwrap();
+    let brief = &stale["queue"][0]["primaryBrief"];
+    assert_eq!(brief["subjectHash"], "0123456789ab");
+    assert_eq!(
+        brief["recordedAssessment"],
+        serde_json::json!({"state":"stale","subjectHash":"999999999999","rubricHash":null})
+    );
+    std::fs::write(&file, failing.replace("verdict: fail", "verdict: unsure")).unwrap();
+    let evidence: Value = serde_json::from_str(&stdout(&seikika(&queue_args))).unwrap();
+    let row = &evidence["queue"][0];
+    assert_eq!(row["action"], "collect-evidence");
+    assert_eq!(row["primaryRubric"], "thing-review");
+    assert_eq!(row["primaryBrief"], stale["queue"][0]["primaryBrief"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -442,7 +519,7 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     std::fs::write(
         &path,
         format!(
-            "{}rubricHash: \"{}\"\n",
+            "{}rubricHash: \"{}\"\ncontributors: [review-partner]\n",
             ASSESSMENT.replace("0123456789ab", "000000000000"),
             "0".repeat(64)
         ),
@@ -480,11 +557,40 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     assert_eq!(row["versions"]["subject"]["current"], "0123456789ab");
     assert_eq!(row["versions"]["subject"]["recorded"], "000000000000");
     assert_eq!(row["assessmentPath"], "assessments/previous-layout.yml");
+    assert_eq!(row["recordedAssessor"], "test");
+    assert_eq!(
+        row["recordedContributors"],
+        serde_json::json!(["review-partner"])
+    );
     assert_eq!(row["brief"]["file"], row["assessmentPath"]);
+    let markdown = seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--entity",
+        "thing:a",
+    ]);
+    assert!(stdout(&markdown).contains("Recorded assessor test with contributors review-partner."));
     let record: Value = serde_json::from_slice(&std::fs::read(record_path).unwrap()).unwrap();
     assert_eq!(record["connectors"]["things"]["status"], "fixture");
     assert_eq!(record["scope"]["action"], "assess");
     assert_eq!(record["exitCode"], 0);
+    assert!(record.get("campaignProgress").is_none());
+    let total = record["elapsedMs"].as_u64().unwrap();
+    let phases = &record["phaseElapsedMs"];
+    let sum: u64 = [
+        "setupAndCollection",
+        "derive",
+        "check",
+        "render",
+        "prepareManifest",
+    ]
+    .into_iter()
+    .map(|phase| phases[phase].as_u64().unwrap())
+    .sum();
+    assert!((sum..=sum + 4).contains(&total));
     assert_eq!(
         record["outputSha256"],
         Sha256::digest(&output.stdout)
@@ -517,5 +623,358 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     let body: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(body["totalPending"], 0);
     assert_eq!(body["pendingByAction"]["assess"], 1);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn campaign_progress_covers_selected_subjects_before_queue_filters() {
+    let manifest = MANIFEST.replace("entity.reviewState == 'fresh'", "entity.title == 'a'")
+        + "\ncampaigns:\n  - name: reviewed-things\n    title: Reviewed things\n    owner: group:maintainers\n    includes: [{scorecard: reviewed, atLeast: bronze}]\n";
+    let root = portal_with("campaign-progress", &manifest);
+    let fixtures = root.join("fixtures/things.ndjson");
+    let entities = ["a", "b", "c", "d"].map(|name| {
+        serde_json::json!({
+            "type": "record", "kind": "thing", "externalId": format!("thing:{name}"),
+            "data": {"name": name, "hash": "0123456789ab"}
+        })
+        .to_string()
+    });
+    std::fs::write(fixtures, entities.join("\n")).unwrap();
+    let campaign = [
+        "assess",
+        "check",
+        root.to_str().unwrap(),
+        "--fixtures",
+        "--queue",
+        "--campaign",
+        "reviewed-things",
+    ];
+    let selection = [
+        "--entity", "thing:a", "--entity", "thing:b", "--entity", "thing:c", "--limit", "1",
+    ];
+    let base = [campaign.as_slice(), selection.as_slice()].concat();
+    let queue = |action| {
+        let output = seikika(&[base.as_slice(), &["--action", action, "-o", "json"]].concat());
+        serde_json::from_str::<Value>(&stdout(&output)).unwrap()
+    };
+    let record = root.join("campaign-run.json");
+    let args = [
+        base.as_slice(),
+        &[
+            "--action",
+            "assess",
+            "--run-manifest",
+            record.to_str().unwrap(),
+            "-o",
+            "json",
+        ],
+    ]
+    .concat();
+    let limited: Value = serde_json::from_str(&stdout(&seikika(&args))).unwrap();
+    assert_eq!(limited["totalPending"], 2);
+    assert_eq!(limited["returned"], 1);
+    assert_eq!(
+        limited["campaignProgress"],
+        serde_json::json!({
+            "selected": {"inScope": 3, "meeting": 1, "meetingEntities": ["thing:a"]},
+            "overall": {"inScope": 4, "meeting": 1}
+        })
+    );
+    let filtered = queue("repair");
+    assert_eq!(filtered["returned"], 0);
+    assert_eq!(filtered["campaignProgress"], limited["campaignProgress"]);
+    let run: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    assert_eq!(run["campaignProgress"], limited["campaignProgress"]);
+    let gated = seikika(
+        &[
+            base.as_slice(),
+            &[
+                "--require-meets",
+                "--action",
+                "repair",
+                "--run-manifest",
+                record.to_str().unwrap(),
+                "-o",
+                "json",
+            ],
+        ]
+        .concat(),
+    );
+    assert_eq!(gated.status.code(), Some(1));
+    let mut expected = filtered;
+    expected["campaignProgress"]["meetsGate"] = serde_json::json!({
+        "passed": false, "emptyScope": false, "belowMeets": 2, "unmatched": 0
+    });
+    assert_eq!(
+        serde_json::from_slice::<Value>(&gated.stdout).unwrap(),
+        expected
+    );
+    let run: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(run["exitCode"], 1);
+    assert_eq!(run["scope"]["requireMeets"], true);
+    assert_eq!(run["campaignProgress"], expected["campaignProgress"]);
+    let passing = seikika(
+        &[
+            campaign.as_slice(),
+            &["--require-meets", "--entity", "thing:a"],
+        ]
+        .concat(),
+    );
+    assert!(stdout(&passing).contains("Campaign meeting 1/1"));
+    assert!(stdout(&passing).contains("Meets gate passed."));
+    let gated_markdown =
+        seikika(&[base.as_slice(), &["--require-meets", "--action", "repair"]].concat());
+    assert_eq!(gated_markdown.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&gated_markdown.stdout)
+            .contains("Meets gate failed. 2 below Meets, 0 without an applicable rubric.")
+    );
+    assert!(
+        stdout(&seikika(&base))
+            .contains("Campaign meeting 1/3 in the selected scope and 1/4 overall.")
+    );
+    let unscoped = seikika(&[campaign.as_slice(), &["-o", "json"]].concat());
+    let unscoped: Value = serde_json::from_str(&stdout(&unscoped)).unwrap();
+    assert_eq!(unscoped["campaignProgress"]["selected"]["inScope"], 4);
+    assert!(
+        unscoped["campaignProgress"]["selected"]
+            .get("meetingEntities")
+            .is_none()
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn campaign_meets_gate_rejects_empty_and_unmatched_scopes() {
+    let manifest = MANIFEST
+        .replace("entity.reviewState == 'fresh'", "true")
+        .replace(
+            "      title: {type:",
+            "      rubric: {type: string}\n      title: {type:",
+        )
+        .replace(
+            "'title': record.name,",
+            "'rubric': record.rubric, 'title': record.name,",
+        )
+        + "\ncampaigns:\n  - name: reviewed-things\n    title: Reviewed things\n    owner: group:maintainers\n    includes: [{scorecard: reviewed, atLeast: bronze}]\n";
+    let root = portal_with("campaign-meets-empty", &manifest);
+    let fixtures = root.join("fixtures/things.ndjson");
+    std::fs::write(
+        &fixtures,
+        r#"{"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a","hash":"0123456789ab","rubric":"thing-review"}}"#,
+    )
+    .unwrap();
+    let base = ["assess", "check", root.to_str().unwrap(), "--fixtures"];
+    let scope = ["--queue", "--campaign", "reviewed-things", "-o", "json"];
+    let gate = [base.as_slice(), scope.as_slice(), &["--require-meets"]].concat();
+    let unmatched = seikika(&gate);
+    assert_eq!(unmatched.status.code(), Some(1));
+    let output: Value = serde_json::from_slice(&unmatched.stdout).unwrap();
+    assert_eq!(
+        output["unmatchedCampaignEntities"],
+        serde_json::json!(["thing:a"])
+    );
+    assert_eq!(output["campaignProgress"]["overall"]["meeting"], 1);
+    assert_eq!(
+        output["campaignProgress"]["meetsGate"],
+        serde_json::json!({"passed": false, "emptyScope": false, "belowMeets": 0, "unmatched": 1})
+    );
+    std::fs::write(fixtures, "").unwrap();
+    let empty = seikika(&gate);
+    assert_eq!(empty.status.code(), Some(1));
+    let output: Value = serde_json::from_slice(&empty.stdout).unwrap();
+    assert_eq!(output["campaignProgress"]["overall"]["inScope"], 0);
+    assert_eq!(
+        output["campaignProgress"]["meetsGate"],
+        serde_json::json!({"passed": false, "emptyScope": true, "belowMeets": 0, "unmatched": 0})
+    );
+    for args in [
+        &["--queue", "--require-meets"][..],
+        &["--campaign", "reviewed-things", "--require-meets"],
+    ] {
+        let unscoped = seikika(&[base.as_slice(), args].concat());
+        assert_eq!(unscoped.status.code(), Some(2));
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn shared_queue_rubrics_reconstruct_complete_briefs() {
+    let alternate = "  - name: alternate\n    kind: Thing\n    criteria:\n      - {name: clear, question: Is it clear?}\n";
+    let manifest = MANIFEST.replace(
+        "tests: [tests/t.test.yaml]",
+        &format!("{alternate}tests: [tests/t.test.yaml]"),
+    );
+    let root = portal_with("shared-rubrics", &manifest);
+    let fixtures = root.join("fixtures/things.ndjson");
+    let original = std::fs::read_to_string(&fixtures).unwrap();
+    let other = original
+        .replace("thing:a", "thing:b")
+        .replace("\"a\"", "\"b\"");
+    std::fs::write(&fixtures, format!("{original}\n{other}\n")).unwrap();
+    let portal = root.to_str().unwrap();
+    let args = [
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--with-briefs",
+        "-o",
+        "json",
+    ];
+    let full = seikika(&args);
+    let record = root.join("run.json");
+    let compact = seikika(
+        &[
+            args.as_slice(),
+            &[
+                "--share-rubrics",
+                "--run-manifest",
+                record.to_str().unwrap(),
+            ],
+        ]
+        .concat(),
+    );
+    let full: Value = serde_json::from_str(&stdout(&full)).unwrap();
+    let mut compact: Value = serde_json::from_str(&stdout(&compact)).unwrap();
+    let rubrics = compact.as_object_mut().unwrap().remove("rubrics").unwrap();
+    assert_eq!(rubrics.as_object().unwrap().len(), 2);
+    let rows = compact["queue"].as_array_mut().unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in rows {
+        let name = row["rubric"].as_str().unwrap();
+        assert!(row["brief"].get("rubric").is_none());
+        row["brief"]["rubric"] = rubrics[name].clone();
+    }
+    assert_eq!(compact, full);
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["scope"]["shareRubrics"], true);
+    let wrong_format = seikika(&[
+        "assess",
+        "check",
+        "nonexistent-portal",
+        "--queue",
+        "--with-briefs",
+        "--share-rubrics",
+    ]);
+    assert_eq!(wrong_format.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&wrong_format.stderr).contains("requires JSON output"));
+    let missing_briefs = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--queue",
+        "--share-rubrics",
+        "-o",
+        "json",
+    ]);
+    assert_eq!(missing_briefs.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&missing_briefs.stderr).contains("--with-briefs"));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_cohort_file_replays_the_explicit_scope_and_rejects_empty_input() {
+    let root = portal_with("cohort-file", MANIFEST);
+    let portal = root.to_str().unwrap();
+    let cohort = root.join("cohort.txt");
+    std::fs::write(&cohort, "# Frozen cohort\n\n thing:a \nthing:a\n").unwrap();
+    let file = cohort.to_str().unwrap();
+    let explicit = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--entity",
+        "thing:a",
+        "-o",
+        "json",
+    ]);
+    let selected = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--entity-file",
+        file,
+        "-o",
+        "json",
+    ]);
+    assert_eq!(stdout(&explicit), stdout(&selected));
+    std::fs::write(&cohort, "# No selected subjects\n").unwrap();
+    let invalid = seikika(&[
+        "assess",
+        "check",
+        "nonexistent-portal",
+        "--entity-file",
+        file,
+    ]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&invalid.stderr).contains("contains no assessment subject IDs")
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn connector_fixture_count_uses_records_that_survive_ingest() {
+    let root = portal_with("fixture-record-count", MANIFEST);
+    let fixture = root.join("fixtures/things.ndjson");
+    let original = std::fs::read_to_string(&fixture).unwrap();
+    let deleted = r#"{"type":"delete","kind":"thing","externalId":"thing:a"}"#;
+    let record_count = || {
+        let output = seikika(&["describe", "portal", root.to_str().unwrap()]);
+        stdout(&output)
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|row| row["externalId"] == "connector:demo/things")
+            .unwrap()["data"]["fixtureRecords"]
+            .as_u64()
+            .unwrap()
+    };
+    std::fs::write(&fixture, format!("{original}\n{original}\n")).unwrap();
+    assert_eq!(record_count(), 1);
+    std::fs::write(&fixture, format!("{original}\n{deleted}\n")).unwrap();
+    assert_eq!(record_count(), 0);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn the_work_queue_shows_current_finding_reasons_and_omits_stale_details() {
+    let root = portal_with("queue-findings", MANIFEST);
+    let portal = root.to_str().unwrap();
+    let assessment = root.join("assessments/thing-review/thing/a.yaml");
+    let failing = ASSESSMENT.replace(
+        "verdict: pass, reason: It does what it says on the tin.",
+        "verdict: fail, reason: Evidence is missing., suggestion: Add a source reference.",
+    );
+    let inspect = || {
+        let result = seikika(&[
+            "assess",
+            "check",
+            portal,
+            "--fixtures",
+            "--queue",
+            "-o",
+            "json",
+        ]);
+        serde_json::from_str::<Value>(&stdout(&result)).unwrap()
+    };
+    std::fs::write(&assessment, &failing).unwrap();
+    let fresh = inspect();
+    assert_eq!(
+        fresh["queue"][0]["findings"][0],
+        serde_json::json!({
+            "criterion":"useful", "verdict":"fail", "reason":"Evidence is missing.",
+            "suggestion":"Add a source reference.", "citationMissing":false
+        })
+    );
+    std::fs::write(&assessment, failing.replace("0123456789ab", "000000000000")).unwrap();
+    let stale = inspect();
+    assert_eq!(stale["queue"][0]["state"], "stale");
+    assert!(stale["queue"][0].get("findings").is_none());
     std::fs::remove_dir_all(root).unwrap();
 }

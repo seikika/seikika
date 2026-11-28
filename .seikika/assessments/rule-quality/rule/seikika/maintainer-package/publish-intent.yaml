@@ -3,46 +3,34 @@ entity: rule:seikika/maintainer-package/publish-intent
 rubric: rule-quality
 subjectHash: 0634ad1d2f67
 assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
-at: 2026-11-25
+at: 2026-11-28
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      `entity.private || entity.version != ''`
-      (.seikika/standards/packages.yaml:73-86) is exactly the rationale's
-      dichotomy: protected from an accidental publish (npm refuses `private:
-      true`, per the npm package.json page the rule links) or ready for a
-      deliberate one. The connector reads `private` as a JSON boolean and
-      `version` trimmed (crates/seikika-connector-workspace/src/npm.rs:20-21).
-      The edge it misreads is `"private": "true"` as a string, which npm
-      treats as truthy but the connector reads as false, so it fails a
-      protected package; that is rare and errs toward a flag.
+      .seikika/standards/packages.yaml accepts a real private flag or a
+      recorded version. npm/report-ui/package.json and npm/ui-kit/package.json
+      exercise the versioned public side.
   - criterion: hard-to-game
     verdict: pass
     reason: >-
-      The two ways to pass are the two outcomes the rule wants. Setting
-      `private: true` on a package someone does mean to publish makes `npm
-      publish` refuse it, which shows up at once; setting a version is the
-      prerequisite for publishing. Neither leaves the ambiguity the rule
-      targets. All four live manifests are private (.seikika/results.json,
-      maintainer-package block).
+      crates/seikika-connector-workspace/src/npm.rs reads the boolean private
+      value and package version as distinct fields. A text value for private
+      does not satisfy the private side.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence 'public package with no version' (packages.yaml:76) names
-      both missing facts, and the fix gives both remedies with the field
-      names. The unsafe fixture pins the failure
-      (.seikika/tests/standards.test.yaml:555-556); either change flips the
-      two-field check.
+      .seikika/standards/packages.yaml names the manifest fields, and
+      .seikika/tests/standards.test.yaml includes private or versioned success
+      and a public package missing its version.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      No numeric threshold. Bronze is set by D76
-      (docs/decisions/D01M7W56B7R0000000000000000.md: "bronze is a name, a
-      private package or a version") and the npm source table in
-      docs/design/package-standards.md:33, which records that `private: true`
-      makes npm refuse to publish.
+      .seikika/standards/packages.yaml places publish intent at bronze because
+      a package must be deliberately private or prepared for publication.
 summary: >-
-  A precise bronze rule: its check is the rationale stated as CEL, both
-  outcomes are tested, and the cheap ways to pass are the right ones. The
-  only misread is a string "true" for `private`, which fails safe.
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

@@ -88,13 +88,13 @@ The skills themselves are what operators' agents load.
 | bronze | `valid-frontmatter` | `frontmatterErrors` is empty |
 | bronze | `description-says-when` | 20–1024 characters and at least one trigger cue. 20 is SkillEvaluator's hard short-description deduction. The spec's own ceiling is 1024. The cue list is the spec's "when", not SkillEvaluator's `use` / `for` / `helps`, which match almost every sentence |
 | bronze | `third-person` | A non-empty description with none of those pronouns. The description is part of the prompt that routes skills |
-| silver | `has-procedure` | At least three numbered steps |
-| silver | `has-example` | At least one fenced block |
+| silver | `has-procedure` | At least three steps in one rendered ordered list |
+| silver | `has-example` | At least one nonempty fenced code block |
 | silver | `links-resolve` | No missing relative target |
 | silver | `within-body-budget` | Body ≤ 500 lines and ≤ 5000 estimated tokens |
 | silver | `portable-paths` | No Windows path |
 | gold | `states-boundaries` | The body names a limit, an error path, or a prerequisite. Incidental `fail` does not count |
-| gold | `has-evals` | At least three cases in `evals/evals.json`. Anthropic's bar for sharing. The file is the contract a later runner would execute |
+| gold | `has-evals` | At least three distinct nonblank prompts in `evals/evals.json`. Anthropic's bar for sharing. The file is the contract a later runner would execute |
 | gold | `no-hidden-instructions` | No hidden or bidi character. SkillBench SAFE-03 / SAFE-04 |
 | gold | `no-hardcoded-secrets` | No secret shape. SkillBench SAFE-12, narrowed so a sentence about tokens is not a finding |
 | gold | `one-level-deep` | Link chains stop at one hop, and the directory has at most three other files. The spec's "one level deep", and SkillsBench's finding that focused skills (at most three modules) beat larger ones |

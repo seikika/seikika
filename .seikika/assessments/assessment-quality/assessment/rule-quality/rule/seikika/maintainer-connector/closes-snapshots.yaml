@@ -1,57 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/closes-snapshots
 rubric: assessment-quality
-subjectHash: 3ecb783ecdb0
-assessor: {kind: agent, name: cursor-reviewer-10, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: cbb9806b0f04
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      Most citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml
-      hold: connectors.yaml:129, 130-132 and 133-136 are the evidence, fix and
-      rationale; crates/seikika-connector-workspace/src/connectors.rs:41 is
-      the substring test and 134-136 the push-only phrase;
-      conformance.rs:168-170 checks per kind; github main.rs:433 calls
-      `out.snapshot_complete(kind)`; standards.test.yaml:398-400 pins the
-      partial fixture; connector-standards.md:21 and 84 place it. But "The six
-      live connectors call it for real" is false: there are six
-      crates/seikika-connector-* and seikika-connector-scim never mentions
-      `snapshot_complete` (it is push-only,
-      crates/seikika-connector-scim/src/main.rs:14, and passes by the
-      exemption). A scratch crate with `// TODO: ... snapshot_complete` and a
-      doc saying "it is not push-only" reproduced both hard-to-game routes.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml.
+      The substring finding in
+      crates/seikika-connector-workspace/src/connectors.rs holds. The original
+      says all six connectors call snapshot_complete, but
+      crates/seikika-connector-scim/src/main.rs is push-only and relies on the
+      exemption.
     suggestion: >-
-      Say "the five pull connectors call it for real; scim is exempt as
-      push-only".
+      Correct the live inventory and distinguish push-only connectors from
+      connectors tested for snapshot completion.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails match the code: one `contains` over all crate text
-      (crates/seikika-connector-workspace/src/connectors.rs:41) cannot see
-      per-kind closure, and pushOnly is `doc.contains("push-only")` (line 136
-      in the same file). fix-leads-to-pass and threshold-justified are right:
-      the fix names the message and where, and D73
-      (docs/decisions/D01M7W4FRJR0000000000000000.md) places it at silver.
+      The original considers incomplete per-kind conversations and the
+      push-only bypass. Those are distinct from substring evidence in
+      .seikika/standards/connectors.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Both fails rest on two lines of code
-      (crates/seikika-connector-workspace/src/connectors.rs:41, 136) and
-      reproduce on a scratch crate through
-      target/debug/seikika-connector-workspace (snapshotComplete true,
-      pushOnly true).
+      The per-kind completion assertion in
+      crates/seikika-cli/src/conformance.rs supplies the relevant execution
+      check and crates/seikika-connector-workspace/src/connectors.rs shows the
+      static limitation.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Comparing the kinds in `snapshot_complete(` with those in `record(`
-      fixes the one-kind-closes-all case behind measures-intent. Ignoring
-      comments and test modules, and deriving pushOnly from run_remote without
-      run_stdio, closes both scratch routes behind hard-to-game.
+      Using the conformance result for required kinds would directly replace
+      the substring proxy in .seikika/standards/connectors.yaml.
 summary: >-
-  The two fails are right and reproduce on a scratch crate, and the passes
-  match connectors.yaml and D73. One claim is wrong: scim, one of the six
-  live connectors, never sends `snapshot_complete`, so "the six live
-  connectors call it for real" should say five. That doesn't change any
-  verdict.
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

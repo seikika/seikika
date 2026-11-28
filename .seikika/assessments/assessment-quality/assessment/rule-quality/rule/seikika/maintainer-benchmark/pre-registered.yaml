@@ -1,53 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/pre-registered
 rubric: assessment-quality
-subjectHash: 5b49fb230f03
-assessor: {kind: agent, name: cursor-reviewer-31, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 998e0183b403
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      Most of
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/pre-registered.yaml
-      holds: hypothesisGaps is hypotheses.size() == 0
-      (.seikika/standards/benchmarks.yaml:166-172), the fix at :299-300 asks
-      for a README bar, spec-ab lists R7 against S1-S3
-      (experiments/spec-ab/README.md:55-61), security-ab.yaml:10 is one
-      sentence, and F1-F14 are in experiments/backstage-compare/RESEARCH.md
-      not its README. The pin does not.
-      .seikika/tests/standards.test.yaml:1238 is method-registered evidence
-      for demo-unregistered, not a pre-registered failure. That failure is at
-      standards.test.yaml:1251. Silver's "its hypotheses" is
-      dx-benchmarks.md:226, not :225, which is the bronze row.
-    suggestion: >-
-      Cite standards.test.yaml:1251 for the pre-registered fail and
-      dx-benchmarks.md:226 for the silver row. The four verdicts can stay.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/pre-registered.yaml.
+      The old check in .seikika/standards/benchmarks.yaml only counted list
+      entries. The example in experiments/spec-ab/README.md shows how an
+      actual bar can be documented beyond that fact.
   - criterion: complete
     verdict: pass
     reason: >-
-      The check is a non-empty list (benchmarks.yaml:170-172 and :296), so
-      measures-intent and hard-to-game fail correctly: spec-ab,
-      backstage-compare and security-ab pass with ids that are not the README
-      bars, and s4s-fresh-agent.yaml has hypotheses: []. fix-leads-to-pass is
-      right because filling the list clears hypothesisGaps. There is no
-      numeric threshold. No criterion is the wrong way around.
+      The original distinguishes a hypothesis ID from a decision threshold
+      fixed before a run. docs/design/dx-benchmarks.md requires the latter as
+      well as a named hypothesis.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      A second assessor reading benchmarks.yaml:166-172, the three catalog
-      files and the two READMEs gets the same two fails and two passes. The
-      wrong test line does not change those verdicts.
+      The status and hypothesis assertions in
+      .seikika/tests/standards.test.yaml reproduce the static case. The
+      historical record is needed to establish when actual bars were written.
   - criterion: actionable
     verdict: pass
     reason: >-
-      hypothesesNotInReadme, modelled on not_naming
-      (crates/seikika-connector-workspace/src/data.rs:220-233), would make
-      spec-ab and backstage-compare fail measures-intent's check, and a readme
-      date after ran would stop a list typed after the run from passing
-      hard-to-game. Both suggestions attach to the fails they name.
+      The suggested structured comparison to the documented bar directly
+      addresses the gap in .seikika/standards/benchmarks.yaml. The current
+      nonblank check removes a narrower placeholder.
 summary: >-
-  The verdicts are right and the live counterexamples check out, but two
-  citations do not. standards.test.yaml:1238 pins method-registered, not
-  pre-registered (that pin is line 1251), and dx-benchmarks.md:225 is the
-  bronze row. Retarget those two lines and the assessment stands.
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

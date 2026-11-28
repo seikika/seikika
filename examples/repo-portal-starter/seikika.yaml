@@ -137,13 +137,12 @@ scorecards:
         entity.owners.filter(o, !o.startsWith('@')) : entity.owners.filter(o,
         !o.contains('/'))
       fix: >-
-        Name teams (@org/team), or for a single-maintainer repository only
-        personal handles (@user). Do not mix teams with individuals, and do not
-        use emails.
+        In CODEOWNERS, use team handles (@org/team) throughout or personal
+        handles (@user) throughout. Replace email addresses with handles.
       rationale: >-
         A team keeps ownership when people leave; a mix of teams and
         individuals, or an email, leaves it unclear who answers for the code.
-        All-personal handles are accepted so a single-maintainer repository can
+        The separate all-personal case also lets a single-maintainer repository
         reach silver.
       links:
       - title: Personal CODEOWNERS decision

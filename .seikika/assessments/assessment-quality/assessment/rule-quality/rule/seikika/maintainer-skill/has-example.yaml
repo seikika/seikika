@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/has-example
 rubric: assessment-quality
-subjectHash: 52be88fefb41
+subjectHash: f40feff99f8b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,31 +9,30 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-example.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/skills.rs:309-321 counts opening
-      fences without inspecting their contents. .seikika/standards/skills.yaml
-      asks for a concrete command, input, or output, which supports the
-      measured-intent failure.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-example.yaml.
+      The former crates/seikika-connector-workspace/src/skills.rs counted
+      openings without checking content, and the original specifically
+      identifies the empty-block failure mode.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers empty and prose-only blocks, alternate ways to
-      present examples, the explicit repair, and the silver rung defined by
-      docs/design/skill-standards.md:92.
+      The original describes the mismatch between a present fence and the
+      concrete example requested by .seikika/standards/skills.yaml. It gives
+      both a too-permissive and a too-narrow case.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/skills.rs:309-321 lets a second
-      assessor trace empty and nonempty fenced inputs, and
-      .seikika/tests/standards.test.yaml pins the missing-fence diagnostic.
+      The new command-block test in
+      crates/seikika-connector-workspace/src/skills.rs rejects empty fences
+      and preserves a nonempty one. The pre-fix code at b9a38a0f explains the
+      difference.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The nonblank-line proposal in the assessment closes the empty case, but
-      the language-marker option can still accept fenced prose.
-      .seikika/standards/skills.yaml asks for concrete content.
-    suggestion: >-
-      Clarify which content test is required and add a prose-only case
-      alongside the empty-fence case.
+      The original gives a nonblank content test and separates it from writing
+      useful examples. crates/seikika-connector-workspace/src/skills.rs now
+      exercises the nonempty fence case with a targeted test.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

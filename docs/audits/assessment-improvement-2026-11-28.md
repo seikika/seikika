@@ -102,3 +102,43 @@ The report also depends on connector inputs and the evaluation date. The archive
 - Git preserves the [checkpoint patch](https://github.com/seikika/seikika/commit/0467ff2d6753db0dc2fdaed7cdeb8ce7e8d0b9a5) and the [integration changes](https://github.com/seikika/seikika/pull/183). The session archive also retains the original reports, logs, notes and assessment briefs.
 
 The [framework validation follow-up](evidence/assessment-improvement-2026-11-28/validation.md) records two repair and verification loops and the observed cost of preparing a scoped brief.
+
+The [first 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-01/README.md) records agent instruction and skill fixes, outcomes, and a replay of its frozen cohort.
+
+The [second 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-02/README.md) records connector, package and schema fixes and the follow-up that shows current review reasons in the queue.
+
+The [third 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-03/README.md) records benchmark standard fixes, shared rubric output and the correction for citation-only review routing.
+
+The [fourth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-04/README.md) records CI and plugin fixes and verifies cohort and campaign progress directly from the queue.
+
+The [fifth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-05/README.md) records Markdown link and status evidence fixes and verifies exact passing IDs for explicit cohorts.
+
+The [sixth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-06/README.md) records measured local stage gates and the authorship correction that removed seven previously counted self-reviews.
+
+The [seventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-07/README.md) records maintainer scorecard reviews, parsed site link checks and matching campaign summaries in queue output and run manifests.
+
+The [eighth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-08/README.md) records scorecard reviews and a replay after aligning rubric freshness across the advisory review scorecards.
+
+The [ninth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-09/README.md) records comparative reviews and a replay that prevents manual facts from overwriting benchmark measurements.
+
+The [tenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-10/README.md) records comparison-rule reviews and verification of the benchmark's post-restart ownership evidence.
+
+The [eleventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-11/README.md) records review-rule improvements and verifies that an independent replacement gets a brief while the original contributor still routes to handoff.
+
+The [twelfth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-12/README.md) corrects connector fixture counts and verifies the new Meets gate even when a queue filter hides every open repair.
+
+The [thirteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-13/README.md) repairs plugin command validation, aligns the starter portal's CODEOWNERS guidance, and verifies that filtered gate output explains the verdict.
+
+The [fourteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-14/README.md) validates connector hub behavior, repairs benchmark instructions, and verifies recorded authorship on the queue.
+
+The [fifteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-15/README.md) refreshes six original assessments, resolves three evidence requests, and verifies the underlying entity IDs for independent handoffs.
+
+The [sixteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-16/README.md) improves connector source evidence and verifies that the queue collects a current original brief alongside a review repair.
+
+The [seventeenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-17/README.md) verifies released monitoring evidence and records assessment command phase timings with identical queue output.
+
+The [eighteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-18/README.md) verifies the API reconciliation threshold and v0.2.1 image release and exposes the original assessment's stored versions in repair briefs.
+
+The [nineteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-19/README.md) corrects absolute schema self-reference detection, refreshes the remaining 15 original repairs, and verifies an assignment export for the 87 independent reviews still pending.
+
+The [twentieth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-20/README.md) pins new evidence for four originals and verifies that evidence requests now get current original briefs from the same collection.

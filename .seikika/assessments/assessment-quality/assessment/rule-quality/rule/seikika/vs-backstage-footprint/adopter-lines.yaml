@@ -1,40 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-footprint/adopter-lines
 rubric: assessment-quality
-subjectHash: 57c0fb3cf73c
+subjectHash: 4026270b214a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/adopter-lines.yaml
-      against the cited sources.
-      experiments/backstage-compare/footprint.py:44-55 filters Backstage files
-      by suffix and skips selected paths. It does not count every line in the
-      tree. examples/repo-portal-starter/README.md also calls for adding the
-      report action alongside the manifest.
-    suggestion: >-
-      Describe each filtered inventory using its actual exclusions, cite
-      experiments/backstage-compare/RESULTS.md:187 for 1,357, and include the
-      documented report workflow.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/adopter-lines.yaml.
+      experiments/backstage-compare/footprint.py counts a defined file
+      population. The original notes that package contents and adopter-owned
+      files are different units; .seikika/standards/backstage-comparison.yaml
+      currently displays a line total.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment explains the documentation counted, the missing test
-      inputs, formatting sensitivity and the unregistered absolute limit in
-      .seikika/standards/backstage-comparison.yaml.
+      The assessment considers skipped directories, formatting and the
+      post-smoke threshold. experiments/backstage-compare/README.md and
+      experiments/backstage-compare/ADJUDICATION.md document what was
+      registered and what changed.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The file walker in experiments/backstage-compare/footprint.py:44-55
-      exposes both the directory and formatting sensitivities. The assessment
-      expressly leaves the formatter’s exact behavior unverified.
+      The owned-file scanner in experiments/backstage-compare/footprint.py and
+      the checked-in starter let a reviewer repeat the include/exclude
+      decision for each file.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Counting kept files consistently and choosing a canonical formatting or
-      node measure would address the identified shortcuts in
-      experiments/backstage-compare/footprint.py.
+      A semantic measure or clearer included-file scope would address the
+      count ambiguity in experiments/backstage-compare/footprint.py while
+      preserving the recorded comparison in
+      .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

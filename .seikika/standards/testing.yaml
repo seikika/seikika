@@ -40,8 +40,10 @@ kinds:
         description: Whether the current evidence was reviewed.
         computed: >-
           inbound.assessesTestingContract.size() == 0 ? 'missing' :
-          (inbound.assessesTestingContract[0].subjectHash == entity.hash ? 'fresh'
-          : 'stale')
+          (inbound.assessesTestingContract[0].subjectHash == entity.hash &&
+          inbound.assessesTestingContract[0].rubricValid &&
+          (!has(inbound.assessesTestingContract[0].rubricHash) ||
+          inbound.assessesTestingContract[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewGaps:
         type: list
         items: string

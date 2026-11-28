@@ -117,17 +117,24 @@ kinds:
         type: list
         items: string
         description: >-
-          What the entry has not registered under protocol 2: prompts, runs,
-          measure, and an independent adjudicator.
+          What the entry has not registered under protocol 2: prompts, runs, and
+          measure.
         computed: >-
           entity.protocol != 2 ? ['protocol 1: re-register under protocol 2
           (D01M83RDWQ5EVKY5SFHDWAD5HFH)'] : (entity.deterministic ? [] :
-          (entity.prompts == '' ? ['no committed prompts'] : []) +
-          (entity.runsPerArm < 3 ? ['fewer than three runs per arm'] : [])) +
-          (entity.measure == '' ? ['no measure the runtime reports'] : []) +
-          (entity.designer == '' ? ['no designer'] : []) + (entity.adjudicator in
-          ['', entity.designer] ? ['no adjudicator independent of the designer'] :
-          [])
+          (!entity.prompts.matches('[^[:space:]]') ? ['no committed prompts'] :
+          []) + (entity.runsPerArm < 3 ? ['fewer than three runs per arm'] : []))
+          + (!entity.measure.matches('[^[:space:]]') ? ['no measure the runtime
+          reports'] : [])
+      reviewerGaps:
+        type: list
+        items: string
+        description: Missing designer or independent adjudicator under protocol 2.
+        computed: >-
+          entity.protocol != 2 ? [] : (!entity.designer.matches('[^[:space:]]') ?
+          ['no designer'] : []) + ((!entity.adjudicator.matches('[^[:space:]]') ||
+          entity.adjudicator == entity.designer) ? ['no adjudicator independent of
+          the designer'] : [])
       runGaps:
         type: list
         items: string
@@ -136,19 +143,20 @@ kinds:
           commit, the spread and the fit audit.
         computed: >-
           entity.protocol == 2 && entity.status in ['complete', 'archived'] ?
-          (entity.frozenAt == '' ? ['no frozen commit for the round'] : []) +
-          (entity.spread == '' && !entity.deterministic ? ['no spread across
-          runs'] : []) + (entity.fitAudit == '' ? ['no fit audit of the changes
-          between rounds'] : []) : []
+          (!entity.frozenAt.matches('[^[:space:]]') ? ['no frozen commit for the
+          round'] : []) + (!entity.spread.matches('[^[:space:]]') &&
+          !entity.deterministic ? ['no spread across runs'] : []) +
+          (!entity.fitAudit.matches('[^[:space:]]') ? ['no fit audit of the
+          changes between rounds'] : []) : []
       declarationGaps:
         type: list
         items: string
         description: What the entry fails to declare (question, layers, status).
         computed: >-
-          (entity.question == '' ? ['no question'] : []) + (entity.layers.size()
-          == 0 ? ['no SDLC layer'] : []) + (entity.status in ['designed',
-          'blocked', 'complete', 'archived'] ? [] : ['unknown status ' +
-          entity.status])
+          (!entity.question.matches('[^[:space:]]') ? ['no question'] : []) +
+          (entity.layers.size() == 0 ? ['no SDLC layer'] : []) + (entity.status in
+          ['designed', 'blocked', 'complete', 'archived'] ? [] : ['unknown status
+          ' + entity.status])
       unknownLayers:
         type: list
         items: string
@@ -161,15 +169,15 @@ kinds:
         items: string
         description: Set when no rival arm is named.
         computed: >-
-          entity.rival == '' ? ['no rival arm: name the strongest alternative a
-          team would use'] : []
+          !entity.rival.matches('[^[:space:]]') ? ['no rival arm: name the
+          strongest alternative a team would use'] : []
       hypothesisGaps:
         type: list
         items: string
         description: Set when no hypothesis with a bar is named.
         computed: >-
-          entity.hypotheses.size() == 0 ? ['no hypothesis with a pre-registered
-          bar'] : []
+          !entity.hypotheses.exists(h, h.matches('[^[:space:]]')) ? ['no
+          hypothesis with a pre-registered bar'] : []
       repoGaps:
         type: list
         items: string
@@ -178,8 +186,9 @@ kinds:
           commit.
         computed: >-
           (entity.repos.size() == 0 ? ['no open-source repository'] : []) +
-          entity.repos.filter(r, !r.contains('@')).map(r, r + ' has no pinned
-          commit')
+          entity.repos.filter(r,
+          !r.matches('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9A-Fa-f]{7,40}$')).map(r,
+          r + ' has no pinned commit')
       reasonGaps:
         type: list
         items: string
@@ -187,9 +196,11 @@ kinds:
           An archived entry without servedValue, or a blocked one without
           blockedOn.
         computed: >-
-          (entity.status == 'archived' && entity.servedValue == '' ? ['archived
-          without servedValue'] : []) + (entity.status == 'blocked' &&
-          entity.blockedOn == '' ? ['blocked without blockedOn'] : [])
+          (entity.status == 'archived' &&
+          !entity.servedValue.matches('[^[:space:]]') ? ['archived without
+          servedValue'] : []) + (entity.status == 'blocked' &&
+          !entity.blockedOn.matches('[^[:space:]]') ? ['blocked without
+          blockedOn'] : [])
       resultGaps:
         type: list
         items: string
@@ -197,16 +208,18 @@ kinds:
           What a run benchmark hasn't published (outcome, results), or that it
           hasn't run.
         computed: >-
-          entity.status in ['complete', 'archived'] ? ((entity.outcome == '' ?
-          ['no outcome'] : []) + (entity.results == '' ? ['no results path'] :
-          [])) : ['not run yet']
+          entity.status in ['complete', 'archived'] ?
+          ((!entity.outcome.matches('[^[:space:]]') ? ['no outcome'] : []) +
+          (!entity.results.matches('[^[:space:]]') ? ['no results path'] : [])) :
+          ['not run yet']
       changeGaps:
         type: list
         items: string
         description: Set when a run benchmark lists nothing it changed in Seikika.
         computed: >-
-          entity.status in ['complete', 'archived'] && entity.changed.size() == 0
-          ? ['nothing changed: link the fixes or decisions it produced'] : []
+          entity.status in ['complete', 'archived'] && !entity.changed.exists(c,
+          c.matches('[^[:space:]]')) ? ['nothing changed: link the fixes or
+          decisions it produced'] : []
     sources: {default: [connector:workspace]}
     map:
     - from: workspace/benchmark
@@ -270,11 +283,14 @@ scorecards:
         with no decision behind it is a demo.
     - name: paths-exist
       level: bronze
-      check: entity.missingPaths.size() == 0
-      evidence: entity.missingPaths
+      check: entity.readme.matches('[^[:space:]]') && entity.missingPaths.size() == 0
+      evidence: >-
+        entity.missingPaths + (entity.readme.matches('[^[:space:]]') ? [] : ['no
+        pre-registration README path'])
       fix: >-
-        Point readme at the benchmark's pre-registration and results at its
-        published results, as paths that exist in the repository.
+        In the benchmark entry in .seikika/benchmarks, set readme to the
+        pre-registration. Fix any listed results or prompts path to point to
+        published results or committed prompts in the repository.
       rationale: >-
         The catalog entry is the index to the pre-registered bar and the
         published result; a dead path means neither can be read or checked
@@ -308,7 +324,8 @@ scorecards:
       evidence: entity.repoGaps
       fix: >-
         Run on open-source repositories we didn't write and list each as
-        owner/name@commit, so the run can be reproduced.
+        owner/name@commit with a hexadecimal Git commit ID, so the run can be
+        reproduced.
       rationale: >-
         Repositories we wrote can be tuned to Seikika, and an unpinned one
         changes under the run; forks of others' code at a pinned commit keep the
@@ -328,8 +345,10 @@ scorecards:
       level: silver
       check: >-
         !(entity.status in ['designed', 'blocked']) ||
-        entity.registrationGaps.size() == 0
-      evidence: "entity.status in ['designed', 'blocked'] ? entity.registrationGaps : []"
+        entity.registrationGaps.size() + entity.reviewerGaps.size() == 0
+      evidence: >-
+        entity.status in ['designed', 'blocked'] ? entity.registrationGaps +
+        entity.reviewerGaps : []
       fix: >-
         Before it runs, register it under protocol 2: set protocol 2, commit the
         prompts, plan at least three runs per arm, name the measure a dry run
@@ -367,10 +386,11 @@ scorecards:
       level: gold
       check: >-
         !(entity.status in ['complete', 'archived']) ||
-        entity.registrationGaps.size() + entity.runGaps.size() == 0
+        entity.registrationGaps.size() + entity.reviewerGaps.size() +
+        entity.runGaps.size() == 0
       evidence: >-
         entity.status in ['complete', 'archived'] ? entity.registrationGaps +
-        entity.runGaps : []
+        entity.reviewerGaps + entity.runGaps : []
       fix: >-
         Rerun it under protocol 2 and record the frozen commit, the spread
         across at least three runs per arm, and the independent adjudicator's

@@ -84,6 +84,9 @@ fn mcp_facts(mcp: &Value) -> (bool, Vec<String>, Vec<String>) {
                 path_escapes.push(format!("{name} command"));
             }
         }
+        if server["cwd"].as_str().is_some_and(escapes) {
+            path_escapes.push(format!("{name} cwd"));
+        }
         for arg in server["args"].as_array().into_iter().flatten() {
             if let Some(arg) = arg.as_str()
                 && escapes(arg)
@@ -105,11 +108,10 @@ fn mcp_facts(mcp: &Value) -> (bool, Vec<String>, Vec<String>) {
     (command_token, header_secrets, path_escapes)
 }
 
-/// A single token: bare, `./…`, or rooted at `${PLUGIN_ROOT}` / `${PLUGIN_DATA}`. No spaces.
+/// An executable on PATH or a plugin-relative path starting with `./`.
 fn command_token_ok(command: &str) -> bool {
-    let re =
-        compile(r"^(?:(?:\./|\$\{PLUGIN_ROOT\}/|\$\{PLUGIN_DATA\}/)?)[A-Za-z0-9][A-Za-z0-9._/-]*$");
-    !command.is_empty() && !escapes(command) && re.is_match(command)
+    let re = compile(r"^(?:[A-Za-z0-9][A-Za-z0-9._-]*|\./[A-Za-z0-9][A-Za-z0-9._/-]*)$");
+    !escapes(command) && re.is_match(command)
 }
 
 fn escapes(path: &str) -> bool {
@@ -250,7 +252,7 @@ mod tests {
         }"#;
         let mcp = r#"{
             "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-            "mcpServers": {"dev": {"type": "stdio", "command": "./bin/seikika-mcp", "args": ["--data", "${PLUGIN_DATA}"]}}
+            "mcpServers": {"dev": {"type": "stdio", "command": "./bin/seikika-mcp", "cwd": "${PLUGIN_DATA}", "args": ["--data", "${PLUGIN_DATA}"]}}
         }"#;
         let tmp = scratch(
             "good",
@@ -273,6 +275,25 @@ mod tests {
     }
 
     #[test]
+    fn stdio_commands_follow_the_spec_path_forms() {
+        for command in ["seikika-mcp", "./bin/seikika-mcp", "./bin/_server"] {
+            assert!(command_token_ok(command), "{command}");
+        }
+        for command in [
+            "",
+            "./",
+            "./bin/../tool",
+            "bin/tool",
+            "/bin/tool",
+            "${PLUGIN_ROOT}/bin/tool",
+            "${PLUGIN_DATA}/bin/tool",
+            "sh -c tool",
+        ] {
+            assert!(!command_token_ok(command), "{command}");
+        }
+    }
+
+    #[test]
     fn a_shell_command_a_secret_header_and_a_skill_outside_skills_fail() {
         let plugin = r#"{
             "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
@@ -284,7 +305,8 @@ mod tests {
             "mcpServers": {"dev": {
                 "command": "sh -c ./bin/tool",
                 "args": ["../outside"],
-                "headers": {"Authorization": "AKIAIOSFODNN7EXAMPLE"}
+                "headers": {"Authorization": "AKIAIOSFODNN7EXAMPLE"},
+                "cwd": "./../outside"
             }}
         }"#;
         let tmp = scratch(
@@ -307,7 +329,7 @@ mod tests {
         assert_eq!(rec["nameOk"], false);
         assert_eq!(rec["descriptionChars"], 0);
         assert_eq!(rec["commandToken"], false);
-        assert_eq!(rec["pathEscapes"], json!(["dev arg"]));
+        assert_eq!(rec["pathEscapes"], json!(["dev arg", "dev cwd"]));
         assert_eq!(rec["headerSecrets"], json!(["dev header Authorization"]));
         assert_eq!(
             rec["misplacedSkills"],

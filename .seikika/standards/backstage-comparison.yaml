@@ -397,8 +397,10 @@ scorecards:
       tolerance: 0.1
       evidence: "[string(entity.installMb) + ' MB on disk']"
       fix: >-
-        Measure with experiments/backstage-compare/footprint.py and drop what
-        the release archives carry but do not run.
+        Measure the installed files with
+        experiments/backstage-compare/footprint.py. Profile the measured
+        executables or runtime dependencies for size, then measure the rebuilt
+        release.
       rationale: >-
         Bytes on disk are pulled on every deploy, cold start and CI job, and
         every file shipped is one more thing to scan and patch.
@@ -781,16 +783,19 @@ scorecards:
       level: bronze
       check: entity.federates
       evidence: "['federates is ' + string(entity.federates)]"
-      fix: Build federation as its design describes.
+      fix: >-
+        Use examples/github-org-federation to exercise inventory from a child
+        portal and verify its entities in the parent's report. Record the
+        equivalent result for each product in the next comparison run.
       rationale: >-
         Without federation, a large organisation runs one catalog for everyone
         or many that never join, and neither fits teams that own their portals.
-        Neither product federates, so this rule is parity.
+        The result belongs to the releases recorded by the benchmark.
       links:
       - title: Federation design
         url: https://github.com/seikika/seikika/blob/main/docs/design/federation.md
-      - title: 'Decision: federation is designed, not built'
-        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7VWS4ZJ0000000000000000.md
+      - title: Federated inventory and report publications
+        url: https://github.com/seikika/seikika/blob/main/docs/design/federation-inventory.md
     facets: {summary: public, details: public}
 
   - name: vs-backstage-agent-surface
@@ -981,16 +986,16 @@ scorecards:
       check: entity.capTemplates
       evidence: "['capTemplates is ' + string(entity.capTemplates)]"
       fix: >-
-        Build self-service actions, the v1 milestone that runs them, once the
-        decision that paused them is lifted.
+        Declare a change action in the benchmark portal manifest, run it with
+        seikika run, and verify the created component in the catalog. Record the
+        result in the next comparison run.
       rationale: >-
         Templates are how a platform spreads its defaults to new services;
-        without them, each service starts as a copy of an old one. Seikika's
-        self-service actions are paused while their coordination is reviewed.
+        without them, each service starts as a copy of an old one.
       links:
-      - title: 'Decision: self-service actions are paused'
-        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7VTP0HG0000000000000000.md
-      - title: How an action run would work
+      - title: 'Decision: federated self-service actions'
+        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md
+      - title: Action run lifecycle
         url: https://github.com/seikika/seikika/blob/main/docs/design/action-runs.md
     - name: scorecards
       level: bronze
@@ -1036,8 +1041,8 @@ scorecards:
         Without notifications, a score drop or a change to what a team owns is
         noticed only when someone happens to open the portal.
       links:
-      - title: Campaigns, which would send them
-        url: https://github.com/seikika/seikika/blob/main/docs/design/campaigns.md
+      - title: Owner notifications and delivery
+        url: https://github.com/seikika/seikika/blob/main/docs/design/notifications.md
     - name: permission-rule
       level: bronze
       check: entity.capPermissionRule
@@ -1051,7 +1056,10 @@ scorecards:
       level: bronze
       check: entity.capMcpRead
       evidence: "['capMcpRead is ' + string(entity.capMcpRead)]"
-      fix: Keep the MCP read tools.
+      fix: >-
+        Keep the catalog read tools declared in crates/seikika-api/src/mcp.rs
+        and exercise a catalog read through MCP before recording the result in
+        the comparison.
       rationale: >-
         Without MCP read tools, an agent cannot ask the portal who owns what,
         and guesses from code and commit history instead.

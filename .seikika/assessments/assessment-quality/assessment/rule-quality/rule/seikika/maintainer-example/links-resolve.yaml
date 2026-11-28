@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-example/links-resolve
 rubric: assessment-quality
-subjectHash: f1935614be5b
+subjectHash: c1bd12a5ff03
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,32 +9,29 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-example/links-resolve.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/examples.rs:44-64 scans a single
-      inline-link pattern and :67-83 resolves from the document directory even
-      for a leading slash. These are the limitations described in the
-      assessment.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-example/links-resolve.yaml.
+      The previous crates/seikika-connector-workspace/src/examples.rs matcher
+      recognized an inline URL without an optional title. The review correctly
+      distinguished that from CommonMark destinations generally.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the reported targets, link syntax omitted by the
-      matcher, the directory resolution behavior and the bronze threshold in
-      .seikika/standards/examples.yaml.
+      The original covers multiple Markdown link forms, local-target evidence
+      and the role of examples in .seikika/standards/examples.yaml.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/examples.rs:45 ignores titled
-      links, supporting the earlier concern that formatting alone can suppress
-      a finding. The assumption in the assessment that authors would not use
-      that shortcut has no cited support.
-    suggestion: >-
-      Judge the rule against the titled-link case and explain whether it
-      counts as a bypass or a parser coverage gap.
+      The new crates/seikika-connector-workspace/src/examples.rs test
+      exercises an angled path, titled link and rendered reference, and
+      isolates a code-fence sample from prose links.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Parsing Markdown links and resolving repository-root paths would address
-      the concrete parser and path findings in
-      crates/seikika-connector-workspace/src/examples.rs:44-83.
+      The proposal to share actual Markdown syntax handling replaces the
+      narrow extraction in crates/seikika-connector-workspace/src/examples.rs
+      and keeps the target evidence expected by
+      .seikika/standards/examples.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

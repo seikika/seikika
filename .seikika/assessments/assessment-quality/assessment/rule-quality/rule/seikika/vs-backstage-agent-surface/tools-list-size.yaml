@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-agent-surface/tools-list-size
 rubric: assessment-quality
-subjectHash: 07b3577aa268
+subjectHash: 9032efbdfcad
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,34 +9,31 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-agent-surface/tools-list-size.yaml
-      against the cited sources.
-      experiments/backstage-compare/surface.py:164-189 serializes only the
-      tools array and records its count, names and byte length.
-      experiments/backstage-compare/README.md:52 specifies 32 KB, implemented
-      as 32,768 bytes in .seikika/standards/backstage-comparison.yaml.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-agent-surface/tools-list-size.yaml.
+      experiments/backstage-compare/surface.py counts the compact tool list
+      bytes, and experiments/backstage-compare/snapshot.py carries that field
+      to the comparative check in
+      .seikika/standards/backstage-comparison.yaml.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/snapshot.py:30-31 retains the bytes but
-      neither names nor count. The assessment identifies tool removal as a
-      shortcut but still passes hard-to-game even though
-      .seikika/standards/backstage-comparison.yaml would reward the lower
-      size.
-    suggestion: >-
-      Rejudge hard-to-game against the scored record and describe any required
-      tool-coverage check.
+      The assessment distinguishes payload size from whether the tools provide
+      adequate coverage. experiments/backstage-compare/RESEARCH.md describes
+      those extra measurements separately.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The rule and experiments/backstage-compare/surface.py:185-189 make it
-      possible to reproduce both the byte count and the removal
-      counterexample, even though the assessment’s conclusion about that
-      counterexample needs revision.
+      The archived surface JSON linked by
+      experiments/backstage-compare/README.md and the threshold documented in
+      experiments/backstage-compare/ADJUDICATION.md make the result
+      reproducible without rerunning either server.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original assessment has no attached suggestions. Its code reference
-      to crates/seikika-api/src/mcp.rs points to the tool descriptors that
-      contribute bytes.
+      Description and schema size can be changed at
+      crates/seikika-api/src/mcp.rs, which is the actual source the rule in
+      .seikika/standards/backstage-comparison.yaml points to.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

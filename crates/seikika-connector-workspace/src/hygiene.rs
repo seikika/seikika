@@ -137,18 +137,30 @@ fn is_hidden(u: u32) -> bool {
         | 0xE0000..=0xE0FFF)
 }
 
-/// Comments hidden in rendered Markdown and read in full by an agent: HTML comments (`<!--`) and
-/// link-reference comments (`[//]: # (...)`, `[comment]: <> (...)`), a label no link uses.
+/// Comments hidden in rendered Markdown, including notes disguised as reference definitions.
 pub fn html_comments(text: &str) -> i64 {
-    let reference = text
-        .lines()
-        .map(str::trim_start)
-        .filter(|l| {
-            let l = l.to_ascii_lowercase();
-            l.starts_with("[//]:") || l.starts_with("[comment]:") || l.starts_with("[_]:")
+    use pulldown_cmark::{Event, Parser};
+
+    let parser = Parser::new(text);
+    let reference = parser
+        .reference_definitions()
+        .iter()
+        .filter(|(label, definition)| {
+            matches!(label.to_ascii_lowercase().as_str(), "//" | "comment" | "_")
+                || (matches!(definition.dest.as_ref(), "" | "#")
+                    && definition
+                        .title
+                        .as_ref()
+                        .is_some_and(|title| !title.trim().is_empty()))
         })
         .count();
-    (text.matches("<!--").count() + reference) as i64
+    let html: usize = parser
+        .filter_map(|event| match event {
+            Event::Html(text) | Event::InlineHtml(text) => Some(text.matches("<!--").count()),
+            _ => None,
+        })
+        .sum();
+    (html + reference) as i64
 }
 
 #[cfg(test)]
@@ -211,6 +223,12 @@ mod tests {
         );
         assert_eq!(hidden_count("x\u{FE0F}"), 1);
         assert_eq!(html_comments("a <!-- do this --> b"), 1);
+    }
+
+    #[test]
+    fn rendered_code_examples_are_exempt_but_reference_notes_count() {
+        let text = "[note]: # (internal note)\n\n```html\n<!-- visible example -->\n```\n";
+        assert_eq!(html_comments(text), 1);
     }
 
     #[test]

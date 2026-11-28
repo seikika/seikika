@@ -35,28 +35,35 @@ pub(crate) fn analyse(root: &Path, rel: &str, sources: &[String]) -> Value {
 }
 
 fn external_refs(node: &Value) -> Vec<String> {
+    let document_id = node["$id"].as_str().filter(|id| !id.is_empty());
     let mut out = Vec::new();
-    collect_refs(node, &mut out);
+    collect_refs(node, document_id, &mut out);
     out.sort();
     out.dedup();
     out
 }
 
-fn collect_refs(node: &Value, out: &mut Vec<String>) {
+fn collect_refs(node: &Value, document_id: Option<&str>, out: &mut Vec<String>) {
     match node {
         Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && !reference.starts_with('#')
-            {
-                out.push(reference.to_owned());
+            for keyword in ["$ref", "$dynamicRef"] {
+                if let Some(reference) = map.get(keyword).and_then(Value::as_str)
+                    && let resource = reference
+                        .split_once('#')
+                        .map_or(reference, |(base, _)| base)
+                    && !resource.is_empty()
+                    && Some(resource) != document_id
+                {
+                    out.push(reference.to_owned());
+                }
             }
             for value in map.values() {
-                collect_refs(value, out);
+                collect_refs(value, document_id, out);
             }
         }
         Value::Array(items) => {
             for value in items {
-                collect_refs(value, out);
+                collect_refs(value, document_id, out);
             }
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -148,6 +155,29 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn detects_nonlocal_dynamic_references_and_keeps_self_references_local() {
+        let schema = json!({
+            "$id": "https://example.invalid/catalog.json",
+            "$ref": "",
+            "allOf": [
+                {"$dynamicRef": "#node"},
+                {"$ref": "https://example.invalid/catalog.json#/$defs/item"},
+                {"$dynamicRef": "https://example.invalid/catalog.json#node"},
+                {"$ref": "https://example.invalid/catalog.json"},
+                {"$ref": "https://example.invalid/catalog.json.next#/$defs/item"},
+                {"$dynamicRef": "other.schema.json#node"},
+            ],
+        });
+        assert_eq!(
+            external_refs(&schema),
+            [
+                "https://example.invalid/catalog.json.next#/$defs/item",
+                "other.schema.json#node"
+            ]
+        );
     }
 
     #[test]

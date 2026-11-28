@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-mcp/inputs-described
 rubric: assessment-quality
-subjectHash: a2be46687723
+subjectHash: 65a612ff7ece
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,32 +9,31 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml
-      against the cited sources. crates/seikika-cli/src/main.rs now classifies
-      missing, blank and non-string descriptions as undescribed.
-      crates/seikika-api/src/mcp.rs expands the get fields description. The
-      assessment still reports both earlier behaviors.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml.
+      The original says an empty description passes.
+      crates/seikika-cli/src/main.rs now trims strings and rejects blank and
+      non-string descriptions, with a regression test.
     suggestion: >-
-      Reassess the rule using the text validation test and the updated field
-      description.
+      Re-evaluate the current test and distinguish nonblank text from semantic
+      quality or nested schema coverage.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks root properties, open object inputs, useful
-      quantity of text, the failure evidence and the silver threshold in
-      .seikika/standards/cli.yaml. The corrected check handles blank values
-      without judging detail.
+      The assessment covers coverage of input names and usefulness of content.
+      .seikika/standards/cli.yaml defines the scope as listed properties.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs includes a focused test of missing,
-      whitespace-only and non-string descriptions, while
-      .seikika/tests/standards.test.yaml checks the diagnostic shown for
-      missing properties.
+      The description unit regression in crates/seikika-cli/src/main.rs and
+      fixtures in .seikika/tests/standards.test.yaml let a reader check the
+      precise current behavior.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The blank-description and get fields suggestions were addressed in
-      crates/seikika-cli/src/main.rs and crates/seikika-api/src/mcp.rs. A
-      threshold for descriptive detail would still need its own justification.
+      The remedy in .seikika/standards/cli.yaml names the tool schema at
+      crates/seikika-api/src/mcp.rs and the listed properties needing relevant
+      text.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

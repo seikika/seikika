@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/fail-rate-under-20
 rubric: assessment-quality
-subjectHash: bd86cc738e1e
+subjectHash: 144e4bbf8cd6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,32 +9,40 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-20.yaml
-      against the cited sources. The assessment cites
-      packages/github-actions/fragments/github-actions.yaml:349-352 as the
-      first-attempt check. Those lines introduce the rules and the streak
-      rule. The first-attempt predicate appears at :386-389.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-20.yaml.
+      The original says the card links only final failures.
+      packages/github-actions/fragments/github-actions.yaml now reads
+      firstTryFailedRuns first, and
+      crates/seikika-connector-github/src/runs.rs explicitly tests the
+      first-attempt URL list.
     suggestion: >-
-      Correct the rule location while retaining the separately supported
-      run-statistics findings.
+      Update the assessment for current first-try failure evidence and decide
+      whether the legacy fallback needs a distinct gap.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the retry-aware calculation, limits of visibility,
-      missing run links for recovered attempts and the provenance of the
-      bronze bar. crates/seikika-connector-github/src/runs.rs:59-89
-      distinguishes the rate calculation from the evidence list.
+      The original considers hidden failures and cancelled runs. Those remain
+      separate from the report links under
+      packages/github-actions/fragments/github-actions.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/fixtures/github-actions.ndjson and
-      crates/seikika-connector-github/src/runs.rs:82-89 allow another reader
-      to verify that a high first-attempt rate can lack a failed run link.
+      The cancellation and rerun fixture in
+      crates/seikika-connector-github/src/runs.rs distinguishes the two URL
+      lists and the first-try percentage, so the outdated claim can be checked
+      directly.
   - criterion: actionable
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Adding evidence for unsuccessful first attempts and improving visibility
-      coverage would address the actionable gaps in
-      crates/seikika-connector-github/src/runs.rs and
-      crates/seikika-connector-workspace/src/workflows.rs.
+      The proposed wiring is already present in
+      packages/github-actions/fragments/github-actions.yaml. The cancellation
+      finding remains actionable in
+      crates/seikika-connector-github/src/runs.rs, but it is independent of
+      showing first-try links.
+    suggestion: >-
+      Retire the already implemented recommendation and give the cancellation
+      behavior a testable policy change.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

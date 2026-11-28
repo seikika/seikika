@@ -1,54 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/community
 rubric: assessment-quality
-subjectHash: 65e515747129
-assessor: {kind: agent, name: cursor-reviewer-37, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: ae3ede10fd45
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/community.yaml
-      matches the sources. The rationale is people who stay
-      (.seikika/standards/backstage-comparison.yaml:1069-1072) and the check
-      is contributors >= 10 (line 1060). facts.yaml:94-98 sets Seikika to 4,
-      "anonymous included; three are agents", and the value is typed there
-      rather than fetched. RESEARCH.md:31-33 scores project health with
-      OpenSSF Scorecard checks, and line 64 says report Scorecard per check.
-      The fix is CONTRIBUTING.md, good first issues and cargo test
-      (backstage-comparison.yaml:1066-1068); there is no CONTRIBUTING.md at
-      the repository root. RESULTS.md:261-265 and ADJUDICATION.md:123 record
-      the post-hoc bar of >= 10 and say the standing does not depend on it.
-      The 4 versus 2,826 figure is facts.yaml:183 and ADJUDICATION.md:94, not
-      on the lines the reason numbers, and it is not needed for the unsure.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/community.yaml.
+      experiments/backstage-compare/facts.yaml gives historical contributor
+      totals and .seikika/standards/backstage-comparison.yaml uses that count.
+      experiments/backstage-compare/ADJUDICATION.md records the threshold
+      deviation rather than calling it preregistered.
   - criterion: complete
     verdict: pass
     reason: >-
-      A raw all-time count, agents included, is not the rationale's "people
-      who keep the project alive", so measures-intent fails. Editing the typed
-      4, or counting more agent accounts if the count were fetched, is cheaper
-      than new human contributors, so hard-to-game fails. The fix cannot by
-      itself move the value from 4 to 10. No cited doc states where 10 comes
-      from, so unsure is the threshold the rubric asks for
-      (https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L1178-L1180).
+      The review distinguishes total contributor accounts, active human
+      maintenance and whether the tested project health belongs with feature
+      comparisons. Those are separate axes in
+      experiments/backstage-compare/RESEARCH.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The count, the agent note and the post-hoc bar are written down. A
-      second assessor reaches unsure on 10 for the same reason: the deviation
-      discloses the bar and names no source for the number.
+      The archived totals and disclosed bar in
+      experiments/backstage-compare/facts.yaml and
+      experiments/backstage-compare/ADJUDICATION.md can reproduce the original
+      result. Independent verification of current maintenance needs a time
+      window and contributor definition.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Counting recent human contributors, or scoring the OpenSSF checks, would
-      change measures-intent and hard-to-game. Splitting the rule into levers
-      the fix can achieve would change fix-leads-to-pass. Stating a source for
-      10, or replacing it, would resolve the unsure. Each suggestion in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/community.yaml
-      is attached to the verdict it would change.
+      Adding qualifying activity evidence or defining the cohort before
+      scoring would address the validity gap in
+      .seikika/standards/backstage-comparison.yaml, while the existing
+      contribution advice has a different purpose.
 summary: >-
-  Trustworthy. The rule counts a hand-typed all-time total that includes
-  agents, the bar of 10 was written after the smoke rounds with no source,
-  and the fix cannot produce six more contributors. The three fails and
-  the unsure are what those files support, and each suggestion would
-  change its own verdict.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

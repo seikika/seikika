@@ -910,10 +910,12 @@ scorecards:
     - name: has-fixtures
       level: bronze
       check: entity.fixtureRecords > 0
-      evidence: "['no fixtures/' + entity.name + '.ndjson in portal ' + entity.portal]"
+      evidence: >-
+        ['no retained records in fixtures/' + entity.name + '.ndjson in portal '
+        + entity.portal]
       fix: >-
-        Add fixtures/<connector>.ndjson with representative records, so tests
-        run without the live system.
+        Add representative records for a declared kind to
+        fixtures/<connector>.ndjson and keep them in the fixture after ingest.
       rationale: >-
         Without fixture records, the connector's mappings run only against the
         live system, so tests and CI never exercise them.
@@ -1115,8 +1117,10 @@ scorecards:
         entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
         assessment']
       fix: >-
-        Resolve what the assessor was unsure of: usually a level whose purpose
-        isn't written down.
+        Read the unsure criteria and suggestions in the scorecard's assessment
+        under `assessments/`. Clarify the scorecard rationale or cite the
+        evidence for its levels, then run `seikika assess brief <scorecard id>
+        --portal <manifest>` and reassess.
       rationale: >-
         An unsure verdict usually marks a level whose purpose nobody wrote down,
         and a level nobody can justify is one readers can't trust.

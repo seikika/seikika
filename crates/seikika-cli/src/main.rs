@@ -1186,7 +1186,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             &skip,
             &output,
         ),
-        AssessWhat::Check(options) => assess::check(&options),
+        AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Submit {
             files,
             portal,

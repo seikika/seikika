@@ -1,50 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-crate/no-open-findings
 rubric: assessment-quality
-subjectHash: 2d313e745959
-assessor: {kind: agent, name: cursor-reviewer-05, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: fca3a270b107
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      Most citations in
-      .seikika/assessments/rule-quality/rule/seikika/review-crate/no-open-findings.yaml
-      hold. .seikika/standards/crates.yaml has reviewFailing at 63-69, the
-      evidence at 378-380, the fix at 381-384 and the rationale at 385-388.
-      .seikika/tests/standards.test.yaml:920-922 and 858-870 show what is
-      claimed, `unsuggested` is at
-      crates/seikika-connect/src/assessment.rs:199-201, and the CI step is at
-      .github/workflows/ci.yml:95-98. One citation is wrong: "That closes M7
-      (docs/design/meta-standards-review.md:166)". Line 166 is M5, about
-      sharpening one-concern. M7, findings survive staleness, is line 167.
-    suggestion: >-
-      Cite M7 at docs/design/meta-standards-review.md:167.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/no-open-findings.yaml.
+      .seikika/standards/crates.yaml keeps failing criteria from the original
+      assessment visible when it becomes stale, which matches the original
+      claim.
   - criterion: complete
     verdict: pass
     reason: >-
-      measures-intent passes correctly: the computed field reads `failing`
-      whether or not the review is fresh (crates.yaml:66-69). hard-to-game
-      fails correctly. The check never compares assessors, so a same-name
-      rewrite at the same hash passes, against the fix's "another assessor"
-      (crates.yaml:383-384). Deleting the file makes reviewFailing `[]`
-      (crates.yaml:67). The missing crate fixture for the stale branch is
-      accurate: the only stale-finding expectation is review-rule's
-      (standards.test.yaml:865-867).
+      The original considers stale results, replacement, historical warnings
+      and the documented judgment policy in
+      docs/design/scorecards-for-scorecards.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The gaming route follows from the check and the computed field
-      (crates.yaml:63-69, 377). It needs no judgement beyond reading them.
+      The findings fixture in .seikika/tests/standards.test.yaml and
+      assessment record identity in crates/seikika-connect/src/assessment.rs
+      reproduce the distinction between a preserved stale result and a
+      replacement.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestion keeps a criterion open until the hash changes or a
-      different assessor passes it. That directly closes the same-assessor
-      rewrite route the hard-to-game reason names, and carrying `failing`
-      forward from the committed version also covers deletion. The fixture
-      half adds the missing stale-branch test.
+      The evidence in .seikika/standards/crates.yaml identifies each judgment
+      to address. Its suggested independent dispute is actionable but
+      currently a policy step.
 summary: >-
-  Trustworthy, apart from one citation. The verdicts and the gaming route
-  hold, and the suggestion would close that route. The M7 reference points
-  at M5's row, one line early.
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

@@ -1,40 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/manifest-valid
 rubric: assessment-quality
-subjectHash: 4e27c617f3cb
+subjectHash: cf8937afa0b0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/manifest-valid.yaml
-      against the cited sources. The schema reference comparison and raw
-      description length in crates/seikika-connector-workspace/src/plugins.rs
-      support the cited gap between the manifest schema and the bronze check
-      in .seikika/standards/plugins.yaml.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/manifest-valid.yaml.
+      The original describes URL-only validation and raw description length.
+      The current crates/seikika-connector-workspace/src/plugins.rs trims
+      descriptions and calls the full schema validator in
+      crates/seikika-model/src/schema.rs.
+    suggestion: >-
+      Review the actual schema and trimmed-description checks and replace the
+      obsolete bypass claims with exercises of the current implementation.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the schema, name, and description predicates in
-      .seikika/standards/plugins.yaml, including the first-failure evidence
-      and the bronze placement in docs/design/plugin-standards.md.
+      The review asks about required fields, the name grammar and remediation.
+      Those are the relevant mechanisms in
+      crates/seikika-connector-workspace/src/plugins.rs and
+      .seikika/standards/plugins.yaml.
   - criterion: reproducible
-    verdict: fail
+    verdict: pass
     reason: >-
-      The scratch manifest is described through fragments but there is no
-      complete fixture or invocation. The checked-in Rust tests in
-      crates/seikika-connector-workspace/src/plugins.rs do not exercise an
-      invalid author object or whitespace-only description.
-    suggestion: >-
-      Provide a complete scratch plugin.json and a connector command with the
-      expected schemaOk and descriptionChars facts.
+      The manifest validator entry point in crates/seikika-model/src/schema.rs
+      and the focused plugin tests in .seikika/tests/standards.test.yaml let
+      the old and current claims be distinguished.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed schema error facts, trimming, and name grammar guidance
-      target the relevant connector and rule in
-      crates/seikika-connector-workspace/src/plugins.rs and
-      .seikika/standards/plugins.yaml.
+      The name guidance issue is independently actionable in
+      .seikika/standards/plugins.yaml. Keeping the full grammar in sync with
+      docs/design/agent-plugins.md addresses that finding.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

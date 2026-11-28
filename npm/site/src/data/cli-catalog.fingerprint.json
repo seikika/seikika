@@ -97,6 +97,11 @@
           "positional": false
         },
         {
+          "name": "require_meets",
+          "long": "require-meets",
+          "positional": false
+        },
+        {
           "name": "output",
           "long": "output",
           "positional": false
@@ -109,6 +114,11 @@
         {
           "name": "entities",
           "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "entity_file",
+          "long": "entity-file",
           "positional": false
         },
         {
@@ -134,6 +144,16 @@
         {
           "name": "with_briefs",
           "long": "with-briefs",
+          "positional": false
+        },
+        {
+          "name": "with_primary_briefs",
+          "long": "with-primary-briefs",
+          "positional": false
+        },
+        {
+          "name": "share_rubrics",
+          "long": "share-rubrics",
           "positional": false
         },
         {

@@ -1,42 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-scorecard/no-open-findings
 rubric: assessment-quality
-subjectHash: 6b864ae6391e
+subjectHash: 52bf7c2dd7b4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/review-scorecard/no-open-findings.yaml
-      against the cited sources. The bronze predicate and stale evidence in
-      packages/meta-scoring/fragments/catalog.yaml support the main finding.
-      The original says CI demands a fresh review after an edit, but
-      .github/workflows/ci.yml only requires freshness when the designated
-      pull request label is present.
-    suggestion: >-
-      Distinguish CI validation, optionally enforced freshness, and the
-      separate bronze failing-list rule.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-scorecard/no-open-findings.yaml.
+      The check in packages/meta-scoring/fragments/catalog.yaml preserves open
+      findings regardless of freshness. A newer verdict can replace the record
+      described by crates/seikika-connect/src/assessment.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment evaluates scope, resistance to overwriting a finding,
-      remediation and the rationale for the floor.
-      packages/meta-scoring/fragments/catalog.yaml places the open-finding
-      rule below the freshness rule.
+      The assessment considers a legitimate new review and a superficial
+      replacement as separate cases. docs/design/scorecards-for-scorecards.md
+      describes the independent review requirement.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Compare the failing-list predicate with assessment loading in
-      crates/seikika-connect/src/assessment.rs. The fixture in
-      .seikika/tests/standards.test.yaml verifies that a failing scorecard
-      review stays below bronze.
+      The stale results in .seikika/tests/standards.test.yaml and stable
+      assessment identity in crates/seikika-connect/src/assessment.rs
+      reproduce how these cases differ.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested history comparison and assessor condition name the state
-      needed to verify the dispute. docs/design/thresholds.md records the
-      current rule semantics, which would also need updating if the gate
-      changes.
+      The evidence in packages/meta-scoring/fragments/catalog.yaml and
+      suggestion in the related assessment file give a concrete role for both
+      the author and the independent re-assessor.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

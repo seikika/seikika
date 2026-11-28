@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/has-tests
 rubric: assessment-quality
-subjectHash: 3f53a294ba1c
+subjectHash: 992acda54f8a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,28 +9,30 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/has-tests.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/connectors.rs:178-180 counts
-      attribute-shaped text without parsing a Rust function. The stronger
-      crate rule in .seikika/standards/crates.yaml separately considers tests
-      that assert.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/has-tests.yaml.
+      The pre-fix implementation of
+      crates/seikika-connector-workspace/src/connectors.rs at 481d7fed counted
+      the attribute text. The quote about a comment-only connector follows
+      directly.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks the counted input, an attribute with no test
-      behavior, the reported count and the minimum in
-      docs/design/connector-standards.md.
+      The original distinguishes an actual test function from source text
+      mentioning a test. It also recognizes that test discovery and running
+      tests are separate concerns in .seikika/standards/connectors.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/connectors.rs:178-180 lets a
-      second reviewer predict how comments and source text are counted, while
-      .seikika/tests/standards.test.yaml checks the zero-test evidence.
+      The new counts_test_functions test in
+      crates/seikika-connector-workspace/src/connectors.rs verifies both a
+      real attributed function and a comment-only case.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Using the crate parser’s actual test functions and assertion evidence
-      would address the gap in the counted source text in
-      crates/seikika-connector-workspace/src/connectors.rs.
+      Counting syntactic test declarations in
+      crates/seikika-connector-workspace/src/connectors.rs implements the
+      proposed correction, with the comment-only outcome covered by the test.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

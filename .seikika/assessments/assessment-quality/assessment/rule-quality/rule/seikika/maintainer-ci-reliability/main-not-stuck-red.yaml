@@ -1,43 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/main-not-stuck-red
 rubric: assessment-quality
-subjectHash: 81b7e2aae3b2
+subjectHash: 186d4f8aa13c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/main-not-stuck-red.yaml
-      against the cited sources. docs/design/github-actions-standards.md:88
-      states the three-run threshold, contrary to the claim that it appears
-      only in the rule rationale. The threshold’s justification is a separate
-      question.
-    suggestion: >-
-      Cite the design’s stated cutoff and say which part of its justification
-      is still missing.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/main-not-stuck-red.yaml.
+      crates/seikika-connector-github/src/runs.rs derives the consecutive
+      decided-failure streak, and
+      packages/github-actions/fragments/github-actions.yaml consumes the
+      reported count and links. The assessment distinguishes the streak from
+      the percentage.
   - criterion: complete
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The assessment recognizes that
-      crates/seikika-connector-github/src/runs.rs:66-69 uses final
-      conclusions. It should distinguish a streak that ends on a successful
-      retry from a branch that is consistently passing on the first attempt
-      under packages/github-actions/fragments/github-actions.yaml.
-    suggestion: >-
-      Define what the streak claims and explain whether the separately scored
-      first-attempt rate covers the retry case.
+      The review considers the number itself, cancellation semantics and how a
+      failed run can be found again.
+      crates/seikika-connector-github/src/runs.rs and
+      packages/github-actions/fragments/github-actions.yaml cover those three
+      concerns.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/runs.rs:66-91 and the historic
-      streak fixture in .seikika/tests/standards.test.yaml make the count and
-      ordering reproducible.
+      The stopped-red scoring predicate in
+      packages/github-actions/fragments/github-actions.yaml and the streak
+      test in crates/seikika-connector-github/src/runs.rs make the check
+      reproducible. The absence of a separately sourced number is visible in
+      docs/design/thresholds.md.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Documenting the reason for the existing cutoff in
-      docs/design/thresholds.md would address the threshold rationale gap
-      without changing the check.
+      The proposed source or explicit rationale for three belongs next to the
+      rule in packages/github-actions/fragments/github-actions.yaml and the
+      threshold table in docs/design/thresholds.md.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

@@ -1,44 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-site/reachable
 rubric: assessment-quality
-subjectHash: 6ef46bc4a3aa
+subjectHash: cbfd428fa089
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/reachable.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/site.rs now ignores lines that
-      are entirely JavaScript line comments, with a regression fixture for
-      commented-only sidebar entries. The assessment describes those entries
-      as still counting.
-    suggestion: >-
-      Update the evidence and test the separate limitation that the matcher
-      does not require all matches to be inside the sidebar declaration.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/reachable.yaml.
+      crates/seikika-connector-workspace/src/site.rs now filters comment-only
+      configuration lines before matching autogenerate directories and
+      explicit slugs. The original concern about arbitrary config strings
+      remains.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/site.rs rejects hidden pages
-      before trying to match their slugs. The assessment passes repair
-      guidance that mentions draft but .seikika/standards/site.yaml does not
-      tell authors to remove the hidden setting.
-    suggestion: >-
-      Judge the repair separately for draft, hidden and unlisted pages.
+      The original considers sidebar visibility, draft status and detector
+      limits. docs/design/site-standards.md explains why they are tied to
+      silver.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/site.rs and
-      .seikika/tests/standards.test.yaml give reproducible cases for
-      comment-only entries and drafts. The configuration parser still matches
-      a static approximation of sidebar membership.
+      A scratch site-page resync marked a real sidebar slug reachable, ignored
+      a comment-only entry, and treated the same slug in an unrelated
+      customLabel property as reachable. The inputs and outputs are recorded
+      in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Restricting the match to actual sidebar entries would address the
-      remaining evidence gap in
-      crates/seikika-connector-workspace/src/site.rs. The standalone
-      line-comment case is already fixed.
+      The suggested sidebar-aware scan applies to in_sidebar in
+      crates/seikika-connector-workspace/src/site.rs, with the draft guard and
+      existing evidence still supplied by .seikika/standards/site.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

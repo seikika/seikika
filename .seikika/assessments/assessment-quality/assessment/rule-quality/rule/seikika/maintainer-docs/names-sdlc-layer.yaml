@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-docs/names-sdlc-layer
 rubric: assessment-quality
-subjectHash: 6479cccd21c6
+subjectHash: 63ebe386f43b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/names-sdlc-layer.yaml
-      against the cited sources. .seikika/seikika.yaml still accepts generic
-      SDLC phrases. However, .seikika/standards/docs.yaml now names all four
-      layers, including package author, so the assessment’s claim that the
-      remediation lists only three is outdated.
-    suggestion: >-
-      Update the remediation evidence to reflect the four-layer wording and
-      retain the distinct regex coverage finding.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/names-sdlc-layer.yaml.
+      .seikika/standards/docs.yaml compares two counts derived from the
+      configured regexes in .seikika/seikika.yaml. The syntax does not
+      determine which party owns an SDLC action.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the counter’s vocabulary, the missing per-location
-      diagnostics and the layer distinction established by docs/sdlc.md.
+      The original addresses both a bare occurrence and names that the count
+      treats as layered. The policy terminology appears in docs/sdlc.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/seikika.yaml makes the accepted forms and capitalization
-      reproducible. The rule in .seikika/standards/docs.yaml compares
-      occurrence counts without reporting individual lines.
+      The scan configuration in .seikika/seikika.yaml provides the exact
+      patterns that can be applied to individual examples.
+      .seikika/tests/standards.test.yaml verifies the resulting rule.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Testing named and generic references separately in .seikika/seikika.yaml
-      would address the remaining coverage limitation. The wording repair in
-      .seikika/standards/docs.yaml has already been made.
+      The proposed narrower enumeration and pointed evidence belong in
+      .seikika/seikika.yaml and .seikika/standards/docs.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

@@ -27,6 +27,13 @@ kinds:
       assessorName:
         type: string
         description: The agent harness or person (assessor.name).
+      contributors:
+        type: list
+        items: string
+        description: Other declared authors of the assessment's verdicts.
+      reviewAuthorConflict:
+        type: boolean
+        description: The assessment and its review have an author in common.
       assessorKind: {type: string, description: agent or person.}
       at: {type: string, description: When it was assessed.}
       verdict:
@@ -126,11 +133,11 @@ kinds:
       selfReviewed:
         type: boolean
         description: >-
-          The assessment-quality review was written by the same assessor as the
-          assessment, so it is no independent check.
+          An assessor or contributor authored part of their own review.
         computed: >-
-          inbound.assessesAssessment.size() > 0 && has(entity.assessorName) &&
-          inbound.assessesAssessment[0].assessorName == entity.assessorName
+          entity.reviewAuthorConflict || (inbound.assessesAssessment.size() > 0 &&
+          has(entity.assessorName) && inbound.assessesAssessment[0].assessorName
+          == entity.assessorName)
     relations:
       assessesAssessment: {to: Assessment, many: false, unresolved: ignore}
       assessesSdlcStage: ${param:sdlcStageRelation}
@@ -148,6 +155,8 @@ kinds:
          'rubricValid': !has(record.rubricValid) || record.rubricValid,
          'rubricCurrent': has(record.rubricCurrent) && record.rubricCurrent,
          'assessorName': has(record.assessor.name) ? record.assessor.name : null, 'assessorKind': record.assessor.kind,
+         'contributors': has(record.contributors) ? record.contributors : [],
+         'reviewAuthorConflict': has(record.reviewAuthorConflict) && record.reviewAuthorConflict,
          'at': string(record.at), 'verdict': record.verdict, 'failing': record.failing, 'unsure': record.unsure,
          'reasons': record.verdicts.map(v, v.verdict + ' ' + v.criterion + ': ' + v.reason),
          'suggestions': record.verdicts.filter(v, has(v.suggestion)).map(v, v.criterion + ': ' + v.suggestion),
@@ -298,10 +307,9 @@ scorecards:
       level: silver
       check: entity.reviewState == 'fresh' && !entity.selfReviewed
       evidence: >-
-        [entity.selfReviewed ? 'reviewed by its own assessor, ' +
-        entity.assessorName : (entity.reviewState == 'stale' ? 'the assessment
-        changed since it was reviewed' : 'not reviewed against
-        assessment-quality')]
+        [entity.selfReviewed ? 'the assessment and review share an author' :
+        (entity.reviewState == 'stale' ? 'the assessment changed since it was
+        reviewed' : 'not reviewed against assessment-quality')]
       fix: >-
         Run `seikika assess brief <assessment id> --portal <manifest>`; a
         different agent or person should review it.
@@ -339,8 +347,9 @@ scorecards:
         entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
         review']
       fix: >-
-        Resolve what the reviewer was unsure of, usually by citing the source a
-        verdict rests on.
+        Read the unsure criteria and suggestions in the assessment-quality
+        review under `assessments/`. Clarify the original assessment against its
+        sources, then have a different assessor review the revised file.
       rationale: >-
         A reviewer's doubt usually means a verdict rests on taste rather than a
         cited source, so a second assessor reading the same sources might reach

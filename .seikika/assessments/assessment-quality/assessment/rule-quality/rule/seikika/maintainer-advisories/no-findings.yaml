@@ -1,58 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-advisories/no-findings
 rubric: assessment-quality
-subjectHash: 4d821d325432
-assessor: {kind: agent, name: cursor-reviewer-24, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 04df0fae6f98
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-advisories/no-findings.yaml
-      cites the rule at .seikika/seikika.yaml:414-442. The check is the active
-      count, the fix names osv-scanner.toml, and the title is "No unexplained
-      advisories in Cargo.lock". The two ignores at osv-scanner.toml:6-17 both
-      have reasons and no effectiveUntil. scripts/ci-tools.sh:35 pins RustSec
-      at 944cab37. .github/CODEOWNERS is only the line `.github/
-      @loganvolkers`, so it does not cover osv-scanner.toml. The fixture pair
-      is .seikika/tests/standards.test.yaml:1107-1118.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-advisories/no-findings.yaml.
+      packages/sarif/fragments/sarif.yaml scores the active count and
+      packages/sarif/README.md explains why an ignored advisory is absent from
+      the scanner report.
   - criterion: complete
     verdict: pass
     reason: >-
-      hard-to-game is the fail the sources show: an IgnoredVulns entry drops
-      the advisory from the SARIF (packages/sarif/README.md:50) and the check
-      never reads the toml. measures-intent passes because the rule's name is
-      the scanner's own count, and the assessment says so rather than
-      pretending the rule checks the ignore text. fix-leads-to-pass passes:
-      the evidence line names chrono and RUSTSEC-2026-0543, and the fix says
-      cargo update -p or an ignore with a reason. There is no numeric
-      threshold; clean is the SARIF slot's only level
-      (packages/sarif/fragments/sarif.yaml:67-72).
+      The assessment distinguishes a measured zero, scanner suppression and
+      expiry policy. The documented exceptions in osv-scanner.toml illustrate
+      the boundary.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fail is a route anyone can see: add an IgnoredVulns id with an empty
-      reason and the finding disappears from the count. The pass on
-      measures-intent follows the rule text at seikika.yaml:414, not a
-      preference about whether ignores should count.
+      .seikika/tests/standards.test.yaml tests reported advisories with a
+      fixture. .seikika/seikika.yaml provides the scanner command and RustSec
+      pin configuration.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The suggestion adds a sibling rule over osv-scanner.toml that fails an
-      empty reason or an effectiveUntil. That is a different rule, and this
-      rule's check would still be the scanner count, so hard-to-game on
-      no-findings would stay a fail if the sibling is the only change. The
-      suggestion also says to keep this rule as the scanner's count, which
-      leaves the cheap ignore in place. A change that would flip this verdict
-      is the check reading the toml, which the suggestion does not require.
-    suggestion: >-
-      Say what would make this rule's own check fail an unexplained ignore:
-      count an IgnoredVulns entry with an empty reason as a finding, or
-      document that hard-to-game stays a fail until the check itself reads
-      osv-scanner.toml. A sibling rule fixes the scorecard, not this verdict.
+      The original proposes evaluating ignore metadata separately. That
+      addresses a gap the SARIF count cannot see, as packages/sarif/README.md
+      explains.
 summary: >-
-  The no-findings assessment is right that the rule is the scanner's
-  active count and that an osv-scanner.toml ignore is a cheap pass the
-  check cannot see. The citations match seikika.yaml, the two chrono
-  ignores, the RustSec pin and CODEOWNERS. The suggestion adds a sibling
-  rule, which would not by itself change this rule's hard-to-game fail.
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

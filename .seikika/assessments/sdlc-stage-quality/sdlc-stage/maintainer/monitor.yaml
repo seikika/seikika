@@ -3,6 +3,7 @@ entity: sdlc-stage:maintainer/monitor
 rubric: sdlc-stage-quality
 subjectHash: 6aa12ec382ac
 assessor: {kind: agent, name: cursor-assessor-21, model: claude-opus-5.5}
+contributors: [Codex]
 at: 2026-11-25
 verdicts:
   - criterion: executable-exit

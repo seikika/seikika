@@ -1,58 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-site
 rubric: assessment-quality
-subjectHash: 5570d5b4c1de
-assessor: {kind: agent, name: cursor-reviewer-37, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 364c86188a9a
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      one-concern in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml
-      says docs/design/site-standards.md §4 explicitly leaves out build speed
-      and the hosted report. §4 (site-standards.md:59-64) leaves out a visual
-      review, prose, https link status and the Pages environment. It does not
-      mention build speed or the report. The other citations hold: the six
-      rules are .seikika/standards/site.yaml:78-152, the track is :74-75, the
-      ladder text is :63-68, thresholds.md:38 and :40 are the title and
-      unique-title rows, and all 30 live pages in .seikika/results.json are
-      gold. missing_links drops the fragment
-      (crates/seikika-connector-workspace/src/site.rs:136) and resolves a
-      relative path on disk (site.rs:213-220). draft.md is bronze with
-      evidence "not in the sidebar"
-      (.seikika/tests/standards.test.yaml:760-768) and duplicateTitle true
-      (.seikika/fixtures/workspace.ndjson). D91 and site-standards.md:23-25
-      still put secrets at gold.
-    suggestion: >-
-      Cite site-standards.md:59-64 for what §4 actually leaves out, and cite
-      §2 or D91 for the report being a separate artifact. Do not say §4 leaves
-      out build speed.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml.
+      The earlier collector at crates/seikika-connector-workspace/src/site.rs
+      matched inline paths and ignored fragments. The card in
+      .seikika/standards/site.yaml uses the result as link evidence alongside
+      navigation and metadata.
   - criterion: complete
     verdict: pass
     reason: >-
-      The six rules are one reader-facing page concern, and gold (a distinct
-      title) sits above silver (a sidebar place). The link gap is real:
-      fragments, reference-style links and HTML links are outside the regex.
-      The draft fixture's evidence and the unique-title failure are pinned, so
-      actionable passes. The stale ladder in D91 does not make the scorecard's
-      own ladder fail.
+      The review separates reachable pages from uniqueness and links.
+      docs/design/site-standards.md explains the public documentation scope.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The regex, the 30 gold rows and the draft fixture are readable. The §4
-      overclaim does not change the verdict a second assessor reaches from the
-      six rules.
+      The new titled and reference link test in
+      crates/seikika-connector-workspace/src/site.rs reproduces path
+      resolution under the publishing base. Fragment validity remains a
+      separate gap.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The only fail is no-obvious-gap. Running an offline checker that
-      includes fragments, or extending missing_links, would make a renamed
-      heading fail links-resolve, which is the change asked for in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml.
+      Checking rendered fragments would address the remaining link problem at
+      the collector, while .seikika/standards/site.yaml already points the
+      reader toward the failed target.
 summary: >-
-  The ladder, the 30 gold pages and the unread fragments are right, and
-  the link gap is a real fail. The assessment overclaims what
-  site-standards.md §4 leaves out: that section does not mention build
-  speed or the hosted report. Correct that citation; the verdicts
-  themselves stand.
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

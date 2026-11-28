@@ -1,43 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/every-job-has-timeout
 rubric: assessment-quality
-subjectHash: 38c11092b7ce
+subjectHash: b2d5b8c04a5d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/every-job-has-timeout.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/workflows.rs measures the
-      presence of the timeout key and exempts reusable calls. The named CI
-      jobs in the assessment describe an earlier workflow layout. The current
-      jobs in .github/workflows/ci.yml and current .seikika/results.json do
-      not support carrying forward that list as live evidence.
-    suggestion: >-
-      Update the observed job inventory or explicitly date it and cite the
-      matching revision.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/every-job-has-timeout.yaml.
+      The pre-change record in
+      crates/seikika-connector-workspace/src/workflows.rs accepts a timeout
+      key without checking the value and exempts a reusable job because the
+      caller cannot set that option.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks what the rule accepts, whether that bounds the
-      job, the missing-job diagnostic and the source for the presence
-      requirement in docs/design/github-actions-standards.md.
+      The original considers missing timeouts, the default-duration
+      placeholder and called workflows. Those are the static branches of
+      crates/seikika-connector-workspace/src/workflows.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/workflows.rs shows the parser
-      branches for ordinary jobs and reusable workflow callers, and
-      packages/github-actions/fragments/github-actions.yaml:424-433 defines
-      the resulting check.
+      The record tests in crates/seikika-connector-workspace/src/workflows.rs
+      isolate a reusable job from an ordinary job. Giving the ordinary job the
+      default duration under the pre-change predicate reproduces the claimed
+      gap.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Recording the effective timeout and reporting expressions without a
-      known upper bound would strengthen the current presence check in
-      packages/github-actions/fragments/github-actions.yaml. The fix for
-      generated workflows should follow the workflow’s source-of-truth
-      decision.
+      The change proposed by the assessment is testable against
+      crates/seikika-connector-workspace/src/workflows.rs, and the exception
+      belongs in the caller guidance in
+      packages/github-actions/fragments/github-actions.yaml.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

@@ -1,53 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/mcp-read
 rubric: assessment-quality
-subjectHash: 8bd230bb3ca2
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 4fda2a0ccd11
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/mcp-read.yaml
-      hold:
-      - backstage-comparison.yaml:158 is the field, and RESEARCH.md:123 is
-        "MCP read tool".
-      - results/r3 records 13 and 9 read-only tools.
-      - experiments/backstage-compare/facts.yaml:93 and 181 are the facts.
-      - surface.py:186-187 computes `mcpReadOnlyTools`, and
-        snapshot.py:29-30 leaves it out of SURFACE.
-      - builtin_tools() is mcp.rs:20-98.
-      - README.md:53 and ADJUDICATION.md:114 are the bar.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/mcp-read.yaml.
+      experiments/backstage-compare/facts.yaml cites reported read-only tool
+      counts, while experiments/backstage-compare/snapshot.py imports the
+      hand-set outcome. A catalog read is a stronger observation than a count.
   - criterion: complete
     verdict: pass
     reason: >-
-      hard-to-game fails correctly. The pipeline measures `mcpReadOnlyTools`
-      and then drops it, so the boolean in
-      experiments/backstage-compare/facts.yaml:93 decides. The other verdicts
-      match the sources. No failure the sources show is missed.
+      The assessment separates an advertised read tool, an exercised catalog
+      read and edit locations. crates/seikika-api/src/mcp.rs and
+      .seikika/standards/backstage-comparison.yaml contain the current
+      contract and the benchmark rule.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      fix-leads-to-pass fails "Keep the MCP read tools." for naming no file.
-      In the same batch, the same assessor passed "Keep scorecards in the
-      manifest" (scorecards) and "Keep the OpenFGA model in the manifest"
-      (permission-rule) (backstage-comparison.yaml:998, 1045). Those fixes are
-      no more specific. A second assessor could pass this one, since the read
-      tools sit in one function an agent finds at once (mcp.rs:20-98).
-    suggestion: >-
-      Apply one bar to every "keep" fix: either each must name a file, or
-      naming the surface is enough. Then align this verdict with the
-      scorecards and permission-rule verdicts.
+      experiments/backstage-compare/surface.py exposes both list and read
+      probes. The historical value in experiments/backstage-compare/facts.yaml
+      can be confirmed independently of the newly added remediation guidance.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Feeding `mcpReadOnlyTools` through snapshot.py and checking it would
-      make the fact measured, which changes hard-to-game. Naming
-      builtin_tools() in mcp.rs would answer the fix-leads-to-pass reason.
+      The repair in .seikika/standards/backstage-comparison.yaml names
+      crates/seikika-api/src/mcp.rs and the read check. Tying the next result
+      to the actual probe would address the remaining evidence issue.
 summary: >-
-  The citations are accurate and the hard-to-game fail is well found: the
-  pipeline measures the read-only tool count and then discards it. The
-  fix-leads-to-pass fail is stricter than the same assessor's passes for
-  equally general "keep" fixes on sibling rules, so its reproducibility is
-  unsure.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

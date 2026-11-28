@@ -1,48 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-package/engines-declared
 rubric: assessment-quality
-subjectHash: 988d1e2e4f48
-assessor: {kind: agent, name: cursor-reviewer-33, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 7aefe15eee57
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      The check, fix and fixture citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/engines-declared.yaml
-      hold: engines is any non-empty engines.node
-      (crates/seikika-connector-workspace/src/npm.rs:23), the rule is
-      .seikika/standards/packages.yaml:147-151, the pin is
-      .seikika/tests/standards.test.yaml:546-547, and pages.yml:45 is
-      `node-version: 22`. The CI lines are wrong. .github/workflows/ci.yml:299
-      and :310 are `with: {persist-credentials: false}` on checkout.
-      `node-version: "22"` is ci.yml:301 and :312.
-    suggestion: >-
-      Cite .github/workflows/ci.yml:301 and :312 for the setup-node
-      `node-version: "22"` lines.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/engines-declared.yaml.
+      The cited CI workflow uses explicit runtime versions, even though the
+      node-version settings have shifted since the assessment.
+      crates/seikika-connector-workspace/src/npm.rs reads engines.node as any
+      nonempty string, which matches the main finding.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails and both passes are right even with the line slip. npm.rs:23
-      is true for `"*"` and for `"18"`, and nothing reads the workflow's node
-      version. Setting engines.node, as npm/site/package.json:8 and
-      scripts/playwright-ci/package.json:6 do, makes entity.engines true. Gold
-      is D76 (docs/decisions/D01M7W56B7R0000000000000000.md:9) and engines
-      being advisory is docs/design/package-standards.md:34.
+      The original distinguishes a declared field from a meaningful supported
+      runtime and considers the pinned build runtime.
+      .seikika/standards/packages.yaml states the intended configuration.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      `"*"` passing is npm.rs:23, not a judgement. A second assessor fails
-      measures-intent and hard-to-game from that line and packages.yaml:147.
+      The string predicate in crates/seikika-connector-workspace/src/npm.rs
+      explains why a wildcard counts as a declaration. That result is
+      independent of the real runner version.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Rejecting `*`/`x` with is_wildcard (npm.rs:72) and comparing the range
-      to the setup-node version would make `"*"` and a mismatched `"18"` fail.
-      That changes both fails in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/engines-declared.yaml.
+      Validating the declared range and checking it against the supported
+      runtime would address the original concern in
+      .seikika/standards/packages.yaml.
 summary: >-
-  The fails are right: any non-empty engines.node passes, including `"*"`.
-  The CI citation is two lines early. ci.yml:299 and :310 are checkout
-  flags; the Node 22 lines are ci.yml:301 and :312. pages.yml:45 is
-  correct.
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

@@ -350,8 +350,22 @@ fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>) {
 }
 
 fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
-    use pulldown_cmark::{Event, LinkType, Parser, Tag};
+    use pulldown_cmark::LinkType;
 
+    markdown_destinations(text)
+        .filter(|(link_type, _)| {
+            matches!(
+                link_type,
+                LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
+            )
+        })
+        .map(|(_, url)| url.into_string())
+}
+
+fn markdown_destinations(
+    text: &str,
+) -> impl Iterator<Item = (pulldown_cmark::LinkType, pulldown_cmark::CowStr<'_>)> + '_ {
+    use pulldown_cmark::{Event, Parser, Tag};
     Parser::new(text).filter_map(|event| match event {
         Event::Start(
             Tag::Link {
@@ -364,14 +378,33 @@ fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
                 dest_url,
                 ..
             },
-        ) if matches!(
-            link_type,
-            LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
-        ) =>
-        {
-            Some(dest_url.into_string())
-        }
+        ) => Some((link_type, dest_url)),
         _ => None,
+    })
+}
+
+fn local_markdown_paths(text: &str) -> impl Iterator<Item = String> + '_ {
+    markdown_destinations(text).filter_map(|(_, url)| {
+        let path = url.split_once('#').map_or(url.as_ref(), |(path, _)| path);
+        let external = ["http://", "https://", "mailto:", "//"]
+            .into_iter()
+            .any(|prefix| path.starts_with(prefix));
+        (!path.is_empty() && !external).then(|| path.to_owned())
+    })
+}
+
+fn has_status_banner(text: &str) -> bool {
+    text.lines().take(15).any(|line| {
+        let line = line.trim_start_matches(['>', ' ', '*', '_']);
+        ["Status", "Implemented", "Layer"].into_iter().any(|label| {
+            line.strip_prefix(label)
+                .filter(|rest| rest.starts_with([':', ' ', '*', '_']))
+                .is_some_and(|rest| {
+                    rest.trim_matches([':', ' ', '*', '_'])
+                        .chars()
+                        .any(char::is_alphanumeric)
+                })
+        })
     })
 }
 
@@ -556,11 +589,6 @@ impl Workspace {
             .unwrap_or(rel)
             .trim()
             .to_owned();
-        let head: Vec<&str> = text.lines().take(15).collect();
-        let has_status = head.iter().any(|l| {
-            let l = l.trim_start_matches(['>', ' ', '*', '_']);
-            l.starts_with("Status") || l.starts_with("Implemented") || l.starts_with("Layer ")
-        });
         // `## Sources` or a numbered `## 5. Sources`
         let has_sources = text.lines().any(|l| {
             l.starts_with('#')
@@ -580,7 +608,7 @@ impl Workspace {
             "path": rel,
             "title": title,
             "words": text.split_whitespace().count(),
-            "hasStatus": has_status,
+            "hasStatus": has_status_banner(&text),
             "hasSources": has_sources,
             "links": links,
             "brokenLinks": broken,
@@ -1734,6 +1762,20 @@ async fn main() {
 #[cfg(test)]
 mod decision_ids {
     use super::{decision_file_ids, known_decisions, missing_decisions};
+
+    #[test]
+    fn a_status_banner_needs_a_status_value() {
+        for text in ["*Status:*", "**Status:** ...", "Statusful words"] {
+            assert!(!super::has_status_banner(text));
+        }
+        for text in [
+            "> **Status:** ready",
+            "**Layer 3 of the SDLC**",
+            "Implemented in M4",
+        ] {
+            assert!(super::has_status_banner(text));
+        }
+    }
 
     #[test]
     fn a_file_declares_its_id_and_its_legacy_number() {

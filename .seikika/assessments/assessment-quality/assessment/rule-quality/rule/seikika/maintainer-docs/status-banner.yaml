@@ -1,41 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-docs/status-banner
 rubric: assessment-quality
-subjectHash: 8a0dd616fba7
+subjectHash: ef254addd7f0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/status-banner.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/main.rs still checks early-line
-      prefixes without requiring status content.
-      .seikika/tests/standards.test.yaml now includes a failing
-      design-document fixture, so the assessment’s claim that no fixture fails
-      it is outdated.
-    suggestion: >-
-      Update the fixture coverage observation and retain the finding about a
-      prefix without meaningful content.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/status-banner.yaml.
+      The earlier crates/seikika-connector-workspace/src/main.rs predicate
+      recognized only a prefix within the first 15 lines. That is how a blank
+      status reached the check in .seikika/standards/docs.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers detection, evidence, remediation and silver
-      placement in .seikika/standards/docs.yaml. It distinguishes structural
-      recognition from communicating the actual status.
+      The assessment separates a status label, its value and other accepted
+      banners. Those are the distinct branches in
+      crates/seikika-connector-workspace/src/main.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The prefix expression in crates/seikika-connector-workspace/src/main.rs
-      still predicts the empty-banner case. The fixture in
-      .seikika/tests/standards.test.yaml now distinguishes a document without
-      a banner from one scored as having it.
+      The new scanner test in crates/seikika-connector-workspace/src/main.rs
+      rejects empty and punctuation-only labels, while
+      .seikika/tests/standards.test.yaml still checks the omitted and
+      populated scorecard cases.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Checking content after a recognized label and adding a fixture for an
-      empty banner would address the remaining detector weakness in
-      crates/seikika-connector-workspace/src/main.rs.
+      The strengthened rule follows the suggestion to require a value. Its
+      evidence stays tied to the design-doc banner in
+      .seikika/standards/docs.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

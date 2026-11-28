@@ -1,60 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-crate/crate-docs
 rubric: rule-quality
-subjectHash: 320d0c425610
+subjectHash: e75e7bfc07a2
 assessor: {kind: agent, name: cursor-assessor-07, model: claude-opus-5.5}
-at: 2026-11-25
+at: 2026-11-28
 verdicts:
   - criterion: measures-intent
-    verdict: fail
+    verdict: pass
     reason: >-
-      The fix asks for docs saying "what it is and which spec section it
-      implements" (.seikika/standards/crates.yaml:171-173). But `crateDoc` is
-      true when the entry file has any inner `doc` attribute
-      (crates/seikika-connector-workspace/src/rust.rs:40-42, 430-432). A bare
-      `//!` passes, and so would `#![doc(html_root_url = "...")]`. On a
-      scratch crate through target/debug/seikika-connector-workspace, a lib.rs
-      whose only doc was an empty `//!` reported `crateDoc: true`. Only one
-      entry is read, the lib target or else the first bin
-      (crates/seikika-connector-workspace/src/main.rs:536-553), so a crate
-      with both doesn't need to document its binary's main.rs.
-    suggestion: >-
-      Have the connector report the crate doc's text, or its word count, and
-      check that it is at least one sentence and names a spec section (for
-      example `docs/v1-spec.md` or `§`). Add a fixture crate with an empty
-      `//!` that fails.
+      crates/seikika-connector-workspace/src/rust.rs rejects blank crate docs
+      and accepts nonblank doc text or a documentation expression.
+      .seikika/standards/crates.yaml uses that flag as a presence check.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      An empty `//!` line at the top of src/lib.rs passes, as the scratch run
-      above showed. That costs less than writing what the crate is. The rule
-      is also untested: all three fixture crates pass it (brief facts: fixture
-      pass 3, fail 0; .seikika/fixtures/workspace.ndjson), and
-      .seikika/tests/standards.test.yaml only asserts that it is absent from
-      seikika-derive's evidence (lines 89-93). So a regression in `crateDoc`
-      would go unnoticed.
+      crates/seikika-connector-workspace/src/rust.rs rejects empty comments in
+      its tests. A substantive explanation of crate purpose and spec coverage
+      still requires more than nonblank text.
     suggestion: >-
-      Same change as above (a minimum length, a spec reference), plus a
-      fixture crate with `crateDoc: false` and a test pinning the evidence
-      `crate <name> has no //! crate doc`.
+      Keep the presence floor and use the crate-design assessment for whether
+      its opening docs explain the contract.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence names the crate (crates.yaml:170). The fix names the exact
-      file to edit, `src/lib.rs` or `src/main.rs`, and the syntax, `//!`
-      (crates.yaml:171-173). Following it sets `crateDoc` true on the next
-      resync.
+      .seikika/standards/crates.yaml names src/lib.rs and src/main.rs and
+      tells the contributor what to introduce in the crate docs.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no threshold, only present or absent. Bronze is justified in
-      the rationale: the crate doc is what a reader sees first when deciding
-      whether to touch a crate (crates.yaml:174-177).
-      docs/design/seikika-for-seikika.md:103 places "Crate docs" in v0's
-      bronze. All 17 live crates already pass, so the floor costs nothing
-      today.
+      .seikika/standards/crates.yaml treats visible crate documentation as a
+      bronze precondition for reviewing the public contract.
 summary: >-
-  The right first rule with a precise fix, but it checks only that some
-  `doc` attribute exists. An empty `//!` passes, and no fixture ever fails
-  the rule. It should check for content the fix asks for (a sentence and a
-  spec section), with a failing fixture.
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

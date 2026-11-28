@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-extensibility/any-language
 rubric: assessment-quality
-subjectHash: f65b15f60627
+subjectHash: 2aff7fde0a9e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,33 +9,32 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-extensibility/any-language.yaml
-      against the cited sources.
-      experiments/backstage-compare/measure.py:158-163 exercises ingest from
-      Python, and experiments/backstage-compare/facts.yaml:60-64 declares the
-      language-neutrality fact consumed by
-      experiments/backstage-compare/snapshot.py:86.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-extensibility/any-language.yaml.
+      experiments/backstage-compare/facts.yaml asserts language neutrality
+      while experiments/backstage-compare/snapshot.py copies it into the
+      record. The protocol in
+      crates/seikika-model/schema/connector-messages.schema.json defines a
+      language-neutral interface.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml ties the rule to the
-      connector protocol. The assessment also identifies both the editable
-      input and the missing snapshot step in the fix.
+      The assessment separates a message specification from working
+      implementations in different languages.
+      experiments/backstage-compare/RESEARCH.md establishes why those are
+      different observations.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/ADJUDICATION.md:290-291 calls the
-      Backstage false weakly evidenced because a URL location can consume
-      output from any language. .seikika/standards/backstage-comparison.yaml
-      does not draw the distinction between an extension and a descriptor
-      producer that the pass assumes.
-    suggestion: >-
-      Define what qualifies as an extension and support the distinction for
-      both products, or mark measures-intent unsure.
+      The Python input path described in
+      experiments/backstage-compare/README.md and the fixture schema in
+      crates/seikika-model/schema/connector-messages.schema.json give concrete
+      cases for checking the limits.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Deriving the field from a non-Rust connector and documenting
-      experiments/backstage-compare/snapshot.py would address both failures
-      the rule assessment names.
+      Naming two implementations and running the protocol test would address
+      the measurable gap in .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

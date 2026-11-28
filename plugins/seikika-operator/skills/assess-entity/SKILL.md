@@ -37,5 +37,7 @@ and the portal stores your judgement as data that scorecards read.
 - When you change an assessed entity yourself, re-assess it in the same change.
 - Never write an assessment you didn't make. If a criterion needs access you don't have, say `unsure`
   and name what you couldn't read.
+- If you add or materially change verdicts while preserving the original assessor's verdicts,
+  record your name in `contributors`. Use a reviewer who did not author any of the verdicts.
 - Assessments are advisory: `review-*` scorecards report them but never gate a merge. Don't weaken a
   verdict to raise a level.

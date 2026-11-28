@@ -1,42 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings
 rubric: assessment-quality
-subjectHash: ecc7db54c7be
-assessor: {kind: agent, name: cursor-reviewer-12, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: dca67906d0ae
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/no-medium-findings.yaml
-      land: github-actions.yaml:270-274 and 278-281, lint.rs:158-166, 209-213
-      and 214, waivers.yaml:13-19, standards.test.yaml:149-154, and the fix
-      without a command next to no-high-findings' 223-225. zizmor 1.32.0
-      `--offline` on a scratch workflow with no permissions block and a
-      default checkout reported artipacked and excessive-permissions at
-      Medium, as claimed. The ignore-without-trace behaviour reproduces as
-      well.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/no-medium-findings.yaml.
+      packages/github-actions/fragments/github-actions.yaml uses the medium
+      count and filters visible evidence by medium severity. Those are
+      separate operations that the original correctly identifies.
   - criterion: complete
     verdict: pass
     reason: >-
-      No missed failure. The check counts every medium result, but zizmor
-      1.32.0 rates `unpinned-uses` High (two tag-pinned actions on a scratch
-      workflow), so nothing here double-counts pinned-to-sha. The
-      measures-intent pass and the hard-to-game fail both match the sources.
+      The review distinguishes the rule output from suppression policy and
+      establishes the appropriate tier in docs/design/thresholds.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Every verdict rests on zizmor's output or the fitting's code, which a
-      second assessor can rerun.
+      A synthetic checkout workflow in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md
+      reproduced the scored mechanism at zizmor 1.32.0. A documented fixture
+      exception removed one Medium result from default SARIF and --no-ignores
+      restored it. The default output had no suppressed record for it.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Running zizmor with `--no-ignores`, which restored an ignored result on
-      a scratch run, keeps an inline-ignored medium finding in
-      `counts.medium`. That flips the one fail in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/no-medium-findings.yaml.
+      The suggested documentation and reproducible remediation can be stated
+      next to the count check in
+      packages/github-actions/fragments/github-actions.yaml.
 summary: >-
-  Trustworthy. Check and evidence agree, the medium audits it names are
-  Medium in zizmor 1.32.0, and the inline-ignore route reproduces. The
-  suggested `--no-ignores` closes it.
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 type AssessmentKey = (String, String);
 
@@ -35,6 +36,9 @@ pub struct Check {
     /// Fail when a recorded assessment or review in scope is stale.
     #[arg(long)]
     require_fresh: bool,
+    /// Fail unless a nonempty campaign scope has applicable rubrics and every subject meets.
+    #[arg(long, requires_all = ["campaign", "queue"])]
+    require_meets: bool,
     /// Output: md (default) or json.
     #[arg(short = 'o', long, default_value = "md", value_parser = ["md", "json"])]
     output: String,
@@ -44,6 +48,9 @@ pub struct Check {
     /// Limit the result to a subject ID. Repeat to select multiple subjects.
     #[arg(long = "entity")]
     entities: Vec<String>,
+    /// Read one subject ID per line from a file. Blank lines and comments are ignored.
+    #[arg(long)]
+    entity_file: Option<PathBuf>,
     /// Limit the result to the subjects of a campaign.
     #[arg(long)]
     campaign: Option<String>,
@@ -59,6 +66,12 @@ pub struct Check {
     /// Add a brief to each eligible item using the same collected snapshot.
     #[arg(long, requires = "queue")]
     with_briefs: bool,
+    /// Include the original subject's current brief for review repairs and evidence requests.
+    #[arg(long, requires = "with_briefs")]
+    with_primary_briefs: bool,
+    /// In JSON queues, emit each brief rubric once, keyed by name.
+    #[arg(long, requires = "with_briefs")]
+    share_rubrics: bool,
     /// Named reviewer to check for conflicts with original assessors.
     #[arg(long, requires = "queue")]
     reviewer: Option<String>,
@@ -267,18 +280,59 @@ fn check_report(
         rubrics.insert(r.name.clone(), json!(rows));
     }
     scope.check_matches()?;
-    let code = u8::from(!files.invalid.is_empty() || options.require_fresh && stale);
-    let report = if options.queue {
-        queue::report(options, m, d, &scope, work, &files.invalid)
+    let (report, scope_meets) = if options.queue {
+        queue::report(options, m, d, &scope, work, files)
     } else {
-        json!({"rubrics": rubrics, "invalid": files.invalid})
+        (json!({"rubrics": rubrics, "invalid": files.invalid}), false)
     };
+    let code = u8::from(
+        !files.invalid.is_empty()
+            || options.require_fresh && stale
+            || options.require_meets && !scope_meets,
+    );
     Ok((report, code))
 }
 
+fn read_entity_file(options: &mut Check) -> Result<(), String> {
+    let Some(path) = &options.entity_file else {
+        return Ok(());
+    };
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut entities = text
+        .lines()
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && !id.starts_with('#'))
+        .peekable();
+    if entities.peek().is_none() {
+        return Err(format!(
+            "{} contains no assessment subject IDs",
+            path.display()
+        ));
+    }
+    let mut seen: BTreeSet<_> = options.entities.iter().cloned().collect();
+    options.entities.extend(entities.filter_map(|id| {
+        let id = id.to_owned();
+        seen.insert(id.clone()).then_some(id)
+    }));
+    Ok(())
+}
+
 /// Validate local assessment files and describe the scoped assessment work.
-pub fn check(options: &Check) -> ExitCode {
-    let started = std::time::Instant::now();
+pub fn check(mut options: Check) -> ExitCode {
+    let started = Instant::now();
+    if options.share_rubrics && options.output != "json" {
+        return check_error(
+            &options,
+            started,
+            "scope",
+            None,
+            "--share-rubrics requires JSON output (-o json)",
+        );
+    }
+    if let Err(error) = read_entity_file(&mut options) {
+        return check_error(&options, started, "scope", None, error);
+    }
+    let options = &options;
     let (root, m, inputs) =
         match crate::report::live_inputs(&options.portal, options.fixtures, &options.skip) {
             Ok(inputs) => inputs,
@@ -292,12 +346,15 @@ pub fn check(options: &Check) -> ExitCode {
                 );
             }
         };
+    let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
+    let derived = Instant::now();
     let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
     let (report, code) = match check_report(options, &m, &d, &files) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
     };
+    let checked = Instant::now();
     let output = if options.output == "json" {
         format!("{}\n", seikika_derive::pyjson::pretty(&report))
     } else if options.queue {
@@ -305,6 +362,7 @@ pub fn check(options: &Check) -> ExitCode {
     } else {
         check_markdown(&report)
     };
+    let rendered = Instant::now();
     if let (Some(path), Some(files_hash)) = (&options.run_manifest, files.digest)
         && let Err(error) = run::write(
             path,
@@ -315,8 +373,15 @@ pub fn check(options: &Check) -> ExitCode {
                 inputs: &inputs,
                 files_hash,
                 output: &output,
+                campaign_progress: report.get("campaignProgress"),
                 code,
                 started,
+                phases: run::Phases {
+                    collected,
+                    derived,
+                    checked,
+                    rendered,
+                },
             },
         )
     {

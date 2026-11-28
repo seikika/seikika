@@ -1,68 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-openssf
 rubric: assessment-quality
-subjectHash: f188683784fe
-assessor: {kind: agent, name: cursor-reviewer-34, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 4bfca9465231
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      Several citations in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-openssf.yaml
-      do not land. packages/openssf-scorecard/fragments/openssf-scorecard.yaml
-      ends at line 118: newEntitiesAtLeast is :89, the measure is :95, and the
-      Warn evidence is :97-99, not :136, :142 or :144-149.
-      .seikika/tests/standards.test.yaml:1150-1160 is the observability
-      fixture; the Scorecard pass, fail and unknown cases are :1163-1173.
-      docs/design/openssf-template.md:115 is the "## 6. Next" heading. O5 at
-      :119-123 is marked done for Cargo.lock, and :90-95 says the 23
-      advisories were an older lockfile. .seikika/seikika.yaml:414-442 is
-      maintainer-advisories, the replacement the reason says does not exist.
-      The ten-of-ten result in .seikika/results.json and the
-      Pinned-Dependencies fixture line do hold.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-openssf.yaml.
+      The claim that there is no local advisory check is stale.
+      .seikika/seikika.yaml declares a separate offline maintainer-advisories
+      card for Cargo.lock with a RustSec snapshot and campaign.
     suggestion: >-
-      Cite the fragment at lines 89, 95 and 97-99, the test at
-      standards.test.yaml:1163-1173, and openssf-template.md:90-95 and
-      :119-123 plus seikika.yaml:414-442 for the advisory replacement.
+      Limit the known-advisory gap to uncovered dependency ecosystems and
+      record the separate Cargo.lock assurance.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      no-obvious-gap should not fail on the grounds given. The same section
-      the reason cites goes on to say Vulnerabilities was replaced for
-      Cargo.lock (openssf-template.md:90-95) and that O5 is done
-      (openssf-template.md:119-123), with two informational advisories left,
-      not 23 open. one-concern, levels-are-a-ladder and actionable are right
-      once the fragment is read at the lines that exist: one carried standard,
-      one level ten, and Warn lines plus a command (fragment :50-52, :97-99).
-    suggestion: >-
-      Pass no-obvious-gap for the Cargo.lock replacement, or fail only the npm
-      lockfiles that O5's last sentence still leaves open, and cite that
-      sentence.
+      The original considers single-level scoring, upstream tool scope and
+      reproduction of diagnostics.
+      packages/openssf-scorecard/fragments/openssf-scorecard.yaml defines
+      those interfaces.
   - criterion: reproducible
-    verdict: fail
+    verdict: pass
     reason: >-
-      A second assessor who opens docs/design/openssf-template.md at the cited
-      area sees O5 marked done and maintainer-advisories in
-      .seikika/seikika.yaml:414-442. They would not fail no-obvious-gap for
-      "nothing replaces it" and "O5 isn't built". The other three verdicts do
-      reproduce from the fragment.
-    suggestion: >-
-      Re-read openssf-template.md from line 83 through O5 before judging
-      no-obvious-gap, and treat the built Cargo.lock rule as the current fact.
+      The pinned-dependencies fixture in
+      .seikika/fixtures/maintainer-openssf.ndjson provides source-specific
+      evidence from the OSS scanner. The scope of the replacement advisory
+      check comes from .seikika/seikika.yaml.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The suggestion says to build O5, an offline osv-scanner rule for
-      Cargo.lock. That rule is already .seikika/seikika.yaml:414-442, and O5
-      records it as done (openssf-template.md:119-123). Doing the suggestion
-      again does not change maintainer-openssf's no-obvious-gap verdict. The
-      other verdicts are passes and their reasons need no suggestion.
-    suggestion: >-
-      Replace the suggestion with the npm lockfile work O5 still names, or
-      drop it if the claimed Cargo.lock gap is the one already built.
+      Expanding the existing advisory check in .seikika/seikika.yaml to an
+      uncovered lockfile would address a narrower remaining gap.
 summary: >-
-  The OpenSSF assessment's carry, single level and Warn-line evidence are
-  real, but the gap it fails is not. O5 is already built for Cargo.lock,
-  the fragment line numbers it cites are past the end of the file, and the
-  test citation is the observability fixture.
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

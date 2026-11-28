@@ -184,24 +184,15 @@ fn in_sidebar(root: &Path, rel: &str, slug: &str, draft: bool, hidden: bool) -> 
 }
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
-    static LINKS: std::sync::LazyLock<Regex> =
-        std::sync::LazyLock::new(|| compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)"));
     let mut missing = Vec::new();
-    for capture in LINKS.captures_iter(text) {
-        let (_, [target]) = capture.extract();
-        if target.starts_with("http://")
-            || target.starts_with("https://")
-            || target.starts_with("mailto:")
-        {
-            continue;
-        }
+    for target in super::local_markdown_paths(text) {
         let ok = if target.starts_with('/') {
-            site_link_exists(root, rel, target)
+            site_link_exists(root, rel, &target)
         } else {
-            file_exists(root, rel, target)
+            file_exists(root, rel, &target)
         };
         if !ok {
-            missing.push(target.to_string());
+            missing.push(target);
         }
     }
     missing.sort();
@@ -411,6 +402,31 @@ mod tests {
         assert_eq!(page["inSidebar"], true);
         assert_eq!(page["missingFiles"], json!([]));
         assert_eq!(page["secretHits"], json!([]));
+    }
+
+    #[test]
+    fn reference_and_titled_links_use_the_served_base() {
+        let home = r#"---
+title: Home
+---
+[Run][run] [Missing](/seikika/missing/ "Title")
+
+[run]: /seikika/start/run/
+
+```md
+[Code example](/seikika/example-only/)
+```
+"#;
+        let tmp = scratch(
+            "markdown-link-forms",
+            &[
+                ("npm/site/astro.config.mjs", "base: '/seikika',"),
+                ("npm/site/src/content/docs/index.md", home),
+                ("npm/site/src/content/docs/start/run.md", "# Run"),
+            ],
+        );
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/index.md");
+        assert_eq!(page["missingFiles"], json!(["/seikika/missing/"]));
     }
 
     #[test]

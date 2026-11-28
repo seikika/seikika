@@ -1,47 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/api-docs
 rubric: assessment-quality
-subjectHash: 40cffc750e60
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 97b18eeed175
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      measures-intent cites RESEARCH.md:118 for "OpenAPI render". In
-      experiments/backstage-compare/RESEARCH.md, line 118 is "scorecard with
-      levels" and "OpenAPI render" is 119. The fix-leads-to-pass reason quotes
-      docs/v1-spec.md:68 "Not yet: ... the UI pages" as evidence that the UI
-      extension contract is unbuilt. Those pages are the minimal UI's action,
-      run and approval pages. The contract is unbuilt, but because §7.6 is
-      missing from the line's "Built" list. The other citations hold:
-      backstage-comparison.yaml:150, facts.yaml:87 and 175, snapshot.py:85,
-      README.md:53 and ADJUDICATION.md:114.
-    suggestion: >-
-      Cite RESEARCH.md:119. Support "unbuilt" by noting that the UI extension
-      contract (§7.6) is listed among M5's deliverables but not under "Built:"
-      in docs/v1-spec.md:68.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/api-docs.yaml.
+      .seikika/standards/backstage-comparison.yaml scores displayed API
+      definitions, while experiments/backstage-compare/facts.yaml supplies a
+      manually asserted result. experiments/backstage-compare/RESEARCH.md
+      names the intended capability.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails are right. The fact is a typed boolean (facts.yaml:87), and
-      the fix ("through a UI extension", backstage-comparison.yaml:1008)
-      depends on an unbuilt contract. It names no source for the definition.
-      measures-intent and threshold-justified match the sources.
+      The assessment covers the user-visible requirement and lack of a real
+      fixture checking the rendered definition. docs/v1-spec.md describes the
+      integration point separately.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Both fails rest on readable facts: no harness step renders an API
-      (surface.py), and §7.6 is not in the "Built" list (docs/v1-spec.md:68).
-      A second assessor would agree.
+      The archived fact and mapping in
+      experiments/backstage-compare/facts.yaml and
+      experiments/backstage-compare/snapshot.py reproduce the score. A
+      rendered API fixture is needed to establish actual behavior.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The hard-to-game suggestion makes surface.py render a real OpenAPI
-      document. The fix suggestion names the ingest, the render and the
-      facts.yaml/snapshot.py step. Each would change its verdict.
+      The proposed explicit API entity and rendered-output check would make
+      the generic advice in .seikika/standards/backstage-comparison.yaml
+      verifiable.
 summary: >-
-  The verdicts are right and the suggestions are concrete. supported fails
-  on one wrong line number: RESEARCH.md:118 is the scorecard scenario, not
-  OpenAPI. The quote that is meant to show the UI extension contract
-  unbuilt also refers to different pages.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

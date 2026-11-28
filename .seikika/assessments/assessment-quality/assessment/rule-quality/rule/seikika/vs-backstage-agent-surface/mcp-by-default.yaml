@@ -1,46 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-agent-surface/mcp-by-default
 rubric: assessment-quality
-subjectHash: 687bddb20ffc
+subjectHash: 83e42626e212
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-agent-surface/mcp-by-default.yaml
-      against the cited sources.
-      experiments/backstage-compare/snapshot.py:79-89 copies mcpByDefault from
-      experiments/backstage-compare/facts.yaml. Restoring either endpoint
-      named in the fix does not update the evidence, contrary to the
-      assessment’s remediation pass.
-    suggestion: >-
-      Check fix-leads-to-pass against the snapshot input and distinguish the
-      HTTP benchmark from the stdio bridge.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-agent-surface/mcp-by-default.yaml.
+      .seikika/standards/backstage-comparison.yaml checks a declared default
+      surface, while experiments/backstage-compare/facts.yaml and
+      experiments/backstage-compare/snapshot.py show that the recorded verdict
+      is supplied manually. The concern about separating the probe and the
+      fact is supported.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/surface.py:164-166 checks the configured
-      HTTP MCP endpoint only. The assessment already recognizes the declared
-      input but misses its consequence for fix-leads-to-pass.
-    suggestion: >-
-      Record the missing fact or measurement update in the remediation
-      verdict.
+      The assessment covers the supported transports, applicability to
+      adopters, and the origin of the comparison fact.
+      experiments/backstage-compare/README.md and
+      experiments/backstage-compare/facts.yaml distinguish built-in and
+      additional setup.
   - criterion: reproducible
-    verdict: fail
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/surface.py:164-166 and
-      experiments/backstage-compare/snapshot.py:79-89 expose separate probe
-      and production inputs. Those sources do not reproduce the claimed
-      remediation pass.
-    suggestion: >-
-      Trace the exact input used by the scorecard when judging the fix.
+      crates/seikika-api/src/mcp.rs and
+      experiments/backstage-compare/surface.py explain how to verify a present
+      server. A changed value in experiments/backstage-compare/facts.yaml
+      would produce a different score independently of that command.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Measuring the configured HTTP tool list and feeding it into
-      experiments/backstage-compare/snapshot.py would address the hand-written
-      fact finding, provided the benchmark documents which configuration
-      qualifies as shipped.
+      Deriving a default-surface result from an explicit installed
+      configuration and probe would address the source-of-truth concern in
+      .seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/snapshot.py.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

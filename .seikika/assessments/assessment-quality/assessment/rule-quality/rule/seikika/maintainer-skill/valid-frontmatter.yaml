@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/valid-frontmatter
 rubric: assessment-quality
-subjectHash: 8682b5c3bcc9
+subjectHash: 659d82e42d07
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/valid-frontmatter.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/skills.rs:85-275 implements the
-      described constraints. The assessment cites
-      docs/design/skill-standards.md:46 for the specification limits, but that
-      line is the table separator and the requirements are on line 47.
-    suggestion: >-
-      Cite the specification row at line 47 for the three limits.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/valid-frontmatter.yaml.
+      The constants and checks in
+      crates/seikika-connector-workspace/src/skills.rs implement the limits
+      and fields the original reports. The specification limits are in the
+      guidance section of docs/design/skill-standards.md.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers parsing constraints, actionable diagnostics, tests
-      for invalid values and the published limits, including the documented
-      normalization difference in docs/design/skill-standards.md.
+      The original covers the types, name-to-directory match, and loadability
+      rationale. .seikika/standards/skills.yaml reads the resulting error
+      list.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/skills.rs:615-649 and
-      .seikika/tests/standards.test.yaml show examples of rejecting malformed
-      metadata and reporting a directory mismatch.
+      The valid, missing, and invalid frontmatter tests in
+      crates/seikika-connector-workspace/src/skills.rs independently exercise
+      the behavior described in the original.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/skills.yaml directs authors to the field errors
-      surfaced as evidence. All original verdicts pass, so there are no
-      attached suggestions.
+      The errors identify the field to change and the unsafe fixture in
+      .seikika/tests/standards.test.yaml binds the result. The original
+      describes the usable path to clearing that error.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

@@ -286,18 +286,59 @@ seikika assess check .seikika --skip runner,github-actions \
 - The queue distinguishes changed subject and rubric hashes from missing reviews, failed criteria,
   and uncertain evidence. Use `--action` to select repair, evidence collection, assessment, or
   independent review work. The result includes counts before the action and presentation limits.
+  Current findings include the criterion's reason, suggested change and any missing citation.
+  Rows with an existing assessment file report `recordedAssessor` and any
+  `recordedContributors`. A review row also identifies the original participants whose
+  assessment is under review. Its `assessedEntity` names the entity covered by that original
+  assessment and can be used to request a primary brief without loading the review brief.
+  `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
+  An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
+  Selecting an action or limiting displayed items leaves that evidence intact.
+  When a campaign queue is collected with `--run-manifest`, the manifest carries the same
+  progress and passing IDs from that collection.
+- Use `--share-rubrics` with `--with-briefs -o json` to emit each rubric once in the top-level
+  `rubrics` object. To reconstruct a complete brief, set its `rubric` field from the object entry
+  named by the queue item's `rubric` field.
+- Add `--with-primary-briefs` to include a `primaryBrief` for assessment review repairs and
+  evidence requests from the same snapshot. It identifies the original subject's current version
+  and existing assessment path even when the original already passes its own rubric. With shared rubrics, `primaryRubric`
+  identifies its rubric. The brief's `recordedAssessment` gives the stored hashes and whether
+  the original is fresh, stale, or missing. The option leaves independent handoffs without briefs.
 - Pass `--reviewer` to flag work assigned to its original assessor. Hand off those reviews to an
   independent person or agent. Names route work and the campaign still requires a current,
   grounded review. Establish the reviewer's identity and independence outside the queue.
-- Use `--entity` and `--rubric` to verify one repaired assessment. Existing file paths take
-  precedence over generated paths, so a moved file receives its updated verdict in place.
+  Use `contributors` in the assessment file to name other people or agent harnesses who wrote
+  or materially changed verdicts. The review and the assessment must have disjoint authorship,
+  including their declared contributors.
+  When a replacement reviewer is assigned, rerun the same scope with `--reviewer NAME`. A prior
+  self-review stays visible as a reason, and a replacement without a declared author overlap
+  receives the brief for a new independent review.
+- To divide a handoff queue among authorized reviewers, save the `--action hand-off-review`
+  JSON with a limit large enough to include all handoff rows. Run
+  `python3 scripts/assessment-handoff.py handoffs.json > assignments.csv` to export both subject
+  paths, current versions and original participants. The script rejects truncated queues. Its
+  `--entities` option writes the matching IDs for `--entity-file`. Give each reviewer only the ID
+  file for their assignment and preserve the input queue and its run manifest with the packet.
+  The reviewer reruns the check on the pinned checkout under their own identity. Count a review
+  after verifying its current versions, evidence and independent authorship.
+- Use `--entity` and `--rubric` to verify one repaired assessment. For a batch, save one
+  entity ID per line and give the file to `--entity-file`. Empty cohort files fail before
+  collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.
   Invalid files anywhere in the portal still fail validation. `--require-fresh` applies to
   the selected rubric and entities before the queue is limited.
+  Use `--require-meets` with `--queue --campaign NAME` to fail a verification run if the
+  selected campaign scope is empty, contains a subject without an applicable rubric, or
+  contains a subject below Meets. Action filters and display limits leave the gate unchanged.
+  JSON output and run manifests include `campaignProgress.meetsGate` with the gate verdict,
+  empty-scope indicator, and counts of unmatched subjects and subjects below Meets with an
+  applicable rubric. Markdown shows the gate result and explains a failure.
 - A run manifest records the checked-out Git commit and tree, a dirty flag, tool versions,
   connector coverage, rubric hashes, and digests of parsed assessment files, collected input and
   output. For dirty work, retain the patch and files alongside it. Skipped connectors, unknown
-  tools and collector failures stay explicit. Externally managed cache state and provider token
-  usage require separate instrumentation.
+  tools and collector failures stay explicit. Completed checks include `phaseElapsedMs` for
+  setup and collection, derivation, checking, rendering and manifest preparation. Their rounded
+  millisecond durations partition `elapsedMs` up to rounding and end before the final write.
+  Externally managed cache state and provider token usage require separate instrumentation.
 - After a layout move, keep entity IDs and verify the subjects whose hashes changed. Refresh
   a review binding only after comparing its cited sources and current subject with the reviewed
   version. The CLI records the changed input and keeps the old verdict available for inspection.

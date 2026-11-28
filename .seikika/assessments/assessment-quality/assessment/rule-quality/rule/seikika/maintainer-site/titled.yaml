@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-site/titled
 rubric: assessment-quality
-subjectHash: 906d1afb65b5
+subjectHash: 9d48e4da4f31
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/titled.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/site.rs has a test that
-      explicitly accepts a folded YAML title. The assessment groups folded
-      text with blank and nested values that no longer count.
-    suggestion: >-
-      Separate valid folded text from the blank and nested cases and cite the
-      extractor test.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/titled.yaml.
+      The parser in crates/seikika-connector-workspace/src/site.rs reads the
+      top-level YAML title and the rule in .seikika/standards/site.yaml checks
+      its length. The earlier nested YAML issue is covered by the scanner
+      tests.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers frontmatter scope, placeholder text, the repair
-      and the chosen minimum. docs/design/thresholds.md records why the title
-      rule uses three characters.
+      The review distinguishes meaningful text from the bronze presence floor
+      and connects the short-title threshold to docs/design/thresholds.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/site.rs tests ordinary, folded,
-      nested and blank titles, while .seikika/standards/site.yaml supplies the
-      separate length condition.
+      The top-level and blank title cases in
+      crates/seikika-connector-workspace/src/site.rs reproduce the threshold
+      inputs without building the site.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/site.yaml names the top-level key and the minimum.
-      The assessment records four passing verdicts with no suggestions
-      attached.
+      The title evidence and fix in .seikika/standards/site.yaml identify the
+      exact metadata that must be set for the current check.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

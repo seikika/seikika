@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-speed/cancels-superseded-runs
 rubric: assessment-quality
-subjectHash: 2cac84a73f16
+subjectHash: 38dcf4938d72
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,35 +9,34 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/workflows.rs:73-103 checks for
-      recognized ref words and treats a nonempty cancellation expression as
-      potentially true. packages/github-actions/fragments/github-actions.yaml
-      scopes the rule to pull_request workflows.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml.
+      crates/seikika-connector-workspace/src/workflows.rs looks for one of
+      several ref expressions and any cancellation expression other than
+      literal false. packages/github-actions/fragments/github-actions.yaml
+      limits the check to pull-request triggers.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment identifies static proxy limits, the repair example, and
-      the choice to score operational speed separately in
-      docs/design/thresholds.md. The source in
-      crates/seikika-connector-workspace/src/workflows.rs supports the
-      findings about grouping and expression semantics.
+      The assessment tests the group identity and cancellation predicate
+      separately and explains the speed ladder using
+      docs/design/thresholds.md.
   - criterion: reproducible
-    verdict: unsure
-    reason: >-
-      crates/seikika-connector-workspace/src/workflows.rs establishes that the
-      parsing gaps exist. The assessment’s claim that they are merely mistakes
-      rather than ways to satisfy the check without cancellation is a judgment
-      without supporting evidence.
-    suggestion: >-
-      Judge the rule against the documented group and cancellation semantics,
-      and distinguish partial static evidence from actual cancellation.
-  - criterion: actionable
     verdict: pass
     reason: >-
-      Tightening the group check in
-      crates/seikika-connector-workspace/src/workflows.rs would address the
-      grouping examples. An expression evaluator or a narrower supported
-      pattern would still be needed to establish cancellation across events.
+      The unit cases in crates/seikika-connector-workspace/src/workflows.rs
+      pin simple groups and booleans. The additional ref and event cases use
+      the same parsed concurrency object.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The suggestion to accept an expression when it mentions pull_request can
+      still accept an expression that disables cancellation on that event.
+      packages/github-actions/fragments/github-actions.yaml contains a
+      specific working predicate.
+    suggestion: >-
+      Propose testing the recognized predicate and its negation, or label the
+      rule as a heuristic.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

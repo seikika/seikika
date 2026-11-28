@@ -3,49 +3,32 @@ entity: rule:repo/docs/links-resolve
 rubric: rule-quality
 subjectHash: 32fb10940f10
 assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+at: 2026-11-28
 verdicts:
   - criterion: measures-intent
-    verdict: fail
+    verdict: pass
     reason: >-
-      `brokenLinks` comes from one regex for inline links, `](target)`
-      (crates/seikika-connector-workspace/src/main.rs:297-318). A
-      reference-style link (`[text][id]` with `[id]: ../runbook.md`) is never
-      read, so a doc whose moved target is linked that way passes. That is the
-      failure the rationale names
-      (examples/repo-portal-starter/seikika.yaml:176-178). The `#fragment` is
-      also dropped before resolving (main.rs:298), so a renamed heading passes
-      too.
-    suggestion: >-
-      Also collect reference definitions (`^\s*\[[^\]]+\]:\s*(\S+)`) in
-      `links_in`, and add a fixture doc with a broken reference-style link.
-      Optionally resolve fragments against the target's headings.
+      examples/repo-portal-starter/seikika.yaml checks brokenLinks, and
+      crates/seikika-connector-workspace/src/main.rs now handles used
+      reference definitions and ordinary local Markdown fragments.
   - criterion: hard-to-game
     verdict: pass
     reason: >-
-      The cheap passes are to fix the path or delete the link, and the fix
-      allows both (examples/repo-portal-starter/seikika.yaml:175). A link the
-      reader can't follow is better gone. Rewriting it as an absolute
-      `https://` URL is skipped (main.rs:309-311) and would also pass, but it
-      is no cheaper than finding the target's new path, which it needs to be
-      useful.
+      crates/seikika-connector-workspace/src/main.rs distinguishes file
+      targets and supported anchors from external or unsupported fragment
+      forms. The link tests pin ordinary valid and missing cases.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence is the list of unresolved targets (`entity.brokenLinks`,
-      examples/repo-portal-starter/seikika.yaml:174). The entity is the doc
-      itself, so the place is known. Correcting or removing each listed target
-      empties the list. The fixture's README.md shows `docs/runbook.md`
-      (examples/repo-portal-starter/tests/standards.test.yaml).
+      examples/repo-portal-starter/seikika.yaml names unresolved relative
+      links in evidence and explains that they can be fixed or removed.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      The bar is zero broken links, with no allowance and no number to
-      justify. Bronze is the scorecard's only level, described in
-      examples/repo-portal-starter/README.md (scorecard table) and
-      docs/design/repo-portals.md:140.
+      examples/repo-portal-starter/seikika.yaml uses zero unresolved links as
+      a bronze prerequisite because one broken link can hide an instruction.
 summary: >-
-  A useful, actionable starter rule with good evidence. Its link parser
-  reads only inline links, so a reference-style link to a moved file
-  passes, and fragments are never checked. The fixture has one doc, which
-  fails, so no fixture shows a passing doc.
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

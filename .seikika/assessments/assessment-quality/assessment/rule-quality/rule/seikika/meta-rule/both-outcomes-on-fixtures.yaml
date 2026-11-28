@@ -1,45 +1,47 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/both-outcomes-on-fixtures
 rubric: assessment-quality
-subjectHash: 65a2a01c2d9b
+subjectHash: 72b7e6ca5025
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex}
-at: 2026-11-27
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/meta-rule/both-outcomes-on-fixtures.yaml
-      cites .seikika/standards/meta.yaml and .seikika/fixtures/surfaces.ndjson
-      for scope and fixture counts. The current definition and catalog records
-      are in packages/meta-scoring/fragments/catalog.yaml and
-      .seikika/fixtures/meta-catalog.ndjson.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/both-outcomes-on-fixtures.yaml.
+      The relevant fields and check now live in
+      packages/meta-scoring/fragments/catalog.yaml, and the fixture examples
+      are in .seikika/fixtures/meta-catalog.ndjson. The surface fixture cited
+      for those outcome counts describes a different kind of record.
     suggestion: >-
-      Reassess against the current fixture counts and cite their new location
-      and the matching current definitions.
+      Cite the current rule and fixture catalog entries, with a revision for
+      historical counts.
   - criterion: complete
     verdict: fail
     reason: >-
-      The assessment claims a failed fixture means evidence evaluated
-      successfully. crates/seikika-cli/src/meta.rs counts the rule outcome.
-      The assessment cites no assertion that requires the evidence value in
-      the relevant fixtures.
+      The claim equating a failed rule fixture with tested evidence is broader
+      than crates/seikika-cli/src/meta.rs. It counts the scored outcomes while
+      evidence assertions need their own test.
     suggestion: >-
-      Limit the claim to the recorded pass and fail outcomes and cite an
-      evidence assertion when claiming evidence was verified.
+      Separate an evaluated pass/fail outcome from an assertion on the
+      evidence value and give an example for each.
   - criterion: reproducible
-    verdict: fail
+    verdict: unsure
     reason: >-
-      .seikika/assessments/rule-quality/rule/seikika/meta-rule/both-outcomes-on-fixtures.yaml
-      gives historical counts without pinning a revision. Its cited fixture
-      file now describes CLI and MCP surfaces.
+      The historical counts are not pinned to a revision.
+      .seikika/tests/standards.test.yaml can reproduce a specific positive and
+      negative pair, and does not reproduce the aggregate as written.
     suggestion: >-
-      Identify the revision for historical counts or recompute them and cite
-      the current report and fixture expectations.
+      Record the exact fixture snapshot used for the count, or use named
+      fixture cases that can be independently rerun.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The reviewed assessment contains no fail or unsure verdict with a
-      proposed change. Its fix discussion points to the fixture records as the
-      source of the missing outcome. See
-      .seikika/assessments/rule-quality/rule/seikika/meta-rule/both-outcomes-on-fixtures.yaml.
+      The proposed passing and failing cases are actionable as a test of rule
+      outcomes in crates/seikika-cli/src/meta.rs. Evidence assertions can be
+      included separately.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

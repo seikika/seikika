@@ -53,7 +53,7 @@ fn has_doc(attrs: &[syn::Attribute]) -> bool {
     })
 }
 
-fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
+pub(super) fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
     attrs
         .iter()
         .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"))

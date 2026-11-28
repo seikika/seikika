@@ -116,8 +116,8 @@ scorecards:
       check: entity.externalRefs.size() == 0
       evidence: entity.externalRefs
       fix: >-
-        Point $ref at a fragment in this file. The compiler embeds the document
-        and does not fetch a remote schema.
+        Keep $ref and $dynamicRef inside this document. The compiler embeds it
+        and does not fetch remote schemas.
       rationale: >-
         A remote $ref cannot be resolved where the contract runs, and its target
         can change without a review in this repository.

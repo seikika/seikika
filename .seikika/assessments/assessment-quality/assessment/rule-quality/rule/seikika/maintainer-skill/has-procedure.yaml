@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/has-procedure
 rubric: assessment-quality
-subjectHash: 1f89e1451699
+subjectHash: 50872442c1d7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,33 +9,31 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-procedure.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/skills.rs:294-307 examines all
-      body lines and checks neither fences nor sequence.
-      .seikika/standards/skills.yaml requires three counted lines and reports
-      that number.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-procedure.yaml.
+      The original about raw line matching and fenced lists follows from the
+      pre-fix crates/seikika-connector-workspace/src/skills.rs at b9a38a0f.
+      The new test preserves this exact boundary.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes numbered text from actions in order, checks
-      the diagnostic, and observes that docs/design/skill-standards.md:91
-      lists the threshold without deriving it.
+      The original considers actual Markdown structure and the applicability
+      of a fixed bar to a one-command skill. .seikika/standards/skills.yaml
+      applies one threshold to both kinds.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      A second reviewer can trace the fenced example and the isolated numbered
-      lines through crates/seikika-connector-workspace/src/skills.rs:294-307.
-      The published threshold is visible in docs/design/skill-standards.md:91.
+      The fenced-list and separate-list test in
+      crates/seikika-connector-workspace/src/skills.rs makes the structural
+      claim reproducible. The three-item choice is now recorded in
+      docs/design/thresholds.md.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The suggested sequential-list check would reject fenced text and
-      discontinuous numbering.
-      crates/seikika-connector-workspace/src/skills.rs:294-307 illustrates why
-      numerical shape alone still accepts a numbered option list.
-    suggestion: >-
-      Either define what counts as an action and test an option list, or
-      narrow the finding and suggestion to the structural cases the check can
-      decide.
+      The proposed ordered-list check is independently actionable and is now
+      exercised in crates/seikika-connector-workspace/src/skills.rs. The
+      optional shortcut needs separate policy evidence before changing
+      .seikika/standards/skills.yaml.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

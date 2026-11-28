@@ -1,51 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:acme/ownership
 rubric: assessment-quality
-subjectHash: 0ec8201e1179
-assessor: {kind: agent, name: cursor-reviewer-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 6d11124f5dd2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/scorecard-quality/scorecard/acme/ownership.yaml
-      mostly hold. In examples/reference-portal/seikika.yaml the rationale is
-      at 173-178, the rules at 188-227 and claim-verified's "the claimed team
-      reviews the claim" at 203-206.
-      crates/seikika-connector-github/src/main.rs:158-162 reads only
-      `protected`. tests/ownership.test.yaml has 14 asserts and shows
-      platform-infra and checkout-web bronze, payments-api silver and ledger
-      none. docs/research-log.md:59 records A2 (ledger unverified, with
-      CODEOWNERS evidence via `seikika owner`). One attribution overreaches.
-      D01M7TCJ3280000000000000000 and docs/authorization.md §4.8 (402-415)
-      require CODEOWNERS backing but say nothing about required code-owner
-      review. The gap is supported by the rule's rationale, not by D17.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/acme/ownership.yaml.
+      The ownership ladder and branch protection predicate in
+      examples/reference-portal/seikika.yaml support the difference between
+      protected branches and a requirement for code-owner review.
   - criterion: complete
     verdict: pass
     reason: >-
-      The verdicts are right. All four rules answer who owns a repository and
-      whether that claim can be trusted, and bronze is contained in silver. No
-      rule checks the review that claim-verified's rationale promises
-      (seikika.yaml:203-206). No rule has evidence, and the rubric says to
-      fail that
-      (https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L1214-L1216),
-      even though `seikika owner` can explain it.
+      The assessment examines provenance of owner claims, the promotion from
+      inferred to verified and the missing evidence it would take to act.
+      Those conditions are visible in examples/reference-portal/seikika.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The gap rests on the rationale text and the connector code, and the
-      actionable fail on the rubric's own guidance about missing evidence. A
-      second assessor would reach the same verdicts.
+      The manifest provides reproducible ownership and branch predicates. The
+      parity fixtures documented in examples/reference-portal/README.md make
+      the example checkable.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A `codeowner-review-required` rule from the branch's effective rules
-      flips no-obvious-gap. Evidence on has-owner and claim-verified, plus a
-      named Settings > Rules location for branch-protected, flips actionable.
+      The proposed evidence and correction target the owner and branch inputs
+      declared by examples/reference-portal/seikika.yaml.
 summary: >-
-  A sound assessment. The ladder, the review gap and the missing evidence
-  are all grounded in the manifest, the connector and the tests. It
-  credits D17 and authorization.md §4.8 with depending on required
-  code-owner review, which neither says. The verdict stands on
-  claim-verified's own rationale.
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

@@ -1,42 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-footprint/loaded-memory
 rubric: assessment-quality
-subjectHash: 925046b8179b
+subjectHash: 5cd522455e50
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/loaded-memory.yaml
-      against the cited sources.
-      experiments/backstage-compare/measure.py:264-275 supports the loaded RSS
-      sample, but .seikika/standards/backstage-comparison.yaml:384-386 wraps
-      the fix across three lines and its state.rs citation lies outside the
-      range the assessment gives. The same assessment cites line 274 for
-      rssAfterLoadMb, which is sampled on line 275 and exported on line 286.
-    suggestion: >-
-      Correct the source ranges for the state-copy fix and the after-load
-      sample.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/loaded-memory.yaml.
+      experiments/backstage-compare/measure.py samples process-tree memory
+      after the last fixture item is readable.
+      .seikika/standards/backstage-comparison.yaml uses that measurement at
+      the declared corpus size.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the process-tree scope in
-      experiments/backstage-compare/measure.py:53-73, the separate latency
-      cost of deferring data, the state-copy fix in
-      .seikika/standards/backstage-comparison.yaml, and the registered bar in
-      experiments/backstage-compare/README.md:41.
+      The original distinguishes empty, loaded and workload memory. The
+      benchmark takes separate samples in
+      experiments/backstage-compare/measure.py.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      experiments/backstage-compare/measure.py:264-275 identifies both sample
-      points unambiguously. The admitted limitation to one scored catalog size
-      is visible in experiments/backstage-compare/snapshot.py.
+      The timing and archived records in
+      experiments/backstage-compare/README.md reproduce the threshold
+      comparison with inputs pinned.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml points to the measuring
-      script and to crates/seikika-api/src/state.rs for in-memory state. The
-      original assessment contains four passes and no finding suggestions.
+      Optimizing retained derived state in crates/seikika-api/src/state.rs
+      targets the loaded sample. Measuring again through
+      experiments/backstage-compare/measure.py would verify the result.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

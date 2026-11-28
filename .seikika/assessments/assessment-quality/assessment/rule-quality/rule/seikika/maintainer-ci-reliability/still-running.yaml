@@ -1,43 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/still-running
 rubric: assessment-quality
-subjectHash: d4f046405a43
+subjectHash: c5f50e498237
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/still-running.yaml
-      against the cited sources. The assessment says anything other than
-      active fails. packages/github-actions/fragments/github-actions.yaml:370
-      explicitly passes when state is absent as well as when it is active.
-    suggestion: >-
-      Describe the missing-state branch alongside the active and disabled
-      cases.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/still-running.yaml.
+      packages/github-actions/fragments/github-actions.yaml uses the workflow
+      state reported by GitHub and explicitly notes the idle-but-active case.
+      The acquisition code is crates/seikika-connector-github/src/main.rs.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/main.rs:234-252 copies state from
-      the API, while
-      packages/github-actions/fragments/github-actions.yaml:367-382 accepts
-      absent state. The assessment’s hard-to-game verdict needs to account for
-      missing evidence as well as known disabled workflows.
-    suggestion: >-
-      Reassess what the rule guarantees when state is missing and distinguish
-      that policy from the disabled-workflow check.
+      The original distinguishes an API state, a missing value and a workflow
+      whose triggers stop matching without changing state.
+      packages/github-actions/fragments/github-actions.yaml covers these
+      boundaries.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      packages/github-actions/fragments/github-actions.yaml:367-382 and the
-      disabled fixture in .seikika/tests/standards.test.yaml:187-190 give a
-      reproducible prediction for a recorded disabled state.
+      The state cases in .seikika/tests/standards.test.yaml verify the branch
+      for a reported disabled workflow. They do not require disabling an
+      actual workflow.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The rule’s fix to enable or retire an explicitly disabled workflow in
-      packages/github-actions/fragments/github-actions.yaml addresses the
-      failure that the test exercises. The assessment contains no attached
-      findings.
+      The enable and retire alternatives in
+      packages/github-actions/fragments/github-actions.yaml address the state
+      alone. They match the scope and limits in docs/design/thresholds.md.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

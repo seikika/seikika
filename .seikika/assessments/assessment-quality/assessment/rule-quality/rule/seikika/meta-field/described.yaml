@@ -1,54 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-field/described
 rubric: assessment-quality
-subjectHash: 78316d2b1a01
-assessor: {kind: agent, name: cursor-reviewer-03, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: fa023af3fc00
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
-      hold. `described` is filled() (crates/seikika-cli/src/model.rs:154,
-      281-285), and `sources` and `computed` are emitted at :155. The fix is
-      https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L796-L797
-      and the evidence :795. "Its criteria." is :360 and "The kind's name." is
-      :209. .seikika/tests/standards.test.yaml:811-813 pins Crate.codeLines.
-      .seikika/results.json has exactly 205 meta-field entities failing only
-      `described`. The card rationale is meta.yaml:764-769, and
-      docs/design/scorecards-for-scorecards.md:208 and :216-217 say what is
-      cited.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml.
+      The earlier claim that TODO or a repeated field name clears this check
+      is stale. crates/seikika-cli/src/model.rs now explicitly rejects both
+      cases.
+    suggestion: >-
+      Retest placeholders and keep a separate example of substantive text that
+      still fails to explain the field.
   - criterion: complete
     verdict: pass
     reason: >-
-      All four verdicts are right. A presence check measures presence. A
-      placeholder passes, which is the rubric's "empty doc comment" case
-      (https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L1165-L1166).
-      The fix names the key, and silver is placed by the card's rationale.
+      The assessment covers definition text, what a useful description
+      explains and the chosen level.
+      packages/meta-scoring/fragments/catalog.yaml makes the intent
+      inspectable.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      filled() is three lines (model.rs:283-285), and the 205-field count is
-      in .seikika/results.json. A second assessor would find the same
-      placeholder route and the same pass on the other three.
+      The description unit test in crates/seikika-cli/src/model.rs and field
+      fixtures in .seikika/tests/standards.test.yaml reproduce the literal
+      placeholder checks.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The hard-to-game suggestion in
-      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
-      is a denylist: the field's name, TODO, TBD, FIXME or "description".
-      `description: x` or `description: "."` still passes filled()
-      (model.rs:283-285), just as cheaply as `TODO`. Following the suggestion
-      would leave hard-to-game failing.
-    suggestion: >-
-      Add a word floor to the denylist. The shortest field description in
-      portal/, packages/ and both example portals is "Its criteria."
-      (meta.yaml:360), two words, so requiring at least two words beyond the
-      field's name keeps every current description and rejects one-token
-      stand-ins.
+      The fix in packages/meta-scoring/fragments/catalog.yaml names the
+      precise field and what the description should convey.
 summary: >-
-  The verdicts and citations are right, including the 205 fields one
-  placeholder away from silver. The suggested denylist doesn't close the
-  route it targets: any single character still passes, so `actionable`
-  fails until the suggestion adds a minimum length.
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

@@ -584,7 +584,7 @@ assert:
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['no-hardcoded-secrets']
       == ['CLAUDE.md:2 aws-access-key'] && score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['no-hidden-instructions']
-      == ['1 hidden characters']
+      == ['1 hidden characters or Markdown comments']
   # npm manifests
   - name: >-
       a private package with a lockfile, a check script and a description
@@ -1203,6 +1203,19 @@ assert:
       score('review-sdlc-stage',
       'sdlc-stage:demo-partial/plan').evidence['no-doubts'] ==
       ['agent-can-complete']
+  - name: >-
+      a stage assessment of the current declaration must use the current
+      rubric
+    expect: >-
+      entity('sdlc-stage:demo-gap/plan').reviewState == 'stale' &&
+      score('review-sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['assessed']
+      == 'fail'
+  - name: crate and testing assessments also reject out-of-date rubrics
+    expect: >-
+      entity('crate:fixture-empty').reviewState == 'stale' &&
+      entity('testing-contract:unwired').reviewState == 'stale' &&
+      score('review-testing',
+      'testing-contract:unwired').rules['current-review'] == 'fail'
   # Python we maintain: ruff through the SARIF slot
   - name: a clean script passes ruff
     expect: >-
@@ -1387,7 +1400,7 @@ assert:
       'assessment:crate-design/crate:seikika-connector-git-files').rules['assessed']
       == 'fail' && score('review-assessment',
       'assessment:crate-design/crate:seikika-connector-git-files').evidence['assessed']
-      == ['reviewed by its own assessor, fixture-agent'] &&
+      == ['the assessment and review share an author'] &&
       !entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').selfReviewed
   - name: >-
       a test that asserts nothing fails has-tests, an ignored test fails
@@ -1858,3 +1871,23 @@ assert:
       == 'fail' && score('maintainer-module-coupling',
       'module-coupling:npm/coupled/package.json').rules['deployment-links'] ==
       'fail'
+
+  - name: benchmark declarations, pins and outcome evidence reject placeholders
+    expect: >-
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['declared'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').evidence['paths-exist'] == ['no
+      pre-registration README path'] && score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['has-a-rival'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['pre-registered'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').evidence['open-source-pinned'] ==
+      ['example/repo@HEAD has no pinned commit'] &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['results-recorded'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['closes-the-loop'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['sound-method'] == 'fail'

@@ -257,6 +257,13 @@ facts + scorecards) instead.
 4. Before calling the package publishable, every exported rule/scorecard must reach **meta bronze**
    when scored in a portal that includes the package (tested, explained, both outcomes).
 
+Use `seikika validate packages/<name>/tests` as the authoring gate. Loading the test portal
+validates the package it includes. On 2026-11-28, three warm local runs with the prebuilt
+CLI from commit `0f28bbf3` validated the GitHub Actions package test portal in 0.059–0.063 s.
+Its fixture tests ran in 0.114–0.128 s and the pattern-count fixture tests in 0.045–0.052 s.
+The compatibility gate still requires testing each supported release and platform. See the
+[measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
+
 ### 6.4 CEL next to scorecard examples
 
 `seikika validate` rejects undeclared CEL functions (they otherwise fail at evaluation as
