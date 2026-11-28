@@ -5815,6 +5815,9 @@
       "site-page:npm/site/src/content/docs/agents/reads.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/authors/connector-quickstart.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/authors/connectors.md": {
         "level": "gold"
       },
@@ -5999,6 +6002,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/storybook.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/contracts.md": {
