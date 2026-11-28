@@ -397,8 +397,10 @@ scorecards:
       tolerance: 0.1
       evidence: "[string(entity.installMb) + ' MB on disk']"
       fix: >-
-        Measure with experiments/backstage-compare/footprint.py and drop what
-        the release archives carry but do not run.
+        Measure the installed files with
+        experiments/backstage-compare/footprint.py. Profile the measured
+        executables or runtime dependencies for size, then measure the rebuilt
+        release.
       rationale: >-
         Bytes on disk are pulled on every deploy, cold start and CI job, and
         every file shipped is one more thing to scan and patch.
@@ -781,16 +783,19 @@ scorecards:
       level: bronze
       check: entity.federates
       evidence: "['federates is ' + string(entity.federates)]"
-      fix: Build federation as its design describes.
+      fix: >-
+        Use examples/github-org-federation to exercise inventory from a child
+        portal and verify its entities in the parent's report. Record the
+        equivalent result for each product in the next comparison run.
       rationale: >-
         Without federation, a large organisation runs one catalog for everyone
         or many that never join, and neither fits teams that own their portals.
-        Neither product federates, so this rule is parity.
+        The result belongs to the releases recorded by the benchmark.
       links:
       - title: Federation design
         url: https://github.com/seikika/seikika/blob/main/docs/design/federation.md
-      - title: 'Decision: federation is designed, not built'
-        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7VWS4ZJ0000000000000000.md
+      - title: Federated inventory and report publications
+        url: https://github.com/seikika/seikika/blob/main/docs/design/federation-inventory.md
     facets: {summary: public, details: public}
 
   - name: vs-backstage-agent-surface

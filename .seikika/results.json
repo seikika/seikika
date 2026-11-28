@@ -967,29 +967,6 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-security/anonymous-read": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-security/client-cannot-delete": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/known-vulnerabilities": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/packages": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
         "cites-everything": [
           "55caed82"
@@ -4521,6 +4498,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-09/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-10/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -7343,16 +7323,10 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-security/anonymous-read": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-security/client-cannot-delete": {
-        "failing": {
-          "cites-everything": 3
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-security/extension-credential-isolated": {
         "level": "gold"
@@ -7373,16 +7347,10 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/known-vulnerabilities": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/packages": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/provenance": {
         "level": "gold"

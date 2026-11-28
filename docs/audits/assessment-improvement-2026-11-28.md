@@ -120,3 +120,5 @@ The [seventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/bat
 The [eighth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-08/README.md) records scorecard reviews and a replay after aligning rubric freshness across the advisory review scorecards.
 
 The [ninth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-09/README.md) records comparative reviews and a replay that prevents manual facts from overwriting benchmark measurements.
+
+The [tenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-10/README.md) records comparison-rule reviews and verification of the benchmark's post-restart ownership evidence.
