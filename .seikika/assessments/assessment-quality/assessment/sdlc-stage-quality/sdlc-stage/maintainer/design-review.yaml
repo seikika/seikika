@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/design-review
 rubric: assessment-quality
-subjectHash: 47bac7df2251
+subjectHash: d4f6a4ef5fd5
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,39 +9,36 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/design-review.yaml
-      against the cited sources. The assessment describes npm in report-ui and
-      cites a CI job that checks a stale bundle. The current workspace uses
-      pnpm, and .seikika/sdlc/stages/maintainer.yaml lists the stage alongside
-      definitions that need to be checked against the current
-      .github/workflows/ci.yml.
+      I reviewed
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/design-review.yaml.
+      The report checks cited by the original use an older npm flow.
+      .seikika/sdlc/stages/maintainer.yaml and .github/workflows/ci.yml now
+      run PNPM workspace checks and Storybook probes. The original source does
+      not prove the current complete gate.
     suggestion: >-
-      Reassess command and workflow evidence against the current workspace and
-      record which checks are actually enforced.
+      Refresh the commands and citations against the PNPM jobs and distinguish
+      the machine checks from the auditor stop rule.
   - criterion: complete
-    verdict: fail
-    reason: >-
-      package.json exposes workspace pnpm scripts, while
-      .seikika/sdlc/stages/maintainer.yaml lists the current workspace
-      commands while the original assessment describes an earlier report-ui
-      loop. The executable-exit and agent-can-complete verdicts need to
-      account for the differing entry points.
-    suggestion: >-
-      Run the current documented commands and identify any obsolete command in
-      the stage before judging completion.
-  - criterion: reproducible
     verdict: unsure
     reason: >-
-      docs/design/maintainer-sdlc.md documents a prior timing table. The
-      historical npm timings and recorded story count do not demonstrate that
-      the current package.json entry points reproduce those results.
+      The original passes the agent criterion based on commands and fixture
+      counts from the prior report path. .seikika/sdlc/stages/maintainer.yaml
+      also requires a blind panel for reader-facing changes.
     suggestion: >-
-      Provide a current rerun with commands, fixture versions, and the
-      observed probe count.
+      Demonstrate the current commands and specify which panel steps can run
+      without privileges or other people.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The design-audit protocol in docs/design/design-audit.md and the probes
+      in .github/workflows/ci.yml provide separate checks for the human and
+      machine requirements.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original six verdicts are passes with no attached suggestions. Its
-      summary points to a remaining fixture issue in the workflow documented
-      by report-ui/README.md.
+      Retargeting the assessment to the current checks in
+      .seikika/sdlc/stages/maintainer.yaml would make its workflow advice
+      applicable to the declared stage.
+summary: >-
+  Independently checked the stage assessment against the current
+  declarations, docs and executable checks.

@@ -85,11 +85,6 @@ impl<'a> Scope<'a> {
     }
 }
 
-fn same_name(a: Option<&str>, b: Option<&str>) -> bool {
-    matches!((a.map(str::trim), b.map(str::trim)), (Some(a), Some(b))
-        if !a.is_empty() && a.to_lowercase() == b.to_lowercase())
-}
-
 struct ReviewRouting<'a> {
     is_review: bool,
     author: Option<&'a str>,
@@ -115,7 +110,10 @@ impl<'a> ReviewRouting<'a> {
             .and_then(Value::as_str)
             .filter(|name| !name.trim().is_empty());
         let assessed_by = doc.and_then(|doc| doc["assessor"]["name"].as_str());
-        let self_review = is_review && same_name(assessed_by, author);
+        let participants = seikika_connect::assessment::participants;
+        let authors = participants(author, entity.fields.get("contributors"));
+        let review_authors = participants(assessed_by, doc.and_then(|d| d.get("contributors")));
+        let self_review = is_review && !authors.is_disjoint(&review_authors);
         let missing_citations = is_review
             && verdict.is_some()
             && entity
@@ -139,7 +137,8 @@ impl<'a> ReviewRouting<'a> {
                     .get("reviewVerified")
                     .is_some_and(|v| v != true),
             self_review,
-            wrong_reviewer: is_review && same_name(reviewer, author),
+            wrong_reviewer: is_review
+                && reviewer.is_some_and(|name| authors.contains(&name.trim().to_lowercase())),
             missing_citations,
             citation_only,
         }
@@ -289,6 +288,12 @@ pub(super) fn pending(
     });
     if review.is_review {
         row["originalAssessor"] = json!(review.author);
+        if let Some(contributors) = fields
+            .get("contributors")
+            .filter(|value| value.as_array().is_some_and(|names| !names.is_empty()))
+        {
+            row["originalContributors"] = contributors.clone();
+        }
     }
     if let Some(path) = fields.get("path") {
         row["subjectPath"] = path.clone();
@@ -437,7 +442,17 @@ pub(super) fn markdown(report: &Value) -> String {
         if let Some(author) = row["originalAssessor"].as_str()
             && row["action"] == "hand-off-review"
         {
-            let _ = writeln!(out, "  Assign a reviewer independent of {author}.");
+            let authors = std::iter::once(author)
+                .chain(
+                    row["originalContributors"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str),
+                )
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "  Assign a reviewer independent of {authors}.");
         }
         for key in ["failing", "unsure", "gaps"] {
             let values = row[key]
@@ -483,6 +498,7 @@ mod tests {
             kind: "Assessment".into(),
             fields: json!({
                 "assessorName": "original",
+                "contributors": ["another author"],
                 "reviewVerified": false,
                 "reviewGrounded": true,
                 "reviewUncited": ["complete"]
@@ -516,11 +532,13 @@ mod tests {
         );
         assert!(!stale.missing_citations);
 
-        let conflicted =
-            ReviewRouting::new(&entity, &rubric, Some(&doc), Some("original"), Some("pass"));
-        assert_eq!(
-            next_action(Some(&subject), &conflicted, Some("pass"), false),
-            "hand-off-review"
-        );
+        for assigned in ["original", " Another Author "] {
+            let conflicted =
+                ReviewRouting::new(&entity, &rubric, Some(&doc), Some(assigned), Some("pass"));
+            assert_eq!(
+                next_action(Some(&subject), &conflicted, Some("pass"), false),
+                "hand-off-review"
+            );
+        }
     }
 }

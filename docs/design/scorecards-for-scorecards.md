@@ -296,6 +296,9 @@ seikika assess check .seikika --skip runner,github-actions \
 - Pass `--reviewer` to flag work assigned to its original assessor. Hand off those reviews to an
   independent person or agent. Names route work and the campaign still requires a current,
   grounded review. Establish the reviewer's identity and independence outside the queue.
+  Use `contributors` in the assessment file to name other people or agent harnesses who wrote
+  or materially changed verdicts. The review and the assessment must have disjoint authorship,
+  including their declared contributors.
 - Use `--entity` and `--rubric` to verify one repaired assessment. For a batch, save one
   entity ID per line and give the file to `--entity-file`. Empty cohort files fail before
   collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.

@@ -330,6 +330,9 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
     if let Some(hash) = doc["rubricHash"].as_str() {
         data["rubricHash"] = json!(hash);
     }
+    if let Some(contributors) = doc.get("contributors") {
+        data["contributors"] = contributors.clone();
+    }
     if let Some(root) = root {
         let mut cited: Vec<String> = verdicts
             .iter()
@@ -342,20 +345,33 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
     data
 }
 
+/// Case-insensitive names of the primary assessor and their declared contributors.
+pub fn participants(primary: Option<&str>, contributors: Option<&Value>) -> BTreeSet<String> {
+    let Some(primary) = primary.map(str::trim).filter(|name| !name.is_empty()) else {
+        return BTreeSet::new();
+    };
+    let contributors = contributors
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    std::iter::once(primary)
+        .chain(contributors)
+        .map(str::to_lowercase)
+        .collect()
+}
+
 /// Adds review grounding and independent review verdicts to assessment records in place.
 ///
 /// Pass pairs of external ID and [`record_in`] data from the same checkout. A review's `groundedIn`
 /// lists citations it shares with its subject or the path of the subject itself. An assessment's
 /// `independentReview` holds the verdict of a grounded review with a matching subject hash and a
-/// different named assessor. An empty string means no qualifying review was found.
+/// disjoint set of named assessors and contributors. An empty string means no qualifying review
+/// was found.
 pub fn link_reviews(records: &mut [(String, Value)]) {
-    let name = |d: &Value| {
-        d["assessor"]["name"]
-            .as_str()
-            .unwrap_or_default()
-            .trim()
-            .to_lowercase()
-    };
+    let names = |d: &Value| participants(d["assessor"]["name"].as_str(), d.get("contributors"));
     let strings = |v: &Value| -> Vec<String> {
         v.as_array()
             .into_iter()
@@ -382,41 +398,45 @@ pub fn link_reviews(records: &mut [(String, Value)]) {
             d["groundedIn"] = json!(grounded);
         }
     }
-    type Review = (String, String, String, String, bool);
-    let reviews: Vec<Review> = records
+    struct Review {
+        subject: String,
+        hash: String,
+        authors: BTreeSet<String>,
+        verdict: String,
+        eligible: bool,
+    }
+    let reviews: Vec<_> = records
         .iter()
-        .filter(|(_, d)| {
-            d["rubric"] == "assessment-quality"
-                && d["rubricCurrent"] == true
+        .filter(|(_, d)| d["rubric"] == "assessment-quality")
+        .map(|(_, d)| Review {
+            subject: d["entity"].as_str().unwrap_or_default().to_owned(),
+            hash: d["subjectHash"].as_str().unwrap_or_default().to_owned(),
+            authors: names(d),
+            verdict: d["verdict"].as_str().unwrap_or_default().to_owned(),
+            eligible: d["rubricCurrent"] == true
                 && d["uncited"].as_array().is_some_and(Vec::is_empty)
                 && d["verdicts"]
                     .as_array()
                     .is_some_and(|rows| !rows.is_empty())
-        })
-        .map(|(_, d)| {
-            (
-                d["entity"].as_str().unwrap_or_default().to_owned(),
-                d["subjectHash"].as_str().unwrap_or_default().to_owned(),
-                name(d),
-                d["verdict"].as_str().unwrap_or_default().to_owned(),
-                d["groundedIn"].as_array().is_some_and(|g| !g.is_empty()),
-            )
+                && d["groundedIn"].as_array().is_some_and(|g| !g.is_empty()),
         })
         .collect();
     for (id, d) in records.iter_mut() {
-        let (hash, own) = (d["hash"].as_str().unwrap_or_default().to_owned(), name(d));
-        let verdict = reviews
-            .iter()
-            .find(|(e, h, by, _, grounded)| {
-                e == id
-                    && *h == hash
+        let hash = d["hash"].as_str().unwrap_or_default();
+        let own = names(d);
+        let mut candidates = reviews.iter().filter(|r| &r.subject == id);
+        let conflict = candidates.clone().any(|r| !r.authors.is_disjoint(&own));
+        let verdict = candidates
+            .find(|r| {
+                r.hash == hash
                     && !own.is_empty()
-                    && !by.is_empty()
-                    && *by != own
-                    && *grounded
+                    && !r.authors.is_empty()
+                    && r.authors.is_disjoint(&own)
+                    && r.eligible
             })
-            .map(|r| r.3.clone())
+            .map(|r| r.verdict.as_str())
             .unwrap_or_default();
+        d["reviewAuthorConflict"] = json!(conflict);
         d["independentReview"] = json!(verdict);
     }
 }
@@ -534,6 +554,43 @@ mod tests {
             link_reviews(&mut rs);
             assert_eq!(rs[0].1["independentReview"], want, "{by} {h} {cited}");
             assert_eq!(rs[1].1["independentReview"], "");
+        }
+    }
+
+    #[test]
+    fn neither_side_of_a_review_can_share_a_contributor() {
+        let subject = json!({
+            "entity": "crate:x", "rubric": "crate-design",
+            "assessor": {"kind": "agent", "name": "ann"},
+            "contributors": [" Codex "]
+        });
+        let target = record(&subject, Some("assessments/x.yaml"));
+        let cases = [
+            ("codex", json!([]), true),
+            ("bob", json!(["Codex"]), true),
+            ("bob", json!(["cat"]), false),
+        ];
+        for (reviewer, contributors, conflict) in cases {
+            let doc = json!({
+                "entity": external_id(&subject), "rubric": "assessment-quality",
+                "subjectHash": target["hash"], "assessor": {"kind": "agent", "name": reviewer},
+                "contributors": contributors,
+                "verdicts": [{"criterion": "c", "verdict": "pass", "reason": "See assessments/x.yaml."}]
+            });
+            let mut review = record(&doc, None);
+            review["rubricCurrent"] = json!(true);
+            review["cited"] = json!(["assessments/x.yaml"]);
+            let mut records = [
+                (external_id(&subject), target.clone()),
+                (external_id(&doc), review),
+            ];
+            link_reviews(&mut records);
+            let linked = &records[0].1;
+            assert_eq!(linked["reviewAuthorConflict"], conflict);
+            assert_eq!(
+                linked["independentReview"],
+                if conflict { "" } else { "pass" }
+            );
         }
     }
 }

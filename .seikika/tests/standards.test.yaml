@@ -1387,7 +1387,7 @@ assert:
       'assessment:crate-design/crate:seikika-connector-git-files').rules['assessed']
       == 'fail' && score('review-assessment',
       'assessment:crate-design/crate:seikika-connector-git-files').evidence['assessed']
-      == ['reviewed by its own assessor, fixture-agent'] &&
+      == ['the assessment and review share an author'] &&
       !entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').selfReviewed
   - name: >-
       a test that asserts nothing fails has-tests, an ignored test fails

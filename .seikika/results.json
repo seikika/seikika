@@ -1139,21 +1139,6 @@
           "55caed82"
         ]
       },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/design-review": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/release": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/monitor": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
         "cites-everything": [
           "55caed82"
@@ -4673,6 +4658,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-05/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-06/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -7787,10 +7775,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/design-review": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/monitor": {
         "level": "gold"
@@ -7799,10 +7784,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/release": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:maintainer/test": {
         "level": "gold"
@@ -7820,10 +7802,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/monitor": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/plan": {
         "level": "gold"
@@ -9389,6 +9368,9 @@
       "field:seikika/Assessment.cited": {
         "level": "gold"
       },
+      "field:seikika/Assessment.contributors": {
+        "level": "gold"
+      },
       "field:seikika/Assessment.entity": {
         "level": "gold"
       },
@@ -9408,6 +9390,9 @@
         "level": "gold"
       },
       "field:seikika/Assessment.reasons": {
+        "level": "gold"
+      },
+      "field:seikika/Assessment.reviewAuthorConflict": {
         "level": "gold"
       },
       "field:seikika/Assessment.reviewFailing": {
