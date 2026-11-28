@@ -1,0 +1,16 @@
+---
+import {getCollection} from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import ToolMark from '../../components/ToolMark.astro';
+import Snippet from '../../components/Snippet.astro';
+import {scoreFor} from '../../lib/scores';
+export async function getStaticPaths(){return (await getCollection('standards')).map(entry=>({params:{id:entry.id},props:{entry}}))}
+const {entry:{id,data:d}}=Astro.props;
+const score=scoreFor(id);
+---
+<Layout title={d.name+' · Good Standard, Bad Standard'} description={d.description} markdown={'/standards/'+id+'/index.md'}>
+<div class="content"><a class="crumb" href="/#directory">← Standards directory</a><header><div class="cardtop"><ToolMark id={id} name={d.name}/><span class="category">{d.category}</span></div><h1>{d.name}<span class="green">.</span></h1><p class="lead">{d.standard}</p><p>{d.description}</p><p class="kicker">{d.languages.join(' / ')}</p></header>
+<section><h2>Use this standard</h2>{d.command&&<><p>Run the check with the tool installed and configured for your project.</p><Snippet text={d.command}/></>}<h3>Agent prompt</h3><Snippet text={d.prompt}/><p><a href={'/skills/'+id+'/SKILL.md'}>Read the agent skill ↗</a></p></section>
+<section><h2>Seikika package</h2>{d.package?<><p><a href={d.package.source}>{d.package.name} ↗</a></p><Snippet text={d.package.install}/></>:<p>The catalog has no verified package for this entry yet.</p>}{id==='lighthouse'&&<p><a href="/recipes/lighthouse/README.md">Follow the Lighthouse scorecard recipe ↗</a></p>}</section>
+<section><h2>Adoption readiness</h2><p><strong>{score.level}</strong> · {score.passed} of {score.total} evidence checks passed.</p><ul class="evidence">{score.rules.map(rule=><li><strong>{rule.passed?'Pass':'Missing'} · {rule.label}</strong> — {rule.evidence}</li>)}</ul><a href="/about/">How Seikika scores entries ↗</a></section>
+<section><h2>Primary source</h2><a href={d.source}>{d.name} documentation ↗</a></section></div></Layout>

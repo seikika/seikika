@@ -1,0 +1,1403 @@
+[
+  {
+    "id": "lighthouse",
+    "name": "Lighthouse",
+    "standard": "Set a performance budget",
+    "description": "Measure how a page loads on a throttled mobile device. Record several runs of the same production route and compare the median performance score against an agreed budget.",
+    "category": "Performance",
+    "languages": [
+      "HTML",
+      "JavaScript",
+      "CSS"
+    ],
+    "source": "https://developer.chrome.com/docs/lighthouse/overview",
+    "prompt": "Use Lighthouse and the site-maintained Seikika recipe at https://good-standard-bad-standard.pages.dev/recipes/lighthouse/README.md. Identify a representative production route and an agreed mobile budget. Run Lighthouse against the same build, device profile and route at least three times. Save the JSON reports, record the median performance score and separate accessibility checks, and explain the highest-impact regression. Compare like-for-like results after the fix.",
+    "command": "cd .lighthouse && npx --no-install lighthouse \"${PAGE_URL:?Set PAGE_URL to the production route}\" --chrome-flags=\"--headless\" --output=json --output-path=./report.json && seikika report . --all",
+    "package": {
+      "name": "Lighthouse (site-maintained recipe)",
+      "source": "https://good-standard-bad-standard.pages.dev/recipes/lighthouse/README.md",
+      "install": "curl -fsSLO \"https://good-standard-bad-standard.pages.dev/recipes/lighthouse.tar.gz\" && curl -fsSLO \"https://good-standard-bad-standard.pages.dev/recipes/lighthouse.tar.gz.sha256\" && sha256sum -c lighthouse.tar.gz.sha256 && tar -xzf lighthouse.tar.gz && npm install --save-dev --save-exact lighthouse@13.6.0"
+    }
+  },
+  {
+    "id": "eslint",
+    "name": "ESLint",
+    "standard": "Catch JavaScript mistakes before review",
+    "description": "Choose a shared rule set for likely bugs such as unreachable branches and unused variables. Run it on changed source with the same configuration locally and in CI.",
+    "category": "Code quality",
+    "languages": [
+      "JavaScript",
+      "TypeScript"
+    ],
+    "source": "https://eslint.org/docs/latest/",
+    "command": "npx --no-install eslint .",
+    "prompt": "Use ESLint in this repository to meet this standard: Catch JavaScript mistakes before review. Choose a shared rule set for likely bugs such as unreachable branches and unused variables. Run it on changed source with the same configuration locally and in CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "ruff",
+    "name": "Ruff",
+    "standard": "Keep Python lint findings out of changes",
+    "description": "Catch undefined names, unused imports and other selected errors across Python modules. Commit the rule selection in pyproject.toml so editors and CI agree.",
+    "category": "Code quality",
+    "languages": [
+      "Python"
+    ],
+    "source": "https://docs.astral.sh/ruff/",
+    "command": "ruff check .",
+    "prompt": "Use Ruff in this repository to meet this standard: Keep Python lint findings out of changes. Catch undefined names, unused imports and other selected errors across Python modules. Commit the rule selection in pyproject.toml so editors and CI agree. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "sarif (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/sarif",
+      "install": "Add github:seikika/seikika/packages/sarif@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Copy the Ruff include parameters from the SARIF package guide and set files to your Python source globs. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "ast-grep",
+    "name": "ast-grep",
+    "standard": "Match forbidden syntax structurally",
+    "description": "Express a repository convention as a syntax-tree pattern. Keep a matching fixture and a near miss alongside the rule so equivalent formatting produces the same finding.",
+    "category": "Code quality",
+    "languages": [
+      "JavaScript",
+      "TypeScript",
+      "Rust",
+      "Go",
+      "Python"
+    ],
+    "source": "https://ast-grep.github.io/",
+    "command": "ast-grep scan",
+    "prompt": "Use ast-grep in this repository to meet this standard: Match forbidden syntax structurally. Express a repository convention as a syntax-tree pattern. Keep a matching fixture and a near miss alongside the rule so equivalent formatting produces the same finding. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "opengrep",
+    "name": "OpenGrep",
+    "standard": "Test structural rules against real code",
+    "description": "Encode risky source patterns as reviewed rules. Use positive and negative examples to establish when each rule should report an issue.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://github.com/opengrep/opengrep",
+    "prompt": "Use OpenGrep in this repository to meet this standard: Test structural rules against real code. Encode risky source patterns as reviewed rules. Use positive and negative examples to establish when each rule should report an issue. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "semgrep",
+    "name": "Semgrep",
+    "standard": "Track structural findings and suppressions",
+    "description": "Scan with a versioned rule set and retain the rule ID, source location and suppression status. Review any increase in ignored findings alongside active findings.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://semgrep.dev/docs/",
+    "prompt": "Use Semgrep in this repository to meet this standard: Track structural findings and suppressions. Scan with a versioned rule set and retain the rule ID, source location and suppression status. Review any increase in ignored findings alongside active findings. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "semgrep (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/semgrep",
+      "install": "Add github:seikika/seikika/packages/semgrep@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Set the config parameter to a reviewed repository rule file or directory. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "betterleaks",
+    "name": "Betterleaks",
+    "standard": "Block new credentials in source",
+    "description": "Scan changed files for credential-shaped values. Triage findings with redaction enabled and keep narrowly scoped exceptions for known test fixtures.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://github.com/betterleaks/betterleaks",
+    "prompt": "Use Betterleaks in this repository to meet this standard: Block new credentials in source. Scan changed files for credential-shaped values. Triage findings with redaction enabled and keep narrowly scoped exceptions for known test fixtures. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "skillspector",
+    "name": "SkillSpector",
+    "standard": "Review agent skills before adoption",
+    "description": "Scan skill instructions, bundled scripts and MCP configuration before enabling a new skill. Review unexpected access to files or external services.",
+    "category": "Security",
+    "languages": [
+      "Markdown",
+      "JSON",
+      "YAML"
+    ],
+    "source": "https://github.com/NVIDIA/SkillSpector",
+    "prompt": "Use SkillSpector in this repository to meet this standard: Review agent skills before adoption. Scan skill instructions, bundled scripts and MCP configuration before enabling a new skill. Review unexpected access to files or external services. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "presidio",
+    "name": "Microsoft Presidio Analyzer",
+    "standard": "Identify personal data in text fixtures",
+    "description": "Select recognizers for the data types and language a project handles. Evaluate matches against labeled, synthetic samples before applying a redaction policy.",
+    "category": "Privacy",
+    "languages": [
+      "Python",
+      "Plain text"
+    ],
+    "source": "https://microsoft.github.io/presidio/analyzer/",
+    "prompt": "Use Microsoft Presidio Analyzer in this repository to meet this standard: Identify personal data in text fixtures. Select recognizers for the data types and language a project handles. Evaluate matches against labeled, synthetic samples before applying a redaction policy. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "osv-scanner",
+    "name": "OSV-Scanner",
+    "standard": "Check dependency versions against advisories",
+    "description": "Match resolved package versions against OSV records. Track the lockfile, advisory identifier and remediation decision so a reviewer can reproduce the finding.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://google.github.io/osv-scanner/",
+    "prompt": "Use OSV-Scanner in this repository to meet this standard: Check dependency versions against advisories. Match resolved package versions against OSV records. Track the lockfile, advisory identifier and remediation decision so a reviewer can reproduce the finding. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "sarif (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/sarif",
+      "install": "Add github:seikika/seikika/packages/sarif@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Use the SARIF command in the package guide, configure your lockfile paths and provision the advisory database for offline scanning. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "checkov",
+    "name": "Checkov",
+    "standard": "Validate infrastructure policy before apply",
+    "description": "Evaluate proposed infrastructure against versioned policies. Review resource-level failures and document the reason and owner for each exemption.",
+    "category": "Infrastructure",
+    "languages": [
+      "Terraform",
+      "YAML",
+      "JSON"
+    ],
+    "source": "https://www.checkov.io/",
+    "command": "checkov -d .",
+    "prompt": "Use Checkov in this repository to meet this standard: Validate infrastructure policy before apply. Evaluate proposed infrastructure against versioned policies. Review resource-level failures and document the reason and owner for each exemption. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "trivy",
+    "name": "Trivy",
+    "standard": "Scan release artifacts for known risks",
+    "description": "Check the release image or infrastructure definition with a current vulnerability database. Record the target digest, scanner version and database date with the findings.",
+    "category": "Security",
+    "languages": [
+      "Dockerfile",
+      "Terraform",
+      "YAML"
+    ],
+    "source": "https://trivy.dev/",
+    "prompt": "Use Trivy in this repository to meet this standard: Scan release artifacts for known risks. Check the release image or infrastructure definition with a current vulnerability database. Record the target digest, scanner version and database date with the findings. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "trufflehog",
+    "name": "TruffleHog",
+    "standard": "Check repository history for exposed secrets",
+    "description": "Inspect authorized repository history for exposed credentials. Redact values in reports and route confirmed findings to the owner for rotation.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://github.com/trufflesecurity/trufflehog",
+    "prompt": "Use TruffleHog in this repository to meet this standard: Check repository history for exposed secrets. Inspect authorized repository history for exposed credentials. Redact values in reports and route confirmed findings to the owner for rotation. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "oasdiff",
+    "name": "oasdiff",
+    "standard": "Protect existing API clients",
+    "description": "Compare an OpenAPI description with the released baseline. Review removed operations, narrowed inputs and incompatible responses before publishing the new API.",
+    "category": "Compatibility",
+    "languages": [
+      "OpenAPI"
+    ],
+    "source": "https://www.oasdiff.com/",
+    "prompt": "Use oasdiff in this repository to meet this standard: Protect existing API clients. Compare an OpenAPI description with the released baseline. Review removed operations, narrowed inputs and incompatible responses before publishing the new API. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "brakeman",
+    "name": "Brakeman",
+    "standard": "Review Rails security warnings",
+    "description": "Analyze Rails controllers, models and views for unsafe data flow. Triage warnings by confidence and link each accepted exception to a review decision.",
+    "category": "Security",
+    "languages": [
+      "Ruby"
+    ],
+    "source": "https://brakemanscanner.org/",
+    "command": "bundle exec brakeman",
+    "prompt": "Use Brakeman in this repository to meet this standard: Review Rails security warnings. Analyze Rails controllers, models and views for unsafe data flow. Triage warnings by confidence and link each accepted exception to a review decision. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "biome",
+    "name": "Biome",
+    "standard": "Keep web formatting and lint rules consistent",
+    "description": "Check formatting, imports and selected lint rules with a committed configuration. Use the read-only check in CI so the build reports any outstanding fixes.",
+    "category": "Code quality",
+    "languages": [
+      "JavaScript",
+      "TypeScript",
+      "JSON",
+      "CSS"
+    ],
+    "source": "https://biomejs.dev/",
+    "command": "npx --no-install biome check .",
+    "prompt": "Use Biome in this repository to meet this standard: Keep web formatting and lint rules consistent. Check formatting, imports and selected lint rules with a committed configuration. Use the read-only check in CI so the build reports any outstanding fixes. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "oxlint",
+    "name": "Oxlint",
+    "standard": "Catch common errors in typed web code",
+    "description": "Select the correctness rules that apply to the project, including framework-specific rules where relevant. Run the same configuration on pull requests and locally.",
+    "category": "Code quality",
+    "languages": [
+      "JavaScript",
+      "TypeScript"
+    ],
+    "source": "https://oxc.rs/docs/guide/usage/linter.html",
+    "command": "npx --no-install oxlint .",
+    "prompt": "Use Oxlint in this repository to meet this standard: Catch common errors in typed web code. Select the correctness rules that apply to the project, including framework-specific rules where relevant. Run the same configuration on pull requests and locally. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "react-doctor",
+    "name": "React Doctor",
+    "standard": "Diagnose React component regressions",
+    "description": "Inspect React-specific findings in changed components. Review render behavior and state ownership with the source location and rule behind each finding.",
+    "category": "Code quality",
+    "languages": [
+      "JavaScript",
+      "TypeScript",
+      "JSX"
+    ],
+    "source": "https://www.react.doctor/docs",
+    "prompt": "Use React Doctor in this repository to meet this standard: Diagnose React component regressions. Inspect React-specific findings in changed components. Review render behavior and state ownership with the source location and rule behind each finding. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "pylint",
+    "name": "Pylint",
+    "standard": "Check Python object and control flow",
+    "description": "Check project modules for invalid member access, inconsistent return paths and other configured diagnostics. Keep message overrides scoped to the affected code.",
+    "category": "Code quality",
+    "languages": [
+      "Python"
+    ],
+    "source": "https://pylint.readthedocs.io/",
+    "prompt": "Use Pylint in this repository to meet this standard: Check Python object and control flow. Check project modules for invalid member access, inconsistent return paths and other configured diagnostics. Keep message overrides scoped to the affected code. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "flake8",
+    "name": "Flake8",
+    "standard": "Enforce a shared Python lint profile",
+    "description": "Combine Pyflakes, style checks and complexity limits through one project configuration. Review new findings with the exact plugin versions used in CI.",
+    "category": "Code quality",
+    "languages": [
+      "Python"
+    ],
+    "source": "https://flake8.pycqa.org/",
+    "command": "flake8 .",
+    "prompt": "Use Flake8 in this repository to meet this standard: Enforce a shared Python lint profile. Combine Pyflakes, style checks and complexity limits through one project configuration. Review new findings with the exact plugin versions used in CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "golangci-lint",
+    "name": "golangci-lint",
+    "standard": "Run one Go lint profile in CI",
+    "description": "Pin the aggregate linter and commit the enabled checks. Run it across the module using the same build tags and Go version as the project.",
+    "category": "Code quality",
+    "languages": [
+      "Go"
+    ],
+    "source": "https://golangci-lint.run/",
+    "command": "golangci-lint run",
+    "prompt": "Use golangci-lint in this repository to meet this standard: Run one Go lint profile in CI. Pin the aggregate linter and commit the enabled checks. Run it across the module using the same build tags and Go version as the project. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "clippy",
+    "name": "Clippy",
+    "standard": "Catch unidiomatic Rust and common bugs",
+    "description": "Evaluate compiler-aware lints across supported targets. Set the lint policy in the crate or workspace and explain local allowances beside the affected code.",
+    "category": "Code quality",
+    "languages": [
+      "Rust"
+    ],
+    "source": "https://doc.rust-lang.org/clippy/",
+    "command": "cargo clippy --all-targets -- -D warnings",
+    "prompt": "Use Clippy in this repository to meet this standard: Catch unidiomatic Rust and common bugs. Evaluate compiler-aware lints across supported targets. Set the lint policy in the crate or workspace and explain local allowances beside the affected code. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "rubocop",
+    "name": "RuboCop",
+    "standard": "Keep Ruby code within a shared lint policy",
+    "description": "Check selected cops against the Ruby versions the project supports. Keep existing exceptions explicit and review new diagnostics before applying autocorrection.",
+    "category": "Code quality",
+    "languages": [
+      "Ruby"
+    ],
+    "source": "https://docs.rubocop.org/",
+    "command": "bundle exec rubocop",
+    "prompt": "Use RuboCop in this repository to meet this standard: Keep Ruby code within a shared lint policy. Check selected cops against the Ruby versions the project supports. Keep existing exceptions explicit and review new diagnostics before applying autocorrection. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "swiftlint",
+    "name": "SwiftLint",
+    "standard": "Enforce Swift conventions in each target",
+    "description": "Share a rule configuration across app, library and test code. Surface file-level diagnostics in CI and justify any inline rule disablement.",
+    "category": "Code quality",
+    "languages": [
+      "Swift"
+    ],
+    "source": "https://github.com/realm/SwiftLint",
+    "command": "swiftlint lint",
+    "prompt": "Use SwiftLint in this repository to meet this standard: Enforce Swift conventions in each target. Share a rule configuration across app, library and test code. Surface file-level diagnostics in CI and justify any inline rule disablement. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "phpstan",
+    "name": "PHPStan",
+    "standard": "Check PHP type assumptions",
+    "description": "Analyze project code at an explicit rule level. Capture existing errors in a reviewed baseline and require new code to satisfy the chosen level.",
+    "category": "Type safety",
+    "languages": [
+      "PHP"
+    ],
+    "source": "https://phpstan.org/",
+    "command": "vendor/bin/phpstan analyse",
+    "prompt": "Use PHPStan in this repository to meet this standard: Check PHP type assumptions. Analyze project code at an explicit rule level. Capture existing errors in a reviewed baseline and require new code to satisfy the chosen level. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "phpmd",
+    "name": "PHPMD",
+    "standard": "Limit complexity in PHP methods",
+    "description": "Check method size, coupling and unused code with explicit thresholds. Use a flagged method to decide whether extraction improves its responsibilities.",
+    "category": "Code quality",
+    "languages": [
+      "PHP"
+    ],
+    "source": "https://phpmd.org/",
+    "prompt": "Use PHPMD in this repository to meet this standard: Limit complexity in PHP methods. Check method size, coupling and unused code with explicit thresholds. Use a flagged method to decide whether extraction improves its responsibilities. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "phpcs",
+    "name": "PHPCS",
+    "standard": "Enforce a PHP coding standard",
+    "description": "Select a coding standard such as PSR-12 in the repository ruleset. Check source paths and report the sniff responsible for every violation.",
+    "category": "Formatting",
+    "languages": [
+      "PHP"
+    ],
+    "source": "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+    "command": "vendor/bin/phpcs",
+    "prompt": "Use PHPCS in this repository to meet this standard: Enforce a PHP coding standard. Select a coding standard such as PSR-12 in the repository ruleset. Check source paths and report the sniff responsible for every violation. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "pmd",
+    "name": "PMD",
+    "standard": "Identify risky Java source patterns",
+    "description": "Choose a ruleset for unused code, error-prone patterns and design limits. Review violations at the source level and test custom rules against minimal fixtures.",
+    "category": "Code quality",
+    "languages": [
+      "Java",
+      "Apex",
+      "Kotlin"
+    ],
+    "source": "https://pmd.github.io/",
+    "prompt": "Use PMD in this repository to meet this standard: Identify risky Java source patterns. Choose a ruleset for unused code, error-prone patterns and design limits. Review violations at the source level and test custom rules against minimal fixtures. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "detekt",
+    "name": "detekt",
+    "standard": "Check Kotlin complexity and code smells",
+    "description": "Enable rules appropriate for the Kotlin modules in scope. Track complexity and potential defects with the committed Gradle configuration.",
+    "category": "Code quality",
+    "languages": [
+      "Kotlin"
+    ],
+    "source": "https://detekt.dev/",
+    "command": "./gradlew detekt",
+    "prompt": "Use detekt in this repository to meet this standard: Check Kotlin complexity and code smells. Enable rules appropriate for the Kotlin modules in scope. Track complexity and potential defects with the committed Gradle configuration. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "clang-tidy",
+    "name": "Clang-Tidy",
+    "standard": "Analyze native code with its compiler flags",
+    "description": "Use the project's compilation database so diagnostics match the actual build. Check bug-prone patterns and modernization rules on maintained translation units.",
+    "category": "Code quality",
+    "languages": [
+      "C",
+      "C++"
+    ],
+    "source": "https://clang.llvm.org/extra/clang-tidy/",
+    "prompt": "Use Clang-Tidy in this repository to meet this standard: Analyze native code with its compiler flags. Use the project's compilation database so diagnostics match the actual build. Check bug-prone patterns and modernization rules on maintained translation units. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "cppcheck",
+    "name": "Cppcheck",
+    "standard": "Catch undefined behavior in native code",
+    "description": "Analyze the project with matching platform definitions and include paths. Investigate out-of-bounds accesses and uninitialized variables against the actual build configuration.",
+    "category": "Code quality",
+    "languages": [
+      "C",
+      "C++"
+    ],
+    "source": "https://cppcheck.sourceforge.io/",
+    "prompt": "Use Cppcheck in this repository to meet this standard: Catch undefined behavior in native code. Analyze the project with matching platform definitions and include paths. Investigate out-of-bounds accesses and uninitialized variables against the actual build configuration. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "verilator",
+    "name": "Verilator",
+    "standard": "Lint hardware descriptions before simulation",
+    "description": "Run lint for each top module with the files, parameters and defines used by simulation. Review width mismatches, unintended latches and unused signals.",
+    "category": "Code quality",
+    "languages": [
+      "Verilog",
+      "SystemVerilog"
+    ],
+    "source": "https://verilator.org/guide/latest/",
+    "prompt": "Use Verilator in this repository to meet this standard: Lint hardware descriptions before simulation. Run lint for each top module with the files, parameters and defines used by simulation. Review width mismatches, unintended latches and unused signals. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "infer",
+    "name": "Infer",
+    "standard": "Find unsafe paths across function calls",
+    "description": "Capture the normal compilation and analyze paths crossing function boundaries. Review findings such as null dereferences or resource leaks with their trace.",
+    "category": "Code quality",
+    "languages": [
+      "C",
+      "C++",
+      "Java",
+      "Objective-C"
+    ],
+    "source": "https://fbinfer.com/",
+    "prompt": "Use Infer in this repository to meet this standard: Find unsafe paths across function calls. Capture the normal compilation and analyze paths crossing function boundaries. Review findings such as null dereferences or resource leaks with their trace. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "luacheck",
+    "name": "Luacheck",
+    "standard": "Declare the globals Lua code may use",
+    "description": "Set the target Lua runtime and allowed globals. Flag accidental global writes, unused variables and unreachable code as part of the normal test workflow.",
+    "category": "Code quality",
+    "languages": [
+      "Lua"
+    ],
+    "source": "https://luacheck.readthedocs.io/",
+    "command": "luacheck .",
+    "prompt": "Use Luacheck in this repository to meet this standard: Declare the globals Lua code may use. Set the target Lua runtime and allowed globals. Flag accidental global writes, unused variables and unreachable code as part of the normal test workflow. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "shellcheck",
+    "name": "ShellCheck",
+    "standard": "Preserve shell argument boundaries",
+    "description": "Lint scripts for the shell declared by their shebang. Review unquoted expansions, accidental word splitting and discarded exit statuses at the exact diagnostic line.",
+    "category": "Code quality",
+    "languages": [
+      "Shell"
+    ],
+    "source": "https://www.shellcheck.net/",
+    "prompt": "Use ShellCheck in this repository to meet this standard: Preserve shell argument boundaries. Lint scripts for the shell declared by their shebang. Review unquoted expansions, accidental word splitting and discarded exit statuses at the exact diagnostic line. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "shell (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/shell",
+      "install": "Add github:seikika/seikika/packages/shell@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Copy check-shell.py from the pinned package into tools/ and set the command parameter to invoke it on your shell script paths. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "blinter",
+    "name": "Blinter",
+    "standard": "Check Windows batch file behavior",
+    "description": "Analyze batch scripts for malformed commands and fragile variable expansion. Review each warning in the context of the target Windows command interpreter.",
+    "category": "Code quality",
+    "languages": [
+      "Batch"
+    ],
+    "source": "https://github.com/BatchLang/Blinter",
+    "prompt": "Use Blinter in this repository to meet this standard: Check Windows batch file behavior. Analyze batch scripts for malformed commands and fragile variable expansion. Review each warning in the context of the target Windows command interpreter. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "fortitude",
+    "name": "Fortitude",
+    "standard": "Check Fortran declarations and style",
+    "description": "Lint modern and legacy Fortran with an agreed ruleset. Review implicit typing, unsafe declarations and inconsistent conventions before numerical changes land.",
+    "category": "Code quality",
+    "languages": [
+      "Fortran"
+    ],
+    "source": "https://fortitude.readthedocs.io/",
+    "command": "fortitude check .",
+    "prompt": "Use Fortitude in this repository to meet this standard: Check Fortran declarations and style. Lint modern and legacy Fortran with an agreed ruleset. Review implicit typing, unsafe declarations and inconsistent conventions before numerical changes land. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "regal",
+    "name": "Regal",
+    "standard": "Keep Rego policies readable and consistent",
+    "description": "Lint policy modules for bugs and unclear rule structure. Configure the supported Rego version and verify rule behavior with the project's policy tests.",
+    "category": "Code quality",
+    "languages": [
+      "Rego"
+    ],
+    "source": "https://www.openpolicyagent.org/projects/regal",
+    "command": "regal lint .",
+    "prompt": "Use Regal in this repository to meet this standard: Keep Rego policies readable and consistent. Lint policy modules for bugs and unclear rule structure. Configure the supported Rego version and verify rule behavior with the project's policy tests. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "psscriptanalyzer",
+    "name": "PSScriptAnalyzer",
+    "standard": "Check PowerShell scripts and modules",
+    "description": "Validate cmdlet usage, parameter conventions and selected reliability rules. Run the same settings against scripts and modules before publishing.",
+    "category": "Code quality",
+    "languages": [
+      "PowerShell"
+    ],
+    "source": "https://learn.microsoft.com/powershell/utility-modules/psscriptanalyzer/overview",
+    "command": "Invoke-ScriptAnalyzer -Path . -Recurse",
+    "prompt": "Use PSScriptAnalyzer in this repository to meet this standard: Check PowerShell scripts and modules. Validate cmdlet usage, parameter conventions and selected reliability rules. Run the same settings against scripts and modules before publishing. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "smarty-lint",
+    "name": "smarty-lint",
+    "standard": "Validate Smarty templates before render",
+    "description": "Check changed Smarty templates with a parser that matches the template engine. Review malformed tags and expressions before the view reaches runtime.",
+    "category": "Code quality",
+    "languages": [
+      "Smarty"
+    ],
+    "source": "https://docs.coderabbit.ai/tools/smarty-lint",
+    "prompt": "Use smarty-lint in this repository to meet this standard: Validate Smarty templates before render. Check changed Smarty templates with a parser that matches the template engine. Review malformed tags and expressions before the view reaches runtime. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "sqlfluff",
+    "name": "SQLFluff",
+    "standard": "Lint SQL in its actual dialect",
+    "description": "Configure the database dialect and templater before enabling rules. Check parse errors, ambiguous references and layout against representative queries.",
+    "category": "Code quality",
+    "languages": [
+      "SQL"
+    ],
+    "source": "https://docs.sqlfluff.com/",
+    "command": "sqlfluff lint .",
+    "prompt": "Use SQLFluff in this repository to meet this standard: Lint SQL in its actual dialect. Configure the database dialect and templater before enabling rules. Check parse errors, ambiguous references and layout against representative queries. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "squawk",
+    "name": "Squawk",
+    "standard": "Review PostgreSQL migrations for unsafe locks",
+    "description": "Lint migrations for operations that can take disruptive locks or rewrite large tables. Pair each warning with a rollout plan for the production schema.",
+    "category": "Reliability",
+    "languages": [
+      "SQL"
+    ],
+    "source": "https://squawkhq.com/",
+    "prompt": "Use Squawk in this repository to meet this standard: Review PostgreSQL migrations for unsafe locks. Lint migrations for operations that can take disruptive locks or rewrite large tables. Pair each warning with a rollout plan for the production schema. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "prisma-lint",
+    "name": "Prisma Lint",
+    "standard": "Enforce Prisma schema conventions",
+    "description": "Choose rules for model and field naming, relation consistency and schema hygiene. Enable the intended rules explicitly so a clean run checks something meaningful.",
+    "category": "Code quality",
+    "languages": [
+      "Prisma"
+    ],
+    "source": "https://github.com/loop-payments/prisma-lint",
+    "command": "npx --no-install prisma-lint",
+    "prompt": "Use Prisma Lint in this repository to meet this standard: Enforce Prisma schema conventions. Choose rules for model and field naming, relation consistency and schema hygiene. Enable the intended rules explicitly so a clean run checks something meaningful. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "stylelint",
+    "name": "Stylelint",
+    "standard": "Validate stylesheet declarations",
+    "description": "Configure a syntax-aware ruleset for the stylesheet dialect. Catch invalid declarations and conflicting conventions in the same files that the build ships.",
+    "category": "Code quality",
+    "languages": [
+      "CSS",
+      "SCSS"
+    ],
+    "source": "https://stylelint.io/",
+    "prompt": "Use Stylelint in this repository to meet this standard: Validate stylesheet declarations. Configure a syntax-aware ruleset for the stylesheet dialect. Catch invalid declarations and conflicting conventions in the same files that the build ships. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "htmlhint",
+    "name": "HTMLHint",
+    "standard": "Validate HTML markup conventions",
+    "description": "Check markup for malformed tags, duplicate attributes and structural errors. Record parser exceptions for template syntax the HTML checker cannot understand.",
+    "category": "Code quality",
+    "languages": [
+      "HTML"
+    ],
+    "source": "https://htmlhint.com/",
+    "prompt": "Use HTMLHint in this repository to meet this standard: Validate HTML markup conventions. Check markup for malformed tags, duplicate attributes and structural errors. Record parser exceptions for template syntax the HTML checker cannot understand. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "ember-template-lint",
+    "name": "ember-template-lint",
+    "standard": "Lint Ember templates in context",
+    "description": "Check component templates for accessible markup and framework-specific mistakes. Choose rules matching the project's Ember template features.",
+    "category": "Accessibility",
+    "languages": [
+      "Handlebars"
+    ],
+    "source": "https://github.com/ember-template-lint/ember-template-lint",
+    "prompt": "Use ember-template-lint in this repository to meet this standard: Lint Ember templates in context. Check component templates for accessible markup and framework-specific mistakes. Choose rules matching the project's Ember template features. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "yamllint",
+    "name": "YAMLlint",
+    "standard": "Catch ambiguous YAML before parsing",
+    "description": "Catch repeated keys, invalid indentation and unintended scalar forms. Keep formatting preferences separate in the configuration so diagnostics are easy to interpret.",
+    "category": "Code quality",
+    "languages": [
+      "YAML"
+    ],
+    "source": "https://yamllint.readthedocs.io/",
+    "command": "yamllint .",
+    "prompt": "Use YAMLlint in this repository to meet this standard: Catch ambiguous YAML before parsing. Catch repeated keys, invalid indentation and unintended scalar forms. Keep formatting preferences separate in the configuration so diagnostics are easy to interpret. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "dotenv-linter",
+    "name": "Dotenv Linter",
+    "standard": "Keep environment variable files unambiguous",
+    "description": "Check environment file syntax, duplicate keys and inconsistent names. Use example files with synthetic values when exposing findings in CI.",
+    "category": "Configuration",
+    "languages": [
+      "Dotenv"
+    ],
+    "source": "https://dotenv-linter.github.io/",
+    "prompt": "Use Dotenv Linter in this repository to meet this standard: Keep environment variable files unambiguous. Check environment file syntax, duplicate keys and inconsistent names. Use example files with synthetic values when exposing findings in CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "buf",
+    "name": "Buf",
+    "standard": "Preserve Protobuf compatibility",
+    "description": "Lint schema definitions and compare changes against a released schema with an explicit breaking-change policy. Review field-number reuse and incompatible wire changes.",
+    "category": "Compatibility",
+    "languages": [
+      "Protocol Buffers"
+    ],
+    "source": "https://buf.build/docs/",
+    "prompt": "Use Buf in this repository to meet this standard: Preserve Protobuf compatibility. Lint schema definitions and compare changes against a released schema with an explicit breaking-change policy. Review field-number reuse and incompatible wire changes. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "checkmake",
+    "name": "checkmake",
+    "standard": "Check Makefile target conventions",
+    "description": "Lint Makefiles for project conventions such as explicit phony targets. Check the main file used by CI and review rule-specific exceptions.",
+    "category": "Code quality",
+    "languages": [
+      "Makefile"
+    ],
+    "source": "https://github.com/checkmake/checkmake",
+    "command": "checkmake Makefile",
+    "prompt": "Use checkmake in this repository to meet this standard: Check Makefile target conventions. Lint Makefiles for project conventions such as explicit phony targets. Check the main file used by CI and review rule-specific exceptions. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "theme-check",
+    "name": "Shopify Theme Check",
+    "standard": "Check Liquid themes before publishing",
+    "description": "Analyze Liquid templates and theme configuration for deprecated syntax, missing assets and performance issues. Use the same theme root as the deployment.",
+    "category": "Code quality",
+    "languages": [
+      "Liquid",
+      "JSON"
+    ],
+    "source": "https://shopify.dev/docs/storefronts/themes/tools/theme-check",
+    "command": "shopify theme check",
+    "prompt": "Use Shopify Theme Check in this repository to meet this standard: Check Liquid themes before publishing. Analyze Liquid templates and theme configuration for deprecated syntax, missing assets and performance issues. Use the same theme root as the deployment. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "tflint",
+    "name": "TFLint",
+    "standard": "Validate Terraform with provider rules",
+    "description": "Pin the provider rulesets, initialize them and lint each relevant module. Review invalid resource arguments and deprecated instance types before deployment.",
+    "category": "Infrastructure",
+    "languages": [
+      "Terraform"
+    ],
+    "source": "https://github.com/terraform-linters/tflint",
+    "command": "tflint --recursive",
+    "prompt": "Use TFLint in this repository to meet this standard: Validate Terraform with provider rules. Pin the provider rulesets, initialize them and lint each relevant module. Review invalid resource arguments and deprecated instance types before deployment. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "hadolint",
+    "name": "Hadolint",
+    "standard": "Lint container build instructions",
+    "description": "Check Dockerfile directives and embedded shell commands. Define the severity threshold and document narrow exceptions for image-specific requirements.",
+    "category": "Infrastructure",
+    "languages": [
+      "Dockerfile",
+      "Shell"
+    ],
+    "source": "https://github.com/hadolint/hadolint",
+    "command": "hadolint Dockerfile",
+    "prompt": "Use Hadolint in this repository to meet this standard: Lint container build instructions. Check Dockerfile directives and embedded shell commands. Define the severity threshold and document narrow exceptions for image-specific requirements. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "actionlint",
+    "name": "actionlint",
+    "standard": "Validate workflow expressions and references",
+    "description": "Check workflow syntax, event expressions, inputs and job dependencies. Supply the repository's runner labels so real configuration errors stand out.",
+    "category": "Reliability",
+    "languages": [
+      "GitHub Actions",
+      "YAML"
+    ],
+    "source": "https://github.com/rhysd/actionlint",
+    "command": "actionlint",
+    "prompt": "Use actionlint in this repository to meet this standard: Validate workflow expressions and references. Check workflow syntax, event expressions, inputs and job dependencies. Supply the repository's runner labels so real configuration errors stand out. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "github-actions (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/github-actions",
+      "install": "Add github:seikika/seikika/packages/github-actions@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Set githubOrg and githubRepo to your repository and configure the workspace workflow globs as shown in the package guide. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "zizmor",
+    "name": "zizmor",
+    "standard": "Review workflow permissions and dependencies",
+    "description": "Audit GitHub Actions workflow permissions, untrusted inputs and action references. Record each accepted finding with an owner and a scoped justification.",
+    "category": "Security",
+    "languages": [
+      "GitHub Actions",
+      "YAML"
+    ],
+    "source": "https://docs.zizmor.sh/",
+    "command": "zizmor .",
+    "prompt": "Use zizmor in this repository to meet this standard: Review workflow permissions and dependencies. Audit GitHub Actions workflow permissions, untrusted inputs and action references. Record each accepted finding with an owner and a scoped justification. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "github-actions (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/github-actions",
+      "install": "Add github:seikika/seikika/packages/github-actions@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Set githubOrg and githubRepo to your repository and configure the workspace workflow globs as shown in the package guide. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "circleci",
+    "name": "CircleCI",
+    "standard": "Validate the CI configuration",
+    "description": "Validate the CircleCI configuration before relying on it for a release. Inspect the processed jobs, workflow dependencies and parameters in the intended project context.",
+    "category": "Reliability",
+    "languages": [
+      "YAML"
+    ],
+    "source": "https://circleci.com/docs/",
+    "command": "circleci config validate",
+    "prompt": "Use CircleCI in this repository to meet this standard: Validate the CI configuration. Validate the CircleCI configuration before relying on it for a release. Inspect the processed jobs, workflow dependencies and parameters in the intended project context. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "github-checks",
+    "name": "GitHub Checks",
+    "standard": "Require evidence from the expected check",
+    "description": "Gate merges on designated check runs from trusted integrations. Confirm that the required check was emitted for the pull request's current commit.",
+    "category": "Reliability",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://docs.github.com/en/rest/checks",
+    "prompt": "Use GitHub Checks in this repository to meet this standard: Require evidence from the expected check. Gate merges on designated check runs from trusted integrations. Confirm that the required check was emitted for the pull request's current commit. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "pipeline-analysis",
+    "name": "CI/CD Pipeline Analysis",
+    "standard": "Explain failed pipeline stages with evidence",
+    "description": "Tie the failed job, first actionable diagnostic and commit to a single review finding. Re-run the failing step with the proposed repair before declaring it resolved.",
+    "category": "Reliability",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://docs.coderabbit.ai/pr-reviews/cicd-pipeline-analysis",
+    "prompt": "Use CI/CD Pipeline Analysis in this repository to meet this standard: Explain failed pipeline stages with evidence. Tie the failed job, first actionable diagnostic and commit to a single review finding. Re-run the failing step with the proposed repair before declaring it resolved. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "markdownlint",
+    "name": "markdownlint",
+    "standard": "Keep Markdown structure predictable",
+    "description": "Check heading order, list structure, code fences and other Markdown conventions. Keep repository-specific rule settings close to the documents they govern.",
+    "category": "Documentation",
+    "languages": [
+      "Markdown"
+    ],
+    "source": "https://github.com/DavidAnson/markdownlint",
+    "prompt": "Use markdownlint in this repository to meet this standard: Keep Markdown structure predictable. Check heading order, list structure, code fences and other Markdown conventions. Keep repository-specific rule settings close to the documents they govern. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "languagetool",
+    "name": "LanguageTool",
+    "standard": "Check public prose in its target language",
+    "description": "Check text with the correct language variant and review grammar findings in context. Maintain a small dictionary for domain terms, product names and intentional usage.",
+    "category": "Documentation",
+    "languages": [
+      "Plain text",
+      "Markdown"
+    ],
+    "source": "https://languagetool.org/",
+    "prompt": "Use LanguageTool in this repository to meet this standard: Check public prose in its target language. Check text with the correct language variant and review grammar findings in context. Maintain a small dictionary for domain terms, product names and intentional usage. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "vale",
+    "name": "Vale",
+    "standard": "Enforce an editorial style guide",
+    "description": "Encode terminology and voice rules in a versioned style package. Run prose lint on reader-facing files and link each finding to the relevant writing guidance.",
+    "category": "Documentation",
+    "languages": [
+      "Markdown",
+      "AsciiDoc",
+      "Plain text"
+    ],
+    "source": "https://vale.sh/docs",
+    "command": "vale .",
+    "prompt": "Use Vale in this repository to meet this standard: Enforce an editorial style guide. Encode terminology and voice rules in a versioned style package. Run prose lint on reader-facing files and link each finding to the relevant writing guidance. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "openssf-scorecard",
+    "name": "OpenSSF Scorecard",
+    "standard": "Measure release and repository hygiene",
+    "description": "Record evidence for individual OpenSSF supply-chain checks. Review each score alongside its reason and record unavailable checks separately from failures.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://scorecard.dev/",
+    "command": "scorecard --local . --format json --show-details",
+    "prompt": "Use OpenSSF Scorecard in this repository to meet this standard: Measure release and repository hygiene. Record evidence for individual OpenSSF supply-chain checks. Review each score alongside its reason and record unavailable checks separately from failures. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "openssf-scorecard (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/openssf-scorecard",
+      "install": "Add github:seikika/seikika/packages/openssf-scorecard@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Use the defaults or select the individual upstream checks your repository can evaluate. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "shfmt",
+    "name": "shfmt",
+    "standard": "Format shell scripts consistently",
+    "description": "Select a shell dialect and indentation convention. Compare tracked scripts with formatter output in CI so formatting changes stay reviewable.",
+    "category": "Formatting",
+    "languages": [
+      "Shell"
+    ],
+    "source": "https://github.com/mvdan/sh",
+    "prompt": "Use shfmt in this repository to meet this standard: Format shell scripts consistently. Select a shell dialect and indentation convention. Compare tracked scripts with formatter output in CI so formatting changes stay reviewable. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression.",
+    "package": {
+      "name": "shell (Seikika kit)",
+      "source": "https://github.com/seikika/seikika/tree/89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c/packages/shell",
+      "install": "Add github:seikika/seikika/packages/shell@89eb0a2fcd2ffe67151df43f2a062ebc8a1e497c to the include list in .seikika/seikika.yaml. Copy check-shell.py from the pinned package into tools/ and set the command parameter to invoke it on your shell script paths. Run seikika install .seikika from the checkout root."
+    }
+  },
+  {
+    "id": "gitleaks",
+    "name": "Gitleaks",
+    "standard": "Detect secrets before they enter history",
+    "description": "Check staged content and historical changes for known secret patterns. Keep synthetic credentials on a scoped allowlist and redact sensitive values in reports.",
+    "category": "Security",
+    "languages": [
+      "Multiple languages"
+    ],
+    "source": "https://github.com/gitleaks/gitleaks",
+    "prompt": "Use Gitleaks in this repository to meet this standard: Detect secrets before they enter history. Check staged content and historical changes for known secret patterns. Keep synthetic credentials on a scoped allowlist and redact sensitive values in reports. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "dart-analyze",
+    "name": "Dart analyzer",
+    "standard": "Catch Dart type errors before release",
+    "description": "Run the analyzer with versioned analysis options. Check sound null safety and promote the agreed warnings to CI failures across packages.",
+    "category": "Type safety",
+    "languages": [
+      "Dart"
+    ],
+    "source": "https://dart.dev/tools/dart-analyze",
+    "command": "dart analyze",
+    "prompt": "Use Dart analyzer in this repository to meet this standard: Catch Dart type errors before release. Run the analyzer with versioned analysis options. Check sound null safety and promote the agreed warnings to CI failures across packages. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "dotnet-format",
+    "name": "dotnet format",
+    "standard": "Enforce .NET editor configuration",
+    "description": "Apply the solution's EditorConfig and analyzer severities in verification mode. Give contributors the same SDK version and file scope used in CI.",
+    "category": "Formatting",
+    "languages": [
+      "C#",
+      "Visual Basic"
+    ],
+    "source": "https://learn.microsoft.com/dotnet/core/tools/dotnet-format",
+    "command": "dotnet format --verify-no-changes",
+    "prompt": "Use dotnet format in this repository to meet this standard: Enforce .NET editor configuration. Apply the solution's EditorConfig and analyzer severities in verification mode. Give contributors the same SDK version and file scope used in CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "scalafmt",
+    "name": "Scalafmt",
+    "standard": "Format Scala across supported dialects",
+    "description": "Pin a formatter version and choose the Scala dialect for each source tree. Verify formatting before review to keep semantic changes visible.",
+    "category": "Formatting",
+    "languages": [
+      "Scala"
+    ],
+    "source": "https://scalameta.org/scalafmt/",
+    "command": "scalafmt --test",
+    "prompt": "Use Scalafmt in this repository to meet this standard: Format Scala across supported dialects. Pin a formatter version and choose the Scala dialect for each source tree. Verify formatting before review to keep semantic changes visible. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "credo",
+    "name": "Credo",
+    "standard": "Keep Elixir code readable and consistent",
+    "description": "Run checks for readability, consistency and design across umbrella apps. Document which warnings must pass and which invite discussion.",
+    "category": "Code quality",
+    "languages": [
+      "Elixir"
+    ],
+    "source": "https://hexdocs.pm/credo/",
+    "command": "mix credo --strict",
+    "prompt": "Use Credo in this repository to meet this standard: Keep Elixir code readable and consistent. Run checks for readability, consistency and design across umbrella apps. Document which warnings must pass and which invite discussion. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "dialyzer",
+    "name": "Dialyzer",
+    "standard": "Find inconsistent Erlang type contracts",
+    "description": "Analyze compiled code against success typings and explicit specifications. Build the lookup table for the same runtime and dependencies as the release.",
+    "category": "Type safety",
+    "languages": [
+      "Erlang",
+      "Elixir"
+    ],
+    "source": "https://www.erlang.org/doc/apps/dialyzer/dialyzer.html",
+    "prompt": "Use Dialyzer in this repository to meet this standard: Find inconsistent Erlang type contracts. Analyze compiled code against success typings and explicit specifications. Build the lookup table for the same runtime and dependencies as the release. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "hlint",
+    "name": "HLint",
+    "standard": "Review Haskell simplification hints",
+    "description": "Analyze source modules for redundant expressions and common mistakes. Keep intentional exceptions narrow and test semantics when adopting a suggestion.",
+    "category": "Code quality",
+    "languages": [
+      "Haskell"
+    ],
+    "source": "https://github.com/ndmitchell/hlint",
+    "command": "hlint .",
+    "prompt": "Use HLint in this repository to meet this standard: Review Haskell simplification hints. Analyze source modules for redundant expressions and common mistakes. Keep intentional exceptions narrow and test semantics when adopting a suggestion. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "lintr",
+    "name": "lintr",
+    "standard": "Run repeatable lint checks on R packages",
+    "description": "Declare the active linters and exclusions alongside package code. Preserve file and line evidence for style, usage and object-name findings.",
+    "category": "Code quality",
+    "languages": [
+      "R"
+    ],
+    "source": "https://lintr.r-lib.org/",
+    "prompt": "Use lintr in this repository to meet this standard: Run repeatable lint checks on R packages. Declare the active linters and exclusions alongside package code. Preserve file and line evidence for style, usage and object-name findings. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "perl-critic",
+    "name": "Perl::Critic",
+    "standard": "Enforce selected Perl policies",
+    "description": "Define the profiles and severity levels the project supports. Review each reported policy violation in context and document narrowly scoped exceptions.",
+    "category": "Code quality",
+    "languages": [
+      "Perl"
+    ],
+    "source": "https://metacpan.org/pod/Perl::Critic",
+    "prompt": "Use Perl::Critic in this repository to meet this standard: Enforce selected Perl policies. Define the profiles and severity levels the project supports. Review each reported policy violation in context and document narrowly scoped exceptions. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "jet",
+    "name": "JET.jl",
+    "standard": "Detect Julia inference errors",
+    "description": "Run type-inference analysis on representative package entry points. Inspect possible method errors against concrete callers and the supported Julia version.",
+    "category": "Type safety",
+    "languages": [
+      "Julia"
+    ],
+    "source": "https://aviatesk.github.io/JET.jl/stable/",
+    "prompt": "Use JET.jl in this repository to meet this standard: Detect Julia inference errors. Run type-inference analysis on representative package entry points. Inspect possible method errors against concrete callers and the supported Julia version. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "elm-review",
+    "name": "elm-review",
+    "standard": "Check Elm code with tested project rules",
+    "description": "Create a shared review configuration for the application. Pair custom rules with accepted and rejected examples before enabling them in CI.",
+    "category": "Code quality",
+    "languages": [
+      "Elm"
+    ],
+    "source": "https://package.elm-lang.org/packages/jfmengels/elm-review/latest/",
+    "command": "elm-review",
+    "prompt": "Use elm-review in this repository to meet this standard: Check Elm code with tested project rules. Create a shared review configuration for the application. Pair custom rules with accepted and rejected examples before enabling them in CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "zig-fmt",
+    "name": "zig fmt",
+    "standard": "Verify canonical Zig formatting",
+    "description": "Use the formatter shipped with the project's compiler. Check the source tree in CI so contributors and automation agree on layout.",
+    "category": "Formatting",
+    "languages": [
+      "Zig"
+    ],
+    "source": "https://ziglang.org/learn/overview/",
+    "command": "zig fmt --check .",
+    "prompt": "Use zig fmt in this repository to meet this standard: Verify canonical Zig formatting. Use the formatter shipped with the project's compiler. Check the source tree in CI so contributors and automation agree on layout. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "clj-kondo",
+    "name": "clj-kondo",
+    "standard": "Find invalid calls in Clojure source",
+    "description": "Lint namespaces with project-specific hooks for macros. Track unresolved symbols and arity mismatches across maintained source directories.",
+    "category": "Code quality",
+    "languages": [
+      "Clojure",
+      "ClojureScript"
+    ],
+    "source": "https://github.com/clj-kondo/clj-kondo",
+    "command": "clj-kondo --lint src",
+    "prompt": "Use clj-kondo in this repository to meet this standard: Find invalid calls in Clojure source. Lint namespaces with project-specific hooks for macros. Track unresolved symbols and arity mismatches across maintained source directories. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "kotlin-ktlint",
+    "name": "ktlint",
+    "standard": "Verify Kotlin formatting from EditorConfig",
+    "description": "Declare the Kotlin code style and EditorConfig settings for each module. Run the formatter's check mode with the version pinned in the build.",
+    "category": "Formatting",
+    "languages": [
+      "Kotlin"
+    ],
+    "source": "https://pinterest.github.io/ktlint/",
+    "command": "ktlint",
+    "prompt": "Use ktlint in this repository to meet this standard: Verify Kotlin formatting from EditorConfig. Declare the Kotlin code style and EditorConfig settings for each module. Run the formatter's check mode with the version pinned in the build. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "ocamlformat",
+    "name": "OCamlFormat",
+    "standard": "Format OCaml with a pinned profile",
+    "description": "Specify the formatter version in .ocamlformat and use the Dune formatting alias in CI. Review style changes separately when updating the formatter.",
+    "category": "Formatting",
+    "languages": [
+      "OCaml"
+    ],
+    "source": "https://ocaml.org/p/ocamlformat/",
+    "command": "dune build @fmt",
+    "prompt": "Use OCamlFormat in this repository to meet this standard: Format OCaml with a pinned profile. Specify the formatter version in .ocamlformat and use the Dune formatting alias in CI. Review style changes separately when updating the formatter. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "solhint",
+    "name": "Solhint",
+    "standard": "Lint Solidity against a shared policy",
+    "description": "Select compiler-compatible rules for contract code and explicit visibility. Review findings together with contract tests for the affected behavior.",
+    "category": "Code quality",
+    "languages": [
+      "Solidity"
+    ],
+    "source": "https://github.com/protofire/solhint",
+    "prompt": "Use Solhint in this repository to meet this standard: Lint Solidity against a shared policy. Select compiler-compatible rules for contract code and explicit visibility. Review findings together with contract tests for the affected behavior. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "nim-check",
+    "name": "nim check",
+    "standard": "Type-check Nim before generating binaries",
+    "description": "Check the project's entry module with its target defines and package path. Report semantic and type diagnostics using the compiler used for release.",
+    "category": "Type safety",
+    "languages": [
+      "Nim"
+    ],
+    "source": "https://nim-lang.org/docs/nimc.html",
+    "prompt": "Use nim check in this repository to meet this standard: Type-check Nim before generating binaries. Check the project's entry module with its target defines and package path. Report semantic and type diagnostics using the compiler used for release. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "juliaformatter",
+    "name": "JuliaFormatter.jl",
+    "standard": "Apply a shared Julia style",
+    "description": "Configure a package format profile and test a clean tree for formatting drift. Pin the formatter alongside the project's development dependencies.",
+    "category": "Formatting",
+    "languages": [
+      "Julia"
+    ],
+    "source": "https://domluna.github.io/JuliaFormatter.jl/stable/",
+    "prompt": "Use JuliaFormatter.jl in this repository to meet this standard: Apply a shared Julia style. Configure a package format profile and test a clean tree for formatting drift. Pin the formatter alongside the project's development dependencies. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "fsharp-fantomas",
+    "name": "Fantomas",
+    "standard": "Verify F# formatting in CI",
+    "description": "Keep a local tool manifest and choose a formatting profile. Check scripts and source files on supported platforms with the same tool version.",
+    "category": "Formatting",
+    "languages": [
+      "F#"
+    ],
+    "source": "https://fsprojects.github.io/fantomas/",
+    "command": "dotnet fantomas --check .",
+    "prompt": "Use Fantomas in this repository to meet this standard: Verify F# formatting in CI. Keep a local tool manifest and choose a formatting profile. Check scripts and source files on supported platforms with the same tool version. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "stylua",
+    "name": "StyLua",
+    "standard": "Use one Lua formatter across editors",
+    "description": "Select the syntax dialect and commit the formatting config. Verify Lua and Luau source with a read-only CI pass.",
+    "category": "Formatting",
+    "languages": [
+      "Lua",
+      "Luau"
+    ],
+    "source": "https://github.com/JohnnyMorganz/StyLua",
+    "command": "stylua --check .",
+    "prompt": "Use StyLua in this repository to meet this standard: Use one Lua formatter across editors. Select the syntax dialect and commit the formatting config. Verify Lua and Luau source with a read-only CI pass. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "gdtoolkit",
+    "name": "GDScript Toolkit",
+    "standard": "Lint Godot gameplay scripts",
+    "description": "Select rules compatible with the project's Godot and GDScript versions. Check game scripts for naming, complexity and unused declarations.",
+    "category": "Code quality",
+    "languages": [
+      "GDScript"
+    ],
+    "source": "https://github.com/Scony/godot-gdscript-toolkit",
+    "command": "gdlint .",
+    "prompt": "Use GDScript Toolkit in this repository to meet this standard: Lint Godot gameplay scripts. Select rules compatible with the project's Godot and GDScript versions. Check game scripts for naming, complexity and unused declarations. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "bicep-linter",
+    "name": "Bicep linter",
+    "standard": "Check Azure templates before provisioning",
+    "description": "Configure levels in bicepconfig.json and compile entry templates in CI. Inspect resource-specific diagnostics before publishing a deployment.",
+    "category": "Infrastructure",
+    "languages": [
+      "Bicep"
+    ],
+    "source": "https://learn.microsoft.com/azure/azure-resource-manager/bicep/linter",
+    "prompt": "Use Bicep linter in this repository to meet this standard: Check Azure templates before provisioning. Configure levels in bicepconfig.json and compile entry templates in CI. Inspect resource-specific diagnostics before publishing a deployment. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "mypy",
+    "name": "mypy",
+    "standard": "Check Python interfaces statically",
+    "description": "Start with typed public interfaces and check callers across package boundaries. Record third-party stub versions so local checks match CI.",
+    "category": "Type safety",
+    "languages": [
+      "Python"
+    ],
+    "source": "https://mypy.readthedocs.io/",
+    "command": "mypy .",
+    "prompt": "Use mypy in this repository to meet this standard: Check Python interfaces statically. Start with typed public interfaces and check callers across package boundaries. Record third-party stub versions so local checks match CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "typescript",
+    "name": "TypeScript compiler",
+    "standard": "Type-check without emitting assets",
+    "description": "Run the repository's TypeScript configuration with emission disabled. Align module resolution and included files with the application build.",
+    "category": "Type safety",
+    "languages": [
+      "TypeScript",
+      "JavaScript"
+    ],
+    "source": "https://www.typescriptlang.org/tsconfig/noEmit.html",
+    "command": "npx --no-install tsc --noEmit",
+    "prompt": "Use TypeScript compiler in this repository to meet this standard: Type-check without emitting assets. Run the repository's TypeScript configuration with emission disabled. Align module resolution and included files with the application build. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "axe-core",
+    "name": "axe-core",
+    "standard": "Detect accessibility regressions in page states",
+    "description": "Run an automated accessibility audit against representative rendered states, including dialogs and forms. Pair violations with manual keyboard and screen reader checks.",
+    "category": "Accessibility",
+    "languages": [
+      "HTML",
+      "JavaScript"
+    ],
+    "source": "https://github.com/dequelabs/axe-core",
+    "prompt": "Use axe-core in this repository to meet this standard: Detect accessibility regressions in page states. Run an automated accessibility audit against representative rendered states, including dialogs and forms. Pair violations with manual keyboard and screen reader checks. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "rustfmt",
+    "name": "rustfmt",
+    "standard": "Keep Rust formatting reproducible",
+    "description": "Check formatting across workspace crates with the pinned Rust toolchain. Verify the same edition and formatter configuration used by contributors.",
+    "category": "Formatting",
+    "languages": [
+      "Rust"
+    ],
+    "source": "https://github.com/rust-lang/rustfmt",
+    "command": "cargo fmt --all -- --check",
+    "prompt": "Use rustfmt in this repository to meet this standard: Keep Rust formatting reproducible. Check formatting across workspace crates with the pinned Rust toolchain. Verify the same edition and formatter configuration used by contributors. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "gofmt",
+    "name": "gofmt",
+    "standard": "Keep Go code in canonical form",
+    "description": "List tracked Go files whose format differs from gofmt output. Have CI check that the list is empty and exclude generated files only by explicit policy.",
+    "category": "Formatting",
+    "languages": [
+      "Go"
+    ],
+    "source": "https://pkg.go.dev/cmd/gofmt",
+    "prompt": "Use gofmt in this repository to meet this standard: Keep Go code in canonical form. List tracked Go files whose format differs from gofmt output. Have CI check that the list is empty and exclude generated files only by explicit policy. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "gnucobol",
+    "name": "GnuCOBOL",
+    "standard": "Check COBOL syntax in the target dialect",
+    "description": "Check program sources with the dialect and copybook search paths used for production. Record the compiler version and review warnings for the target system.",
+    "category": "Code quality",
+    "languages": [
+      "COBOL"
+    ],
+    "source": "https://gnucobol.sourceforge.io/",
+    "prompt": "Use GnuCOBOL in this repository to meet this standard: Check COBOL syntax in the target dialect. Check program sources with the dialect and copybook search paths used for production. Record the compiler version and review warnings for the target system. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "fpc",
+    "name": "Free Pascal",
+    "standard": "Check Pascal code with the target compiler",
+    "description": "Compile representative targets with the project's language mode and unit paths. Make selected warnings visible in CI and verify that release configurations still compile.",
+    "category": "Type safety",
+    "languages": [
+      "Pascal",
+      "Object Pascal"
+    ],
+    "source": "https://www.freepascal.org/docs.html",
+    "prompt": "Use Free Pascal in this repository to meet this standard: Check Pascal code with the target compiler. Compile representative targets with the project's language mode and unit paths. Make selected warnings visible in CI and verify that release configurations still compile. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "gnatcheck",
+    "name": "GNATcheck",
+    "standard": "Apply a shared Ada coding standard",
+    "description": "Define coding rules for the Ada project and retain rule IDs with each finding. Check representative project configurations and narrowly document justified exemptions.",
+    "category": "Code quality",
+    "languages": [
+      "Ada"
+    ],
+    "source": "https://docs.adacore.com/gnatcheck-docs/users_guide/",
+    "prompt": "Use GNATcheck in this repository to meet this standard: Apply a shared Ada coding standard. Define coding rules for the Ada project and retain rule IDs with each finding. Check representative project configurations and narrowly document justified exemptions. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "ghdl",
+    "name": "GHDL",
+    "standard": "Analyze VHDL designs before simulation",
+    "description": "Analyze design units in dependency order using the supported VHDL standard. Elaborate the intended top level and run the design's self-checking testbench.",
+    "category": "Code quality",
+    "languages": [
+      "VHDL"
+    ],
+    "source": "https://ghdl.github.io/ghdl/",
+    "prompt": "Use GHDL in this repository to meet this standard: Analyze VHDL designs before simulation. Analyze design units in dependency order using the supported VHDL standard. Elaborate the intended top level and run the design's self-checking testbench. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "crystal-format",
+    "name": "Crystal formatter",
+    "standard": "Verify canonical Crystal formatting",
+    "description": "Check tracked Crystal source and specs with the formatter included in the release compiler. Keep the compiler version consistent between editors and CI.",
+    "category": "Formatting",
+    "languages": [
+      "Crystal"
+    ],
+    "source": "https://crystal-lang.org/reference/latest/man/crystal/",
+    "command": "crystal tool format --check",
+    "prompt": "Use Crystal formatter in this repository to meet this standard: Verify canonical Crystal formatting. Check tracked Crystal source and specs with the formatter included in the release compiler. Keep the compiler version consistent between editors and CI. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "d-scanner",
+    "name": "D-Scanner",
+    "standard": "Apply a shared lint profile to D code",
+    "description": "Analyze maintained modules with a versioned style-check configuration. Review diagnostics for unused declarations and error-prone constructs in the target compiler mode.",
+    "category": "Code quality",
+    "languages": [
+      "D"
+    ],
+    "source": "https://github.com/dlang-community/D-Scanner",
+    "prompt": "Use D-Scanner in this repository to meet this standard: Apply a shared lint profile to D code. Analyze maintained modules with a versioned style-check configuration. Review diagnostics for unused declarations and error-prone constructs in the target compiler mode. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "codenarc",
+    "name": "CodeNarc",
+    "standard": "Check Groovy code against selected rules",
+    "description": "Choose the Groovy rulesets that apply to application code and build scripts. Store file-level findings with rule identifiers and review each new violation.",
+    "category": "Code quality",
+    "languages": [
+      "Groovy"
+    ],
+    "source": "https://codenarc.org/",
+    "prompt": "Use CodeNarc in this repository to meet this standard: Check Groovy code against selected rules. Choose the Groovy rulesets that apply to application code and build scripts. Store file-level findings with rule identifiers and review each new violation. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "haxe-checkstyle",
+    "name": "Haxe Checkstyle",
+    "standard": "Lint Haxe consistently across targets",
+    "description": "Commit the check configuration and scan shared modules on every target. Review duplicate code, naming and complexity findings before adding exclusions.",
+    "category": "Code quality",
+    "languages": [
+      "Haxe"
+    ],
+    "source": "https://github.com/HaxeCheckstyle/haxe-checkstyle",
+    "prompt": "Use Haxe Checkstyle in this repository to meet this standard: Lint Haxe consistently across targets. Commit the check configuration and scan shared modules on every target. Review duplicate code, naming and complexity findings before adding exclusions. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "raco-test",
+    "name": "raco test",
+    "standard": "Exercise Racket test submodules",
+    "description": "Put behavior checks in test submodules and run the maintained collection in CI. Make test failures point to the module and input that reproduced the issue.",
+    "category": "Testing",
+    "languages": [
+      "Racket"
+    ],
+    "source": "https://docs.racket-lang.org/raco/test.html",
+    "prompt": "Use raco test in this repository to meet this standard: Exercise Racket test submodules. Put behavior checks in test submodules and run the maintained collection in CI. Make test failures point to the module and input that reproduced the issue. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "agda",
+    "name": "Agda",
+    "standard": "Type-check dependent proofs in CI",
+    "description": "Type-check the top-level modules against the pinned compiler and library versions. Require completed definitions on released paths and review any explicitly permitted postulates.",
+    "category": "Type safety",
+    "languages": [
+      "Agda"
+    ],
+    "source": "https://agda.readthedocs.io/",
+    "prompt": "Use Agda in this repository to meet this standard: Type-check dependent proofs in CI. Type-check the top-level modules against the pinned compiler and library versions. Require completed definitions on released paths and review any explicitly permitted postulates. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "lean",
+    "name": "Lean",
+    "standard": "Build and verify proof dependencies",
+    "description": "Build the project using its pinned Lean toolchain and Lake manifest. Check changed theorems and review any use of placeholders or additional axioms.",
+    "category": "Type safety",
+    "languages": [
+      "Lean"
+    ],
+    "source": "https://lean-lang.org/",
+    "command": "lake build",
+    "prompt": "Use Lean in this repository to meet this standard: Build and verify proof dependencies. Build the project using its pinned Lean toolchain and Lake manifest. Check changed theorems and review any use of placeholders or additional axioms. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "taplo",
+    "name": "Taplo",
+    "standard": "Validate TOML structure and schema",
+    "description": "Validate configuration files against their schema where available. Pin schema versions and check arrays, value types and required keys before consuming the configuration.",
+    "category": "Configuration",
+    "languages": [
+      "TOML"
+    ],
+    "source": "https://taplo.tamasfe.dev/",
+    "command": "taplo lint",
+    "prompt": "Use Taplo in this repository to meet this standard: Validate TOML structure and schema. Validate configuration files against their schema where available. Pin schema versions and check arrays, value types and required keys before consuming the configuration. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "nix-statix",
+    "name": "Statix",
+    "standard": "Lint Nix expressions for common mistakes",
+    "description": "Analyze Nix expressions for error-prone patterns and redundant constructs. Run the selected checks alongside evaluation of the project's supported outputs.",
+    "category": "Code quality",
+    "languages": [
+      "Nix"
+    ],
+    "source": "https://github.com/nerdypepper/statix",
+    "command": "statix check",
+    "prompt": "Use Statix in this repository to meet this standard: Lint Nix expressions for common mistakes. Analyze Nix expressions for error-prone patterns and redundant constructs. Run the selected checks alongside evaluation of the project's supported outputs. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "elm-format",
+    "name": "elm-format",
+    "standard": "Verify canonical Elm formatting",
+    "description": "Verify the source tree with the formatter for the project's Elm version. Report files requiring formatting and keep the CI check read-only.",
+    "category": "Formatting",
+    "languages": [
+      "Elm"
+    ],
+    "source": "https://github.com/avh4/elm-format",
+    "command": "elm-format --validate src",
+    "prompt": "Use elm-format in this repository to meet this standard: Verify canonical Elm formatting. Verify the source tree with the formatter for the project's Elm version. Report files requiring formatting and keep the CI check read-only. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  },
+  {
+    "id": "graphql-inspector",
+    "name": "GraphQL Inspector",
+    "standard": "Detect breaking GraphQL schema changes",
+    "description": "Diff the proposed schema against the deployed version. Review removed fields, tightened input types and new non-null requirements against known client operations.",
+    "category": "Compatibility",
+    "languages": [
+      "GraphQL"
+    ],
+    "source": "https://the-guild.dev/graphql/inspector/",
+    "prompt": "Use GraphQL Inspector in this repository to meet this standard: Detect breaking GraphQL schema changes. Diff the proposed schema against the deployed version. Review removed fields, tightened input types and new non-null requirements against known client operations. Inspect the repository configuration, record the baseline and exact reproduction steps, then add the smallest repeatable check that detects a regression."
+  }
+]

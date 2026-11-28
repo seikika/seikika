@@ -1,0 +1,11 @@
+---
+import '../styles/site.css';
+const {title='Good Standard, Bad Standard', description='An open field guide to software standards and the tools that enforce them. Find a check, inspect its evidence, and put it to work.', markdown} = Astro.props;
+const current = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><meta name="theme-color" content="#f6f5ed"/><link rel="icon" href="/favicon.svg"/><link rel="canonical" href={new URL(current, Astro.site)}/><link rel="describedby" href="/llms.txt"/>{markdown && <link rel="alternate" type="text/markdown" href={markdown}/>}</head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="wrap mast"><a class="brand" href="/" aria-label="Good Standard, Bad Standard home"><span class="brandmark" aria-hidden="true">✓<i>×</i></span> GS<span class="slash">/</span>BS</a>
+<nav aria-label="Main navigation"><a class:list={[{active:current==='/' || current.startsWith('/standards/') }]} href="/#directory">Directory</a><a class:list={[{active:current==='/about/'}]} href="/about/">How it works</a><a class="agents-nav" href="/agents/"><span aria-hidden="true">⌘</span> For agents</a></nav></header>
+<main id="main" class="wrap"><slot/></main><footer class="wrap"><a class="brand" href="/">GS<span class="slash">/</span>BS</a><span>Good Standard, Bad Standard</span><a href="https://github.com/seikika/seikika">Powered by Seikika ↗</a></footer></body></html>

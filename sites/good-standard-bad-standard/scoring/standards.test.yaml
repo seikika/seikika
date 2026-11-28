@@ -1,0 +1,18 @@
+name: catalog-adoption
+assert:
+  - name: a complete entry reaches packaged
+    expect: score('adoption', 'standard:complete').level == 'packaged'
+  - name: each missing adoption signal fails its own rule
+    expect: >-
+      score('adoption', 'standard:missing').level == 'none' &&
+      score('adoption', 'standard:missing').rules['scope'] == 'fail' &&
+      score('adoption', 'standard:missing').rules['upstream'] == 'fail' &&
+      score('adoption', 'standard:missing').rules['guidance'] == 'fail' &&
+      score('adoption', 'standard:missing').rules['invocation'] == 'fail' &&
+      score('adoption', 'standard:missing').rules['integration'] == 'fail'
+  - name: a documented standard can be adopted with an agent prompt alone
+    expect: score('adoption', 'standard:documented').level == 'documented'
+  - name: a package reference needs install instructions to reach packaged
+    expect: >-
+      score('adoption', 'standard:runnable').level == 'runnable' &&
+      score('adoption', 'standard:runnable').rules['integration'] == 'fail'

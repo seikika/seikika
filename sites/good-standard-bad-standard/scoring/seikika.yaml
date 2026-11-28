@@ -1,0 +1,72 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: good-standard-bad-standard
+  title: Good Standard, Bad Standard
+  owner: group:editors
+  seikika: "0.1"
+connectors:
+  - name: catalog
+    package: catalog-records
+    runtime: remote
+    records: [standard]
+kinds:
+  - name: Standard
+    description: A published catalog entry and its documented adoption paths.
+    identityFrom: [connector:catalog]
+    sources: {default: [connector:catalog]}
+    fields:
+      standard: {type: string}
+      languages: {type: list, items: string}
+      source: {type: string}
+      prompt: {type: string}
+      command: {type: string}
+      packageName: {type: string}
+      packageSource: {type: string}
+      packageInstall: {type: string}
+    map:
+    - from: catalog/standard
+      id: "'standard:' + record.id"
+      set: >-
+        {'standard': record.standard, 'languages': record.languages, 'source':
+        record.source, 'prompt': record.prompt, 'command': record.command,
+        'packageName': record.packageName, 'packageSource':
+        record.packageSource, 'packageInstall': record.packageInstall}
+scorecards:
+  - name: adoption
+    title: Adoption readiness
+    kind: Standard
+    owner: group:editors
+    description: >-
+      Checks the evidence a catalog entry gives a practitioner to adopt a
+      standard.
+    levels: [documented, runnable, packaged]
+    rules:
+    - name: scope
+      level: documented
+      check: entity.standard.size() > 0 && entity.languages.size() > 0
+      fix: >-
+        Describe the practice and identify at least one applicable language or
+        ecosystem.
+    - name: upstream
+      level: documented
+      check: entity.source.startsWith('https://') && entity.source.size() > 8
+      fix: Link to upstream documentation using HTTPS.
+    - name: guidance
+      level: documented
+      check: entity.prompt.size() > 0
+      fix: Supply a copyable agent prompt for adopting this practice.
+    - name: invocation
+      level: runnable
+      check: entity.command.size() > 0
+      fix: Document the tool invocation.
+    - name: integration
+      level: packaged
+      check: >-
+        entity.packageName.size() > 0 &&
+        entity.packageSource.startsWith('https://') &&
+        entity.packageInstall.size() > 0
+      fix: >-
+        List a named Seikika package with an HTTPS source and installation
+        instructions.
+    facets: {summary: public, details: public}
+tests: [standards.test.yaml]
