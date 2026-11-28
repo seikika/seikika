@@ -25,6 +25,9 @@ def connector():
     work = Path(cfg["work"])
     mode = cfg["mode"]
     (work / "pid").write_text(str(os.getpid()))
+    if mode == "quiet-before-register":
+        time.sleep(15)
+        return
     if mode == "recovery" and not (work / "started").exists():
         (work / "started").touch()
         time.sleep(45)  # Silent startup exceeds the supervisor's registration deadline.
@@ -43,6 +46,9 @@ def connector():
         command = json.loads(line)
         cid = command["command_id"]
         emit("ack", command_id=cid)
+        if mode == "quiet-after-ack":
+            time.sleep(15)
+            return
         if mode in {"broken-json", "broken-schema", "wrong-kind"}:
             rejected_scan(work, mode, cid)
             continue
@@ -128,6 +134,8 @@ def wait_for(check, timeout=10):
 
 def report(cli):
     for mode, reason in [
+        ("quiet-before-register", "timed out after 1s"),
+        ("quiet-after-ack", "timed out after 1s"),
         ("linger", "timed out after 1s"),
         ("incomplete", "missing snapshot_complete for dashboard"),
         ("invalid", "invalid JSON connector frame"),

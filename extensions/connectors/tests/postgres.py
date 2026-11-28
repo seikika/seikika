@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlencode
 
 from check import AREA, DATA, NAME, UID, api, clean_env, config, fixture, run, success
 from lifecycle import serve, wait_for
@@ -71,6 +72,49 @@ def read_entity(base):
     entity = wait_for(lambda: api(base, f"/v1/entities/dashboard:{UID}"))
     assert entity["fields"]["title"] == DATA["title"]
     return entity["id"]
+
+
+def inventory_matches(base, count):
+    query = {"kind": "Dashboard", "limit": 200, "fields": "title"}
+    ids = []
+    snapshot = None
+    while True:
+        page = api(base, "/v1/entities?" + urlencode(query))
+        if snapshot is not None and snapshot != page["snapshot"]:
+            return False
+        snapshot = page["snapshot"]
+        for entity in page["items"]:
+            if entity["fields"].get("title") != f"Inventory of {count}":
+                return False
+            ids.append(entity["id"])
+        if not page["next_cursor"]:
+            return ids == [f"dashboard:sample-{i:04}" for i in range(count)]
+        query["cursor"] = page["next_cursor"]
+
+
+def batch_inventory(cli, work, env):
+    launcher = work / ("seikika-connector-" + NAME)
+    source = AREA / "tests/sources/inventory.py"
+    launcher.write_text(
+        "#!/bin/sh\nexport PYTHONPATH="
+        + shlex.quote(str(AREA / "python"))
+        + "\nexec "
+        + shlex.join([sys.executable, str(source)])
+        + "\n"
+    )
+    launcher.chmod(0o755)
+    for count in (1201, 1131):
+        generation = {
+            **env,
+            "SEIKIKA_STATE_DIR": str(work / str(count)),
+            "SEIKIKA_CONNECTOR_CONFIG_OVERRIDES": json.dumps({NAME: {"count": count}}),
+        }
+        with serve(cli, work, generation) as base:
+            wait_for(lambda: inventory_matches(base, count), 45)
+            print(
+                f"PostgreSQL: all {count} expected dashboard IDs and titles matched across paginated reads of one snapshot",
+                flush=True,
+            )
 
 
 def main(cli):
@@ -137,6 +181,8 @@ def main(cli):
                 "PostgreSQL: persisted entity served after restart with a fresh state directory and all connectors off",
                 flush=True,
             )
+
+        batch_inventory(cli, work, env)
 
 
 if __name__ == "__main__":

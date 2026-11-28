@@ -732,6 +732,24 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn scoped_observations_require_the_dispatched_id_and_requested_external_id() {
+        let hub = Hub::new();
+        hub.begin_session("github");
+        let id = hub.enqueue(req(&["left"], "interactive"));
+        let record =
+            |ext| json!({"type":"record","command_id":id,"kind":"repository","externalId":ext});
+        assert!(!hub.accepts_session_response("github", &record("left")));
+        hub.take("github", Duration::ZERO).await;
+        assert!(hub.accepts_session_response("github", &record("left")));
+        assert!(!hub.accepts_session_response("github", &record("right")));
+        assert!(!hub.accepts_session_response("another", &record("left")));
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        hub.on_messages("github", &[done], 1);
+        assert!(!hub.session_overdue("github", u64::MAX));
+        assert!(!hub.accepts_session_response("github", &record("left")));
+    }
+
+    #[tokio::test]
     async fn late_success_cannot_certify_an_expired_incomplete_scan() {
         let hub = Hub::new();
         let id = hub.enqueue(Request {
