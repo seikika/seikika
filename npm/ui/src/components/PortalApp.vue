@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import ReportApp from "@seikika/astro-report/app";
 import type { CatalogFilter, ReportData } from "@seikika/astro-report/types";
+import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
 import type { PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { restorePortalRoute } from "../routes";
@@ -11,7 +12,7 @@ import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalTeams from "./PortalTeams.vue";
 
-const props = defineProps<{ initialRoute?: string }>();
+const props = defineProps<{ initialRoute?: string; extensions?: CatalogExtensionSource }>();
 const publicEntry = !/^\/(report|ops)(\/|$)/.test(location.pathname);
 if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href));
 const api = usePortalApi();
@@ -80,10 +81,10 @@ onUnmounted(() => clearInterval(poll));
 </script>
 
 <template>
-  <ReportApp :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
+  <ReportApp :extensions="extensions" :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route }">
-      <nav class="portal-tools" aria-label="Live portal">
+      <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
         </form>
@@ -108,7 +109,7 @@ onUnmounted(() => clearInterval(poll));
     </template>
     <template #extra-view="{ route, data }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
-      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" />
+      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" />
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"

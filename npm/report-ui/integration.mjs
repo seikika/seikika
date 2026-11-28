@@ -1,12 +1,22 @@
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import catalogExtensionsPlugin from "./catalog-plugin.mjs";
 import vue from "@astrojs/vue";
 
 const entry = fileURLToPath(new URL("./src/report.astro", import.meta.url));
 const defaultLayout = fileURLToPath(new URL("./src/layouts/DefaultLayout.astro", import.meta.url));
 const virtual = "virtual:seikika-report";
 
-export default function seikikaReport({ data, path = "/report", aliases = [], layout } = {}) {
+export function catalogExtensions(file) {
+  return {
+    name: "seikika-catalog-extensions",
+    hooks: {
+      "astro:config:setup": ({ updateConfig }) => updateConfig({ vite: { plugins: [catalogExtensionsPlugin(file)] } }),
+    },
+  };
+}
+
+export default function seikikaReport({ data, path = "/report", aliases = [], layout, extensions } = {}) {
   if (!data) throw new TypeError("seikikaReport requires a report JSON file");
   const localPath = (file) => file instanceof URL ? fileURLToPath(file) : isAbsolute(file) ? file : resolve(file);
   const dataFile = localPath(data);
@@ -26,7 +36,7 @@ export default function seikikaReport({ data, path = "/report", aliases = [], la
               "@astrojs/vue/client.js": fileURLToPath(import.meta.resolve("@astrojs/vue/client.js")),
               "@astrojs/vue/server.js": fileURLToPath(import.meta.resolve("@astrojs/vue/server.js")),
             } },
-            plugins: [{
+            plugins: [catalogExtensionsPlugin(extensions), {
               name: "seikika-report-options",
               resolveId(id) { if (id === virtual) return "\0" + virtual; },
               load(id) {

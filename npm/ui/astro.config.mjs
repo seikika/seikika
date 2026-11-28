@@ -1,8 +1,18 @@
 import { defineConfig } from "astro/config";
+import { catalogExtensions } from "@seikika/astro-report";
 import vue from "@astrojs/vue";
 
 export default defineConfig({
-  integrations: [vue()],
+  integrations: [vue(), catalogExtensions(process.env.SEIKIKA_UI_EXTENSIONS)],
+  vite: { plugins: [{
+    name: "portal-entry-imports",
+    generateBundle(_, bundle) {
+      const entries = Object.values(bundle).filter(chunk => chunk.type === "chunk" && chunk.isEntry && chunk.fileName.startsWith("assets/"));
+      if (entries.length) this.emitFile({ type: "asset", fileName: "entry-imports.json",
+        source: JSON.stringify(Object.fromEntries(entries.map(chunk => [chunk.fileName, chunk.imports]))),
+      });
+    },
+  }] },
   outDir: "../../crates/seikika-api/ui-dist",
   build: { assets: "assets", inlineStylesheets: "never" },
 });

@@ -6,18 +6,19 @@ import "../app.css";
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Browse the Seikika catalog, ownership and scorecards." />
     <title>Seikika</title>
   </head>
   <body>
-    <!-- seikika:entity -->
-    <div id="root"><p role="status">Loading Seikika…</p></div>
+    <div id="root"><!-- seikika:entity --><p role="status">Loading Seikika…</p></div>
     <noscript><p>Enable JavaScript to browse the Seikika portal.</p></noscript>
   </body>
 </html>
 <script>
   import { createApp } from "vue";
   import PortalApp from "../components/PortalApp.vue";
-  createApp(PortalApp).mount("#root");
-  document.getElementById("seikika-initial-entity")?.remove();
+  import { loadExtensions } from "virtual:seikika-catalog-extensions";
+  createApp(PortalApp, { extensions: loadExtensions }).mount("#root");
 </script>

@@ -9,6 +9,7 @@ body { margin: 0; }
   gap: 8px 16px;
   margin-block: 12px;
 }
+@media (max-width: 480px) { .portal-tools-pending { min-block-size: 5.7rem; align-content: start; } }
 .portal-tools form { flex: 1 1 14rem; max-width: 24rem; }
 .portal-tools input {
   width: 100%;
