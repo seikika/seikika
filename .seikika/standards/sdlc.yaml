@@ -98,8 +98,10 @@ kinds:
         description: "sdlc-stage-quality assessment: fresh, stale or missing."
         computed: >-
           inbound.assessesSdlcStage.size() == 0 ? 'missing' :
-          (inbound.assessesSdlcStage[0].subjectHash == entity.hash ? 'fresh' :
-          'stale')
+          (inbound.assessesSdlcStage[0].subjectHash == entity.hash &&
+          inbound.assessesSdlcStage[0].rubricValid &&
+          (!has(inbound.assessesSdlcStage[0].rubricHash) ||
+          inbound.assessesSdlcStage[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewFailing:
         type: list
         items: string
@@ -350,8 +352,8 @@ scorecards:
       level: silver
       check: entity.reviewState == 'fresh'
       evidence: >-
-        [entity.reviewState == 'stale' ? 'the stage changed since it was
-        assessed' : 'not assessed against sdlc-stage-quality']
+        [entity.reviewState == 'stale' ? 'the stage or rubric changed since it
+        was assessed' : 'not assessed against sdlc-stage-quality']
       fix: >-
         Run `seikika assess brief sdlc-stage:<layer>/<stage> --portal .seikika`,
         have your agent write the assessment, then `seikika assess check

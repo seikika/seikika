@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-org-fit
 rubric: assessment-quality
-subjectHash: fa12988f1720
+subjectHash: 7144ace5fad7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,33 +9,36 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-org-fit.yaml
-      against the cited sources. docs/design/federation.md and
-      examples/github-org-federation/README.md describe a combined catalog and
-      published child scores. The untreated claim that catalogs cannot be
-      federated no longer holds at that breadth.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-org-fit.yaml.
+      The source treats the historical federates flag as a current fact.
+      .seikika/comparisons/seikika.yaml keeps the frozen comparison record,
+      while docs/design/federation.md and docs/design/federation-inventory.md
+      now document implemented federation.
     suggestion: >-
-      Update the evidence and specify whether the benchmark scores combined
-      publication or live data propagation.
+      Preserve the original experiment and add a new measured comparison with
+      verified federation and repository-scope inputs.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      The assessment discusses standards sharing, but omits the shipped
-      report-publication integration in
-      examples/github-org-federation/README.md when judging the federation
-      ladder.
-    suggestion: >-
-      Reassess the ladder against shipped federation and the measured
-      boolean’s precise scope.
+      The assessment distinguishes repository-only operation, cross-portal
+      propagation and quantitative measurements.
+      experiments/backstage-compare/RESEARCH.md and
+      .seikika/standards/backstage-comparison.yaml state those distinct
+      claims.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The scorecard and experiments/backstage-compare/facts.yaml:48-54 still
-      show why the historical scored result stayed at none.
+      The frozen records in .seikika/comparisons/seikika.yaml reproduce the
+      historic failure. Comparing present implementation needs current data
+      from the guidance in docs/design/federation-inventory.md.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The recommendation to define and measure specific federation flows
-      remains useful because .seikika/standards/backstage-comparison.yaml
-      currently checks a single boolean.
+      The proposed measured replay is applicable to
+      .seikika/standards/backstage-comparison.yaml. The historical run should
+      continue to cite the exact product records from
+      .seikika/comparisons/seikika.yaml.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

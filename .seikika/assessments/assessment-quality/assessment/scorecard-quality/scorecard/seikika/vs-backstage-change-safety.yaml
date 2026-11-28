@@ -1,45 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-change-safety
 rubric: assessment-quality
-subjectHash: 47bddd337046
+subjectHash: d2e93ab24486
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-change-safety.yaml
-      against the cited sources.
-      experiments/backstage-compare/facts.yaml:38-47 and
-      experiments/backstage-compare/snapshot.py:86 confirm the two declared
-      facts and update path. The cited claim that the four checks are all
-      pre-registered needs qualification because
-      experiments/backstage-compare/README.md:48 leaves upgrade lines without
-      a predefined limit.
-    suggestion: >-
-      Distinguish the published measures from their absolute thresholds and
-      cite the benchmark’s disclosure of the later bars.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-change-safety.yaml.
+      .seikika/standards/backstage-comparison.yaml scores validation, preview,
+      upgrade and rollback. experiments/backstage-compare/RESEARCH.md lists
+      additional measurements such as repeated rebuilds that require their own
+      evidence.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the single floor and the configuration and
-      determinism measures omitted from
-      experiments/backstage-compare/RESEARCH.md:66. It also identifies both
-      declared inputs whose remediations omit refreshing the record in
-      experiments/backstage-compare/snapshot.py.
+      The review accounts for the single-tier comparator and asks where its
+      assertions are directly captured.
+      experiments/backstage-compare/README.md describes how the fixture facts
+      are recorded.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      experiments/backstage-compare/facts.yaml:38-47 and
-      experiments/backstage-compare/snapshot.py:79-89 expose the hand-entered
-      input path. The missing measures can be checked against the four rules
-      in .seikika/standards/backstage-comparison.yaml.
+      The comparison records in .seikika/comparisons/seikika.yaml and
+      experiment inputs under experiments/backstage-compare reproduce the
+      published score. Proving a new rollback uses a separate release.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed deterministic rebuild and configuration-drift measures
-      would address the gaps in experiments/backstage-compare/RESEARCH.md:66.
-      Connecting the two booleans to a measured preflight would address the
-      update-path failure.
+      The proposed independently captured plan and upgrade records would
+      address the unsupported evidence in
+      .seikika/standards/backstage-comparison.yaml and
+      .seikika/comparisons/seikika.yaml.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

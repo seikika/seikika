@@ -1031,62 +1031,6 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/app-approval": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/github-app-hygiene": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/ownership": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:repo/repo-hygiene": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-field": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-rubric": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-rule": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/sdlc-stage": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-mcp": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
-      "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/vs-backstage-capabilities": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
         "cites-everything": [
           "833e4fc9"
@@ -4622,6 +4566,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-07/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-08/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -7511,31 +7458,19 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/app-approval": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/github-app-hygiene": {
-        "failing": {
-          "cites-everything": 3
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:acme/ownership": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:repo/docs": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:repo/repo-hygiene": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/cli-skill": {
         "level": "gold"
@@ -7613,25 +7548,16 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-field": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-kind": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-rubric": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-rule": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/meta-scorecard": {
         "level": "gold"
@@ -7658,28 +7584,19 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/sdlc-stage": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-cli": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/user-mcp": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/vs-backstage-agent-surface": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/vs-backstage-capabilities": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:scorecard-quality/scorecard:seikika/vs-backstage-change-safety": {
         "level": "gold"

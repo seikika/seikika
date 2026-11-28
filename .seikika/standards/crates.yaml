@@ -58,8 +58,10 @@ kinds:
         description: "crate-design assessment: fresh, stale or missing."
         computed: >-
           inbound.assessesCrate.size() == 0 ? 'missing' :
-          (inbound.assessesCrate[0].subjectHash == entity.hash ? 'fresh' :
-          'stale')
+          (inbound.assessesCrate[0].subjectHash == entity.hash &&
+          inbound.assessesCrate[0].rubricValid &&
+          (!has(inbound.assessesCrate[0].rubricHash) ||
+          inbound.assessesCrate[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewFailing:
         type: list
         items: string
@@ -395,8 +397,9 @@ scorecards:
     - name: assessed
       level: silver
       check: entity.reviewState == 'fresh'
-      evidence: |-
-        [entity.reviewState == 'stale' ? 'the crate\'s sources changed since it was assessed' : 'not assessed against crate-design']
+      evidence: >-
+        [entity.reviewState == 'stale' ? 'the crate sources or rubric changed
+        since assessment' : 'not assessed against crate-design']
       fix: >-
         Have an agent review the crate's current sources: `seikika assess brief
         crate:<name> --portal .seikika` names the assessment file to write, and

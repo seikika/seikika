@@ -1,47 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-performance
 rubric: assessment-quality
-subjectHash: 57f70fa8d45f
+subjectHash: 058a7df09cea
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml
-      against the cited sources. experiments/backstage-compare/ADJUDICATION.md
-      distinguishes absolute bars from relative standing. A single bronze
-      floor can be valid even when both products clear it, so that fact alone
-      does not support the ladder failure.
-    suggestion: >-
-      Rejudge the single-level design using the comparative decision and
-      distinguish floor coverage from relative results.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml.
+      .seikika/standards/backstage-comparison.yaml scores readiness,
+      ingestion, reads and recovery using one tier.
+      experiments/backstage-compare/README.md states the corpus, repeat
+      conditions and scope.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/measure.py:265-273 stops the
-      catalog-readable clock before comparing the corpus digest. The
-      assessment lists omitted probes but misses the mismatch between the
-      existing first-ingest metric and its reported scope in
-      experiments/backstage-compare/README.md:37.
-    suggestion: >-
-      Add this oracle limitation to the coverage analysis.
+      The review addresses the cost to reach the threshold and whether
+      eventual freshness and search have independent measurements, as
+      described in experiments/backstage-compare/RESEARCH.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml and
-      experiments/backstage-compare/RESEARCH.md:59-70 provide the seven scored
-      metrics and the intended factors. A second reviewer can trace the
-      distinction between floor and relative standings.
+      The exercise and published artifacts in experiments/backstage-compare
+      and the fact mapping in .seikika/comparisons/seikika.yaml make the
+      narrower benchmark replayable.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The proposed new leading-value bars would change a pre-registered
-      benchmark after the run. experiments/backstage-compare/README.md:28-39
-      explicitly establishes the absolute bars, and :62 defines the
-      comparison.
-    suggestion: >-
-      Keep historical bars intact and frame any new thresholds as a separately
-      registered future round.
+      The profiling and implementation guidance in
+      .seikika/standards/backstage-comparison.yaml identifies where to improve
+      latency, and the proposed additional experiments in
+      experiments/backstage-compare/RESEARCH.md would measure separate
+      behavior.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

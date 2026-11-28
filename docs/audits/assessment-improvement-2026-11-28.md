@@ -116,3 +116,5 @@ The [fifth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch
 The [sixth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-06/README.md) records measured local stage gates and the authorship correction that removed seven previously counted self-reviews.
 
 The [seventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-07/README.md) records maintainer scorecard reviews, parsed site link checks and matching campaign summaries in queue output and run manifests.
+
+The [eighth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-08/README.md) records scorecard reviews and a replay after aligning rubric freshness across the advisory review scorecards.

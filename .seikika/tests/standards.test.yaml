@@ -1203,6 +1203,19 @@ assert:
       score('review-sdlc-stage',
       'sdlc-stage:demo-partial/plan').evidence['no-doubts'] ==
       ['agent-can-complete']
+  - name: >-
+      a stage assessment of the current declaration must use the current
+      rubric
+    expect: >-
+      entity('sdlc-stage:demo-gap/plan').reviewState == 'stale' &&
+      score('review-sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['assessed']
+      == 'fail'
+  - name: crate and testing assessments also reject out-of-date rubrics
+    expect: >-
+      entity('crate:fixture-empty').reviewState == 'stale' &&
+      entity('testing-contract:unwired').reviewState == 'stale' &&
+      score('review-testing',
+      'testing-contract:unwired').rules['current-review'] == 'fail'
   # Python we maintain: ruff through the SARIF slot
   - name: a clean script passes ruff
     expect: >-

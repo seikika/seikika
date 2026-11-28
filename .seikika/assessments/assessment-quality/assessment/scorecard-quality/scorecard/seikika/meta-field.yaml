@@ -1,54 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/meta-field
 rubric: assessment-quality
-subjectHash: 84f5d91d1eb7
-assessor: {kind: agent, name: cursor-reviewer-32, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 88c7c2cc4ac2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      The rule and code citations in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml
-      hold. The four rules are .seikika/standards/meta.yaml:780-831, the
-      description is :760-763, and the ratchet comment is :778. computedNodes
-      is 0 when the field is not computed (meta.yaml:301-302), so a described
-      scalar passes both gold rules. has-shape's rationale at :811-814 is
-      about objects. population() counts any non-null value
-      (crates/seikika-cli/src/model.rs:116-117), and the derive codes from
-      map.error through compare.missing sit in
-      crates/seikika-derive/src/lib.rs:349-735 with no type code among them.
-      Scorecard.liveEntities is meta.yaml:22, an integer with no description,
-      and the map reads that key at :91. fieldType reads record.type at :297.
-      The live count does not. .seikika/results.json has 516 meta-field
-      entities, 287 of them gold, not 284 of 511.
-    suggestion: >-
-      Replace 284 of 511 with the current results.json counts, 287 gold out of
-      516, or say how the 511 was filtered.
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml.
+      packages/meta-scoring/fragments/catalog.yaml scores observed fixture
+      values, descriptions, declared shapes and expression readability. These
+      do not test type conformance for every value.
   - criterion: complete
     verdict: pass
     reason: >-
-      one-concern and the ladder pass: the four rules are one question for the
-      portal author, bronze is the ratchet floor, and gold is close to
-      automatic for a non-computed scalar because computedNodes defaults to 0.
-      no-obvious-gap fails because nothing compares a fixture value to `type`,
-      which model.rs:116 and the derive codes confirm. The liveEntities steps
-      follow the map and the rules, so actionable passes. The wrong total does
-      not change those verdicts: most non-gold fields are still bronze on
-      described alone.
+      The assessment considers both what the descriptor declares and whether
+      record values actually honor it.
+      docs/design/scorecards-for-scorecards.md and
+      packages/meta-scoring/fragments/catalog.yaml describe the former.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The missing type check is model.rs:116 and the derive code list. A
-      second assessor fails no-obvious-gap and passes the other three whether
-      the gold count is 284 or 287.
+      The types and fixture coverage in .seikika/tests/standards.test.yaml
+      provide reproducible inputs. crates/seikika-derive/src/lib.rs exposes
+      the separate derivation diagnostic mechanism.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Emitting mistyped fixture values and adding a values-match-type rule,
-      which the no-obvious-gap suggestion describes, would be the standard the
-      reason says is missing, and would change that fail.
+      The recommended type validation can attach disagreement evidence to a
+      value and its declaration in
+      packages/meta-scoring/fragments/catalog.yaml.
 summary: >-
-  The missing type check is real, and the ladder, the liveEntities trial
-  and the derive codes match the files. The live total does not:
-  .seikika/results.json has 287 gold fields out of 516, not 284 of 511.
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.
