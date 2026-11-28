@@ -73,6 +73,8 @@ struct ReviewRouting<'a> {
     needed: bool,
     self_review: bool,
     wrong_reviewer: bool,
+    missing_citations: bool,
+    citation_only: bool,
 }
 
 impl<'a> ReviewRouting<'a> {
@@ -81,6 +83,7 @@ impl<'a> ReviewRouting<'a> {
         rubric: &Rubric,
         doc: Option<&Value>,
         reviewer: Option<&str>,
+        verdict: Option<&str>,
     ) -> Self {
         let is_review = entity.kind == "Assessment" && rubric.name == "assessment-quality";
         let author = entity
@@ -89,6 +92,21 @@ impl<'a> ReviewRouting<'a> {
             .and_then(Value::as_str)
             .filter(|name| !name.trim().is_empty());
         let assessed_by = doc.and_then(|doc| doc["assessor"]["name"].as_str());
+        let self_review = is_review && same_name(assessed_by, author);
+        let missing_citations = is_review
+            && verdict.is_some()
+            && entity
+                .fields
+                .get("reviewUncited")
+                .and_then(Value::as_array)
+                .is_some_and(|criteria| !criteria.is_empty());
+        let citation_only = missing_citations
+            && verdict == Some("pass")
+            && !self_review
+            && author.is_some()
+            && assessed_by.is_some_and(|name| !name.trim().is_empty())
+            && doc.is_some_and(|doc| doc["rubricHash"].is_string())
+            && entity.fields.get("reviewGrounded") == Some(&Value::Bool(true));
         Self {
             is_review,
             author,
@@ -97,8 +115,10 @@ impl<'a> ReviewRouting<'a> {
                     .fields
                     .get("reviewVerified")
                     .is_some_and(|v| v != true),
-            self_review: is_review && same_name(assessed_by, author),
+            self_review,
             wrong_reviewer: is_review && same_name(reviewer, author),
+            missing_citations,
+            citation_only,
         }
     }
 
@@ -132,7 +152,11 @@ fn reasons(
         (review.missing_author(), "missing-original-assessor"),
         (review.self_review, "self-review"),
         (review.wrong_reviewer, "reviewer-is-original-assessor"),
-        (review.needed, "independent-review-required"),
+        (
+            review.needed && !review.citation_only,
+            "independent-review-required",
+        ),
+        (review.missing_citations, "missing-citations"),
         (fresh_verdict == Some("fail"), "failing-criteria"),
         (fresh_verdict == Some("unsure"), "unsure-criteria"),
     ]
@@ -151,6 +175,8 @@ fn next_action(
         "collect-evidence"
     } else if review.self_review || review.wrong_reviewer && !passed {
         "hand-off-review"
+    } else if review.citation_only {
+        "collect-evidence"
     } else if verdict == Some("fail") || passed {
         "repair"
     } else if verdict == Some("unsure") {
@@ -195,8 +221,14 @@ pub(super) fn pending(
     let campaign = scope.campaign_row(&id);
     let fields = &entity.fields;
     let doc = file.map(|file| &file.doc);
-    let review = ReviewRouting::new(entity, rubric, doc, scope.options.reviewer.as_deref());
     let verdict = row["verdict"].as_str().filter(|_| row["state"] == "fresh");
+    let review = ReviewRouting::new(
+        entity,
+        rubric,
+        doc,
+        scope.options.reviewer.as_deref(),
+        verdict,
+    );
     let passed = verdict == Some("pass") && !review.needed;
     if campaign.map_or(passed, |c| c.meeting) {
         return None;
@@ -241,6 +273,38 @@ pub(super) fn pending(
     Some(row)
 }
 
+fn add_briefs(
+    manifest: &Manifest,
+    derived: &Derived,
+    queue: &mut [Value],
+    share_rubrics: bool,
+) -> BTreeMap<String, Value> {
+    let mut rubrics = BTreeMap::new();
+    for row in queue {
+        if row["action"] == "hand-off-review" {
+            continue;
+        }
+        let id = row["entity"].as_str().unwrap_or_default();
+        let Some(body) = entity_body(derived, id) else {
+            continue;
+        };
+        match assess::brief(manifest, &body, row["rubric"].as_str()) {
+            Ok(mut brief) => {
+                brief["file"] = row["assessmentPath"].clone();
+                if share_rubrics
+                    && let Some(rubric) = brief.as_object_mut().and_then(|b| b.remove("rubric"))
+                {
+                    let name = row["rubric"].as_str().unwrap_or_default().to_owned();
+                    rubrics.entry(name).or_insert(rubric);
+                }
+                row["brief"] = brief;
+            }
+            Err(error) => row["briefUnavailable"] = json!(error),
+        }
+    }
+    rubrics
+}
+
 pub(super) fn report(
     options: &Check,
     manifest: &Manifest,
@@ -273,23 +337,9 @@ pub(super) fn report(
     });
     let total_pending = queue.len();
     queue.truncate(options.limit.unwrap_or(20) as usize);
-    if options.with_briefs {
-        for row in &mut queue {
-            if row["action"] == "hand-off-review" {
-                continue;
-            }
-            let id = row["entity"].as_str().unwrap_or_default();
-            if let Some(body) = entity_body(derived, id) {
-                match assess::brief(manifest, &body, row["rubric"].as_str()) {
-                    Ok(mut brief) => {
-                        brief["file"] = row["assessmentPath"].clone();
-                        row["brief"] = brief;
-                    }
-                    Err(error) => row["briefUnavailable"] = json!(error),
-                }
-            }
-        }
-    }
+    let rubrics = options
+        .with_briefs
+        .then(|| add_briefs(manifest, derived, &mut queue, options.share_rubrics));
     let unmatched = scope.campaign.map(|campaign| {
         campaign
             .entities
@@ -297,7 +347,7 @@ pub(super) fn report(
             .filter(|id| scope.includes(id) && !scope.matched.contains(id.as_str()))
             .collect::<Vec<_>>()
     });
-    json!({
+    let mut report = json!({
         "scope": {"campaign": options.campaign, "rubric": options.rubric, "entities": options.entities, "action": options.action},
         "pendingByAction": counts,
         "totalPending": total_pending,
@@ -305,7 +355,11 @@ pub(super) fn report(
         "unmatchedCampaignEntities": unmatched,
         "queue": queue,
         "invalid": invalid,
-    })
+    });
+    if options.share_rubrics {
+        report["rubrics"] = json!(rubrics);
+    }
+    report
 }
 
 fn write_findings(out: &mut String, row: &Value) {
@@ -377,4 +431,60 @@ pub(super) fn markdown(report: &Value) -> String {
     }
     out.push_str(&super::check_markdown(report));
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn current_independent_review_with_citation_gap_routes_to_evidence() {
+        let rubric: Rubric = serde_json::from_value(json!({
+            "name": "assessment-quality", "kind": "Assessment", "criteria": []
+        }))
+        .unwrap();
+        let entity = Entity {
+            kind: "Assessment".into(),
+            fields: json!({
+                "assessorName": "original",
+                "reviewVerified": false,
+                "reviewGrounded": true,
+                "reviewUncited": ["complete"]
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
+            provenance: BTreeMap::new(),
+            inbound: BTreeMap::new(),
+            records: Vec::new(),
+        };
+        let doc = json!({
+            "subjectHash": "current", "rubricHash": "rubric",
+            "assessor": {"name": "independent"}
+        });
+        let subject = json!("current");
+        let fresh = ReviewRouting::new(&entity, &rubric, Some(&doc), None, Some("pass"));
+        assert_eq!(
+            next_action(Some(&subject), &fresh, Some("pass"), false),
+            "collect-evidence"
+        );
+        assert_eq!(
+            reasons(Some(&subject), Some(&doc), "rubric", &fresh, Some("pass")),
+            ["missing-citations"]
+        );
+
+        let stale = ReviewRouting::new(&entity, &rubric, Some(&doc), None, None);
+        assert_eq!(
+            next_action(Some(&subject), &stale, None, false),
+            "independent-review"
+        );
+        assert!(!stale.missing_citations);
+
+        let conflicted =
+            ReviewRouting::new(&entity, &rubric, Some(&doc), Some("original"), Some("pass"));
+        assert_eq!(
+            next_action(Some(&subject), &conflicted, Some("pass"), false),
+            "hand-off-review"
+        );
+    }
 }

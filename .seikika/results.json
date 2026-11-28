@@ -894,21 +894,6 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/open-source-pinned": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/results-recorded": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/sound-method": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-ci-security/actionlint-clean": {
         "cites-everything": [
           "833e4fc9"
@@ -987,36 +972,9 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-rule/explains-why": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/described": {
         "cites-everything": [
           "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/every-level-has-rules": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/every-rule-tested": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/fixtures-reach-every-level": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/fixtures-show-the-ladder": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9"
         ]
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/review-crate/no-open-findings": {
@@ -4753,6 +4711,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-02/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-03/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6828,10 +6789,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/open-source-pinned": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/paths-exist": {
         "level": "gold"
@@ -6840,19 +6798,13 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/results-recorded": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/says-why": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-benchmark/sound-method": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-ci-reliability/every-job-has-timeout": {
         "level": "gold"
@@ -7308,10 +7260,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-rule/explains-why": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-rule/fix-names-a-place": {
         "level": "gold"
@@ -7335,31 +7284,19 @@
         "level": "silver"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/every-level-has-rules": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/every-rule-tested": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/explains-why": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/fixtures-reach-every-level": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/fixtures-show-the-ladder": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-scorecard/tested": {
         "level": "gold"
@@ -9674,6 +9611,9 @@
         "level": "gold"
       },
       "field:seikika/Benchmark.results": {
+        "level": "gold"
+      },
+      "field:seikika/Benchmark.reviewerGaps": {
         "level": "gold"
       },
       "field:seikika/Benchmark.rival": {

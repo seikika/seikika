@@ -106,3 +106,5 @@ The [framework validation follow-up](evidence/assessment-improvement-2026-11-28/
 The [first 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-01/README.md) records agent instruction and skill fixes, outcomes, and a replay of its frozen cohort.
 
 The [second 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-02/README.md) records connector, package and schema fixes and the follow-up that shows current review reasons in the queue.
+
+The [third 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-03/README.md) records benchmark standard fixes, shared rubric output and the correction for citation-only review routing.

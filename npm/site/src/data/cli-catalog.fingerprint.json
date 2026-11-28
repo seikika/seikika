@@ -142,6 +142,11 @@
           "positional": false
         },
         {
+          "name": "share_rubrics",
+          "long": "share-rubrics",
+          "positional": false
+        },
+        {
           "name": "reviewer",
           "long": "reviewer",
           "positional": false

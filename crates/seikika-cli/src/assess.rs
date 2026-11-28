@@ -62,6 +62,9 @@ pub struct Check {
     /// Add a brief to each eligible item using the same collected snapshot.
     #[arg(long, requires = "queue")]
     with_briefs: bool,
+    /// In JSON queues, emit each brief rubric once, keyed by name.
+    #[arg(long, requires = "with_briefs")]
+    share_rubrics: bool,
     /// Named reviewer to check for conflicts with original assessors.
     #[arg(long, requires = "queue")]
     reviewer: Option<String>,
@@ -306,6 +309,15 @@ fn read_entity_file(options: &mut Check) -> Result<(), String> {
 /// Validate local assessment files and describe the scoped assessment work.
 pub fn check(mut options: Check) -> ExitCode {
     let started = std::time::Instant::now();
+    if options.share_rubrics && options.output != "json" {
+        return check_error(
+            &options,
+            started,
+            "scope",
+            None,
+            "--share-rubrics requires JSON output (-o json)",
+        );
+    }
     if let Err(error) = read_entity_file(&mut options) {
         return check_error(&options, started, "scope", None, error);
     }

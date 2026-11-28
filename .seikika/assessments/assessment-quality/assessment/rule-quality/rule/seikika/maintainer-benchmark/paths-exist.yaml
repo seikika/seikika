@@ -1,59 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/paths-exist
 rubric: assessment-quality
-subjectHash: a74a865dc21d
-assessor: {kind: agent, name: cursor-reviewer-08, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: ca4dd5ca27da
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml
-      hold. `missing()` skips an empty path and uses `exists()`
-      (crates/seikika-connector-workspace/src/data.rs:87). `not_naming` is
-      data.rs:220-233. The sdlc-stage `naming` is .seikika/seikika.yaml:170,
-      and the benchmark source is .seikika/seikika.yaml:172-174. In
-      .seikika/standards/benchmarks.yaml, the fix and rationale are 275-281
-      and hypothesisGaps is 166-172. In docs/design/dx-benchmarks.md, the
-      bronze row is 224 and the result row 75. One understatement: `prompts`
-      is set on eight live entries (for example
-      .seikika/benchmarks/actions-gitlab.yaml:46), not just connector-ab and
-      actions-ab.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml.
+      The missing-path extractor in
+      crates/seikika-connector-workspace/src/data.rs filters blank fields and
+      checks existence. The prior fixture and
+      .seikika/standards/benchmarks.yaml make the path-presence gap concrete.
   - criterion: complete
     verdict: pass
     reason: >-
-      The three fails and the pass are right. An empty readme passes
-      (data.rs:87), and any existing file passes. The fix never mentions
-      `prompts`, although the check reads it (.seikika/seikika.yaml:174).
+      The review subject covers empty fields, unrelated existing paths and
+      prompts beyond README and result records. The declared workspace paths
+      in .seikika/seikika.yaml show all those fields.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Each verdict follows from data.rs:77-93 and the fix text, and a second
-      assessor can confirm both by reading them.
+      The fixture with a blank README in .seikika/fixtures/workspace.ndjson
+      and the new .seikika/tests/standards.test.yaml expectation isolate the
+      missing declaration and keep existing-path checks separate.
   - criterion: actionable
-    verdict: fail
+    verdict: unsure
     reason: >-
-      Two of the suggestions would fail honest entries rather than close the
-      gaming routes. First, `naming: [readme, results]` cannot work for
-      benchmarks. `not_naming` matches the entry's `name` field (data.rs:223),
-      and benchmark entries have only `id`
-      (.seikika/benchmarks/s4s-fresh-agent.yaml:3). With an empty name, every
-      readable document is listed (data.rs:229), so all 19 entries would fail.
-      The suggestion also names a `namelessDocs` fact, but the connector emits
-      `notNaming` (data.rs:267). Second, counting a directory only when it
-      holds a README would fail all eight committed `prompts` directories,
-      none of which has one (for example experiments/actions-gitlab/prompts).
-      Requiring `results` once an entry has run duplicates resultGaps
-      (benchmarks.yaml:200-201). Only the `readme == ''` gap works as written.
+      The proposed naming helper depends on name but benchmark entries use id,
+      as shown in crates/seikika-connector-workspace/src/data.rs and
+      .seikika/benchmarks/s4s-fresh-agent.yaml.
     suggestion: >-
-      Have `not_naming` fall back to the entry's `id` when it has no `name`,
-      and name the `notNaming` fact. Drop the directory-README condition, or
-      exempt `prompts`. Leave `results` to results-recorded.
+      Use an identifier the benchmark records actually supply, and include a
+      passing example that reuses a legitimate registration file.
 summary: >-
-  The verdicts and citations hold: an empty or generic path passes, and
-  the fix omits `prompts`. But the main suggestion relies on a name-based
-  detector that benchmark entries can't satisfy, under a fact name that
-  doesn't exist, and the directory-README rule would fail every prompts
-  directory. Following the suggestions would turn the rule red rather than
-  make it hard to game.
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

@@ -521,6 +521,82 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
 }
 
 #[test]
+fn shared_queue_rubrics_reconstruct_complete_briefs() {
+    let alternate = "  - name: alternate\n    kind: Thing\n    criteria:\n      - {name: clear, question: Is it clear?}\n";
+    let manifest = MANIFEST.replace(
+        "tests: [tests/t.test.yaml]",
+        &format!("{alternate}tests: [tests/t.test.yaml]"),
+    );
+    let root = portal_with("shared-rubrics", &manifest);
+    let fixtures = root.join("fixtures/things.ndjson");
+    let original = std::fs::read_to_string(&fixtures).unwrap();
+    let other = original
+        .replace("thing:a", "thing:b")
+        .replace("\"a\"", "\"b\"");
+    std::fs::write(&fixtures, format!("{original}\n{other}\n")).unwrap();
+    let portal = root.to_str().unwrap();
+    let args = [
+        "assess",
+        "check",
+        portal,
+        "--fixtures",
+        "--queue",
+        "--with-briefs",
+        "-o",
+        "json",
+    ];
+    let full = seikika(&args);
+    let record = root.join("run.json");
+    let compact = seikika(
+        &[
+            args.as_slice(),
+            &[
+                "--share-rubrics",
+                "--run-manifest",
+                record.to_str().unwrap(),
+            ],
+        ]
+        .concat(),
+    );
+    let full: Value = serde_json::from_str(&stdout(&full)).unwrap();
+    let mut compact: Value = serde_json::from_str(&stdout(&compact)).unwrap();
+    let rubrics = compact.as_object_mut().unwrap().remove("rubrics").unwrap();
+    assert_eq!(rubrics.as_object().unwrap().len(), 2);
+    let rows = compact["queue"].as_array_mut().unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in rows {
+        let name = row["rubric"].as_str().unwrap();
+        assert!(row["brief"].get("rubric").is_none());
+        row["brief"]["rubric"] = rubrics[name].clone();
+    }
+    assert_eq!(compact, full);
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["scope"]["shareRubrics"], true);
+    let wrong_format = seikika(&[
+        "assess",
+        "check",
+        "nonexistent-portal",
+        "--queue",
+        "--with-briefs",
+        "--share-rubrics",
+    ]);
+    assert_eq!(wrong_format.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&wrong_format.stderr).contains("requires JSON output"));
+    let missing_briefs = seikika(&[
+        "assess",
+        "check",
+        portal,
+        "--queue",
+        "--share-rubrics",
+        "-o",
+        "json",
+    ]);
+    assert_eq!(missing_briefs.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&missing_briefs.stderr).contains("--with-briefs"));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn a_cohort_file_replays_the_explicit_scope_and_rejects_empty_input() {
     let root = portal_with("cohort-file", MANIFEST);
     let portal = root.to_str().unwrap();

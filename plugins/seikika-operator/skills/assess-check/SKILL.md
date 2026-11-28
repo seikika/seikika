@@ -20,5 +20,7 @@ Do not delete an assessment to turn stale into missing. Invalid files always fai
 For a campaign, use `--queue --campaign NAME --rubric RUBRIC --with-briefs` to collect a bounded
 worklist and its briefs in one pass. Choose a next action with `--action`. Hand off independent
 reviews when the queue names the original assessor, and use the reported assessment path for updates.
+Add `--share-rubrics -o json` for a batch with many briefs. Read each brief's criteria and guidance
+from the top-level `rubrics` entry named by its queue item's `rubric` field.
 Run the check again with `--entity ID --rubric RUBRIC --require-fresh` after updating that subject.
 Use `--run-manifest PATH` to retain version, connector and output evidence for the verification run.

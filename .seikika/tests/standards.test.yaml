@@ -1858,3 +1858,23 @@ assert:
       == 'fail' && score('maintainer-module-coupling',
       'module-coupling:npm/coupled/package.json').rules['deployment-links'] ==
       'fail'
+
+  - name: benchmark declarations, pins and outcome evidence reject placeholders
+    expect: >-
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['declared'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').evidence['paths-exist'] == ['no
+      pre-registration README path'] && score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['has-a-rival'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['pre-registered'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').evidence['open-source-pinned'] ==
+      ['example/repo@HEAD has no pinned commit'] &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['results-recorded'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['closes-the-loop'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['sound-method'] == 'fail'
