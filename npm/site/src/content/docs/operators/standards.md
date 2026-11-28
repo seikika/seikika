@@ -1,6 +1,6 @@
 ---
 title: Track progress and change a standard
-description: Use campaigns to track a scorecard goal and record reviewed changes to standards.
+description: Track a scorecard goal, configure who can challenge a standard, and follow a scoped rejection through review and verification.
 sidebar:
   order: 11
 ---
@@ -80,9 +80,33 @@ seikika rebellion reject release-contract --revision v1 \
 seikika rebellion list
 ```
 
-Run `seikika rebellion file release-contract --revision v1 --reason "…"` to raise a challenge for the team to consider. A delegated rejection represents the team. Use `seikika rebellion show CASE` to inspect the current gate, event head and evidence your account can read. The steward can use `seikika rebellion respond CASE acknowledge --previous HEAD --reason "…"`, investigate the evidence, and record a disposition. The operator skill lists appeal, restoration and verification commands. A local gate hold requires a `gateOwners` grant, a `ruleDigest` from `seikika rebellion digest SCORECARD RULE` and an expiry. When the hold expires, enforcement resumes.
+Run `seikika rebellion file release-contract --revision v1 --reason "…"` if your grant lets you raise a concern for the team to consider. Save the returned case ID. In a running portal, open **Standard decisions** or **Challenge standard** on a rule. API clients use `GET /v1/rebellion`, `POST /v1/rebellion` and `GET /v1/rebellion/{case}/history`. [Agent walkthrough for MCP](/agents/reads/#when-an-assigned-standard-conflicts-with-the-work)
 
-In a running portal open **Standard decisions** or **Challenge standard** on a rule. API clients use `GET /v1/rebellion`, `POST /v1/rebellion` and `GET /v1/rebellion/{case}/history`. MCP clients use `standard_decisions`, `record_standard_decision` and `standard_decision_history`. Reviewers can read evidence within their assignment delegation. [Operator skill and command examples](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/rebellion/SKILL.md)
+### Review and verify a remedy
+
+Use the appropriate principal at each step. Replace `CASE` with the original case ID and `HEAD` with the latest event ID from `show` before each response.
+
+1. **Steward acknowledges.** Inspect the history, restate the affected contract and reproduce the counterexample. For the manifest case, test whether Cargo discovers the package both with and without its root manifest.
+2. **Steward decides.** Uphold the requirement with a reason, or correct, narrow, replace or retire it. Record the disposition. If the standard changes, publish the revision and identify which scopes should adopt it. Recording a decision in the journal does not install a new rule.
+3. **Adopter verifies.** Install the applicable successor and rerun the original consumer operation and the portal report. If the score turns green but the consumer still fails, keep the case open and report the counterexample to the steward. Once the remedy works, append verification to the original case.
+
+For example, a steward who has published a corrected revision can record the decision, and the affected adopter can subsequently record its own test result:
+
+```sh
+# Steward account, after investigating the objection
+seikika rebellion show CASE
+seikika rebellion respond CASE correct --previous HEAD \
+  --reason "The successor requires the root manifest used by Cargo discovery."
+
+# Adopter account, after installing the successor and rerunning Cargo
+seikika rebellion show CASE
+seikika rebellion respond CASE verify --previous HEAD \
+  --reason "Cargo discovered the package on the installed revision and the rule passed."
+```
+
+A filer or delegate can appeal an eligible decision or an overdue hearing. An independent appeal owner can affirm a disposition or remand the case for another hearing. A gate hold requires a separate gate-owner grant, the installed rule digest and an expiry. The case's `gate` records its decision. The served portal's `effectiveGate` accounts for other obligations on the same target and is null for a superseded binding. [Operator skill and command reference](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/rebellion/SKILL.md)
+
+In a federated report, read active rejections against the number of observed current assignments. A successor can have zero active rejections while the original revision retains a verified case. A missing report leaves the team's position unknown. [Observed two-team hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
 
 ## Record an exception for one finding
 
