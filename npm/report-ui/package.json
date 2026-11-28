@@ -7,9 +7,10 @@
   "engines": { "node": ">=22" },
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/report-ui" },
   "publishConfig": { "access": "public" },
-  "files": ["integration.mjs", "integration.d.mts", "src"],
+  "files": ["catalog-plugin.mjs", "integration.mjs", "integration.d.mts", "src"],
   "exports": {
     ".": { "types": "./integration.d.mts", "default": "./integration.mjs" },
+    "./extensions": "./src/extensions/contract.ts",
     "./app": "./src/ReportApp.vue",
     "./types": {"types": "./src/public-types.ts"},
     "./page.astro": "./src/report.astro",

@@ -1,0 +1,13 @@
+{
+  "name": "seikika-catalog-performance-checks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lighthouse": "node lighthouse.mjs"
+  },
+  "devDependencies": {
+    "lighthouse": "13.6.0",
+    "puppeteer-core": "25.16.0"
+  }
+}

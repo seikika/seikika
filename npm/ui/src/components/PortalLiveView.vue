@@ -4,17 +4,28 @@ import DataValue from "@seikika/ui/components/DataValue.vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ReportData } from "@seikika/astro-report/types";
-import type { Json } from "../api";
-import { usePortalRequest } from "../requests";
+import type { Json, PortalApi } from "../api";
+import { usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ mode: string; query: string; guestReport?: ReportData }>();
+const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean }>();
 const search = computed(() => props.mode === "search");
 const guestSearch = computed(() => search.value ? props.guestReport : undefined);
+const api = usePortalApi();
+let publicList = false;
+const readView: PortalApi = async (path, init) => {
+  if (path.startsWith("/v1/entities?") && !props.publicCatalog && !publicList) {
+    const projected = await api(path + "&fields=title,displayName,ownership,owner", init);
+    // A direct guest search may run before the host has received its audience projection.
+    if (projected.status !== 400 || projected.body?.code !== "public-catalog-query" || init?.signal?.aborted) return projected;
+    publicList = true;
+  }
+  return api(path, init);
+};
 const { result, reload } = usePortalRequest(() => {
   if (!search.value) return "/v1/views/ops";
   return guestSearch.value ? null : "/v1/entities?" + new URLSearchParams({ q: props.query, limit: "50" });
-});
+}, { request: readView });
 const body = computed(() => result.value?.body);
 const guest = computed(() => Boolean(guestSearch.value) || body.value?.viewer?.method === "guest");
 const items = computed(() => {

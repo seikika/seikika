@@ -27,6 +27,13 @@ pub(crate) fn outgoing(s: &AppState, p: &Published, id: &str) -> Vec<(String, St
             }
         }
     }
+    out.extend(field_edges(s, p, id));
+    out
+}
+
+/// References stored on the source, including its applied owner.
+fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     if let Some(e) = p.derived.entities.get(id)
         && let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind)
     {
@@ -65,7 +72,8 @@ fn incoming(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     for other in p.derived.entities.keys() {
         if other != id {
             out.extend(
-                outgoing(s, p, other)
+                // Declared relations targeting id are already present in its inbound map.
+                field_edges(s, p, other)
                     .into_iter()
                     .filter(|(rel, t)| t == id && !p.derived.entities[id].inbound.contains_key(rel))
                     .map(|(rel, _)| (rel, other.clone())),
