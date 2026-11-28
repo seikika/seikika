@@ -20,6 +20,18 @@ The first Python connector and raw Perl connector each passed 11/11 checks on th
 
 The published v0.2.1 Linux CLI tarball had SHA-256 `954dfb0487fc2e9da5ec0668112cbd5ef1853f44c981c164c327f9db76270dfe`. Its older host launches connectors with the selector absent. Its conformance kit has ten checks. The branch adds a check for complete correlated refresh exchanges. In the other direction, the updated CLI passed 11/11 with the released v0.2.1 Rust `git-files` binary reading the reference portal's local catalog fixture. [Release assets](https://github.com/seikika/seikika/releases/tag/v0.2.1)
 
+## GitLab CE replacement
+
+The isolated GitLab CE 19.6.1 fixture seeded a private group with a developer, its private subgroup with a guest, and one project. The readers used the same local read-only token. The test compared every emitted field, including membership thresholds, parent paths and project IDs. It also compared present and missing lookups for each kind. [Parity assertions](tests/gitlab_parity.py) · [Fixture entry point](tests/with-gitlab.sh)
+
+```text
+Rust GitLab: gitlab: 12 passed, 0 failed; 2 groups, 1 project, both scoped refreshes passed
+Python GitLab: gitlab: 12 passed, 0 failed; 2 groups, 1 project, both scoped refreshes passed
+GitLab CE: every Python record ID, kind and data field matched the Rust connector
+```
+
+The four local GitLab unit tests also passed. They cover pagination past 100 records, encoded nested group paths, a missing page, the page limit, and filtering direct memberships.
+
 ## Reproduce
 
 From the checkout root, build the normal embedded assets first on a fresh clone. Put the Go and Node toolchains on PATH. The default suite needs no source service credentials.
@@ -41,13 +53,14 @@ The regular CI entry point is `check.py`. A Docker-enabled job can run `with-gra
 | Check | Observed result |
 | --- | --- |
 | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --locked -- -D warnings` | Passed |
-| `SEIKIKA_OPENFGA_BIN=/path/to/openfga cargo test --workspace --locked` | 378 passed, 0 failed, 0 ignored |
+| `SEIKIKA_OPENFGA_BIN=/path/to/openfga cargo test --workspace --locked` | 378 reported passed, 0 failed, 0 marked ignored. The default Landlock test returns early on this runner. |
+| Required runtime checks | OpenFGA-required authz tests passed (15). The Landlock-required API run reported 13 passed and one failure because this kernel has no Landlock. The stdio supervisor tests ran in its default best-effort mode. |
 | `scripts/m4-connectors-smoke.sh` | All five reference outputs byte-identical, including authorization tuples |
 | `scripts/service-catalog-acceptance.sh` with OpenFGA, Chromium, Playwright | Existing native Grafana and Cloudflare connectors each passed 11/11. The API and browser assertions passed. |
 | `seikika validate` on the new Grafana and reference portals | 0 errors across both, including 29 reference fixture messages |
 | `python3 scripts/validate-parity.py` | 42 checks, 0 mismatches |
 | `pnpm check:coupling` | 23 modules, 40 internal edges, 0 findings |
-| SDK type and formatting checks | Strict TypeScript NodeNext typecheck, Go build and vet, Ruff 0.14.0, and Yamark 0.6.1 passed. All 12 example frames in the wire guide validated against the existing JSON Schema. |
+| SDK type and formatting checks | Strict TypeScript NodeNext typecheck, Go build and vet, Ruff 0.14.0, Yamark 0.6.1, ShellCheck 0.11.0 and shfmt 3.12.0 passed. All 12 example frames in the wire guide validated against the existing JSON Schema. |
 
 ## Coverage limits
 

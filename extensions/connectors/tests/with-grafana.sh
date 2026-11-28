@@ -6,11 +6,10 @@ source_dir=$repo/examples/cloudflare-containers/observability
 image=grafana/otel-lgtm:0.41.2@sha256:79dbbe04d810bfe93fd0310610a1643ba4ed420e7432143a810e71e9cba2541e
 work=$(mktemp -d)
 container=
-cleanup() {
+trap '
   if [[ -n $container ]]; then docker rm -f "$container" >/dev/null; fi
   rm -rf -- "$work"
-}
-trap cleanup EXIT
+' EXIT
 for file in dashboard.json dashboard.yml; do
   cp "$source_dir/$file" "$work/$file"
   chmod 644 "$work/$file"
