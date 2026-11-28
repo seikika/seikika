@@ -18,9 +18,11 @@ use seikika_api::report::{public_entity_overviews, unassessed};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{Command, ExitCode};
+
+mod connector;
+use connector::resync;
 
 #[derive(clap::Args)]
 pub struct Options {
@@ -87,68 +89,6 @@ pub struct Options {
 }
 
 const FORMAT: &str = "seikika-report/v1";
-
-/// Run one in-image connector's resync and return its record and delete messages.
-fn resync(
-    name: &str,
-    program: &str,
-    config: &Value,
-    kinds: &[String],
-) -> Result<Vec<Value>, String> {
-    let mut child = Command::new(program)
-        .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .map_err(|e| format!("connector {name}: cannot start {program}: {e}"))?;
-    // The kinds the manifest declares: some connectors (github) resync only the kinds named.
-    let cmd =
-        json!({"type": "command", "command": "resync", "command_id": "report", "kinds": kinds});
-    child
-        .stdin
-        .take()
-        .ok_or("no stdin")?
-        .write_all(format!("{cmd}\n").as_bytes())
-        .map_err(|e| format!("connector {name}: {e}"))?;
-    let mut out = Vec::new();
-    let mut completed = false;
-    for line in BufReader::new(child.stdout.take().ok_or("no stdout")?).lines() {
-        let line = line.map_err(|e| format!("connector {name}: {e}"))?;
-        let Ok(mut m) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        match m["type"].as_str() {
-            Some("record" | "delete") => {
-                if let Some(o) = m.as_object_mut() {
-                    o.remove("command_id");
-                }
-                out.push(m);
-            }
-            Some("complete") if m["status"] != "succeeded" => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(format!(
-                    "connector {name}: resync {}: {}",
-                    m["status"], m["errors"]
-                ));
-            }
-            Some("complete") => {
-                completed = true;
-                break;
-            }
-            _ => {}
-        }
-    }
-    let status = child.wait().map_err(|e| format!("connector {name}: {e}"))?;
-    if completed && status.success() {
-        Ok(out)
-    } else {
-        Err(format!(
-            "connector {name}: exited before a successful resync ({status})"
-        ))
-    }
-}
 
 pub(crate) struct EvaluationError {
     pub stage: &'static str,
@@ -1824,8 +1764,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_connector_that_exits_without_completing_fails_the_report() {
-        let error = resync("broken", "cat", &json!({}), &["repo".into()]).unwrap_err();
-        assert!(error.contains("connector broken: exited before a successful resync"));
+        let error = resync("broken", "true", &json!({}), &["repo".into()]).unwrap_err();
+        assert!(error.contains("connector broken: expected connector registration"));
     }
 
     fn s(v: &[Change]) -> Vec<String> {

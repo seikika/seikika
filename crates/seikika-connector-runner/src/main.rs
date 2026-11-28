@@ -203,8 +203,21 @@ impl<'o> Sink<'o> {
         }
     }
 
-    fn not_found(&mut self, kind: &str, id: &str) {
-        self.out.not_found(kind, id);
+    fn finish_refresh(&mut self, ids: &[String]) {
+        let requested = self
+            .kinds
+            .as_ref()
+            .and_then(|kinds| kinds.first())
+            .map(String::as_str);
+        for id in ids {
+            if self.emitted.insert(id.clone()) {
+                // Legacy commands without kind used the ID prefix as the kind.
+                let kind = requested.unwrap_or_else(|| {
+                    id.split_once(':').map_or(id.as_str(), |(prefix, _)| prefix)
+                });
+                self.out.not_found(kind, id);
+            }
+        }
     }
 
     fn snapshot_complete(&mut self, kind: &str) {
@@ -599,7 +612,11 @@ impl Runner {
         resync: bool,
     ) -> Result<(), String> {
         // Only per-crate jobs need Cargo: zizmor, actionlint and NDJSON jobs run in any repository.
-        let crates = if self.jobs.iter().any(|j| j.per_crate) {
+        let crates = if self
+            .jobs
+            .iter()
+            .any(|j| j.per_crate && out.wanted_kind(&j.name))
+        {
             self.crates().await?
         } else {
             BTreeMap::new()
@@ -610,7 +627,7 @@ impl Runner {
             }
             if job.per_crate {
                 self.execute_per_crate(job, &crates, ids, out).await;
-            } else if self.selected(job, ids) {
+            } else if self.selected(job, ids, out.kinds.is_some()) {
                 self.run_job(job, out).await?;
             } else {
                 continue;
@@ -621,16 +638,8 @@ impl Runner {
                 }
             }
         }
-        // Refresh: anything asked for that no job produced (and no per-crate job already reported).
-        for id in ids.into_iter().flatten() {
-            let per_crate = self
-                .jobs
-                .iter()
-                .any(|j| j.per_crate && id.starts_with(&format!("{}:", j.name)));
-            if !per_crate && !out.emitted.contains(id) {
-                let kind = id.split(':').next().unwrap_or("record").to_owned();
-                out.not_found(&kind, id);
-            }
+        if let Some(ids) = ids {
+            out.finish_refresh(ids);
         }
         Ok(())
     }
@@ -649,20 +658,18 @@ impl Runner {
                 self.run_for_crate(job, name, manifest, out).await;
             }
         }
-        let prefix = format!("{}:", job.name);
-        for id in ids.into_iter().flatten().filter(|i| i.starts_with(&prefix)) {
-            if !crates.contains_key(&id[prefix.len()..]) {
-                out.not_found(&job.name, id);
-            }
-        }
     }
 
     /// Whether a once-per-run job runs: always on resync; on refresh when an id is its own (tally
     /// ids carry the job name; ndjson ids are whatever the command printed).
-    fn selected(&self, job: &Job, ids: Option<&[String]>) -> bool {
+    fn selected(&self, job: &Job, ids: Option<&[String]>, scoped: bool) -> bool {
         let Some(ids) = ids else { return true };
         if job.prefixed() {
             ids.iter().any(|i| i.starts_with(&format!("{}:", job.name)))
+        } else if scoped {
+            // The caller matched this job by the requested kind. An NDJSON
+            // record can use any external ID prefix, including another job's.
+            !ids.is_empty()
         } else {
             self.owns_any(ids)
         }
@@ -725,7 +732,8 @@ impl Source for Runner {
                     .flatten()
                     .filter_map(|v| v.as_str().map(str::to_owned))
                     .collect();
-                let mut sink = Sink::new(out, Some(ids.clone()), None);
+                let kinds = cmd["kind"].as_str().map(|kind| vec![kind.to_owned()]);
+                let mut sink = Sink::new(out, Some(ids.clone()), kinds);
                 self.execute(Some(&ids), &mut sink, false).await
             }
             other => Err(format!("unsupported command {other:?}")),

@@ -4,6 +4,7 @@ mod action_tests;
 mod assess;
 mod causes;
 mod client;
+mod connector_snapshot;
 #[cfg(unix)]
 mod detach;
 mod find;
@@ -1084,6 +1085,17 @@ fn connector_drive(
         kinds,
     )) {
         Ok(msgs) => {
+            let mut snapshot = connector_snapshot::Snapshot::new(kinds);
+            let mut complete = false;
+            for message in &msgs {
+                match snapshot.observe(message) {
+                    Ok(done) => complete = done,
+                    Err(e) => return fail(e),
+                }
+            }
+            if !complete {
+                return fail("resync did not complete successfully");
+            }
             let lines = match drive_output_lines(format, &msgs) {
                 Ok(lines) => lines,
                 Err(e) => return fail(e),
@@ -1096,14 +1108,7 @@ fn connector_drive(
             } else {
                 print!("{body}");
             }
-            let ok = msgs
-                .iter()
-                .any(|m| m["type"] == "complete" && m["status"] == "succeeded");
-            if ok {
-                ExitCode::SUCCESS
-            } else {
-                fail("resync did not complete successfully")
-            }
+            ExitCode::SUCCESS
         }
         Err(e) => fail(e),
     }

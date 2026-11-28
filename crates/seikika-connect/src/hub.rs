@@ -75,6 +75,33 @@ pub struct Command {
 }
 
 impl Command {
+    fn finish(&mut self, frame: &Value, version: u64, missing: &[String]) {
+        self.status = match frame["status"].as_str() {
+            Some("succeeded") => Status::Succeeded,
+            Some("partial") => Status::Partial,
+            Some("cancelled") => Status::Cancelled,
+            _ => Status::Failed,
+        };
+        // Expiry can already have released the partial inventory and recorded its missing kinds.
+        let gap = if missing.is_empty() {
+            self.errors
+                .iter()
+                .find(|e| e["code"] == "incomplete_snapshot")
+                .cloned()
+        } else {
+            Some(incomplete_snapshot(missing))
+        };
+        self.errors = frame["errors"].as_array().cloned().unwrap_or_default();
+        if self.status == Status::Succeeded
+            && let Some(error) = gap
+        {
+            self.status = Status::Failed;
+            self.errors.push(error);
+        }
+        self.counts = frame.get("counts").cloned().unwrap_or(json!({}));
+        self.completed_version = Some(version);
+    }
+
     /// Builds the wire command sent to the connector.
     ///
     /// The message includes request context and a UTC deadline. For `refresh` it carries `kind`
@@ -173,12 +200,35 @@ struct Inner {
     commands: BTreeMap<String, Command>,
     queues: HashMap<String, VecDeque<String>>,
     registrations: HashMap<String, Registration>,
+    /// Delivered work and deadlines belonging to each supervised process.
+    sessions: HashMap<String, BTreeMap<String, u64>>,
     /// (command, kind) → external ids seen, for resync reconciliation.
-    seen: HashMap<(String, String), BTreeSet<String>>,
+    seen: ScanInventory,
     /// (connector, kind) → last successful full read or refresh (epoch secs).
     last_read: HashMap<(String, String), u64>,
     /// The input version that holds each (connector, kind)'s first finished sync, successful or not.
     tried: HashMap<(String, String), u64>,
+}
+
+impl Inner {
+    fn dispatch(&mut self, connector: &str) -> Vec<Value> {
+        let mut messages = Vec::new();
+        for id in self.queues.remove(connector).unwrap_or_default() {
+            let c = &self.commands[&id];
+            if c.status.terminal() {
+                continue;
+            }
+            if let Some(session) = self.sessions.get_mut(connector) {
+                session.insert(id.clone(), c.deadline);
+            }
+            for kind in &c.kinds {
+                self.seen
+                    .insert((id.clone(), kind.clone()), BTreeSet::new());
+            }
+            messages.push(c.message());
+        }
+        messages
+    }
 }
 
 /// The portal's in-memory registry and dispatch queues for connector commands.
@@ -211,6 +261,25 @@ pub struct Request {
     pub timeout: Duration,
     /// Principal that requested the command.
     pub requested_by: String,
+}
+
+type ScanInventory = HashMap<(String, String), BTreeSet<String>>;
+
+fn unfinished(scans: &mut ScanInventory, command: &Command) -> Vec<String> {
+    command
+        .kinds
+        .iter()
+        .filter(|kind| {
+            scans
+                .remove(&(command.id.clone(), (*kind).clone()))
+                .is_some()
+        })
+        .cloned()
+        .collect()
+}
+
+fn incomplete_snapshot(kinds: &[String]) -> Value {
+    json!({"code": "incomplete_snapshot", "message": format!("missing snapshot_complete for {}", kinds.join(", "))})
 }
 
 impl Hub {
@@ -303,17 +372,7 @@ impl Hub {
             {
                 let mut g = self.inner.lock().unwrap();
                 self.expire(&mut g);
-                let ids: Vec<String> = g
-                    .queues
-                    .get_mut(connector)
-                    .map(|q| q.drain(..).collect())
-                    .unwrap_or_default();
-                let msgs: Vec<Value> = ids
-                    .iter()
-                    .filter_map(|id| g.commands.get(id))
-                    .filter(|c| !c.status.terminal())
-                    .map(Command::message)
-                    .collect();
+                let msgs = g.dispatch(connector);
                 if !msgs.is_empty() {
                     return msgs;
                 }
@@ -329,8 +388,87 @@ impl Hub {
         for c in g.commands.values_mut() {
             if !c.status.terminal() && c.deadline < t {
                 c.status = Status::TimedOut;
+                let missing = unfinished(&mut g.seen, c);
+                if !missing.is_empty() {
+                    c.errors = vec![incomplete_snapshot(&missing)];
+                }
             }
         }
+    }
+
+    /// Track dispatched work for the lifetime of one supervised stdio process.
+    pub fn begin_session(&self, connector: &str) {
+        self.inner
+            .lock()
+            .unwrap()
+            .sessions
+            .insert(connector.to_owned(), BTreeMap::new());
+    }
+
+    /// Whether a supervised process still owes a completion for a deadline older than `cutoff`
+    /// (Unix seconds). Idle sessions and work waiting in the queue have no delivery deadline here.
+    pub fn session_overdue(&self, connector: &str, cutoff: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .sessions
+            .get(connector)
+            .is_some_and(|session| session.values().any(|deadline| *deadline < cutoff))
+    }
+
+    /// Whether a tagged stdout response belongs to this process and its dispatched scope.
+    /// Unsolicited events omit the ID. The caller separately validates the message schema.
+    pub fn accepts_session_response(&self, connector: &str, message: &Value) -> bool {
+        let Some(id) = message.get("command_id").and_then(Value::as_str) else {
+            return true;
+        };
+        let g = self.inner.lock().unwrap();
+        if !g
+            .sessions
+            .get(connector)
+            .is_some_and(|s| s.contains_key(id))
+        {
+            return false;
+        }
+        let c = &g.commands[id];
+        let kind = message["kind"].as_str().unwrap_or_default();
+        match message["type"].as_str() {
+            Some("record" | "delete" | "not_found") if c.command == "refresh" => {
+                c.kind.as_deref() == Some(kind)
+                    && c.external_ids
+                        .iter()
+                        .any(|ext| message["externalId"] == *ext)
+            }
+            Some("record" | "delete" | "snapshot_complete") => {
+                g.seen.contains_key(&(id.to_owned(), kind.to_owned()))
+            }
+            Some("not_found") => false,
+            _ => true,
+        }
+    }
+
+    /// Forget a supervised process registration and fail work delivered to that process.
+    /// Undelivered requests remain queued for the next registration.
+    pub fn disconnect(&self, connector: &str) {
+        let mut g = self.inner.lock().unwrap();
+        g.registrations.remove(connector);
+        self.expire(&mut g);
+        let session = g.sessions.remove(connector).unwrap_or_default();
+        let Inner { commands, seen, .. } = &mut *g;
+        for id in session.keys() {
+            if let Some(c) = commands.get_mut(id) {
+                if !c.status.terminal() {
+                    c.status = Status::Failed;
+                    c.errors =
+                        vec![json!({"code":"disconnected","message":"connector session ended"})];
+                }
+                for kind in &c.kinds {
+                    seen.remove(&(id.clone(), kind.clone()));
+                }
+            }
+        }
+        drop(g);
+        self.notify.notify_waiters();
     }
 
     /// Applies control messages from a connector batch committed as input `version`.
@@ -358,6 +496,14 @@ impl Hub {
                     .to_owned()
             };
             let cid = s("command_id");
+            if !cid.is_empty()
+                && !g
+                    .commands
+                    .get(&cid)
+                    .is_some_and(|c| c.connector == connector)
+            {
+                continue;
+            }
             match s("type").as_str() {
                 "register" => {
                     g.registrations.insert(
@@ -379,13 +525,13 @@ impl Hub {
                 }
                 "record" | "delete" | "not_found" if !cid.is_empty() => {
                     let key = (cid.clone(), s("kind"));
-                    g.seen.entry(key).or_default().insert(s("externalId"));
+                    if let Some(seen) = g.seen.get_mut(&key) {
+                        seen.insert(s("externalId"));
+                    }
                 }
                 "snapshot_complete" => {
                     let key = (cid.clone(), s("kind"));
-                    let seen = g.seen.remove(&key).unwrap_or_default();
-                    let failed = g.commands.get(&cid).is_some_and(|c| !c.errors.is_empty());
-                    if !failed {
+                    if let Some(seen) = g.seen.remove(&key) {
                         reconcile.push((s("kind"), seen));
                     }
                 }
@@ -462,29 +608,29 @@ impl Hub {
 
     /// A command finished: record its outcome and the kinds it read.
     fn complete(g: &mut Inner, connector: &str, cid: &str, m: &Value, version: u64) {
-        let status = match m.get("status").and_then(Value::as_str).unwrap_or_default() {
-            "succeeded" => Status::Succeeded,
-            "partial" => Status::Partial,
-            "cancelled" => Status::Cancelled,
-            _ => Status::Failed,
+        if g.queues
+            .get(connector)
+            .is_some_and(|q| q.iter().any(|id| id == cid))
+        {
+            return;
+        }
+        if let Some(session) = g.sessions.get_mut(connector) {
+            session.remove(cid);
+        }
+        let Some(c) = g.commands.get_mut(cid) else {
+            return;
         };
-        let mut read = Vec::new();
-        let mut tried = Vec::new();
-        if let Some(c) = g.commands.get_mut(cid) {
-            tried.extend(c.kind.iter().cloned().chain(c.kinds.iter().cloned()));
-            if status == Status::Succeeded {
-                read.extend(tried.iter().cloned());
+        if c.status.terminal() && c.status != Status::TimedOut {
+            return;
+        }
+        let missing = unfinished(&mut g.seen, c);
+        c.finish(m, version, &missing);
+        for kind in c.kind.iter().chain(&c.kinds) {
+            let key = (connector.to_owned(), kind.clone());
+            if c.status == Status::Succeeded {
+                g.last_read.insert(key.clone(), now());
             }
-            c.status = status;
-            c.completed_version = Some(version);
-            c.errors = m["errors"].as_array().cloned().unwrap_or_default();
-            c.counts = m.get("counts").cloned().unwrap_or(json!({}));
-        }
-        for k in read {
-            g.last_read.insert((connector.to_owned(), k), now());
-        }
-        for k in tried {
-            g.tried.entry((connector.to_owned(), k)).or_insert(version);
+            g.tried.entry(key).or_insert(version);
         }
     }
 
@@ -550,6 +696,115 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_one_marker_per_dispatched_kind_can_reconcile_a_snapshot() {
+        let hub = Hub::new();
+        let id = hub.enqueue(Request {
+            command: "resync",
+            kind: None,
+            kinds: vec!["repo".into(), "team".into()],
+            ..req(&[], "background")
+        });
+        let marker = |kind| json!({"type":"snapshot_complete","command_id":id,"kind":kind});
+        let apply = |source, msg| hub.on_messages(source, &[msg], 1);
+        assert!(apply("github", marker("repo")).is_empty());
+        hub.take("github", Duration::ZERO).await;
+        assert!(apply("other", marker("repo")).is_empty());
+        assert!(apply("github", marker("branch")).is_empty());
+        let record = json!({"type":"record","command_id":id,"kind":"repo","externalId":"r1"});
+        apply("github", record);
+        assert_eq!(
+            apply("github", marker("repo")),
+            vec![("repo".into(), BTreeSet::from(["r1".into()]))]
+        );
+        assert!(apply("github", marker("repo")).is_empty());
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        apply("other", done.clone());
+        assert_eq!(hub.get(&id).unwrap().status, Status::Pending);
+        apply("github", done.clone());
+        assert_eq!(
+            hub.get(&id).unwrap().errors[0]["code"],
+            "incomplete_snapshot"
+        );
+        assert_eq!(hub.last_read("github", "team"), None);
+        assert!(apply("github", marker("team")).is_empty());
+        apply("github", done);
+        assert_eq!(hub.get(&id).unwrap().status, Status::Failed);
+    }
+
+    #[tokio::test]
+    async fn scoped_observations_require_the_dispatched_id_and_requested_external_id() {
+        let hub = Hub::new();
+        hub.begin_session("github");
+        let id = hub.enqueue(req(&["left"], "interactive"));
+        let record =
+            |ext| json!({"type":"record","command_id":id,"kind":"repository","externalId":ext});
+        assert!(!hub.accepts_session_response("github", &record("left")));
+        hub.take("github", Duration::ZERO).await;
+        assert!(hub.accepts_session_response("github", &record("left")));
+        assert!(!hub.accepts_session_response("github", &record("right")));
+        assert!(!hub.accepts_session_response("another", &record("left")));
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        hub.on_messages("github", &[done], 1);
+        assert!(!hub.session_overdue("github", u64::MAX));
+        assert!(!hub.accepts_session_response("github", &record("left")));
+    }
+
+    #[tokio::test]
+    async fn late_success_cannot_certify_an_expired_incomplete_scan() {
+        let hub = Hub::new();
+        let id = hub.enqueue(Request {
+            command: "resync",
+            kind: None,
+            kinds: vec!["repository".into()],
+            ..req(&[], "background")
+        });
+        hub.take("github", Duration::ZERO).await;
+        hub.inner
+            .lock()
+            .unwrap()
+            .commands
+            .get_mut(&id)
+            .unwrap()
+            .deadline = 0;
+        assert_eq!(hub.get(&id).unwrap().status, Status::TimedOut);
+        let late = [
+            json!({"type": "snapshot_complete", "command_id": id, "kind": "repository"}),
+            json!({"type": "complete", "command_id": id, "status": "succeeded"}),
+        ];
+        assert!(hub.on_messages("github", &late, 3).is_empty());
+        let result = hub.get(&id).unwrap();
+        assert_eq!(result.status, Status::Failed);
+        assert_eq!(result.errors[0]["code"], "incomplete_snapshot");
+        assert_eq!(hub.last_read("github", "repository"), None);
+    }
+
+    #[tokio::test]
+    async fn disconnect_fails_delivered_work_and_preserves_undelivered_work() {
+        let hub = Hub::new();
+        hub.begin_session("github");
+        let id = hub.enqueue(req(&["1"], "interactive"));
+        assert!(!hub.session_overdue("github", u64::MAX));
+        hub.take("github", Duration::ZERO).await;
+        assert!(hub.session_overdue("github", u64::MAX));
+        let queued = hub.enqueue(req(&["2"], "interactive"));
+        hub.disconnect("github");
+        assert_eq!(hub.get(&id).unwrap().errors[0]["code"], "disconnected");
+        assert_eq!(hub.get(&queued).unwrap().status, Status::Pending);
+        assert_eq!(
+            hub.take("github", Duration::ZERO).await[0]["command_id"],
+            queued
+        );
+        assert!(
+            hub.on_messages(
+                "github",
+                &[json!({"type":"snapshot_complete","command_id":queued,"kind":"repository"})],
+                1
+            )
+            .is_empty()
+        );
+    }
+
+    #[tokio::test]
     async fn coalescing_priorities_and_completion() {
         let hub = Hub::new();
         let a = hub.enqueue(req(&["1", "2"], "background"));
@@ -580,8 +835,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_snapshot_reconciles_only_the_ids_seen_for_its_kind() {
+    #[tokio::test]
+    async fn a_snapshot_reconciles_only_the_ids_seen_for_its_kind() {
         let hub = Hub::new();
         let id = hub.enqueue(Request {
             command: "resync",
@@ -589,6 +844,10 @@ mod tests {
             kind: None,
             ..req(&[], "background")
         });
+        assert_eq!(
+            hub.take("github", Duration::ZERO).await[0]["command_id"],
+            id
+        );
         let records = [
             json!({"type": "record", "command_id": id, "kind": "repository", "externalId": "one"}),
             json!({"type": "record", "command_id": id, "kind": "team", "externalId": "team"}),
