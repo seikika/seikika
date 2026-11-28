@@ -368,3 +368,30 @@ TypeScript 5.9.3 also checked the consumer with strict NodeNext settings. The se
 loopback suite passed 27 shared command cases per SDK and the report, served entity, and refresh
 checks on each host. At the time of the exercise the npm and PyPI connector package lookups
 returned 404 and the Go module proxy listed no tagged version.
+
+## Good Standard, Bad Standard catalog (2026-11-28)
+
+The nested Astro consumer builds 105 standard entries from one collection. Comparing names with
+[CodeRabbit's published inventory](https://docs.coderabbit.ai/tools/list) accounted for all 60
+listed integrations. Seikika derived one adoption scorecard per entry with zero diagnostics.
+Four fixtures exercise missing evidence and the documented, runnable and packaged levels.
+
+The build checks the generated skill index against the SHA-256 digest of every published skill and
+checks each standard's Markdown alternate. The Lighthouse recipe was run against a local page in
+Chromium using Lighthouse 13.6.0. A performance score of 87 against a budget of 90 produced a
+three-point shortfall and failed the ratchet. A missing category failed the input adapter.
+
+## Evidence for the Good Standard, Bad Standard rubric (2026-11-28)
+
+The [published methodology](../sites/good-standard-bad-standard/src/pages/about.astro) traces the
+directory's criteria to W3C specification and implementation guidance, ISO/IEC drafting and
+review, IETF maturity requirements, the Java Community Process, CNCF conformance submissions,
+OpenStand and the Agent Skills format. The equal weights and agent checks are editorial choices.
+
+An independent design review challenged counting installation popularity as adoption of a specific
+practice and treating a portable output format as proof that a skill works across agent harnesses.
+An implementation review removed unsupported claims, required dates on individual findings and
+clarified downstream independence. The final checks compare all card, detail, Markdown and JSON
+scores, and cover the distinction between contrary evidence and an inconclusive trial. A separately
+recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
+produced no completed harness runs. Its deterministic fixture remains available for replay.

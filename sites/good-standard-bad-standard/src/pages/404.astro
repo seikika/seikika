@@ -1,0 +1,26 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Page not found · Good Standard, Bad Standard"
+  description="Find software standards in the Good Standard, Bad Standard directory."
+>
+  <section class="missing">
+    <p class="eyebrow">404</p>
+    <h1>
+      Page not found<span class="red">.</span>
+    </h1>
+    <a class="button primary" href="/#directory">
+      Browse the directory <span aria-hidden="true">→</span>
+    </a>
+  </section>
+</Layout>
+<style>
+  .missing {
+    padding-block: clamp(4rem, 10vw, 10rem);
+  }
+  .missing h1 {
+    margin: 1rem 0 2rem;
+  }
+</style>

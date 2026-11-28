@@ -1,0 +1,542 @@
+---
+import Layout from "../layouts/Layout.astro";
+import rubric from "../../scoring/rubric.json";
+
+const notes = [
+  [
+    "definition",
+    "Can two readers identify the same obligation?",
+    "Look for the intended outcome, who or what must conform, and which requirements are optional. A version or dated specification gives both readers the same starting point.",
+  ],
+  [
+    "measurement",
+    "Can someone repeat the measurement?",
+    "Identify the inputs, procedure, units and conditions. If timing or human judgment can change the result, explain how to compare observations.",
+  ],
+  [
+    "conformance",
+    "What would demonstrate a violation?",
+    "Look for published test cases, reference fixtures or a conformance suite with expected results. Passing and failing examples reveal how the rule handles boundary cases.",
+  ],
+  [
+    "ci",
+    "Can a change trigger a useful check?",
+    "Find a documented CI check that can block a change. Trace how its failure reaches the reviewer with enough detail to locate the problem. A documented manual follow-up can complement the automated check.",
+  ],
+  [
+    "adoption",
+    "Has another team put it to work?",
+    "Look for an identifiable downstream project, implementation or deployment using this practice. A linked configuration is stronger evidence than a download count.",
+  ],
+  [
+    "firstRun",
+    "Can a newcomer complete a first run?",
+    "Start from the documented prerequisites and follow the first invocation. The guide should say what success or failure looks like so a newcomer can recognize the result.",
+  ],
+  [
+    "guidance",
+    "Can an agent act on a specific finding?",
+    "Look for bounded instructions that identify the scope, the action to take, the expected result and what to do if the check fails. A worked example lets an agent compare its own findings.",
+  ],
+  [
+    "portability",
+    "Does the practice work in two agent harnesses?",
+    "Look for published passing results from two named agent harnesses applying the same practice. A portable skill file makes this experiment possible. The results establish whether it worked.",
+  ],
+] as const;
+
+const questions = rubric.map(({ id, label }) => {
+  const note = notes.find(([key]) => key === id);
+  if (!note) throw new Error(`Missing methodology explanation for ${id}`);
+  return { label, question: note[1], evidence: note[2] };
+});
+
+const sources = [
+  [
+    "ISO and IEC",
+    "Directives for technical work and drafting",
+    "The procedures describe consensus and review. The drafting rules give requirements an objectively verifiable outcome. The performance principle leaves room for different implementations.",
+    [
+      [
+        "Part 1 · Technical work",
+        "https://assets.iec.ch/sd/ISO-IEC_Directives_Part-1_2026.html",
+      ],
+      [
+        "Part 2 · Drafting rules",
+        "https://www.iso.org/directives-and-policies.html",
+      ],
+      [
+        "ISO explanation of requirements",
+        "https://www.iso.org/foreword-supplementary-information.html",
+      ],
+    ],
+  ],
+  [
+    "W3C",
+    "Specification quality and implementation experience",
+    "The QA guidelines identify the parties that must conform, legitimate variations and testable assertions. The Recommendation Track considers wide review, independent implementations and difficulties reported by implementers.",
+    [
+      [
+        "QA Framework · Specification Guidelines",
+        "https://www.w3.org/TR/qaframe-spec/",
+      ],
+      [
+        "W3C Process · Implementation Experience",
+        "https://www.w3.org/policies/process/#implementation-experience",
+      ],
+    ],
+  ],
+  [
+    "IETF",
+    "Requirement levels and standards maturity",
+    "BCP 14 distinguishes obligations, recommendations and options. Its special meanings apply to uppercase keywords in documents using the convention. Advancement to Internet Standard includes independent interoperating implementations and successful operational experience.",
+    [
+      [
+        "RFC 2119 · Requirement levels",
+        "https://www.rfc-editor.org/rfc/rfc2119.html",
+      ],
+      [
+        "RFC 8174 · Uppercase keywords",
+        "https://www.rfc-editor.org/rfc/rfc8174.html",
+      ],
+      [
+        "RFC 6410 §2.2 · Internet Standard",
+        "https://www.rfc-editor.org/rfc/rfc6410.html#section-2.2",
+      ],
+    ],
+  ],
+  [
+    "Java Community Process",
+    "Reference implementations and compatibility tests",
+    "A reference implementation demonstrates how a Java specification can be implemented. A Technology Compatibility Kit gives other implementers tests, tools and documentation for checking that claim.",
+    [["Java Community Process document", "https://jcp.org/en/procedures/jcp2"]],
+  ],
+  [
+    "CNCF",
+    "Versioned Kubernetes conformance results",
+    "Vendors submit results against a Kubernetes release. Logs and test reports give reviewers artifacts they can inspect, and published submissions let others examine evidence across implementations.",
+    [
+      [
+        "Certified Kubernetes Conformance Program",
+        "https://github.com/cncf/k8s-conformance",
+      ],
+    ],
+  ],
+  [
+    "OpenStand",
+    "Voluntary adoption and accountable governance",
+    "These principles connect voluntary market adoption with technical merit, broad consensus, transparency, opportunities to appeal and periodic review. Popularity alone tells us little about how disagreements are resolved.",
+    [
+      [
+        "RFC 6852 §2 · Modern Paradigm for Standards",
+        "https://www.rfc-editor.org/rfc/rfc6852.html#section-2",
+      ],
+    ],
+  ],
+  [
+    "Agent Skills",
+    "Portable operating instructions",
+    "A named SKILL.md file declares when a skill is useful and carries the instructions for using it. Agents can discover a skill from its description and load more detail when a task calls for it.",
+    [["Agent Skills format", "https://agentskills.io/specification"]],
+  ],
+] as const;
+---
+
+<Layout
+  title="What makes a good standard? · Good Standard, Bad Standard"
+  description="How to judge a software standard, interpret its evidence, and check the industry practices behind the assessment."
+>
+  <article class="method">
+    <a class="crumb" href="/#directory">
+      ← Standards directory
+    </a>
+    <header>
+      <p class="eyebrow">
+        <span class="indicator"></span> Our method
+      </p>
+      <h1>
+        What makes a <em>good</em> standard?
+      </h1>
+      <p class="opening">
+        A good standard helps two teams reach the same decision about the same
+        work. It tells them what matters, how to check it and what to do when
+        the check fails.
+      </p>
+    </header>
+    <div class="body-grid">
+      <aside aria-label="On this page">
+        <div class="jump">
+          <p>On this page</p>
+          <a href="#practice">From rule to practice</a>
+          <a href="#criteria">Assessment criteria</a>
+          <a href="#score">Reading a score</a>
+          <a href="#reproduce">Reproduce the scores</a>
+          <a href="#sources">The research</a>
+          <a href="#contribute">Contribute evidence</a>
+        </div>
+      </aside>
+      <div class="chapters">
+        <section id="practice">
+          <h2>From rule to practice</h2>
+          <p>
+            A specification can define how a file should be interpreted. A team
+            can also adopt a local standard for how quickly a page should load.
+            Each directory entry pairs the practice with a tool that helps
+            enforce it. Look for the practice that solves a problem you actually
+            have.
+          </p>
+          <div class="example">
+            <h3>“Make the site fast” leaves the decision open.</h3>
+            <p>
+              For a mobile checkout, name the route, device profile and budget.
+              Pin the Lighthouse version, run several audits of the production
+              build under the same conditions and save the median performance
+              score with its reports. Now a reviewer can compare a change
+              against a baseline and inspect the metric that moved.
+            </p>
+            <p>
+              A high score on an empty checkout page would miss the purpose.
+              Include a test that a customer can still complete checkout. Pair
+              accessibility audits with a keyboard walkthrough.{" "}
+              <a href="/standards/lighthouse/">Read the Lighthouse entry</a> ·{" "}
+              <a href="https://developer.chrome.com/docs/lighthouse/performance/performance-scoring">
+                Lighthouse scoring
+              </a>{" "}
+              ·{" "}
+              <a href="https://www.w3.org/WAI/test-evaluate/tools/selecting/">
+                W3C guidance on evaluation tools
+              </a>
+            </p>
+          </div>
+          <h3>Make the cost fit the risk.</h3>
+          <p>
+            A formatter can check every commit cheaply. A full mobile
+            performance suite may belong on release candidates, with a shorter
+            check on pull requests. Before turning a warning into a release
+            gate, estimate what a miss would cost, how often the check raises a
+            false alarm and who can investigate or grant a documented exception.
+          </p>
+        </section>
+        <section id="criteria">
+          <h2>Assessment criteria</h2>
+          <p>
+            Our editors apply the same questions to formal specifications,
+            project conventions and tool-enforced practices. A claim needs a
+            source that a reader can inspect.
+          </p>
+          <dl class="criteria">
+            {questions.map(({ label, question, evidence }) => (
+              <div>
+                <dt>
+                  <span>{label}</span>
+                  {question}
+                </dt>
+                <dd>{evidence}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section id="score">
+          <h2>Reading a score</h2>
+          <p>
+            In rubric version 1, each verified dimension earns one point. All{" "}
+            {rubric.length} stay in the denominator. For example, four verified
+            dimensions and {rubric.length - 4} unknowns yield 4/{rubric.length}.
+            An unknown identifies an open research question. A contrary finding
+            requires a cited observation that contradicts the criterion, such as
+            a documented CI check that reports violations but still permits the
+            change. Both remain visible so readers can make different decisions
+            about them.
+          </p>
+          <p>
+            Seikika calculates the result from the recorded judgments. Each
+            finding records a rationale, and verified or contrary findings cite
+            the evidence behind the judgment. A team's own conformance result
+            comes from running the relevant checks against its software. A
+            Seikika package is optional and earns zero points. A team can adopt
+            a well-defined manual review with a lower score when the judgment it
+            requires matters more than CI enforcement.
+          </p>
+          <h3>Adoption answers one question.</h3>
+          <p>
+            Shopify’s theme store requires minimum Lighthouse performance and
+            accessibility scores across multiple page types. That shows one real
+            market using budgets and illustrates why each team must choose
+            targets for its own users.{" "}
+            <a href="https://shopify.dev/docs/storefronts/themes/store/requirements">
+              Shopify theme requirements ↗
+            </a>
+          </p>
+          <p>
+            An independent production deployment can expose ambiguities that the
+            author never encountered. Download counts and stars can reflect
+            curiosity or bundled dependencies. A widely installed tool may
+            enforce a poorly chosen rule. A precise new standard can earn credit
+            for its definition and tests while adoption evidence is still
+            emerging.
+          </p>
+          <h3>Ask who can change the rule.</h3>
+          <p>
+            Look for public decisions, a way to challenge an interpretation,
+            named maintainers, and versioned corrections or deprecation notices.
+            Consensus gives affected implementers a chance to raise incompatible
+            requirements. A visible maintenance process helps teams decide when
+            to upgrade and what to retest.
+          </p>
+        </section>
+        <section id="reproduce">
+          <h2>Reproduce the scores</h2>
+          <p>
+            With Node.js 22 or later and curl, run these commands in an empty
+            directory. The verifier recounts the eight evidence checks from the
+            recorded findings, verifies the SHA-256 digest of each archived
+            Lighthouse report, and reads its five category scores. You can
+            inspect each cited source separately to challenge the editorial
+            judgment.
+          </p>
+          <pre class="replay"><code>{`site=${Astro.site?.origin}
+curl -fsSLO "$site/catalog.json" &&
+  curl -fsSLO "$site/evidence/verify.mjs" &&
+  curl -fsSLO "$site/evidence/lighthouse/lab-captures.json" &&
+  curl -fsSLO "$site/evidence/lighthouse/home.lhr.json.gz" &&
+  curl -fsSLO "$site/evidence/lighthouse/detail.lhr.json.gz" &&
+  node verify.mjs catalog.json lab-captures.json`}</code></pre>
+          <p>
+            The archived reports capture an earlier edition of this site. For a
+            fresh measurement, use the pinned Lighthouse command and compare the
+            same route, device profile and browser. To test an agent, replay the
+            synthetic case in a clean workspace and grade its answer.
+          </p>
+          <div class="citations">
+            <a href="/recipes/lighthouse/README.md">
+              Run Lighthouse on your build ↗
+            </a>
+            <a href="/evidence/lighthouse/README.md">
+              Replay the agent benchmark ↗
+            </a>
+          </div>
+        </section>
+        <section id="sources">
+          <h2>The research behind the rubric</h2>
+          <p>
+            These organizations solve different standardization problems. We
+            drew on their published practices to design the directory’s
+            editorial assessment. Each organization retains its own approval and
+            certification process.
+          </p>
+          <ul class="sources">
+            {sources.map(([publisher, title, summary, links]) => (
+              <li>
+                <p class="publisher">{publisher}</p>
+                <h3>{title}</h3>
+                <p>{summary}</p>
+                <div class="citations">
+                  {links.map(([label, href]) => (
+                    <a href={href}>{label} ↗</a>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section id="contribute">
+          <h2>Contribute evidence</h2>
+          <p>
+            Anyone can propose a practice, supply a missing implementation
+            example or challenge a rating. Name the entry and dimension, link
+            the exact specification section, release, test suite or downstream
+            configuration, and explain which judgment the evidence supports.
+            Include a reproducible example when it would settle the question.
+          </p>
+          <p>
+            Tool authors can also supply a Seikika package and installation
+            instructions. The initial tool inventory drew on{" "}
+            <a href="https://docs.coderabbit.ai/tools/list">
+              CodeRabbit’s integration list
+            </a>
+            .
+          </p>
+          <a
+            class="button primary"
+            href="https://github.com/seikika/seikika/issues/new?title=Standards%20directory%3A%20"
+          >
+            Propose an entry or correction <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+      </div>
+    </div>
+  </article>
+</Layout>
+<style>
+  .replay {
+    background: #eef1e8;
+    border: 1px solid #bac4b3;
+    border-radius: 6px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    max-width: 100%;
+  }
+  .chapters {
+    min-width: 0;
+  }
+  .method {
+    padding: 2.5rem 0 4rem;
+  }
+  .method header {
+    max-width: 53rem;
+    padding-block: 2.7rem 3.2rem;
+  }
+  .method h1 {
+    font-size: clamp(3.1rem, 6.8vw, 6.2rem);
+    line-height: 0.98;
+    margin: 1rem 0 1.5rem;
+    letter-spacing: -0.065em;
+  }
+  .method h1 em {
+    color: #426b39;
+    font-style: normal;
+  }
+  .opening {
+    font-size: clamp(1.18rem, 2.2vw, 1.5rem);
+    max-width: 46rem;
+    line-height: 1.5;
+  }
+  .body-grid {
+    display: grid;
+    grid-template-columns: minmax(10rem, 0.34fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 6vw, 6.5rem);
+    border-top: 1px solid var(--rule);
+  }
+  .jump {
+    display: grid;
+    gap: 0.7rem;
+    position: sticky;
+    top: 1.5rem;
+    padding: 2rem 0;
+    align-content: start;
+  }
+  .jump p,
+  .criteria dt span,
+  .publisher {
+    font: bold 0.76rem/1.5 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    color: #45613c;
+  }
+  .jump a {
+    font-size: 0.95rem;
+    text-underline-offset: 0.2em;
+  }
+  .chapters {
+    max-width: 50rem;
+  }
+  .chapters section {
+    padding-block: 2rem;
+    border-bottom: 1px solid var(--rule);
+    scroll-margin-top: 0.7rem;
+  }
+  .chapters section:last-child {
+    border: 0;
+  }
+  .chapters h2 {
+    font-size: clamp(1.7rem, 3.5vw, 2.6rem);
+    letter-spacing: -0.055em;
+    line-height: 1.1;
+    margin: 0 0 1rem;
+  }
+  .chapters h3,
+  .criteria dt {
+    font-size: 1.1rem;
+    line-height: 1.4;
+    margin: 1.3rem 0 0.4rem;
+  }
+  .chapters p,
+  .criteria dd {
+    font-size: 1.04rem;
+    line-height: 1.65;
+  }
+  .chapters p + p {
+    margin-top: 0.75rem;
+  }
+  .chapters a {
+    text-underline-offset: 0.16em;
+  }
+  .example {
+    margin-block: 1.4rem;
+    background: #e9efdf;
+    border-inline-start: 3px solid #527b48;
+    border-radius: 0 6px 6px 0;
+    padding: 1.1rem 1.35rem;
+  }
+  .example h3 {
+    margin-top: 0;
+  }
+  .criteria {
+    margin: 1.4rem 0 0;
+  }
+  .criteria div {
+    padding: 0.9rem 0;
+    border-top: 1px solid #cdd2c5;
+  }
+  .criteria dt {
+    margin: 0;
+    font-weight: bold;
+  }
+  .criteria dt span {
+    display: block;
+    margin-bottom: 0.22rem;
+  }
+  .criteria dd {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+  }
+  .sources {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+  }
+  .sources li {
+    padding: 1rem 0;
+    border-top: 1px solid #cdd2c5;
+  }
+  .sources p.publisher {
+    font-size: 0.74rem;
+  }
+  .sources h3 {
+    margin: 0.2rem 0;
+  }
+  .citations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+    margin-top: 0.4rem;
+    font-size: 0.93rem;
+  }
+  #contribute .button {
+    margin-top: 1.25rem;
+  }
+  @media (max-width: 740px) {
+    .method {
+      padding-top: 1.7rem;
+    }
+    .method header {
+      padding-block: 2rem;
+    }
+    .body-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1rem;
+      padding: 1.1rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .jump p {
+      flex-basis: 100%;
+    }
+  }
+</style>
