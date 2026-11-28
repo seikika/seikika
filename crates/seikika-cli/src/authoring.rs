@@ -153,6 +153,9 @@ impl Recipe {
             json!(self.description),
             card.title.as_deref().unwrap_or(&card.name)
         );
+        if let Some(description) = &card.description {
+            writeln!(out, "{description}\n").unwrap();
+        }
         let recipe_arg = recipe
             .iter()
             .map(|part| part.to_string_lossy())

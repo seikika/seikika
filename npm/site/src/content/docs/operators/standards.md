@@ -115,3 +115,5 @@ Use a **waiver** after your team accepts a specific rule failure on one entity. 
 Run `seikika validate` and review the report. The rule counts as waived when it fails, and its evidence stays visible. Once the underlying finding is fixed, remove the waiver and check the result with the CI gate.
 
 See [scorecard outcomes](/concepts/scorecards/) for how failures, unknown results, and waivers affect the report.
+
+For a requirement agents encounter during editing, use the team's recent findings to decide whether a generated skill would help. [Choose and test a standard-derived skill](/operators/compiled-skills/)

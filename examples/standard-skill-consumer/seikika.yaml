@@ -1,0 +1,14 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: receipt-team
+  title: Receipt team standards
+  owner: group:receipts
+  seikika: "0.1"
+include:
+  - package: packages/file-size
+    with:
+      name: receipt-size
+      title: Receipt module size
+      owner: group:receipts
+      files: [src/**/*.py]
+      limit: 2

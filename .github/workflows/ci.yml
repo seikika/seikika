@@ -54,6 +54,11 @@ jobs:
           SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
           check .seikika/writing-skill.json
           site-page:npm/site/src/content/docs/maintainers/writing.md
+      - name: Rehearse package-author and consumer skill verification
+        run: >-
+          PATH="$PWD/target/debug:$PATH"
+          SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3
+          examples/standard-skill-consumer/verify.py packages/file-size
       - name: Rehearse standard adoption and rejection with the built CLI
         run: python3 experiments/rebellion-ab/smoke.py
       - name: Organization federation standards
