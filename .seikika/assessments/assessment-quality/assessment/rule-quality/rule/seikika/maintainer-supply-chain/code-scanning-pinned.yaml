@@ -1,46 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned
 rubric: assessment-quality
-subjectHash: b8b2fbc1f390
-assessor: {kind: agent, name: cursor-reviewer-12, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 2cb53599cc82
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-supply-chain/code-scanning-pinned.yaml
-      land. The text regex is repo.rs:143-145, matching any workflow's raw
-      text including comments, and workflows.rs:243-251 reads the `uses:`.
-      codeql.yml:2 is the comment naming the action, and repository.yaml:120
-      holds the fixed evidence. In repository.yaml, 99-102 and 126-127 hold
-      the stay condition. acme/unsafe has codeScanning false
-      (.seikika/fixtures/workspace.ndjson:61). openssf-template.md:73 and O1
-      at 112 match, and results.json records
-      maintainer-openssf:Pinned-Dependencies at `ten`.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-supply-chain/code-scanning-pinned.yaml.
+      crates/seikika-connector-workspace/src/repo.rs checks whether a workflow
+      text match exists. A parsed per-use pin classification in
+      crates/seikika-connector-workspace/src/workflows.rs answers a stronger
+      question.
   - criterion: complete
     verdict: pass
     reason: >-
-      All four fails match the sources. threshold-justified is the strongest:
-      the rule's own rationale says it stays until Pinned-Dependencies reaches
-      10 (repository.yaml:126-127), and that has happened. The cross-card
-      "implied by pinned-to-sha" point stretches thresholds.md:24-25, which is
-      about a card's own levels, but it isn't needed.
+      The original considers missing config, mixed pinning, evidence and
+      redundancy with the forwarded OpenSSF result.
+      .seikika/standards/repository.yaml records the stated retirement
+      condition.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Each fail rests on code (a regex over text), a fixed evidence string, or
-      a recorded score against a stated condition. A second assessor would
-      agree.
+      .seikika/tests/standards.test.yaml exercises focused and partial
+      repository states, while the small predicate in
+      crates/seikika-connector-workspace/src/repo.rs is sufficient to check
+      the claimed source of false positives.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Setting codeScanningPinned from the parsed `uses:` flips measures-intent
-      and hard-to-game. Split evidence for a missing workflow flips
-      fix-leads-to-pass. Retiring the rule under a decision resolves
-      threshold-justified.
+      The assessment proposes the existing per-use signal or deletion of the
+      redundant check. Both address the stated purpose of
+      .seikika/standards/repository.yaml without relying on raw text.
 summary: >-
-  Trustworthy. Every citation lands, including Pinned-Dependencies at ten
-  in results.json, which ends the rule's own stated reason to exist. The
-  text-regex and missing-CodeQL fails are real, and the suggestions would
-  fix them.
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

@@ -312,6 +312,9 @@ seikika assess check .seikika --skip runner,github-actions \
   Use `--require-meets` with `--queue --campaign NAME` to fail a verification run if the
   selected campaign scope is empty, contains a subject without an applicable rubric, or
   contains a subject below Meets. Action filters and display limits leave the gate unchanged.
+  JSON output and run manifests include `campaignProgress.meetsGate` with the gate verdict,
+  empty-scope indicator, and counts of unmatched subjects and subjects below Meets with an
+  applicable rubric. Markdown shows the gate result and explains a failure.
 - A run manifest records the checked-out Git commit and tree, a dirty flag, tool versions,
   connector coverage, rubric hashes, and digests of parsed assessment files, collected input and
   output. For dirty work, retain the patch and files alongside it. Skipped connectors, unknown

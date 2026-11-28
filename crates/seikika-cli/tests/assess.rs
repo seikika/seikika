@@ -596,14 +596,18 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
         .concat(),
     );
     assert_eq!(gated.status.code(), Some(1));
+    let mut expected = filtered;
+    expected["campaignProgress"]["meetsGate"] = serde_json::json!({
+        "passed": false, "emptyScope": false, "belowMeets": 2, "unmatched": 0
+    });
     assert_eq!(
         serde_json::from_slice::<Value>(&gated.stdout).unwrap(),
-        filtered
+        expected
     );
     let run: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
     assert_eq!(run["exitCode"], 1);
     assert_eq!(run["scope"]["requireMeets"], true);
-    assert_eq!(run["campaignProgress"], filtered["campaignProgress"]);
+    assert_eq!(run["campaignProgress"], expected["campaignProgress"]);
     let passing = seikika(
         &[
             campaign.as_slice(),
@@ -612,6 +616,14 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
         .concat(),
     );
     assert!(stdout(&passing).contains("Campaign meeting 1/1"));
+    assert!(stdout(&passing).contains("Meets gate passed."));
+    let gated_markdown =
+        seikika(&[base.as_slice(), &["--require-meets", "--action", "repair"]].concat());
+    assert_eq!(gated_markdown.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&gated_markdown.stdout)
+            .contains("Meets gate failed. 2 below Meets, 0 without an applicable rubric.")
+    );
     assert!(
         stdout(&seikika(&base))
             .contains("Campaign meeting 1/3 in the selected scope and 1/4 overall.")
@@ -658,11 +670,19 @@ fn campaign_meets_gate_rejects_empty_and_unmatched_scopes() {
         serde_json::json!(["thing:a"])
     );
     assert_eq!(output["campaignProgress"]["overall"]["meeting"], 1);
+    assert_eq!(
+        output["campaignProgress"]["meetsGate"],
+        serde_json::json!({"passed": false, "emptyScope": false, "belowMeets": 0, "unmatched": 1})
+    );
     std::fs::write(fixtures, "").unwrap();
     let empty = seikika(&gate);
     assert_eq!(empty.status.code(), Some(1));
     let output: Value = serde_json::from_slice(&empty.stdout).unwrap();
     assert_eq!(output["campaignProgress"]["overall"]["inScope"], 0);
+    assert_eq!(
+        output["campaignProgress"]["meetsGate"],
+        serde_json::json!({"passed": false, "emptyScope": true, "belowMeets": 0, "unmatched": 0})
+    );
     for args in [
         &["--queue", "--require-meets"][..],
         &["--campaign", "reviewed-things", "--require-meets"],

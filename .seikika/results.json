@@ -877,71 +877,6 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:repo/docs/links-resolve": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:repo/repo-hygiene/owners-are-teams": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-advisories/no-findings": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-schema/no-hardcoded-secrets": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/dependabot": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/workflows-have-owners": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/nothing-missing": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/agent-operable": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/documented": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
         "cites-everything": [
           "55caed82"
@@ -4482,6 +4417,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-12/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-13/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6485,10 +6423,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:repo/docs/links-resolve": {
-        "failing": {
-          "cites-everything": 3
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:repo/repo-hygiene/codeowners-catch-all": {
         "level": "gold"
@@ -6503,10 +6438,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:repo/repo-hygiene/owners-are-teams": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/cli-skill/has-skill": {
         "level": "gold"
@@ -6515,10 +6447,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-advisories/no-findings": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-agent-doc/checks-run-in-ci": {
         "level": "gold"
@@ -6806,10 +6735,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-python/no-findings": {
         "level": "gold"
@@ -6836,10 +6762,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-schema/no-hardcoded-secrets": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-schema/titled": {
         "level": "gold"
@@ -6905,22 +6828,13 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/dependabot": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-supply-chain/workflows-have-owners": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/meta-assessment/assessor-named": {
         "level": "gold"
@@ -7112,25 +7026,16 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/nothing-missing": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-layer/stages-declared": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/agent-operable": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/automated": {
         "level": "gold"
@@ -7139,10 +7044,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/documented": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/sdlc-stage/has-exit-criterion": {
         "level": "gold"

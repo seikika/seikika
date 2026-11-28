@@ -130,14 +130,14 @@ scorecards:
     - name: stdio-command
       level: silver
       check: entity.commandToken
-      evidence: "['stdio command is not a single token']"
+      evidence: "['mcp.json has a stdio command outside the supported executable forms']"
       fix: >-
-        Set command to one token (./bin/seikika-mcp or ${PLUGIN_ROOT}/bin/tool).
-        Do not use a shell string.
+        Set each stdio server's command in mcp.json to a bare executable on PATH
+        or a plugin-relative path such as ./bin/seikika-mcp. Put arguments in
+        args. Placeholders may be used in supported argument values.
       rationale: >-
-        The spec requires one token so the harness can start the server without
-        a shell; a shell string depends on which shell runs it and lets one
-        field chain extra commands.
+        Agent Plugins 1.0.0 clients resolve the executable directly and use the
+        argument array for the remaining invocation.
     - name: no-secret-headers
       level: gold
       check: entity.headerSecrets.size() == 0

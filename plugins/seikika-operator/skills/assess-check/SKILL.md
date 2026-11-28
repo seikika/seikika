@@ -29,6 +29,7 @@ For an explicit cohort, compare `selected.meetingEntities` across runs to identi
 Add `--require-meets` to the campaign queue command to verify completion. It exits with code 1
 if the scope is empty, any subject lacks an applicable rubric, or any subject is below Meets.
 Action filters and display limits leave the gate unchanged.
+Read the result and failure counts from `campaignProgress.meetsGate` in JSON and run manifests.
 Run the check again with `--entity ID --rubric RUBRIC --require-fresh` after updating that subject.
 Use `--run-manifest PATH` to retain campaign progress, version, connector and output evidence for the
 verification run.

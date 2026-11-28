@@ -276,16 +276,16 @@ fn check_report(
         rubrics.insert(r.name.clone(), json!(rows));
     }
     scope.check_matches()?;
+    let (report, scope_meets) = if options.queue {
+        queue::report(options, m, d, &scope, work, &files.invalid)
+    } else {
+        (json!({"rubrics": rubrics, "invalid": files.invalid}), false)
+    };
     let code = u8::from(
         !files.invalid.is_empty()
             || options.require_fresh && stale
-            || options.require_meets && !scope.meets(),
+            || options.require_meets && !scope_meets,
     );
-    let report = if options.queue {
-        queue::report(options, m, d, &scope, work, &files.invalid)
-    } else {
-        json!({"rubrics": rubrics, "invalid": files.invalid})
-    };
     Ok((report, code))
 }
 

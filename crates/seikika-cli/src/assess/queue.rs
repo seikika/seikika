@@ -61,28 +61,21 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    pub(super) fn meets(&self) -> bool {
-        self.campaign.is_some_and(|campaign| {
-            !self.matched.is_empty()
-                && campaign
-                    .entities
-                    .iter()
-                    .filter(|(id, _)| self.includes(id))
-                    .all(|(id, row)| row.meeting && self.matched.contains(id.as_str()))
-        })
-    }
-
-    fn progress(&self) -> Option<Value> {
+    fn progress(&self, unmatched: usize) -> Option<(Value, bool)> {
         let campaign = self.campaign?;
         let meeting = self
             .matched
             .iter()
             .copied()
             .filter(|id| campaign.entities.get(*id).is_some_and(|row| row.meeting));
+        let meeting_count = meeting.clone().count();
+        let below_meets = self.matched.len() - meeting_count;
+        let empty_scope = self.matched.is_empty() && unmatched == 0;
+        let scope_meets = !empty_scope && below_meets == 0 && unmatched == 0;
         let mut progress = json!({
             "selected": {
                 "inScope": self.matched.len(),
-                "meeting": meeting.clone().count(),
+                "meeting": meeting_count,
             },
             "overall": {
                 "inScope": campaign.in_scope,
@@ -92,7 +85,15 @@ impl<'a> Scope<'a> {
         if !self.options.entities.is_empty() {
             progress["selected"]["meetingEntities"] = json!(meeting.collect::<Vec<_>>());
         }
-        Some(progress)
+        if self.options.require_meets {
+            progress["meetsGate"] = json!({
+                "passed": scope_meets,
+                "emptyScope": empty_scope,
+                "belowMeets": below_meets,
+                "unmatched": unmatched,
+            });
+        }
+        Some((progress, scope_meets))
     }
 }
 
@@ -358,7 +359,7 @@ pub(super) fn report(
     scope: &Scope<'_>,
     mut queue: Vec<Value>,
     invalid: &BTreeMap<String, Vec<String>>,
-) -> Value {
+) -> (Value, bool) {
     let mut counts = BTreeMap::new();
     for item in &queue {
         *counts
@@ -393,6 +394,7 @@ pub(super) fn report(
             .filter(|id| scope.includes(id) && !scope.matched.contains(id.as_str()))
             .collect::<Vec<_>>()
     });
+    let progress = scope.progress(unmatched.as_ref().map_or(0, Vec::len));
     let mut report = json!({
         "scope": {"campaign": options.campaign, "rubric": options.rubric, "entities": options.entities, "action": options.action},
         "pendingByAction": counts,
@@ -405,10 +407,12 @@ pub(super) fn report(
     if options.share_rubrics {
         report["rubrics"] = json!(rubrics);
     }
-    if let Some(progress) = scope.progress() {
+    if let Some((progress, scope_meets)) = progress {
         report["campaignProgress"] = progress;
+        (report, scope_meets)
+    } else {
+        (report, false)
     }
-    report
 }
 
 fn write_findings(out: &mut String, row: &Value) {
@@ -426,20 +430,38 @@ fn write_findings(out: &mut String, row: &Value) {
     }
 }
 
+fn write_campaign_progress(out: &mut String, progress: &Value) {
+    let _ = writeln!(
+        out,
+        "\nCampaign meeting {}/{} in the selected scope and {}/{} overall.",
+        progress["selected"]["meeting"],
+        progress["selected"]["inScope"],
+        progress["overall"]["meeting"],
+        progress["overall"]["inScope"],
+    );
+    let Some(gate) = progress.get("meetsGate") else {
+        return;
+    };
+    if gate["passed"] == true {
+        let _ = writeln!(out, "Meets gate passed.");
+    } else if gate["emptyScope"] == true {
+        let _ = writeln!(out, "Meets gate failed. The campaign scope is empty.");
+    } else {
+        let _ = writeln!(
+            out,
+            "Meets gate failed. {} below Meets, {} without an applicable rubric.",
+            gate["belowMeets"], gate["unmatched"],
+        );
+    }
+}
+
 pub(super) fn markdown(report: &Value) -> String {
     let mut out = format!(
         "## Assessment queue\n\n{} pending, {} shown\n",
         report["totalPending"], report["returned"]
     );
     if let Some(progress) = report.get("campaignProgress") {
-        let _ = writeln!(
-            out,
-            "\nCampaign meeting {}/{} in the selected scope and {}/{} overall.",
-            progress["selected"]["meeting"],
-            progress["selected"]["inScope"],
-            progress["overall"]["meeting"],
-            progress["overall"]["inScope"],
-        );
+        write_campaign_progress(&mut out, progress);
     }
     for row in report["queue"].as_array().into_iter().flatten() {
         let reasons = row["reasons"]

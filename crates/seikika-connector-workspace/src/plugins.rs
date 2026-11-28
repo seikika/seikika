@@ -108,11 +108,10 @@ fn mcp_facts(mcp: &Value) -> (bool, Vec<String>, Vec<String>) {
     (command_token, header_secrets, path_escapes)
 }
 
-/// A single token: bare, `./…`, or rooted at `${PLUGIN_ROOT}` / `${PLUGIN_DATA}`. No spaces.
+/// An executable on PATH or a plugin-relative path starting with `./`.
 fn command_token_ok(command: &str) -> bool {
-    let re =
-        compile(r"^(?:(?:\./|\$\{PLUGIN_ROOT\}/|\$\{PLUGIN_DATA\}/)?)[A-Za-z0-9][A-Za-z0-9._/-]*$");
-    !command.is_empty() && !escapes(command) && re.is_match(command)
+    let re = compile(r"^(?:[A-Za-z0-9][A-Za-z0-9._-]*|\./[A-Za-z0-9][A-Za-z0-9._/-]*)$");
+    !escapes(command) && re.is_match(command)
 }
 
 fn escapes(path: &str) -> bool {
@@ -273,6 +272,25 @@ mod tests {
         assert_eq!(rec["headerSecrets"], json!([]));
         assert_eq!(rec["pathEscapes"], json!([]));
         assert_eq!(rec["secretHits"], json!([]));
+    }
+
+    #[test]
+    fn stdio_commands_follow_the_spec_path_forms() {
+        for command in ["seikika-mcp", "./bin/seikika-mcp", "./bin/_server"] {
+            assert!(command_token_ok(command), "{command}");
+        }
+        for command in [
+            "",
+            "./",
+            "./bin/../tool",
+            "bin/tool",
+            "/bin/tool",
+            "${PLUGIN_ROOT}/bin/tool",
+            "${PLUGIN_DATA}/bin/tool",
+            "sh -c tool",
+        ] {
+            assert!(!command_token_ok(command), "{command}");
+        }
     }
 
     #[test]

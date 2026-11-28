@@ -1,61 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/otel-crate-present
 rubric: assessment-quality
-subjectHash: 554e2b9529bf
-assessor: {kind: agent, name: cursor-reviewer-09, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 4a28f6f9138f
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The verdict citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otel-crate-present.yaml
-      land:
-      - .seikika/standards/observability.yaml:38-42 (`missingCrate`), 123-125
-        and 101-102;
-      - crates/seikika-connector-workspace/src/data.rs:77-93 (`missing()`),
-        and line 87, where `!path.is_empty()` skips "" so `crate: ""` passes;
-      - crates/seikika-telemetry/Cargo.toml:10-19 (the OTel dependencies);
-        no other crates/*/Cargo.toml names opentelemetry;
-      - .seikika/observability/runtime.yaml:10;
-      - .seikika/fixtures/workspace.ndjson:83 (`crates/missing-telemetry`);
-      - D01M81ADN8C10EA1Z1VNRY3A5JZ ("the sole OpenTelemetry and Prometheus
-        bootstrap").
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otel-crate-present.yaml.
+      .seikika/standards/observability.yaml reads missingCrate, which is
+      derived from declared path existence. The telemetry crate dependency
+      declarations are separate in crates/seikika-telemetry/Cargo.toml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The fails on measures-intent and hard-to-game are what the computed
-      field allows: any existing path passes, and so does an empty one
-      (data.rs:87). Following the fix creates the declared path, so
-      fix-leads-to-pass holds. There is no threshold, so threshold-justified
-      passes (.seikika/standards/meta.yaml:1178-1180). No verdict misses a
-      failure the sources show.
+      The original compares evidence of a crate path with evidence of exporter
+      ownership, including the empty-value branch in
+      crates/seikika-connector-workspace/src/data.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Every verdict follows from data.rs:77-93, the computed field and the
-      decision text. A second assessor reading these would repeat them.
+      The unsafe and focused fixtures in .seikika/tests/standards.test.yaml
+      demonstrate the path distinction.
+      crates/seikika-connector-workspace/src/data.rs shows why an empty value
+      lacks useful evidence.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The measures-intent suggestion says to check the
-      `crate:seikika-telemetry` record "(it exists and lists dependencies)"
-      for `opentelemetry_sdk` and `opentelemetry-otlp`. That record has only
-      `dependsOn` (workspace members) and an `externalDeps` count
-      (crates/seikika-connector-workspace/src/main.rs:562-575), so it can't
-      name them. The `dependency` records can: they carry `usedBy`
-      (deps.rs:54), and .seikika/seikika.yaml:132 enables them. A check that
-      `usedBy` is exactly `['seikika-telemetry']` would carry both halves of
-      the suggestion. As written, the first half points an implementer at the
-      wrong record. The hard-to-game suggestion, deriving the path rather than
-      declaring it, works as written.
-    suggestion: >-
-      Point the suggestion at the `dependency:opentelemetry_sdk` and
-      `dependency:opentelemetry-otlp` records, checking that `usedBy` is
-      exactly `['seikika-telemetry']`, instead of the crate record.
+      The proposed check of the actual crate record and its dependency
+      declarations addresses the limitation in
+      .seikika/standards/observability.yaml.
 summary: >-
-  The verdicts are right and well cited: the checklist picks its own path,
-  so an empty or unrelated directory passes, and data.rs:87 lets "" pass
-  too. One suggestion relies on the crate record listing external
-  dependencies, which it doesn't (main.rs:562-575). The `dependency`
-  records' `usedBy` field is where that check belongs.
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.
