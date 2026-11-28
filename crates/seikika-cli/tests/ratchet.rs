@@ -545,3 +545,294 @@ fn accept_restarts_campaigns_unless_kept() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn delegated_hold_changes_only_the_matching_gate_and_keeps_the_raw_baseline() {
+    use seikika_model::rebellion::{self, Command as Decision};
+    use serde_json::json;
+    let dir = std::env::temp_dir().join(format!("seikika-hold-ratchet-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[]), ("b", true, &[])]);
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    let baseline = std::fs::read(dir.join("results.json")).unwrap();
+    let m: seikika_model::Manifest = serde_norway::from_str(MANIFEST).unwrap();
+    let sc = &m.scorecards[0];
+    let binding = json!({"id":"binding","issuer":"release","standard":"tested","revision":"1",
+        "scope":"thing:a","scorecard":"quality","rule":"tested","ruleDigest":rebellion::rule_digest(sc,&sc.rules[0]),
+        "publish":true,"delegates":["team"],"gateOwners":["gatekeeper"]});
+    let mut charter = json!({"adopter":"sample","assignments":[binding.clone()]});
+    let path = dir.join(rebellion::POLICY_FILE);
+    std::fs::write(&path, charter.to_string()).unwrap();
+    portal(&dir, &[("a", false, &[]), ("b", true, &[])]);
+    let now = seikika_api::report::rebellion::now();
+    let action = |actor: &str, event: Value| {
+        let mut data = json!({"caseId":"release","assignment":"binding","revision":"1",
+            "reason":"unpublished narrative","evidence":"private://attachments/internal-88"});
+        data.as_object_mut()
+            .unwrap()
+            .extend(event.as_object().unwrap().clone());
+        let command: Decision = serde_json::from_value(data).unwrap();
+        rebellion::apply(&dir, actor, &command, now).unwrap();
+    };
+    action("team", json!({"eventId":"e1","action":"reject"}));
+    assert_eq!(report(&dir, &["--ci"]).0, 1);
+    action(
+        "gatekeeper",
+        json!({"eventId":"e2","previous":"e1","action":"hold","until":now+600}),
+    );
+    let (code, verdict) = report(&dir, &["--ci"]);
+    assert_eq!(code, 0, "{verdict}");
+    assert_eq!(
+        verdict["heldRegressions"][0]["holdCases"],
+        json!(["release"])
+    );
+    assert_eq!(verdict["counterfactualExitCode"], 1);
+    assert_eq!(verdict["regressions"], json!([]));
+    assert_eq!(report(&dir, &["--update", "--accept", "quality"]).0, 1);
+    assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);
+
+    let web = dir.join("web");
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&dir)
+        .args(["--fixtures", "-o", "web", "--out"])
+        .arg(&web)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let raw = std::fs::read_to_string(web.join("report.json")).unwrap();
+    let published: Value = serde_json::from_str(&raw).unwrap();
+    assert!(!raw.contains("unpublished narrative") && !raw.contains("private://attachments"));
+    assert_eq!(
+        published["rebellion"]["assignments"][0]["cases"][0]["gate"],
+        "held"
+    );
+    assert_eq!(published["rebellionSummary"]["activeRejections"], 1);
+    assert_eq!(
+        published["scores"]["quality"]["thing:a"]["rules"]["tested"],
+        "fail"
+    );
+
+    portal(&dir, &[("a", false, &[]), ("b", false, &[])]);
+    assert_eq!(
+        report(&dir, &["--ci"]).1["regressions"][0]["entity"],
+        "thing:b"
+    );
+    portal(&dir, &[("a", false, &[]), ("b", true, &[])]);
+    let mut reserved = binding;
+    reserved["id"] = json!("second-source");
+    reserved["issuer"] = json!("org");
+    charter["assignments"]
+        .as_array_mut()
+        .unwrap()
+        .push(reserved);
+    std::fs::write(&path, charter.to_string()).unwrap();
+    assert_eq!(report(&dir, &["--ci"]).0, 1);
+    charter["assignments"].as_array_mut().unwrap().pop();
+    std::fs::write(&path, charter.to_string()).unwrap();
+    std::fs::write(
+        dir.join("seikika.yaml"),
+        MANIFEST.replace("Add a test.", "Exercise this path."),
+    )
+    .unwrap();
+    assert_eq!(report(&dir, &["--ci"]).0, 1);
+    portal(&dir, &[("a", false, &[]), ("b", true, &[])]);
+    action(
+        "gatekeeper",
+        json!({"eventId":"e3","previous":"e2","action":"restore"}),
+    );
+    assert_eq!(report(&dir, &["--ci"]).0, 1);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A held failure and an unknown data source can coexist on a previously clean
+/// compact row. The floor still needs the unknown result, even in ordinary check mode.
+#[test]
+fn compact_hold_preserves_unknown_coverage_and_other_failures() {
+    use seikika_model::rebellion;
+    use serde_json::json;
+
+    let dir = std::env::temp_dir().join(format!("seikika-compact-hold-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    let manifest = MANIFEST.replace("newEntitiesAtLeast: bronze", "newEntitiesAtLeast: silver");
+    std::fs::write(dir.join("seikika.yaml"), &manifest).unwrap();
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    let baseline = std::fs::read(dir.join("results.json")).unwrap();
+
+    let model: seikika_model::Manifest = serde_norway::from_str(&manifest).unwrap();
+    let sc = &model.scorecards[0];
+    let binding = json!({"id":"docs","issuer":"release","standard":"documentation","revision":"1",
+        "scope":"thing:a","scorecard":"quality","rule":"documented",
+        "ruleDigest":rebellion::rule_digest(sc,&sc.rules[1]),"delegates":["team"],"gateOwners":["owner"]});
+    std::fs::write(
+        dir.join(rebellion::POLICY_FILE),
+        json!({"adopter":"demo","assignments":[binding]}).to_string(),
+    )
+    .unwrap();
+    let now = seikika_api::report::rebellion::now();
+    for (actor, event_id, predecessor, action, expiry) in [
+        ("team", "declare", None, "reject", None),
+        ("owner", "hold", Some("declare"), "hold", Some(now + 600)),
+    ] {
+        let command = serde_json::from_value(json!({
+            "caseId":"docs-case","assignment":"docs","revision":"1","eventId":event_id,
+            "previous":predecessor,"action":action,"until":expiry,"reason":"pending charter review"
+        }))
+        .unwrap();
+        rebellion::apply(&dir, actor, &command, now).unwrap();
+    }
+    let write_fixture = |tested: Value| {
+        let row = json!({"type":"record","kind":"thing","externalId":"thing:a",
+            "data":{"name":"a","tested":tested,"undocumented":["intro"]}});
+        std::fs::write(dir.join("fixtures/things.ndjson"), row.to_string()).unwrap();
+    };
+    write_fixture(Value::Null);
+    for flags in [vec![], vec!["--ci"], vec!["--fail-on-unknown"]] {
+        let (code, v) = report(&dir, &flags);
+        assert_eq!(code, 1, "{v}");
+        assert_eq!(v["result"], "regressed");
+        assert_eq!(v["unknownRules"], 1);
+        assert_eq!(v["heldRegressions"][0]["rules"], json!(["documented"]));
+        assert!(
+            v["regressions"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains("unknown (tested)"),
+            "{v}"
+        );
+    }
+    write_fixture(json!(false));
+    let (code, v) = report(&dir, &[]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(v["heldRegressions"][0]["rules"], json!(["documented"]));
+    assert!(
+        v["regressions"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("tested now fails")
+    );
+    assert_eq!(report(&dir, &["--update", "--accept", "quality"]).0, 1);
+    assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);
+    write_fixture(json!(true));
+    assert_eq!(report(&dir, &["--ci"]).0, 0);
+
+    // An existing row can also move from unknown to a first observed failure.
+    // It is an informational change, yet an update would normalize that held failure.
+    let baseline_file = dir.join("results.json");
+    std::fs::remove_file(&baseline_file).unwrap();
+    let unknown = json!({"type":"record","kind":"thing","externalId":"thing:a",
+        "data":{"name":"a","tested":true,"undocumented":null}});
+    std::fs::write(dir.join("fixtures/things.ndjson"), unknown.to_string()).unwrap();
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    let before = std::fs::read(&baseline_file).unwrap();
+    let stored: Value = serde_json::from_slice(&before).unwrap();
+    assert_eq!(
+        stored["results"]["quality"]["thing:a"]["unknown"],
+        json!(["documented"])
+    );
+    write_fixture(json!(true));
+    let (code, v) = report(&dir, &["--update", "--accept", "quality"]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(v["result"], "baseline-protected");
+    assert_eq!(std::fs::read(baseline_file).unwrap(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The private pipeline verdict attributes all gate decisions. The report shared with
+/// another portal carries only case IDs whose assignments were published.
+#[test]
+fn report_exports_only_public_hold_attribution() {
+    use seikika_model::rebellion;
+    use serde_json::json;
+
+    let dir =
+        std::env::temp_dir().join(format!("seikika-visibility-ratchet-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    let baseline_path = dir.join("results.json");
+    let original_baseline = std::fs::read(&baseline_path).unwrap();
+    let model: seikika_model::Manifest = serde_norway::from_str(MANIFEST).unwrap();
+    let sc = &model.scorecards[0];
+    let pin = rebellion::rule_digest(sc, &sc.rules[0]);
+    let assignment = |id, publish| {
+        json!({"id":id,"issuer":id,"standard":"testing","revision":"1",
+        "scope":"thing:a","scorecard":"quality","rule":"tested","ruleDigest":pin,
+        "publish":publish,"delegates":["team"],"gateOwners":["team"]})
+    };
+    let mut charter = json!({"adopter":"sample","assignments":[assignment("external", false), assignment("shared", true)]});
+    let policy = dir.join(rebellion::POLICY_FILE);
+    std::fs::write(&policy, charter.to_string()).unwrap();
+    let now = seikika_api::report::rebellion::now();
+    let private_id = "internal-review-confidential";
+    let public_id = "published-case";
+    for (assignment, id) in [("external", private_id), ("shared", public_id)] {
+        for event in [
+            json!({"eventId":"r","action":"reject"}),
+            json!({"eventId":"h","previous":"r","action":"hold","until":now+600}),
+        ] {
+            let mut cmd = json!({"caseId":id,"assignment":assignment,"revision":"1","reason":"local-only rationale"});
+            cmd.as_object_mut()
+                .unwrap()
+                .extend(event.as_object().unwrap().clone());
+            rebellion::apply(&dir, "team", &serde_json::from_value(cmd).unwrap(), now).unwrap();
+        }
+    }
+    portal(&dir, &[("a", false, &[])]);
+    let export = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("report")
+            .arg(&dir)
+            .args(["--fixtures", "--ci", "--baseline"])
+            .arg(&baseline_path)
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!String::from_utf8_lossy(&out.stderr).contains(private_id));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let stdout = export(&["-o", "json", "--verdict", "local-verdict.json"]);
+    let published: Value = serde_json::from_str(&stdout).unwrap();
+    let local: Value =
+        serde_json::from_slice(&std::fs::read(dir.join("local-verdict.json")).unwrap()).unwrap();
+    assert_eq!(
+        local["heldRegressions"][0]["holdCases"],
+        json!([private_id, public_id])
+    );
+    assert_eq!(
+        published["gateVerdict"]["heldRegressions"][0]["holdCases"],
+        json!([public_id])
+    );
+    assert!(!stdout.contains(private_id));
+    assert_eq!(published["gateVerdict"]["counterfactualExitCode"], 1);
+
+    charter["assignments"][1]["publish"] = json!(false);
+    std::fs::write(&policy, charter.to_string()).unwrap();
+    export(&["-o", "json", "--out", "public-report.json"]);
+    let raw = std::fs::read_to_string(dir.join("public-report.json")).unwrap();
+    let private_only: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(
+        private_only["gateVerdict"]["heldRegressions"][0]["holdCases"],
+        json!([])
+    );
+    assert!(private_only.get("rebellion").is_none());
+    let gate_summary = export(&[]);
+    export(&["--out", "public-report.md"]);
+    let markdown = std::fs::read_to_string(dir.join("public-report.md")).unwrap();
+    for rendered in [raw, gate_summary, markdown] {
+        assert!(!rendered.contains(private_id) && !rendered.contains(public_id));
+    }
+    assert_eq!(std::fs::read(baseline_path).unwrap(), original_baseline);
+    std::fs::remove_dir_all(dir).unwrap();
+}

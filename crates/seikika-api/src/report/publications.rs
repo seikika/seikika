@@ -9,17 +9,24 @@ const MAX_BYTES: u64 = 16 * 1024 * 1024;
 
 /// Parent-staged artifact data, loaded once per server or offline report invocation.
 #[derive(Debug, Default)]
-pub struct ReportPublications(Vec<(bool, Value)>);
+pub struct ReportPublications {
+    pub(super) root: Option<std::path::PathBuf>,
+    artifacts: Vec<(bool, Value)>,
+}
 
 impl ReportPublications {
     /// Load bounded JSON documents from the portal directory. Missing or invalid artifacts
     /// are represented as unavailable sources so the parent and healthy siblings still render.
     pub fn load(root: &Path, manifest: &Manifest) -> Self {
         let Some(federation) = &manifest.federation else {
-            return Self::default();
+            return Self {
+                root: Some(root.to_owned()),
+                artifacts: Vec::new(),
+            };
         };
-        Self(
-            federation
+        Self {
+            root: Some(root.to_owned()),
+            artifacts: federation
                 .report_sources
                 .iter()
                 .map(|(key, source)| {
@@ -37,13 +44,13 @@ impl ReportPublications {
                     (source.public, entry)
                 })
                 .collect(),
-        )
+        }
     }
 
     /// Add approved publications to a report. An explicit source owns its namespace even
     /// when its publication is unavailable. Private artifacts are visible to operators only.
     pub(super) fn append(&self, children: &mut Vec<Value>, admin: bool) {
-        for (public, publication) in &self.0 {
+        for (public, publication) in &self.artifacts {
             if *public || admin {
                 children.retain(|child| child["key"] != publication["key"]);
                 children.push(publication.clone());
@@ -110,8 +117,10 @@ mod tests {
     fn only_public_artifacts_replace_a_guest_source() {
         let public = json!({"key": "public", "report": {"portal": "staged"}});
         let private = json!({"key": "private", "report": {"portal": "restricted"}});
-        let publications =
-            ReportPublications(vec![(true, public.clone()), (false, private.clone())]);
+        let publications = ReportPublications {
+            root: None,
+            artifacts: vec![(true, public.clone()), (false, private.clone())],
+        };
         let previous = json!({"key": "public", "report": {"portal": "git"}});
         let sibling = json!({"key": "sibling"});
         let mut guest = vec![previous.clone(), sibling.clone()];
