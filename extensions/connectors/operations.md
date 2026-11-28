@@ -2,6 +2,26 @@
 
 Start with the same host binary, connector launcher, runtime and manifest that will run in the portal. For a source with many records, include its largest representative record in a test scan. The v1 host accepts up to 8,388,608 UTF-8 bytes before LF per frame. The host and SDK limits apply before any catalog mapping.
 
+## Rehearse a customer inventory
+
+Run the [inventory reader](examples/inventory/reader.py) against a synthetic, paginated upstream with Python 3.10+ on a POSIX host. From the repository root, point the rehearsal at a built CLI or the [v0.2.1 release](https://github.com/seikika/seikika/releases/tag/v0.2.1).
+
+```sh
+python3 extensions/connectors/tests/customer_pilot.py --seikika target/debug/seikika
+```
+
+A successful run prints JSON with the SDK and CLI checksums, conformance count, and catalog observations. Look for three preserved entities after the second page fails twice, then a new entity and a 404 for the removed one after the source recovers. The same run exercises a failed lookup, permission denial, upstream timeout, and rename by stable ID. Each run installs the checkout's Python SDK in a temporary operator directory and generates its own read-only fixture credential.
+
+## Reuse an existing simulator
+
+| What you need to exercise | Foundation to reuse |
+| --- | --- |
+| A stdio connector calling a synthetic HTTP API | Supply a request handler to `http_fixture` in [host.py](tests/host.py). It binds a loopback port for the lifetime of the scenario. The handler owns its data, routes, pagination and failure cases. |
+| A connector supervised by Seikika | Use `serve(cli, portal, work, env)` from the same module. It waits for HTTP, captures the server log and stops the process on exit. Assert the catalog or command state your scenario needs after HTTP is available. The inventory, SDK, lifecycle and PostgreSQL checks use this path. |
+| A provisioned Grafana dashboard | The [SDK runner](tests/with-grafana.sh) and [service-catalog acceptance](../../scripts/service-catalog-acceptance.sh) share the [Grafana fixture](../../scripts/fixtures/grafana.sh). It starts the observability example's pinned base image with a read-only dashboard. Service-catalog acceptance also requests a loopback Prometheus port and seeds metrics. |
+
+For GitHub record parity, use the [reference portal mock](../../examples/reference-portal/tools/mock_github.py). For changes backed by actual Git objects, use the [Forgejo deployment](../../examples/acme-live/README.md). The [Forge benchmark](../../experiments/connector-ab/README.md) has its own tenant and pagination contracts and runs with isolated Python. GitLab acceptance uses the existing [GitLab container harness](../../scripts/gitlab/harness.sh).
+
 ## Qualify a build
 
 Run the commands below from the checkout. The lifecycle check requires a POSIX host and Python. It spends about two minutes exercising the actual registration and refresh deadlines. The database test needs Docker, Python, Node and Go. It starts a pinned PostgreSQL 16 instance with a generated fixture password on an ephemeral loopback port and removes its container and volume on exit.
