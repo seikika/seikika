@@ -6036,9 +6036,6 @@
       "site-page:npm/site/src/content/docs/packages/storybook.md": {
         "level": "gold"
       },
-<<<<<<< HEAD
-      "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
-=======
       "site-page:npm/site/src/content/docs/philosophy/agent-trials.md": {
         "level": "gold"
       },
@@ -6046,7 +6043,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/philosophy/index.md": {
->>>>>>> 8e84a164
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/contracts.md": {
