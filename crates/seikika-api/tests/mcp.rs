@@ -18,6 +18,10 @@ async fn start() -> String {
 
 /// Start a server on the reference portal with its manifest document changed by `edit`.
 async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
+    start_portal(edit, None).await
+}
+
+async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf>) -> String {
     let mut src = seikika_model::load::load(&portal()).unwrap();
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
@@ -27,6 +31,7 @@ async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
     )));
     let config = seikika_api::Config {
         debounce: Duration::from_millis(20),
+        report_root,
         ..Default::default()
     };
     let state = seikika_api::app_state(m.unwrap(), &src.document, store, None, config);
@@ -105,7 +110,10 @@ async fn tools_list_describes_every_input() {
             "preview_action",
             "run_action",
             "get_run",
-            "list_runs"
+            "list_runs",
+            "standard_decisions",
+            "standard_decision_history",
+            "record_standard_decision"
         ]
     );
     for t in tools.as_array().unwrap() {
@@ -624,4 +632,35 @@ async fn assessment_brief_over_tools_call() {
     .await;
     assert!(is_error);
     assert_eq!(text, "no rubric nope for kind Repository");
+}
+
+#[tokio::test]
+async fn standard_decisions_preserve_intent_gate_and_private_history() {
+    let root = std::env::temp_dir().join(format!("seikika-mcp-decisions-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let policy = json!({"adopter":"ledger","assignments":[{"id":"release","issuer":"org","standard":"approval",
+        "revision":"v1","scorecard":"release","rule":"approval","scope":"repository:ledger","delegates":["dave"]}]});
+    std::fs::write(root.join("rebellion-policy.json"), policy.to_string()).unwrap();
+    let url = start_portal(|_| {}, Some(root.clone())).await;
+    let (before, _) = ok(&url, json!({"name": "standard_decisions", "arguments": {}})).await;
+    assert_eq!(before["assignments"][0]["binding"]["id"], "release");
+    assert_eq!(before["cases"], json!([]));
+    let (case, _) = ok(&url, json!({"name": "record_standard_decision", "arguments": {
+        "assignment":"release","revision":"v1","caseId":"generated","eventId":"initial",
+        "action":"reject","reason":"Rebuilding removes the change.","evidence":"private://generator"}})).await;
+    assert_eq!(case["gate"], "enforcing");
+    assert_eq!(case["stance"], "rejected");
+    let (history, _) = ok(
+        &url,
+        json!({"name": "standard_decision_history", "arguments": {"caseId":"generated"}}),
+    )
+    .await;
+    assert_eq!(
+        history["events"][0]["command"]["evidence"],
+        "private://generator"
+    );
+    let (after, _) = ok(&url, json!({"name": "standard_decisions", "arguments": {}})).await;
+    assert_eq!(after["cases"][0]["head"], "initial");
+    assert!(!after.to_string().contains("private://"));
+    std::fs::remove_dir_all(root).unwrap();
 }

@@ -1,0 +1,271 @@
+//! A served portal uses the same local decisions and delegation policy as its CLI.
+//! Entity visibility applies in addition to the assignment's delegation.
+use crate::{
+    AppState,
+    access::{Caller, Visibility, score_facet},
+    routes::problem,
+};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use seikika_model::rebellion::{self, Action, Assignment, Command, Error, Policy};
+use serde::Serialize;
+use serde_json::json;
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::SystemTime};
+
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+fn missing_root() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "rebellion-unavailable",
+        "This server has no portal directory.",
+    )
+}
+
+fn unavailable() -> Response {
+    problem(
+        StatusCode::NOT_FOUND,
+        "not-found",
+        "No visible standard assignment or case matches.",
+    )
+}
+
+fn map_error(error: Error) -> Response {
+    match error {
+        Error::Forbidden(_) => problem(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "The assignment does not delegate this action to you.",
+        ),
+        Error::Conflict(reason) => problem(StatusCode::CONFLICT, "decision-conflict", reason),
+        Error::Invalid(reason) => {
+            problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-decision", reason)
+        }
+        Error::NotFound(_) => unavailable(),
+        Error::Io(_) => problem(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "decision-store-unavailable",
+            "Unable to access the portal decision store.",
+        ),
+    }
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Response> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|_| {
+            problem(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "decision-store-unavailable",
+                "Decision worker unavailable.",
+            )
+        })?
+        .map_err(map_error)
+}
+
+async fn policy(root: PathBuf) -> Result<Policy, Response> {
+    blocking(move || rebellion::policy(&root)).await
+}
+
+fn response(value: impl Serialize) -> Response {
+    ([(header::CACHE_CONTROL, "private, no-store")], Json(value)).into_response()
+}
+
+fn delegated(assignment: &Assignment, actor: &str) -> bool {
+    Action::ALL
+        .iter()
+        .any(|action| assignment.permits(actor, *action))
+}
+
+// Old bindings lack independent facet snapshots. A current public revision cannot
+// declassify the earlier revision's case metadata.
+pub(crate) fn case_binding_visible(
+    subject: Option<&str>,
+    admin: bool,
+    assignment: &Assignment,
+    historical: &rebellion::Binding,
+) -> bool {
+    assignment.binding.same_assignment(historical)
+        && (assignment.binding == *historical
+            || admin
+            || subject.is_some_and(|actor| delegated(assignment, actor)))
+}
+
+pub(crate) fn binding_visible(
+    manifest: &seikika_model::Manifest,
+    assignment: &Assignment,
+    kind: Option<&str>,
+    subject: Option<&str>,
+    admin: bool,
+    visibility: Visibility,
+) -> bool {
+    if !visibility.view {
+        return false;
+    }
+    if subject.is_some_and(|actor| delegated(assignment, actor)) {
+        return true;
+    }
+    let binding = &assignment.binding;
+    let Some(card) = manifest
+        .scorecards
+        .iter()
+        .find(|sc| sc.name == binding.scorecard && Some(sc.kind.as_str()) == kind)
+    else {
+        return false;
+    };
+    let Some(rule) = card.rules.iter().find(|r| r.name == binding.rule) else {
+        return false;
+    };
+    visibility.allows_facet(admin, Some(score_facet(card, "summary")))
+        && visibility.allows_facet(admin, Some(score_facet(card, "details")))
+        && binding
+            .rule_digest
+            .as_ref()
+            .is_none_or(|pin| pin == &rebellion::rule_digest(card, rule))
+}
+
+async fn visible_assignments<'a>(
+    state: &AppState,
+    caller: &Caller,
+    assignments: &'a [Assignment],
+) -> Result<Vec<&'a Assignment>, Response> {
+    let scopes: Vec<_> = assignments
+        .iter()
+        .map(|a| a.binding.scope.as_str())
+        .collect();
+    let visibility = state.visibility(caller, &scopes).await?;
+    let snapshot = state.snapshot();
+    Ok(assignments
+        .iter()
+        .zip(visibility)
+        .filter_map(|(a, v)| {
+            let kind = snapshot
+                .as_ref()
+                .and_then(|p| p.derived.entities.get(&a.binding.scope))
+                .map(|entity| entity.kind.as_str());
+            binding_visible(
+                &state.manifest,
+                a,
+                kind,
+                Some(&caller.subject),
+                caller.admin,
+                v,
+            )
+            .then_some(a)
+        })
+        .collect())
+}
+
+pub(crate) async fn list(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Result<Response, Response> {
+    let caller = state.caller(&headers).await?;
+    let root = state.config.report_root.clone().ok_or_else(missing_root)?;
+    let p = match policy(root.clone()).await {
+        Ok(policy) => policy,
+        Err(response_error) if response_error.status() == StatusCode::NOT_FOUND => {
+            return Ok(response(json!({"assignments":[],"cases":[]})));
+        }
+        Err(error) => return Err(error),
+    };
+    let visible = visible_assignments(&state, &caller, &p.assignments).await?;
+    let assignments: Vec<_> = visible
+        .iter()
+        .map(|a| {
+            let actions: Vec<_> = Action::ALL
+                .iter()
+                .filter(|action| a.permits(&caller.subject, **action))
+                .collect();
+            json!({"binding":a.binding,"actions":actions})
+        })
+        .collect();
+    let bindings: HashMap<_, _> = visible
+        .iter()
+        .map(|&a| (a.binding.id.as_str(), a))
+        .collect();
+    let mut cases = blocking(move || rebellion::list(&root, now())).await?;
+    cases.retain(|c| {
+        c.adopter == p.adopter
+            && bindings.get(c.assignment.id.as_str()).is_some_and(|a| {
+                case_binding_visible(Some(&caller.subject), caller.admin, a, &c.assignment)
+            })
+    });
+    Ok(response(
+        json!({"adopter":p.adopter,"assignments":assignments,"cases":cases}),
+    ))
+}
+
+pub(crate) async fn act(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(command): Json<Command>,
+) -> Result<Response, Response> {
+    let caller = state.caller(&headers).await?;
+    let root = state.config.report_root.clone().ok_or_else(missing_root)?;
+    let p = policy(root.clone()).await?;
+    let assignment = p
+        .assignments
+        .iter()
+        .find(|a| a.binding.id == command.assignment)
+        .ok_or_else(unavailable)?;
+    if visible_assignments(&state, &caller, std::slice::from_ref(assignment))
+        .await?
+        .is_empty()
+    {
+        return Err(unavailable());
+    }
+    let binding = assignment.binding.clone();
+    Ok(response(
+        blocking(move || {
+            rebellion::apply_bound(
+                &root,
+                &caller.subject,
+                &command,
+                now(),
+                &p.adopter,
+                &binding,
+            )
+        })
+        .await?,
+    ))
+}
+
+pub(crate) async fn history(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Response, Response> {
+    let caller = state.caller(&headers).await?;
+    let root = state.config.report_root.clone().ok_or_else(missing_root)?;
+    let read_root = root.clone();
+    let case_id = id.clone();
+    let case = blocking(move || rebellion::get(&read_root, &case_id, now())).await?;
+    let p = policy(root.clone()).await?;
+    let assignment = p
+        .assignment(&case.assignment.id)
+        .filter(|a| {
+            p.adopter == case.adopter
+                && case_binding_visible(Some(&caller.subject), caller.admin, a, &case.assignment)
+        })
+        .ok_or_else(unavailable)?;
+    if visible_assignments(&state, &caller, std::slice::from_ref(assignment))
+        .await?
+        .is_empty()
+    {
+        return Err(unavailable());
+    }
+    let events = blocking(move || rebellion::history_for(&root, &caller.subject, &id)).await?;
+    Ok(response(json!({"events":events})))
+}

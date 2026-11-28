@@ -51,6 +51,8 @@ Why this shape:
 3. It keeps charter goal G1. A child portal is a file in a repo plus CI, and only the root needs a
    server. G3 holds too: packages and report files are plain, documented formats.
 
+An adopter can challenge the substance of a standard. The [rebellion playbook](standard-rebellion.md) covers this case across all standard sources and explains how to distinguish a declaration from a change to a mandatory gate. The [public philosophy guide](https://seikika.com/philosophy/dissent/) explains the research behind that distinction.
+
 ## 2. Vocabulary
 
 | Term | Meaning |
@@ -84,7 +86,7 @@ scorecards:
    - add stricter `appliesTo` exclusions only through waivers (§6);
    - raise its own target level.
 
-   It may not remove, weaken or re-level a parent's rule. `seikika validate` enforces this. Parent
+   It may not remove, weaken or re-level a parent's rule definition. A chartered gate owner can hold local enforcement for an exact assignment, revision and entity. The published finding and the parent’s own gate still follow the original definition. [Standard rebellion decision](../decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md). `seikika validate` enforces this. Parent
    rules are read-only, like ownership in [source-of-truth.md](./source-of-truth.md).
 3. **Diamonds by list, not tree.** Matrix organisations and platform teams that span orgs simply
    include several packages. Conflicts between packages (the same kind with different field types)

@@ -66,6 +66,14 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/v1/scorecards/{name}",
             get(crate::reads::scorecard_results),
         )
+        .route(
+            "/v1/rebellion",
+            get(crate::rebellion::list).post(crate::rebellion::act),
+        )
+        .route(
+            "/v1/rebellion/{case}/history",
+            get(crate::rebellion::history),
+        )
         .route("/v1/campaigns", get(crate::reads::campaigns))
         .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route("/mcp", post(crate::mcp::handle))

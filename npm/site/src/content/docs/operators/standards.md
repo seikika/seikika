@@ -42,6 +42,41 @@ seikika report .seikika --baseline .seikika/results.json --update --accept repo-
 
 This accepts regressions for that scorecard. Regressions for other scorecards still fail the command. By default, campaigns that include the accepted scorecard record a new start. If a tool upgrade adds findings and you want those findings to count against the existing campaign start, add `--keep-campaigns`. Review and commit the baseline change, then rerun with `--ci`.
 
+## Hear a challenge to the rule
+
+Ask whether the team would still reject this requirement if it had enough time to implement it. If so, identify the disputed revision, scope and reason. The team may have evidence that changes the rule for everyone who inherits it. Keep the team’s position visible even if the accountable owner continues enforcing the gate. [How to hear an objection](/philosophy/dissent/#how-to-hear-an-objection) · [Standard rebellion playbook](https://github.com/seikika/seikika/blob/main/docs/design/standard-rebellion.md)
+
+### Configure a source and delegate for this checkout
+
+Use the source build that includes `seikika rebellion`. Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
+
+```json
+{
+  "adopter": "payments",
+  "assignments": [{
+    "id": "release-contract", "issuer": "release-engineering",
+    "standard": "release", "revision": "v1",
+    "scope": "repository:payments", "scorecard": "release", "rule": "distribution-layout",
+    "delegates": ["unix:1000"], "stewards": ["release-steward"],
+    "appealOwners": ["independent-reviewer"], "gateOwners": [],
+    "publish": true
+  }]
+}
+```
+
+`publish` permits a redacted summary to travel with a visible report. The case journal may contain private rationale and evidence references. Restrict access to the charter and journal in Git, CI and the served portal's writable storage. Use separate identities where an independent reviewer is required.
+
+```sh
+seikika rebellion assignments
+seikika rebellion reject release-contract --revision v1 \
+  --reason "Removing Cargo.toml prevents Cargo from discovering this published crate."
+seikika rebellion list
+```
+
+Run `seikika rebellion file release-contract --revision v1 --reason "…"` to raise a challenge for the team to consider. A delegated rejection represents the team. Use `seikika rebellion show CASE` to inspect the current gate, event head and evidence your account can read. The steward can use `seikika rebellion respond CASE acknowledge --previous HEAD --reason "…"`, investigate the evidence, and record a disposition. The operator skill lists appeal, restoration and verification commands. A local gate hold requires a `gateOwners` grant, a `ruleDigest` from `seikika rebellion digest SCORECARD RULE` and an expiry. When the hold expires, enforcement resumes.
+
+In a running portal open **Standard decisions** or **Challenge standard** on a rule. API clients use `GET /v1/rebellion`, `POST /v1/rebellion` and `GET /v1/rebellion/{case}/history`. MCP clients use `standard_decisions`, `record_standard_decision` and `standard_decision_history`. Reviewers can read evidence within their assignment delegation. [Operator skill and command examples](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/rebellion/SKILL.md)
+
 ## Record an exception for one finding
 
 Use a **waiver** after your team accepts a specific rule failure on one entity. Add an entry under `waivers` with the `entity` ID, `scorecard`, `rule`, `decision`, and `reason`. Use the decision ID as `decision`. Seikika checks for `../docs/decisions/DECISION_ID.md` relative to the manifest directory. For an example, see [Seikika's waivers](https://github.com/seikika/seikika/blob/main/.seikika/waivers.yaml).

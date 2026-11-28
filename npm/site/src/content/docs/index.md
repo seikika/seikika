@@ -9,6 +9,8 @@ Bring data into your portal from GitHub, GitLab, local tools, or an identity pro
 
 Add ready-to-use checks for your repository or service. [Browse standards packages](/packages/)
 
+Learn how teams can question a standard and what its author owes them when they do. [Seikika’s philosophy](/philosophy/) · [Research on dissent](/philosophy/dissent/)
+
 ## Start with one task
 
 | If you want to | Start here |

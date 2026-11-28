@@ -18,83 +18,125 @@ const PROTOCOL: &str = "2025-06-18";
 
 /// The built-in MCP tools (v1-spec §7.3), as `tools/list` reports them before promoted actions.
 pub fn builtin_tools() -> Value {
-    let s = |props: Value, req: &[&str]| json!({"type": "object", "properties": props, "required": req});
-    let id = json!({"type": "string", "description": "Entity id, e.g. repository:payments-api"});
-    let run =
-        json!({"type": "string", "description": "Run id, as run_action or list_runs reports it"});
-    json!([
-        {"name": "search", "description": "Find entities by name or title.", "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+    let mut tools = read_tools();
+    tools.extend(action_tools());
+    tools.extend(standard_decision_tools());
+    Value::Array(tools)
+}
+
+fn input_schema(props: Value, required: &[&str]) -> Value {
+    json!({"type":"object","properties":props,"required":required})
+}
+
+fn entity_input() -> Value {
+    json!({"type": "string", "description": "Entity id, e.g. repository:payments-api"})
+}
+
+fn read_tools() -> Vec<Value> {
+    let id = entity_input();
+    vec![
+        json!({"name": "search", "description": "Find entities by name or title.", "annotations": {"readOnlyHint": true},
+         "inputSchema": input_schema(json!({
              "query": {"type": "string", "description": "Text to find in entity ids and titles (case-insensitive substring)"},
              "kind": {"type": "string", "description": "Only entities of this kind, e.g. Repository"},
-             "limit": {"type": "integer", "description": "Maximum number of results (default 20)"}}), &["query"])},
-        {"name": "get", "description": "One entity with its fields and where each came from.", "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({"id": id, "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["id"])},
-        {"name": "query", "description": "Entities of a kind matching a CEL filter over `entity`, e.g. entity.ownership.status != 'verified'.",
+             "limit": {"type": "integer", "description": "Maximum number of results (default 20)"}}), &["query"])}),
+        json!({"name": "get", "description": "One entity with its fields and where each came from.", "annotations": {"readOnlyHint": true},
+         "inputSchema": input_schema(json!({"id": id, "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["id"])}),
+        json!({"name": "query", "description": "Entities of a kind matching a CEL filter over `entity`, e.g. entity.ownership.status != 'verified'.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+         "inputSchema": input_schema(json!({
              "kind": {"type": "string", "description": "Entity kind to list, e.g. Repository"},
              "filter": {"type": "string", "description": "CEL expression over `entity` (its visible fields and `id`); keeps entities where it is true"},
-             "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["kind"])},
-        {"name": "graph", "description": "Neighbours of an entity (relations, references, owner).", "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({"id": id,
+             "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["kind"])}),
+        json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner).", "annotations": {"readOnlyHint": true},
+         "inputSchema": input_schema(json!({"id": id,
              "relation": {"type": "string", "description": "Only edges with this relation name (default: all relations)"},
              "direction": {"enum": ["in", "out", "both"], "description": "Follow outgoing edges, incoming edges or both (default both)"},
-             "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])},
-        {"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
-         "annotations": {"readOnlyHint": true}, "inputSchema": s(json!({"id": id}), &["id"])},
-        {"name": "scorecard_status", "description": "Scorecard levels and, if you may see them, rule outcomes and fixes.",
-         "annotations": {"readOnlyHint": true}, "inputSchema": s(json!({"id": id, "scorecard": {"type": "string", "description": "Only this scorecard (default: every scorecard)"}}), &["id"])},
-        {"name": "scorecard_report", "description": "Results of one scorecard across every entity you may see: level counts and, per entity, the failing rules with their evidence. Filter to one rule's failures to get a work list. Without `scorecard`, lists the scorecards.",
+             "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])}),
+        json!({"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+        json!({"name": "scorecard_status", "description": "Scorecard levels and, if you may see them, rule outcomes and fixes.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id, "scorecard": {"type": "string", "description": "Only this scorecard (default: every scorecard)"}}), &["id"])}),
+        json!({"name": "scorecard_report", "description": "Results of one scorecard across every entity you may see: level counts and, per entity, the failing rules with their evidence. Filter to one rule's failures to get a work list. Without `scorecard`, lists the scorecards.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+         "inputSchema": input_schema(json!({
              "scorecard": {"type": "string", "description": "Scorecard name (omit to list every scorecard with its level counts)"},
              "rule": {"type": "string", "description": "Only entities where this rule has `outcome`"},
              "outcome": {"enum": ["fail", "pass", "unknown"], "description": "Outcome to match for `rule` (default fail)"},
-             "level": {"type": "string", "description": "Only entities at this level, e.g. none, bronze, skipped"}}), &[])},
-        {"name": "campaign_report", "description": "Progress of a time-bound campaign over existing scorecards: percent meeting the goal, milestones, and entities that still have gaps. Without `campaign`, lists every campaign.",
+             "level": {"type": "string", "description": "Only entities at this level, e.g. none, bronze, skipped"}}), &[])}),
+        json!({"name": "campaign_report", "description": "Progress of a time-bound campaign over existing scorecards: percent meeting the goal, milestones, and entities that still have gaps. Without `campaign`, lists every campaign.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
-             "campaign": {"type": "string", "description": "Campaign name (omit to list every campaign with its progress)"}}), &[])},
-        {"name": "assessment_brief", "description": "What to judge an entity on, as a coding agent: the portal's rubric for its kind (criteria with questions and guidance), the entity's facts, its subject hash and a template to fill in. Write the result as an assessment file (or `seikika assess submit`); scorecards read assessments as data.",
+         "inputSchema": input_schema(json!({
+             "campaign": {"type": "string", "description": "Campaign name (omit to list every campaign with its progress)"}}), &[])}),
+        json!({"name": "assessment_brief", "description": "What to judge an entity on, as a coding agent: the portal's rubric for its kind (criteria with questions and guidance), the entity's facts, its subject hash and a template to fill in. Write the result as an assessment file (or `seikika assess submit`); scorecards read assessments as data.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({"id": id,
-             "rubric": {"type": "string", "description": "Rubric name (default: the only rubric for the entity's kind)"}}), &["id"])},
-        {"name": "explain", "description": "Why a field has its value (sources, precedence, evidence) or why a rule passes or fails.",
+         "inputSchema": input_schema(json!({"id": id,
+             "rubric": {"type": "string", "description": "Rubric name (default: the only rubric for the entity's kind)"}}), &["id"])}),
+        json!({"name": "explain", "description": "Why a field has its value (sources, precedence, evidence) or why a rule passes or fails.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({"id": id,
+         "inputSchema": input_schema(json!({"id": id,
              "field": {"type": "string", "description": "Field to explain, e.g. ownership (used when `rule` is not set)"},
-             "rule": {"type": "string", "description": "<scorecard>/<rule>"}}), &["id"])},
-        {"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible.",
-         "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": true}, "inputSchema": s(json!({"id": id}), &["id"])},
-        {"name": "list_actions", "description": "Self-service actions available on an entity, and whether you may run them.",
-         "annotations": {"readOnlyHint": true}, "inputSchema": s(json!({"id": id}), &["id"])},
-        {"name": "action_options", "description": "Allowed values for an action input on an entity.", "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+             "rule": {"type": "string", "description": "<scorecard>/<rule>"}}), &["id"])}),
+        json!({"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible.",
+         "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+    ]
+}
+
+fn action_tools() -> Vec<Value> {
+    let id = entity_input();
+    let run =
+        json!({"type": "string", "description": "Run id, as run_action or list_runs reports it"});
+    vec![
+        json!({"name": "list_actions", "description": "Self-service actions available on an entity, and whether you may run them.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+        json!({"name": "action_options", "description": "Allowed values for an action input on an entity.", "annotations": {"readOnlyHint": true},
+         "inputSchema": input_schema(json!({
              "action": {"type": "string", "description": "Action name, as list_actions reports it"},
              "input": {"type": "string", "description": "Name of one of the action's input properties"},
-             "id": id}), &["action", "input", "id"])},
-        {"name": "preview_action", "description": "Preview an action: validation, effects, blockers, the approval path and a confirm_token for run_action. Changes nothing; the action's own preview step runs.",
+             "id": id}), &["action", "input", "id"])}),
+        json!({"name": "preview_action", "description": "Preview an action: validation, effects, blockers, the approval path and a confirm_token for run_action. Changes nothing; the action's own preview step runs.",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+         "inputSchema": input_schema(json!({
              "action": {"type": "string", "description": "Action name, as list_actions reports it"},
              "id": id,
-             "inputs": {"type": "object", "description": "Proposed input values, keyed by input property name"}}), &["action", "id"])},
-        {"name": "run_action", "description": "Run a previewed action with the same inputs and the preview's confirm_token (valid 10 minutes, once). Returns the run: it may wait for approval, a pull request merge or a workflow; follow it with get_run.",
+             "inputs": {"type": "object", "description": "Proposed input values, keyed by input property name"}}), &["action", "id"])}),
+        json!({"name": "run_action", "description": "Run a previewed action with the same inputs and the preview's confirm_token (valid 10 minutes, once). Returns the run: it may wait for approval, a pull request merge or a workflow; follow it with get_run.",
          "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true},
-         "inputSchema": s(json!({
+         "inputSchema": input_schema(json!({
              "action": {"type": "string", "description": "Action name, as list_actions reports it"},
              "id": id,
              "inputs": {"type": "object", "description": "The input values you previewed"},
-             "confirm_token": {"type": "string", "description": "confirm_token from preview_action"}}), &["action", "id", "confirm_token"])},
-        {"name": "get_run", "description": "A run's state, effects, approvals and verification. Looks again at a run waiting on a merge, workflow or child portal.",
-         "annotations": {"readOnlyHint": true}, "inputSchema": s(json!({"run": run}), &["run"])},
-        {"name": "list_runs", "description": "Runs you may see, newest last; filter by entity or state (e.g. awaiting_approval to find runs to review).",
+             "confirm_token": {"type": "string", "description": "confirm_token from preview_action"}}), &["action", "id", "confirm_token"])}),
+        json!({"name": "get_run", "description": "A run's state, effects, approvals and verification. Looks again at a run waiting on a merge, workflow or child portal.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"run": run}), &["run"])}),
+        json!({"name": "list_runs", "description": "Runs you may see, newest last; filter by entity or state (e.g. awaiting_approval to find runs to review).",
          "annotations": {"readOnlyHint": true},
-         "inputSchema": s(json!({
+         "inputSchema": input_schema(json!({
              "id": {"type": "string", "description": "Only runs on this entity"},
-             "state": {"type": "string", "description": "Only runs in this state: awaiting_approval, proposed, dispatched, succeeded, unverified, failed, rejected or cancelled"}}), &[])}
-    ])
+             "state": {"type": "string", "description": "Only runs in this state: awaiting_approval, proposed, dispatched, succeeded, unverified, failed, rejected or cancelled"}}), &[])}),
+    ]
+}
+
+fn standard_decision_tools() -> Vec<Value> {
+    vec![
+        json!({"name":"standard_decisions","description":"List visible standard assignments, your delegated actions, and current rejection, gate and review states.", "annotations":{"readOnlyHint":true},
+         "inputSchema":input_schema(json!({}), &[])}),
+        json!({"name":"standard_decision_history","description":"Read the accessible decision history and supporting evidence for a case.", "annotations":{"readOnlyHint":true},
+         "inputSchema":input_schema(json!({"caseId":{"type":"string","description":"Case ID from standard_decisions."}}), &["caseId"])}),
+        json!({"name":"record_standard_decision","description":"Declare or review an intentional rejection of an assigned standard. Read standard_decisions for the exact assignment, revision, current head and delegated actions. Supply a stable event ID for retries.", "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true},
+         "inputSchema":input_schema(json!({
+             "assignment":{"type":"string","description":"Assigned requirement ID."},
+             "revision":{"type":"string","description":"Exact immutable assignment revision."},
+             "caseId":{"type":"string","description":"Stable case ID, newly chosen for an initial declaration."},
+             "eventId":{"type":"string","description":"Unique stable ID of this event."},
+             "previous":{"type":"string","description":"Current case head, required after the opening event."},
+             "action":{"type":"string","description":"One of your delegated actions from standard_decisions."},
+             "reason":{"type":"string","description":"Specific rationale for the decision."},
+             "category":{"type":"string","description":"Optional defect category, for example disproportionate burden."},
+             "evidence":{"type":"string","description":"Private evidence reference for authorized review."},
+             "until":{"type":"integer","description":"Future Unix timestamp in seconds required for a hold."}
+         }), &["assignment","revision","caseId","eventId","action","reason"])}),
+    ]
 }
 
 fn enc(s: &str) -> String {
@@ -482,6 +524,29 @@ async fn run_tool(
             }
             let path = format!("/v1/runs?{}", q.join("&"));
             call_rest(state, h, Method::GET, path, None).await
+        }
+        "standard_decisions" => {
+            call_rest(state, h, Method::GET, "/v1/rebellion".into(), None).await
+        }
+        "standard_decision_history" => {
+            call_rest(
+                state,
+                h,
+                Method::GET,
+                format!("/v1/rebellion/{}/history", enc(arg(a, "caseId"))),
+                None,
+            )
+            .await
+        }
+        "record_standard_decision" => {
+            call_rest(
+                state,
+                h,
+                Method::POST,
+                "/v1/rebellion".into(),
+                Some(a.clone()),
+            )
+            .await
         }
         other => return (format!("Unknown tool `{other}`."), Value::Null, true),
     };

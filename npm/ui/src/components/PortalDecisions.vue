@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { usePortalApi, usePortalRequest } from "../requests";
+import PortalStatus from "./PortalStatus.vue";
+
+interface Binding {
+  id: string;
+  scope: string;
+  standard: string;
+  rule: string;
+  issuer: string;
+  revision: string;
+}
+interface Assignment {
+  binding: Binding;
+  actions: string[];
+}
+interface Case {
+  caseId: string;
+  assignment: Binding;
+  head: string;
+  stance: string;
+  gate: string;
+  review: string;
+  acknowledgeBy?: number | null;
+  acknowledgedAt?: number | null;
+  decideBy?: number | null;
+  decidedAt?: number | null;
+  holdUntil?: number | null;
+}
+
+const formatTime = (seconds: number) => new Date(seconds * 1000).toLocaleString();
+
+const props = defineProps<{ scope?: string; rule?: string }>();
+const api = usePortalApi();
+const { result, reload } = usePortalRequest(() => "/v1/rebellion");
+const assignments = computed(() => (result.value?.body?.assignments as Assignment[] ?? [])
+  .filter(a => (!props.scope || props.scope === a.binding.scope) && (!props.rule || props.rule === a.binding.rule)));
+const selectedId = ref("");
+watch(assignments, values => {
+  if (!values.some(a => a.binding.id === selectedId.value)) selectedId.value = values[0]?.binding.id ?? "";
+}, { immediate: true });
+const assignment = computed(() => assignments.value.find(a => a.binding.id === selectedId.value));
+const cases = computed(() => (result.value?.body?.cases as Case[] ?? [])
+  .filter(c => c.assignment.id === selectedId.value));
+const selectedCase = ref("");
+const current = computed(() => cases.value.find(c => c.caseId === selectedCase.value));
+const action = ref("");
+const reason = ref("");
+const evidence = ref("");
+const expiry = ref("");
+const message = ref("");
+const busy = ref(false);
+const showHistory = ref(false);
+const history = usePortalRequest(() => current.value && showHistory.value
+  ? "/v1/rebellion/" + encodeURIComponent(current.value.caseId) + "/history" : null);
+const actions = computed(() => (assignment.value?.actions ?? []).filter(a =>
+  current.value ? a !== "challenge" && (a !== "hold" || current.value.assignment.revision === assignment.value?.binding.revision)
+    : ["challenge", "reject"].includes(a)));
+watch(actions, values => { if (!values.includes(action.value)) action.value = values[0] ?? ""; }, { immediate: true });
+watch(selectedId, () => { selectedCase.value = ""; });
+watch([selectedId, selectedCase], () => {
+  showHistory.value = false;
+  message.value = reason.value = evidence.value = expiry.value = "";
+}, { flush: "sync" });
+
+// Reuse the envelope after a lost response. Inputs and the observed head identify a single intent.
+let lastSignature = "";
+let lastCommand: Record<string, unknown> = {};
+async function submit() {
+  if (busy.value || !assignment.value || !action.value || !reason.value.trim()) return;
+  const binding = assignment.value.binding;
+  const fields = {
+    assignment: binding.id, revision: current.value?.assignment.revision ?? binding.revision, action: action.value,
+    reason: reason.value.trim(), ...(current.value && { previous: current.value.head }),
+    ...(evidence.value.trim() && { evidence: evidence.value.trim() }),
+    ...(action.value === "hold" && { until: Math.floor(new Date(expiry.value).getTime() / 1000) }),
+  };
+  const signature = JSON.stringify([selectedCase.value, fields]);
+  if (signature !== lastSignature) {
+    lastCommand = { ...fields, caseId: current.value?.caseId ?? crypto.randomUUID(), eventId: crypto.randomUUID() };
+    lastSignature = signature;
+  }
+  busy.value = true;
+  try {
+    const response = await api("/v1/rebellion", { method: "POST", body: JSON.stringify(lastCommand) });
+    if (response.status !== 200) {
+      message.value = response.body?.detail ?? "Could not record the decision.";
+      if (response.status === 409) reload();
+      return;
+    }
+    selectedCase.value = response.body.caseId;
+    message.value = "Decision recorded.";
+    reason.value = evidence.value = "";
+    lastSignature = "";
+    reload();
+    history.reload();
+  } catch {
+    message.value = "Connection lost. Retry to check whether the decision was recorded.";
+  } finally {
+    busy.value = false;
+  }
+}
+</script>
+
+<template>
+  <section class="portal-decisions" aria-labelledby="standard-decisions-heading">
+    <h1 id="standard-decisions-heading">Standard decisions</h1>
+    <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading assignments…" @retry="reload" />
+    <p v-else-if="!assignments.length">No visible standard assignments match this scope.</p>
+    <template v-else-if="assignment">
+      <label>Assigned requirement
+        <select v-model="selectedId" :disabled="busy">
+          <option v-for="a in assignments" :key="a.binding.id" :value="a.binding.id">{{ a.binding.standard }} · {{ a.binding.scope }} · {{ a.binding.id }}</option>
+        </select>
+      </label>
+      <p>Issued by {{ assignment.binding.issuer }} · Revision <code>{{ assignment.binding.revision }}</code></p>
+      <label>Case
+        <select v-model="selectedCase" :disabled="busy">
+          <option value="">Open a case</option>
+          <option v-for="c in cases" :key="c.caseId" :value="c.caseId">{{ c.caseId }} · {{ c.stance }} · {{ c.review }}</option>
+        </select>
+      </label>
+      <template v-if="current">
+        <p>Case revision <code>{{ current.assignment.revision }}</code></p>
+        <p>Stance <strong>{{ current.stance }}</strong> · Gate <strong>{{ current.gate }}</strong> · Review <strong>{{ current.review }}</strong></p>
+        <p v-if="current.gate === 'held' && current.holdUntil">Enforcement resumes {{ formatTime(current.holdUntil) }}.</p>
+        <template v-if="['rejected', 'challenged'].includes(current.stance)">
+          <p v-if="current.acknowledgeBy && !current.acknowledgedAt">Acknowledgment due {{ formatTime(current.acknowledgeBy) }}.</p>
+          <p v-if="current.decideBy && !current.decidedAt">Decision due {{ formatTime(current.decideBy) }}.</p>
+        </template>
+        <button type="button" @click="showHistory = !showHistory">{{ showHistory ? "Hide" : "Read" }} decision history</button>
+        <template v-if="showHistory">
+          <PortalStatus v-if="history.result.value?.status !== 200" :result="history.result.value" loading="Loading decision history…" @retry="history.reload" />
+          <ol v-else>
+            <li v-for="event in history.result.value.body.events" :key="event.command.eventId">
+              <strong>{{ event.command.action }}</strong> · {{ event.actor }}
+              <p>{{ event.command.reason }}</p>
+              <p v-if="event.command.evidence">Evidence · {{ event.command.evidence }}</p>
+            </li>
+          </ol>
+        </template>
+      </template>
+      <form v-if="actions.length" @submit.prevent="submit">
+        <fieldset :disabled="busy">
+          <legend>Record a decision</legend>
+          <label>Action <select v-model="action"><option v-for="a in actions" :key="a" :value="a">{{ a }}</option></select></label>
+          <p v-if="action === 'challenge'">Raise a defect for the adopter to review.</p>
+          <p v-if="action === 'reject'">Declare that your team rejects this revision for the selected scope. The current gate continues until its owner changes it.</p>
+          <p v-if="['uphold','correct','narrow','replace','retire','affirm','remand'].includes(action)">Case participants can read your disposition. Put restricted supporting material in the evidence reference.</p>
+          <label>Reason <textarea v-model="reason" required /></label>
+          <label>Private evidence reference <input v-model="evidence" /></label>
+          <label v-if="action === 'hold'">Restore enforcement at <input v-model="expiry" required type="datetime-local" /></label>
+          <button type="submit">Record {{ action }}</button>
+        </fieldset>
+      </form>
+      <p v-if="message" role="status">{{ message }}</p>
+    </template>
+  </section>
+</template>

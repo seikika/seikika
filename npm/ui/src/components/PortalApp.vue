@@ -8,6 +8,7 @@ import { restorePortalRoute } from "../routes";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
+import PortalDecisions from "./PortalDecisions.vue";
 import PortalTeams from "./PortalTeams.vue";
 
 const props = defineProps<{ initialRoute?: string }>();
@@ -16,7 +17,7 @@ if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href))
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "operations"];
+const extraViews = ["search", "operations", "standard-decisions"];
 const readReport: PortalApi = async (path, init) => {
   if (publicEntry) {
     const catalog = await api("/v1/views/home?public_catalog=true", init).catch(() => null);
@@ -86,6 +87,8 @@ onUnmounted(() => clearInterval(poll));
         <form role="search" @submit.prevent="search">
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
         </form>
+        <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
+        <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a :href="guest ? '/ops' : '#operations'" :aria-current="route.mode === 'operations' ? 'page' : undefined">Operations</a>
         <button v-if="newer || updating" type="button" :disabled="updating" @click="update">
@@ -104,7 +107,8 @@ onUnmounted(() => clearInterval(poll));
       <PortalStatus :result="result" loading="Loading portal snapshot…" @retry="reload" />
     </template>
     <template #extra-view="{ route, data }">
-      <PortalLiveView :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" />
+      <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
+      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" />
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"

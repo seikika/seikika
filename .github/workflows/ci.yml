@@ -32,12 +32,16 @@ jobs:
         run: python3 scripts/test-apply-changesets.py
       - name: Assessment planner, result validation and admission fixtures
         run: python3 scripts/test-assessment-pr.py
+      - name: Standard rebellion simulation oracles and workload measurements
+        run: python3 -m unittest discover -s experiments/rebellion-ab
       - name: YAML is formatted (yamark 0.6.1, D97)
         run: |
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
           yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
       - name: M0 parity with tools/validate.py
         run: cargo build --locked && python scripts/validate-parity.py
+      - name: Rehearse standard adoption and rejection with the built CLI
+        run: python3 experiments/rebellion-ab/smoke.py
       - name: Organization federation standards
         run: |
           target/debug/seikika validate examples/github-org-federation/public.yaml

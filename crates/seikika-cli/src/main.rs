@@ -14,6 +14,7 @@ mod judged;
 mod meta;
 mod model;
 mod portal;
+mod rebellion;
 mod report;
 mod run;
 mod server;
@@ -118,6 +119,8 @@ enum Command {
     /// compare against a committed results file (a ratchet): regressions exit 1, --update records
     /// improvements, --ci also fails when the file is out of date.
     Report(report::Options),
+    /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
+    Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
     /// `seikika run` lists the actions, `seikika run <action> --input k=v` previews (effects and a
     /// confirm token), `--confirm <token>` runs it and verifies its postcondition, and a child
@@ -753,6 +756,7 @@ fn main() -> ExitCode {
             skip,
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
+        Command::Rebellion(o) => rebellion::run(o),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
         Command::Mcp { remote } => client::bridge(&remote.target()),

@@ -9,6 +9,7 @@
 //! improvements; `--ci` also fails when the file is out of date, so the committed file always
 //! matches the code.
 
+use seikika_api::report::rebellion::{LocalDecisions, now as decision_time};
 use seikika_api::report::{
     ReportPublications, campaign_defs, is_peer, number, paydown, snapshot_with_publications,
     title_of,
@@ -187,8 +188,8 @@ fn results(d: &Derived, advisory: &BTreeSet<String>) -> Value {
                     (r.clone(), n)
                 })
                 .collect();
-            // `unknown`: the rule couldn't be evaluated (its data is missing). Never a regression
-            // or an improvement. `--ci` refuses it unless the rule's `dataFrom` connector was skipped.
+            // Missing data leaves the rule unevaluated. Comparable rows report this
+            // separately. A compact floor cannot establish that a new row is clean.
             let unknown: Vec<&String> = s
                 .rules
                 .iter()
@@ -306,6 +307,8 @@ pub(crate) struct Change {
     /// The keys of the rule's evidence in the baseline (crate::causes::evidence_key), when it
     /// recorded them: the detail then marks the new items instead of showing the whole list.
     pub(crate) known: Option<Vec<String>>,
+    /// Local decision IDs authorizing a hold of this exact regression.
+    pub(crate) hold_cases: Vec<String>,
 }
 
 impl std::fmt::Display for Change {
@@ -318,6 +321,10 @@ impl Change {
     pub(crate) fn to_json(&self) -> Value {
         let mut v =
             json!({"scorecard": self.scorecard, "entity": self.entity, "message": self.message});
+        if !self.hold_cases.is_empty() {
+            v["holdCases"] = json!(self.hold_cases);
+            v["rules"] = json!(self.rules);
+        }
         if !self.detail.is_empty() {
             v["detail"] = json!(self.detail);
         }
@@ -461,16 +468,8 @@ fn compare_with(
         let is_compact = compact.contains(card.as_str());
         for (id, now) in &a {
             let at = At { card, id };
-            let clean = now.get("failing").is_none() && now.get("unknown").is_none();
             if is_compact && !b.contains_key(id) {
-                // Compact baselines omit clean entities, so this one was clean or didn't exist.
-                if !clean {
-                    let rules: Vec<String> = obj(&now["failing"]).keys().cloned().collect();
-                    c.regressions.push(at.say(format!(
-                        "{} now fails (it was clean, or is new)",
-                        rules.join(", ")
-                    )));
-                }
+                compact_regressions(&mut c, &at, now);
                 continue;
             }
             match b.get(id) {
@@ -500,6 +499,22 @@ fn compare_with(
         }
     }
     c
+}
+
+/// A compact baseline omits clean entities. Each new failure can have its own
+/// local hold. Unknown coverage independently prevents confirming the top-level floor.
+fn compact_regressions(c: &mut Comparison, at: &At, now: &Value) {
+    for rule in obj(&now["failing"]).keys() {
+        c.regressions
+            .push(at.about(rule, format!("{rule} now fails (it was clean, or is new)")));
+    }
+    let unknown = strings(&now["unknown"]);
+    if !unknown.is_empty() {
+        c.regressions.push(at.say(format!(
+            "cannot confirm the new or previously clean entity meets the floor: unknown ({})",
+            unknown.join(", ")
+        )));
+    }
 }
 
 fn obj(v: &Value) -> Map<String, Value> {
@@ -1238,9 +1253,26 @@ struct Verdict {
     comparison: Comparison,
     /// Regressions `--accept` recorded (an intended change to those scorecards).
     accepted: Vec<Change>,
+    held: Vec<Change>,
     unknown: usize,
     /// Each campaign's recorded starting point (from the baseline, or this run's when new).
     starts: Map<String, Value>,
+}
+
+impl Verdict {
+    fn new(now: &Value, starts: Map<String, Value>) -> Self {
+        Self {
+            result: "pass",
+            code: 0,
+            summary: String::new(),
+            written: false,
+            comparison: Comparison::default(),
+            accepted: Vec::new(),
+            held: Vec::new(),
+            unknown: unknown_count(now),
+            starts,
+        }
+    }
 }
 
 /// Rules whose `dataFrom` connector is in `--skip`. Their `unknown` is expected: the connector
@@ -1306,6 +1338,7 @@ fn change_lines(v: &Verdict, m: &seikika_model::Manifest, d: &Derived) -> Vec<St
     let c = &v.comparison;
     let mut lines = crate::causes::gate(d, &c.regressions, &crate::judged::judged_rules(m));
     for (mark, changes) in [
+        ("held     ", &v.held),
         ("✓ accept ", &v.accepted),
         ("✓ better ", &c.improvements),
         ("· changed", &c.other),
@@ -1314,6 +1347,69 @@ fn change_lines(v: &Verdict, m: &seikika_model::Manifest, d: &Derived) -> Vec<St
     }
     lines.extend(paydown_lines(&v.starts, d));
     lines
+}
+
+type GateHolds = BTreeMap<(String, String, String), Vec<String>>;
+
+/// Only attributed rule regressions are eligible. Floors, unknown coverage and
+/// independently evaluated aggregate rules continue to enforce their own gates.
+fn apply_holds(v: &mut Verdict, holds: &GateHolds) {
+    v.comparison.regressions.retain_mut(|r| {
+        if r.rules.is_empty() {
+            return true;
+        }
+        let ids: Option<Vec<_>> = r
+            .rules
+            .iter()
+            .map(|rule| holds.get(&(r.scorecard.clone(), r.entity.clone(), rule.clone())))
+            .collect();
+        let Some(ids) = ids else {
+            return true;
+        };
+        r.hold_cases = ids.into_iter().flatten().cloned().collect();
+        v.held.push(r.clone());
+        false
+    });
+}
+
+/// Compare a throwaway projection for strict freshness only. Never persist this view:
+/// the actual results, levels, evidence and original baseline remain independently visible.
+fn strict_results(before: &Value, stored: &Value, held: &[Change]) -> Value {
+    let mut projected = stored.clone();
+    for change in held {
+        let old = &before[&change.scorecard][&change.entity];
+        let current = &mut projected[&change.scorecard][&change.entity];
+        let Some(failing) = current["failing"].as_object_mut() else {
+            continue;
+        };
+        for rule in &change.rules {
+            match old["failing"].get(rule) {
+                Some(v) => {
+                    failing.insert(rule.clone(), v.clone());
+                }
+                None => {
+                    failing.remove(rule);
+                }
+            }
+        }
+        if failing.is_empty() {
+            current.as_object_mut().unwrap().remove("failing");
+        }
+        if current["failing"] == old["failing"]
+            && current["unknown"] == old["unknown"]
+            && current["waived"] == old["waived"]
+        {
+            if old.is_null() {
+                projected[&change.scorecard]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(&change.entity);
+            } else {
+                current["level"] = old["level"].clone();
+            }
+        }
+    }
+    projected
 }
 
 /// The verdict against an existing baseline: sets `v.result` and `v.code`, writes the file when
@@ -1374,6 +1470,66 @@ fn decide(
     })
 }
 
+fn decide_with_holds(
+    o: &Options,
+    v: &mut Verdict,
+    path: &std::path::Path,
+    differs: bool,
+    unexpected: usize,
+    new_held_failure: bool,
+    write: &dyn Fn() -> Result<(), String>,
+) -> Result<String, String> {
+    let mut text = if o.update && (new_held_failure || !v.held.is_empty()) {
+        v.result = "baseline-protected";
+        v.code = 1;
+        "retained the last baseline to avoid recording a new or worsened held failure".into()
+    } else {
+        decide(o, v, path, differs, unexpected, write)?
+    };
+    if !v.held.is_empty() {
+        use std::fmt::Write as _;
+        if !differs && v.code == 0 {
+            text = "local gate permits this change".to_owned();
+        }
+        let _ = write!(text, "; {} regression(s) under a local hold", v.held.len());
+    }
+    Ok(text)
+}
+
+/// Some newly observed failures are changes rather than regressions, for example
+/// when previously unknown data becomes available. Holds still protect their baseline.
+fn adds_held_failure(before: &Value, now: &Value, holds: &GateHolds) -> bool {
+    holds.keys().any(|(card, entity, rule)| {
+        now[card][entity]["failing"].get(rule).is_some()
+            && before[card][entity]["failing"].get(rule).is_none()
+    })
+}
+
+fn initialize_baseline(
+    o: &Options,
+    path: &std::path::Path,
+    now: &Value,
+    holds: &GateHolds,
+    mut v: Verdict,
+    write: &dyn Fn() -> Result<(), String>,
+) -> Result<Verdict, String> {
+    if o.update && adds_held_failure(&Value::Null, now, holds) {
+        return Err("a held failure cannot be used to create a baseline".into());
+    }
+    if o.update {
+        write()?;
+        v.written = true;
+        v.summary = format!("baseline: created {}\n", path.display());
+    } else {
+        (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
+        v.summary = format!(
+            "baseline: {} doesn't exist; create it with --update\n",
+            path.display()
+        );
+    }
+    Ok(v)
+}
+
 /// Compare `now` with the baseline at `path`; write it when `--update` allows.
 fn ratchet(
     o: &Options,
@@ -1382,6 +1538,7 @@ fn ratchet(
     d: &Derived,
     now: &Value,
     policy: &NewPolicy,
+    holds: &GateHolds,
 ) -> Result<Verdict, String> {
     check_accept(o, m)?;
     let before = std::fs::read_to_string(path)
@@ -1400,40 +1557,34 @@ fn ratchet(
         std::fs::write(path, seikika_derive::pyjson::pretty(&doc))
             .map_err(|e| format!("{}: {e}", path.display()))
     };
-    let mut v = Verdict {
-        result: "pass",
-        code: 0,
-        summary: String::new(),
-        written: false,
-        comparison: Comparison::default(),
-        accepted: Vec::new(),
-        unknown: unknown_count(now),
-        starts,
-    };
+    let mut v = Verdict::new(now, starts);
     let Some(b) = before else {
-        if o.update {
-            write()?;
-            v.written = true;
-            v.summary = format!("baseline: created {}\n", path.display());
-        } else {
-            (v.result, v.code) = ("missing-baseline", u8::from(o.ci));
-            v.summary = format!(
-                "baseline: {} doesn't exist; create it with --update\n",
-                path.display()
-            );
-        }
-        return Ok(v);
+        return initialize_baseline(o, path, now, holds, v, &write);
     };
     v.comparison = compare_with(&b["results"], now, policy, &compact);
+    mark_known(&mut v.comparison.regressions, &b["evidence"]);
+    explain_regressions(&mut v.comparison, &b["results"], now, m, d);
+    apply_holds(&mut v, holds);
     (v.accepted, v.comparison.regressions) = std::mem::take(&mut v.comparison.regressions)
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
-    mark_known(&mut v.comparison.regressions, &b["evidence"]);
-    explain_regressions(&mut v.comparison, &b["results"], now, m, d);
     let recorded = b["campaigns"].as_object().cloned().unwrap_or_default();
-    let differs = b["results"] != doc["results"] || recorded != v.starts;
+    let differs = if v.held.is_empty() {
+        b["results"] != doc["results"]
+    } else {
+        b["results"] != strict_results(&b["results"], &doc["results"], &v.held)
+    } || recorded != v.starts;
     let unexpected = unexpected_unknowns(m, &o.skip, now);
-    let mut text = decide(o, &mut v, path, differs, unexpected, &write)?;
+    let new_held_failure = o.update && adds_held_failure(&b["results"], now, holds);
+    let mut text = decide_with_holds(
+        o,
+        &mut v,
+        path,
+        differs,
+        unexpected,
+        new_held_failure,
+        &write,
+    )?;
     // Keys explain; they never fail a check. --update keeps them current when nothing else moved.
     if o.update && v.code == 0 && !v.written && b["evidence"] != doc["evidence"] {
         write()?;
@@ -1539,6 +1690,7 @@ fn against(
     m: &seikika_model::Manifest,
     d: &Derived,
     now: &Value,
+    holds: &GateHolds,
 ) -> Result<Verdict, String> {
     let (before, keys) = results_at(o, rev)?;
     let mut v = Verdict {
@@ -1548,11 +1700,13 @@ fn against(
         written: false,
         comparison: compare_with(&before, now, &new_policy(m), &BTreeSet::new()),
         accepted: Vec::new(),
+        held: Vec::new(),
         unknown: unknown_count(now),
         starts: Map::new(),
     };
     mark_known(&mut v.comparison.regressions, &keys);
     explain_regressions(&mut v.comparison, &before, now, m, d);
+    apply_holds(&mut v, holds);
     let n = v.comparison.regressions.len();
     if n > 0 {
         (v.result, v.code) = ("regressed", 1);
@@ -1574,7 +1728,7 @@ fn verdict_json(o: &Options, v: &Verdict) -> Value {
         (_, _, true) => "update",
         _ => "check",
     };
-    json!({
+    let mut doc = json!({
         "format": "seikika-verdict/v1",
         "result": v.result,
         "exitCode": v.code,
@@ -1586,7 +1740,13 @@ fn verdict_json(o: &Options, v: &Verdict) -> Value {
         "improvements": list(&v.comparison.improvements),
         "accepted": list(&v.accepted),
         "changes": list(&v.comparison.other),
-    })
+    });
+    if !v.held.is_empty() {
+        doc["heldRegressions"] = json!(list(&v.held));
+        doc["counterfactualResult"] = json!("regressed");
+        doc["counterfactualExitCode"] = json!(1);
+    }
+    doc
 }
 
 /// An entity's string, number and boolean fields.
@@ -1645,50 +1805,44 @@ fn failures(m: &seikika_model::Manifest, d: &Derived) -> Value {
 }
 
 pub fn run(o: &Options) -> ExitCode {
-    let save = |doc: &Value| {
-        if let Some(p) = &o.verdict
-            && let Err(e) = std::fs::write(p, seikika_derive::pyjson::pretty(doc))
-        {
-            eprintln!("error: {}: {e}", p.display());
+    match execute(o) {
+        Ok(code) => code,
+        Err(message) => {
+            eprintln!("error: {message}");
+            save_verdict(
+                o,
+                &json!({"format":"seikika-verdict/v1","result":"error","exitCode":2,"message":message}),
+            );
+            ExitCode::from(2)
         }
-    };
-    let fail = |m: String| {
-        eprintln!("error: {m}");
-        save(
-            &json!({"format": "seikika-verdict/v1", "result": "error", "exitCode": 2, "message": m}),
-        );
-        ExitCode::from(2)
-    };
-    let (root, m, d) = match live(&o.path, o.fixtures, &o.skip) {
-        Ok(x) => x,
-        Err(e) => return fail(e),
-    };
+    }
+}
+
+fn save_verdict(o: &Options, doc: &Value) {
+    if let Some(p) = &o.verdict
+        && let Err(e) = std::fs::write(p, seikika_derive::pyjson::pretty(doc))
+    {
+        eprintln!("error: {}: {e}", p.display());
+    }
+}
+
+fn execute(o: &Options) -> Result<ExitCode, String> {
+    let (root, m, d) = live(&o.path, o.fixtures, &o.skip)?;
     let now = results(&d, &advisory(&m));
+    let decisions = LocalDecisions::load(&root, decision_time())
+        .map_err(|e| format!("standard decisions: {e}"))?;
+    let holds = decisions.holds(&m);
     let v = match (&o.baseline, &o.against) {
-        (_, Some(rev)) => match against(o, rev, &m, &d, &now) {
-            Ok(v) => v,
-            Err(e) => return fail(e),
-        },
-        (Some(path), None) => match ratchet(o, path, &m, &d, &now, &new_policy(&m)) {
-            Ok(v) => v,
-            Err(e) => return fail(e),
-        },
+        (_, Some(rev)) => against(o, rev, &m, &d, &now, &holds)?,
+        (Some(path), None) => ratchet(o, path, &m, &d, &now, &new_policy(&m), &holds)?,
         (None, None) if !o.accept.is_empty() => {
-            return fail("--accept needs --baseline and --update".into());
+            return Err("--accept needs --baseline and --update".into());
         }
-        (None, None) => Verdict {
-            result: "pass",
-            code: 0,
-            summary: String::new(),
-            written: false,
-            comparison: Comparison::default(),
-            accepted: Vec::new(),
-            unknown: unknown_count(&now),
-            starts: Map::new(),
-        },
+        (None, None) => Verdict::new(&now, Map::new()),
     };
-    save(&verdict_json(o, &v));
-    let (code, summary) = (ExitCode::from(v.code), v.summary);
+    let gate_verdict = verdict_json(o, &v);
+    save_verdict(o, &gate_verdict);
+    let (code, summary) = (ExitCode::from(v.code), &v.summary);
     let output = o.output.as_deref().unwrap_or("md");
     let web = std::cell::OnceCell::new();
     let web = || {
@@ -1699,62 +1853,103 @@ pub fn run(o: &Options) -> ExitCode {
     };
     let gate =
         o.output.is_none() && o.out.is_none() && (o.baseline.is_some() || o.against.is_some());
-    if let Some(p) = &o.html
-        && let Err(e) = std::fs::write(p, html_page(web()))
-    {
-        return fail(format!("{}: {e}", p.display()));
+    if let Some(p) = &o.html {
+        std::fs::write(p, html_page(web())).map_err(|e| format!("{}: {e}", p.display()))?;
     }
     if output == "web" {
-        let Some(dir) = &o.out else {
-            return fail("-o web writes a directory; pass --out DIR".into());
-        };
-        if let Err(e) = write_web_parts(dir, web()) {
-            return fail(e);
-        }
+        let dir = o
+            .out
+            .as_ref()
+            .ok_or("-o web writes a directory; pass --out DIR")?;
+        write_web_parts(dir, web())?;
         eprint!("{summary}");
-        return code;
+        return Ok(code);
     }
     if gate {
         print!("{summary}");
         if v.code != 0 {
             println!("every scorecard: add -o md, or --out FILE");
         }
-        return code;
+        return Ok(code);
     }
     let body = match output {
-        "json" => {
-            let mut doc = json!({
-                "format": FORMAT,
-                "snapshot": d.snapshot,
-                "scores": d.scores,
-                "results": now,
-                "campaigns": campaign_defs(&m, &d, &v.starts),
-            });
-            if !d.comparisons.is_empty() {
-                doc["comparisons"] = json!(d.comparisons);
-            }
-            seikika_derive::pyjson::pretty(&doc)
-        }
+        "json" => report_json(&m, &d, &now, &v, &decisions, gate_verdict),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
         "html" => html_page(web()),
-        "md" => markdown(&m, &d, o.all),
+        "md" => {
+            let mut body = markdown(&m, &d, o.all);
+            if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
+                decisions_md(&mut body, &local);
+            }
+            body
+        }
         other => {
-            return fail(format!(
+            return Err(format!(
                 "-o {other}: expected md, json, failures, standard, html or web"
             ));
         }
     };
     match &o.out {
-        Some(p) => {
-            if let Err(e) = std::fs::write(p, body) {
-                return fail(format!("{}: {e}", p.display()));
-            }
-        }
+        Some(p) => std::fs::write(p, body).map_err(|e| format!("{}: {e}", p.display()))?,
         None => print!("{body}"),
     }
     eprint!("{summary}");
-    code
+    Ok(code)
+}
+
+fn report_json(
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    now: &Value,
+    v: &Verdict,
+    decisions: &LocalDecisions,
+    gate_verdict: Value,
+) -> String {
+    let mut doc = json!({
+        "format":FORMAT,
+        "snapshot":d.snapshot,
+        "scores":d.scores,
+        "results":now,
+        "campaigns":campaign_defs(m,d,&v.starts)
+    });
+    if let Some(publication) = decisions.publication(d, m, |_, _| true) {
+        doc["rebellion"] = publication;
+    }
+    if !v.held.is_empty() {
+        doc["gateVerdict"] = gate_verdict;
+    }
+    if !d.comparisons.is_empty() {
+        doc["comparisons"] = json!(d.comparisons);
+    }
+    seikika_derive::pyjson::pretty(&doc)
+}
+
+fn decisions_md(body: &mut String, local: &Value) {
+    body.push_str("\n## Standard decisions\n\n");
+    for row in local["assignments"].as_array().into_iter().flatten() {
+        for case in row["cases"].as_array().into_iter().flatten() {
+            let field = |v: &Value| inline_code(v.as_str().unwrap_or("unknown"));
+            body.push_str(&format!(
+                "- {} for {} · {} · observed {} · {} · gate {} · review {}\n",
+                field(&row["standard"]),
+                field(&row["scope"]),
+                field(&case["caseId"]),
+                field(&row["observed"]),
+                field(&case["stance"]),
+                field(&case["gate"]),
+                field(&case["review"])
+            ));
+        }
+    }
+    if local["assignments"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .all(|a| a["cases"].as_array().is_none_or(Vec::is_empty))
+    {
+        body.push_str("No declarations in the published assignments.\n");
+    }
 }
 
 #[cfg(test)]
