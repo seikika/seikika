@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-api
+rubric: crate-design
+subjectHash: ee41d41404ee
+assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      The crate introduction in crates/seikika-api/src/lib.rs now matches the
+      served portal: HTTP, MCP, browser UI, snapshots and action runs.
+  - criterion: small-contract
+    verdict: fail
+    reason: >-
+      crates/seikika-api/src/lib.rs declares many public modules, including
+      assessment and report helpers used by the offline CLI. The exported
+      surface extends beyond the server entry points.
+    suggestion: >-
+      Expose a deliberate hosted API surface and move offline helpers behind a
+      smaller shared interface.
+  - criterion: replaceable-defaults
+    verdict: fail
+    reason: >-
+      crates/seikika-api/src/state.rs stores both a Store trait object and an
+      optional concrete PgStore. crates/seikika-api/src/actions.rs accepts
+      PgStore for the run persistence worker.
+    suggestion: >-
+      Put action run persistence behind a Seikika-owned interface if it needs
+      to follow the configured storage default.
+  - criterion: tests-match-risk
+    verdict: unsure
+    reason: >-
+      The normal ingest path now has a 90% boundary test in
+      crates/seikika-api/src/connectors.rs, and
+      crates/seikika-api/tests/api.rs rejects undeclared kinds.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
+      records the boundary. These do not establish full coverage of connector
+      token handling or durable run recovery.
+    suggestion: >-
+      Add focused connector bearer token and persisted-run recovery cases
+      alongside the current integration tests.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+contributors: [Codex]

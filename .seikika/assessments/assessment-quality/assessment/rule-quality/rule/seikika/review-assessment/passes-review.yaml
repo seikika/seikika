@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/review-assessment/passes-review
+rubric: assessment-quality
+subjectHash: 64b510820973
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-assessment/passes-review.yaml.
+      packages/meta-scoring/fragments/assessments.yaml requires fresh, cited
+      and grounded review plus the independent verdict.
+      crates/seikika-connect/src/assessment.rs calculates grounding from
+      sources and assessment files.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes source relevance, named authorship and
+      semantic correctness. Both
+      packages/meta-scoring/fragments/assessments.yaml and
+      crates/seikika-connect/src/assessment.rs expose the facts rather than
+      judging the semantic claim.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The linked-review tests in crates/seikika-connect/src/assessment.rs and
+      the ungrounded fixture in .seikika/tests/standards.test.yaml reproduce
+      the cutoff.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The fix in packages/meta-scoring/fragments/assessments.yaml assigns work
+      to the appropriate assessment or review file according to what the
+      evidence says.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

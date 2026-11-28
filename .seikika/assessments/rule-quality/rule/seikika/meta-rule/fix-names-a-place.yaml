@@ -1,0 +1,50 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/meta-rule/fix-names-a-place
+rubric: rule-quality
+subjectHash: 8785d09a9cab
+assessor: {kind: agent, name: cursor-assessor-02, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml accepts any evidence that
+      reads a field or loops, even when it identifies no place to act. A
+      six-case fixture in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
+      scored an unrelated scalar evidence field as passing.
+    suggestion: >-
+      Restrict the evidence route to a reported list of actionable locations
+      and require the fix to refer to that list. Pin an unrelated scalar as a
+      negative control.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
+      independently isolates a slash word, a bare backtick and a checked-field
+      substring, all accepted by packages/meta-scoring/fragments/catalog.yaml.
+      None points to a real place.
+    suggestion: >-
+      Require an actual file, command, or grounded reference. Match checked
+      fields as whole identifiers. Keep the actual path positive control and
+      the punctuation and substring negative cases.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml quotes the fix and tells
+      authors to provide a path, command, checked field or actionable listing.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
+      shows the actual file path passes.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md documents the gold tier, its measured
+      calibration and lessons L1 and L2 from
+      docs/design/scorecards-for-scorecards.md.
+summary: >-
+  Updated against the current source and pinned observations in
+  docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md.
+  Attribution for the original judgment is retained. The revised
+  assessment requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

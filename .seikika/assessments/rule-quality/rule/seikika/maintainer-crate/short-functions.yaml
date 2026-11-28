@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-crate/short-functions
+rubric: rule-quality
+subjectHash: 29c7f7b29dcb
+assessor: {kind: agent, name: cursor-assessor-07, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      .seikika/standards/crates.yaml uses the maximum source span for the gold
+      function limit. The regression in
+      crates/seikika-connector-workspace/src/rust.rs anchors the first line to
+      the signature rather than preceding documentation.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/rust.rs counts the inclusive span
+      through the closing brace. Therefore removing internal blank lines can
+      change the result without separating responsibilities.
+    suggestion: >-
+      Use the span as a review trigger alongside the static complexity and
+      review evidence.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/crates.yaml names the 80-line ceiling and its
+      evidence identifies each long function and its source location.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md now states that 80 is a chosen local gold
+      threshold and distinguishes it from the 150-line silver outlier limit.
+summary: >-
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

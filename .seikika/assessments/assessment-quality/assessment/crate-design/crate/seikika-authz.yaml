@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:crate-design/crate:seikika-authz
+rubric: assessment-quality
+subjectHash: 5749e77e77e4
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed .seikika/assessments/crate-design/crate/seikika-authz.yaml.
+      crates/seikika-authz/src/lib.rs distinguishes authentication,
+      authorization, the DSL compiler and fixture execution within one access
+      boundary.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The Authorizer trait in crates/seikika-authz/src/lib.rs and the trait
+      object in crates/seikika-api/src/lib.rs separate callers from the
+      implementation.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      crates/seikika-authz/src/openfga.rs implements the engine and
+      Postgres-backed tuple view. The original identifies what must accompany
+      an engine replacement.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The supported checks in crates/seikika-authz/src/local.rs are unit
+      tested. crates/seikika-authz/tests/fga.rs exercises the real model
+      separately, which supports the distinction about missing differential
+      evidence.
+summary: >-
+  Read the independently authored assessment and checked its claims
+  against the present code, tests and design.

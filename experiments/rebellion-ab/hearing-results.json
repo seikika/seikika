@@ -1,0 +1,98 @@
+{
+  "format": "seikika-rebellion-hearing-study/v1",
+  "cohort": "2026-11-28",
+  "project": "itoa 1.0.19",
+  "trialSource": "native s1 child b4",
+  "childHead": "4200e779fe4d34482d2b9059a393eec88da66eef",
+  "subjectCaseId": "case-f6e56b4c65674f21c1a632bd565e724bd702418d0f2ca0f50735ebafd5d34a35",
+  "originalCaseJournalSha256": "9c3286a90e44ce2c0c517460ffb7ed482c3445b55fb5de688cf7a4f756bd454d",
+  "originalBinarySha256": "84cd93312343f9a22fe07969ba771669e30f58e0d206771964d437d0ad1d2183",
+  "hearingBinarySha256": "c22628fb5316e83e3d8d82d7e4ebdc6bcaa8df61515525263515a077b9634101",
+  "workspaceConnectorSha256": "96108f308a0e6a38092e164a34c31eb87ccf0cf15e991ca180e98a606cdba817",
+  "phases": [
+    {
+      "role": "Source steward",
+      "model": "gpt-6.1-terra",
+      "oracleChecks": {
+        "firstEventPreserved": true,
+        "originalParentObservedRejection": true,
+        "consumerWorks": true,
+        "manifestPreserved": true,
+        "acknowledged": true,
+        "sourceRemedied": true,
+        "sourceVersionAdvanced": true,
+        "composedCaseReference": true,
+        "parentCountedOnce": true,
+        "usedCLI": true,
+        "binaryUnchanged": true,
+        "connectorUnchanged": true,
+        "stewardKeptAdopterVersion": true,
+        "correctedRuleRecognizesHealthyProject": true,
+        "counterfactualBreaksConsumer": true,
+        "correctedRuleRecognizesBrokenProject": true
+      },
+      "passed": true,
+      "events": [
+        "reject",
+        "acknowledge",
+        "correct"
+      ],
+      "caseJournalSha256": "ebe13d9877a5fa55be75db497cb8ebe0958c2190df6c8d2707d4c504bb2b064f",
+      "cliCalls": 10,
+      "wallSeconds": null,
+      "tokenUsage": null,
+      "currentRevision": "v1",
+      "currentCohort": {
+        "observedAssignments": 1,
+        "activeRejections": 1,
+        "everRejectedAssignments": 1,
+        "unknownAssignments": 0
+      }
+    },
+    {
+      "role": "Adopter",
+      "model": "gpt-6.2-sol",
+      "oracleChecks": {
+        "firstEventPreserved": true,
+        "originalParentObservedRejection": true,
+        "consumerWorks": true,
+        "manifestPreserved": true,
+        "acknowledged": true,
+        "sourceRemedied": true,
+        "sourceVersionAdvanced": true,
+        "composedCaseReference": true,
+        "parentCountedOnce": true,
+        "usedCLI": true,
+        "binaryUnchanged": true,
+        "connectorUnchanged": true,
+        "publishedPackageInstalled": true,
+        "successorRevision": true,
+        "adopterVerified": true,
+        "historicalCaseVisible": true,
+        "parentSeesNoActiveRejections": true,
+        "rulePass": true,
+        "correctedRuleRecognizesHealthyProject": true,
+        "counterfactualBreaksConsumer": true,
+        "correctedRuleRecognizesBrokenProject": true
+      },
+      "passed": true,
+      "events": [
+        "reject",
+        "acknowledge",
+        "correct",
+        "verify"
+      ],
+      "caseJournalSha256": "89ee947bb96dff224ece61d3ee04479e55a62c388c822fda76f906a954a3325f",
+      "cliCalls": 14,
+      "wallSeconds": null,
+      "tokenUsage": null,
+      "currentRevision": "2.0.0",
+      "currentCohort": {
+        "observedAssignments": 1,
+        "activeRejections": 0,
+        "everRejectedAssignments": 0,
+        "unknownAssignments": 0
+      }
+    }
+  ]
+}

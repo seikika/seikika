@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-plugin
+rubric: scorecard-quality
+subjectHash: 337e0954aa35
+assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/plugins.yaml is scoped to one concern, an operator
+      plugin that compliant harnesses can load and run.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      .seikika/standards/plugins.yaml separates manifest structure, then
+      compatible MCP commands, then path and credential checks.
+      crates/seikika-model/src/schema.rs validates the actual Agent Plugins
+      schemas.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The lexical path checks in
+      crates/seikika-connector-workspace/src/plugins.rs and the vendored
+      schema address declaration portability. They do not run representative
+      plugins in a second harness.
+    suggestion: >-
+      Add a pinned harness compatibility test for representative packaged
+      stdio and remote components.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      .seikika/standards/plugins.yaml names the manifest, command and portable
+      skill locations, and lists problematic paths and headers in evidence.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

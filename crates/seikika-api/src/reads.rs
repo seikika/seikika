@@ -27,6 +27,13 @@ pub(crate) fn outgoing(s: &AppState, p: &Published, id: &str) -> Vec<(String, St
             }
         }
     }
+    out.extend(field_edges(s, p, id));
+    out
+}
+
+/// References stored on the source, including its applied owner.
+fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     if let Some(e) = p.derived.entities.get(id)
         && let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind)
     {
@@ -65,7 +72,8 @@ fn incoming(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     for other in p.derived.entities.keys() {
         if other != id {
             out.extend(
-                outgoing(s, p, other)
+                // Declared relations targeting id are already present in its inbound map.
+                field_edges(s, p, other)
                     .into_iter()
                     .filter(|(rel, t)| t == id && !p.derived.entities[id].inbound.contains_key(rel))
                     .map(|(rel, _)| (rel, other.clone())),
@@ -433,6 +441,9 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
 
 /// `GET /v1/views/entity/{id}` — the entity page in one request.
 pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>) -> Response {
+    if crate::public_catalog::guest(&s, &headers) {
+        return crate::public_catalog::entity(&s, &id, false);
+    }
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
@@ -509,8 +520,34 @@ fn viewer(c: &Caller) -> Value {
     json!({"user": c.user, "admin": c.admin, "method": c.method})
 }
 
+/// Selects the public catalog projection before loading the signed-in home view.
+#[derive(Deserialize)]
+pub struct HomeQuery {
+    #[serde(default)]
+    public_catalog: bool,
+}
+
 /// `GET /v1/views/home` — my teams, what they own, failing rules, and kinds to browse.
-pub async fn view_home(State(s): S, headers: HeaderMap) -> Response {
+pub async fn view_home(
+    State(s): S,
+    headers: HeaderMap,
+    Query(query): Query<HomeQuery>,
+) -> Response {
+    let guest = crate::public_catalog::guest(&s, &headers);
+    if query.public_catalog {
+        return if guest {
+            crate::report::guest_view(&s).unwrap_or_else(|| crate::public_catalog::report(&s))
+        } else {
+            StatusCode::NO_CONTENT.into_response()
+        };
+    }
+    if guest {
+        return crate::public_catalog::home(&s);
+    }
+    view_authenticated_home(s, headers).await
+}
+
+async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,

@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-repo
+rubric: scorecard-quality
+subjectHash: afc80c332840
+assessor: {kind: agent, name: cursor-assessor-13, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/repository.yaml rolls up one repository through the
+      minimum of its selected constituent ranks.
+  - criterion: levels-are-a-ladder
+    verdict: fail
+    reason: >-
+      The rank thresholds in .seikika/standards/repository.yaml assume
+      constituents with comparable ladders. The watch list in
+      .seikika/seikika.yaml includes maintainer-action-deps, which has a
+      single bronze tier.
+    suggestion: >-
+      Normalize each constituent to its strongest attainable tier or state the
+      limiting ladders when a repository can never reach one of the higher
+      labels.
+  - criterion: no-obvious-gap
+    verdict: pass
+    reason: >-
+      Unresolved watch names are explicit evidence in
+      .seikika/standards/repository.yaml, and
+      .seikika/tests/standards.test.yaml tests the unknown-constituent case.
+      The unresolved-name failure is no longer silent.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      .seikika/standards/repository.yaml now directs authors to
+      policy.repoRollup for unresolved names and constituent findings or
+      ladder lengths for level gaps.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

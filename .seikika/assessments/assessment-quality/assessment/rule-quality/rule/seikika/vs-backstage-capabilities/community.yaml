@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/community
+rubric: assessment-quality
+subjectHash: ae3ede10fd45
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/community.yaml.
+      experiments/backstage-compare/facts.yaml gives historical contributor
+      totals and .seikika/standards/backstage-comparison.yaml uses that count.
+      experiments/backstage-compare/ADJUDICATION.md records the threshold
+      deviation rather than calling it preregistered.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review distinguishes total contributor accounts, active human
+      maintenance and whether the tested project health belongs with feature
+      comparisons. Those are separate axes in
+      experiments/backstage-compare/RESEARCH.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived totals and disclosed bar in
+      experiments/backstage-compare/facts.yaml and
+      experiments/backstage-compare/ADJUDICATION.md can reproduce the original
+      result. Independent verification of current maintenance needs a time
+      window and contributor definition.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Adding qualifying activity evidence or defining the cohort before
+      scoring would address the validity gap in
+      .seikika/standards/backstage-comparison.yaml, while the existing
+      contribution advice has a different purpose.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

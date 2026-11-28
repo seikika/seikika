@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/fail-rate-under-20
+rubric: assessment-quality
+subjectHash: 144e4bbf8cd6
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-20.yaml.
+      The original says the card links only final failures.
+      packages/github-actions/fragments/github-actions.yaml now reads
+      firstTryFailedRuns first, and
+      crates/seikika-connector-github/src/runs.rs explicitly tests the
+      first-attempt URL list.
+    suggestion: >-
+      Update the assessment for current first-try failure evidence and decide
+      whether the legacy fallback needs a distinct gap.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers hidden failures and cancelled runs. Those remain
+      separate from the report links under
+      packages/github-actions/fragments/github-actions.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The cancellation and rerun fixture in
+      crates/seikika-connector-github/src/runs.rs distinguishes the two URL
+      lists and the first-try percentage, so the outdated claim can be checked
+      directly.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The proposed wiring is already present in
+      packages/github-actions/fragments/github-actions.yaml. The cancellation
+      finding remains actionable in
+      crates/seikika-connector-github/src/runs.rs, but it is independent of
+      showing first-try links.
+    suggestion: >-
+      Retire the already implemented recommendation and give the cancellation
+      behavior a testable policy change.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

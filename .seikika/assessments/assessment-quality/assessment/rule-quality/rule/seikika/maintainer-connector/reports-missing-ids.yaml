@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids
+rubric: assessment-quality
+subjectHash: 9084dcab4c03
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/reports-missing-ids.yaml.
+      crates/seikika-connector-workspace/src/connectors.rs uses the broad
+      substring check the original identifies, but the push-only SCIM
+      connector does not report missing IDs. It is specifically exempt in
+      .seikika/standards/connectors.yaml.
+    suggestion: >-
+      Correct the all-connectors claim and pair the exemption with a
+      resync-capable connector that returns a missing-record outcome.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers both the loose fact and the scope of the
+      exemption. .seikika/standards/connectors.yaml and
+      crates/seikika-cli/src/conformance.rs show why they need separate
+      evidence.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/connectors.rs makes the textual
+      predicate reproducible, while crates/seikika-cli/src/conformance.rs
+      distinguishes a returned missing-ID outcome from source text.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed conformance-derived evidence would verify the response
+      required by .seikika/standards/connectors.yaml and directly addresses
+      the named gap.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

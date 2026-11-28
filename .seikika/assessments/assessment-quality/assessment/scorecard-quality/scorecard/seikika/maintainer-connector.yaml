@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/maintainer-connector
+rubric: assessment-quality
+subjectHash: 9d4213934642
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-connector.yaml.
+      .seikika/standards/connectors.yaml ties identity, protocol, tests and CI
+      to shipping first-party connectors. docs/design/connector-control.md
+      explains the shared protocol.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment covers protocol shape, actual conformance, and the
+      missing declared credential scope. These are distinct in
+      .seikika/standards/connectors.yaml and docs/design/meta-catalog.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      .seikika/tests/standards.test.yaml tests a partial connector against the
+      level rules. Its fixture demonstrates transport and test evidence
+      without requiring a live credential.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Naming a credential scope would close a checkable gap in
+      .seikika/standards/connectors.yaml, while its existing command and
+      protocol fixes still target the listed fixture gaps.
+summary: >-
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

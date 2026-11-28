@@ -362,9 +362,9 @@ dependencies = [
 
 [[package]]
 name = "cel"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "058e87eba1938be49be5785de8d2eff3004a70f8e8f9158b52b1177c93d6c869"
+checksum = "0d7008e7aec1c7ea461e0c670b9d2aaf8fc8049ab10de26647a2065c7c9c5446"
 dependencies = [
  "antlr4rust",
  "base64 0.22.1",
@@ -425,9 +425,9 @@ dependencies = [
 
 [[package]]
 name = "clap"
-version = "4.6.9"
+version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "844c5c0b65be192cb68d570cca1b21a6444431d24e39c084dc0336177015337c"
+checksum = "50066ca966813ca8957ee15361752f19424a8ff620dbe9c8993d9f99d99b04b3"
 dependencies = [
  "clap_builder",
  "clap_derive",
@@ -435,9 +435,9 @@ dependencies = [
 
 [[package]]
 name = "clap_builder"
-version = "4.6.7"
+version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec0797fb7aeb1406c84efac526901f7ec3ead2124f946b494e72879d4b54704d"
+checksum = "a0ed97c96ef4efb3cc84e09fa388df4463e7cc3224ec38d7b1d9e45749333590"
 dependencies = [
  "anstream",
  "anstyle",
@@ -2086,6 +2086,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulldown-cmark"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b"
+dependencies = [
+ "bitflags",
+ "memchr",
+ "unicase",
+]
+
+[[package]]
 name = "quinn"
 version = "0.11.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2321,7 +2332,9 @@ checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
  "base64 0.23.1",
  "bytes",
+ "futures-channel",
  "futures-core",
+ "futures-util",
  "http",
  "http-body",
  "http-body-util",
@@ -2529,10 +2542,12 @@ dependencies = [
 
 [[package]]
 name = "seikika-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "landlock",
+ "opentelemetry",
+ "opentelemetry_sdk",
  "reqwest",
  "seikika-authz",
  "seikika-connect",
@@ -2549,11 +2564,13 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
 ]
 
 [[package]]
 name = "seikika-authz"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "jsonwebtoken",
@@ -2568,7 +2585,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "clap",
@@ -2589,15 +2606,18 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "sha2",
+ "tempfile",
  "tokio",
  "tracing",
  "walkdir",
+ "whoami",
 ]
 
 [[package]]
 name = "seikika-connect"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
+ "jsonwebtoken",
  "regex",
  "reqwest",
  "seikika-model",
@@ -2609,8 +2629,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-cloudflare"
+version = "0.2.1"
+dependencies = [
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-git-files"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -2621,9 +2652,8 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-github"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
- "jsonwebtoken",
  "reqwest",
  "seikika-connect",
  "serde_json",
@@ -2632,7 +2662,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-gitlab"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -2641,8 +2671,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-grafana"
+version = "0.2.1"
+dependencies = [
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-runner"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -2652,7 +2693,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-scim"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "seikika-connect",
@@ -2662,23 +2703,27 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-workspace"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "proc-macro2",
+ "pulldown-cmark",
  "regex",
+ "reqwest",
  "seikika-connect",
  "seikika-model",
+ "serde",
  "serde_json",
  "serde_norway",
  "sha2",
  "syn 3.0.10",
+ "tempfile",
  "tokio",
  "walkdir",
 ]
 
 [[package]]
 name = "seikika-derive"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "mimalloc",
  "rayon",
@@ -2692,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-exec"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aws-lc-rs",
  "reqwest",
@@ -2708,7 +2753,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-expr"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cel",
  "serde_json",
@@ -2716,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-model"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jsonschema",
  "seikika-expr",
@@ -2729,7 +2774,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-secrets"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "reqwest",
  "serde",
@@ -2744,7 +2789,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "serde",
@@ -2755,7 +2800,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-telemetry"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "opentelemetry",
  "opentelemetry-appender-tracing",
@@ -3013,6 +3058,8 @@ dependencies = [
  "log",
  "memchr",
  "percent-encoding",
+ "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sha2",
@@ -3246,7 +3293,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.52.0",
@@ -3623,6 +3670,12 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "unicase"
+version = "2.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f"
 
 [[package]]
 name = "unicode-bidi"

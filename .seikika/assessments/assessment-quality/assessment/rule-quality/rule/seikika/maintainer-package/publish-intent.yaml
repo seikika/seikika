@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-package/publish-intent
+rubric: assessment-quality
+subjectHash: 8563eb7598f2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/publish-intent.yaml.
+      The original describes all live manifests as private.
+      npm/report-ui/package.json and npm/ui-kit/package.json are versioned
+      public packages, even though private package handling in the rule is
+      correctly described.
+    suggestion: >-
+      Correct or version the inventory statement and cover both publication
+      modes in the assessment.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original identifies both recognized literals in
+      crates/seikika-connector-workspace/src/npm.rs and the check in
+      .seikika/standards/packages.yaml. The live public packages need to be
+      included in its evidence.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The private and version fields exposed by
+      crates/seikika-connector-workspace/src/npm.rs allow the decision to be
+      reproduced from the specific manifests.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The existing publication guidance in .seikika/standards/packages.yaml is
+      directly usable. The underlying findings need the exact package
+      inventory called out above.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

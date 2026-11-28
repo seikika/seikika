@@ -1,0 +1,126 @@
+<section class="why" id="why" aria-labelledby="why-heading">
+  <div class="why-intro">
+    <p class="eyebrow">
+      <span class="indicator"></span> Our philosophy
+    </p>
+    <h2 id="why-heading">Why does this matter?</h2>
+    <p>
+      A developer and a coding agent can both agree to “keep the site fast” and
+      still ship different results. Give them the same page, test conditions and
+      performance budget, and they can check their work against the same
+      promise.
+    </p>
+    <p>
+      One weak rule can waste a team’s time. A weak scoring rule can send every
+      team looking for the wrong thing. We publish the same yardstick and
+      evidence for everyone, so anyone can check a score or help correct it.
+    </p>
+    <a class="textlink" href="/about/">
+      Read the research and rubric ↗
+    </a>
+    <p>
+      Two reviewers tried our rubric on ten cases. Their reasoning changed one
+      answer in our key.
+      <a href="/compatibility/#calibration">Read the review ↗</a>
+    </p>
+    <a href="/standards/community-rubric/">Inspect our own scorecard ↗</a>
+  </div>
+  <div class="field-test">
+    <h3>What makes a standard useful?</h3>
+    <dl>
+      <dt>Can two people agree on a pass?</dt>
+      <dd>Define the requirement, its scope and a measurable result.</dd>
+      <dt>Can another team reproduce it?</dt>
+      <dd>Share test cases, a compatibility kit or a repeatable CI check.</dd>
+      <dt>Does it hold up in practice?</dt>
+      <dd>
+        Look for independent adoption, actionable agent instructions and trials
+        across harnesses.
+      </dd>
+    </dl>
+    <p class="research-note">
+      Informed by{" "}
+      <a href="https://www.w3.org/TR/qaframe-spec/">
+        W3C specification guidance
+      </a>{" "}
+      and{" "}
+      <a href="https://www.rfc-editor.org/rfc/rfc6410.html#section-2.2">
+        IETF implementation experience
+      </a>
+      .
+    </p>
+  </div>
+</section>
+<style>
+  .why {
+    margin: 30px 0 0;
+    padding: clamp(22px, 3vw, 42px);
+    border: 1px solid #bfcbb0;
+    border-radius: 10px;
+    background: #eaf0de;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 7%;
+    align-items: center;
+  }
+  .why h2 {
+    font-size: clamp(32px, 3.3vw, 54px);
+    line-height: 1.05;
+    margin: 12px 0;
+  }
+  .why-intro > p:not(.eyebrow) {
+    font-size: 16px;
+    line-height: 1.55;
+    max-width: 62ch;
+    color: #394635;
+    margin: 9px 0;
+  }
+  .why a {
+    display: inline-block;
+    margin-top: 8px;
+    text-underline-offset: 4px;
+  }
+  .field-test {
+    border-left: 1px solid #b0bda2;
+    padding-left: 10%;
+  }
+  .field-test h3 {
+    font-size: 22px;
+    margin-bottom: 13px;
+    letter-spacing: -0.04em;
+  }
+  .field-test dl {
+    margin: 0;
+  }
+  .field-test dt {
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 11px;
+  }
+  .field-test dd {
+    margin: 3px 0 0;
+    color: #47533e;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .research-note {
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 13px;
+    color: #45513d;
+  }
+  .research-note a {
+    text-underline-offset: 2px;
+  }
+  @media (max-width: 760px) {
+    .why {
+      grid-template-columns: 1fr;
+      gap: 21px;
+    }
+    .field-test {
+      border-left: 0;
+      border-top: 1px solid #b0bda2;
+      padding: 16px 0 0;
+    }
+  }
+</style>

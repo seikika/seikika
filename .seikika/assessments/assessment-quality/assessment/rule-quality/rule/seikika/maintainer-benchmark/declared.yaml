@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/declared
+rubric: assessment-quality
+subjectHash: 5cccb9a44f30
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/declared.yaml.
+      The declaration fields and layer allowlist in
+      .seikika/standards/benchmarks.yaml support the inventory in the
+      assessment. The original check was a presence test on the question.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original covers the title purpose, the layers and status. The
+      declaration fields in .seikika/standards/benchmarks.yaml identify the
+      scope. The defect is the judgment about the placeholder it identifies.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      .seikika/standards/benchmarks.yaml tests declaration shape with a
+      nonblank question field and named layer and status checks. The original
+      discloses that a placeholder question clears that boundary, which is
+      reproducible from the predicate.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The edits described by the assessment are enough to satisfy the
+      declaration check. Actual related stages and test hypotheses remain
+      separate fields in .seikika/standards/benchmarks.yaml.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

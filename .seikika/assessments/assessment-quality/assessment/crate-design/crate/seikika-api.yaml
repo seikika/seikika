@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:crate-design/crate:seikika-api
+rubric: assessment-quality
+subjectHash: 381734634aa5
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed .seikika/assessments/crate-design/crate/seikika-api.yaml. The
+      original correctly identified stale forward-looking crate docs.
+      crates/seikika-api/src/lib.rs now describes served snapshots, actions
+      and authentication as current behavior.
+    suggestion: >-
+      Re-evaluate the responsibility boundary with the updated crate docs and
+      current modules.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The module list and app_state_with in crates/seikika-api/src/lib.rs make
+      the served surface and its extensibility inspectable. The original
+      specifically questions what offline consumers import.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      crates/seikika-api/src/lib.rs accepts the Store and Authorizer
+      interfaces and a concrete optional PgStore. That is enough to support
+      the claimed asymmetry.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      crates/seikika-api/tests/api.rs, crates/seikika-api/tests/authz.rs and
+      crates/seikika-api/tests/mcp.rs cover broad served behavior. The
+      original names which ingest guarantees need focused verification.
+summary: >-
+  Read the independently authored assessment and checked its claims
+  against the present code, tests and design.

@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-crate/public-api-documented
+rubric: rule-quality
+subjectHash: 57df34a52af2
+assessor: {kind: agent, name: cursor-assessor-07, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/rust.rs computes documentation
+      coverage over statically identified Rust items. It rejects hidden or
+      blank docs, but it does not resolve the public module graph and every
+      re-export.
+    suggestion: >-
+      Label this as coverage of recognized declarations and assess the
+      published API separately.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The coverage and doc-attribute tests in
+      crates/seikika-connector-workspace/src/rust.rs rule out the original
+      empty-text case. Scope can still diverge from the externally reachable
+      API.
+    suggestion: >-
+      Add examples of re-exports and publicly marked declarations under a
+      private module to document the measured scope.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/crates.yaml lists undocumented items and directs the
+      author to add doc comments to them.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md now explains why 80 percent is a chosen silver
+      threshold and distinguishes it from full documentation at gold.
+summary: >-
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

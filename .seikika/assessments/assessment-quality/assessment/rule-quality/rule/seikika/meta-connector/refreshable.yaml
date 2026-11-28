@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/meta-connector/refreshable
+rubric: assessment-quality
+subjectHash: 94d1448c0f65
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml.
+      The existing fix in packages/meta-scoring/fragments/catalog.yaml now
+      names the refresh scope and the connector conformance check.
+      crates/seikika-cli/src/model.rs requires external_ids rather than
+      accepting any listed map key.
+    suggestion: >-
+      Retest declarations with and without external_ids and keep runtime
+      verification as its own requirement.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes a manifest claim, protocol support and
+      placement at gold. packages/meta-scoring/fragments/catalog.yaml now
+      directs checks at both declaration and conformance.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The declared modes in crates/seikika-cli/src/model.rs and the fixtures
+      in .seikika/tests/standards.test.yaml reproduce the manifest branch.
+      Runtime verification uses the connector conformance kit.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The current guidance in packages/meta-scoring/fragments/catalog.yaml
+      lets authors change the declaration and verify that the implementation
+      supports it.
+summary: >-
+  Independently checked the meta-standard and interface assessment against
+  the current declarations, docs and executable checks.

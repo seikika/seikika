@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/user-cli
+rubric: assessment-quality
+subjectHash: a5493d3f5c45
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/user-cli.yaml.
+      The original correctly identifies gaps in .seikika/standards/cli.yaml,
+      but uses the query-fields example in docs/design/seikika-for-seikika.md
+      as support for a specific search discrepancy. The search surface
+      evidence belongs to crates/seikika-cli/src/main.rs and
+      crates/seikika-api/src/mcp.rs.
+    suggestion: >-
+      Correct the example and cite the specific CLI and MCP search
+      declarations for the claimed difference.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes documentation coverage, surface parity, and
+      execution evidence. The rule list in .seikika/standards/cli.yaml
+      establishes where those obligations are absent.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The integration helper in crates/seikika-cli/tests/assess.rs and the
+      capture in .seikika/seikika.yaml allow the exercised evidence mismatch
+      to be verified.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      A documented-rule test and recognized executable command evidence would
+      address the missing coverage. .seikika/standards/cli.yaml provides a
+      concrete definition to change.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

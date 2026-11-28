@@ -1,0 +1,36 @@
+apiVersion: seikika.com/v1alpha1
+include:
+  - repositories.yaml
+  - standards.yaml
+  - workflows.yaml
+  - meta.yaml
+  - self-publication.yaml
+  - package: ../../packages/meta-scoring
+    with:
+      track: portal-quality
+      describeCommand:
+        - target/debug/seikika
+        - describe
+        - portal
+        - examples/github-org-federation/seikika.yaml
+      manifest: examples/github-org-federation/seikika.yaml
+      assessments: [examples/github-org-federation/assessments/**/*.y*ml]
+
+portal:
+  name: seikika-organization
+  title: Seikika organization
+  owner: group:maintainers
+  seikika: "0.2"
+
+connectors:
+  - name: github-org
+    package: builtin:workspace
+    runtime: in-image
+    config: {githubOrg: {organization: seikika, workflows: true, reports: true}}
+    records: [federated-repo, federated-workflow]
+    refresh:
+      federated-repo: [external_ids]
+      federated-workflow: [external_ids]
+    freshness: {federated-repo: 1h, federated-workflow: 1h}
+
+tests: [standards.test.yaml]

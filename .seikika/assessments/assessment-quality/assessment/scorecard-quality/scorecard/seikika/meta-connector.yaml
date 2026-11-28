@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/meta-connector
+rubric: assessment-quality
+subjectHash: efb67911a462
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-connector.yaml.
+      The original says the refreshable fix gives no place to edit.
+      packages/meta-scoring/fragments/catalog.yaml now explicitly instructs
+      readers to declare refresh scopes in the portal manifest and run the
+      conformance check.
+    suggestion: >-
+      Retest the current refresh guidance and separate configuration from
+      actual protocol support.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers what maps, fixtures, freshness and refresh
+      declarations each prove. packages/meta-scoring/fragments/catalog.yaml
+      defines their scope and the progression.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The connector fixtures in .seikika/tests/standards.test.yaml exercise
+      unmapped records and incomplete refresh scopes. The actual protocol
+      check in crates/seikika-connect/src/conformance.rs is independent.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed credential declaration check concerns connector
+      configuration in packages/meta-scoring/fragments/catalog.yaml, while its
+      old advice for refreshability has already been implemented there.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

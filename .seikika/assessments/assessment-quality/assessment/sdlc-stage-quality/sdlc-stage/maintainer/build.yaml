@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/build
+rubric: assessment-quality
+subjectHash: f8d745d93852
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml.
+      The rust and UI jobs in .github/workflows/ci.yml build from a frozen
+      PNPM install and the pinned Rust toolchain.
+      docs/design/maintainer-sdlc.md retains separate warm rebuild timings.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes third-party artifacts from duplicate
+      Seikika compilation and tag-build platform coverage.
+      .github/workflows/ci.yml and dist-workspace.toml are the right sources
+      for those boundaries.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml identifies checkout and build order. The two
+      timings in docs/design/maintainer-sdlc.md are warm rebuilds and support
+      the quick-feedback claim for the changes measured.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed job artifact reuse targets the repeated builds in
+      .github/workflows/ci.yml. Rehearsing one more target before tagging
+      addresses the independent platform finding in
+      .seikika/sdlc/stages/maintainer.yaml.
+summary: >-
+  Independently checked the stage assessment against the current
+  declarations, docs and executable checks.

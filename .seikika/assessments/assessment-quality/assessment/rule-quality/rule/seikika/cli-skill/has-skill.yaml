@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/cli-skill/has-skill
+rubric: assessment-quality
+subjectHash: 10dd55c7115e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml.
+      .seikika/standards/cli.yaml uses inbound document mentions as skill
+      evidence. The mention capture in .seikika/seikika.yaml can associate the
+      command with a skill written for another workflow.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original separates the current skills catalog from the weakness in
+      the check. Its concern about accidental cross-references is
+      substantiated by .seikika/standards/cli.yaml.
+  - criterion: reproducible
+    verdict: unsure
+    reason: >-
+      The coverage predicate in .seikika/standards/cli.yaml counts any skill
+      path. docs/design/cli-skills.md permits genuine shared coverage. The
+      current evidence cannot tell a shared skill from an incidental mention.
+    suggestion: >-
+      Pin one permitted shared skill and one incidental command mention as
+      separate fixtures.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The proposed explicit ownership only resolves coverage.
+      .seikika/standards/cli.yaml also asks the skill to document flags and
+      exit behavior.
+    suggestion: >-
+      Give a separate procedure to validate invocation, flags and exit
+      behavior.
+summary: >-
+  Reviewed in the agent instruction and skill standards batch using the
+  pre-change collector behavior and the current source evidence.

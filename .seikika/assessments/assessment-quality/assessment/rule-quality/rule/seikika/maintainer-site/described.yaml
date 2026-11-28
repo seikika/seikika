@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-site/described
+rubric: assessment-quality
+subjectHash: 62cf4d32dbdd
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/described.yaml.
+      crates/seikika-connector-workspace/src/site.rs parses top-level
+      frontmatter and trims the description; .seikika/standards/site.yaml
+      checks its length. That supports the original distinction between
+      presence and quality.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment discusses both the site metadata purpose and what will
+      pass the declaration check in .seikika/standards/site.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The frontmatter fixtures in
+      crates/seikika-connector-workspace/src/site.rs can compare a missing
+      value with a short placeholder deterministically. The site policy is
+      described in docs/design/site-standards.md.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Improved description guidance or an explicit narrower purpose can be
+      validated against the rule documented in .seikika/standards/site.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

@@ -17,7 +17,11 @@ pub fn pin(reference: &str) -> &'static str {
         return "local";
     }
     if let Some(image) = reference.strip_prefix("docker://") {
-        return if image.contains("@sha256:") {
+        return if image.rsplit_once("@sha256:").is_some_and(|(name, digest)| {
+            !name.is_empty()
+                && digest.len() == 64
+                && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+        }) {
             "docker-digest"
         } else {
             "docker-tag"
@@ -253,7 +257,7 @@ pub fn record(path: &str, text: &str) -> Value {
                 "id": id,
                 "timeout": job.get("timeout-minutes").is_some() || job.get("uses").is_some(),
                 "permissions": job.get("permissions").is_some(),
-                "writeScopes": write_scopes(&job["permissions"]),
+                "writeScopes": write_scopes(job.get("permissions").unwrap_or(&doc["permissions"])),
                 "concurrency": job.get("concurrency").is_some(),
                 "cancelsSuperseded": cancels_superseded(&job["concurrency"]),
                 "hiddenFailures": hidden_failures(id, job),
@@ -442,7 +446,28 @@ mod tests {
         assert_eq!(pin("org/repo/.github/workflows/x.yml@main"), "branch");
         assert_eq!(pin("./actions/report"), "local");
         assert_eq!(pin("docker://alpine:3"), "docker-tag");
-        assert_eq!(pin("docker://alpine@sha256:abc"), "docker-digest");
+        assert_eq!(pin("docker://alpine@sha256:abc"), "docker-tag");
+        assert_eq!(
+            pin(&format!("docker://alpine@sha256:{}", "ab".repeat(32))),
+            "docker-digest"
+        );
+    }
+
+    #[test]
+    fn a_job_inherits_workflow_permissions_until_it_declares_its_own() {
+        let w = record(
+            ".github/workflows/ci.yml",
+            r#"on: issue_comment
+permissions: {contents: write}
+jobs:
+  inherits: {runs-on: ubuntu-latest, steps: [{run: echo}]}
+  restricted: {permissions: {contents: read}, runs-on: ubuntu-latest, steps: [{run: echo}]}
+  denied: {permissions: {}, runs-on: ubuntu-latest, steps: [{run: echo}]}
+"#,
+        );
+        assert_eq!(w["riskyTriggers"], json!(["issue_comment"]));
+        assert_eq!(w["jobsWithoutPermissions"], json!([]));
+        assert_eq!(w["jobsWithWrite"], json!(["inherits"]));
     }
 
     #[test]

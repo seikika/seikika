@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
+use seikika_derive::Derived;
 use serde_json::{Value, json};
 
 /// An authenticated caller, mapped to a catalog user.
@@ -24,6 +25,25 @@ pub struct Caller {
 pub struct Visibility {
     pub view: bool,
     pub details: bool,
+}
+
+impl Visibility {
+    pub(crate) fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
+        self.view
+            && match facet {
+                None | Some("public") => true,
+                Some("operator") => admin,
+                Some(_) => self.details,
+            }
+    }
+}
+
+pub(crate) fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
+    card.facets
+        .as_ref()
+        .and_then(|f| f.get(part))
+        .and_then(Value::as_str)
+        .unwrap_or(if part == "summary" { "public" } else { "owner" })
 }
 
 impl AppState {
@@ -200,9 +220,8 @@ impl AppState {
 }
 
 /// The marker that replaces a hidden facet: which relation is needed and who holds it.
-pub fn redacted(p: &Published, id: &str, requires: &str) -> Value {
-    let owner = p
-        .derived
+pub(crate) fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
+    let owner = d
         .entities
         .get(id)
         .and_then(|e| e.fields.get("ownership"))
@@ -216,7 +235,7 @@ pub fn redacted(p: &Published, id: &str, requires: &str) -> Value {
 }
 
 /// Facet level for a facet name: `public`, `operator`, or owner-only (any other name, e.g. `contact`).
-fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
+pub(crate) fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
     match facet {
         None | Some("public") => None,
         Some("operator") => Some("admin"),
@@ -279,7 +298,7 @@ impl AppState {
                 if ok {
                     value.clone()
                 } else {
-                    redacted(p, id, needs.unwrap())
+                    redacted(&p.derived, id, needs.unwrap())
                 },
             );
         }
@@ -299,26 +318,14 @@ impl AppState {
             let Some(score) = p.derived.scores.get(&sc.name).and_then(|m| m.get(id)) else {
                 continue;
             };
-            let facet = |part: &str| {
-                sc.facets
-                    .as_ref()
-                    .and_then(|f| f.get(part))
-                    .and_then(Value::as_str)
-                    .unwrap_or(if part == "summary" { "public" } else { "owner" })
-                    .to_owned()
-            };
-            let can = |f: &str| match f {
-                "public" => vis.view,
-                "operator" => caller.admin,
-                _ => vis.details,
-            };
-            let level = if can(&facet("summary")) {
+            let summary = score_facet(sc, "summary");
+            let level = if vis.allows_facet(caller.admin, Some(summary)) {
                 json!(score.level)
             } else {
                 redacted(
-                    p,
+                    &p.derived,
                     id,
-                    if facet("summary") == "operator" {
+                    if summary == "operator" {
                         "admin"
                     } else {
                         "can_view_details"
@@ -327,8 +334,8 @@ impl AppState {
             };
             let mut card = json!({"level": level});
             if let Some(rules) = &score.rules {
-                let details = facet("details");
-                card["rules"] = if can(&details) {
+                let details = score_facet(sc, "details");
+                card["rules"] = if vis.allows_facet(caller.admin, Some(details)) {
                     let fixes: serde_json::Map<String, Value> = sc
                         .rules
                         .iter()
@@ -347,7 +354,7 @@ impl AppState {
                     Value::Object(detailed)
                 } else {
                     redacted(
-                        p,
+                        &p.derived,
                         id,
                         if details == "operator" {
                             "admin"

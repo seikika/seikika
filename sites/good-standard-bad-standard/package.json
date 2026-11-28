@@ -1,0 +1,22 @@
+{
+  "name": "good-standard-bad-standard",
+  "description": "An Astro field guide to software development standards, their evidence and the tools that enforce them.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "score": "node scripts/score-catalog.mjs",
+    "dev": "npm run score && ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "npm run score && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/verify-agent-outputs.mjs",
+    "preview": "astro preview",
+    "prebuild": "node scripts/bundle-lighthouse.mjs",
+    "predev": "node scripts/bundle-lighthouse.mjs",
+    "deploy": "npm run build && npx --yes wrangler@4.168.0 pages deploy dist --project-name good-standard-bad-standard --branch main"
+  },
+  "dependencies": {
+    "astro": "7.4.13"
+  }
+}

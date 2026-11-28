@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-package/engines-declared
+rubric: assessment-quality
+subjectHash: 7aefe15eee57
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/engines-declared.yaml.
+      The cited CI workflow uses explicit runtime versions, even though the
+      node-version settings have shifted since the assessment.
+      crates/seikika-connector-workspace/src/npm.rs reads engines.node as any
+      nonempty string, which matches the main finding.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes a declared field from a meaningful supported
+      runtime and considers the pinned build runtime.
+      .seikika/standards/packages.yaml states the intended configuration.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The string predicate in crates/seikika-connector-workspace/src/npm.rs
+      explains why a wildcard counts as a declaration. That result is
+      independent of the real runner version.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Validating the declared range and checking it against the supported
+      runtime would address the original concern in
+      .seikika/standards/packages.yaml.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

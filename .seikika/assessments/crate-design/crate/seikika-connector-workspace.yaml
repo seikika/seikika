@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-workspace
+rubric: crate-design
+subjectHash: 4402f7b5a3e3
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-27
+verdicts:
+  - criterion: one-responsibility
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/main.rs still introduces three
+      record kinds even though it exposes many more.
+      crates/seikika-connector-workspace/src/clones.rs also owns federation
+      clone maintenance, beyond the read-only job described in the opening
+      lines.
+    suggestion: >-
+      Update the crate documentation and Cargo description to cover declared
+      records and federation clone maintenance.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/Cargo.toml builds a binary.
+      docs/reference/workspace-connector.md describes its configuration,
+      including opt-in evidence hashing for declared records.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/main.rs emits records through the
+      connector protocol. The parser choices in
+      crates/seikika-connector-workspace/Cargo.toml stay behind the binary
+      boundary.
+  - criterion: tests-match-risk
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/data.rs checks that linked
+      evidence changes only opt-in hashes.
+      crates/seikika-connector-workspace/src/rust.rs still lacks exact
+      regression assertions for the complexity and documentation metrics that
+      drive downstream scores.
+    suggestion: >-
+      Add a small Rust fixture with known complexity, undocumented items and
+      unwraps, and assert the emitted metrics.

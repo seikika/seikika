@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/high-vulnerabilities
+rubric: assessment-quality
+subjectHash: 3988de606c80
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-supply-chain/high-vulnerabilities.yaml.
+      experiments/backstage-compare/footprint.py filters scored advisory
+      groups and .seikika/standards/backstage-comparison.yaml uses the
+      resulting count. Unscored findings are separate from the severity
+      number.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original considers input coverage, severity limits and the scope of
+      remediation. experiments/backstage-compare/RESEARCH.md gives the
+      rationale for the high threshold.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The archived fixture outputs and scan paths described in
+      experiments/backstage-compare/footprint.py and
+      experiments/backstage-compare/README.md define the historical
+      comparison.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Updating the instructions in
+      .seikika/standards/backstage-comparison.yaml to cover all scanned
+      dependencies would address the remediation gap directly.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

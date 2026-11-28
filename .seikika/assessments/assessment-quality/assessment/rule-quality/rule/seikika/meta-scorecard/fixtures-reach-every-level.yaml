@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/meta-scorecard/fixtures-reach-every-level
+rubric: assessment-quality
+subjectHash: 1718ee2a12a4
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/meta-scorecard/fixtures-reach-every-level.yaml.
+      packages/meta-scoring/fragments/catalog.yaml uses a fixture-derived
+      level set, which is produced from score results in
+      crates/seikika-cli/src/meta.rs. The assessment correctly considers how
+      one sparse synthetic input can populate a level.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original distinguishes a reachable level in one fixture from whether
+      the level is coherent across real inputs. The rule in
+      packages/meta-scoring/fragments/catalog.yaml consumes only the former.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The fixture coverage tests in .seikika/tests/standards.test.yaml permit
+      inspecting which declared level was reached without making claims about
+      a live report.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed strengthening of fixture evidence would target the
+      reachability claim in packages/meta-scoring/fragments/catalog.yaml. It
+      leaves real-world validity to the separate scorecard review.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

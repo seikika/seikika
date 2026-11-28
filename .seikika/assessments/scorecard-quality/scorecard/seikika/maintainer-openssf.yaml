@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-openssf
+rubric: scorecard-quality
+subjectHash: d4c967dfdc07
+assessor: {kind: agent, name: cursor-assessor-12, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The OpenSSF package configured in .seikika/seikika.yaml tracks the
+      upstream checks against the same repository and names the data source.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      The OpenSSF package uses a single clean level and carries the upstream
+      scores as findings and measure. .seikika/seikika.yaml defines its
+      separate advisory configuration.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The local OpenSSF exclusions in .seikika/seikika.yaml are accompanied by
+      a separate offline Cargo.lock advisory check. Upstream scores can still
+      miss practical coverage where a check rewards configuration presence.
+    suggestion: >-
+      Use measured project gates to supplement upstream checks where
+      configuration existence does not establish exercised coverage.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The OpenSSF package configured in .seikika/seikika.yaml retains
+      component check names and links to the source, so a failed result
+      identifies which upstream criterion requires attention.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

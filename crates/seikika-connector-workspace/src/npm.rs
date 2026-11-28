@@ -109,6 +109,23 @@ fn is_remote(spec: &str) -> bool {
     .iter()
     .any(|p| s.starts_with(p))
         || s.contains("git+")
+        || github_shorthand(s)
+}
+
+fn github_shorthand(spec: &str) -> bool {
+    let repo = spec.split('#').next().unwrap_or(spec);
+    let Some((owner, name)) = repo.split_once('/') else {
+        return false;
+    };
+    !owner.is_empty()
+        && owner
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        && !name.is_empty()
+        && !matches!(name, "." | "..")
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
 }
 
 /// Lockfile beside the manifest, or at an ancestor up to the checkout root (pnpm/yarn workspaces).
@@ -123,7 +140,7 @@ fn lockfile(root: &Path, dir: &Path) -> String {
     let mut cur = abs.as_path();
     loop {
         for name in names {
-            if cur.join(name).is_file() {
+            if recognizable_lockfile(&cur.join(name), name) {
                 return name.to_owned();
             }
         }
@@ -138,13 +155,43 @@ fn lockfile(root: &Path, dir: &Path) -> String {
     String::new()
 }
 
+fn recognizable_lockfile(path: &Path, name: &str) -> bool {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    match name {
+        "package-lock.json" | "npm-shrinkwrap.json" => serde_json::from_str::<Value>(&text)
+            .is_ok_and(|lock| lock["lockfileVersion"].as_u64().is_some_and(|v| v > 0)),
+        "pnpm-lock.yaml" => serde_norway::from_str::<Value>(&text)
+            .is_ok_and(|lock| lock_version(&lock["lockfileVersion"])),
+        "yarn.lock" => {
+            text.lines().any(|line| line.trim() == "# yarn lockfile v1")
+                || serde_norway::from_str::<Value>(&text)
+                    .is_ok_and(|lock| lock_version(&lock["__metadata"]["version"]))
+        }
+        _ => false,
+    }
+}
+
+fn lock_version(value: &Value) -> bool {
+    value
+        .as_f64()
+        .or_else(|| value.as_str().and_then(|v| v.parse().ok()))
+        .is_some_and(|version| version.is_finite() && version > 0.0)
+}
+
 fn check_scripts(scripts: Option<&Map<String, Value>>) -> i64 {
     let Some(scripts) = scripts else {
         return 0;
     };
     ["test", "build", "check", "typecheck"]
         .iter()
-        .filter(|k| scripts.contains_key(**k))
+        .filter(|k| {
+            scripts
+                .get(**k)
+                .and_then(Value::as_str)
+                .is_some_and(|script| !script.trim().is_empty())
+        })
         .count() as i64
 }
 
@@ -255,6 +302,23 @@ mod tests {
     }
 
     #[test]
+    fn empty_check_scripts_and_lockfile_placeholders_are_rejected() {
+        let tmp = scratch(
+            "placeholders",
+            &[
+                (
+                    "package.json",
+                    r#"{"scripts":{"test":" ","build":null,"check":false,"typecheck":"tsc --noEmit"}}"#,
+                ),
+                ("package-lock.json", "{}"),
+            ],
+        );
+        let rec = analyse(&tmp.0, "package.json");
+        assert_eq!(rec["checkScripts"], 1);
+        assert_eq!(rec["lockfile"], "");
+    }
+
+    #[test]
     fn a_private_package_with_a_lockfile_and_npm_ci_is_bounded() {
         let manifest = r#"{
             "name": "focused",
@@ -267,15 +331,15 @@ mod tests {
         let tmp = scratch(
             "good",
             &[
-                ("ui/package.json", manifest),
-                ("ui/package-lock.json", "{}\n"),
+                ("npm/ui/package.json", manifest),
+                ("npm/ui/package-lock.json", "{\"lockfileVersion\":3}\n"),
                 (
                     ".github/workflows/ci.yml",
                     "jobs:\n  ui:\n    defaults: {run: {working-directory: ui}}\n    steps:\n      - run: npm ci\n",
                 ),
             ],
         );
-        let rec = analyse(&tmp.0, "ui/package.json");
+        let rec = analyse(&tmp.0, "npm/ui/package.json");
         assert_eq!(rec["name"], "focused");
         assert_eq!(rec["private"], true);
         assert_eq!(rec["lockfile"], "package-lock.json");
@@ -327,6 +391,11 @@ mod tests {
         assert!(is_wildcard("latest"));
         assert!(!is_remote("file:../ui"));
         assert!(is_remote("github:left/pad"));
+        assert!(is_remote("left/pad#v1.0.0"));
+        assert!(is_remote("left/pad"));
+        assert!(!is_remote("../left/pad"));
+        assert!(!is_remote("workspace:../left/pad"));
+        assert!(!is_remote("npm:@scope/pad@^1.0.0"));
         assert!(is_remote("https://example.invalid/pkg.tgz"));
     }
 
@@ -383,7 +452,7 @@ mod tests {
     #[test]
     fn this_repository_catalogues_the_public_pnpm_packages() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let ui = analyse(&root, "ui/package.json");
+        let ui = analyse(&root, "npm/ui/package.json");
         assert_eq!(ui["name"], "seikika-portal-ui");
         assert_eq!(ui["private"], true);
         assert_eq!(ui["lockfile"], "pnpm-lock.yaml");
@@ -394,7 +463,7 @@ mod tests {
         assert_eq!(ui["gitRanges"], json!([]));
         // CI uses the frozen workspace lockfile.
         assert_eq!(ui["ciUsesInstall"], false);
-        for manifest in ["ui-kit/package.json", "report-ui/package.json"] {
+        for manifest in ["npm/ui-kit/package.json", "npm/report-ui/package.json"] {
             let package = analyse(&root, manifest);
             assert_eq!(package["private"], false);
             assert_eq!(package["publishAccess"], "public");
@@ -406,6 +475,7 @@ mod tests {
         assert_eq!(builder["lockfile"], "package-lock.json");
         assert!(builder["checkScripts"].as_i64().unwrap() >= 1);
         assert_eq!(builder["ciUsesInstall"], false);
-        assert_eq!(builder["descriptionChars"], 0);
+        assert!(builder["descriptionChars"].as_i64().unwrap_or_default() >= 20);
+        assert_eq!(builder["engines"], true);
     }
 }

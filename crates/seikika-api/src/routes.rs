@@ -50,6 +50,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::reads::options),
         )
         .route("/v1/views/home", get(crate::reads::view_home))
+        .route("/v1/views/report", get(crate::report::view))
         .route("/v1/views/entity/{id}", get(crate::reads::view_entity))
         .route(
             "/v1/views/scorecard/{name}",
@@ -64,6 +65,14 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route(
             "/v1/scorecards/{name}",
             get(crate::reads::scorecard_results),
+        )
+        .route(
+            "/v1/rebellion",
+            get(crate::rebellion::list).post(crate::rebellion::act),
+        )
+        .route(
+            "/v1/rebellion/{case}/history",
+            get(crate::rebellion::history),
         )
         .route("/v1/campaigns", get(crate::reads::campaigns))
         .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
@@ -170,15 +179,7 @@ async fn readyz(State(s): S) -> Response {
 }
 
 async fn metrics(State(s): S) -> impl IntoResponse {
-    let lag = match s.snapshot() {
-        Some(p) => p
-            .published_at
-            .elapsed()
-            .map(|d| d.as_secs_f64())
-            .unwrap_or(0.0),
-        None => 0.0,
-    };
-    seikika_telemetry::catalog::set_snapshot_lag(lag);
+    seikika_telemetry::catalog::set_snapshot_lag(s.snapshot_lag_seconds().unwrap_or_default());
     let text = seikika_telemetry::metrics_text();
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text)
 }
@@ -188,7 +189,12 @@ struct SnapQuery {
     min_snapshot: Option<String>,
 }
 
-async fn snapshot_info(State(s): S, Query(q): Query<SnapQuery>) -> Response {
+async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
+    if !s.config.public_repositories.is_empty()
+        && let Err(response) = s.caller(&headers).await
+    {
+        return response;
+    }
     let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
         Ok(p) => p,
         Err(r) => return r,
@@ -335,6 +341,30 @@ impl ListFilter<'_> {
 }
 
 async fn list_entities(State(s): S, headers: HeaderMap, Query(q): Query<ListQuery>) -> Response {
+    if crate::public_catalog::guest(&s, &headers) {
+        if q.filter.is_some() || q.fields.is_some() || q.min_snapshot.is_some() {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                "public-catalog-query",
+                "use search, kind, or pagination for the public catalog",
+            );
+        }
+        return crate::public_catalog::list(
+            &s,
+            q.kind.as_deref(),
+            q.q.as_deref(),
+            q.cursor.as_deref(),
+            q.limit,
+        );
+    }
+    list_authenticated_entities(s, headers, q).await
+}
+
+async fn list_authenticated_entities(
+    s: Arc<AppState>,
+    headers: HeaderMap,
+    q: ListQuery,
+) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
@@ -474,6 +504,9 @@ async fn entity_page(
     Path(id): Path<String>,
     Query(q): Query<PageQuery>,
 ) -> Response {
+    if crate::public_catalog::guest(&s, &headers) {
+        return crate::public_catalog::entity(&s, &id, true);
+    }
     if headers.get("x-seikika-user").is_none()
         && let Some(user) = q.as_user.as_deref().filter(|u| !u.is_empty())
         && let Ok(value) = HeaderValue::from_str(user)
@@ -509,8 +542,7 @@ async fn entity_page(
         .unwrap_or(&id);
     let owner = fields["ownership"]["owner"]
         .as_str()
-        .or_else(|| fields["owner"].as_str())
-        .unwrap_or("");
+        .or_else(|| fields["owner"].as_str());
     crate::ui::entity(title, owner)
 }
 
@@ -558,6 +590,10 @@ async fn put_native(
     headers: HeaderMap,
     Json(body): Json<NativeBody>,
 ) -> Response {
+    let caller = match s.caller(&headers).await {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
     let Some(p) = s.snapshot() else {
         return problem(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -593,10 +629,6 @@ async fn put_native(
             ),
         );
     }
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
     let may = caller.admin || matches!(s.allowed(&caller, "can_edit", &id).await, Ok(true));
     if !may {
         return problem(

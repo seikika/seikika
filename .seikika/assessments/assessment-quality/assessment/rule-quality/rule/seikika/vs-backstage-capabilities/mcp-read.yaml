@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/mcp-read
+rubric: assessment-quality
+subjectHash: 4fda2a0ccd11
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/mcp-read.yaml.
+      experiments/backstage-compare/facts.yaml cites reported read-only tool
+      counts, while experiments/backstage-compare/snapshot.py imports the
+      hand-set outcome. A catalog read is a stronger observation than a count.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment separates an advertised read tool, an exercised catalog
+      read and edit locations. crates/seikika-api/src/mcp.rs and
+      .seikika/standards/backstage-comparison.yaml contain the current
+      contract and the benchmark rule.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      experiments/backstage-compare/surface.py exposes both list and read
+      probes. The historical value in experiments/backstage-compare/facts.yaml
+      can be confirmed independently of the newly added remediation guidance.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The repair in .seikika/standards/backstage-comparison.yaml names
+      crates/seikika-api/src/mcp.rs and the read check. Tying the next result
+      to the actual probe would address the remaining evidence issue.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

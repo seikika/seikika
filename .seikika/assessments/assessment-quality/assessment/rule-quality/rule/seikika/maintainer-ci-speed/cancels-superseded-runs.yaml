@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-ci-speed/cancels-superseded-runs
+rubric: assessment-quality
+subjectHash: 38dcf4938d72
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml.
+      crates/seikika-connector-workspace/src/workflows.rs looks for one of
+      several ref expressions and any cancellation expression other than
+      literal false. packages/github-actions/fragments/github-actions.yaml
+      limits the check to pull-request triggers.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment tests the group identity and cancellation predicate
+      separately and explains the speed ladder using
+      docs/design/thresholds.md.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The unit cases in crates/seikika-connector-workspace/src/workflows.rs
+      pin simple groups and booleans. The additional ref and event cases use
+      the same parsed concurrency object.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The suggestion to accept an expression when it mentions pull_request can
+      still accept an expression that disables cancellation on that event.
+      packages/github-actions/fragments/github-actions.yaml contains a
+      specific working predicate.
+    suggestion: >-
+      Propose testing the recognized predicate and its negation, or label the
+      rule as a heuristic.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

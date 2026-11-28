@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/meta-rubric
+rubric: assessment-quality
+subjectHash: 4649048af1c2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-rubric.yaml.
+      packages/meta-scoring/fragments/catalog.yaml checks use, wording and
+      discrimination from collected verdicts. Agreement across assessor pairs
+      is separate from those properties.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment evaluates tier ordering, variation among verdicts, and
+      calibration among independent assessors.
+      docs/design/scorecards-for-scorecards.md discusses that distinction.
+  - criterion: reproducible
+    verdict: unsure
+    reason: >-
+      The rubric evidence fixture in .seikika/tests/standards.test.yaml can
+      reproduce the policy outcomes. The original result that all of a
+      historic set of assessments gave one criterion a pass needs its exact
+      snapshot.
+    suggestion: >-
+      Pin the inputs and rubric version for the cited aggregate and use a
+      named fixture for the threshold.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed agreement benchmark can exercise the precise criteria named
+      by packages/meta-scoring/fragments/catalog.yaml without changing the
+      existing threshold just to satisfy it.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

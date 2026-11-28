@@ -1,0 +1,36 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-package/publish-intent
+rubric: rule-quality
+subjectHash: 0634ad1d2f67
+assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      .seikika/standards/packages.yaml accepts a real private flag or a
+      recorded version. npm/report-ui/package.json and npm/ui-kit/package.json
+      exercise the versioned public side.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/npm.rs reads the boolean private
+      value and package version as distinct fields. A text value for private
+      does not satisfy the private side.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/packages.yaml names the manifest fields, and
+      .seikika/tests/standards.test.yaml includes private or versioned success
+      and a public package missing its version.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      .seikika/standards/packages.yaml places publish intent at bronze because
+      a package must be deliberately private or prepared for publication.
+summary: >-
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

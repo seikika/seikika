@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-ci-reliability/fail-rate-under-20
+rubric: rule-quality
+subjectHash: 233bfc7665e4
+assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-github/src/runs.rs measures decided runs,
+      counts later attempts as first-attempt failures, and returns null when
+      none are decided. A rerun of a previously green result can therefore
+      overstate the rate.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/workflows.rs checks a bounded set
+      of conditions that hide failures. A workflow can omit verification for
+      the measured branch and retain a green history.
+    suggestion: >-
+      Check that declared required jobs execute on the measured branch before
+      relying on its failure rate.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/github-actions/fragments/github-actions.yaml now prefers
+      firstTryFailedRuns. crates/seikika-connector-github/src/runs.rs includes
+      a test of first-attempt URLs for successful reruns, giving the reader
+      the run the fix asks them to open.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md identifies 20% as a chosen bronze bound
+      informed by 32 failures in 100 runs from November 20 to 23, and explains
+      each tighter tier.
+summary: >-
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

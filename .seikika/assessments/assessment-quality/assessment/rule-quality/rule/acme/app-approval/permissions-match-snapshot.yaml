@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:acme/app-approval/permissions-match-snapshot
+rubric: assessment-quality
+subjectHash: fbbefda27dcd
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/acme/app-approval/permissions-match-snapshot.yaml.
+      examples/reference-portal/seikika.yaml uses equality for permissions.
+      The assessment correctly notes that the explanation concentrates on
+      widened permissions despite any difference failing.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original separates permission comparison, approval ownership and
+      remedy. examples/reference-portal/seikika.yaml shows the snapshot in
+      policy and the scorecard's scope.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      examples/reference-portal/tests/apps.test.yaml uses archived fixtures
+      and the changed-permissions case; the equality predicate in
+      examples/reference-portal/seikika.yaml makes the additional narrower
+      case reproducible.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed evidence and specific review location address the confusing
+      failure in examples/reference-portal/seikika.yaml. The current advice
+      gives an action without specifying where the snapshot lives.
+summary: >-
+  Read the independently authored assessment and checked its claims
+  against the present code, tests and design.

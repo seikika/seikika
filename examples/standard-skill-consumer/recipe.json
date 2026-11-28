@@ -1,0 +1,9 @@
+{
+  "name": "edit-receipt-modules",
+  "description": "Use when maintaining receipt modules or responding to a size finding. Check the saved file and its behavior before submitting the repair.",
+  "portal": "seikika.yaml",
+  "scorecard": "receipt-size",
+  "guide": "packages/file-size/README.md",
+  "sections": ["Verify a file-size repair"],
+  "exampleEntity": "receipt-size:src/receipt.py"
+}

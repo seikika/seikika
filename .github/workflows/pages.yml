@@ -3,6 +3,8 @@ name: pages
 on:
   push: {branches: [main]}
   pull_request:
+  workflow_dispatch:
+  schedule: [{cron: 23 9 * * *}]
 
 permissions: {contents: read}
 
@@ -25,31 +27,33 @@ jobs:
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: {key: pages}
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # The portal report is generated for this commit, not committed (D92, D01M7YAXH89ZJQ7Q4HP77NMHBX8).
       # `seikika doctor` fails the build if a pinned tool is missing, so no rule turns `unknown`.
       - name: This repository's portal report
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
         run: |
           cargo build --locked
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" actionlint scorecard osv-scanner rustsec-osv
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats
           export PATH="$RUNNER_TEMP/tools:$PATH" OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$RUNNER_TEMP/tools"
-          target/debug/seikika tools install portal --via pipx   # the pins in the portal's tools:
-          target/debug/seikika doctor portal
+          target/debug/seikika tools install .seikika --via pipx   # the pins in the portal's tools:
+          target/debug/seikika doctor .seikika
           # On main, score live run history too; pull requests keep the deterministic report.
           skip=runner
-          if [ "$GITHUB_EVENT_NAME" != push ]; then skip=runner,github-actions; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then skip=runner,github-actions; fi
           # The baseline gives each campaign its recorded start, so the report shows progress since then.
-          target/debug/seikika report portal --skip "$skip" --baseline portal/results.json -o web --out site/.generated
-      - name: setup node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: {node-version: 24}
-      - {name: Enable pinned pnpm, run: corepack enable pnpm}
-      - run: pnpm install --frozen-lockfile
+          target/debug/seikika report .seikika --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
+      - name: Public organization federation snapshot
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          export PATH="$RUNNER_TEMP/tools:$PATH"
+          install -D -m 0644 npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json
+          target/debug/seikika report examples/github-org-federation/public.yaml -o web --out npm/site/.generated/organization
       - run: pnpm check:packages
       # CLI reference is built from clap (`seikika describe` + --help) in Astro;
       # fail if the committed fingerprint is stale.
       - name: CLI docs up to date
-        working-directory: site
+        working-directory: npm/site
         run: pnpm check:cli-docs
         env:
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
@@ -58,20 +62,26 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
-          SEIKIKA_REPORT_DATA: ${{ github.workspace }}/site/.generated/report.json
+          SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
+          SEIKIKA_ORG_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/organization/report.json
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
       - name: Smoke test the published UI paths
-        run: pnpm --filter @seikika/astro-report smoke
-        env: {SEIKIKA_BIN: "${{ github.workspace }}/target/debug/seikika"}
+        run: |
+          pnpm --filter @seikika/astro-report smoke
+          node npm/report-ui/scripts/federation.mjs
+        env:
+          SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/tools/openfga
+          SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
+          SEIKIKA_ORG_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/organization/report.json
       - name: upload
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: {path: site/dist}
+        with: {path: npm/site/dist}
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

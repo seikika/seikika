@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-github
+rubric: crate-design
+subjectHash: 2c8b72bdf446
+assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-github/src/main.rs documents one GitHub
+      connector and the repository, ownership, installation and workflow-run
+      records it collects.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-github/src/main.rs implements the connector
+      Source trait for its executable and keeps its HTTP client behind that
+      contract.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      The configuration in crates/seikika-connector-github/src/main.rs permits
+      a configurable API URL and token or GitHub App credentials. The
+      connector SDK contract does not expose the HTTP client.
+  - criterion: tests-match-risk
+    verdict: pass
+    reason: >-
+      scripts/github-emulate/connector.test.mjs verifies App installation
+      token exchange, refresh and failure reporting.
+      crates/seikika-connector-github/src/main.rs and its submodules contain
+      source and parser tests.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+contributors: [Codex]

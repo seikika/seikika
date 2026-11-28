@@ -1,0 +1,31 @@
+---
+import { readFile } from "node:fs/promises";
+import { Layout, dataFile } from "virtual:seikika-report";
+import "@seikika/ui/theme.css";
+
+const snapshot = JSON.parse(await readFile(dataFile, "utf8"));
+if (!snapshot || typeof snapshot.catalog !== "object" || !snapshot.catalog ||
+    typeof snapshot.scorecards !== "object" || !snapshot.scorecards ||
+    typeof snapshot.scores !== "object" || !snapshot.scores) {
+  throw new TypeError("The Seikika report expects a snapshot from seikika report -o web");
+}
+const title = snapshot.portal || "Seikika report";
+const serialized = JSON.stringify(snapshot).replace(/</g, "\\u003c");
+---
+<Layout title={title}>
+  <div id="seikika-report-root"><main class="seikika-frame"><h1>{title}</h1><p role="status">Loading catalog…</p></main></div>
+  <noscript><p>Enable JavaScript to browse the report.</p></noscript>
+  <script is:inline id="seikika-report-data" type="application/json" set:html={serialized}></script>
+</Layout>
+<script>
+  import { createApp } from "vue";
+  import { loadExtensions } from "virtual:seikika-catalog-extensions";
+  import ReportApp from "./ReportApp.vue";
+  import "./report.css";
+  const data = document.getElementById("seikika-report-data");
+  const root = document.getElementById("seikika-report-root");
+  if (data && root) {
+    const snapshot = JSON.parse(data.textContent ?? "null");
+    createApp(ReportApp, { data: snapshot, extensions: loadExtensions }).mount(root);
+  }
+</script>

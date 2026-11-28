@@ -5,10 +5,84 @@
 
 use regex::Regex;
 use serde_json::{Value, json};
-use std::path::Path;
+use std::{path::Path, sync::LazyLock};
 
 /// GitHub's CODEOWNERS locations, in the order GitHub looks.
-const CODEOWNERS: &[&str] = &[".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
+pub(crate) const CODEOWNERS: &[&str] = &[".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
+
+fn readme_entrypoint(path: &str) -> bool {
+    matches!(
+        path.to_ascii_lowercase().as_str(),
+        "readme" | "readme.md" | "readme.markdown" | "readme.rst" | "readme.txt" | "readme.adoc"
+    )
+}
+
+pub(crate) fn readme_path(paths: &[String]) -> Option<&str> {
+    paths
+        .iter()
+        .find(|p| readme_entrypoint(p))
+        .or_else(|| {
+            [".github/", "docs/"].into_iter().find_map(|dir| {
+                paths
+                    .iter()
+                    .find(|p| p.strip_prefix(dir).is_some_and(readme_entrypoint))
+            })
+        })
+        .or_else(|| {
+            paths
+                .iter()
+                .find(|p| !p.contains('/') && p.to_ascii_lowercase().starts_with("readme"))
+        })
+        .map(String::as_str)
+}
+
+fn readme_words(path: &str, text: &str) -> usize {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+
+    let extension = Path::new(path).extension().and_then(|ext| ext.to_str());
+    if extension.is_some_and(|ext| {
+        !["md", "markdown"]
+            .iter()
+            .any(|md| ext.eq_ignore_ascii_case(md))
+    }) {
+        return text.split_whitespace().count();
+    }
+
+    let mut ignored = 0;
+    let mut words = 0;
+    for event in Parser::new_ext(text, Options::ENABLE_YAML_STYLE_METADATA_BLOCKS) {
+        match event {
+            Event::Start(Tag::CodeBlock(_) | Tag::Image { .. }) => ignored += 1,
+            Event::End(TagEnd::CodeBlock | TagEnd::Image) => ignored -= 1,
+            Event::Text(prose) if ignored == 0 => {
+                words += prose
+                    .split_whitespace()
+                    .filter(|part| part.chars().any(char::is_alphanumeric))
+                    .count();
+            }
+            _ => {}
+        }
+    }
+    words
+}
+
+pub(crate) fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
+    paths.iter().map(String::as_str).filter(|path| {
+        !path.contains('/')
+            && ["license", "licence", "copying"].iter().any(|prefix| {
+                path.to_ascii_lowercase()
+                    .strip_prefix(prefix)
+                    .is_some_and(|suffix| suffix.is_empty() || suffix.starts_with(['.', '-', '_']))
+            })
+    })
+}
+
+pub(crate) fn codeowners_path(paths: &[String]) -> Option<&'static str> {
+    CODEOWNERS
+        .iter()
+        .copied()
+        .find(|c| paths.iter().any(|p| p == c))
+}
 
 /// `owner/name` from the `origin` remote, or the directory name.
 fn name(root: &Path) -> String {
@@ -33,47 +107,89 @@ fn name(root: &Path) -> String {
         .unwrap_or_else(|| "repo".into())
 }
 
-/// CODEOWNERS rules: `{pattern, owners, line}`; comments and blank lines skipped.
+static HANDLE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^@[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:/[a-zA-Z0-9][a-zA-Z0-9_-]*)?$").unwrap()
+});
+static EMAIL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[^@\s]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$").unwrap());
+
+fn valid_handle(owner: &str) -> bool {
+    HANDLE.is_match(owner)
+        && owner
+            .split('/')
+            .next()
+            .is_some_and(|login| login.len() <= 40)
+}
+
+/// CODEOWNERS rules with raw owners and a count of recognizable owner identifiers.
 pub fn parse_codeowners(text: &str) -> Vec<Value> {
     text.lines()
         .enumerate()
         .filter_map(|(i, line)| {
-            let line = line.split(" #").next().unwrap_or(line).trim();
-            if line.is_empty() || line.starts_with('#') {
-                return None;
-            }
-            let mut parts = line.split_whitespace();
+            let mut parts = line
+                .split_whitespace()
+                .take_while(|part| !part.starts_with('#'));
             let pattern = parts.next()?;
             let owners: Vec<&str> = parts.collect();
-            Some(json!({"pattern": pattern, "owners": owners, "line": i + 1}))
+            let valid = owners
+                .iter()
+                .filter(|o| valid_handle(o) || EMAIL.is_match(o))
+                .count();
+            Some(json!({"pattern": pattern, "owners": owners, "validOwners": valid, "line": i + 1}))
         })
         .collect()
 }
 
 /// The `repo` record for the checkout at `root`; `paths` are its files (relative, sorted).
 pub fn record(root: &Path, paths: &[String]) -> (String, Value) {
+    let name = name(root);
+    let mut facts = basics(&name, paths, |path| {
+        Ok::<_, std::convert::Infallible>(Some(
+            std::fs::read_to_string(root.join(path)).unwrap_or_default(),
+        ))
+    })
+    .unwrap();
+    let supply = supply_chain(root, paths, facts.get("codeowners"));
+    facts["dependabotGaps"] = json!(supply.dependabot_gaps);
+    facts["codeScanning"] = json!(supply.code_scanning);
+    facts["codeScanningPinned"] = json!(supply.code_scanning_pinned);
+    facts["securityPolicy"] = json!(supply.security_policy);
+    facts["workflowOwners"] = json!(supply.workflow_owners);
+    (name, facts)
+}
+
+/// The repository basics used by both checkout and GitHub scans. The GitHub reader can
+/// distinguish a rejected file (`None`) from an API failure (`Err`).
+pub(crate) fn basics<E>(
+    name: &str,
+    paths: &[String],
+    mut read: impl FnMut(&str) -> Result<Option<String>, E>,
+) -> Result<Value, E> {
     let top: Vec<&String> = paths
         .iter()
         .filter(|p| !p.contains('/') || p.starts_with(".github/"))
         .collect();
-    let first = |pred: &dyn Fn(&str) -> bool| {
-        top.iter()
-            .find(|p| pred(&p.to_lowercase()))
-            .map(|p| p.to_string())
+    let readme = readme_path(paths);
+    let mut license = None;
+    let mut license_has_content = false;
+    for path in license_paths(paths) {
+        license.get_or_insert(path);
+        if read(path)?.is_some_and(|text| !text.trim().is_empty()) {
+            license = Some(path);
+            license_has_content = true;
+            break;
+        }
+    }
+    let codeowners = match codeowners_path(paths) {
+        Some(path) => {
+            read(path)?.map(|text| json!({"path": path, "rules": parse_codeowners(&text)}))
+        }
+        None => None,
     };
-    let readme = first(&|p| p.starts_with("readme"));
-    let license = first(&|p| p.starts_with("license") || p.starts_with("copying"));
-    let codeowners = CODEOWNERS
-        .iter()
-        .find(|c| paths.iter().any(|p| p == *c))
-        .map(|c| {
-            let text = std::fs::read_to_string(root.join(c)).unwrap_or_default();
-            json!({"path": c, "rules": parse_codeowners(&text)})
-        });
-    let readme_words = readme
-        .as_ref()
-        .and_then(|r| std::fs::read_to_string(root.join(r)).ok())
-        .map_or(0, |t| t.split_whitespace().count());
+    let readme_words = match readme {
+        Some(path) => read(path)?.map_or(0, |text| readme_words(path, &text)),
+        None => 0,
+    };
     let mut owners: Vec<String> = codeowners
         .iter()
         .flat_map(|c| c["rules"].as_array().cloned().unwrap_or_default())
@@ -83,31 +199,23 @@ pub fn record(root: &Path, paths: &[String]) -> (String, Value) {
     owners.sort();
     owners.dedup();
     let owners_ok = owners_ok(&owners);
-    let name = name(root);
-    let supply = supply_chain(root, paths, codeowners.as_ref());
-    (
-        name.clone(),
-        json!({
-            "owners": owners,
-            "ownersOk": owners_ok,
-            "name": name,
-            "files": top,
-            "readme": readme,
-            "readmeWords": readme_words,
-            "license": license,
-            "codeowners": codeowners,
-            "dependabotGaps": supply.dependabot_gaps,
-            "codeScanning": supply.code_scanning,
-            "codeScanningPinned": supply.code_scanning_pinned,
-            "securityPolicy": supply.security_policy,
-            "workflowOwners": supply.workflow_owners,
-        }),
-    )
+    Ok(json!({
+        "owners": owners,
+        "ownersOk": owners_ok,
+        "name": name,
+        "files": top,
+        "readme": readme,
+        "readmeWords": readme_words,
+        "readmeEntrypoint": readme.is_some_and(readme_entrypoint),
+        "license": license,
+        "licenseHasContent": license_has_content,
+        "codeowners": codeowners,
+    }))
 }
 
 /// True when every owner is `@org/team`, or every owner is a personal `@user` (D01M7Y57FVX0XYNGMX0A0XJ4GK9).
 fn owners_ok(owners: &[String]) -> bool {
-    if owners.is_empty() || !owners.iter().all(|o| o.starts_with('@')) {
+    if owners.is_empty() || !owners.iter().all(|o| valid_handle(o)) {
         return false;
     }
     let all_teams = owners.iter().all(|o| o.contains('/'));
@@ -230,8 +338,8 @@ mod tests {
         assert_eq!(
             rules,
             vec![
-                json!({"pattern": "*", "owners": ["@acme/platform"], "line": 2}),
-                json!({"pattern": "/docs/", "owners": ["@acme/docs", "@alice"], "line": 4}),
+                json!({"pattern": "*", "owners": ["@acme/platform"], "validOwners": 1, "line": 2}),
+                json!({"pattern": "/docs/", "owners": ["@acme/docs", "@alice"], "validOwners": 2, "line": 4}),
             ]
         );
     }
@@ -244,6 +352,51 @@ mod tests {
         assert!(!owners_ok(&[]));
         assert!(!owners_ok(&["@acme/platform".into(), "@alice".into()]));
         assert!(!owners_ok(&["alice@acme.com".into()]));
+        assert!(!owners_ok(&["@foo-".into()]));
+        assert!(!owners_ok(&["@foo--bar".into()]));
+        assert_eq!(parse_codeowners("* nobody")[0]["validOwners"], 0);
+        assert_eq!(
+            parse_codeowners("/private/\t# @org/team")[0]["validOwners"],
+            0
+        );
+        assert_eq!(
+            parse_codeowners("* @org/team\t# explanation")[0]["validOwners"],
+            1
+        );
+        assert!(!owners_ok(&[format!("@{}", "a".repeat(40))]));
+    }
+
+    #[test]
+    fn readme_fallback_counts_markdown_prose_without_badges_or_code() {
+        let files = vec!["docs/README.md".into(), "README-notes.md".into()];
+        let facts = basics("example", &files, |path| {
+            assert_eq!(path, "docs/README.md");
+            Ok::<_, ()>(Some(
+                "# Getting started\n\nRun the application.\n\n[![Build status](badge.svg)](build)\n\n<!-- internal note -->\n\n```sh\nrun this example\n```\n".into(),
+            ))
+        })
+        .unwrap();
+        assert_eq!(facts["readme"], "docs/README.md");
+        assert_eq!(facts["readmeWords"], 5);
+        assert_eq!(facts["readmeEntrypoint"], false);
+    }
+
+    #[test]
+    fn empty_copying_does_not_mask_the_license() {
+        let files = vec!["COPYING".into(), "LICENCE".into()];
+        let facts = basics("example", &files, |path| {
+            Ok::<_, ()>(Some(
+                if path == "LICENCE" {
+                    "reuse terms"
+                } else {
+                    " "
+                }
+                .into(),
+            ))
+        })
+        .unwrap();
+        assert_eq!(facts["license"], "LICENCE");
+        assert_eq!(facts["licenseHasContent"], true);
     }
 
     #[test]

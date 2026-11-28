@@ -19,7 +19,7 @@ by one agent and ignored by another. The checks that do not need a model:
 | Question | What answers it | In this repo |
 |---|---|---|
 | Is there one source of instructions, and do its links resolve? | The filename, a mention of `AGENTS.md`, relative links | bronze |
-| Does the canonical file say how to test, and is it short enough to load? | Command words, a 500-line ceiling | silver |
+| Does the canonical file say how to test, and is it short enough to load? | Build or test invocations in code spans or blocks, a 500-line ceiling | silver |
 | Does it point at the decision log, and do its check commands run in CI? | A `docs/decisions` link; backtick invocations whose tool and subcommand appear in a workflow | gold |
 
 The 500-line ceiling is the agents.md v1.1 proposal's guideline ("aim for under 500 lines"), not a
@@ -49,11 +49,11 @@ layer a document names. This scorecard checks the instruction-file contract.
 |---|---|
 | `canonical` | The filename is `AGENTS.md` |
 | `pointsAtAgents` | The body contains `AGENTS.md` |
-| `commandLines` | Lines containing `cargo`, `npm`, `pnpm`, `yarn`, `pytest` or `seikika` |
+| `commandLines` | Recognized command invocations in Markdown code spans or blocks |
 | `lines` | Line count |
-| `mentionsDecisions` | The body contains `docs/decisions` (the directory, which also matches the old `docs/decisions.md` path) |
+| `mentionsDecisions` | A resolving Markdown link to the decisions directory or file |
 | `ciMissingCommands` | Backtick invocations (`cargo test`, `seikika validate`, `python scripts/…`) whose tool and subcommand do not appear in a workflow. Lines that are markdown table rows are the track index, not the check procedure (D83) |
-| `missingFiles` | Relative link targets that are not files |
+| `missingFiles` | Unresolved relative targets reported by the shared document checker |
 | `hiddenChars`, `secretHits` | The same hidden-character and high-precision secret checks as skills, on this file only |
 
 ## 4. The scorecard
@@ -65,12 +65,12 @@ this repository.
 |---|---|---|
 | bronze | `single-source` | The file is `AGENTS.md`, or it points at one |
 | bronze | `links-resolve` | No missing relative target |
+| bronze | `no-hardcoded-secrets` | No secret shape |
+| bronze | `no-hidden-instructions` | No hidden or bidi character |
 | silver | `has-commands` | A canonical file names a build or test command. An alias does not have to repeat it |
 | silver | `within-budget` | At most 500 lines |
 | gold | `names-the-decision-log` | A canonical file mentions `docs/decisions`. An alias does not have to |
 | gold | `checks-run-in-ci` | A canonical file's backtick check commands appear in a workflow. An alias does not have to repeat them |
-| gold | `no-hardcoded-secrets` | No secret shape |
-| gold | `no-hidden-instructions` | No hidden or bidi character |
 
 ## 5. This repository
 

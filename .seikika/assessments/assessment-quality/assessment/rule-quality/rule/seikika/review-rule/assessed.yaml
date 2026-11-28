@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/review-rule/assessed
+rubric: assessment-quality
+subjectHash: 90562c7dada2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/assessed.yaml.
+      The older description omits rubric validity and currency.
+      packages/meta-scoring/fragments/catalog.yaml now checks both when
+      determining freshness for the rule assessment.
+    suggestion: >-
+      Update the assessment to test the subject and rubric separately,
+      preserving the distinct question of evidence quality.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original covers version identity, low-effort reasons and the
+      separation of silver from gold.
+      packages/meta-scoring/fragments/catalog.yaml retains that role
+      separation.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The rule fixture in .seikika/tests/standards.test.yaml exercises the
+      stale case and the computed field in
+      packages/meta-scoring/fragments/catalog.yaml shows the current
+      additional checks.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The remediating brief in packages/meta-scoring/fragments/catalog.yaml
+      supplies both hashes, which now addresses the current version predicate.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

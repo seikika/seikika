@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-supply-chain
+rubric: assessment-quality
+subjectHash: fe2016cb9680
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-supply-chain.yaml.
+      .seikika/standards/backstage-comparison.yaml scopes the comparison to
+      packaging, advisories and provenance.
+      experiments/backstage-compare/footprint.py shows which artifacts were
+      observed.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review considers the metric denominator, scope of the affected
+      ecosystems, and constraints on remediation.
+      experiments/backstage-compare/RESEARCH.md lists additional tool evidence
+      independently of the comparison outcome.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The published footprint and scanner evidence described in
+      experiments/backstage-compare/README.md can reproduce the archived
+      totals. A present-day result needs a separately pinned scanner snapshot.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Covering dependency ecosystems consistently in
+      experiments/backstage-compare/footprint.py and showing exact advisory
+      and artifact evidence would close the gaps identified in
+      .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

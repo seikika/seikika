@@ -1,0 +1,18 @@
+connectors:
+  - name: github-org
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      githubOrg:
+        organization: seikika
+        workflows: true
+        reports: true
+        publicOnly: true
+        app:
+          appId: ${env:GITHUB_APP_ID}
+          privateKey: ${secret:github-app-private-key}
+    records: [federated-repo, federated-workflow]
+    refresh:
+      federated-repo: [external_ids]
+      federated-workflow: [external_ids]
+    freshness: {federated-repo: 1h, federated-workflow: 1h}

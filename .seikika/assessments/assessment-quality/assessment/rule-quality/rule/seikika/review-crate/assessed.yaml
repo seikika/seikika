@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/review-crate/assessed
+rubric: assessment-quality
+subjectHash: a867c8750120
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml.
+      The original reasons about the older hash coverage.
+      crates/seikika-connector-workspace/src/rust.rs now includes the crate
+      source and test trees and Cargo.toml, and .seikika/standards/crates.yaml
+      checks rubric validity as well as the subject.
+    suggestion: >-
+      Reassess the current hash roots and separate the remaining
+      content-quality gap from stale evidence.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers what changes the source hash and what a
+      schema-valid file proves. Both are necessary to assess the silver rule
+      in .seikika/standards/crates.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The hash implementation in
+      crates/seikika-connector-workspace/src/rust.rs and the freshness cases
+      in .seikika/tests/standards.test.yaml establish the current boundary.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The brief and validation in .seikika/standards/crates.yaml directly
+      address subject and rubric staleness, while evidentiary quality still
+      calls for a deeper review.
+summary: >-
+  Independently checked the review-rule assessment against the current
+  declarations, docs and executable checks.

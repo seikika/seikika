@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token
+rubric: assessment-quality
+subjectHash: 18806449bb22
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/least-privilege-token.yaml.
+      The prior crates/seikika-connector-workspace/src/workflows.rs
+      implementation records whether permissions are explicit. The earlier
+      predicate in packages/github-actions/fragments/github-actions.yaml uses
+      that field, supporting the distinction from a read-only workflow
+      default.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original addresses default token permissions, explicit per-job
+      permissions and what evidence is shown.
+      packages/github-actions/fragments/github-actions.yaml and
+      crates/seikika-connector-workspace/src/workflows.rs cover each part.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The workflow permissions fixture in
+      crates/seikika-connector-workspace/src/workflows.rs and the policy
+      assertion in .seikika/tests/standards.test.yaml allow checking key
+      presence separately from the actual permissions.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed workflow-level scope check in
+      packages/github-actions/fragments/github-actions.yaml targets the
+      missing condition and still allows explicit grants per job.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

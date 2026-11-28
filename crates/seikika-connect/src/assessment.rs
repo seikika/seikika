@@ -1,11 +1,73 @@
-//! Agent assessments as connector records (docs/design/scorecards-for-scorecards.md §6). An
-//! assessment is one agent's or person's judgement of one entity against one rubric, written as a
-//! file (`crates/seikika-model/schema/assessment.schema.json`) or pushed by `seikika assess submit`. Both paths produce
-//! the same `assessment` record, so a portal maps it once.
+//! Convert rubric assessments into catalog records for the portal.
+//!
+//! Assessments written to files and those pushed via `seikika assess submit` produce the same
+//! `assessment` record. Validate the document against the [assessment schema] before passing it
+//! to these helpers.
+//!
+//! [assessment schema]: https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json
 
+use seikika_model::{Manifest, manifest::Rubric};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::sync::OnceLock;
+use std::{collections::BTreeSet, sync::OnceLock};
+
+/// Version of the rubric used to prepare an assessment. Documentation links can change without
+/// invalidating a verdict.
+pub fn rubric_hash(r: &Rubric) -> String {
+    let mut definition = r.clone();
+    definition.links.clear();
+    let body = serde_json::to_vec(&definition).expect("rubric serializes");
+    Sha256::digest(body)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// Problems with an assessment document against the schema and the portal's rubrics.
+pub fn problems(m: &Manifest, doc: &Value) -> Vec<String> {
+    let mut out = schema_problems(doc);
+    out.extend(rubric_problems(m, doc));
+    out
+}
+
+/// Schema errors that prevent an assessment from being read as a record.
+pub fn schema_problems(doc: &Value) -> Vec<String> {
+    seikika_model::schema::errors(seikika_model::schema::assessment(), doc)
+        .into_iter()
+        .map(|(p, e)| format!("{}: {e}", if p.is_empty() { "/" } else { &p }))
+        .collect()
+}
+
+/// Missing or unrecognized criteria relative to the current portal rubric.
+pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
+    let Some(r) = m
+        .rubrics
+        .iter()
+        .find(|r| Some(r.name.as_str()) == doc["rubric"].as_str())
+    else {
+        return vec![format!("unknown rubric {}", doc["rubric"])];
+    };
+    let mut out = Vec::new();
+    let mut named = BTreeSet::new();
+    for n in doc["verdicts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v["criterion"].as_str())
+    {
+        if !named.insert(n) {
+            out.push(format!("duplicate verdict for criterion {n}"));
+        } else if !r.criteria.iter().any(|c| c.name == n) {
+            out.push(format!("{n} is not a criterion of {}", r.name));
+        }
+    }
+    for c in &r.criteria {
+        if !named.contains(&c.name.as_str()) {
+            out.push(format!("no verdict for criterion {}", c.name));
+        }
+    }
+    out
+}
 
 /// Something a reader can check. Without a repository (`root` is `None`, e.g. `assess submit`
 /// before the files are at hand), the shape alone: a path with a directory or a file extension, a
@@ -16,12 +78,13 @@ fn cites(reason: &str, root: Option<&std::path::Path>) -> bool {
     static PATH: OnceLock<regex::Regex> = OnceLock::new();
     static NAME: OnceLock<regex::Regex> = OnceLock::new();
     static ID: OnceLock<regex::Regex> = OnceLock::new();
-    let path = PATH.get_or_init(|| {
-        regex::Regex::new(r"(?:\.{0,2}/)?[\w.-]+(?:/[\w.<>*-]+)+").expect("valid regex")
-    });
+    let path =
+        PATH.get_or_init(|| regex::Regex::new(r"/?[\w.-]+(?:/[\w.<>*-]+)+").expect("valid regex"));
     let name = NAME.get_or_init(|| {
-        regex::Regex::new(r"\b[\w-]+\.(?:md|mdx|rs|ya?ml|json|ndjson|toml|sh|py|ts|tsx|fga)\b")
-            .expect("valid regex")
+        regex::Regex::new(
+            r"\b[\w-]+\.(?:md|mdx|rs|ya?ml|json|ndjson|toml|sh|py|[cm]?js|ts|tsx|fga)\b",
+        )
+        .expect("valid regex")
     });
     let id = ID.get_or_init(|| {
         regex::Regex::new(r"\b(?:D01[0-9A-Z]{20,}|D\d{1,3}|Q\d{1,3})\b").expect("valid regex")
@@ -42,7 +105,22 @@ fn cites(reason: &str, root: Option<&std::path::Path>) -> bool {
             || id.is_match(reason);
     };
     !cited_paths(reason, root).is_empty()
+        || path
+            .find_iter(reason)
+            .any(|m| relative_citation(m.as_str()).is_some_and(|p| root.join(p).is_dir()))
         || id.find_iter(reason).any(|m| known_id(root, m.as_str()))
+}
+
+fn relative_citation(path: &str) -> Option<&std::path::Path> {
+    let path = std::path::Path::new(path.trim_end_matches(['.', ',', ')', ':']));
+    (!path.as_os_str().is_empty()
+        && path.components().all(|part| {
+            matches!(
+                part,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        }))
+    .then_some(path)
 }
 
 /// The repository files a reason cites: paths that exist (trailing `.`, `,`, `)` or `:` and a
@@ -50,25 +128,31 @@ fn cites(reason: &str, root: Option<&std::path::Path>) -> bool {
 fn cited_paths(reason: &str, root: &std::path::Path) -> Vec<String> {
     static PATH: OnceLock<regex::Regex> = OnceLock::new();
     static NAME: OnceLock<regex::Regex> = OnceLock::new();
-    let path = PATH.get_or_init(|| {
-        regex::Regex::new(r"(?:\.{0,2}/)?[\w.-]+(?:/[\w.<>*-]+)+").expect("valid regex")
-    });
+    let path =
+        PATH.get_or_init(|| regex::Regex::new(r"/?[\w.-]+(?:/[\w.<>*-]+)+").expect("valid regex"));
     let name = NAME.get_or_init(|| {
-        regex::Regex::new(r"\b[\w-]+\.(?:md|mdx|rs|ya?ml|json|ndjson|toml|sh|py|ts|tsx|fga)\b")
-            .expect("valid regex")
+        regex::Regex::new(
+            r"\b[\w-]+\.(?:md|mdx|rs|ya?ml|json|ndjson|toml|sh|py|[cm]?js|ts|tsx|fga)\b",
+        )
+        .expect("valid regex")
     });
     let mut out = Vec::new();
-    for m in path.find_iter(reason) {
-        let p = m
-            .as_str()
-            .trim_start_matches("./")
-            .trim_end_matches(['.', ',', ')', ':']);
-        if !p.is_empty() && root.join(p).exists() {
-            out.push(p.trim_end_matches('/').to_owned());
+    let explicit: Vec<_> = path.find_iter(reason).collect();
+    for m in &explicit {
+        if let Some(path) = relative_citation(m.as_str())
+            && root.join(path).is_file()
+        {
+            out.push(path.to_string_lossy().trim_start_matches("./").to_owned());
         }
     }
     let names = file_names(root);
     for m in name.find_iter(reason) {
+        if explicit
+            .iter()
+            .any(|path| path.start() <= m.start() && m.end() <= path.end())
+        {
+            continue;
+        }
         if let Some([only]) = names.get(m.as_str()).map(Vec::as_slice) {
             out.push(only.clone());
         }
@@ -98,7 +182,10 @@ fn file_names(
                 .into_iter()
                 .filter_entry(|e| {
                     let n = e.file_name().to_string_lossy();
-                    !matches!(n.as_ref(), "target" | "node_modules" | ".git" | "dist")
+                    !matches!(
+                        n.as_ref(),
+                        "target" | "node_modules" | ".git" | "dist" | ".build"
+                    ) && !n.starts_with(".build.")
                 })
                 .flatten()
                 .filter(|e| e.file_type().is_file())
@@ -148,8 +235,9 @@ fn known_id(root: &std::path::Path, id: &str) -> bool {
     word(&read("docs/questions.md"))
 }
 
-/// The first 12 hex digits of the SHA-256 of the assessment as written: what an assessment of
-/// this assessment is versioned by.
+/// Returns the first 12 lowercase hex digits of the SHA-256 of the serialized assessment.
+///
+/// Use this value as the subject hash when writing a review of the assessment.
 pub fn hash(doc: &Value) -> String {
     let text = serde_json::to_string(doc).unwrap_or_default();
     Sha256::digest(text.as_bytes())
@@ -159,7 +247,10 @@ pub fn hash(doc: &Value) -> String {
         .collect()
 }
 
-/// The external id: one current assessment per (rubric, entity).
+/// Builds the stable external ID `assessment:<rubric>/<entity>` from the document.
+///
+/// An assessment replaces an earlier one with the same rubric and entity. Validate both fields
+/// first. A missing or non-string field becomes an empty ID segment.
 pub fn external_id(doc: &Value) -> String {
     format!(
         "assessment:{}/{}",
@@ -168,15 +259,21 @@ pub fn external_id(doc: &Value) -> String {
     )
 }
 
-/// The record data: the assessment as written, plus its overall `verdict` (`fail` when any
-/// criterion fails, else `unsure` when any is unsure, else `pass`), the `failing` and `unsure`
-/// criteria, the criteria whose fail or unsure verdict has no `suggestion` (`unsuggested`) or whose
-/// reason cites nothing checkable (`uncited`), its content `hash`, and the `path` it was read from.
+/// Builds catalog record data from a validated assessment document.
+///
+/// The overall verdict is `fail` if any criterion fails, otherwise `unsure` if any is unsure,
+/// otherwise `pass`. The record includes the verdict lists, `hash`, and `path` when supplied.
+/// For criteria that failed or were unsure, it identifies missing suggestions and citations.
+/// This form recognizes citation shapes without checking the local filesystem. Use [`record_in`]
+/// to resolve repository references.
 pub fn record(doc: &Value, path: Option<&str>) -> Value {
     record_in(doc, path, None)
 }
 
-/// [`record`], resolving each reason's citations against the repository at `root`.
+/// Builds assessment record data and checks local citations against `root` when supplied.
+///
+/// With a checkout root, the `cited` field lists resolved file paths for review grounding. With
+/// `None`, citation checks use the same shape rules as [`record`].
 pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>) -> Value {
     let by = |v: &str| -> Vec<String> {
         doc["verdicts"]
@@ -214,8 +311,27 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
         "verdict": verdict, "failing": failing, "unsure": unsure,
         "unsuggested": unsuggested, "uncited": uncited, "hash": hash(doc),
     });
+    if let Some(name) = doc["assessor"]["name"].as_str() {
+        let name = name.trim();
+        let placeholder = matches!(
+            name.to_ascii_lowercase().as_str(),
+            "tbd" | "unknown" | "anonymous" | "n/a" | "placeholder"
+        );
+        data["assessor"]["name"] =
+            json!(if !placeholder && name.chars().any(char::is_alphanumeric) {
+                name
+            } else {
+                ""
+            });
+    }
     if let Some(p) = path {
         data["path"] = json!(p);
+    }
+    if let Some(hash) = doc["rubricHash"].as_str() {
+        data["rubricHash"] = json!(hash);
+    }
+    if let Some(contributors) = doc.get("contributors") {
+        data["contributors"] = contributors.clone();
     }
     if let Some(root) = root {
         let mut cited: Vec<String> = verdicts
@@ -229,20 +345,33 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
     data
 }
 
-/// Link reviews to what they review. On each review, `groundedIn`: what it cites that its subject
-/// cites too, or the subject's own file (a review that engages with the assessment rather than
-/// citing any file). On each assessment, `independentReview`: the verdict (`pass`, `fail`,
-/// `unsure`) of a current, grounded review of it (an assessment whose entity is this assessment's
-/// external id and whose `subjectHash` is its `hash`) by a different, named assessor; empty when
-/// there is none. A scorecard on the assessed entity reads it to require a second pair of eyes,
-/// which the assessment's own fields can't show.
-pub fn link_reviews(records: &mut [(String, Value)]) {
-    let name = |d: &Value| {
-        d["assessor"]["name"]
-            .as_str()
-            .unwrap_or_default()
-            .to_owned()
+/// Case-insensitive names of the primary assessor and their declared contributors.
+pub fn participants(primary: Option<&str>, contributors: Option<&Value>) -> BTreeSet<String> {
+    let Some(primary) = primary.map(str::trim).filter(|name| !name.is_empty()) else {
+        return BTreeSet::new();
     };
+    let contributors = contributors
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    std::iter::once(primary)
+        .chain(contributors)
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// Adds review grounding and independent review verdicts to assessment records in place.
+///
+/// Pass pairs of external ID and [`record_in`] data from the same checkout. A review's `groundedIn`
+/// lists citations it shares with its subject or the path of the subject itself. An assessment's
+/// `independentReview` holds the verdict of a grounded review with a matching subject hash and a
+/// disjoint set of named assessors and contributors. An empty string means no qualifying review
+/// was found.
+pub fn link_reviews(records: &mut [(String, Value)]) {
+    let names = |d: &Value| participants(d["assessor"]["name"].as_str(), d.get("contributors"));
     let strings = |v: &Value| -> Vec<String> {
         v.as_array()
             .into_iter()
@@ -269,28 +398,45 @@ pub fn link_reviews(records: &mut [(String, Value)]) {
             d["groundedIn"] = json!(grounded);
         }
     }
-    type Review = (String, String, String, String, bool);
-    let reviews: Vec<Review> = records
+    struct Review {
+        subject: String,
+        hash: String,
+        authors: BTreeSet<String>,
+        verdict: String,
+        eligible: bool,
+    }
+    let reviews: Vec<_> = records
         .iter()
-        .map(|(_, d)| {
-            (
-                d["entity"].as_str().unwrap_or_default().to_owned(),
-                d["subjectHash"].as_str().unwrap_or_default().to_owned(),
-                name(d),
-                d["verdict"].as_str().unwrap_or_default().to_owned(),
-                d["groundedIn"].as_array().is_some_and(|g| !g.is_empty()),
-            )
+        .filter(|(_, d)| d["rubric"] == "assessment-quality")
+        .map(|(_, d)| Review {
+            subject: d["entity"].as_str().unwrap_or_default().to_owned(),
+            hash: d["subjectHash"].as_str().unwrap_or_default().to_owned(),
+            authors: names(d),
+            verdict: d["verdict"].as_str().unwrap_or_default().to_owned(),
+            eligible: d["rubricCurrent"] == true
+                && d["uncited"].as_array().is_some_and(Vec::is_empty)
+                && d["verdicts"]
+                    .as_array()
+                    .is_some_and(|rows| !rows.is_empty())
+                && d["groundedIn"].as_array().is_some_and(|g| !g.is_empty()),
         })
         .collect();
     for (id, d) in records.iter_mut() {
-        let (hash, own) = (d["hash"].as_str().unwrap_or_default().to_owned(), name(d));
-        let verdict = reviews
-            .iter()
-            .find(|(e, h, by, _, grounded)| {
-                e == id && *h == hash && !by.is_empty() && *by != own && *grounded
+        let hash = d["hash"].as_str().unwrap_or_default();
+        let own = names(d);
+        let mut candidates = reviews.iter().filter(|r| &r.subject == id);
+        let conflict = candidates.clone().any(|r| !r.authors.is_disjoint(&own));
+        let verdict = candidates
+            .find(|r| {
+                r.hash == hash
+                    && !own.is_empty()
+                    && !r.authors.is_empty()
+                    && r.authors.is_disjoint(&own)
+                    && r.eligible
             })
-            .map(|r| r.3.clone())
+            .map(|r| r.verdict.as_str())
             .unwrap_or_default();
+        d["reviewAuthorConflict"] = json!(conflict);
         d["independentReview"] = json!(verdict);
     }
 }
@@ -340,6 +486,11 @@ mod tests {
         let root = std::env::temp_dir().join(format!("seikika-cites-{}", std::process::id()));
         std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
         std::fs::write(root.join("docs/plan.md"), "").unwrap();
+        for output in [".build", ".build.staging"] {
+            let dir = root.join("examples").join(output);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("plan.md"), "").unwrap();
+        }
         std::fs::write(
             root.join("docs/decisions/D01M7VZ2DPS0000000000000000.md"),
             "---\nid: D01M7VZ2DPS0000000000000000\nlegacy: D71\n---\n",
@@ -383,7 +534,7 @@ mod tests {
         let review = |by: &str, h: &str, verdict: &str| {
             json!({"entity": "assessment:crate-design/crate:x", "rubric": "assessment-quality",
                 "subjectHash": h, "assessor": {"kind": "agent", "name": by},
-                "verdicts": [{"criterion": "c", "verdict": verdict, "reason": "r"}]})
+                "verdicts": [{"criterion": "c", "verdict": verdict, "reason": "See src/lib.rs."}]})
         };
         let mut target = target;
         target.1["cited"] = json!(["src/lib.rs"]);
@@ -391,15 +542,55 @@ mod tests {
             ("bob", hash.as_str(), json!(["src/lib.rs"]), "fail"),
             ("bob", hash.as_str(), json!(["README.md"]), ""),
             ("ann", hash.as_str(), json!(["src/lib.rs"]), ""),
+            (" ann ", hash.as_str(), json!(["src/lib.rs"]), ""),
+            ("  ", hash.as_str(), json!(["src/lib.rs"]), ""),
             ("bob", "old", json!(["src/lib.rs"]), ""),
         ];
         for (by, h, cited, want) in cases {
             let mut r = rec(&review(by, h, "fail"));
             r.1["cited"] = cited.clone();
+            r.1["rubricCurrent"] = json!(true);
             let mut rs = vec![target.clone(), r];
             link_reviews(&mut rs);
             assert_eq!(rs[0].1["independentReview"], want, "{by} {h} {cited}");
             assert_eq!(rs[1].1["independentReview"], "");
+        }
+    }
+
+    #[test]
+    fn neither_side_of_a_review_can_share_a_contributor() {
+        let subject = json!({
+            "entity": "crate:x", "rubric": "crate-design",
+            "assessor": {"kind": "agent", "name": "ann"},
+            "contributors": [" Codex "]
+        });
+        let target = record(&subject, Some("assessments/x.yaml"));
+        let cases = [
+            ("codex", json!([]), true),
+            ("bob", json!(["Codex"]), true),
+            ("bob", json!(["cat"]), false),
+        ];
+        for (reviewer, contributors, conflict) in cases {
+            let doc = json!({
+                "entity": external_id(&subject), "rubric": "assessment-quality",
+                "subjectHash": target["hash"], "assessor": {"kind": "agent", "name": reviewer},
+                "contributors": contributors,
+                "verdicts": [{"criterion": "c", "verdict": "pass", "reason": "See assessments/x.yaml."}]
+            });
+            let mut review = record(&doc, None);
+            review["rubricCurrent"] = json!(true);
+            review["cited"] = json!(["assessments/x.yaml"]);
+            let mut records = [
+                (external_id(&subject), target.clone()),
+                (external_id(&doc), review),
+            ];
+            link_reviews(&mut records);
+            let linked = &records[0].1;
+            assert_eq!(linked["reviewAuthorConflict"], conflict);
+            assert_eq!(
+                linked["independentReview"],
+                if conflict { "" } else { "pass" }
+            );
         }
     }
 }

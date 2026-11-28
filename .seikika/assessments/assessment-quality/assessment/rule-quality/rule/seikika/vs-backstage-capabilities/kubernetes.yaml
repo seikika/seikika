@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/kubernetes
+rubric: assessment-quality
+subjectHash: 1aa35ff9d5b0
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/kubernetes.yaml.
+      .seikika/standards/backstage-comparison.yaml asks for actual workload
+      visibility and experiments/backstage-compare/facts.yaml supplies a
+      manual result. experiments/backstage-compare/RESEARCH.md describes why
+      that capability was selected.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The review distinguishes an extension point that could supply the data
+      from a deployed connector and UI that already do.
+      docs/design/connector-control.md gives the interface.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The product records built through
+      experiments/backstage-compare/snapshot.py reproduce the assertion; a
+      real fixture workload and served record are needed to establish
+      behavior.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Using the connector interface in docs/design/connector-control.md to
+      expose a workload and verifying it through the catalog would test the
+      gap named in .seikika/standards/backstage-comparison.yaml.
+summary: >-
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-agent-doc/has-commands
+rubric: rule-quality
+subjectHash: 34abb7921d17
+assessor: {kind: agent, name: cursor-assessor-11, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-workspace/src/agentsmd.rs scans recognized
+      invocations in Markdown code, and .seikika/standards/agent-docs.yaml
+      applies the count to canonical AGENTS.md. Prose that only mentions a
+      tool is excluded by the regression.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/agentsmd.rs still measures
+      invocation shape. A recognized command can be documented without being
+      the correct build or test command for the repository.
+    suggestion: >-
+      Use the CI command comparison or the instruction-file assessment to
+      verify the purpose of the listed invocation.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/agent-docs.yaml names AGENTS.md and asks for a build
+      or test invocation in a code span or block. The parser tests in
+      crates/seikika-connector-workspace/src/agentsmd.rs exercise this
+      representation.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      .seikika/standards/agent-docs.yaml makes command location a silver
+      coverage floor once readers can find the canonical instructions.
+summary: >-
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

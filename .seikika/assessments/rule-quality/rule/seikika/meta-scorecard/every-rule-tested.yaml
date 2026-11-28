@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/meta-scorecard/every-rule-tested
+rubric: rule-quality
+subjectHash: aab1a3ef9d59
+assessor: {kind: agent, name: cursor-assessor-02, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml composes untestedRules
+      using the rule coverage facts. crates/seikika-expr/src/analysis.rs
+      counts direct literal comparisons in required conjunctions.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The expression regression in crates/seikika-expr/src/analysis.rs rejects
+      optional disjunctions and inequality-only outcomes. One recognized
+      assertion can still miss the other outcome, which
+      packages/meta-scoring/fragments/catalog.yaml handles through a separate
+      both-outcomes rule.
+    suggestion: >-
+      Keep the one-outcome floor and use paired positive and negative fixture
+      outcomes where both branches need verification.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml only says to add an
+      expectation for every untested rule. It does not describe the direct
+      rule-outcome or literal evidence comparison that the expression analysis
+      recognizes.
+    suggestion: >-
+      Give the direct comparison shape in the fix and point authors to
+      tests/*.test.yaml.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml places one real assertion
+      per rule at silver above simple scorecard existence, with broader
+      fixture coverage later in the ladder.
+summary: >-
+  Reassessed against the current implementation and fixtures, with the
+  earlier assessment credited. This revision requires independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

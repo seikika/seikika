@@ -1,0 +1,22 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: writing
+  title: Documentation draft feedback
+  owner: group:maintainers
+  seikika: "0.1"
+# Share the production rules and entity mapping. Only collect the records these rules read.
+include: [../standards/site.yaml]
+tracks: [{name: docs, title: Documentation, owner: group:maintainers}]
+connectors:
+  - name: workspace
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      crates: false
+      pages:
+        - npm/site/src/content/docs/**/*.md
+        - npm/site/src/content/docs/**/*.mdx
+    records: [site-page]
+    refresh: {site-page: [external_ids]}
+    freshness: {site-page: 5m}

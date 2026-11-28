@@ -1,0 +1,32 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-cli
+rubric: crate-design
+subjectHash: 254749d43a3a
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-27
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/src/main.rs is the binary composition root described
+      in docs/v1-spec.md. Its report, run and server modules implement that
+      CLI's command surface.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/Cargo.toml builds a binary. Read commands share the
+      public MCP surface through crates/seikika-cli/src/client.rs.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/src/server.rs selects the store and authorization
+      implementations. The authorizer is selected behind a trait and connector
+      calls cross the protocol.
+  - criterion: tests-match-risk
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/tests/ratchet.rs exercises regression, actionable
+      evidence, advisory findings and skipped unknowns through the built
+      binary. scripts/m5-acceptance.sh covers action approval and preservation
+      of the target ref when a push is refused.

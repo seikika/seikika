@@ -1,5 +1,8 @@
-//! The Seikika server (docs/v1-spec.md §4): snapshot loop + REST API. Later milestones add
-//! authorization (M3), MCP, the UI host and connectors (M4).
+//! Hosts a Seikika portal over REST, MCP and the browser UI.
+//!
+//! The server publishes derived snapshots from the configured store, coordinates connector
+//! refreshes, and serves action runs. The caller supplies authentication and an optional
+//! authorizer when constructing portal state. See `docs/v1-spec.md` for the server contracts.
 
 pub mod access;
 pub mod actions;
@@ -9,7 +12,10 @@ pub mod confine;
 pub mod connectors;
 pub mod http_trace;
 pub mod mcp;
+mod public_catalog;
 pub mod reads;
+mod rebellion;
+pub mod report;
 pub mod routes;
 pub mod state;
 pub mod ui;
@@ -46,6 +52,12 @@ pub fn app_state_with(
     authz: Option<Arc<dyn seikika_authz::Authorizer>>,
 ) -> Arc<AppState> {
     let (current, _) = tokio::sync::watch::channel(None);
+    let report_publications = config
+        .report_root
+        .as_deref()
+        .map_or_else(report::ReportPublications::default, |root| {
+            report::ReportPublications::load(root, &manifest)
+        });
     Arc::new(AppState {
         hub: seikika_connect::Hub::new(),
         authn,
@@ -57,6 +69,7 @@ pub fn app_state_with(
         current,
         changed: tokio::sync::Notify::new(),
         config,
+        report_publications,
         runs: Default::default(),
         confinement: Default::default(),
     })

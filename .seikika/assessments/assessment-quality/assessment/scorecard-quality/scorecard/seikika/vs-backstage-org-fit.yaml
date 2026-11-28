@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-org-fit
+rubric: assessment-quality
+subjectHash: 7144ace5fad7
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-org-fit.yaml.
+      The source treats the historical federates flag as a current fact.
+      .seikika/comparisons/seikika.yaml keeps the frozen comparison record,
+      while docs/design/federation.md and docs/design/federation-inventory.md
+      now document implemented federation.
+    suggestion: >-
+      Preserve the original experiment and add a new measured comparison with
+      verified federation and repository-scope inputs.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment distinguishes repository-only operation, cross-portal
+      propagation and quantitative measurements.
+      experiments/backstage-compare/RESEARCH.md and
+      .seikika/standards/backstage-comparison.yaml state those distinct
+      claims.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The frozen records in .seikika/comparisons/seikika.yaml reproduce the
+      historic failure. Comparing present implementation needs current data
+      from the guidance in docs/design/federation-inventory.md.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The proposed measured replay is applicable to
+      .seikika/standards/backstage-comparison.yaml. The historical run should
+      continue to cite the exact product records from
+      .seikika/comparisons/seikika.yaml.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

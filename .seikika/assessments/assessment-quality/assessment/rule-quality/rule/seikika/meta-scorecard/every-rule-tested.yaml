@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:seikika/meta-scorecard/every-rule-tested
+rubric: assessment-quality
+subjectHash: d28e4d91f443
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      The original assessment describes the textual detector, but
+      crates/seikika-expr/src/analysis.rs now counts direct literal
+      comparisons in required conjunctions. A comparison in an optional
+      disjunction is excluded by the current regression.
+    suggestion: >-
+      Update the assessment and its examples for the parsed detector, keeping
+      evidence about remaining coverage gaps distinct.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment covers both the detection weakness and the lack of a
+      usable test syntax in the rule fix in
+      packages/meta-scoring/fragments/catalog.yaml.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The rule coverage tests in crates/seikika-cli/src/meta.rs allow the
+      claimed syntactic case to be checked separately from a real asserted
+      outcome.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The originally suggested required-conjunction detector and direct
+      outcome assertions are now visible in
+      crates/seikika-expr/src/analysis.rs and the meta-scorecard fix in
+      packages/meta-scoring/fragments/catalog.yaml.
+summary: >-
+  Reviewed in the benchmark and meta-standards batch using the pre-change
+  collector behavior and the current source evidence.

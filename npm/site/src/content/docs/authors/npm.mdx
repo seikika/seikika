@@ -1,0 +1,17 @@
+---
+title: Public npm packages
+description: Shared Vue components and the Astro report integration in the Seikika workspace.
+---
+
+import NpmPackageCatalog from '../../../components/NpmPackageCatalog.vue';
+import packages from '../../../data/npm-packages.json';
+
+<NpmPackageCatalog packages={packages} />
+
+The package references cover public imports, options, props, and slots. [Vue component reference](https://github.com/seikika/seikika/tree/main/ui-kit#api-reference), [Astro report integration reference](https://github.com/seikika/seikika/tree/main/report-ui#api-reference)
+
+Browse examples of the shared components in [Storybook](/storybook/).
+
+Find the Rust connector SDK and release-matched package references in [SDK reference](/reference/sdks/).
+
+To add scorecards to a portal manifest, choose a [standards package](/packages/).

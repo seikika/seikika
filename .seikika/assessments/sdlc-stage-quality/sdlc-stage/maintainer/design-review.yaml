@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: sdlc-stage:maintainer/design-review
+rubric: sdlc-stage-quality
+subjectHash: bd569aab2314
+assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: executable-exit
+    verdict: fail
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml requires both workspace checks and
+      a recorded blind panel for reader-visible changes.
+      .github/workflows/ci.yml runs the workspace and Storybook checks but
+      does not enforce the panel record.
+    suggestion: >-
+      Keep the automated checks and add a policy check that reader-visible
+      changes carry the required audit evidence.
+  - criterion: agent-can-complete
+    verdict: fail
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml includes pinned commands, but the
+      blind panel described in docs/design/design-audit.md requires
+      independent reviewers beyond a single implementing agent.
+    suggestion: >-
+      Provision the independent review participants for changes that require a
+      panel.
+  - criterion: reuses-artifacts
+    verdict: pass
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml uses the PNPM workspace, reusable
+      Storybook probes and committed report fixtures rather than rebuilding
+      external application dependencies by hand.
+  - criterion: decoupled-from-core
+    verdict: pass
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml assesses the UI and report using
+      test and fixture commands without requiring changes to core schema or
+      code.
+  - criterion: fast-feedback
+    verdict: unsure
+    reason: >-
+      .seikika/sdlc/stages/maintainer.yaml names quick local checks, but the
+      original measured path predates the current PNPM and probe setup. The
+      complete gate also includes a panel.
+    suggestion: Time the local workspace checks and record panel completion separately.
+  - criterion: beyond-one-reference
+    verdict: pass
+    reason: >-
+      npm/report-ui/README.md and the fixture script cover the self-portal,
+      starter and OpenFGA reference reports. The current stage in
+      .seikika/sdlc/stages/maintainer.yaml refers to those fixtures.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+contributors: [Codex]

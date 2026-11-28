@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connect
+rubric: crate-design
+subjectHash: 15cd4c9441bb
+assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-responsibility
+    verdict: fail
+    reason: >-
+      The crate docs in crates/seikika-connect/src/lib.rs now explain the
+      protocol SDK, conformance and command hub. The same crate still exports
+      assessment parsing and general path utilities.
+    suggestion: >-
+      Keep protocol types, SDK and conformance together, and move unrelated
+      helpers to the domain that owns them.
+  - criterion: small-contract
+    verdict: unsure
+    reason: >-
+      crates/seikika-connect/src/lib.rs provides documented SDK entry points
+      alongside public hub and utility modules. The intended public contract
+      is clearer, but the boundary of the auxiliary exports remains broad.
+    suggestion: >-
+      Identify the intentionally supported imports and migrate internal
+      cross-crate helpers before reducing exposure.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      The Source trait in crates/seikika-connect/src/sdk.rs admits stdio and
+      remote transports without requiring a framework-specific source type
+      from callers.
+  - criterion: tests-match-risk
+    verdict: pass
+    reason: >-
+      crates/seikika-connect/src/hub.rs now verifies kind-scoped snapshot
+      reconciliation and expiry without dispatch. The SDK conformance cases in
+      crates/seikika-connect/src/conformance.rs cover the message boundary.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+contributors: [Codex]

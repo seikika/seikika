@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:rule-quality/rule:repo/docs/links-resolve
+rubric: assessment-quality
+subjectHash: 18031c7f3def
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: fail
+    reason: >-
+      I reviewed
+      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml. The
+      claim that reference links and heading fragments are never checked is
+      out of date. crates/seikika-connector-workspace/src/main.rs checks used
+      definitions and ordinary Markdown heading anchors.
+    suggestion: >-
+      Replace the outdated examples with the current parser tests and identify
+      a remaining unsupported link form.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The original covers link detection, external links, the repair and the
+      zero-issue boundary. examples/repo-portal-starter/seikika.yaml defines
+      those scorecard boundaries.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The used reference definitions and heading fragment tests in
+      crates/seikika-connector-workspace/src/main.rs supply working and
+      failing instances.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      examples/repo-portal-starter/seikika.yaml tells the reader to fix or
+      remove the unresolved target, and
+      examples/repo-portal-starter/tests/standards.test.yaml identifies the
+      subject with the broken path.
+summary: >-
+  Independently compared the rule assessment with the actual scorecard
+  contract and current reproducible evidence.

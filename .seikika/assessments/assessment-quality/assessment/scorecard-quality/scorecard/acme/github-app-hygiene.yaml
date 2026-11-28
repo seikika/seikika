@@ -1,0 +1,36 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:acme/github-app-hygiene
+rubric: assessment-quality
+subjectHash: 327ab3f57fec
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/acme/github-app-hygiene.yaml.
+      examples/reference-portal/seikika.yaml separates unapproved
+      installations from permission drift. Its referenced request-new-app
+      action is absent from the example action declarations.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment evaluates the actual approval check, the missing cadence
+      and grant policy, and the route an operator can use to act.
+      docs/examples/approved-github-apps.md distinguishes those policies.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The example action names and approval list in
+      examples/reference-portal/seikika.yaml are enough to repeat the
+      comparison and verify the missing action.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Naming the offending installed app and a real approval process would fix
+      the operational gap in examples/reference-portal/seikika.yaml.
+summary: >-
+  Independently checked the scorecard assessment against the current
+  declarations, docs and executable checks.

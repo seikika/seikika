@@ -1,9 +1,9 @@
 # Workspace Connector Reference
 
 **`builtin:workspace` reads a local checkout, without building it or using the network, and
-reports one record per matching file, directory or fact.** The one exception is `git`, which
-clones and fetches the repositories a parent portal lists as children. A portal turns records into entities
-with a kind's `map`. This page lists its configuration and its records' fields. For a standard
+reports one record per matching file, directory or fact.** The `git` mode clones the child
+repositories a parent portal declares. The `githubOrg` mode reads GitHub repository facts through
+the API without a checkout. A portal turns records into entities with a kind's `map`. This page lists its configuration and its records' fields. For a standard
 over files, start from a package that configures it for you:
 [`file-size`](../../packages/file-size/README.md) (lines per file) or
 [`pattern-count`](../../packages/pattern-count/README.md) (matches of a regex per file).
@@ -42,12 +42,24 @@ walked.
 | `workflows` | `[]` | Globs: `workflow` records for GitHub Actions workflows, and `action-ref` records for the actions they use |
 | `betterer` | `[]` | Globs: one `betterer` record per test in each Betterer results file |
 | `skills`, `connectors`, `agentDocs`, `plugins`, `packages`, `schemas`, `examples`, `pages`, `assessments` | `[]` | Globs for Seikika's own standards (`skill`, `connector`, `agent-doc`, `plugin`, `package-json`, `json-schema`, `example`, `site-page`, `assessment` records) |
+| `schemaSources` | `[crates/seikika-model/src/schema.rs]` | Paths relative to `root` supplied as evidence for whether an analyzer or compiler names a schema file |
+| `siteDir` | `site` | Starlight project directory relative to `root`, used to find public connector and package guides |
+| `assessmentManifest` | absent | Portal path relative to `root`. Validates assessment files and checks whether each one covers the current rubric and records its hash. |
+| `standardPackages` | `[]` | Globs for Seikika package manifests, usually `packages/*/seikika-package.yaml` |
 | `dependencies` | `false` | One `dependency` record per direct external Cargo dependency |
 | `jsWorkspace` | `false` | One `js-workspace` record: pnpm or npm workspace, lockfile, `packageManager` pin |
 | `expoApps`, `storybooks` | `[]` | Globs: `expo-app` and `storybook` records ([packages/pnpm-expo](../../packages/pnpm-expo/), [packages/storybook](../../packages/storybook/)) |
 | `portals` | `[]` | Globs, usually `*/.seikika/seikika.yaml`: one `portal` record per child portal found in a checkout |
 | `git` | `[]` | `[{key, url, branch}]`, written by `federation.children`: each repository is cloned into `<root>/<key>`, kept at its branch, and read as one `portal` record |
-| `data` | `[]` | `[{kind, globs, paths?}]`: entries of YAML or JSON files as records of `kind`, each with a string `id` |
+| `githubOrg` | unset | `{organization, publicOnly?, workflows?, reports?}` switches to `federated-repo` records. Enable `workflows` for offline `zizmor` audits and `reports` to read published child snapshots. Optional flags default to `false` |
+| `data` | `[]` | `[{kind, globs, paths?, hashPaths?}]`: entries of YAML or JSON files as records of `kind`, each with a string `id` |
+
+For a `data` source, `paths` lists fields whose repository-relative values
+are checked for existence. `hashPaths` lists fields holding files to include
+in the record's content hash. These fields accept a path or a list of paths.
+A missing or unreadable file contributes a distinct marker. Targets outside
+the checkout and directories are treated as unreadable. Without `hashPaths`,
+the hash covers the declaration as before.
 
 ## Records
 
@@ -58,9 +70,12 @@ The external id is `<kind>:<path>` for per-file records.
 | `file` | `path`, `extension`, `lines`, `counts`, `matchLines`, `captures`, `lastChange` |
 | `doc` | `path`, `title`, `words`, `links`, `brokenLinks`, `codeSpans`, `hasStatus`, `hasSources`, `missingDecisions`, `counts`, `captures`, `lastChange` |
 | `repo` | README, LICENSE, CODEOWNERS and `.github` facts ([repo-portals.md](../design/repo-portals.md)) |
-| `portal` | `key`, `name`, `title`, `owner`, `path`, `dir`, `file`, `actions`, `runner`, `acceptApprovalsFrom`, `scorecards`, `packages`, `packageError`, `error`; `git` for a cloned child; `warning` when two share a name ([federated-actions.md](../design/federated-actions.md) §5.2) |
+| `federated-repo` | GitHub slug, provider ID and visibility, default branch and commit, child manifest presence, README, LICENSE and CODEOWNERS facts, and any acquisition error. With `reports`, includes `report` or `reportError`. The external ID is `federated-repo:<owner>/<name>`. [Organization federation example](../../examples/github-org-federation/README.md) |
+| `federated-workflow` | `repository`, `visibility`, `path`, `commit`, `sourceUrl`, `audited`, `findings`, and `auditError`. The external ID is `federated-workflow:<owner>/<name>/<path>` |
+| `portal` | `key`, `name`, `title`, `owner`, `path`, `dir`, `file`, `actions`, `runner`, `acceptApprovalsFrom`, `scorecards`, `packages`, `packageError`, `error`; `report` or `reportError` for a child publication; `git` for a cloned child; `warning` when two share a name ([federated-actions.md](../design/federated-actions.md) §5.2) |
 | `workflow`, `action-ref` | Triggers, permissions, timeouts, `uses:` and how each is pinned ([github-actions-standards.md](../design/github-actions-standards.md)) |
 | `connector` | Package, protocol, test, and public guide facts used by the first-party connector scorecard ([connector standards](../design/connector-standards.md#3-the-catalog)) |
+| `standard-package` | Manifest `path`, `name`, `version`, and `publicGuide`. The guide route is null when the directory or guide is missing, a draft, or hidden from the sidebar. [Package directory decision](../decisions/D01M8CRS50G5086P5DCFQN636BA.md) |
 | Others | Described in the design docs that use them (`seikika describe portal .seikika` lists a portal's kinds and fields) |
 
 `lines` counts lines as `wc -l` would, plus a last line without a newline. `matchLines` is 1-based.

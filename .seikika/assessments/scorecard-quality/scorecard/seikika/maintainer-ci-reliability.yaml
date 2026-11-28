@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-ci-reliability
+rubric: scorecard-quality
+subjectHash: 25a2998f3248
+assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      packages/github-actions/fragments/github-actions.yaml puts run state,
+      visible failures, timeout and first-attempt outcome on a reliability
+      card. Latency and cancellation live on a separate speed card.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      packages/github-actions/fragments/github-actions.yaml lowers the
+      first-attempt failure limit at silver and gold and requires a minimum
+      number of decided runs for those two tiers.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      packages/github-actions/fragments/github-actions.yaml tests GitHub
+      workflow state and documents that an active workflow can stop matching
+      its triggers while retaining green history.
+    suggestion: >-
+      Add an expected-activity rule that uses a declared schedule or branch
+      workload so inactive-by-mismatch cases can be detected without punishing
+      intentionally infrequent workflows.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      packages/github-actions/fragments/github-actions.yaml now prefers
+      firstTryFailedRuns in the rate evidence. Its fixes tell maintainers to
+      open the failed attempt and repair the job, timeout or hidden failure at
+      its source.
+summary: >-
+  Reassessed the current subject and recorded the remaining limits. The
+  earlier assessment remains credited and this revision requires
+  independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

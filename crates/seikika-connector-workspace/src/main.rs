@@ -28,6 +28,8 @@
 //!   `mcp.json` facts `maintainer-plugin` thresholds (docs/design/plugin-standards.md);
 //! - `package-json` (`packages` globs): one per npm manifest, with its ranges, lockfile and the
 //!   script CI can run (docs/design/package-standards.md);
+//! - `standard-package` (`standardPackages` globs): one per Seikika package manifest, with its
+//!   name, version and public guide route;
 //! - `js-workspace` (`"jsWorkspace": true`): one record for the checkout root — pnpm/npm workspace
 //!   file, `packageManager` pin, root lockfile, linker, mise pins and frozen CI
 //!   (packages/pnpm-expo);
@@ -36,15 +38,18 @@
 //! - `storybook` (`storybooks` globs): one per Storybook `main.*` config, with deps, a11y addon,
 //!   telemetry, story files and CI build/test signals (packages/storybook);
 //! - `json-schema` (`schemas` globs): one per JSON Schema document, with its dialect, id and
-//!   whether the binary compiles it (docs/design/schema-standards.md);
+//!   whether a file listed in `schemaSources` names it (docs/design/schema-standards.md);
 //! - `site-page` (`pages` globs): one per Starlight content page, with its title, sidebar reach,
-//!   links and secret shapes (docs/design/site-standards.md);
+//!   links and secret shapes (docs/design/site-standards.md). `siteDir` sets the project directory
+//!   used to locate connector and package guides (default `site`);
 //! - `example` (`examples` globs): one per example or experiment write-up, with its links and the
 //!   command that checks it (docs/design/example-standards.md);
 //! - `portal` (`portals` globs, usually `**/.seikika/seikika.yaml`): one per child portal a parent
 //!   federates, with the actions it declares and how to reach it (docs/design/federated-actions.md);
 //!   with `git` (`[{key, url, branch}]`, from `federation.children`), one per repository instead,
 //!   each cloned into `<root>/<key>` and read at the tip of its branch (`clones`);
+//! - `federated-repo` (`githubOrg: {organization, publicOnly}`): repository basics from each
+//!   visible GitHub default branch, using existing GitHub credentials without checking out code.
 //! - `assessment` (`assessments` globs): one per assessment file (YAML or JSON, see
 //!   `crates/seikika-model/schema/assessment.schema.json`): agents' judgements of entities against the portal's rubrics.
 //!
@@ -61,7 +66,8 @@
 //! "docs"?: [glob], "files"?: [glob],
 //! "captures"?: {name: regex}, "counts"?: {name: regex}, "crates"?: true, "repo"?: false,
 //! "betterer"?: [glob], "skills"?: [glob], "connectors"?: [glob], "dependencies"?: false,
-//! "agentDocs"?: [glob], "plugins"?: [glob], "packages"?: [glob], "schemas"?: [glob],
+//! "agentDocs"?: [glob], "plugins"?: [glob], "packages"?: [glob], "standardPackages"?: [glob],
+//! "schemas"?: [glob],
 //! "examples"?: [glob], "pages"?: [glob], "assessments"?: [glob], "jsWorkspace"?: false,
 //! "expoApps"?: [glob], "storybooks"?: [glob], "portals"?: [glob], "git"?: [{key, url, branch}]}`.
 
@@ -73,10 +79,13 @@ mod data;
 mod deps;
 mod examples;
 mod expo;
+mod github_org;
 mod hygiene;
 mod js_workspace;
 mod npm;
+mod org_workflows;
 mod plugins;
+mod portal_report;
 mod portals;
 mod repo;
 mod rust;
@@ -102,6 +111,7 @@ struct Workspace {
     betterer: Vec<Regex>,
     /// Assessment files (`assessment` records).
     assessments: Vec<Regex>,
+    assessment_manifest: Option<PathBuf>,
     /// GitHub Actions workflow and action metadata files (`workflow` and `action-ref` records).
     workflows: Vec<Regex>,
     /// Agent skill files (`skill` records), usually `**/SKILL.md`.
@@ -116,12 +126,16 @@ struct Workspace {
     plugins: Vec<Regex>,
     /// npm manifests (`package-json` records), usually `**/package.json`.
     packages: Vec<Regex>,
+    /// Seikika manifests (`standard-package` records).
+    standard_packages: Vec<Regex>,
     /// JSON Schema documents (`json-schema` records), usually `schema/*.json`.
     schemas: Vec<Regex>,
+    schema_sources: Vec<String>,
     /// Example and experiment write-ups (`example` records).
     examples: Vec<Regex>,
     /// Starlight content pages (`site-page` records).
     pages: Vec<Regex>,
+    site_dir: String,
     /// Expo app configs (`expo-app` records), e.g. `apps/*/app.json`.
     expo_apps: Vec<Regex>,
     /// Storybook main configs (`storybook` records), e.g. `**/.storybook/main.*`.
@@ -130,6 +144,7 @@ struct Workspace {
     portals: Vec<Regex>,
     /// Child portals by git repository, cloned under `root` (`clones`).
     git: Vec<clones::Source>,
+    github_org: Option<github_org::Config>,
     captures: Vec<(String, Regex)>,
     counts: Vec<(String, Regex)>,
     crates: bool,
@@ -295,7 +310,7 @@ fn missing_decisions(text: &str, known: &BTreeSet<String>, rel: &str) -> Vec<Str
 /// above the document, possibly behind a base path (`/gh-aw/reference/auth/` for
 /// `docs/src/content/docs/reference/auth.mdx`).
 fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>) {
-    let link = Regex::new(r"\]\(([^)\s#]+)(?:#[^)]*)?\)").unwrap();
+    let link = Regex::new(r"\]\(([^)\s]+)\)").unwrap();
     let dir = Path::new(rel).parent().unwrap_or(Path::new(""));
     let (mut links, mut broken) = (0, BTreeSet::new());
     // Code is an example, not a link: drop fenced blocks and inline code first.
@@ -304,17 +319,158 @@ fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>) {
     let prose = inline
         .replace_all(&fenced.replace_all(text, ""), "")
         .into_owned();
-    for c in link.captures_iter(&prose) {
-        let target = &c[1];
+    let inline_targets = link.captures_iter(&prose).map(|capture| {
+        capture
+            .get(1)
+            .expect("link regex captures its target")
+            .as_str()
+            .to_owned()
+    });
+    for destination in inline_targets.chain(reference_targets(text)) {
+        let (target, fragment) = destination
+            .split_once('#')
+            .map_or((destination.as_str(), ""), |(path, fragment)| {
+                (path, fragment)
+            });
         if target.contains("://") || target.starts_with("mailto:") {
             continue;
         }
-        links += 1;
-        if !resolves(root, dir, target) {
+        if !target.is_empty() && !resolves(root, dir, target) {
+            links += 1;
             broken.insert(target.to_owned());
+            continue;
+        }
+        let anchor_result = link_anchor(root, rel, text, target, fragment);
+        links += usize::from(!target.is_empty() || anchor_result.is_some());
+        if anchor_result == Some(false) {
+            broken.insert(destination);
         }
     }
     (links, broken)
+}
+
+fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
+    use pulldown_cmark::LinkType;
+
+    markdown_destinations(text)
+        .filter(|(link_type, _)| {
+            matches!(
+                link_type,
+                LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
+            )
+        })
+        .map(|(_, url)| url.into_string())
+}
+
+fn markdown_destinations(
+    text: &str,
+) -> impl Iterator<Item = (pulldown_cmark::LinkType, pulldown_cmark::CowStr<'_>)> + '_ {
+    use pulldown_cmark::{Event, Parser, Tag};
+    Parser::new(text).filter_map(|event| match event {
+        Event::Start(
+            Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            }
+            | Tag::Image {
+                link_type,
+                dest_url,
+                ..
+            },
+        ) => Some((link_type, dest_url)),
+        _ => None,
+    })
+}
+
+fn local_markdown_paths(text: &str) -> impl Iterator<Item = String> + '_ {
+    markdown_destinations(text).filter_map(|(_, url)| {
+        let path = url.split_once('#').map_or(url.as_ref(), |(path, _)| path);
+        let external = ["http://", "https://", "mailto:", "//"]
+            .into_iter()
+            .any(|prefix| path.starts_with(prefix));
+        (!path.is_empty() && !external).then(|| path.to_owned())
+    })
+}
+
+fn has_status_banner(text: &str) -> bool {
+    text.lines().take(15).any(|line| {
+        let line = line.trim_start_matches(['>', ' ', '*', '_']);
+        ["Status", "Implemented", "Layer"].into_iter().any(|label| {
+            line.strip_prefix(label)
+                .filter(|rest| rest.starts_with([':', ' ', '*', '_']))
+                .is_some_and(|rest| {
+                    rest.trim_matches([':', ' ', '*', '_'])
+                        .chars()
+                        .any(char::is_alphanumeric)
+                })
+        })
+    })
+}
+
+fn link_anchor(root: &Path, rel: &str, text: &str, target: &str, fragment: &str) -> Option<bool> {
+    let dir = Path::new(rel).parent().unwrap_or(Path::new(""));
+    if fragment.is_empty() || fragment.contains('%') || target.starts_with('/') {
+        None
+    } else if target.is_empty() && rel.ends_with(".md") {
+        Some(markdown_has_anchor(text, fragment))
+    } else if target.ends_with(".md") {
+        root.canonicalize()
+            .ok()
+            .and_then(|root| {
+                let path = root.join(dir).join(target).canonicalize().ok()?;
+                path.starts_with(&root).then_some(path)
+            })
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map(|target_text| markdown_has_anchor(&target_text, fragment))
+    } else {
+        None
+    }
+}
+
+/// Match generated heading IDs in plain Markdown, including repeated headings.
+fn markdown_has_anchor(text: &str, fragment: &str) -> bool {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+
+    let slug_chars = Regex::new(r"[^\p{L}\p{N}\p{M}_ -]").unwrap();
+    let mut used = BTreeSet::new();
+    let mut heading = None::<String>;
+    for event in Parser::new_ext(
+        text,
+        Options::ENABLE_HEADING_ATTRIBUTES | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS,
+    ) {
+        match event {
+            Event::Start(Tag::Heading { id, .. }) => {
+                if id.as_deref() == Some(fragment) {
+                    return true;
+                }
+                heading = id.is_none().then(String::new);
+            }
+            Event::Text(value) | Event::Code(value) => {
+                if let Some(title) = heading.as_mut() {
+                    title.push_str(&value);
+                }
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some(title) = heading.take() {
+                    let base = slug_chars
+                        .replace_all(&title.to_lowercase(), "")
+                        .replace(' ', "-");
+                    let mut slug = base.clone();
+                    let mut suffix = 0;
+                    while !used.insert(slug.clone()) {
+                        suffix += 1;
+                        slug = format!("{base}-{suffix}");
+                    }
+                    if slug == fragment {
+                        return true;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether `target`, linked from a document in `dir`, names a file (see [`links_in`]).
@@ -354,6 +510,11 @@ impl Workspace {
             cfg["lastChange"].as_bool().unwrap_or(true),
             std::sync::atomic::Ordering::Relaxed,
         );
+        let schema_sources = match cfg.get("schemaSources") {
+            Some(value) => serde_json::from_value(value.clone())
+                .map_err(|e| format!("schemaSources must be a list of file paths: {e}"))?,
+            None => vec!["crates/seikika-model/src/schema.rs".to_owned()],
+        };
         Ok(Workspace {
             root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
             exclude: globs(&cfg, "exclude")?,
@@ -361,6 +522,7 @@ impl Workspace {
             files: globs(&cfg, "files")?,
             betterer: globs(&cfg, "betterer")?,
             assessments: globs(&cfg, "assessments")?,
+            assessment_manifest: cfg["assessmentManifest"].as_str().map(PathBuf::from),
             workflows: globs(&cfg, "workflows")?,
             skills: globs(&cfg, "skills")?,
             connectors: globs(&cfg, "connectors")?,
@@ -368,13 +530,17 @@ impl Workspace {
             agent_docs: globs(&cfg, "agentDocs")?,
             plugins: globs(&cfg, "plugins")?,
             packages: globs(&cfg, "packages")?,
+            standard_packages: globs(&cfg, "standardPackages")?,
             schemas: globs(&cfg, "schemas")?,
+            schema_sources,
             examples: globs(&cfg, "examples")?,
             pages: globs(&cfg, "pages")?,
+            site_dir: cfg["siteDir"].as_str().unwrap_or("site").to_owned(),
             expo_apps: globs(&cfg, "expoApps")?,
             storybooks: globs(&cfg, "storybooks")?,
             portals: globs(&cfg, "portals")?,
             git: clones::sources(&cfg),
+            github_org: github_org::Config::from_value(&cfg["githubOrg"])?,
             captures: named_regexes(&cfg, "captures")?,
             counts: named_regexes(&cfg, "counts")?,
             crates: cfg["crates"].as_bool().unwrap_or(true),
@@ -423,11 +589,6 @@ impl Workspace {
             .unwrap_or(rel)
             .trim()
             .to_owned();
-        let head: Vec<&str> = text.lines().take(15).collect();
-        let has_status = head.iter().any(|l| {
-            let l = l.trim_start_matches(['>', ' ', '*', '_']);
-            l.starts_with("Status") || l.starts_with("Implemented") || l.starts_with("Layer ")
-        });
         // `## Sources` or a numbered `## 5. Sources`
         let has_sources = text.lines().any(|l| {
             l.starts_with('#')
@@ -447,7 +608,7 @@ impl Workspace {
             "path": rel,
             "title": title,
             "words": text.split_whitespace().count(),
-            "hasStatus": has_status,
+            "hasStatus": has_status_banner(&text),
             "hasSources": has_sources,
             "links": links,
             "brokenLinks": broken,
@@ -640,7 +801,7 @@ impl Workspace {
         self.emit_workflows(&paths, &kinds, out);
         self.emit_betterer(&paths, &kinds, out);
         self.emit_data(&paths, &kinds, out);
-        self.emit_assessments(&paths, &kinds, out);
+        self.emit_assessments(&paths, &kinds, out)?;
         self.emit_skills(&paths, &kinds, out);
         self.emit_connectors(&paths, &kinds, out);
         self.emit_dependencies(&kinds, out);
@@ -685,36 +846,114 @@ impl Workspace {
     }
 
     /// `assessment` records; files that aren't assessments are logged and skipped.
-    fn emit_assessments(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
+    fn emit_assessments(
+        &self,
+        paths: &[String],
+        kinds: &[&str],
+        out: &mut Out,
+    ) -> Result<(), String> {
         if !kinds.contains(&"assessment") || self.assessments.is_empty() {
-            return;
+            return Ok(());
         }
-        let mut records = Vec::new();
-        for rel in paths.iter().filter(|p| Self::matches(&self.assessments, p)) {
-            match self.assessment(rel) {
-                Ok(r) => records.push(r),
-                Err(e) => out.log("warn", &format!("{rel}: {e}")),
-            }
-        }
-        seikika_connect::assessment::link_reviews(&mut records);
-        for (id, data) in records {
+        for (id, data) in self.assessment_records(paths, out)? {
             out.record("assessment", &id, data);
         }
         out.snapshot_complete("assessment");
+        Ok(())
+    }
+
+    fn assessment_records(
+        &self,
+        paths: &[String],
+        out: &mut Out,
+    ) -> Result<Vec<(String, Value)>, String> {
+        let manifest = self
+            .assessment_manifest
+            .as_ref()
+            .map(|path| {
+                let src =
+                    seikika_model::load::load(&self.root.join(path)).map_err(|e| e.to_string())?;
+                let (manifest, diagnostics) = seikika_model::validate_source(&src);
+                match manifest {
+                    Some(manifest) if diagnostics.is_empty() => Ok(manifest),
+                    _ => Err(format!(
+                        "invalid assessment manifest {}: {diagnostics:?}",
+                        path.display()
+                    )),
+                }
+            })
+            .transpose()?;
+        let mut records = std::collections::BTreeMap::<String, Value>::new();
+        for rel in paths.iter().filter(|p| Self::matches(&self.assessments, p)) {
+            match self.assessment(rel, manifest.as_ref(), out) {
+                Ok((id, data)) => {
+                    if let Some(previous) = records.get_mut(&id) {
+                        out.log("warn", &format!("{rel}: duplicate {id}"));
+                        previous["rubricCurrent"] = json!(false);
+                        previous["rubricValid"] = json!(false);
+                        let findings = previous["failing"]
+                            .as_array_mut()
+                            .expect("assessment findings");
+                        for finding in data["failing"].as_array().into_iter().flatten() {
+                            if !findings.contains(finding) {
+                                findings.push(finding.clone());
+                            }
+                        }
+                        if !findings.is_empty() {
+                            previous["verdict"] = json!("fail");
+                        }
+                    } else {
+                        records.insert(id, data);
+                    }
+                }
+                Err(e) => out.log("warn", &format!("{rel}: {e}")),
+            }
+        }
+        let mut records: Vec<_> = records.into_iter().collect();
+        seikika_connect::assessment::link_reviews(&mut records);
+        Ok(records)
     }
 
     /// One assessment file as `(external id, record)`.
-    fn assessment(&self, rel: &str) -> Result<(String, Value), String> {
+    fn assessment(
+        &self,
+        rel: &str,
+        manifest: Option<&seikika_model::Manifest>,
+        out: &mut Out,
+    ) -> Result<(String, Value), String> {
+        use seikika_connect::assessment::{
+            external_id, record_in, rubric_hash, rubric_problems, schema_problems,
+        };
+
         let text = std::fs::read_to_string(self.root.join(rel)).map_err(|e| e.to_string())?;
         let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
-        if !doc["entity"].is_string() || !doc["rubric"].is_string() {
+        let mut metadata = None;
+        if let Some(manifest) = manifest {
+            let errors = schema_problems(&doc);
+            if !errors.is_empty() {
+                return Err(errors.join("; "));
+            }
+            let mismatches = rubric_problems(manifest, &doc);
+            let valid = mismatches.is_empty();
+            if !valid {
+                out.log("warn", &format!("{rel}: {}", mismatches.join("; ")));
+            }
+            let current = valid
+                && manifest
+                    .rubrics
+                    .iter()
+                    .find(|r| doc["rubric"] == r.name.as_str())
+                    .is_some_and(|r| doc["rubricHash"] == rubric_hash(r));
+            metadata = Some((valid, current));
+        } else if !doc["entity"].is_string() || !doc["rubric"].is_string() {
             return Err("not an assessment (needs entity and rubric)".into());
         }
-        let id = seikika_connect::assessment::external_id(&doc);
-        Ok((
-            id,
-            seikika_connect::assessment::record_in(&doc, Some(rel), Some(&self.root)),
-        ))
+        let mut record = record_in(&doc, Some(rel), Some(&self.root));
+        if let Some((valid, current)) = metadata {
+            record["rubricValid"] = json!(valid);
+            record["rubricCurrent"] = json!(current);
+        }
+        Ok((external_id(&doc), record))
     }
 
     fn emit_betterer(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
@@ -740,7 +979,7 @@ impl Workspace {
     }
 
     fn connector_record(&self, rel: &str) -> Value {
-        let mut rec = connectors::analyse(&self.root, rel);
+        let mut rec = connectors::analyse(&self.root, rel, &self.site_dir);
         if let Some(obj) = rec.as_object_mut() {
             obj.insert("lastChange".into(), json!(last_change(&self.root, rel)));
         }
@@ -827,7 +1066,7 @@ impl Workspace {
         let found: Vec<(&String, Value)> = paths
             .iter()
             .filter(|p| Self::matches(&self.portals, p))
-            .map(|rel| (rel, portals::analyse(&self.root, rel)))
+            .map(|rel| (rel, self.local_portal(rel)))
             .collect();
         for (rel, rec) in portals::flag_duplicates(found) {
             out.record("portal", &portals::id(rel), rec);
@@ -857,24 +1096,48 @@ impl Workspace {
             out.record(
                 "json-schema",
                 &format!("json-schema:{rel}"),
-                specs::analyse(&self.root, rel),
+                specs::analyse(&self.root, rel, &self.schema_sources),
             );
         }
         out.snapshot_complete("json-schema");
     }
 
     fn emit_packages(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
-        if self.packages.is_empty() || !kinds.contains(&"package-json") {
-            return;
+        for (kind, patterns) in [
+            ("package-json", &self.packages),
+            ("standard-package", &self.standard_packages),
+        ] {
+            if patterns.is_empty() || !kinds.contains(&kind) {
+                continue;
+            }
+            for rel in paths.iter().filter(|p| Self::matches(patterns, p)) {
+                out.record(
+                    kind,
+                    &format!("{kind}:{rel}"),
+                    self.package_record(kind, rel),
+                );
+            }
+            out.snapshot_complete(kind);
         }
-        for rel in paths.iter().filter(|p| Self::matches(&self.packages, p)) {
-            out.record(
-                "package-json",
-                &format!("package-json:{rel}"),
-                npm::analyse(&self.root, rel),
-            );
+    }
+
+    fn package_record(&self, kind: &str, rel: &str) -> Value {
+        if kind == "package-json" {
+            return npm::analyse(&self.root, rel);
         }
-        out.snapshot_complete("package-json");
+        let text = std::fs::read_to_string(self.root.join(rel)).unwrap_or_default();
+        let manifest: Value = serde_norway::from_str(&text).unwrap_or(Value::Null);
+        let slug = Path::new(rel)
+            .parent()
+            .and_then(Path::file_name)
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        json!({
+            "path": rel,
+            "name": manifest["name"].as_str().unwrap_or_default(),
+            "version": manifest["version"].as_str().unwrap_or_default(),
+            "publicGuide": site::public_guide(&self.root, &self.site_dir, "packages", slug),
+        })
     }
 
     fn expo_app_paths<'a>(&self, paths: &'a [String]) -> Vec<&'a String> {
@@ -1015,14 +1278,36 @@ impl Workspace {
     }
 
     fn refresh(&self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+        let requested_kind = cmd["kind"].as_str();
         let mut crates = BTreeSet::new();
+        let mut assessments = BTreeSet::new();
         for id in cmd["external_ids"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
         {
-            self.refresh_id(id, &mut crates, out);
+            if let Some(kind) = requested_kind
+                && id.split_once(':').is_none_or(|(prefix, _)| prefix != kind)
+            {
+                out.not_found(kind, id);
+                continue;
+            }
+            if id.starts_with("assessment:") {
+                assessments.insert(id);
+            } else {
+                self.refresh_id(id, &mut crates, out);
+            }
+        }
+        if !assessments.is_empty() {
+            for (id, data) in self.assessment_records(&self.walk(), out)? {
+                if assessments.remove(id.as_str()) {
+                    out.record("assessment", &id, data);
+                }
+            }
+            for id in assessments {
+                out.not_found("assessment", id);
+            }
         }
         if !crates.is_empty() {
             self.emit_crates(Some(&crates), out)?;
@@ -1061,7 +1346,7 @@ impl Workspace {
             "connector" => self.refresh_connector(id, out),
             "agent-doc" => self.refresh_agent_doc(id, out),
             "plugin" => self.refresh_plugin(id, out),
-            "package-json" => self.refresh_package(id, out),
+            "package-json" | "standard-package" => self.refresh_package(kind, id, out),
             "json-schema" => self.refresh_schema(id, out),
             "example" => self.refresh_example(id, out),
             "portal" => self.refresh_portal(id, out),
@@ -1155,9 +1440,22 @@ impl Workspace {
             Ok(commit) => {
                 let mut rec = portals::analyse(&self.root, &rel);
                 rec["git"] = clones::origin(s, &commit);
+                portal_report::attach(
+                    &mut rec,
+                    portal_report::committed(&self.root.join(&s.key), &commit),
+                );
                 rec
             }
         }
+    }
+
+    fn local_portal(&self, rel: &str) -> Value {
+        let mut record = portals::analyse(&self.root, rel);
+        let manifest = self.root.join(rel);
+        if let Some(directory) = manifest.parent() {
+            portal_report::attach(&mut record, portal_report::local(&self.root, directory));
+        }
+        record
     }
 
     fn refresh_portal(&self, id: &str, out: &mut Out) {
@@ -1167,7 +1465,7 @@ impl Workspace {
             return;
         }
         if Self::matches(&self.portals, rel) && self.root.join(rel).is_file() {
-            out.record("portal", id, portals::analyse(&self.root, rel));
+            out.record("portal", id, self.local_portal(rel));
         } else {
             out.not_found("portal", id);
         }
@@ -1176,18 +1474,27 @@ impl Workspace {
     fn refresh_schema(&self, id: &str, out: &mut Out) {
         let rel = id.strip_prefix("json-schema:").unwrap_or("");
         if Self::matches(&self.schemas, rel) && self.root.join(rel).is_file() {
-            out.record("json-schema", id, specs::analyse(&self.root, rel));
+            out.record(
+                "json-schema",
+                id,
+                specs::analyse(&self.root, rel, &self.schema_sources),
+            );
         } else {
             out.not_found("json-schema", id);
         }
     }
 
-    fn refresh_package(&self, id: &str, out: &mut Out) {
-        let rel = id.strip_prefix("package-json:").unwrap_or("");
-        if Self::matches(&self.packages, rel) && self.root.join(rel).is_file() {
-            out.record("package-json", id, npm::analyse(&self.root, rel));
+    fn refresh_package(&self, kind: &str, id: &str, out: &mut Out) {
+        let rel = id.split_once(':').map_or("", |(_, rel)| rel);
+        let patterns = if kind == "package-json" {
+            &self.packages
         } else {
-            out.not_found("package-json", id);
+            &self.standard_packages
+        };
+        if Self::matches(patterns, rel) && self.root.join(rel).is_file() {
+            out.record(kind, id, self.package_record(kind, rel));
+        } else {
+            out.not_found(kind, id);
         }
     }
 
@@ -1300,6 +1607,17 @@ impl Source for Workspace {
     }
 
     fn capabilities(&self) -> Value {
+        if let Some(config) = &self.github_org {
+            let mut kinds = vec![github_org::KIND];
+            if config.workflows {
+                kinds.push(github_org::WORKFLOW_KIND);
+            }
+            let refresh: Map<String, Value> = kinds
+                .iter()
+                .map(|kind| (kind.to_string(), json!(["external_ids"])))
+                .collect();
+            return json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1});
+        }
         // Only the kinds this configuration produces.
         let on = [
             ("repo", self.repo),
@@ -1315,6 +1633,7 @@ impl Source for Workspace {
             ("agent-doc", !self.agent_docs.is_empty()),
             ("plugin", !self.plugins.is_empty()),
             ("package-json", !self.packages.is_empty()),
+            ("standard-package", !self.standard_packages.is_empty()),
             ("json-schema", !self.schemas.is_empty()),
             ("example", !self.examples.is_empty()),
             ("site-page", !self.pages.is_empty()),
@@ -1329,19 +1648,124 @@ impl Source for Workspace {
         kinds.extend(&declared);
         let refresh: Map<String, Value> = kinds
             .iter()
-            .filter(|k| !matches!(**k, "betterer" | "assessment"))
+            .filter(|k| **k != "betterer")
             .map(|k| (k.to_string(), json!(["external_ids"])))
             .collect();
         json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+        if let Some(config) = &self.github_org {
+            return federated_repositories(config, cmd, out).await;
+        }
         match cmd["command"].as_str() {
             Some("resync") => self.resync(cmd, out),
             Some("refresh") => self.refresh(cmd, out),
             other => Err(format!("unsupported command {other:?}")),
         }
     }
+}
+
+async fn federated_repositories(
+    config: &github_org::Config,
+    cmd: &Value,
+    out: &mut Out,
+) -> Result<(), String> {
+    let kind = github_org::KIND;
+    let workflow = github_org::WORKFLOW_KIND;
+    let requested = |kind: &str| {
+        cmd["kinds"]
+            .as_array()
+            .is_none_or(|kinds| kinds.iter().any(|k| k == kind))
+    };
+    match cmd["command"].as_str() {
+        Some("resync") => {
+            let kinds: Vec<_> = [kind, workflow]
+                .into_iter()
+                .filter(|kind| requested(kind) && (*kind != workflow || config.workflows))
+                .collect();
+            if kinds.is_empty() {
+                return Ok(());
+            }
+            for (id, (kind, record)) in organization_rows(config.scan().await?) {
+                if kinds.contains(&kind) {
+                    out.record(kind, &id, record);
+                }
+            }
+            for kind in kinds {
+                out.snapshot_complete(kind);
+            }
+        }
+        Some("refresh") => return refresh_federated_repositories(config, cmd, out).await,
+        other => return Err(format!("unsupported command {other:?}")),
+    }
+    Ok(())
+}
+
+async fn refresh_federated_repositories(
+    config: &github_org::Config,
+    cmd: &Value,
+    out: &mut Out,
+) -> Result<(), String> {
+    let kind = github_org::KIND;
+    let workflow = github_org::WORKFLOW_KIND;
+    let requested_kind = cmd["kind"].as_str();
+    let ids: BTreeSet<_> = cmd["external_ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let mut records = if ids.iter().any(|id| {
+        id.split_once(':').is_some_and(|(prefix, _)| {
+            requested_kind.is_none_or(|k| k == prefix)
+                && (prefix == kind || config.workflows && prefix == workflow)
+        })
+    }) {
+        organization_rows(config.scan().await?)
+    } else {
+        BTreeMap::new()
+    };
+    for id in ids {
+        match records.remove(id) {
+            Some((k, record)) if requested_kind.is_none_or(|requested| requested == k) => {
+                out.record(k, id, record);
+            }
+            _ => {
+                let fallback = if id.starts_with("federated-workflow:") {
+                    workflow
+                } else {
+                    kind
+                };
+                out.not_found(requested_kind.unwrap_or(fallback), id);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn organization_rows(
+    repositories: BTreeMap<String, Value>,
+) -> BTreeMap<String, (&'static str, Value)> {
+    let kind = github_org::KIND;
+    let workflow = github_org::WORKFLOW_KIND;
+    let mut rows = BTreeMap::new();
+    for (name, mut record) in repositories {
+        if let Some(Value::Array(workflows)) =
+            record.as_object_mut().and_then(|o| o.remove("workflows"))
+        {
+            for entry in workflows {
+                if let Some(id) = entry["id"]
+                    .as_str()
+                    .and_then(|id| id.strip_prefix("workflow:"))
+                {
+                    rows.insert(format!("{workflow}:{id}"), (workflow, entry));
+                }
+            }
+        }
+        rows.insert(format!("{kind}:{name}"), (kind, record));
+    }
+    rows
 }
 
 #[tokio::main]
@@ -1358,6 +1782,20 @@ async fn main() {
 #[cfg(test)]
 mod decision_ids {
     use super::{decision_file_ids, known_decisions, missing_decisions};
+
+    #[test]
+    fn a_status_banner_needs_a_status_value() {
+        for text in ["*Status:*", "**Status:** ...", "Statusful words"] {
+            assert!(!super::has_status_banner(text));
+        }
+        for text in [
+            "> **Status:** ready",
+            "**Layer 3 of the SDLC**",
+            "Implemented in M4",
+        ] {
+            assert!(super::has_status_banner(text));
+        }
+    }
 
     #[test]
     fn a_file_declares_its_id_and_its_legacy_number() {
@@ -1391,6 +1829,44 @@ mod decision_ids {
             ["./nope", "/app/reference/nope/"]
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reference_links_resolve_their_used_definitions() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("present.md"), "# Heading\n").unwrap();
+        let text = concat!(
+            "[valid][ok] [missing][] [shortcut] ![image][img]\n\n",
+            "[ok]: present.md#heading\n",
+            "[missing]: absent.md\n",
+            "[shortcut]: present.md\n",
+            "[img]: absent.png\n",
+            "[unused]: ignored.md\n\n",
+            "`[unused]`\n",
+        );
+        let (links, broken) = crate::links_in(root.path(), "README.md", text);
+        assert_eq!(links, 4);
+        assert_eq!(
+            broken.into_iter().collect::<Vec<_>>(),
+            ["absent.md", "absent.png"]
+        );
+    }
+
+    #[test]
+    fn checks_heading_fragments_for_markdown_files() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("guide.md"),
+            "## Run `jobs`\n\n## Run jobs\n",
+        )
+        .unwrap();
+        let text = "# Local heading\n\n[local](#local-heading) [typo](#missing) [guide](guide.md#run-jobs-1) [typo](guide.md#run-job)";
+        let (links, broken) = crate::links_in(root.path(), "README.md", text);
+        assert_eq!(links, 4);
+        assert_eq!(
+            broken.into_iter().collect::<Vec<_>>(),
+            ["#missing", "guide.md#run-job"]
+        );
     }
 
     #[test]

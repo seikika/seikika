@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:scorecard-quality/scorecard:seikika/maintainer-python
+rubric: assessment-quality
+subjectHash: 795d3bb591b2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I reviewed
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-python.yaml.
+      The runner in .seikika/seikika.yaml invokes Ruff with repository
+      settings and the card consumes normalized diagnostics. ruff.toml defines
+      that lint scope.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The assessment considers a one-tool, one-level card and the difference
+      between current lint coverage and optional families. The SARIF design in
+      packages/sarif/fragments/sarif.yaml supports that framing.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      Ruff 0.14.0 produced zero policy findings and 11 findings under the
+      expanded selection at e8bcf527. The recorded inputs and command in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md
+      substantiate the coverage gap and preserve the changed URL diagnostic
+      count.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The suggested additions belong in ruff.toml or the documented tool scope
+      in .seikika/seikika.yaml, with suppressed findings justified
+      individually.
+summary: >-
+  Independently checked the maintainer scorecard assessment against the
+  current declarations, docs and executable checks.

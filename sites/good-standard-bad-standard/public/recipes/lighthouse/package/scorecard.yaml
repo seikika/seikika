@@ -1,0 +1,59 @@
+connectors:
+  - name: lighthouse
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: lighthouse-category
+          command: ${param:command}
+          parse: ndjson
+          kinds: [category]
+    records: [category]
+    refresh: {category: [external_ids]}
+    freshness: {category: 1d}
+kinds:
+  - name: LighthouseCategory
+    identityFrom: [connector:lighthouse]
+    fields:
+      page: {type: string}
+      category: {type: string}
+      score: {type: integer}
+      observedAt: {type: string}
+      version: {type: string}
+    sources: {default: [connector:lighthouse]}
+    map:
+    - from: lighthouse/category
+      id: "'lighthouse:' + record.page + '#' + record.category"
+      set: >-
+        {'page': record.page, 'category': record.category, 'score':
+        record.score, 'observedAt': record.observedAt, 'version':
+        record.version}
+scorecards:
+  - name: lighthouse
+    title: Lighthouse category budget
+    kind: LighthouseCategory
+    description: >-
+      Evaluate each Lighthouse category, including agentic browsing when
+      available.
+    rationale: >-
+      A threshold for each category exposes which aspect of the page needs
+      attention. Retain the original Lighthouse report to inspect individual
+      audits.
+    owner: group:maintainers
+    levels: [within-budget]
+    ratchet: {newEntitiesAtLeast: within-budget}
+    rules:
+    - name: category-budget
+      level: within-budget
+      check: entity.score >= ${param:minimum}
+      evidence: >-
+        [entity.category + ' scored ' + string(entity.score) + '/100 (target
+        ${param:minimum}) on ' + entity.page + ' at ' + entity.observedAt + '
+        with Lighthouse ' + entity.version]
+      measure: "entity.score >= ${param:minimum} ? 0 : ${param:minimum} - entity.score"
+      rationale: Each score retains its own budget and provenance.
+      fix: >-
+        Inspect the failing audits in the saved report, fix the page and rerun
+        Lighthouse.
+    facets: {summary: public, details: public}

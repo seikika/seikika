@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/meta-rubric
+rubric: scorecard-quality
+subjectHash: c04747ac4d0b
+assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml concerns one audience and
+      one area: whether a rubric has defined guidance and observed use of its
+      decision boundaries.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml orders description and use,
+      guidance, then multiple cases that supply both outcomes.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
+      records a representative rubric with silver prerequisites and one gold
+      criterion missing a decisive observation.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The current rule in packages/meta-scoring/fragments/catalog.yaml checks
+      verdict diversity from assessment counts.
+      docs/design/meta-standards-review.md and
+      docs/design/scorecards-for-scorecards.md describe calibration across
+      independent assessors, which the card does not measure.
+    suggestion: >-
+      Record two independent judgments per sampled subject, aggregate
+      agreement by criterion, and report the eligible-pair count and agreement
+      threshold separately from observed outcome diversity.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/catalog.yaml now directs the author to
+      assess representative cases with passing and failing outcomes.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
+      names fix-leads-to-pass as the absent contrast in the fixture, giving
+      the author a specific criterion to exercise.
+summary: >-
+  Updated against the current source and pinned observations in
+  docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md.
+  Attribution for the original judgment is retained. The revised
+  assessment requires independent review.
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+contributors: [Codex]

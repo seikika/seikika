@@ -34,8 +34,17 @@ How the design research was done, so parallel agents can reproduce, extend or ch
 
 ## Hands-on verifications
 
+`seikika init` was run in a fresh directory with the quickstart defaults. Workspace scored the
+Markdown link, the ratchet caught the renamed target, and restoring it matched the baseline. The
+new portal reached `/readyz` when served locally. A portal with all six connectors and all nine
+standards packages passed `install`, `install --frozen`, and `validate` with a local package cache.
+The GitHub Actions, pnpm and Expo, and Storybook packages also installed from their pinned commit
+through a local Git mirror. The operator skill passed `skills-ref validate`.
+
 | What | Result |
 |---|---|
+| **Cloudflare demo OpenTelemetry pipeline** (2026-11-28) | Built the pinned Grafana LGTM example and used the reference portal to verify native snapshot age and ingest metrics in Prometheus. Matched a Loki request log to the same Tempo trace ID and checked that a private snapshot path was absent. The testbed now exercises gRPC and authenticated OTLP/HTTP and requires a native freshness point before any scrape. See the [operator playbook](../site/src/content/docs/operators/observability.md) for sources and diagnosis. |
+| **Container release fallback** (2026-11-27) | An empty Docker config received `unauthorized` from GHCR for `0.2.1`. The staging script from `v0.2.1` fetched and checksum-verified all 12 Linux archives from GitHub Releases. Docker Buildx assembled the amd64 image with the cloud proxy CA mounted during the OpenFGA download. Running the image printed `seikika 0.2.1` and `OpenFGA v1.22.1`. The release's [image job](https://github.com/seikika/seikika/actions/runs/45905645699/job/140207048738) built amd64 and arm64 with the tagged Dockerfile. |
 | **Mise regression checks** (2026-11-26) | A clean Linux install loaded all 14 maintainer tools and passed Rust formatting, the frozen pnpm install, and the dist plan check for all five release targets. A GitHub API fixture served locally built v0.2.0 Linux archives and metadata for the other targets. The operator check installed both binaries, found the workspace connector, reproduced its report baseline, and locked all ten platform assets. A selector that matched the wrong archive and a missing Windows workspace archive both failed the corresponding checks. |
 | **Internal capability docs audit** (2026-11-26) | Built the 0.2 CLI from `25a208a`. Ran the federation guide and `scripts/m5-acceptance.sh` with local Git repositories. Checked preview, status 3, refused self-approval, and a verified file on the origin after approval. Generated standalone HTML and web output with the starter fixtures. Built the published Astro integration with Node.js 24 and Astro 7.4.13, linted the Pages workflow, and staged its report in isolation. Ran the campaign from a disposable checkout, checked assessments with the repository connector settings, and verified a scoped refresh changed the `brokenLinks` field. See the [capability audit](./audits/internal-capabilities-2026-11-26.md) for evidence and limits. |
 | **Public docs audit** (2026-11-26) | Compared all 31 live content routes against Backstage and six open-source baselines. Built source at `c14c9fb`. Ran the quickstart from a fresh Git repository, including baseline creation, detection of a broken link, and recovery. Verified fixture ownership and field permissions over CLI, HTTP, and MCP. Prepared a Postgres 16 and OpenFGA 1.22.1 source deployment and verified readiness, a token-authenticated identity, and a 401 without a token. The connector scaffold passed 10 conformance checks and emitted the documented sample. The local action suite passed. See the [docs audit](./audits/public-docs-2026-11-26.md) for the scorecard, sources, and remaining work. |
@@ -193,3 +202,262 @@ The repository quickstart recorded a baseline, exited 1 after moving its linked 
 - Built the documentation with `pnpm docs:build`. Checked the homepage and sidebar links, all six guides, Pagefind search, and copying the GitHub manifest example in Chromium at 390 and 1366 pixels. Reviewed the guides for prerequisites, expected records, recovery steps, and release availability using the [documentation style guide](../site/src/content/docs/maintainers/writing.md).
 - Ran `cargo test --locked -p seikika-connector-workspace` and `seikika connector test --name workspace --portal portal -- target/debug/seikika-connector-workspace`. The collector tests cover a public guide, a missing guide, a hidden guide, a draft, and a route override. The portal fixtures check both outcomes of the bronze `public-guide` rule.
 - Built the generated directory in a disposable checkout. Adding a public guide produced a card, while draft, hidden, and supplemental pages stayed outside the directory. Removing GitHub's guide made the CI ratchet fail on `public-guide`. The Pages smoke test compares the generated directory with the sidebar.
+
+## SDK documentation (2026-11-26)
+
+- The [SDK audit](audits/sdk-documentation-2026-11-26.md) records the comparison of six published packages and the before and after Seikika results. The npm metrics came from the registry downloads API. Rust project stars came from the GitHub API. The crates.io API returned 403 for the connector crate, and the public docs.rs crate reference returned 200.
+- `cargo test --locked -p seikika-connect` on Rust 1.97.0 passed seven unit tests and three doctests. The two helper examples execute their assertions. The stdio connector example compiles as `no_run`. Building that exact snippet as a binary and using the scaffold manifest with `seikika connector test` passed all 10 protocol checks.
+- `pnpm check` on Node 24 and pnpm 11.25.0 passed. Both npm archives contain the README and the source or declarations with the new comments. Vue declaration emit preserved the prop descriptions. An Astro 7.4.13 build from the two unpacked archives rendered the README's Checkout example, `/report`, a custom route using `page.astro`, and a page using `default-layout.astro` with a custom title and slot content.
+- The original SDK findings scored bronze on all three entities in a fixture replay. The live `maintainer-sdk-docs` scorecard scored all three gold. `seikika connector test --name surfaces --portal portal -- target/debug/seikika-connector-runner` passed all 18 protocol checks, including SDK record resync.
+- `seikika test portal` passed all 139 assertions. The CI ratchet rejected three deliberately removed SDK documentation entries and passed after their restoration. The Starlight site build generated the new guide and the updated references in the author guides.
+
+## Standards package directory review (2026-11-26)
+
+- Compared Backstage, GitHub Marketplace, Artifact Hub, OpenTofu Registry, and Gatekeeper on the path from package discovery to a verifiable result. [Package directory research](audits/package-directory.md)
+- Ran `seikika validate` and `seikika test` for all nine package test portals. Copied each guide's YAML include into a disposable repo portal, fetched the pinned source with `seikika install`, verified the lock with `seikika install --frozen`, and checked the expected scorecards with `seikika report -o json`. The runs used Seikika 0.2, local sample repositories, the package's tool versions, Semgrep 1.163.0, and Prometheus `promtool` 3.5.0. The GitHub Actions example scored workflows and action dependencies with live run history skipped. The SRE example checked the readiness adapter with sample evidence and skipped the optional live health adapter.
+- Built the docs and ran the Pages smoke test. It compares directory cards and sidebar links with the package manifest paths. The maintainer portal has passing and failing fixtures for the new public-guide rule.
+
+## Pull request assessment pilot (2026-11-27)
+
+- Ran the planner against pinned report, onboarding, acceptance, and SDK changes with the pilot policy attached to a disposable copy of each base. Each selected its expected check. Ran planning, evidence collection, and delegation end to end with the real onboarding and acceptance probes and a fixture adapter. An exact repeat reused the admission record. [Pilot design](design/pr-assessments.md)
+- Replayed all seven historical cases. The current CLI rejected duplicate criterion verdicts and reported a bound assessment stale after a rubric edit. The historical assessment without a rubric hash retained its subject-only behavior. [Historical replay](../experiments/assessment-replay/README.md)
+- Passed 280 Storybook views. A temporary build that restored the two historical defects failed all eight targeted views. Passed 332 Rust tests, seven Python pilot tests, 142 self-portal expectations, and the strict report ratchet. Adapter execution and usage validation used fixtures.
+
+## Assessment improvement campaign (2026-11-28)
+
+- Repeated the maintainer assessment loop on Seikika itself. The checkpoint went from 7 to 96 of 374 Meets assessments passing, and the integration with main verified 92 of 375 after the self-portal move. The case study reconstructs effort, review freshness, and rule and evidence fixes from the retained outputs. [Retrospective](audits/assessment-improvement-2026-11-28.md)
+- Designed a repeatable comparison against an unaided agent and a composed standards workflow. It uses independent verification across repair, handoff, and upstream change. [Benchmark design](audits/assessment-improvement-benchmark.md)
+
+## Cloudflare Containers example (2026-11-26)
+
+- Wrangler 4.168.0 built the example image and bundled the Worker with `wrangler deploy --dry-run`. The routing check exercised concurrent startup, request forwarding, and the public `/metrics` denial. Wrangler's local container driver could not connect to its Docker egress proxy in this environment.
+- Ran the image directly with PostgreSQL 16 and OpenFGA 1.22.1. The non-root process read the portal, published `/readyz`, served the UI, and listed the fixture child's action for an authenticated operator.
+- Served a parent portal over six local Git checkouts with PostgreSQL `sslmode=verify-full`. PostgreSQL reported TLS for Seikika and OpenFGA. The operator saw all six actions, the reader received HTTP 403 when previewing, and anonymous discovery received HTTP 401. The Git commit returned by a child action, its run record, the operator token, and the signing identity were checked across a restart with a fresh local state directory.
+- Built the release and staged the seven-fork portal with the GitHub Actions deployment helper. Wrangler 4.168.0 bundled the Worker and built the image in a dry run. The local federation check discovered one action from each fork with no unreadable children. All seven fork branches passed their Seikika report workflows on GitHub.
+- Ran the Workers Builds command from the example directory with the Cloudflare build environment variables. The pinned Rustup installer passed its checksum and bootstrapped Cargo in an empty directory. The release build staged the seven-fork portal, and locked Wrangler built the staging Worker and image in a dry run. Wrangler accepted the Preview Container configuration and its matching Durable Object binding. The repository ratchet passed. The hosted build and Preview still need a Cloudflare account connection and runtime secrets.
+- Reproduced the missing Preview configuration error with Wrangler 4.168.0 and a fixture deploy-config redirect. The Preview command passed the configuration check, bundled the Worker, and reached a local API fixture when given the staged TOML path explicitly.
+- Reproduced a cold Preview homepage request that waited 26 seconds before returning HTTP 503. A Worker routing fixture verified that concurrent requests share startup, the homepage can load once the HTTP server answers, and `/readyz` still reports pending federation. The Kubernetes fork's HTTPS partial clone checked out its configured portal branch with full commit history. The workspace connector's branch-following test passed.
+- Validated staged Access configuration against the seven-fork portal. The fixture preserved production token authentication, enabled signed Access assertions for the Preview, and granted the configured login read access. The staging step rejected a partial Access configuration.
+- Verified that the Preview staging step seeds the selected admin or viewer relation in the seven-fork portal and rejects a configuration with both roles set.
+
+## Reference documentation (2026-11-26)
+
+- Compared Guide and Reference navigation, generated contract sources, release selection, and presentation using primary sources from Diátaxis, Google, Kubernetes, Stripe, GitHub, AWS, docs.rs, TypeDoc, MCP, and Starlight. [Reference documentation audit](audits/reference-docs-2026-11-26.md)
+- Built the CLI with Cargo and regenerated and verified the CLI and MCP fingerprint. The browser smoke test matched the built-in MCP tool links to `seikika describe` and verified an enum argument and its CLI deep link. The CLI tests and all 142 maintainer portal assertions passed.
+- `pnpm docs:build` built the Starlight site and Storybook. The Chromium smoke test verified both top-level sidebar groups, all six Reference destinations, the existing HTTP and CLI deep links, mobile keyboard navigation, and the Reference home and MCP table widths at 390 pixels. Seikika's `maintainer-site` scorecard reached gold on all four new pages.
+
+## Consumer GitHub Actions
+
+- Compared the published action metadata and recipes from Terraform, SonarQube, Trivy, golangci-lint, Docker, CodeQL, and GitHub Pages. Checked the Betterer CLI as a baseline enforcement alternative. [Comparison and gap analysis](audits/consumer-github-actions.md)
+- Downloaded and verified the published Seikika 0.2.1 Linux binaries through setup. Used them from a disposable checkout to validate and test the starter, build without a baseline, verify missing and failing ratchet verdicts, and build both HTML and web output. Compared the baseline byte for byte after scoring and building.
+- Seikika's ratchet found the CI workflow's last four missing job timeouts fixed and scored all three new actions gold for CI security. All 142 maintainer portal assertions passed.
+
+## Consumer action regression checks
+
+- Added a license to a fixture checkout after recording its baseline. Strict mode returned a stale verdict and exit 1. Regression-only mode returned the same verdict and exit 0. It then rejected a CODEOWNERS regression. The baseline stayed byte-identical.
+- Setup rejected a valid archive whose supplied checksum differed. The test failed against a scratch copy with the checksum check removed.
+- The scheduled, manual, and stable-release workflows exercise the published installer on Linux x64 and ARM64. The pinned release has the CLI and both connector archives with checksums for each target.
+
+## GitHub organization score federation
+
+- Ran the organization portal on Linux with the source CLI and Workspace connector, using the existing GitHub login and with `DATABASE_URL` and `GITHUB_APP_ID` unset. Matched all 13 repository identities and default-branch commits against GitHub inventory and `git ls-remote`. Compared the rule outcomes for all seven forks with their Seikika 0.2.1 ratchet baselines. The public variant contained 11 repositories.
+- The three demonstration repositories stayed in the scorecard when the reader encountered an oversized README and an unused 32 MiB blob, malformed YAML and JSON, and forged silver results and a replacement rule. The parent scored each below bronze. Workspace connector tests covered pagination, empty repositories, truncated trees, symbolic links, and public inventory filtering. The organization portal passed all five standards assertions.
+- Built the docs and Storybook with `pnpm docs:build` and passed the Chromium smoke test on the organization and repository report routes. Served the authenticated static report on loopback and opened its scorecard with all 13 entries and no external requests. The public site rendered the literal HTML marker as text, displayed healthy siblings beside a simulated unavailable repository, and refused to build from a snapshot containing private repositories. [Reproduction commands](../examples/github-org-federation/README.md)
+- Compared the federated workflow paths with GitHub's Contents API at each of the 13 commits. All 96 paths matched and had a zizmor score. Thirty reached gold and the audit returned 788 findings. The organization portal's ten assertions cover hygiene, workflow severity, and unavailable audits. All seven forks passed their repository ratchet before publishing their child snapshots.
+- The federation browser test builds two child portals with identical definition and entity IDs, plus one child with a malformed snapshot. It verifies source isolation, scoped read access, action form choices, and a static preview with no write requests. [Reproduction commands](../examples/github-org-federation/README.md)
+- Compared the live loopback API with the offline report built from the same GitHub organization. The catalog, entity fields, scorecards and results, tracks, campaigns, child snapshots, and action list matched for 13 repositories, 96 workflows, and seven child publications. Both reads used the existing GitHub credential without a GitHub App or Postgres. The separate public docs report included 11 repositories and 92 workflows.
+- Replayed the release checks on the seven pinned fork checkouts and confirmed
+  command-level failures with modified release inputs. All seven checks reached
+  ready on the pinned inputs, and each child rule and scorecard reached gold on
+  fixtures and independent review. The parent replay loaded the seven child
+  reports and reached gold in review for all eight parent rules and both parent
+  scorecards. [Pinned checkouts and commands](../examples/github-org-federation/README.md#verify-a-child-implementation)
+
+## Shell script standard
+
+- Used the pinned ShellCheck, shfmt, and Bats binaries to exercise the adapter
+  and run five isolated Bats regression cases. The package portal passed three
+  fixture assertions and the maintainer portal passed 145.
+- A temporary consumer portal using Seikika 0.2.1 accepted a clean script. After
+  injecting SC2155 and an indentation defect, its strict ratchet exited 1 and
+  named both failed rules. [Shell standard](../packages/shell/README.md)
+
+## Embedded UI build inputs
+
+- Exported the tracked source files to a fresh directory, generated both embedded bundles with the frozen pnpm lockfile, and built the CLI with Node and pnpm absent from Cargo's `PATH`. The federation browser test passed on that binary for the served and offline reports.
+- Compared the packaged assets byte for byte with the local build output. The API crate contains the hosted UI and its asset manifest, and the CLI crate contains the offline report template and script. [Embedded asset build decision](decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md)
+
+## Functional correctness scorecards
+
+- Applied the [testing guide](./design/correctness-testing.md) to the
+  derivation and plan contract, scorecard ratchet, and action lifecycle.
+  The live portal found all three sets of test evidence and assigned
+  silver for CI discovery. Initial agent assessments scored bronze on
+  all three because of gaps in the assertions.
+- Added checks for the complete reference artifact set and an empty plan
+  after reordered input, for advisory failures and explicitly skipped
+  evidence in the ratchet, and for an unchanged Git ref after a rejected
+  federated push. The Rust workspace passed with OpenFGA required and
+  M5 acceptance passed with info-level logging. The self-portal passed
+  151 fixture assertions. The Python model reproduced its fixtures and
+  the OpenFGA model passed 16 checks and three list-object assertions.
+- Reassessed the changed contracts and reran the live report. All three
+  advisory scores moved from bronze to silver. Both new scorecards and all
+  four of their rules reached gold on the portal's meta-standards.
+
+## 2026-11-28 · Federated inventory and source parity
+
+- Reviewed primary documentation for Google Cloud Asset Inventory, Wiz Security Graph, Backstage, AWS Config, Azure Resource Graph, GitHub repository identity, and W3C PROV. Recorded the source model, tradeoffs, and gap assessment in [Federated inventory and report publications](design/federation-inventory.md).
+- An independent verifier generated the real Seikika for Seikika report and reconciled it with the seeded organization example. The captured source had 7 tracks, 2,612 catalog items, 9 campaigns, 45 level scorecards, 744 assessments, 6 rubrics, and 9 comparison factors. It checked each imported ID and its source, relationship endpoints, evidence, and score rows. The canonical repository retained the parent and child scores and fields.
+- The verifier repeated the checks through the offline report and the loopback guest view. Chromium covered 390 px and 1280 px without page errors or horizontal overflow. Local replay from the prepared snapshot took 1.3–2.1 seconds. Rebuilding the source snapshot with pinned checks took about 33 seconds. The loop used fixtures for organization inventory. [Replay command](../examples/github-org-federation/README.md#replay-federation-locally)
+- The regenerated source included three additional indexed documents from this change, for 2,615 catalog items. The parity check matched all of them and preserved the other section counts. [Design audit](audits/federated-inventory-2026-11-28.md)
+
+## Service catalog (2026-11-28)
+
+- Compared the identity, ownership, deployment, and linking contracts in Backstage, Port, OpsLevel, and Cortex with the observability playbook. Checked the documented Cloudflare and Grafana response shapes against the demo's actual endpoints. [Design, trade-offs, and primary sources](design/service-catalog.md)
+- Ran the service catalog kit against Grafana LGTM 0.41.2 in Docker and the loopback Cloudflare and GitHub emulators. Both connectors passed all ten stdio conformance checks. The signed-out page matched the active 80/20 version split, a GitHub repository, and isolated Prometheus values for the configured service. It distinguished zero from missing data, and a failed Cloudflare read produced no replacement snapshot. Chromium exercised search, the entity deep link, and dashboard and runbook links.
+
+## 2026-11-28 · Assessment improvement loops
+
+The merged campaign advanced from 92 to 284 of 375 verified assessment-evidence passes. The last 91 all needed an independent reviewer. The separate findings-closure campaign recorded 68 of 331. Twenty cohorts contained 400 slots and 279 distinct assessment IDs, including repeated controls and returning cases. Batch 6 removed seven passes after contributor attribution exposed self-reviews. Use reviewer throughput, the ground truth of each assessment, and product repairs as separate measures. [Campaign PR](https://github.com/seikika/seikika/pull/186) · [Batch 6](audits/evidence/assessment-improvement-2026-11-28/batch-06/README.md) · [Batch 20](audits/evidence/assessment-improvement-2026-11-28/batch-20/README.md)
+
+| Published workflow | Design implication |
+| --- | --- |
+| Port documents a path from a scorecard regression to a scoped agent task and proposed PR. Cortex and OpsLevel attach owners, timelines, and progress to campaigns. | Use transition evidence to dispatch narrowly scoped fixes. Track ownership and waiting time for review work. [Port](https://docs.port.io/guides/all/self-heal-scorecards-with-ai/) · [Cortex](https://www.cortex.io/solutions/initiatives) · [OpsLevel](https://docs.opslevel.com/docs/lifecycle-of-a-campaign) |
+| Soundcheck previews a check against entities without storing the result. SonarQube can gate new code against a chosen reference branch or analysis. | Compare rule and rubric changes on frozen inputs and report the affected subject IDs. [Soundcheck](https://backstage.spotify.com/discover/blog/new-soundcheck-features-v1-30-0) · [SonarQube](https://docs.sonarsource.com/sonarqube-server/user-guide/about-new-code) |
+| LangSmith supports assigned reviewers, expiring reservations, and independent rubric feedback. GitHub can require sign-off from someone other than the author of the latest reviewable push. | Bind assignments to current subject and rubric versions, check contributor overlap on return, and use a blinded sample to calibrate difficult criteria. [LangSmith](https://docs.langchain.com/langsmith/annotation-queues) · [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) |
+| CodeRabbit retains review feedback as guidance. Promptfoo runs executable assertions and rubric-based grades. | Convert recurring review corrections into versioned guidance and executable positive and negative examples. [CodeRabbit](https://kb.coderabbit.ai/articles/1240714200-troubleshoot-learnings-do-not-appear-in-the-learnings-dashboard-after-coderabbit-says-it-stored-them) · [Promptfoo](https://www.promptfoo.dev/docs/configuration/expected-outputs/) |
+| Autoresearch records kept, discarded, and failed attempts under a fixed budget. AlphaEvolve tests candidate programs with executable evaluators. GEPA turns traces into candidate variants. | Record a hypothesis before each framework change, replay against frozen evidence, and retain failures alongside improvements. [Autoresearch](https://github.com/karpathy/autoresearch/blob/master/program.md) · [AlphaEvolve](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/) · [GEPA](https://arxiv.org/abs/2507.19457) |
+
+These observations come from public documentation and papers. The campaign established local functionality and one measured collection improvement. Provider tokens, operator read time, and comparative productivity were unmeasured. The SWE-bench Verified audit found narrow tests and prior exposure to answers. METR identified selection and concurrent-task timing problems in a follow-up developer study. Keep an independently controlled holdout, permit equivalent fixes, and record queue wait separately from repair and verification. [SWE-bench audit](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/) · [METR follow-up](https://metr.org/blog/2026-02-24-uplift-update/) · [Seikika benchmark design](audits/assessment-improvement-benchmark.md)
+
+The handoff intake preflight caught two valid returns dropped by exact tree equality. The next design used Git to protect the assessment and both parties' evidence, then matched all 15 fixture outcomes across all three adapters. A real Seikika fixture replay exposed the omitted-limit representation and verified the repaired flow with the native assessment check. The scripted Seikika arm used more time and output bytes. The scored run will measure full operator and reviewer effort. [Preflight results](../experiments/assessment-improvement-ab/RESULTS.md)
+
+The longitudinal preflight applied one executable standard to a thin baseline script and Seikika over sequential checkpoints. A missing field initially dropped a subject in the Seikika mapping. Dropping a whole observation produced a false pass in both gates. Preserving unknown rows and reconciling observations against the expected inventory brought both gates to 12 of 12 correct decisions and matching per-subject reports. The sequence reproduced conformance after repair, detected later backsliding, and reused the standard in a second fixture portal without any agent calls. A scored comparison adds a prompt-led arm and measures cumulative provider tokens, active time, and independent verification across real repository changes. [Longitudinal design](audits/assessment-improvement-benchmark.md#longitudinal-standards-comparison) · [Replay results](../experiments/assessment-improvement-ab/RESULTS.md#longitudinal-gate-replay)
+
+## 2026-11-28 · Assessment workflow skills
+
+- Validated the operator plugin and MCP manifests against the vendored Agent Plugins 1.0.0 schemas. All 44 skills passed the Agent Skills reference validator at commit `83021e2be457`. The updated skills cover contributor attribution and campaign summaries in run manifests. [Assessment replay evidence](audits/evidence/assessment-improvement-2026-11-28/batch-07/README.md)
+
+- Repeated the Agent Plugins 1.0.0 manifest and MCP schema checks and the Agent Skills reference checks after updating the reviewer handoff procedure. All 44 operator skills passed. [Handoff replay](audits/evidence/assessment-improvement-2026-11-28/batch-11/README.md)
+
+- Repeated both manifest schema checks and the reference validation of all 44 operator skills after adding the campaign Meets gate. [Gate replay](audits/evidence/assessment-improvement-2026-11-28/batch-12/README.md)
+
+- Repeated both manifest schema checks and all 44 operator skill checks after adding the gate result to queue output and run manifests. Tested both portable stdio executable forms in the workspace connector. [Gate output replay](audits/evidence/assessment-improvement-2026-11-28/batch-13/README.md)
+
+- Repeated both manifest schema checks and all 44 operator skill checks after adding recorded assessment authorship to queue rows. [Authorship replay](audits/evidence/assessment-improvement-2026-11-28/batch-14/README.md)
+
+- Repeated both manifest schema checks and all 44 operator skill checks after exposing the original entity on assessment review queue rows. [Independent handoff replay](audits/evidence/assessment-improvement-2026-11-28/batch-15/README.md)
+
+- Repeated both manifest schema checks and all 44 operator skill checks after adding original briefs to assessment repair queues. Verified the CLI catalog and replayed a passing original assessment with its moved file path. [Original brief replay](audits/evidence/assessment-improvement-2026-11-28/batch-16/README.md)
+
+- Validated the updated `assess-check` skill with the Agent Skills reference validator and replayed the documented command on four evidence requests. The output included each original brief and retained the handoff controls. [Evidence request replay](audits/evidence/assessment-improvement-2026-11-28/batch-20/README.md)
+
+### First stdio connector from a released install (2026-11-28)
+
+Ran the public author walkthrough from empty directories on Linux x86-64 with Bash, Git, curl and
+the [v0.2.1 CLI binary](https://github.com/seikika/seikika/releases/tag/v0.2.1). Each run fetched
+SDK source at `b7c955db7f360bb629b1d5a7b8ed1c33260a8907`. The reader needed one language runtime
+and used local fixture data. The source host below was built at that same revision.
+
+| Walkthrough variant | v0.2.1 connector test | Source host connector test | Served entity on both hosts |
+| --- | --- | --- | --- |
+| Python 3.10.22 | 10 passed | 11 passed | `example-item:alpha` |
+| TypeScript on Node 22.18.0 | 10 passed | 11 passed | `example-item:alpha` |
+| Go 1.21.13 | 10 passed | 11 passed | `example-item:alpha` |
+| Raw stdio, Perl and JSON::PP | 10 passed | 11 passed | `example-item:alpha` |
+
+For each tab, ran the setup and reader from the page, `connector drive` with the declared kind,
+a deliberate unknown kind (nonzero exit), and the original drive again. Then ran `validate portal`,
+`connector test --name example --portal portal`, and `serve` on loopback. The entity GET returned
+the title `Example alpha` for every variant. Also built the Rust scaffold from its own directory.
+With the corrected `--portal portal`, v0.2.1 reported 10 passed and its catalog drive printed
+`example:alpha`. These runs used the Linux release and source SDKs. They did not qualify a registry
+install, another operating system, or a customer upstream.
+
+Built the Starlight site with `pnpm --filter seikika-site build` (83 pages). In Chromium at a
+375-pixel viewport, used the keyboard to select all four language tabs and copy a code example.
+Checked horizontal overflow and internal content links and fragments on the guide, protocol,
+Rust, SDK, contracts, reference overview and install pages. Both new pages scored gold on
+`maintainer-site`. The release check used the project's GitHub Releases metadata and binary.
+
+Validated the six wire transcript frames against both the v0.2.1 and pinned source JSON Schemas.
+TypeScript 5.9.3 also checked the consumer with strict NodeNext settings. The separate Grafana
+loopback suite passed 27 shared command cases per SDK and the report, served entity, and refresh
+checks on each host. At the time of the exercise the npm and PyPI connector package lookups
+returned 404 and the Go module proxy listed no tagged version.
+
+## Good Standard, Bad Standard catalog (2026-11-28)
+
+The nested Astro consumer builds 105 standard entries from one collection. Comparing names with
+[CodeRabbit's published inventory](https://docs.coderabbit.ai/tools/list) accounted for all 60
+listed integrations. Seikika derived one adoption scorecard per entry with zero diagnostics.
+Four fixtures exercise missing evidence and the documented, runnable and packaged levels.
+
+The build checks the generated skill index against the SHA-256 digest of every published skill and
+checks each standard's Markdown alternate. The Lighthouse recipe was run against a local page in
+Chromium using Lighthouse 13.6.0. A performance score of 87 against a budget of 90 produced a
+three-point shortfall and failed the ratchet. A missing category failed the input adapter.
+
+## Evidence for the Good Standard, Bad Standard rubric (2026-11-28)
+
+The [published methodology](../sites/good-standard-bad-standard/src/pages/about.astro) traces the
+directory's criteria to W3C specification and implementation guidance, ISO/IEC drafting and
+review, IETF maturity requirements, the Java Community Process, CNCF conformance submissions,
+OpenStand and the Agent Skills format. The equal weights and agent checks are editorial choices.
+
+An independent design review challenged counting installation popularity as adoption of a specific
+practice and treating a portable output format as proof that a skill works across agent harnesses.
+An implementation review removed unsupported claims, required dates on individual findings and
+clarified downstream independence. The final checks compare all card, detail, Markdown and JSON
+scores, and cover the distinction between contrary evidence and an inconclusive trial. A separately
+recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
+produced no completed harness runs. Its deterministic fixture remains available for replay.
+
+### Good Standard, Bad Standard evidence calibration (2026-11-28)
+
+Two independent Codex reviewers scored ten fictional evidence packets before seeing the answer key.
+They agreed on all ten and corrected the draft judgment about an incomplete quickstart.
+The [review record](../sites/good-standard-bad-standard/public/compatibility/v1/review.json) preserves the original key and their reasons.
+
+Native replays found the deliberately invalid context in actionlint 1.7.12 and undefined name in Ruff 0.14.0.
+Lighthouse 13.6.0 returned mobile performance medians of 100 and 56 on the clean and delayed checkout fixtures
+(three captures each, budget 90). The [replay guides](../sites/good-standard-bad-standard/src/evidence)
+identify each input, expected result and raw artifact. A fresh download from the Cloudflare preview reproduced
+the calibration self-test and the archived catalog recount.
+
+### Shared connector simulation fixtures (2026-11-28)
+
+Compared the customer inventory rehearsal with the SDK, supervisor and PostgreSQL runners on
+main at `43b322dd`. All four start a local Seikika host. The SDK and service-catalog acceptance
+runners also start the same Grafana base image with the same dashboard. The inventory rehearsal
+now installs the checkout's SDK in a temporary operator directory. The [simulation guide](../extensions/connectors/operations.md#reuse-an-existing-simulator)
+lists the shared helpers and the scenarios that own their own upstream contracts.
+
+- Ran `python3 extensions/connectors/tests/customer_pilot.py --seikika PATH` with the released
+  Linux x86-64 v0.2.1 executable (10 conformance checks) and the checkout build (11).
+  Both retained three entities through two failed scheduled scans, then added and removed the expected IDs.
+- Ran `extensions/connectors/tests/with-grafana.sh` against the real digest-pinned image.
+  Python, TypeScript/Node and Go passed 27 wire cases per SDK and 11 host checks per reader.
+  Ran `scripts/service-catalog-acceptance.sh` with OpenFGA and Chromium. The shared container
+  served Grafana and Prometheus; the Cloudflare and GitHub emulators, catalog API and browser
+  assertions passed. Used Go 1.21.13 with VCS stamping disabled for this sandboxed worktree.
+- Ran `python3 extensions/connectors/tests/postgres.py` with PostgreSQL 16. All three SDK
+  processes refreshed a dashboard. A fresh server recovered it from the database, then the
+  suite verified inventories of 1,201 and 1,131 records across paginated reads.
+- Ran `python3 extensions/connectors/tests/lifecycle.py`. Failed reports and incomplete
+  exports, invalid sessions and supervisor recovery passed. This kernel exercised the
+  refusal path for required confinement. A separate cleanup probe confirmed that a failed
+  scenario preserves its original exception and stops a child that ignores SIGTERM.
+
+## Writing-time feedback and the #193 replay
+
+From a Linux source checkout based on `54a934cd`, using the local Seikika 0.2.1 build with the skills compiler, ran `python3 experiments/writing-skills/replay.py --output /tmp/writing-replay.json`. The replay applied the actual four-page patch, scored six pages, detected and cleared an uncommitted broken link, and exercised the published correction and verification commands with distinct roles. The first completed run took 32.53 seconds. Ran the compiler and scoped checks from the new writing guide on the working tree. The writing guide and operator page each passed all six rules. These checks cover the site scorecard. A second complete replay took 26.14 seconds. The site built 86 pages. Chromium checked both edited pages at 375 pixels for horizontal overflow, keyboard access to main links and copy activation. Prose quality and broader accessibility still need reader review. [Research sources](../experiments/writing-skills/RESEARCH.md) · [Method, fresh writers and replay results](../experiments/writing-skills/README.md)
+
+## Transfer of standard-derived skills to package and schema maintenance
+
+From the Seikika checkout root, using the 0.2.1 source CLI and workspace connector on Linux, ran the two `seikika skills check` examples in the public maintainer guide. Both example entities passed. Ran `python3 experiments/standard-skills/evaluate.py --loops 3` with a JSON output path twice. All 45 state, rule and behavioral expectations held in both runs. Twelve independent agent sessions supplied saved artifacts for the paired grader. One agent correctly identified a release concern while leaving the behavioral defect unresolved. The follow-up captured that loss and reran both arms. A separate reviewer checked the retained evidence. The results do not establish a comparative productivity gain. [Setup, results and limitations](../experiments/standard-skills/README.md)
+
+## Package author and operator rollout rehearsal
+
+On Linux, using the Seikika 0.2.1 source build with resolved scorecard descriptions, ran `python3 examples/standard-skill-consumer/verify.py packages/file-size` from the repository root. An isolated consumer received the author's procedure, applied its own two-line limit, caught an over-limit file, and independently rejected a wrong result on a passing file. Changing either the consumer limit or the selected author guidance invalidated the installed artifact. Also ran the seven candidate packages' fixture suites and the three edited pages' writing checks. The site built 87 pages and all 84 local destinations from the walkthrough resolved. Chromium at 375 pixels showed no horizontal overflow, reached content links by keyboard and activated a copy button. The rehearsal covers local distribution and manual CLI use. It does not measure natural discovery, live provider checks or comparative productivity. [Selection evidence](design/compiled-skill-rollout.md)

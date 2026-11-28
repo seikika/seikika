@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-connector/closes-snapshots
+rubric: rule-quality
+subjectHash: 920f40ed36c5
+assessor: {kind: agent, name: cursor-assessor-10, model: claude-opus-5.5}
+at: 2026-11-28
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/connectors.rs now detects parsed
+      calls to snapshot_complete. The check in
+      .seikika/standards/connectors.yaml still accepts evidence of one call
+      for a connector serving more than one kind. SCIM is push-only and
+      exempt.
+    suggestion: >-
+      Use the runtime conformance result to verify snapshot closure per
+      requested resync kind.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The unit tests in crates/seikika-connector-workspace/src/connectors.rs
+      exclude comments, strings and test functions. A syntactic call can still
+      sit in code that never serves a real resync.
+    suggestion: Retain the separate runtime result alongside this source flag.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      .seikika/standards/connectors.yaml directs an SDK connector to emit
+      snapshot_complete at the end of each kind. This supplies the source call
+      and records which kind has finished.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      .seikika/standards/connectors.yaml places the contract at silver, before
+      conformance at gold. Reconciliation by omission depends on a finished
+      kind.
+summary: >-
+  Reassessed against the current standard and tool evidence. The earlier
+  assessment remains credited. Independent review is required for this
+  revision.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]
