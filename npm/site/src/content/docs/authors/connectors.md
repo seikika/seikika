@@ -1,11 +1,14 @@
 ---
 title: Write a connector
-description: Build a Rust connector, test its protocol, and inspect the records it emits.
+description: Choose a connector language, build the Rust scaffold, and inspect the records your program sends.
 sidebar:
   order: 2
 ---
 
-A connector is a program that collects data and sends records to Seikika. This guide builds a sample connector that emits one record for the portal to map to a catalog entity.
+A connector is a program that collects data and sends records to Seikika. Choose your starting point.
+
+- **Python, TypeScript / Node, Go, or another language.** Write a small executable and read its first catalog entity using the released CLI. Includes a raw stdio example in Perl. [Build your first stdio connector](/authors/connector-quickstart/)
+- **Rust.** Follow the scaffold below to emit one record and test it with the CLI. The Rust SDK also supports remote HTTP connectors. [SDK reference](/reference/sdks/)
 
 ## Build the scaffold
 
@@ -23,10 +26,10 @@ The scaffold pins its Rust toolchain and uses the SDK from the checkout. The bui
 From the scaffold directory, run:
 
 ```bash
-seikika connector test --name example --portal .seikika -- target/debug/example-connector
+seikika connector test --name example --portal portal -- target/debug/example-connector
 ```
 
-Seikika reads the named connector's configuration from `.seikika/seikika.yaml`. Look for passing checks for startup, capabilities, and resync. A resync asks the connector to send its current records.
+Seikika reads the named connector's configuration from `portal/seikika.yaml`. Look for passing checks for startup, capabilities, and resync. A resync asks the connector to send its current records.
 
 ## Inspect a record
 
@@ -44,4 +47,4 @@ The driver starts the connector and requests records for `example-item`. Look fo
 3. Read connector configuration from the `SEIKIKA_CONNECTOR_CONFIG` JSON. Use [logical secret names](/authors/secrets/) for credentials.
 4. Update the example manifest's `records` and mappings. Run both commands again and check that the expected kind, ID, and fields arrive.
 
-For message formats and remote connectors, see the [connector protocol](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md) and its [JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json). For examples of how operators configure shipped connectors, see the [connector directory](/connectors/).
+For the language-neutral exchange, see the [stdio protocol reference](/reference/connector-protocol/). For remote connectors, see the [connector control design](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md) and its [JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json). For examples of how operators configure shipped connectors, see the [connector directory](/connectors/).

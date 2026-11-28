@@ -11,8 +11,7 @@ Install the Seikika CLI to create, validate, test, and serve a portal. Install t
 
 Check [GitHub Releases](https://github.com/seikika/seikika/releases) for a release with
 `seikika-cli` binaries. These docs use the command names and manifest format introduced in
-v0.2.0. The 0.1 releases use Toolbox names and a different manifest header. Until v0.2.1 is
-available, [build from source](#build-from-source). Use the source build for the quickstart
+v0.2.0. The 0.1 releases use Toolbox names and a different manifest header. The [v0.2.1 release](https://github.com/seikika/seikika/releases/tag/v0.2.1) supplies prebuilt CLI archives. Use the source build for the quickstart
 if your release predates `seikika init`.
 
 Install mise 2026.11.14 or later. Use a repository config to share the CLI and connector

@@ -33,7 +33,7 @@ export default defineConfig({
               'operators/publish', 'operators/standards', 'operators/assessments',
             ] },
             { label: 'Package authors', collapsed: true, items: [
-              'authors', 'authors/connectors', 'authors/secrets',
+              'authors', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',
             ] },
             { label: 'Users', collapsed: true, items: ['users', 'users/actions', 'users/refresh'] },
             { label: 'Agents', collapsed: true, items: [{ autogenerate: { directory: 'agents' } }] },
@@ -44,7 +44,7 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { slug: 'reference', label: 'Reference overview' },
-            'users/api', 'reference/mcp', 'start/cli', 'reference/sdks',
+            'users/api', 'reference/mcp', 'start/cli', 'reference/sdks', 'reference/connector-protocol',
             'authors/npm', 'operators/manifest', 'reference/contracts',
           ],
         },
