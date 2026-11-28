@@ -23,7 +23,7 @@ enum Operation {
     Identity,
     /// List the portal's assignment bindings and the principals delegated to act on each.
     Assignments,
-    /// List current case summaries, including the effective gate and review state.
+    /// List current case summaries, including the case’s recorded gate decision and review state.
     List,
     /// Inspect a case and the events this account is permitted to read.
     Show {

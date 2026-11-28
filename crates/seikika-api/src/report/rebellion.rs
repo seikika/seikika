@@ -47,32 +47,10 @@ impl LocalDecisions {
     /// Exact locally authorized gate decisions, keyed by scorecard, entity, and rule.
     /// Every local binding on that target must agree before a hold can take effect.
     pub fn holds(&self, m: &Manifest) -> BTreeMap<(String, String, String), Vec<String>> {
-        let mut target_cases: BTreeMap<_, Vec<Option<&Case>>> = BTreeMap::new();
-        let Some(policy) = &self.policy else {
-            return BTreeMap::new();
-        };
-        for assignment in &policy.assignments {
-            let b = &assignment.binding;
-            let case = if pin_matches(m, b) {
-                self.cases
-                    .iter()
-                    .find(|c| c.assignment == *b && c.gate == Gate::Held)
-            } else {
-                None
-            };
-            target_cases
-                .entry((b.scorecard.clone(), b.scope.clone(), b.rule.clone()))
-                .or_default()
-                .push(case);
-        }
-        target_cases
-            .into_iter()
-            .filter_map(|(key, cases)| {
-                let ids: Option<Vec<_>> =
-                    cases.iter().map(|c| c.map(|c| c.case_id.clone())).collect();
-                ids.map(|ids| (key, ids))
-            })
-            .collect()
+        self.policy
+            .as_ref()
+            .map(|policy| effective_holds(m, policy, &self.cases))
+            .unwrap_or_default()
     }
 
     /// Opt-in public observations. Narrative, evidence, principal identities, and delegations
@@ -155,6 +133,36 @@ impl LocalDecisions {
     }
 }
 
+/// Resolve gate holds against the installed manifest and every assignment on the same target.
+pub(crate) fn effective_holds(
+    m: &Manifest,
+    policy: &Policy,
+    cases: &[Case],
+) -> BTreeMap<(String, String, String), Vec<String>> {
+    let mut target_cases: BTreeMap<_, Vec<Option<&Case>>> = BTreeMap::new();
+    for assignment in &policy.assignments {
+        let b = &assignment.binding;
+        let case = if pin_matches(m, b) {
+            cases
+                .iter()
+                .find(|c| c.assignment == *b && c.gate == Gate::Held)
+        } else {
+            None
+        };
+        target_cases
+            .entry((b.scorecard.clone(), b.scope.clone(), b.rule.clone()))
+            .or_default()
+            .push(case);
+    }
+    target_cases
+        .into_iter()
+        .filter_map(|(key, cases)| {
+            let ids: Option<Vec<_>> = cases.iter().map(|c| c.map(|c| c.case_id.clone())).collect();
+            ids.map(|ids| (key, ids))
+        })
+        .collect()
+}
+
 fn pin_matches(manifest: &Manifest, binding: &Binding) -> bool {
     let Some(pin) = &binding.rule_digest else {
         return false;
@@ -200,6 +208,8 @@ pub(super) struct PublicCase {
     pub opened_at: Option<u64>,
     pub acknowledged_at: Option<u64>,
     pub decided_at: Option<u64>,
+    pub first_decided_at: Option<u64>,
+    pub pending_since: Option<u64>,
     pub ever_rejected: Option<bool>,
 }
 
@@ -215,6 +225,8 @@ fn public_case(case: &Case, held: bool) -> PublicCase {
         opened_at: Some(case.created_at),
         acknowledged_at: case.acknowledged_at,
         decided_at: case.decided_at,
+        first_decided_at: case.first_decided_at,
+        pending_since: case.pending_since,
         ever_rejected: Some(case.ever_rejected),
     }
 }

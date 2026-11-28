@@ -57,6 +57,7 @@ async function run() {
     const page = await browser.newPage();
     await page.goto(url + "/report?as=adopter#standard-decisions");
     await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("reject");
+    await page.getByText(/The journal records your account/).waitFor();
     const reason = "Generation discards the required change on every build.";
     await page.getByRole("textbox", { name: "Reason", exact: true }).fill(reason);
     await page.getByRole("textbox", { name: /evidence reference/i }).fill("private://fixture");
@@ -69,6 +70,8 @@ async function run() {
     assert.equal(cases.cases[0].stance, "rejected");
     assert.equal(cases.cases[0].gate, "enforcing");
     assert(!JSON.stringify(cases).includes("private://fixture"));
+    await page.goto(url + "/report?as=reviewer#standard-decisions");
+    await page.getByText(/Your account cannot open a case/).waitFor();
     console.log("Passed standard decision submission, history and gate separation.");
   } finally {
     await browser?.close();

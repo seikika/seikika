@@ -13,8 +13,13 @@ use axum::{
 };
 use seikika_model::rebellion::{self, Action, Assignment, Command, Error, Policy};
 use serde::Serialize;
-use serde_json::json;
-use std::{collections::HashMap, path::PathBuf, sync::Arc, time::SystemTime};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, HashMap},
+    path::PathBuf,
+    sync::Arc,
+    time::SystemTime,
+};
 
 fn now() -> u64 {
     SystemTime::now()
@@ -167,6 +172,32 @@ async fn visible_assignments<'a>(
         .collect())
 }
 
+// `gate` is the recorded case decision. The target may still enforce a newer rule or a
+// separate obligation. Return both states to API, MCP and portal clients.
+fn case_view(
+    case: &rebellion::Case,
+    policy: &Policy,
+    holds: &BTreeMap<(String, String, String), Vec<String>>,
+) -> Value {
+    let binding = &case.assignment;
+    let key = (
+        binding.scorecard.clone(),
+        binding.scope.clone(),
+        binding.rule.clone(),
+    );
+    let current = policy.adopter == case.adopter
+        && policy
+            .assignment(&binding.id)
+            .is_some_and(|assignment| assignment.binding == *binding);
+    let mut value = json!(case);
+    value["effectiveGate"] = json!(current.then(|| if holds.contains_key(&key) {
+        rebellion::Gate::Held
+    } else {
+        rebellion::Gate::Enforcing
+    }));
+    value
+}
+
 pub(crate) async fn list(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -196,12 +227,17 @@ pub(crate) async fn list(
         .map(|&a| (a.binding.id.as_str(), a))
         .collect();
     let mut cases = blocking(move || rebellion::list(&root, now())).await?;
+    let holds = crate::report::rebellion::effective_holds(&state.manifest, &p, &cases);
     cases.retain(|c| {
         c.adopter == p.adopter
             && bindings.get(c.assignment.id.as_str()).is_some_and(|a| {
                 case_binding_visible(Some(&caller.subject), caller.admin, a, &c.assignment)
             })
     });
+    let cases: Vec<_> = cases
+        .iter()
+        .map(|case| case_view(case, &p, &holds))
+        .collect();
     Ok(response(
         json!({"adopter":p.adopter,"assignments":assignments,"cases":cases}),
     ))

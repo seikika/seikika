@@ -45,22 +45,37 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
     let root = std::env::temp_dir().join(format!("seikika-api-rebellion-{}", std::process::id()));
     fs::create_dir_all(&root).unwrap();
-    let binding = json!({"id":"adoption","issuer":"release-team","standard":"acceptance","revision":"r1",
-        "scope":"repository:ledger","scorecard":"release","rule":"test","delegates":["adopter"],
-        "filers":["reporter"],"stewards":["steward"],"appealOwners":["reviewer"]});
-    fs::write(
-        root.join("rebellion-policy.json"),
-        json!({"adopter":"ledger","assignments":[binding]}).to_string(),
-    )
-    .unwrap();
     let src = seikika_model::load::load(&source).unwrap();
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty());
+    let m = m.unwrap();
+    let card = m
+        .scorecards
+        .iter()
+        .find(|card| card.name == "ownership")
+        .unwrap();
+    let rule = card
+        .rules
+        .iter()
+        .find(|rule| rule.name == "has-owner")
+        .unwrap();
+    let binding = json!({"id":"adoption","issuer":"release-team","standard":"acceptance","revision":"r1",
+        "scope":"repository:ledger","scorecard":card.name,"rule":rule.name,"delegates":["adopter"],
+        "ruleDigest":seikika_model::rebellion::rule_digest(card, rule), "gateOwners":["gate-owner"],
+        "filers":["reporter"],"stewards":["steward"],"appealOwners":["reviewer"]});
+    let set_assignments = |assignments: &[&Value]| {
+        fs::write(
+            root.join("rebellion-policy.json"),
+            json!({"adopter":"ledger","assignments":assignments}).to_string(),
+        )
+        .unwrap();
+    };
+    set_assignments(&[&binding]);
     let store = Arc::new(SharedMem(Mutex::new(
         seikika_store::load_fixtures(&source).unwrap(),
     )));
     let state = seikika_api::app_state(
-        m.unwrap(),
+        m,
         &src.document,
         store,
         None,
@@ -112,10 +127,33 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
         events["events"][0]["command"]["evidence"],
         "private://evidence/one"
     );
+    // A live hold is effective until a second obligation keeps the same target enforcing.
+    let mut hold = declaration.clone();
+    hold["action"] = json!("hold");
+    hold["eventId"] = json!("recorded-hold");
+    hold["previous"] = json!("first");
+    hold["until"] = json!(4_102_444_800_u64);
+    let (status, held) = request(&router, "/v1/rebellion", Some("gate-owner"), Some(hold)).await;
+    assert_eq!(status, StatusCode::OK, "{held}");
+    let (_, view) = request(&router, "/v1/rebellion", Some("reporter"), None).await;
+    assert_eq!(view["cases"][0]["effectiveGate"], "held");
+    let mut reserved = binding.clone();
+    reserved["id"] = json!("reserved");
+    reserved["gateOwners"] = json!([]);
+    set_assignments(&[&binding, &reserved]);
+    let (_, view) = request(&router, "/v1/rebellion", Some("reporter"), None).await;
+    assert_eq!(view["cases"][0]["gate"], "held");
+    assert_eq!(view["cases"][0]["effectiveGate"], "enforcing");
+    let rpc = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"standard_decisions","arguments":{}}});
+    let (_, response) = request(&router, "/mcp", Some("reporter"), Some(rpc)).await;
+    assert_eq!(
+        response["result"]["structuredContent"]["cases"],
+        view["cases"]
+    );
     let mut uphold = declaration.clone();
     uphold["action"] = json!("uphold");
     uphold["eventId"] = json!("ruling");
-    uphold["previous"] = json!("first");
+    uphold["previous"] = json!("recorded-hold");
     uphold["reason"] = json!("The control still applies because regeneration is optional.");
     uphold["evidence"] = json!("private://reviewer");
     let (status, _) = request(&router, "/v1/rebellion", Some("steward"), Some(uphold)).await;
@@ -126,14 +164,9 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
     assert!(!participant.to_string().contains("private://reviewer"));
     let mut successor = binding.clone();
     successor["revision"] = json!("r2");
-    let policy = |b: &Value| {
-        fs::write(
-            root.join("rebellion-policy.json"),
-            json!({"adopter":"ledger","assignments":[b]}).to_string(),
-        )
-        .unwrap();
-    };
-    policy(&successor);
+    set_assignments(&[&successor]);
+    let (_, view) = request(&router, "/v1/rebellion", Some("reporter"), None).await;
+    assert_eq!(view["cases"][0].get("effectiveGate"), Some(&Value::Null));
     let mut close = declaration.clone();
     close["eventId"] = json!("withdrawal");
     close["action"] = json!("withdraw");
@@ -151,7 +184,7 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
     assert_eq!(status, StatusCode::OK, "{case}");
     assert_eq!(case["stance"], "withdrawn");
     successor["issuer"] = json!("different-team");
-    policy(&successor);
+    set_assignments(&[&successor]);
     let (status, _) = request(&router, history, Some("steward"), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (_, view) = request(&router, "/v1/rebellion", Some("steward"), None).await;

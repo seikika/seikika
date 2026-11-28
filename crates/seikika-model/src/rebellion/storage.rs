@@ -314,6 +314,27 @@ impl Record {
         if now < current.updated_at {
             return Err(Error::Conflict("event time precedes case head".into()));
         }
+        // Check new rulings at admission so historical decisions remain readable and replayable.
+        if matches!(cmd.action, Action::Affirm | Action::Remand)
+            && self.events.iter().any(|event| {
+                event.actor == actor
+                    && matches!(
+                        event.command.action,
+                        Action::Challenge
+                            | Action::Reject
+                            | Action::Appeal
+                            | Action::Uphold
+                            | Action::Correct
+                            | Action::Narrow
+                            | Action::Replace
+                            | Action::Retire
+                    )
+            })
+        {
+            return Err(Error::Forbidden(
+                "appeals require an independent reviewer".into(),
+            ));
+        }
         if cmd.action == Action::Hold && assignment.binding != self.assignment {
             return Err(Error::Conflict(
                 "cannot hold a superseded assignment revision".into(),

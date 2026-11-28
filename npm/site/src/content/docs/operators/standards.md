@@ -57,14 +57,21 @@ Use the source build that includes `seikika rebellion`. Run `seikika rebellion i
     "id": "release-contract", "issuer": "release-engineering",
     "standard": "release", "revision": "v1",
     "scope": "repository:payments", "scorecard": "release", "rule": "distribution-layout",
-    "delegates": ["unix:1000"], "stewards": ["release-steward"],
+    "filers": ["affected-contributor"], "delegates": ["unix:1000"], "stewards": ["release-steward"],
     "appealOwners": ["independent-reviewer"], "gateOwners": [],
+    "acknowledgeWithinSeconds": 86400, "decideWithinSeconds": 604800,
     "publish": true
   }]
 }
 ```
 
 `publish` permits a redacted summary to travel with a visible report. The case journal may contain private rationale and evidence references. Restrict access to the charter and journal in Git, CI and the served portal's writable storage. Use separate identities where an independent reviewer is required.
+
+The example allows one day for acknowledgment and seven days for disposition. Before inviting filings, rehearse a case while the primary steward is away. Give a backup steward access to the assignment, set `acknowledgeWithinSeconds` and `decideWithinSeconds` to the deadlines your team can staff, and tell filers who checks overdue cases and how to reach them privately. A missed deadline makes the case eligible for an appeal that a participant files. Configure an `appealOwners` principal who can act independently of everyone who filed, declared rejection, appealed or made a source disposition on that case. A charter with empty steward or appeal roles still accepts filings when authorized, but the corresponding decision must wait for a reviewer to be appointed. On a single-person portal, disclose that limitation and identify an external reviewer if one is available.
+
+Give affected contributors the `filers` role so they can raise a concern in their own name. Before inviting filings, tell contributors who serves as steward and appeal reviewer. Both can read the filer's account, reason and evidence reference. Anyone who can read the journal storage or a checkout containing the committed journal can read the entries there. Keep sensitive material in an access-controlled store.
+
+Provide the contact and confidentiality terms for an independent reporting route if your organization operates one. A contributor who needs help outside the steward’s reporting line should be able to check that route before creating an attributed case. The portal form records a case as soon as the contributor submits it.
 
 ```sh
 seikika rebellion assignments

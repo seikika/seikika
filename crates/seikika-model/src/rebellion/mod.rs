@@ -334,7 +334,12 @@ pub struct Case {
     pub updated_at: u64,
     pub hold_until: Option<u64>,
     pub acknowledged_at: Option<u64>,
+    /// Latest operative source disposition. Remanding a case reopens this hearing.
     pub decided_at: Option<u64>,
+    /// Timestamp of the first substantive source disposition across all hearings.
+    pub first_decided_at: Option<u64>,
+    /// Start of the current hearing or appeal queue. Later evidence and holds preserve it.
+    pub pending_since: Option<u64>,
     pub acknowledge_by: Option<u64>,
     pub decide_by: Option<u64>,
 }
@@ -423,6 +428,7 @@ impl Case {
             }
             Action::Withdraw => {
                 self.stance = Stance::Withdrawn;
+                self.pending_since = None;
                 self.hold_until = None;
             }
             Action::Verify => {
@@ -453,6 +459,8 @@ impl<'a> Hearing<'a> {
                 _ => unreachable!("not a source disposition"),
             };
             case.decided_at = Some(event.recorded_at);
+            case.first_decided_at.get_or_insert(event.recorded_at);
+            case.pending_since = None;
             self.decision_owner = Some(&event.actor);
             self.has_remedy = action != Action::Uphold;
         }
@@ -469,6 +477,7 @@ impl<'a> Hearing<'a> {
                     || (case.review.decided() && case.review != Review::Affirmed),
             )?;
             case.review = Review::Appealed;
+            case.pending_since = Some(event.recorded_at);
             self.appellant = Some(&event.actor);
             return Ok(());
         }
@@ -486,8 +495,10 @@ impl<'a> Hearing<'a> {
         }
         if action == Action::Affirm {
             case.review = Review::Affirmed;
+            case.pending_since = None;
         } else {
             case.review = Review::Remanded;
+            case.pending_since = Some(event.recorded_at);
             case.decided_at = None;
         }
         Ok(())
@@ -548,6 +559,8 @@ impl Record {
             hold_until: None,
             acknowledged_at: None,
             decided_at: None,
+            first_decided_at: None,
+            pending_since: Some(first.recorded_at),
             acknowledge_by: self.acknowledge_by,
             decide_by: self.decide_by,
         }

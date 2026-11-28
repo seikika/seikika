@@ -742,3 +742,97 @@ fn compact_hold_preserves_unknown_coverage_and_other_failures() {
     assert_eq!(std::fs::read(baseline_file).unwrap(), before);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The private pipeline verdict attributes all gate decisions. The report shared with
+/// another portal carries only case IDs whose assignments were published.
+#[test]
+fn report_exports_only_public_hold_attribution() {
+    use seikika_model::rebellion;
+    use serde_json::json;
+
+    let dir =
+        std::env::temp_dir().join(format!("seikika-visibility-ratchet-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    portal(&dir, &[("a", true, &[])]);
+    assert_eq!(report(&dir, &["--update"]).0, 0);
+    let baseline_path = dir.join("results.json");
+    let original_baseline = std::fs::read(&baseline_path).unwrap();
+    let model: seikika_model::Manifest = serde_norway::from_str(MANIFEST).unwrap();
+    let sc = &model.scorecards[0];
+    let pin = rebellion::rule_digest(sc, &sc.rules[0]);
+    let assignment = |id, publish| {
+        json!({"id":id,"issuer":id,"standard":"testing","revision":"1",
+        "scope":"thing:a","scorecard":"quality","rule":"tested","ruleDigest":pin,
+        "publish":publish,"delegates":["team"],"gateOwners":["team"]})
+    };
+    let mut charter = json!({"adopter":"sample","assignments":[assignment("external", false), assignment("shared", true)]});
+    let policy = dir.join(rebellion::POLICY_FILE);
+    std::fs::write(&policy, charter.to_string()).unwrap();
+    let now = seikika_api::report::rebellion::now();
+    let private_id = "internal-review-confidential";
+    let public_id = "published-case";
+    for (assignment, id) in [("external", private_id), ("shared", public_id)] {
+        for event in [
+            json!({"eventId":"r","action":"reject"}),
+            json!({"eventId":"h","previous":"r","action":"hold","until":now+600}),
+        ] {
+            let mut cmd = json!({"caseId":id,"assignment":assignment,"revision":"1","reason":"local-only rationale"});
+            cmd.as_object_mut()
+                .unwrap()
+                .extend(event.as_object().unwrap().clone());
+            rebellion::apply(&dir, "team", &serde_json::from_value(cmd).unwrap(), now).unwrap();
+        }
+    }
+    portal(&dir, &[("a", false, &[])]);
+    let export = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("report")
+            .arg(&dir)
+            .args(["--fixtures", "--ci", "--baseline"])
+            .arg(&baseline_path)
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!String::from_utf8_lossy(&out.stderr).contains(private_id));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let stdout = export(&["-o", "json", "--verdict", "local-verdict.json"]);
+    let published: Value = serde_json::from_str(&stdout).unwrap();
+    let local: Value =
+        serde_json::from_slice(&std::fs::read(dir.join("local-verdict.json")).unwrap()).unwrap();
+    assert_eq!(
+        local["heldRegressions"][0]["holdCases"],
+        json!([private_id, public_id])
+    );
+    assert_eq!(
+        published["gateVerdict"]["heldRegressions"][0]["holdCases"],
+        json!([public_id])
+    );
+    assert!(!stdout.contains(private_id));
+    assert_eq!(published["gateVerdict"]["counterfactualExitCode"], 1);
+
+    charter["assignments"][1]["publish"] = json!(false);
+    std::fs::write(&policy, charter.to_string()).unwrap();
+    export(&["-o", "json", "--out", "public-report.json"]);
+    let raw = std::fs::read_to_string(dir.join("public-report.json")).unwrap();
+    let private_only: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(
+        private_only["gateVerdict"]["heldRegressions"][0]["holdCases"],
+        json!([])
+    );
+    assert!(private_only.get("rebellion").is_none());
+    let gate_summary = export(&[]);
+    export(&["--out", "public-report.md"]);
+    let markdown = std::fs::read_to_string(dir.join("public-report.md")).unwrap();
+    for rendered in [raw, gate_summary, markdown] {
+        assert!(!rendered.contains(private_id) && !rendered.contains(public_id));
+    }
+    assert_eq!(std::fs::read(baseline_path).unwrap(), original_baseline);
+    std::fs::remove_dir_all(dir).unwrap();
+}

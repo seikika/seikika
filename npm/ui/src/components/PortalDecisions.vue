@@ -21,6 +21,7 @@ interface Case {
   head: string;
   stance: string;
   gate: string;
+  effectiveGate: string | null;
   review: string;
   acknowledgeBy?: number | null;
   acknowledgedAt?: number | null;
@@ -107,7 +108,7 @@ async function submit() {
   <section class="portal-decisions" aria-labelledby="standard-decisions-heading">
     <h1 id="standard-decisions-heading">Standard decisions</h1>
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading assignments…" @retry="reload" />
-    <p v-else-if="!assignments.length">No visible standard assignments match this scope.</p>
+    <p v-else-if="!assignments.length">No visible standard assignments match this scope. Ask your portal operator how to raise a concern about this requirement. You can ask about the process before sharing the details.</p>
     <template v-else-if="assignment">
       <label>Assigned requirement
         <select v-model="selectedId" :disabled="busy">
@@ -123,8 +124,8 @@ async function submit() {
       </label>
       <template v-if="current">
         <p>Case revision <code>{{ current.assignment.revision }}</code></p>
-        <p>Stance <strong>{{ current.stance }}</strong> · Gate <strong>{{ current.gate }}</strong> · Review <strong>{{ current.review }}</strong></p>
-        <p v-if="current.gate === 'held' && current.holdUntil">Enforcement resumes {{ formatTime(current.holdUntil) }}.</p>
+        <p>Stance <strong>{{ current.stance }}</strong> · Effective gate <strong>{{ current.effectiveGate ?? "superseded assignment" }}</strong> · Review <strong>{{ current.review }}</strong></p>
+        <p v-if="current.gate === 'held' && current.holdUntil">The hold recorded in this case expires {{ formatTime(current.holdUntil) }}.</p>
         <template v-if="['rejected', 'challenged'].includes(current.stance)">
           <p v-if="current.acknowledgeBy && !current.acknowledgedAt">Acknowledgment due {{ formatTime(current.acknowledgeBy) }}.</p>
           <p v-if="current.decideBy && !current.decidedAt">Decision due {{ formatTime(current.decideBy) }}.</p>
@@ -146,14 +147,20 @@ async function submit() {
           <legend>Record a decision</legend>
           <label>Action <select v-model="action"><option v-for="a in actions" :key="a" :value="a">{{ a }}</option></select></label>
           <p v-if="action === 'challenge'">Raise a defect for the adopter to review.</p>
+          <template v-if="!current">
+            <p>The journal records your account, reason and evidence reference. The assignment’s stewards and appeal reviewers can read them. People with access to the journal storage or a committed checkout can also read them.</p>
+            <p>People who can view this assignment can see its scope and case status. Those details can also travel with published reports. If identifying yourself here could put you at risk, check your organization’s independent reporting options and their confidentiality terms before filing.</p>
+          </template>
           <p v-if="action === 'reject'">Declare that your team rejects this revision for the selected scope. The current gate continues until its owner changes it.</p>
           <p v-if="['uphold','correct','narrow','replace','retire','affirm','remand'].includes(action)">Case participants can read your disposition. Put restricted supporting material in the evidence reference.</p>
           <label>Reason <textarea v-model="reason" required /></label>
-          <label>Private evidence reference <input v-model="evidence" /></label>
+          <label>Evidence reference (optional) <input v-model="evidence" /></label>
+          <p>Keep sensitive material in an access-controlled store and enter only a reference suitable for the case reviewers.</p>
           <label v-if="action === 'hold'">Restore enforcement at <input v-model="expiry" required type="datetime-local" /></label>
           <button type="submit">Record {{ action }}</button>
         </fieldset>
       </form>
+      <p v-else-if="!current">Your account cannot open a case for this assignment. Ask the portal operator about filing access or check your organization’s independent reporting options before sharing details.</p>
       <p v-if="message" role="status">{{ message }}</p>
     </template>
   </section>

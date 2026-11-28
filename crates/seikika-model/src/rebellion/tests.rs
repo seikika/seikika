@@ -24,7 +24,7 @@ impl Fixture {
         let auth = if gate { vec!["gate"] } else { vec![] };
         let charter = json!({"adopter":"team","assignments":[{"id":"policy","issuer":"org","standard":"checks",
             "revision":rev,"scope":"repo:one","scorecard":"quality","rule":"style","ruleDigest":format!("sha256:{}","a".repeat(64)),
-            "filers":["filer"],"delegates":["delegate"],"gateOwners":auth,"stewards":["steward"],
+            "filers":["filer"],"delegates":["delegate"],"gateOwners":auth,"stewards":["steward","second-steward"],
             "appealOwners":["steward","arbiter","delegate"],"acknowledgeWithinSeconds":30,"decideWithinSeconds":60}]});
         fs::write(
             self.0.join(POLICY_FILE),
@@ -120,16 +120,23 @@ fn independent_appeal_retain_history_and_verify_fixed_revision() {
         .unwrap();
     f.write("steward", Action::Uphold, "3", Some("2"), 3)
         .unwrap();
-    f.write("delegate", Action::Appeal, "4", Some("3"), 4)
+    let appealed = f
+        .write("delegate", Action::Appeal, "4", Some("3"), 4)
         .unwrap();
+    assert_eq!(appealed.first_decided_at, Some(3));
+    assert_eq!(appealed.pending_since, Some(4));
     for actor in ["steward", "delegate"] {
         assert!(matches!(
             f.write(actor, Action::Affirm, "5", Some("4"), 5),
             Err(Error::Forbidden(_))
         ));
     }
-    f.write("arbiter", Action::Remand, "5", Some("4"), 5)
+    let remanded = f
+        .write("arbiter", Action::Remand, "5", Some("4"), 5)
         .unwrap();
+    assert_eq!(remanded.first_decided_at, Some(3));
+    assert_eq!(remanded.decided_at, None);
+    assert_eq!(remanded.pending_since, Some(5));
     f.write("steward", Action::Correct, "6", Some("5"), 6)
         .unwrap();
     f.write("gate", Action::Hold, "7", Some("6"), 7).unwrap();
@@ -146,7 +153,32 @@ fn independent_appeal_retain_history_and_verify_fixed_revision() {
     assert_eq!(verified.stance, Stance::Verified);
     assert_eq!(verified.acknowledged_at, Some(2));
     assert_eq!(verified.decided_at, Some(6));
+    assert_eq!(verified.first_decided_at, Some(3));
+    assert_eq!(verified.pending_since, None);
     assert_eq!(verified.assignment.revision, "a1");
+}
+
+#[test]
+fn appeal_excludes_declarants_and_previous_source_decision_makers() {
+    use Action::*;
+    let f = Fixture::new();
+    f.write("filer", Challenge, "1", None, 1).unwrap();
+    f.write("delegate", Reject, "2", Some("1"), 2).unwrap();
+    f.write("steward", Uphold, "3", Some("2"), 3).unwrap();
+    f.write("filer", Appeal, "4", Some("3"), 4).unwrap();
+    assert!(matches!(
+        f.write("delegate", Affirm, "5", Some("4"), 5),
+        Err(Error::Forbidden(_))
+    ));
+    f.write("arbiter", Remand, "5", Some("4"), 5).unwrap();
+    f.write("second-steward", Narrow, "6", Some("5"), 6)
+        .unwrap();
+    f.write("delegate", Appeal, "7", Some("6"), 7).unwrap();
+    assert!(matches!(
+        f.write("steward", Remand, "8", Some("7"), 8),
+        Err(Error::Forbidden(_))
+    ));
+    f.write("arbiter", Affirm, "8", Some("7"), 8).unwrap();
 }
 
 #[test]

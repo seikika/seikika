@@ -318,18 +318,28 @@ impl std::fmt::Display for Change {
 }
 
 impl Change {
-    pub(crate) fn to_json(&self) -> Value {
+    fn to_json(&self, publish_case: &dyn Fn(&str) -> bool) -> Value {
         let mut v =
             json!({"scorecard": self.scorecard, "entity": self.entity, "message": self.message});
         if !self.hold_cases.is_empty() {
-            v["holdCases"] = json!(self.hold_cases);
+            let cases: Vec<_> = self
+                .hold_cases
+                .iter()
+                .filter(|id| publish_case(id))
+                .collect();
+            v["holdCases"] = json!(cases);
             v["rules"] = json!(self.rules);
         }
         if !self.detail.is_empty() {
             v["detail"] = json!(self.detail);
         }
         if !self.causes.is_empty() {
-            v["causes"] = Value::Array(self.causes.iter().map(Change::to_json).collect());
+            v["causes"] = Value::Array(
+                self.causes
+                    .iter()
+                    .map(|cause| cause.to_json(publish_case))
+                    .collect(),
+            );
         }
         v
     }
@@ -1720,8 +1730,13 @@ fn against(
 }
 
 /// The `--verdict` document: what a pipeline needs to decide, annotate and comment.
-fn verdict_json(o: &Options, v: &Verdict) -> Value {
-    let list = |c: &[Change]| c.iter().map(Change::to_json).collect::<Vec<_>>();
+fn verdict_json(o: &Options, v: &Verdict, publish_case: impl Fn(&str) -> bool) -> Value {
+    let list = |changes: &[Change]| {
+        changes
+            .iter()
+            .map(|change| change.to_json(&publish_case))
+            .collect::<Vec<_>>()
+    };
     let mode = match (&o.baseline, o.ci, o.update) {
         (None, ..) => "report",
         (_, true, _) => "ci",
@@ -1840,8 +1855,9 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         }
         (None, None) => Verdict::new(&now, Map::new()),
     };
-    let gate_verdict = verdict_json(o, &v);
-    save_verdict(o, &gate_verdict);
+    if o.verdict.is_some() {
+        save_verdict(o, &verdict_json(o, &v, |_| true));
+    }
     let (code, summary) = (ExitCode::from(v.code), &v.summary);
     let output = o.output.as_deref().unwrap_or("md");
     let web = std::cell::OnceCell::new();
@@ -1873,7 +1889,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         return Ok(code);
     }
     let body = match output {
-        "json" => report_json(&m, &d, &now, &v, &decisions, gate_verdict),
+        "json" => report_json(o, &m, &d, &now, &v, &decisions),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
         "html" => html_page(web()),
@@ -1899,12 +1915,12 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
 }
 
 fn report_json(
+    options: &Options,
     m: &seikika_model::Manifest,
     d: &Derived,
     now: &Value,
     v: &Verdict,
     decisions: &LocalDecisions,
-    gate_verdict: Value,
 ) -> String {
     let mut doc = json!({
         "format":FORMAT,
@@ -1917,7 +1933,17 @@ fn report_json(
         doc["rebellion"] = publication;
     }
     if !v.held.is_empty() {
-        doc["gateVerdict"] = gate_verdict;
+        // A local hold can apply even when the adopter keeps its case private. Export
+        // only attribution already visible in the report's published assignment rows.
+        let visible: BTreeSet<&str> = doc["rebellion"]["assignments"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|assignment| assignment["cases"].as_array())
+            .flatten()
+            .filter_map(|case| case["caseId"].as_str())
+            .collect();
+        doc["gateVerdict"] = verdict_json(options, v, |id| visible.contains(id));
     }
     if !d.comparisons.is_empty() {
         doc["comparisons"] = json!(d.comparisons);

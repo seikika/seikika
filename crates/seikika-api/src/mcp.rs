@@ -119,11 +119,11 @@ fn action_tools() -> Vec<Value> {
 
 fn standard_decision_tools() -> Vec<Value> {
     vec![
-        json!({"name":"standard_decisions","description":"List visible standard assignments, your delegated actions, and current rejection, gate and review states.", "annotations":{"readOnlyHint":true},
+        json!({"name":"standard_decisions","description":"List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a superseded binding).", "annotations":{"readOnlyHint":true},
          "inputSchema":input_schema(json!({}), &[])}),
         json!({"name":"standard_decision_history","description":"Read the accessible decision history and supporting evidence for a case.", "annotations":{"readOnlyHint":true},
          "inputSchema":input_schema(json!({"caseId":{"type":"string","description":"Case ID from standard_decisions."}}), &["caseId"])}),
-        json!({"name":"record_standard_decision","description":"Declare or review an intentional rejection of an assigned standard. Read standard_decisions for the exact assignment, revision, current head and delegated actions. Supply a stable event ID for retries.", "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true},
+        json!({"name":"record_standard_decision","description":"Declare or review an intentional rejection of an assigned standard. Read standard_decisions for the exact assignment, revision, current head and delegated actions. Supply a stable event ID for retries. The response records the case decision. Read standard_decisions for effective enforcement.", "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true},
          "inputSchema":input_schema(json!({
              "assignment":{"type":"string","description":"Assigned requirement ID."},
              "revision":{"type":"string","description":"Exact immutable assignment revision."},
