@@ -8,10 +8,10 @@ records:
     layers: [maintainer]
     stages: [maintainer/plan, maintainer/build, maintainer/verify]
     hypotheses:
-      - verified-repair-recall
-      - agent-visible-read-cost
-      - sustained-conformance
-      - cumulative-token-cost
+    - verified-repair-recall
+    - agent-visible-read-cost
+    - sustained-conformance
+    - cumulative-token-cost
     rival: >-
       Native shell and Git, and a composed checklist, diagnostics and baseline
       workflow.
