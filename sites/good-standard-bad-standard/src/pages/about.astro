@@ -170,6 +170,7 @@ const sources = [
           <a href="#practice">From rule to practice</a>
           <a href="#criteria">Assessment criteria</a>
           <a href="#score">Reading a score</a>
+          <a href="#reproduce">Reproduce the scores</a>
           <a href="#sources">The research</a>
           <a href="#contribute">Contribute evidence</a>
         </div>
@@ -283,6 +284,38 @@ const sources = [
             to upgrade and what to retest.
           </p>
         </section>
+        <section id="reproduce">
+          <h2>Reproduce the scores</h2>
+          <p>
+            With Node.js 22 or later and curl, run these commands in an empty
+            directory. The verifier recounts the eight evidence checks from the
+            recorded findings, verifies the SHA-256 digest of each archived
+            Lighthouse report, and reads its five category scores. You can
+            inspect each cited source separately to challenge the editorial
+            judgment.
+          </p>
+          <pre class="replay"><code>{`site=${Astro.site?.origin}
+curl -fsSLO "$site/catalog.json" &&
+  curl -fsSLO "$site/evidence/verify.mjs" &&
+  curl -fsSLO "$site/evidence/lighthouse/lab-captures.json" &&
+  curl -fsSLO "$site/evidence/lighthouse/home.lhr.json.gz" &&
+  curl -fsSLO "$site/evidence/lighthouse/detail.lhr.json.gz" &&
+  node verify.mjs catalog.json lab-captures.json`}</code></pre>
+          <p>
+            The archived reports capture an earlier edition of this site. For a
+            fresh measurement, use the pinned Lighthouse command and compare the
+            same route, device profile and browser. To test an agent, replay the
+            synthetic case in a clean workspace and grade its answer.
+          </p>
+          <div class="citations">
+            <a href="/recipes/lighthouse/README.md">
+              Run Lighthouse on your build ↗
+            </a>
+            <a href="/evidence/lighthouse/README.md">
+              Replay the agent benchmark ↗
+            </a>
+          </div>
+        </section>
         <section id="sources">
           <h2>The research behind the rubric</h2>
           <p>
@@ -335,6 +368,19 @@ const sources = [
   </article>
 </Layout>
 <style>
+  .replay {
+    background: #eef1e8;
+    border: 1px solid #bac4b3;
+    border-radius: 6px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    max-width: 100%;
+  }
+  .chapters {
+    min-width: 0;
+  }
   .method {
     padding: 2.5rem 0 4rem;
   }

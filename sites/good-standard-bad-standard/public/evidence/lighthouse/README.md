@@ -32,3 +32,24 @@ Run both cases in each harness with the same model where supported and the same 
 | Live integration | Lighthouse 13.6.0 returned 100/100 in each of performance, accessibility, best practices, SEO and agentic browsing on the catalog homepage and Lighthouse detail page. Seikika evaluated all ten category records against the 90-point budget. The [dated capture summaries](./lab-captures.json) record the versions, configuration, scores and report digests for these single mobile lab runs. |
 
 [Recipe and scorecard](/recipes/lighthouse/README.md) · [Audited homepage](/) · [Audited detail page](/standards/lighthouse/)
+
+## Repeat the lab measurements
+
+The [homepage report](./home.lhr.json.gz) and [Lighthouse entry report](./detail.lhr.json.gz) contain the original, compressed Lighthouse Result JSON. The [rubric replay instructions](/about/#reproduce) verify their hashes and independently recover the ten published category scores. Those reports describe one run per route on the original deployment.
+
+For a fresh comparison against that same site build, use Node 24 and Chrome or Chromium. The original browser identified itself as HeadlessChrome 156.0.0.0. Use the Lighthouse mobile default (412 × 823 CSS pixels, simulated throttling), save every JSON result, and record the installed Chrome version. Timing can vary even on the same build.
+
+```sh
+site=https://696c17c6.good-standard-bad-standard.pages.dev
+for run in 1 2 3; do
+  for page in home detail; do
+    route=/
+    if [ "$page" = detail ]; then route=/standards/lighthouse/; fi
+    npx --yes --package=lighthouse@13.6.0 lighthouse "$site$route" \
+      --chrome-flags="--headless" --output=json \
+      --output-path="./$page-$run.json" || exit 1
+  done
+done
+```
+
+Compare the median of the three performance scores for each page independently. For accessibility, retain the individual failed audits as well as the category totals. For a current-site benchmark, set `site` to the live origin.
