@@ -3,58 +3,45 @@ entity: rule:seikika/maintainer-plugin/mcp-declared
 rubric: rule-quality
 subjectHash: 91bf8b57ec06
 assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
-at: 2026-11-25
+at: 2026-11-28
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      The rationale is about lock-in: an MCP server declared only in a vendor
-      config (.seikika/standards/plugins.yaml:126-128). The check is `hasMcp
-      && mcpSchemaOk` (plugins.yaml:119), i.e. mcp.json exists and its
-      `$schema` string matches
-      (crates/seikika-connector-workspace/src/plugins.rs:42-43). It never
-      looks for a vendor config, so a plugin with both passes; and a
-      skills-only plugin with no server anywhere, which has no lock-in, fails
-      until it adds an empty file. mcp.json is optional in Agent Plugins 1.0.0
-      §6.1-6.2 and "an empty `mcpServers` object is valid" (§7.2.1,
-      https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md).
-      The server entries are not validated either: §7.2.1 makes a missing
-      `type` or a foreign field invalid, and none of that is read.
+      crates/seikika-connector-workspace/src/plugins.rs and
+      crates/seikika-model/src/schema.rs now validate the MCP document.
+      .seikika/standards/plugins.yaml requires one even for skills-only
+      packages and does not compare vendor-only declarations, so it verifies
+      file presence and schema more directly than portability of all actual
+      tools.
     suggestion: >-
-      Validate mcp.json against the 1.0.0 mcp.schema.json (emit
-      `mcpSchemaErrors`), and pass a plugin with no mcp.json unless a vendor
-      MCP config (`.mcp.json`, `.cursor/mcp.json`, a reverse-domain
-      directory's server list) exists in the package.
+      Distinguish skills-only plugins from plugins with servers and check
+      declared vendor-only tools if portable tool coverage is the intent.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `{"$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"}`
-      with no `mcpServers` passes, although the schema requires `mcpServers`;
-      and when `mcpServers` is missing, `mcp_facts` returns `commandToken:
-      true` (plugins.rs:74-76), so the same one-line file also passes
-      stdio-command and reaches silver.
+      crates/seikika-model/src/schema.rs rejects the earlier missing-object
+      example, but the vendored MCP schema accepts an empty mcpServers object.
+      .seikika/standards/plugins.yaml can award silver without a portable
+      server.
     suggestion: >-
-      Schema validation (above) rejects the one-liner; add it as a fixture
-      case beside `plugins/demo/partial`.
+      Require a server in the portable declaration when a plugin claims an MCP
+      tool or declares it in another harness.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence is 'no mcp.json' or 'mcp.json schema is not Agent Plugins
-      1.0.0' (plugins.yaml:120-122; pinned at
-      .seikika/tests/standards.test.yaml:689-693), and the fix says where to
-      put the file and which schema to name. plugins/seikika-operator/mcp.json
-      shows the result.
+      .seikika/standards/plugins.yaml names the manifest path and schema, and
+      crates/seikika-connector-workspace/src/plugins.rs has a valid stdio
+      package case. plugins/seikika-operator/mcp.json is an existing example.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      No threshold. Silver comes from D81
-      (docs/decisions/D01M7WMSMS00000000000000000.md: "silver is an mcp.json
-      on the 1.0.0 schema") and docs/design/plugin-standards.md:22,46; the
-      card rationale says silver "declares the MCP server portably"
-      (plugins.yaml:75-76).
+      docs/design/plugin-standards.md and
+      docs/decisions/D01M7WMSMS00000000000000000.md place the MCP declaration
+      above installable bronze.
 summary: >-
-  A proxy for its own rationale: it rewards having an mcp.json with the
-  right `$schema` string, not portability. It never detects the vendor
-  config it warns about, it fails skills-only plugins the spec allows, and
-  a one-line file passes. Validate against the mcp schema and look for
-  vendor configs.
+  Reassessed the current rule and recorded the evidence and remaining
+  limits. The earlier assessor retains attribution. This revision requires
+  independent review.
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+contributors: [Codex]

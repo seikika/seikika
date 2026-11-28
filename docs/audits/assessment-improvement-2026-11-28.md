@@ -138,3 +138,5 @@ The [sixteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/b
 The [seventeenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-17/README.md) verifies released monitoring evidence and records assessment command phase timings with identical queue output.
 
 The [eighteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-18/README.md) verifies the API reconciliation threshold and v0.2.1 image release and exposes the original assessment's stored versions in repair briefs.
+
+The [nineteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-19/README.md) corrects absolute schema self-reference detection, refreshes the remaining 15 original repairs, and verifies an assignment export for the 87 independent reviews still pending.

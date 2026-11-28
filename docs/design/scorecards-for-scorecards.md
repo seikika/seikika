@@ -313,6 +313,14 @@ seikika assess check .seikika --skip runner,github-actions \
   When a replacement reviewer is assigned, rerun the same scope with `--reviewer NAME`. A prior
   self-review stays visible as a reason, and a replacement without a declared author overlap
   receives the brief for a new independent review.
+- To divide a handoff queue among authorized reviewers, save the `--action hand-off-review`
+  JSON with a limit large enough to include all handoff rows. Run
+  `python3 scripts/assessment-handoff.py handoffs.json > assignments.csv` to export both subject
+  paths, current versions and original participants. The script rejects truncated queues. Its
+  `--entities` option writes the matching IDs for `--entity-file`. Give each reviewer only the ID
+  file for their assignment and preserve the input queue and its run manifest with the packet.
+  The reviewer reruns the check on the pinned checkout under their own identity. Count a review
+  after verifying its current versions, evidence and independent authorship.
 - Use `--entity` and `--rubric` to verify one repaired assessment. For a batch, save one
   entity ID per line and give the file to `--entity-file`. Empty cohort files fail before
   collection and the run manifest keeps the expanded IDs. Existing file paths take precedence over generated paths, so a moved file receives its updated verdict in place.
