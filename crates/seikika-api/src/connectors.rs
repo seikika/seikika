@@ -10,13 +10,16 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_connect::Request;
+use seikika_connect::stdio::{FrameReader, MAX_FRAME_BYTES};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
+use std::io;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, ChildStdout};
 
 /// Share of a kind's records a resync may delete before the deletes are held (ocean.md lesson 6).
 const DELETION_THRESHOLD: f64 = 0.9;
@@ -358,6 +361,7 @@ fn start(
         tokio::process::Command::new(program)
             .env_clear()
             .envs(connector_env())
+            .envs([seikika_connect::STDIO_PROTOCOL])
             .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -395,73 +399,126 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
                 continue;
             }
         };
-        let mut stdin = child.stdin.take().unwrap();
-        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-        let (writer_state, writer_name) = (s.clone(), name.clone());
-        let writer = tokio::spawn(async move {
-            loop {
-                for cmd in writer_state
-                    .hub
-                    .take(&writer_name, Duration::from_secs(30))
-                    .await
-                {
-                    if stdin
-                        .write_all(format!("{cmd}\n").as_bytes())
-                        .await
-                        .is_err()
-                    {
-                        return;
-                    }
-                }
-                let _ = stdin.flush().await;
-            }
-        });
-        // Read messages, batching until a control boundary, 500 messages or 100 ms of quiet.
-        let mut batch: Vec<Value> = Vec::new();
-        loop {
-            match tokio::time::timeout(Duration::from_millis(100), lines.next_line()).await {
-                Ok(Ok(Some(line))) => {
-                    let Ok(m) = serde_json::from_str::<Value>(&line) else {
-                        continue;
-                    };
-                    let boundary = matches!(
-                        m["type"].as_str(),
-                        Some("register" | "complete" | "snapshot_complete")
-                    );
-                    if m["type"] == "log" {
-                        tracing::info!(connector = %name, msg = m["message"].as_str().unwrap_or(""));
-                        continue;
-                    }
-                    batch.push(m);
-                    if boundary || batch.len() >= 500 {
-                        flush(&s, &name, &mut batch).await;
-                    }
-                }
-                Ok(_) => break, // stdout closed: the process exited
-                Err(_) => flush(&s, &name, &mut batch).await,
-            }
+        let started = tokio::time::Instant::now();
+        let session = run_session(&s, &name, &mut child).await;
+        s.hub.disconnect(&name);
+        // A process can close a pipe while it is still alive. Reap it before restarting.
+        let _ = child.start_kill();
+        let status = child.wait().await;
+        if started.elapsed() >= Duration::from_secs(60) {
+            backoff = Duration::from_secs(1);
         }
-        flush(&s, &name, &mut batch).await;
-        writer.abort();
-        let status = child
-            .wait()
-            .await
-            .map(|st| st.to_string())
-            .unwrap_or_default();
-        tracing::warn!(connector = %name, %status, ?backoff, "connector exited; restarting");
+        tracing::warn!(connector = %name, ?session, ?status, ?backoff, "connector session ended; restarting");
         tokio::time::sleep(backoff).await;
         backoff = (backoff * 2).min(Duration::from_secs(30));
     }
 }
 
-async fn flush(s: &Arc<AppState>, name: &str, batch: &mut Vec<Value>) {
-    if batch.is_empty() {
-        return;
+type ConnectorFrames = FrameReader<BufReader<ChildStdout>>;
+
+async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Result<()> {
+    let stdin = child.stdin.take().expect("piped connector stdin");
+    let mut frames = FrameReader::new(BufReader::new(
+        child.stdout.take().expect("piped connector stdout"),
+    ));
+    let first = tokio::time::timeout(Duration::from_secs(30), frames.next_frame())
+        .await
+        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "registration timed out"))??;
+    let Some((register, _)) = first.filter(|(m, _)| m["type"] == "register") else {
+        return Err(io::Error::other("expected connector registration"));
+    };
+    ingest_batch(s, name, vec![register]).await?;
+    s.hub.begin_session(name);
+    tokio::select! {
+        result = watch_deadlines(s, name) => result,
+        result = write_commands(s, name, stdin) => result,
+        result = read_messages(s, name, &mut frames) => result,
     }
-    let msgs = std::mem::take(batch);
-    if let Err(r) = ingest_messages(s, name, msgs).await {
-        tracing::error!(connector = %name, status = %r.status(), "connector batch rejected");
+}
+
+async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let cutoff = seikika_connect::hub::now().saturating_sub(5);
+        if s.hub.session_overdue(name, cutoff) {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "connector command exceeded its deadline",
+            ));
+        }
     }
+}
+
+async fn write_commands(s: &Arc<AppState>, name: &str, mut stdin: ChildStdin) -> io::Result<()> {
+    loop {
+        for cmd in s.hub.take(name, Duration::from_secs(30)).await {
+            stdin.write_all(format!("{cmd}\n").as_bytes()).await?;
+        }
+    }
+}
+
+async fn read_messages(
+    s: &Arc<AppState>,
+    name: &str,
+    frames: &mut ConnectorFrames,
+) -> io::Result<()> {
+    let mut batch = Vec::new();
+    let mut bytes = 0;
+    loop {
+        let next = if batch.is_empty() {
+            frames.next_frame().await?
+        } else {
+            match tokio::time::timeout(Duration::from_millis(100), frames.next_frame()).await {
+                Ok(frame) => frame?,
+                Err(_) => {
+                    ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+                    bytes = 0;
+                    continue;
+                }
+            }
+        };
+        let Some((message, size)) = next else {
+            return ingest_batch(s, name, batch).await;
+        };
+        if !s.hub.accepts_session_response(name, &message) {
+            return Err(io::Error::other(
+                "connector response outside the dispatched command scope",
+            ));
+        }
+        if message["type"] == "log" {
+            if !seikika_model::schema::connector_messages().is_valid(&message) {
+                return Err(io::Error::other("invalid connector log frame"));
+            }
+            tracing::info!(connector = %name, msg = message["message"].as_str().unwrap_or(""));
+            continue;
+        }
+        if message["type"] == "register" {
+            return Err(io::Error::other("duplicate registration"));
+        }
+        if bytes + size > MAX_FRAME_BYTES {
+            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+            bytes = 0;
+        }
+        let boundary = matches!(
+            message["type"].as_str(),
+            Some("complete" | "snapshot_complete")
+        );
+        bytes += size;
+        batch.push(message);
+        if boundary || batch.len() >= 500 {
+            ingest_batch(s, name, std::mem::take(&mut batch)).await?;
+            bytes = 0;
+        }
+    }
+}
+
+async fn ingest_batch(s: &Arc<AppState>, name: &str, messages: Vec<Value>) -> io::Result<()> {
+    if !messages.is_empty() {
+        ingest_messages(s, name, messages)
+            .await
+            .map_err(|r| io::Error::other(format!("connector batch rejected ({})", r.status())))?;
+    }
+    Ok(())
 }
 
 /// Query of the long-poll command stream: how long to wait, in seconds.
@@ -713,6 +770,8 @@ mod tests {
                 timeout: Duration::from_secs(30),
                 requested_by: "user:test".into(),
             });
+            let dispatched = state.hub.take("github", Duration::ZERO).await;
+            assert_eq!(dispatched[0]["command_id"], command);
             let mut batch: Vec<Value> = (0..kept)
                 .map(|i| {
                     let mut msg = record(i);

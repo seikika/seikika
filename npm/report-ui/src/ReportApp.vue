@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { provideCatalogRegistry } from "./extensions/context";
+import type { CatalogExtensionSource } from "./extensions/contract";
 import PageFrame from "@seikika/ui/components/PageFrame.vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import "@seikika/ui/theme.css";
@@ -23,6 +25,8 @@ import type { ActionRequest } from "./action-request";
 
 /** Inputs for mounting a static report or a host-backed live view. */
 interface Props {
+  /** Operator-selected catalog field and layout components, scoped to this app. */
+  extensions?: CatalogExtensionSource;
   /** Report snapshot and its configuration. */
   data: ReportData;
   /** Initial report route without the hash, defaulting to the browser location. */
@@ -40,6 +44,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
 const hash = ref(props.initialRoute === undefined ? location.hash : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
@@ -65,6 +70,10 @@ const route = computed(() => {
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };
 });
+// A deep link can fetch the reviewed bundle alongside the snapshot. Other routes wait for a real outlet.
+watch(() => route.value.mode, mode => {
+  if (mode === "entity") requestCatalogExtensions();
+}, { immediate: true });
 const actionsMode = computed(() => route.value.mode === "actions" || route.value.mode === "action");
 const catalogFilter = computed(() => route.value.kind && Object.hasOwn(props.data.catalog, route.value.kind)
   ? props.filterCatalog : undefined);
@@ -276,6 +285,7 @@ onUnmounted(() => {
           <template v-if="comparisons"> · {{ plural(comparisons, "comparison factor") }}</template>
           {{ data.snapshot ? " · data from snapshot #" + data.snapshot : " · no data collected yet" }}
         </div>
+        <div v-else-if="pending" class="pending-summary" aria-hidden="true"></div>
       </template>
     </PageHeader>
     <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
@@ -297,6 +307,7 @@ onUnmounted(() => {
         {{ tab.label }}<span v-if="tab.count != null" class="count">{{ fmt(tab.count) }}</span>
       </button>
     </div>
+    <div v-else class="modes pending-modes" aria-hidden="true"></div>
     <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
       <slot v-if="extra" name="extra-view" :route="route" :data="data" />
       <div v-else-if="pending" class="view"><slot name="pending" /></div>

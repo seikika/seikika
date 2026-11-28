@@ -5,6 +5,7 @@ Start with the [architecture and roadmap](plan.md), the [decision log](decisions
 or the [open questions](questions.md). For build and review instructions, see [AGENTS.md](../AGENTS.md).
 
 - [docs/research.md](research.md) — landscape (Backstage, Port, Cortex, DX, OpsLevel, Datadog, OSS alternatives) and validation
+- [Standard rebellion playbook](design/standard-rebellion.md) describes how teams reject a defective requirement. The [public research guide](https://seikika.com/philosophy/dissent/) explains the organizational behavior, political science and engineering precedents.
 - [Connector directory research](audits/connector-directory.md) compares how five products help operators discover, configure, and verify connectors.
 - [Standards package directory research](audits/package-directory.md) compares package discovery, installation, and verification across five ecosystems.
 - The [agentic assessment review](audits/agentic-assessments-2026-11-26.md) replays historical PR defects and proposes scoped review and budget controls.

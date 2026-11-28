@@ -1,0 +1,63 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: good-standard-bad-standard
+  title: Good Standard, Bad Standard
+  owner: group:editors
+  seikika: "0.1"
+connectors:
+  - name: catalog
+    package: catalog-records
+    runtime: remote
+    records: [standard]
+kinds:
+  - name: Standard
+    description: Reviewed evidence for a software development standard.
+    identityFrom: [connector:catalog]
+    sources: {default: [connector:catalog]}
+    fields: {signals: {type: object}}
+    map:
+    - from: catalog/standard
+      id: "'standard:' + record.id"
+      set: "{'signals': record.signals}"
+scorecards:
+  - name: standard-evidence
+    title: Engineering standard evidence
+    kind: Standard
+    owner: group:editors
+    levels: [evidenced]
+    description: One independent check for each dimension in the public v1 rubric.
+    rules:
+    - name: definition
+      level: evidenced
+      check: entity.signals.definition == 'verified'
+      fix: Review a cited source against the definition criterion.
+    - name: measurement
+      level: evidenced
+      check: entity.signals.measurement == 'verified'
+      fix: Review a cited source against the measurement criterion.
+    - name: conformance
+      level: evidenced
+      check: entity.signals.conformance == 'verified'
+      fix: Review a cited source against the conformance criterion.
+    - name: ci
+      level: evidenced
+      check: entity.signals.ci == 'verified'
+      fix: Review a cited source against the ci enforcement criterion.
+    - name: first-run
+      level: evidenced
+      check: entity.signals.firstRun == 'verified'
+      fix: Review a cited source against the getting started criterion.
+    - name: adoption
+      level: evidenced
+      check: entity.signals.adoption == 'verified'
+      fix: Review a cited source against the real-world adoption criterion.
+    - name: guidance
+      level: evidenced
+      check: entity.signals.guidance == 'verified'
+      fix: Review a cited source against the agent guidance criterion.
+    - name: portability
+      level: evidenced
+      check: entity.signals.portability == 'verified'
+      fix: Review a cited source against the agent portability criterion.
+    facets: {summary: public, details: public}
+tests: [standards.test.yaml]

@@ -1,0 +1,54 @@
+---
+title: Connector stdio protocol v1
+description: Look up registration, scans, targeted reads, completion, and failure handling for a connector written in any language.
+---
+
+A stdio connector is a child process that reads commands from standard input and writes replies to standard output. Use this reference when implementing a connector without an SDK or interpreting a failed host check. [Build your first stdio connector](/authors/connector-quickstart/)
+
+## Compatibility
+
+The v1 conversation below works with the released v0.2.1 CLI. The Python, Node, and Go SDKs used here come from source revision `b7c955d`. Pin both the CLI release and the SDK revision when distributing a connector. The SDK's implementation version, the CLI version, and the wire major are independent. [CLI release](https://github.com/seikika/seikika/releases/tag/v0.2.1) · [SDK source and test suite](https://github.com/seikika/seikika/tree/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors)
+
+| Input at launch | What the connector does |
+| --- | --- |
+| `SEIKIKA_CONNECTOR_CONFIG` | Read the JSON object with the connector's resolved configuration. Keep credentials out of diagnostics. |
+| `SEIKIKA_CONNECTOR_PROTOCOL` | Accept `v1` or an absent variable (v0.2.1). Reject any other value before registering. |
+| stdin and stdout | Read and write one UTF-8 JSON object per line, terminated with LF. Flush each reply. Send human-readable diagnostics to stderr. |
+
+The SDKs limit frames to 8 MiB before LF. The pinned source host also enforces this limit and restarts supervised connectors that exceed a command deadline plus its grace period. For production sizing and recovery, qualify the actual host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/operations.md)
+
+## Registration and a full scan
+
+The connector writes its registration first. Here it advertises a full scan and lookup by external ID for one record kind. `version` identifies the connector you built. `instance` identifies this running copy.
+
+```json
+{"type":"register","connector":"example","version":"0.1.0","instance":"example-42","capabilities":{"resync":["example-item"],"refresh":{"example-item":["external_ids"]},"max_concurrency":1}}
+```
+
+The host requests a full scan on stdin.
+
+```json
+{"type":"command","command_id":"cmd_1","command":"resync","kinds":["example-item"]}
+```
+
+The connector writes four lines to stdout. Echo the host's `command_id` exactly on every reply to that command.
+
+```jsonl
+{"type":"ack","command_id":"cmd_1"}
+{"type":"record","command_id":"cmd_1","kind":"example-item","externalId":"example:alpha","data":{"id":"alpha","title":"Example alpha"}}
+{"type":"snapshot_complete","command_id":"cmd_1","kind":"example-item"}
+{"type":"complete","command_id":"cmd_1","status":"succeeded"}
+```
+
+Send one `snapshot_complete` for each kind you finished scanning. This allows the host to remove previously seen records that the scan omitted. An empty successful scan also needs its marker. If an upstream page fails, leave that kind open and complete the command with an error. Records already sent can be visible.
+
+## Targeted reads and failures
+
+| Situation | What to send |
+| --- | --- |
+| A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. A targeted read leaves unrelated records alone. |
+| Upstream confirms a requested ID is absent | Send `not_found` with the command ID, kind, and `externalId`. |
+| Upstream times out or returns a service error | Complete with status `failed` and an error object, for example `{"code":"upstream","message":"Inventory returned HTTP 503"}`. |
+| The host cancels work or its deadline passes | Bound upstream I/O. A connector that interrupts a command can complete it as `cancelled`. The serial SDKs check deadlines between callbacks and process pending input after the current callback returns. |
+
+For every field, status, supported scope, and deadline rule, use the schema and specification for your host. Implementing a remote HTTP connector also requires authentication and command polling. [v0.2.1 message schema](https://github.com/seikika/seikika/blob/v0.2.1/crates/seikika-model/schema/connector-messages.schema.json) · [Pinned v1 wire specification and refresh transcript](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors/v1.md) · [Remote transport](https://github.com/seikika/seikika/blob/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/docs/design/connector-control.md)

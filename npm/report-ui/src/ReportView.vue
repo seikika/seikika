@@ -13,6 +13,7 @@ import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import type { Summary } from "./lib/summary";
 import { buildView } from "./report-view";
+import CatalogLayout from "./extensions/CatalogLayout.vue";
 import ReportContent from "./ReportContent.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import ServiceRuntime from "./ServiceRuntime.vue";
@@ -159,16 +160,24 @@ const scoredBy = computed(() => {
       </div>
     </template>
     <template #header-actions><ReportContent v-if="headerActions" :build="() => headerActions ?? null" /></template>
-    <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
-    <CatalogEntityContext :id="entity.id" :data="data" />
-    <ReportContent v-if="!data.publicCatalog" :build="() => body ?? null" />
-    <div ref="facts">
-      <ServiceRuntime v-if="service" :data="data" :id="entity.id" :detail="service" />
-      <CatalogEntityFacts v-else :data="data" :summary="summary" :id="entity.id" />
-    </div>
-    <SectionCard v-if="offer" title="Actions">
-      <a :href="'#actions?entity=' + encodeURIComponent(entity.id)">Preview actions for {{ entity.title }}</a>
-    </SectionCard>
+    <CatalogLayout :entity-id="entity.id" :kind="entity.kind">
+      <template #context>
+        <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
+        <CatalogEntityContext :id="entity.id" :data="data" />
+      </template>
+      <template #scores><ReportContent v-if="!data.publicCatalog" :build="() => body ?? null" /></template>
+      <template #facts>
+        <div ref="facts">
+          <ServiceRuntime v-if="service" :data="data" :id="entity.id" :detail="service" />
+          <CatalogEntityFacts v-else :data="data" :summary="summary" :id="entity.id" />
+        </div>
+      </template>
+      <template #actions>
+        <SectionCard v-if="offer" title="Actions">
+          <a :href="'#actions?entity=' + encodeURIComponent(entity.id)">Preview actions for {{ entity.title }}</a>
+        </SectionCard>
+      </template>
+    </CatalogLayout>
   </EntityPage>
   <div v-else-if="cardName && sidebar" class="view split">
     <ReportContent as="section" :build="() => sidebar ?? null" />

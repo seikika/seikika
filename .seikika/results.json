@@ -128,6 +128,14 @@
           "9a88adff"
         ]
       },
+      "benchmark:rebellion-ab": {
+        "method-registered": [
+          "19cc5947"
+        ],
+        "results-recorded": [
+          "dcc0d7a5"
+        ]
+      },
       "benchmark:s4s-fresh-agent": {
         "has-a-rival": [
           "767ca45e"
@@ -264,14 +272,13 @@
           "f282865e"
         ],
         "short-functions": [
-          "3b7b9576",
           "82010ee1",
           "bc9af17c"
         ],
         "simple-functions": [
           "1af67094",
-          "a2a1dd02",
-          "b8252d51"
+          "63aa588b",
+          "a2a1dd02"
         ]
       },
       "crate:seikika-connect": {
@@ -541,6 +548,11 @@
         ],
         "says-how-to-check": [
           "825aff0c"
+        ]
+      },
+      "example:examples/catalog-ui-extensions/README.md": {
+        "cites-the-design": [
+          "a1817f31"
         ]
       },
       "example:examples/reference-portal/executors/github-apps/README.md": {
@@ -3617,6 +3629,13 @@
         },
         "level": "silver"
       },
+      "benchmark:rebellion-ab": {
+        "failing": {
+          "method-registered": 1,
+          "results-recorded": 1
+        },
+        "level": "bronze"
+      },
       "benchmark:s4s-fresh-agent": {
         "failing": {
           "has-a-rival": 1,
@@ -4032,7 +4051,7 @@
       "crate:seikika-cli": {
         "failing": {
           "fully-documented": 8,
-          "short-functions": 3,
+          "short-functions": 2,
           "simple-functions": 3
         },
         "level": "silver",
@@ -4301,6 +4320,9 @@
         "level": "gold"
       },
       "dependency:cargo:walkdir": {
+        "level": "gold"
+      },
+      "dependency:cargo:whoami": {
         "level": "gold"
       },
       "dependency:cargo:zeroize": {
@@ -5019,6 +5041,9 @@
       "doc:docs/decisions/D01M8G3N60EYX74TAZMR7M28H97.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5208,6 +5233,9 @@
       "doc:docs/design/source-of-truth.md": {
         "level": "silver"
       },
+      "doc:docs/design/standard-rebellion.md": {
+        "level": "silver"
+      },
       "doc:docs/design/supply-chain-standards.md": {
         "level": "silver"
       },
@@ -5284,6 +5312,9 @@
         "level": "silver"
       },
       "doc:examples/acme-live/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
       "doc:examples/cloudflare-containers/README.md": {
@@ -5371,6 +5402,9 @@
         "level": "silver"
       },
       "doc:experiments/pin-repair-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/rebellion-ab/README.md": {
         "level": "silver"
       },
       "doc:experiments/security-ab/README.md": {
@@ -5475,6 +5509,9 @@
       "doc:plugins/seikika-operator/skills/query/SKILL.md": {
         "level": "silver"
       },
+      "doc:plugins/seikika-operator/skills/rebellion/SKILL.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/skills/refresh/SKILL.md": {
         "level": "silver"
       },
@@ -5551,6 +5588,12 @@
           "says-how-to-check": 1
         },
         "level": "bronze"
+      },
+      "example:examples/catalog-ui-extensions/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:examples/cloudflare-containers/README.md": {
         "level": "gold"
@@ -5726,6 +5769,9 @@
       "example:experiments/pin-repair-ab/README.md": {
         "level": "gold"
       },
+      "example:experiments/rebellion-ab/README.md": {
+        "level": "gold"
+      },
       "example:experiments/security-ab/README.md": {
         "level": "gold"
       },
@@ -5778,10 +5824,19 @@
       }
     },
     "maintainer-package": {
+      "package-json:examples/catalog-ui-extensions/package.json": {
+        "level": "gold"
+      },
+      "package-json:examples/catalog-ui-extensions/performance/package.json": {
+        "level": "gold"
+      },
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
       "package-json:experiments/typescript-builder/package.json": {
+        "level": "gold"
+      },
+      "package-json:extensions/connectors/node/package.json": {
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {
@@ -5803,6 +5858,9 @@
         "level": "gold"
       },
       "package-json:scripts/playwright-ci/package.json": {
+        "level": "gold"
+      },
+      "package-json:sites/good-standard-bad-standard/package.json": {
         "level": "gold"
       }
     },
@@ -5839,6 +5897,9 @@
     "maintainer-shell": {},
     "maintainer-site": {
       "site-page:npm/site/src/content/docs/agents/reads.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/authors/connector-quickstart.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/connectors.md": {
@@ -6025,6 +6086,18 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/storybook.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/philosophy/agent-trials.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/philosophy/dissent.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/philosophy/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/contracts.md": {
@@ -6243,6 +6316,9 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/rebellion": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/refresh": {
         "failing": {
@@ -12785,6 +12861,30 @@
       "command:query": {
         "level": "skipped"
       },
+      "command:rebellion-assignments": {
+        "level": "silver"
+      },
+      "command:rebellion-digest": {
+        "level": "silver"
+      },
+      "command:rebellion-file": {
+        "level": "silver"
+      },
+      "command:rebellion-identity": {
+        "level": "silver"
+      },
+      "command:rebellion-list": {
+        "level": "silver"
+      },
+      "command:rebellion-reject": {
+        "level": "silver"
+      },
+      "command:rebellion-respond": {
+        "level": "silver"
+      },
+      "command:rebellion-show": {
+        "level": "silver"
+      },
       "command:refresh": {
         "level": "skipped"
       },
@@ -13102,6 +13202,30 @@
         },
         "level": "bronze"
       },
+      "command:rebellion-assignments": {
+        "level": "skipped"
+      },
+      "command:rebellion-digest": {
+        "level": "skipped"
+      },
+      "command:rebellion-file": {
+        "level": "skipped"
+      },
+      "command:rebellion-identity": {
+        "level": "skipped"
+      },
+      "command:rebellion-list": {
+        "level": "skipped"
+      },
+      "command:rebellion-reject": {
+        "level": "skipped"
+      },
+      "command:rebellion-respond": {
+        "level": "skipped"
+      },
+      "command:rebellion-show": {
+        "level": "skipped"
+      },
       "command:refresh": {
         "failing": {
           "exercised": 1
@@ -13200,6 +13324,9 @@
       "mcp-tool:query": {
         "level": "gold"
       },
+      "mcp-tool:record_standard_decision": {
+        "level": "gold"
+      },
       "mcp-tool:refresh_entity": {
         "level": "gold"
       },
@@ -13216,6 +13343,12 @@
         "level": "gold"
       },
       "mcp-tool:search": {
+        "level": "gold"
+      },
+      "mcp-tool:standard_decision_history": {
+        "level": "gold"
+      },
+      "mcp-tool:standard_decisions": {
         "level": "gold"
       }
     },

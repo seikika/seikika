@@ -335,6 +335,91 @@ The repository quickstart recorded a baseline, exited 1 after moving its linked 
 
 - Validated the updated `assess-check` skill with the Agent Skills reference validator and replayed the documented command on four evidence requests. The output included each original brief and retained the handoff controls. [Evidence request replay](audits/evidence/assessment-improvement-2026-11-28/batch-20/README.md)
 
+### First stdio connector from a released install (2026-11-28)
+
+Ran the public author walkthrough from empty directories on Linux x86-64 with Bash, Git, curl and
+the [v0.2.1 CLI binary](https://github.com/seikika/seikika/releases/tag/v0.2.1). Each run fetched
+SDK source at `b7c955db7f360bb629b1d5a7b8ed1c33260a8907`. The reader needed one language runtime
+and used local fixture data. The source host below was built at that same revision.
+
+| Walkthrough variant | v0.2.1 connector test | Source host connector test | Served entity on both hosts |
+| --- | --- | --- | --- |
+| Python 3.10.22 | 10 passed | 11 passed | `example-item:alpha` |
+| TypeScript on Node 22.18.0 | 10 passed | 11 passed | `example-item:alpha` |
+| Go 1.21.13 | 10 passed | 11 passed | `example-item:alpha` |
+| Raw stdio, Perl and JSON::PP | 10 passed | 11 passed | `example-item:alpha` |
+
+For each tab, ran the setup and reader from the page, `connector drive` with the declared kind,
+a deliberate unknown kind (nonzero exit), and the original drive again. Then ran `validate portal`,
+`connector test --name example --portal portal`, and `serve` on loopback. The entity GET returned
+the title `Example alpha` for every variant. Also built the Rust scaffold from its own directory.
+With the corrected `--portal portal`, v0.2.1 reported 10 passed and its catalog drive printed
+`example:alpha`. These runs used the Linux release and source SDKs. They did not qualify a registry
+install, another operating system, or a customer upstream.
+
+Built the Starlight site with `pnpm --filter seikika-site build` (83 pages). In Chromium at a
+375-pixel viewport, used the keyboard to select all four language tabs and copy a code example.
+Checked horizontal overflow and internal content links and fragments on the guide, protocol,
+Rust, SDK, contracts, reference overview and install pages. Both new pages scored gold on
+`maintainer-site`. The release check used the project's GitHub Releases metadata and binary.
+
+Validated the six wire transcript frames against both the v0.2.1 and pinned source JSON Schemas.
+TypeScript 5.9.3 also checked the consumer with strict NodeNext settings. The separate Grafana
+loopback suite passed 27 shared command cases per SDK and the report, served entity, and refresh
+checks on each host. At the time of the exercise the npm and PyPI connector package lookups
+returned 404 and the Go module proxy listed no tagged version.
+
+## Good Standard, Bad Standard catalog (2026-11-28)
+
+The nested Astro consumer builds 105 standard entries from one collection. Comparing names with
+[CodeRabbit's published inventory](https://docs.coderabbit.ai/tools/list) accounted for all 60
+listed integrations. Seikika derived one adoption scorecard per entry with zero diagnostics.
+Four fixtures exercise missing evidence and the documented, runnable and packaged levels.
+
+The build checks the generated skill index against the SHA-256 digest of every published skill and
+checks each standard's Markdown alternate. The Lighthouse recipe was run against a local page in
+Chromium using Lighthouse 13.6.0. A performance score of 87 against a budget of 90 produced a
+three-point shortfall and failed the ratchet. A missing category failed the input adapter.
+
+## Evidence for the Good Standard, Bad Standard rubric (2026-11-28)
+
+The [published methodology](../sites/good-standard-bad-standard/src/pages/about.astro) traces the
+directory's criteria to W3C specification and implementation guidance, ISO/IEC drafting and
+review, IETF maturity requirements, the Java Community Process, CNCF conformance submissions,
+OpenStand and the Agent Skills format. The equal weights and agent checks are editorial choices.
+
+An independent design review challenged counting installation popularity as adoption of a specific
+practice and treating a portable output format as proof that a skill works across agent harnesses.
+An implementation review removed unsupported claims, required dates on individual findings and
+clarified downstream independence. The final checks compare all card, detail, Markdown and JSON
+scores, and cover the distinction between contrary evidence and an inconclusive trial. A separately
+recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
+produced no completed harness runs. Its deterministic fixture remains available for replay.
+
+### Shared connector simulation fixtures (2026-11-28)
+
+Compared the customer inventory rehearsal with the SDK, supervisor and PostgreSQL runners on
+main at `43b322dd`. All four start a local Seikika host. The SDK and service-catalog acceptance
+runners also start the same Grafana base image with the same dashboard. The inventory rehearsal
+now installs the checkout's SDK in a temporary operator directory. The [simulation guide](../extensions/connectors/operations.md#reuse-an-existing-simulator)
+lists the shared helpers and the scenarios that own their own upstream contracts.
+
+- Ran `python3 extensions/connectors/tests/customer_pilot.py --seikika PATH` with the released
+  Linux x86-64 v0.2.1 executable (10 conformance checks) and the checkout build (11).
+  Both retained three entities through two failed scheduled scans, then added and removed the expected IDs.
+- Ran `extensions/connectors/tests/with-grafana.sh` against the real digest-pinned image.
+  Python, TypeScript/Node and Go passed 27 wire cases per SDK and 11 host checks per reader.
+  Ran `scripts/service-catalog-acceptance.sh` with OpenFGA and Chromium. The shared container
+  served Grafana and Prometheus; the Cloudflare and GitHub emulators, catalog API and browser
+  assertions passed. Used Go 1.21.13 with VCS stamping disabled for this sandboxed worktree.
+- Ran `python3 extensions/connectors/tests/postgres.py` with PostgreSQL 16. All three SDK
+  processes refreshed a dashboard. A fresh server recovered it from the database, then the
+  suite verified inventories of 1,201 and 1,131 records across paginated reads.
+- Ran `python3 extensions/connectors/tests/lifecycle.py`. Failed reports and incomplete
+  exports, invalid sessions and supervisor recovery passed. This kernel exercised the
+  refusal path for required confinement. A separate cleanup probe confirmed that a failed
+  scenario preserves its original exception and stops a child that ignores SIGTERM.
+
 ## 2026-11-28 · Assessment improvement loops
 
 The merged campaign advanced from 92 to 284 of 375 verified assessment-evidence passes. The last 91 all needed an independent reviewer. The separate findings-closure campaign recorded 68 of 331. Twenty cohorts contained 400 slots and 279 distinct assessment IDs, including repeated controls and returning cases. Batch 6 removed seven passes after contributor attribution exposed self-reviews. Use reviewer throughput, the ground truth of each assessment, and product repairs as separate measures. [Campaign PR](https://github.com/seikika/seikika/pull/186) · [Batch 6](audits/evidence/assessment-improvement-2026-11-28/batch-06/README.md) · [Batch 20](audits/evidence/assessment-improvement-2026-11-28/batch-20/README.md)

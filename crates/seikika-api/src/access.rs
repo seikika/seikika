@@ -27,6 +27,25 @@ pub struct Visibility {
     pub details: bool,
 }
 
+impl Visibility {
+    pub(crate) fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
+        self.view
+            && match facet {
+                None | Some("public") => true,
+                Some("operator") => admin,
+                Some(_) => self.details,
+            }
+    }
+}
+
+pub(crate) fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
+    card.facets
+        .as_ref()
+        .and_then(|f| f.get(part))
+        .and_then(Value::as_str)
+        .unwrap_or(if part == "summary" { "public" } else { "owner" })
+}
+
 impl AppState {
     /// Authenticate the request and map the subject to a `user:` entity (by email for email
     /// subjects, else by login).
@@ -299,26 +318,14 @@ impl AppState {
             let Some(score) = p.derived.scores.get(&sc.name).and_then(|m| m.get(id)) else {
                 continue;
             };
-            let facet = |part: &str| {
-                sc.facets
-                    .as_ref()
-                    .and_then(|f| f.get(part))
-                    .and_then(Value::as_str)
-                    .unwrap_or(if part == "summary" { "public" } else { "owner" })
-                    .to_owned()
-            };
-            let can = |f: &str| match f {
-                "public" => vis.view,
-                "operator" => caller.admin,
-                _ => vis.details,
-            };
-            let level = if can(&facet("summary")) {
+            let summary = score_facet(sc, "summary");
+            let level = if vis.allows_facet(caller.admin, Some(summary)) {
                 json!(score.level)
             } else {
                 redacted(
                     &p.derived,
                     id,
-                    if facet("summary") == "operator" {
+                    if summary == "operator" {
                         "admin"
                     } else {
                         "can_view_details"
@@ -327,8 +334,8 @@ impl AppState {
             };
             let mut card = json!({"level": level});
             if let Some(rules) = &score.rules {
-                let details = facet("details");
-                card["rules"] = if can(&details) {
+                let details = score_facet(sc, "details");
+                card["rules"] = if vis.allows_facet(caller.admin, Some(details)) {
                     let fixes: serde_json::Map<String, Value> = sc
                         .rules
                         .iter()

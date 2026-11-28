@@ -15,6 +15,9 @@ const input = fileURLToPath(new URL(scripts[0][1].replace(/^\//, ""), dist));
 const result = await build({
   configFile: false,
   logLevel: "warn",
+  // A CLI report is one document. Vite's optional preload helper may otherwise leave
+  // module-only syntax in the standalone classic script distributed by -o web.
+  define: { "import.meta.url": "document.baseURI", "import.meta.resolve": "undefined" },
   build: {
     write: false,
     modulePreload: false,
@@ -27,7 +30,9 @@ if (chunks.length !== 1 || chunks[0].type !== "chunk") {
 }
 const client = chunks[0].code.replace(/<\/script/gi, match => "<\\/" + match.slice(2));
 const sheets = /<link rel="stylesheet" href="([^"]+)">/g;
-let template = html.replace(/<title>[^<]*<\/title>/, '<title>Seikika report</title>').replace(entry, '<script type="module">/*CLIENT*/</script>').replace(data, "$1/*DATA*/$2");
+// The reusable CLI template is built from the starter fixture; its title must not leak into exports.
+const fixtureTitle = html.match(/<title>([^<]*)<\/title>/)[1];
+let template = html.replace(`<title>${fixtureTitle}</title>`, "<title>Seikika report</title>").replace(`<h1>${fixtureTitle}</h1>`, "<h1>Seikika report</h1>").replace(entry, "").replace("</body>", '<script type="module">/*CLIENT*/</script></body>').replace(data, "$1/*DATA*/$2");
 for (const match of html.matchAll(sheets)) {
   const css = await readFile(new URL(match[1].replace(/^\//, ""), dist), "utf8");
   template = template.replace(match[0], () => "<style>" + css + "</style>");

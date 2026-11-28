@@ -1,0 +1,44 @@
+name: standards-evidence
+assert:
+  - name: verified dimensions produce one point each
+    expect: >-
+      score('standard-evidence', 'standard:verified').rules['definition'] ==
+      'pass' && score('standard-evidence',
+      'standard:verified').rules['measurement'] == 'pass' &&
+      score('standard-evidence', 'standard:verified').rules['conformance'] ==
+      'pass' && score('standard-evidence',
+      'standard:verified').rules['first-run'] == 'pass' &&
+      score('standard-evidence', 'standard:verified').rules['ci'] == 'pass' &&
+      score('standard-evidence', 'standard:verified').rules['adoption'] ==
+      'pass' && score('standard-evidence',
+      'standard:verified').rules['guidance'] == 'pass' &&
+      score('standard-evidence', 'standard:verified').rules['portability'] ==
+      'pass'
+  - name: unknown dimensions produce zero points
+    expect: >-
+      score('standard-evidence', 'standard:unknown').rules['definition'] ==
+      'fail' && score('standard-evidence',
+      'standard:unknown').rules['measurement'] == 'fail' &&
+      score('standard-evidence', 'standard:unknown').rules['conformance'] ==
+      'fail' && score('standard-evidence',
+      'standard:unknown').rules['first-run'] == 'fail' &&
+      score('standard-evidence', 'standard:unknown').rules['ci'] == 'fail' &&
+      score('standard-evidence', 'standard:unknown').rules['adoption'] ==
+      'fail' && score('standard-evidence',
+      'standard:unknown').rules['guidance'] == 'fail' &&
+      score('standard-evidence', 'standard:unknown').rules['portability'] ==
+      'fail'
+  - name: contrary dimensions produce zero points
+    expect: >-
+      score('standard-evidence', 'standard:contrary').rules['definition'] ==
+      'fail' && score('standard-evidence',
+      'standard:contrary').rules['measurement'] == 'fail' &&
+      score('standard-evidence', 'standard:contrary').rules['conformance'] ==
+      'fail' && score('standard-evidence',
+      'standard:contrary').rules['first-run'] == 'fail' &&
+      score('standard-evidence', 'standard:contrary').rules['ci'] == 'fail' &&
+      score('standard-evidence', 'standard:contrary').rules['adoption'] ==
+      'fail' && score('standard-evidence',
+      'standard:contrary').rules['guidance'] == 'fail' &&
+      score('standard-evidence', 'standard:contrary').rules['portability'] ==
+      'fail'

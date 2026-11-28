@@ -1,0 +1,13 @@
+apiVersion: seikika.com/package/v0
+name: lighthouse
+version: 0.1.0
+description: Evaluate the Lighthouse category scores recorded for a page.
+parameters:
+  command:
+    type: array
+    description: Local command emitting Lighthouse category records.
+  minimum:
+    type: integer
+    default: 90
+    description: Lowest accepted category score, as a percentage from 0 to 100.
+fragments: [scorecard.yaml]

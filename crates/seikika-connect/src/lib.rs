@@ -18,5 +18,10 @@ pub mod github_app;
 pub mod hub;
 pub mod sarif;
 pub mod sdk;
+pub mod stdio;
 
 pub use hub::{Command, Hub, Request, Status};
+
+/// Environment assignment passed by a stdio host to select the wire major version.
+/// A missing variable means v1 for compatibility with older hosts.
+pub const STDIO_PROTOCOL: (&str, &str) = ("SEIKIKA_CONNECTOR_PROTOCOL", "v1");

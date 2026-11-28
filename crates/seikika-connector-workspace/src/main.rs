@@ -1278,6 +1278,7 @@ impl Workspace {
     }
 
     fn refresh(&self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+        let requested_kind = cmd["kind"].as_str();
         let mut crates = BTreeSet::new();
         let mut assessments = BTreeSet::new();
         for id in cmd["external_ids"]
@@ -1286,6 +1287,12 @@ impl Workspace {
             .flatten()
             .filter_map(Value::as_str)
         {
+            if let Some(kind) = requested_kind
+                && id.split_once(':').is_none_or(|(prefix, _)| prefix != kind)
+            {
+                out.not_found(kind, id);
+                continue;
+            }
             if id.starts_with("assessment:") {
                 assessments.insert(id);
             } else {
@@ -1689,37 +1696,50 @@ async fn federated_repositories(
                 out.snapshot_complete(kind);
             }
         }
-        Some("refresh") => {
-            let ids: BTreeSet<_> = cmd["external_ids"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .collect();
-            let mut records = if ids.iter().any(|id| {
-                id.split_once(':').is_some_and(|(prefix, _)| {
-                    prefix == kind || config.workflows && prefix == workflow
-                })
-            }) {
-                organization_rows(config.scan().await?)
-            } else {
-                BTreeMap::new()
-            };
-            for id in ids {
-                match records.remove(id) {
-                    Some((kind, record)) => out.record(kind, id, record),
-                    None => out.not_found(
-                        if id.starts_with("federated-workflow:") {
-                            workflow
-                        } else {
-                            kind
-                        },
-                        id,
-                    ),
-                }
+        Some("refresh") => return refresh_federated_repositories(config, cmd, out).await,
+        other => return Err(format!("unsupported command {other:?}")),
+    }
+    Ok(())
+}
+
+async fn refresh_federated_repositories(
+    config: &github_org::Config,
+    cmd: &Value,
+    out: &mut Out,
+) -> Result<(), String> {
+    let kind = github_org::KIND;
+    let workflow = github_org::WORKFLOW_KIND;
+    let requested_kind = cmd["kind"].as_str();
+    let ids: BTreeSet<_> = cmd["external_ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let mut records = if ids.iter().any(|id| {
+        id.split_once(':').is_some_and(|(prefix, _)| {
+            requested_kind.is_none_or(|k| k == prefix)
+                && (prefix == kind || config.workflows && prefix == workflow)
+        })
+    }) {
+        organization_rows(config.scan().await?)
+    } else {
+        BTreeMap::new()
+    };
+    for id in ids {
+        match records.remove(id) {
+            Some((k, record)) if requested_kind.is_none_or(|requested| requested == k) => {
+                out.record(k, id, record);
+            }
+            _ => {
+                let fallback = if id.starts_with("federated-workflow:") {
+                    workflow
+                } else {
+                    kind
+                };
+                out.not_found(requested_kind.unwrap_or(fallback), id);
             }
         }
-        other => return Err(format!("unsupported command {other:?}")),
     }
     Ok(())
 }

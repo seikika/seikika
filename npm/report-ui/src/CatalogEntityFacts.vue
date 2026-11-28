@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DataValue from "@seikika/ui/components/DataValue.vue";
+import CatalogField from "./extensions/CatalogField.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { CatalogReport } from "./types";
 import type { Summary } from "./lib/summary";
@@ -24,7 +24,7 @@ const entityLink = (id: string) => props.summary.kindOf[id] ? "#" + catalogEntit
       <p v-else-if="details.length > 1" class="sub">{{ sourceLabel(data, primary) }}</p>
       <dl>
         <template v-for="(value, name) in detail?.fields" :key="name">
-          <dt>{{ name }}</dt><dd><DataValue :value="value" :entity-href="entityLink" />
+          <dt>{{ name }}</dt><dd><CatalogField :entity-id="id" :kind="summary.kindOf[id]" :field="String(name)" :value="value" :entity-href="entityLink" />
             <small v-if="detail?.provenance?.[name]" class="sub"> · {{ detail.provenance[name] }}</small></dd>
         </template>
       </dl>
