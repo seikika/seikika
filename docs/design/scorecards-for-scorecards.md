@@ -299,9 +299,9 @@ seikika assess check .seikika --skip runner,github-actions \
 - Use `--share-rubrics` with `--with-briefs -o json` to emit each rubric once in the top-level
   `rubrics` object. To reconstruct a complete brief, set its `rubric` field from the object entry
   named by the queue item's `rubric` field.
-- Add `--with-primary-briefs` to include a `primaryBrief` for assessment review repairs from the
-  same snapshot. It identifies the original subject's current version and existing assessment path
-  even when the original already passes its own rubric. With shared rubrics, `primaryRubric`
+- Add `--with-primary-briefs` to include a `primaryBrief` for assessment review repairs and
+  evidence requests from the same snapshot. It identifies the original subject's current version
+  and existing assessment path even when the original already passes its own rubric. With shared rubrics, `primaryRubric`
   identifies its rubric. The brief's `recordedAssessment` gives the stored hashes and whether
   the original is fresh, stale, or missing. The option leaves independent handoffs without briefs.
 - Pass `--reviewer` to flag work assigned to its original assessor. Hand off those reviews to an

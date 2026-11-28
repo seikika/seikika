@@ -366,7 +366,7 @@ fn add_briefs(
             Err(error) => row["briefUnavailable"] = json!(error),
         }
         if options.with_primary_briefs
-            && row["action"] == "repair"
+            && matches!(row["action"].as_str(), Some("repair" | "collect-evidence"))
             && let Some(assessed) = row["assessedEntity"].as_str()
         {
             match primary_brief(manifest, derived, files, &id, assessed) {

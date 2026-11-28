@@ -359,7 +359,7 @@ fn reviews_stop_at_one_level() {
     let failing = std::fs::read_to_string(&file)
         .unwrap()
         .replace("verdict: pass", "verdict: fail");
-    std::fs::write(&file, failing).unwrap();
+    std::fs::write(&file, &failing).unwrap();
     let queue_args = [
         "assess",
         "check",
@@ -407,6 +407,12 @@ fn reviews_stop_at_one_level() {
         brief["recordedAssessment"],
         serde_json::json!({"state":"stale","subjectHash":"999999999999","rubricHash":null})
     );
+    std::fs::write(&file, failing.replace("verdict: fail", "verdict: unsure")).unwrap();
+    let evidence: Value = serde_json::from_str(&stdout(&seikika(&queue_args))).unwrap();
+    let row = &evidence["queue"][0];
+    assert_eq!(row["action"], "collect-evidence");
+    assert_eq!(row["primaryRubric"], "thing-review");
+    assert_eq!(row["primaryBrief"], stale["queue"][0]["primaryBrief"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
