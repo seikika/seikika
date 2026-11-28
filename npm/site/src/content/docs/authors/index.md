@@ -57,3 +57,11 @@ seikika doctor .
 Commit `seikika.lock` with the manifest. The lock records the package content hash. On a clean CI runner, use `seikika install --frozen` to fill the cache from the committed lock. [Gate pull requests](/operators/ci/) describes how the report action uses the lock.
 
 For the publishing checklist and release handoff, see [Package author development lifecycle](https://github.com/seikika/seikika/blob/main/docs/design/package-author-sdlc.md). Package distribution uses Git or local paths. The OCI registry mirror remains planned.
+
+## When an adopter finds a defect
+
+Before publishing a rule, run one real consumer operation that the rule is meant to protect. Keep that example alongside the passing and failing rule fixtures. A file-presence check can pass while the package manager still selects the wrong release.
+
+When a team challenges your standard, reproduce its example on the assigned revision. Check which other consumers depend on the existing behavior. In the [two-mirror hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence), removing a yanked file worked for fresh builds and broke hash-pinned replay. The steward kept the accepted behavior for the first team and narrowed the requirement for the second.
+
+Record your disposition and its reason on the originating case. For a correction, publish the successor and tell the affected adopter which revision to install and which consumer test to repeat. The adopter records verification after observing the remedy. [Review and verify a remedy](/operators/standards/#review-and-verify-a-remedy)
