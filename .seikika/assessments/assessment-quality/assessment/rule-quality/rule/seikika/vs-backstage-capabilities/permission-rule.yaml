@@ -1,47 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/permission-rule
 rubric: assessment-quality
-subjectHash: 3bbf94bb77eb
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 859dce4ba7a6
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/permission-rule.yaml
-      hold:
-      - backstage-comparison.yaml:155-157 is the field.
-      - RESEARCH.md:122 is "custom permission rule", and :111 says
-        "configuration only, no code".
-      - experiments/backstage-compare/facts.yaml:90-92 and 178-180 are the facts.
-      - README.md:20 runs Seikika with the OpenFGA model in
-        experiments/backstage-compare/portal/authz/model.fga.
-      - docs/v1-spec.md:66 is M3.
-      - README.md:53 and ADJUDICATION.md:114 are the bar.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/permission-rule.yaml.
+      .seikika/standards/backstage-comparison.yaml asks for a custom model and
+      experiments/backstage-compare/facts.yaml records support manually. The
+      checked contract and declared example in docs/v1-spec.md provide
+      separate evidence.
   - criterion: complete
     verdict: pass
     reason: >-
-      hard-to-game fails correctly: the value is typed, although the harness
-      runs a custom model. measures-intent passes and flags that Backstage
-      passes with code, against RESEARCH.md:111. The rule's rationale concedes
-      this openly (backstage-comparison.yaml:1048-1049), so the rule means
-      what it says. fix-leads-to-pass and threshold-justified are right.
+      The original considers authoring a rule and proving the model actually
+      governs a permitted and denied read.
+      experiments/backstage-compare/RESEARCH.md distinguishes the intended
+      use.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Each verdict rests on readable sources. The one judgement, accepting
-      Backstage's code policy, is grounded in the rule's own rationale, not in
-      taste.
+      The checked-in benchmark portal in experiments/backstage-compare/portal
+      and the model syntax in docs/v1-spec.md make the configuration
+      reproducible. experiments/backstage-compare/snapshot.py shows the
+      remaining manual fact.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestion probes one denied read and one allowed read under each
-      arm's model or policy, instead of reading
-      experiments/backstage-compare/facts.yaml. That makes the fact measured
-      and changes hard-to-game.
+      Checking allowed and denied results with the same known fixture would
+      make the criterion in .seikika/standards/backstage-comparison.yaml
+      auditable.
 summary: >-
-  An accurate assessment that engages with the entity. It notices that the
-  harness's own Seikika arm already runs a custom model, and that
-  Backstage's code policy goes against the brief's configuration-only
-  scenarios. Its verdicts and suggestion are sound.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

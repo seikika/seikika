@@ -1,45 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/docs
 rubric: assessment-quality
-subjectHash: 92a26c1da275
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: af8e7b18133c
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      measures-intent cites RESEARCH.md:115 for "TechDocs page render". In
-      experiments/backstage-compare/RESEARCH.md, line 115 is "full-text
-      search", and TechDocs is 116. The fix-leads-to-pass reason quotes
-      docs/v1-spec.md:68 "Not yet: ... the UI pages" for the UI extension
-      contract, but those are the action, run and approval pages. The contract
-      is unbuilt because §7.6 is not in that line's "Built" list. The rest
-      holds: backstage-comparison.yaml:141-143, facts.yaml:80 and 167,
-      README.md:53 and ADJUDICATION.md:114.
-    suggestion: >-
-      Cite RESEARCH.md:116. Support "unbuilt" with §7.6's absence from
-      "Built:" in docs/v1-spec.md:68.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs.yaml.
+      .seikika/standards/backstage-comparison.yaml sets a component-specific
+      rendering condition and experiments/backstage-compare/facts.yaml
+      supplies a manual result. experiments/backstage-compare/RESEARCH.md
+      names the documented page scenario.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails are right. The fact is the one-line facts.yaml:80. The fix
-      (backstage-comparison.yaml:970-971) names a principle, not a connector,
-      route or page. measures-intent and threshold-justified match the
-      sources.
+      The original evaluates rendered pages, their serving mechanism and the
+      absence of an actual page-open probe. These are distinct from the design
+      direction in docs/design/seikika-and-tools.md.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Neither fail rests on taste. No harness step opens a component's docs,
-      and the fix text names no code. A second assessor would reach the same
-      verdicts.
+      The recorded value can be reproduced through
+      experiments/backstage-compare/snapshot.py. A fixture page and rendered
+      response are needed for a real capability repro.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested fix names the connector, a route in
-      crates/seikika-api/src/routes.rs and the rerun. The hard-to-game
-      suggestion adds a surface.py fetch. Each would change its verdict.
+      Naming a doc artifact and checking the served page would make the
+      remediation in .seikika/standards/backstage-comparison.yaml actionable
+      without changing the charter in docs/design/seikika-and-tools.md.
 summary: >-
-  The verdicts and suggestions are right. supported fails on a citation
-  that points at the wrong scenario: RESEARCH.md:115 is full-text search,
-  and TechDocs is 116. The quote meant to show the UI extension contract
-  unbuilt is also about other pages.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

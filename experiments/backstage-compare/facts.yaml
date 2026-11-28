@@ -4,6 +4,7 @@
 # add-on is recorded with its source). Each product is judged as it ships to production: the
 # container image for Seikika, the create-app Dockerfile's configuration for Backstage.
 # snapshot.py merges these with the measured facts into .seikika/comparisons/.
+# Manual fields must have names distinct from the collected fields.
 seikika:
   loopbackByDefault:
     value: false

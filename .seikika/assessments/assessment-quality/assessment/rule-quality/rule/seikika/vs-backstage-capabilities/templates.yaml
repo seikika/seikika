@@ -1,48 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/templates
 rubric: assessment-quality
-subjectHash: 667f0560d2c8
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: df3424153c2e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      measures-intent cites RESEARCH.md:116 for "template / self-service
-      run". In experiments/backstage-compare/RESEARCH.md, line 116 is
-      "TechDocs page render", and the template scenario is 117. The rest
-      holds:
-      - backstage-comparison.yaml:144-146 is the field.
-      - facts.yaml:81-83 and 168 are the facts.
-      - D01M86BY3YQX3SA1W99QXF1QA1H "Lifts D64's pause on M5".
-      - docs/v1-spec.md:68 lists `seikika run` and the `change` executor as
-        built, and :46 defers template executors.
-      - The rule's first link is D01M7VTP0HG0000000000000000
-        (backstage-comparison.yaml:991-992).
-    suggestion: Cite RESEARCH.md:117 for the template scenario.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/templates.yaml.
+      The older rule in .seikika/standards/backstage-comparison.yaml
+      instructed readers to wait for a pause. docs/v1-spec.md now documents
+      built federated actions and the change executor, while
+      experiments/backstage-compare/facts.yaml remains the historical
+      comparison input.
   - criterion: complete
     verdict: pass
     reason: >-
-      fix-leads-to-pass fails correctly: the fix
-      (backstage-comparison.yaml:983-984) waits on a lifted pause.
-      hard-to-game fails correctly too. The rationale's "paused while their
-      coordination is reviewed" (:988-989) is just as stale. That is not a
-      rule-quality criterion, and the summary's "describe a world before"
-      covers it.
+      The assessment distinguishes having an action runner from exercising the
+      actual template scenario. experiments/backstage-compare/RESEARCH.md
+      defines the expected end result.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The stale fix is a dated fact: D01M86BY3YQX3SA1W99QXF1QA1H against the
-      fix text. A second assessor would reach the same verdicts.
+      scripts/m5-acceptance.sh verifies the runner path and
+      experiments/backstage-compare/snapshot.py reproduces the historic
+      boolean. A dedicated component-creation probe would connect the two.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested fix names a `change` action, action-runs.md and the
-      facts.yaml/snapshot.py step, and replaces the pause link. The
-      hard-to-game suggestion runs a template on both arms. Each would change
-      its verdict.
+      The updated fix in .seikika/standards/backstage-comparison.yaml gives a
+      testable portal action and outcome. The original recommendation to
+      measure it instead of editing experiments/backstage-compare/facts.yaml
+      remains applicable.
 summary: >-
-  A strong assessment. It catches that the fix and link still point at the
-  M5 pause that D01M86BY3YQX3SA1W99QXF1QA1H lifted, and it suggests a
-  concrete replacement. supported fails only on an off-by-one scenario
-  citation: RESEARCH.md:116 is TechDocs, and templates is 117.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

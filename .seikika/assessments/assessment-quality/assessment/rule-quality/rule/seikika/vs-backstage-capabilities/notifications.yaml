@@ -1,46 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/notifications
 rubric: assessment-quality
-subjectHash: 4e6e9c944628
-assessor: {kind: agent, name: cursor-reviewer-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: ac39b55322bd
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/notifications.yaml
-      hold:
-      - backstage-comparison.yaml:154 is the field, and RESEARCH.md:121 is
-        "notifications".
-      - facts.yaml:89 and 177 are the facts.
-      - docs/v1-spec.md:50 defers notifications to Phase 2.
-      - snapshot.py:85 overlays the facts.
-      - docs/design/campaigns.md:170 sends owner notifications to
-        notifications.md, which exists and designs the webhook channel.
-      - The rule links campaigns.md (backstage-comparison.yaml:1039-1040).
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/notifications.yaml.
+      .seikika/standards/backstage-comparison.yaml checks whether a user sees
+      a notification, while experiments/backstage-compare/facts.yaml contains
+      an assertion. docs/design/notifications.md describes the intended
+      delivery path.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails are right. The fact is typed (facts.yaml:89). The fix
-      (backstage-comparison.yaml:1032-1034) names a channel, not a place, and
-      links the doc that defers the work. measures-intent and
-      threshold-justified match the sources.
+      The review separates an event, its routing and a delivered notification.
+      experiments/backstage-compare/RESEARCH.md identifies the comparison
+      condition.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The wrong link and the place-less fix are readable facts
-      (campaigns.md:170, backstage-comparison.yaml:1032-1040). A second
-      assessor would reach the same verdicts.
+      experiments/backstage-compare/snapshot.py reproduces the hand-set fact.
+      Delivering a known event through a fixture sink would make the real
+      behavior reproducible.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested fix links notifications.md, names the snapshot loop in
-      crates/seikika-api and adds the facts.yaml/snapshot.py step. The
-      hard-to-game suggestion adds a webhook probe. Each would change its
-      verdict.
+      Adding such an event and sink would verify the criterion in
+      .seikika/standards/backstage-comparison.yaml, whose source now points to
+      docs/design/notifications.md.
 summary: >-
-  An accurate assessment whose best finding is checkable: the rule links
-  campaigns.md, which itself defers owner notifications to
-  docs/design/notifications.md. Both fails and their suggestions are
-  sound.
+  Independently checked the comparison assessment against the current
+  declarations, docs and executable checks.

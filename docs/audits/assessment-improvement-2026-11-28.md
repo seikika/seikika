@@ -118,3 +118,5 @@ The [sixth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch
 The [seventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-07/README.md) records maintainer scorecard reviews, parsed site link checks and matching campaign summaries in queue output and run manifests.
 
 The [eighth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-08/README.md) records scorecard reviews and a replay after aligning rubric freshness across the advisory review scorecards.
+
+The [ninth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-09/README.md) records comparative reviews and a replay that prevents manual facts from overwriting benchmark measurements.
