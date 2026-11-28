@@ -535,6 +535,11 @@
           "825aff0c"
         ]
       },
+      "example:examples/catalog-ui-extensions/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:examples/reference-portal/executors/github-apps/README.md": {
         "says-how-to-check": [
           "825aff0c"
@@ -5286,6 +5291,9 @@
       "doc:examples/acme-live/README.md": {
         "level": "silver"
       },
+      "doc:examples/catalog-ui-extensions/README.md": {
+        "level": "silver"
+      },
       "doc:examples/cloudflare-containers/README.md": {
         "level": "silver"
       },
@@ -5555,6 +5563,12 @@
         },
         "level": "bronze"
       },
+      "example:examples/catalog-ui-extensions/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
       "example:examples/cloudflare-containers/README.md": {
         "level": "gold"
       },
@@ -5781,6 +5795,12 @@
       }
     },
     "maintainer-package": {
+      "package-json:examples/catalog-ui-extensions/package.json": {
+        "level": "gold"
+      },
+      "package-json:examples/catalog-ui-extensions/performance/package.json": {
+        "level": "gold"
+      },
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
