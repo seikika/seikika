@@ -732,6 +732,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn late_success_cannot_certify_an_expired_incomplete_scan() {
+        let hub = Hub::new();
+        let id = hub.enqueue(Request {
+            command: "resync",
+            kind: None,
+            kinds: vec!["repository".into()],
+            ..req(&[], "background")
+        });
+        hub.take("github", Duration::ZERO).await;
+        hub.inner
+            .lock()
+            .unwrap()
+            .commands
+            .get_mut(&id)
+            .unwrap()
+            .deadline = 0;
+        assert_eq!(hub.get(&id).unwrap().status, Status::TimedOut);
+        let late = [
+            json!({"type": "snapshot_complete", "command_id": id, "kind": "repository"}),
+            json!({"type": "complete", "command_id": id, "status": "succeeded"}),
+        ];
+        assert!(hub.on_messages("github", &late, 3).is_empty());
+        let result = hub.get(&id).unwrap();
+        assert_eq!(result.status, Status::Failed);
+        assert_eq!(result.errors[0]["code"], "incomplete_snapshot");
+        assert_eq!(hub.last_read("github", "repository"), None);
+    }
+
+    #[tokio::test]
     async fn disconnect_fails_delivered_work_and_preserves_undelivered_work() {
         let hub = Hub::new();
         hub.begin_session("github");

@@ -1,5 +1,6 @@
 """Exercise real child-process failure, restart, deadlines and required confinement."""
 
+import argparse
 from contextlib import contextmanager
 import json
 import os
@@ -290,6 +291,7 @@ def confinement(cli):
                     "required confinement: kernel unavailable, readiness reports one refusal, connector never started",
                     flush=True,
                 )
+                return False
             else:
                 assert (
                     wait_for(lambda: api(base, f"/v1/entities/dashboard:{UID}"))[
@@ -302,19 +304,30 @@ def confinement(cli):
                     "required confinement: host launched a confined connector and served its entity",
                     flush=True,
                 )
+                return True
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["child"]:
         connector()
     else:
-        cli = Path(
-            sys.argv[1]
-            if len(sys.argv) > 1
-            else AREA.parents[1] / "target/debug/seikika"
-        ).resolve()
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument(
+            "cli",
+            type=Path,
+            nargs="?",
+            default=AREA.parents[1] / "target/debug/seikika",
+        )
+        parser.add_argument(
+            "--require-landlock",
+            action="store_true",
+            help="fail if this host cannot start a confined connector",
+        )
+        args = parser.parse_args()
+        cli = args.cli.resolve()
+        if not confinement(cli) and args.require_landlock:
+            sys.exit("production gate failed: a Landlock-enabled host is required")
         report(cli)
         drive(cli)
         preserves_inventory(cli)
         recover(cli)
-        confinement(cli)
