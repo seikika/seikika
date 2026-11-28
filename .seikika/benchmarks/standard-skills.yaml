@@ -10,7 +10,7 @@ records:
     rival: >-
       Owner guide with the same scoped portal, normal report command and
       native domain tools.
-    repos: [seikika/seikika@7fbdc882]
+    repos: [seikika/seikika@baf0e41b]
     status: complete
     ran: 2026-11-28
     outcome: >-

@@ -8,9 +8,9 @@ import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REV = "7fbdc882"
-GUIDANCE_REV = "b555ffdb"
-WITNESS_REV = "e9ce01ac"
+REV = "baf0e41b"
+GUIDANCE_REV = "ac10798d"
+WITNESS_REV = "cf0eccb1"
 DOC = "npm/site/src/content/docs/operators/standards.md"
 PACKAGE = "tools/receipt/package.json"
 SCHEMA = "crates/seikika-model/schema/executor-messages.schema.json"

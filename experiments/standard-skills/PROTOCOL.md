@@ -1,6 +1,6 @@
 # Standard-derived skills beyond writing
 
-Pin the source to 7fbdc882. Pair a fresh agent using the existing guide, scoped portal and normal report command with a fresh agent using the same guide and portal plus a generated skill and its discovery cue. Use identical tasks, source bytes, tools and execution limits within each pair. Assign independent checkouts and grade by applied changes, including a behavioral counterexample hidden from the writer. Both groups can use native domain tools. Across three pairs this is a feasibility study, not an estimate of relative model performance.
+Pin the source to baf0e41b. Pair a fresh agent using the existing guide, scoped portal and normal report command with a fresh agent using the same guide and portal plus a generated skill and its discovery cue. Use identical tasks, source bytes, tools and execution limits within each pair. Assign independent checkouts and grade by applied changes, including a behavioral counterexample hidden from the writer. Both groups can use native domain tools. Across three pairs this is a feasibility study, not an estimate of relative model performance.
 
 | Task | Visible scorecard defect | Independent acceptance condition |
 |---|---|---|

@@ -35,7 +35,7 @@ The comparison is small, uses one repository and one agent configuration, and do
 
 ## Reproduce
 
-Build the CLI and workspace connector in the checkout root. The grader requires Python 3.12 or later, jsonschema, Node and npm. The shared reference validator also requires PyYAML. Keep the feature branch history. The harness reads Git revisions `7fbdc882` (task input), `b555ffdb` (original skills and guides) and `e9ce01ac` (negative-control procedure).
+Build the CLI and workspace connector in the checkout root. The grader requires Python 3.12 or later, jsonschema, Node and npm. The shared reference validator also requires PyYAML. Keep the feature branch history. The harness reads Git revisions `baf0e41b` (task input), `ac10798d` (original skills and guides) and `cf0eccb1` (negative-control procedure).
 
 ```sh
 cargo build --locked -p seikika-cli -p seikika-connector-workspace

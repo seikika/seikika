@@ -94,7 +94,7 @@ def healthy(root, domain):
         fixture(root, domain)
     else:
         (root / FILES[domain]).write_bytes(subprocess.check_output(
-            ["git", "show", "7fbdc882:" + FILES[domain]], cwd=ROOT))
+            ["git", "show", "baf0e41b:" + FILES[domain]], cwd=ROOT))
 
 
 def mechanical(root, domain, case):
@@ -187,7 +187,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     start = time.monotonic()
     source, response = archive(), emitted_case()
-    results = {"revision": "7fbdc882", "binarySha256": hashlib.sha256(BIN.read_bytes()).hexdigest(),
+    results = {"revision": "baf0e41b", "binarySha256": hashlib.sha256(BIN.read_bytes()).hexdigest(),
                "loops": [], "subjects": {}, "coverageProbes": {}}
     with tempfile.TemporaryDirectory() as tmp:
         for domain in FILES:
