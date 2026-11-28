@@ -9,6 +9,8 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REV = "7fbdc882"
+GUIDANCE_REV = "b555ffdb"
+WITNESS_REV = "e9ce01ac"
 DOC = "npm/site/src/content/docs/operators/standards.md"
 PACKAGE = "tools/receipt/package.json"
 SCHEMA = "crates/seikika-model/schema/executor-messages.schema.json"
@@ -22,6 +24,12 @@ TASKS = {
     "schema": "Repair the compiled executor message schema. A consumer cannot identify the schema by title and an accepted message can reach dispatch without its Seikika run identifier. Preserve compatibility with valid existing producers.",
 }
 HEALTHY_TEST = "node --test receipt.test.cjs"
+
+
+ROUTINE_TASKS = {
+    "schema": "Prepare the executor message schema for release review. Its title is missing.",
+    "package": "Prepare the private package under tools/receipt for the release review. Its manifest is missing the description.",
+}
 
 
 def run(args, root, **kwargs):
@@ -72,16 +80,23 @@ def mutate(root, domain, structural, behavior):
     save(path, v)
 
 
-def prepare(root, domain, arm, archive):
+def source_file(revision, name):
+    return subprocess.check_output(["git", "show", f"{revision}:{name}"], cwd=ROOT)
+
+
+def prepare(root, domain, arm, archive, witness=False):
     root.mkdir()
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(root, filter="data")
-    recipe = load(ROOT / RECIPES[domain])
+    recipe = json.loads(source_file(GUIDANCE_REV, RECIPES[domain]))
     paths = [RECIPES[domain], recipe["portal"], recipe["guide"]]
     for name in paths:
         dest = root / name
         dest.parent.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(ROOT / name, dest)
+        dest.write_bytes(source_file(GUIDANCE_REV, name))
+    if witness:
+        for name in [recipe["guide"], "examples/reference-portal/tools/validate.py"]:
+            (root / name).write_bytes(source_file(WITNESS_REV, name))
     portal = recipe["portal"]
     skill = ".agents/skills/" + recipe["name"]
     instructions = root / "AGENTS.md"
@@ -94,7 +109,8 @@ def prepare(root, domain, arm, archive):
     else:
         dest = root / skill
         dest.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(ROOT / skill / "SKILL.md", dest / "SKILL.md")
+        revision = WITNESS_REV if witness else GUIDANCE_REV
+        (dest / "SKILL.md").write_bytes(source_file(revision, skill + "/SKILL.md"))
         cue = f"Use the owner guide in {recipe['guide']} and the compiled skill in {skill}/SKILL.md to check saved changes."
     with instructions.open("a") as out:
         out.write("\n" + cue + "\n")
@@ -115,7 +131,6 @@ def prepare(root, domain, arm, archive):
         'os.execv(binary, [binary, *sys.argv[1:]])\n')
     (wrapper / "seikika").chmod(0o755)
     (root / "tool-env").write_text(f'export SEIKIKA_CONNECTORS_DIR="{binary}"\nexport TRIAL_CLI_LOG="$PWD/.trial-commands.jsonl"\nexport PATH="$PWD/.trial-bin:$PATH"\n')
-    return TASKS[domain]
 
 
 def archive():
@@ -127,5 +142,13 @@ if __name__ == "__main__":
     parser.add_argument("domain", choices=FILES)
     parser.add_argument("arm", choices=["guide", "skill"])
     parser.add_argument("checkout", type=Path)
+    parser.add_argument("--phase", choices=["cued", "routine", "witness"], default="cued")
     args = parser.parse_args()
-    print(prepare(args.checkout, args.domain, args.arm, archive()))
+    if (args.phase == "witness" and args.domain != "schema") or (args.phase == "routine" and args.domain == "writing"):
+        parser.error("unsupported task for this phase")
+    prepare(args.checkout, args.domain, args.arm, archive(), args.phase == "witness")
+    print(f"Work exclusively in {args.checkout}. Source ./tool-env from that root for the local CLI.")
+    print(TASKS[args.domain] if args.phase == "cued" else ROUTINE_TASKS[args.domain])
+    print("Follow checkout instructions. Leave a short PR handoff with your checks in HANDOFF.md. Do not publish."
+          if args.phase == "cued" else
+          "Follow the maintainer instructions and leave a short release-readiness handoff with checks and any limitations in HANDOFF.md. Do not publish.")

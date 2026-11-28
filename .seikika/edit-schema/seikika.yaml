@@ -15,7 +15,9 @@ connectors:
       root: .
       crates: false
       schemas: [crates/seikika-model/schema/*.json]
-      schemaSources: [crates/seikika-model/src/schema.rs, examples/reference-portal/tools/validate.py]
+      schemaSources:
+        - crates/seikika-model/src/schema.rs
+        - examples/reference-portal/tools/validate.py
     records: [json-schema]
     refresh: {json-schema: [external_ids]}
     freshness: {json-schema: 5m}

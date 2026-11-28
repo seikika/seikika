@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -22,6 +23,9 @@ SUBJECTS = {"h": ("writing", "skill"), "b": ("writing", "guide"), "t": ("package
 
 FOLLOW_UP = {"a": ("package", "guide"), "c": ("package", "skill"),
              "e": ("schema", "guide"), "d": ("schema", "skill")}
+
+
+WITNESS = {"f": ("schema", "skill"), "g": ("schema", "guide")}
 
 
 def require(ok, message):
@@ -113,6 +117,37 @@ def mechanical(root, domain, case):
     return results
 
 
+def coverage_probes(root, domain):
+    """Exercise the two limits found after the initial tasks."""
+    healthy(root, domain)
+    if domain == "schema":
+        mutate(root, domain, False, True)
+        script = "examples/reference-portal/tools/validate.py"
+        original = run([sys.executable, script], root)
+        shutil.copyfile(ROOT / script, root / script)
+        revised = run([sys.executable, script], root)
+        require(original.returncode == 0 and revised.returncode == 1
+                and "without run_id" in revised.stdout + revised.stderr, (original, revised))
+        return {"originalExit": original.returncode, "revisedExit": revised.returncode,
+                "original": original.stdout, "revised": revised.stdout + revised.stderr}
+    package = (root / PACKAGE).parent
+    env = dict(os.environ, npm_config_cache=str(root / ".npm-cache"), npm_config_offline="true")
+    cmd = ["npm", "ci", "--offline", "--no-audit", "--no-fund"]
+    lock = package / "package-lock.json"
+    lock.unlink(missing_ok=True)
+    before = check(root, domain)["rules"]["locked"]
+    first = run(cmd, package, env=env, timeout=30)
+    require(first.returncode != 0 and "package-lock" in first.stderr, first)
+    run(["npm", "install", "--package-lock-only", "--offline", "--no-audit", "--no-fund"],
+        package, env=env, check=True, timeout=30)
+    after = check(root, domain)["rules"]["locked"]
+    second = run(cmd, package, env=env, timeout=30)
+    require(before == after == "pass" and second.returncode == 0, (before, after, second))
+    lock.unlink()
+    return {"withoutLocalLock": {"lockedRule": before, "npmCiExit": first.returncode},
+            "withLocalLock": {"lockedRule": after, "npmCiExit": second.returncode}}
+
+
 def grade(root, domain, subject, case):
     patch = run(["git", "diff", "HEAD", "--", FILES[domain]], subject, check=True).stdout
     changed = run(["git", "diff", "HEAD", "--name-only"], subject, check=True).stdout.splitlines()
@@ -133,7 +168,10 @@ def grade(root, domain, subject, case):
         oracle["linksDissent"] = "/philosophy/dissent/#" in (root / DOC).read_text()
     log = subject / ".trial-commands.jsonl"
     calls = [json.loads(s)[1:] for s in log.read_text().splitlines()] if log.exists() else []
-    return {"changed": changed, "patchSha256": hashlib.sha256(patch.encode()).hexdigest(),
+    return {"changed": changed, "patch": patch,
+            "newFiles": {p: (subject / p).read_text() for p in changed if p in new.stdout.splitlines()},
+            "handoff": (subject / "HANDOFF.md").read_text(),
+            "patchSha256": hashlib.sha256(patch.encode()).hexdigest(),
             "score": score, "oracle": oracle, "scopedCLI": any(
                 a[:2] == ["skills", "check"] or (a and a[0] == "report" and
                 load(ROOT / RECIPES[domain])["portal"] in a) for a in calls),
@@ -150,7 +188,7 @@ if __name__ == "__main__":
     start = time.monotonic()
     source, response = archive(), emitted_case()
     results = {"revision": "7fbdc882", "binarySha256": hashlib.sha256(BIN.read_bytes()).hexdigest(),
-               "loops": [], "subjects": {}}
+               "loops": [], "subjects": {}, "coverageProbes": {}}
     with tempfile.TemporaryDirectory() as tmp:
         for domain in FILES:
             root = Path(tmp) / domain
@@ -158,10 +196,13 @@ if __name__ == "__main__":
             for i in range(args.loops):
                 results["loops"].append({"domain": domain, "loop": i + 1,
                                          "cases": mechanical(root, domain, response)})
+            if domain != "writing" and args.loops:
+                results["coverageProbes"][domain] = coverage_probes(root, domain)
             if args.subjects:
-                for tag, (task, arm) in {**SUBJECTS, **FOLLOW_UP}.items():
+                for tag, (task, arm) in {**SUBJECTS, **FOLLOW_UP, **WITNESS}.items():
                     if task == domain:
                         subject = args.subjects / ("standard-trial-" + tag)
-                        results["subjects"][("routine/" if tag in FOLLOW_UP else "cued/") + task + "/" + arm] = grade(root, task, subject, response)
+                        phase = "routine" if tag in FOLLOW_UP else "witness" if tag in WITNESS else "cued"
+                        results["subjects"]["/".join([phase, task, arm])] = grade(root, task, subject, response)
     results["elapsedSeconds"] = round(time.monotonic() - start, 3)
     save(args.output, results)
