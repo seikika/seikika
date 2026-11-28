@@ -16,6 +16,14 @@ Retain the first corpus and exercise both an unrelated commit and a cited-eviden
 
 Exercise the final format with real `seikika assess check` output from a disposable fixture portal. A current ready result must be accepted by Seikika's assessment schema and freshness check. Verify that altered queue bytes, a different reviewer, and an unavailable revision produce no ready output. Protect the changed-tree comparison against symbolic links and Git entries other than regular files. Replay the common pilot corpus after these changes and keep its outcomes. Confirm a returning case can travel with a read-only control, and that a changed control is surfaced separately.
 
+## Longitudinal fixture registration
+
+Use one executable sample check and one fixed oracle. Compare a minimal check and baseline script with Seikika's normal report and ratchet. Evaluate unchanged debt, remediation, a repeated check after a reviewed improvement, a regression against the improved baseline, a harmless move, an unobserved result, a newly failing subject, an explicitly tightened standard, and a second portal reusing the definition. Both arms must agree with all expected gate decisions. Capture report time, bytes, and exit status. Report the scripted result as a gate preflight. Provider usage, prompt-led behavior, and independent human or agent effort require the scored round.
+
+The second replay adds a report guard. The subject with missing evidence must remain visible as unknown, and each subject's reported outcome must match the thin gate. The first run's omitted subject triggered this guard design.
+
+The next replay drops a whole required observation from the shared probe. A separate expected-subject inventory defines its correct outcome. The report must show that subject as unknown and the gate must block.
+
 ## Run the checks
 
 From the repository root, use fresh output directories.
@@ -25,6 +33,8 @@ cargo build --locked -p seikika-cli
 python3 experiments/assessment-improvement-ab/preflight.py --output /tmp/assessment-preflight
 python3 experiments/assessment-improvement-ab/smoke.py --output /tmp/assessment-smoke \
   --seikika target/debug/seikika
+python3 experiments/assessment-improvement-ab/sustain.py replay \
+  --output /tmp/assessment-sustain --seikika target/debug/seikika
 ```
 
 The [results](RESULTS.md) record measured outcomes. The [assessment design](../../docs/design/scorecards-for-scorecards.md#exchange-review-packets) describes the operator workflow.

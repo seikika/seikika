@@ -37,3 +37,23 @@ python3 experiments/assessment-improvement-ab/smoke.py --output /tmp/assessment-
 ```
 
 The [preflight registration](README.md) records the guardrails. The [scored benchmark design](../../docs/audits/assessment-improvement-benchmark.md) defines the external correctness and cost comparisons.
+
+## Longitudinal gate replay
+
+The same executable observation probe fed the thin baseline script and Seikika's report and ratchet. The replay used a stripped environment and fixture inputs. All gate decisions ran without an agent. The sequence covered inherited debt, baseline promotion after repair, a regression after repair, a harmless move, two missing-evidence cases, a newly failing subject, tighter policy, and reuse in a second fixture portal.
+
+| Replay | Thin gate | Seikika | Finding |
+| --- | ---: | ---: | --- |
+| Initial | 11/11 | 10/11 | Reading an absent fact in the mapping dropped a subject. Seikika passed even with `--fail-on-unknown`. |
+| Preserve unknown | 11/11 | 11/11 | An explicit optional-field mapping kept the subject visible as unknown. |
+| Drop a whole observation | 11/12 | 11/12 | Both gates accepted a report that silently lost a known subject. |
+| Reconcile expected subjects | 12/12 | 12/12 | Both gates retained the missing subject as unknown and blocked. All subject-level report outcomes matched. The repeat produced an identical summary. |
+
+The final two runs observed about 35 ms median for the thin gate and 37–39 ms for the Seikika report. Median output was 58 bytes and about 812–819 bytes respectively, including each adapter's report and diagnostics. The common probe took 33–35 ms median separately. These are local fixture timings. They establish neither comparative agent cost nor portability across independently maintained repositories.
+
+Keep expected inventory alongside the standard or collector. Missing evidence can disappear before a rule evaluates. A test that checks required subjects are still present catches this failure independently of the per-rule unknown policy.
+
+```sh
+env -i PATH="$PATH" python3 experiments/assessment-improvement-ab/sustain.py replay \
+  --output /tmp/assessment-sustain --seikika target/debug/seikika
+```

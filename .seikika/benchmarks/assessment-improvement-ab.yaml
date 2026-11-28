@@ -7,7 +7,11 @@ records:
       upstream change?
     layers: [maintainer]
     stages: [maintainer/plan, maintainer/build, maintainer/verify]
-    hypotheses: [verified-repair-recall, agent-visible-read-cost]
+    hypotheses:
+      - verified-repair-recall
+      - agent-visible-read-cost
+      - sustained-conformance
+      - cumulative-token-cost
     rival: >-
       Native shell and Git, and a composed checklist, diagnostics and baseline
       workflow.
@@ -19,8 +23,8 @@ records:
     servedValue: ''
     blockedOn: >-
       Select and pin the scored repositories and tasks, and provision fresh
-      agent runs and independent adjudication. The fixture transport preflight
-      is complete.
+      agent runs and independent adjudication. The fixture handoff and
+      longitudinal gate preflights are complete.
     protocol: 2
     readme: docs/audits/assessment-improvement-benchmark.md
     results: experiments/assessment-improvement-ab/RESULTS.md
