@@ -1,0 +1,20 @@
+{
+  "page": "npm/site/src/content/docs/operators/compiled-skills.md",
+  "reviewedSource": "ac0522c9",
+  "pageGitBlob": "7975163e07109bdfaaeead977023255b0834ed1f",
+  "environment": "Linux, Bash, source Seikika 0.2.1, workspace connector",
+  "checks": [
+    {
+      "command": "python3 examples/standard-skill-consumer/verify.py packages/file-size",
+      "exit": 0,
+      "result": "Author fixtures passed. The consumer detected an over-limit file, a behavior-only regression, and stale skill output after publisher and local configuration edits."
+    },
+    {
+      "command": "Chromium at 375 x 812 on the built /operators/compiled-skills/ page, Tab through main content and activate Copy with Enter",
+      "result": "Viewport and scroll width both 375px; reached six distinct main links and activated a copy button."
+    }
+  ],
+  "limits": [
+    "One local consumer. Keyboard and overflow checks do not measure screen-reader comprehension."
+  ]
+}

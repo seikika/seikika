@@ -9,6 +9,42 @@ kinds:
       path:
         type: string
         description: Path of the content file from the repository root.
+      contentHash:
+        type: string
+        description: Version of the page source bytes.
+      writingApplicable: {type: boolean, description: Published page in the operator's writing review scope.}
+      writingHash:
+        type: string
+        description: Version of this page, its guide and required evidence files.
+      writingInputs:
+        type: list
+        items: string
+        description: Files the reviewer must inspect.
+      writingMissingEvidence:
+        type: list
+        items: string
+        description: Missing or empty writing review inputs.
+      writingReviewState:
+        type: string
+        description: Freshness of the writing-quality review for the current inputs.
+        computed: >-
+          !entity.writingApplicable ? 'not-applicable' :
+          inbound.assessesSitePage.size() == 0 ? 'missing' :
+          (inbound.assessesSitePage.size() == 1 && has(entity.writingHash) &&
+          entity.writingMissingEvidence.size() == 0 &&
+          inbound.assessesSitePage[0].subjectHash == entity.writingHash &&
+          inbound.assessesSitePage[0].rubricValid &&
+          inbound.assessesSitePage[0].rubricCurrent ? 'fresh' : 'stale')
+      writingVerdict:
+        type: string
+        description: The stored editorial verdict only when both review versions are current.
+        computed: >-
+          entity.writingApplicable && inbound.assessesSitePage.size() == 1 &&
+          has(entity.writingHash) && entity.writingMissingEvidence.size() == 0 &&
+          inbound.assessesSitePage[0].subjectHash == entity.writingHash &&
+          inbound.assessesSitePage[0].rubricValid &&
+          inbound.assessesSitePage[0].rubricCurrent ?
+          inbound.assessesSitePage[0].verdict : 'unknown'
       slug:
         type: string
         description: Starlight slug. Empty for the home page.
@@ -49,7 +85,12 @@ kinds:
          'duplicateTitle': record.duplicateTitle,
          'descriptionChars': record.descriptionChars, 'draft': record.draft,
          'sidebarHidden': record.sidebarHidden, 'inSidebar': record.inSidebar,
-         'missingFiles': record.missingFiles, 'secretHits': record.secretHits}
+         'missingFiles': record.missingFiles, 'secretHits': record.secretHits,
+         'contentHash': has(record.contentHash) ? record.contentHash : null,
+         'writingApplicable': has(record.writingApplicable) && record.writingApplicable,
+         'writingHash': has(record.writingHash) ? record.writingHash : null,
+         'writingInputs': has(record.writingInputs) ? record.writingInputs : [],
+         'writingMissingEvidence': has(record.writingMissingEvidence) ? record.writingMissingEvidence : []}
 
 scorecards:
   # A page is part of the site when it is titled, described, linked, and reachable from the sidebar.

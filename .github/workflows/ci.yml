@@ -54,6 +54,10 @@ jobs:
           SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" target/debug/seikika skills
           check .seikika/writing-skill.json
           site-page:npm/site/src/content/docs/maintainers/writing.md
+      - name: Check editorial review freshness through the CLI and catalog
+        run: >-
+          python3 experiments/writing-assessments/lifecycle.py --out
+          /tmp/writing-lifecycle.json
       - name: Rehearse package-author and consumer skill verification
         run: >-
           PATH="$PWD/target/debug:$PATH"

@@ -8,7 +8,7 @@ description: Checks one saved draft against a recipe's portal and returns rule e
 1. Run from the repository root with the connector binaries for the recipe's portal available.
 2. Pass the entity ID from the generated skill, replacing the example path with the draft.
 3. Inspect each nonpassing rule, its evidence and its fix. Save the edit and rerun. Exit 0 requires every rule to pass. Exit 1 means at least one did not pass. An unknown entity or an unavailable portal or connector exits 2.
-4. Open the guide sections in the manual review response. Run the examples and record results where the guide requires them. The command checks automated rules only.
+4. Open the guide sections in the manual review response. Run the examples and record results where the guide requires them. The exit code covers automated rules. For a rubric-bound recipe, read the separate `assessment` result. A fresh verdict records an existing review. A stale or missing review has no current verdict. Follow the brief command for an applicable entity, collect the required evidence and record the review separately.
 
 ```sh
 seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/agents/reads.md

@@ -1,6 +1,7 @@
 //! Compile owner-reviewed guidance and evaluate a draft using its own portal.
 use clap::{Args, Subcommand};
-use seikika_model::manifest::Scorecard;
+use seikika_api::assess;
+use seikika_model::manifest::{Rubric, Scorecard};
 use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -46,6 +47,7 @@ struct Recipe {
     description: String,
     portal: PathBuf,
     scorecard: String,
+    rubric: Option<String>,
     guide: PathBuf,
     sections: Vec<String>,
     example_entity: String,
@@ -129,6 +131,31 @@ impl Recipe {
             .ok_or_else(|| format!("missing or empty scorecard: {}", self.scorecard))
     }
 
+    fn rubric<'a>(
+        &self,
+        manifest: &'a seikika_model::Manifest,
+        card: &Scorecard,
+    ) -> Result<Option<&'a Rubric>, String> {
+        self.rubric
+            .as_ref()
+            .map(|name| {
+                if name.is_empty() {
+                    return Err("provide a rubric name or omit rubric".into());
+                }
+                assess::rubric(manifest, &card.kind, Some(name))
+            })
+            .transpose()
+    }
+
+    fn brief_command(&self, entity: &str, rubric: &Rubric) -> String {
+        format!(
+            "seikika assess brief {} --portal {} --rubric {}",
+            shell_arg(entity),
+            shell_arg(&self.portal.to_string_lossy()),
+            shell_arg(&rubric.name)
+        )
+    }
+
     fn guide_sections(&self) -> Result<String, String> {
         let guide = read(&self.guide)?;
         let mut excerpts = String::new();
@@ -181,6 +208,19 @@ impl Recipe {
                     .unwrap_or(&rule.check)
             )
             .unwrap();
+        }
+        if let Some(rubric) = self.rubric(&manifest, card)? {
+            writeln!(out, "\n## Assessment\n\nRubric `{}` (sha256:{}). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.\n\n```sh\n{}\n```\n", rubric.name, assess::rubric_hash(rubric), self.brief_command(&self.example_entity, rubric)).unwrap();
+            for criterion in &rubric.criteria {
+                writeln!(
+                    out,
+                    "- **{}**. {} {}",
+                    criterion.name,
+                    criterion.question,
+                    criterion.guidance.as_deref().unwrap_or("")
+                )
+                .unwrap();
+            }
         }
         out.push_str("\nComplete the following guide checks separately. A passing score covers the automated rules above.\n");
         out.push_str(&self.guide_sections()?);
@@ -245,7 +285,7 @@ fn compile(
 fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
     let r = Recipe::load(&recipe)?;
     r.guide_sections()?;
-    let (_, manifest, d) = crate::report::live(&r.portal, false, &[])?;
+    let (root, manifest, d) = crate::report::live(&r.portal, false, &[])?;
     let card = r.card(&manifest)?;
     let score = d
         .scores
@@ -273,7 +313,7 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
         }
     }
     let passed = findings.is_empty();
-    let result = json!({
+    let mut result = json!({
         "entity": entity,
         "scorecard": card.name,
         "level": score.level,
@@ -285,6 +325,20 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
             "status": "requires-review"
         }
     });
+    if let Some(rubric) = r.rubric(&manifest, card)? {
+        let subject = d
+            .entities
+            .get(&entity)
+            .ok_or_else(|| format!("no entity {entity}"))?;
+        let mut review = crate::assess::local_review(&root, &manifest, rubric, subject, &entity);
+        if review["state"] != "not-applicable" {
+            review["briefCommand"] = json!(r.brief_command(&entity, rubric));
+        }
+        if review["verdict"] == "pass" {
+            result["manualReview"]["status"] = json!("reviewed");
+        }
+        result["assessment"] = review;
+    }
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(if passed {
         ExitCode::SUCCESS

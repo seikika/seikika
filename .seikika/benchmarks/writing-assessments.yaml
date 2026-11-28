@@ -1,0 +1,32 @@
+records:
+  - id: writing-assessments
+    title: Editorial assessment of public task guides
+    question: >-
+      Does bound rubric feedback detect actionable writing defects or improve
+      saved guides over the canonical guide and structural checks?
+    layers: [maintainer, operator]
+    stages: [maintainer/test, operator/validate]
+    hypotheses:
+      - critical-accuracy
+      - defect-recall
+      - healthy-page-specificity
+      - reader-success
+    rival: >-
+      The canonical writing guide with identical evidence and native consumer
+      checks.
+    repos: [seikika/seikika@ac0522c9]
+    status: complete
+    ran: 2026-11-28
+    outcome: >-
+      The structural checks missed all thirty seeded defects. Both reviewer
+      arms detected all thirty, including the eight critical flag errors, and
+      both flagged the same healthy excerpt. See the paired writing trial and
+      evidence-packet correction in the report.
+    changed:
+    - >-
+      Bind a versioned editorial rubric to the writing recipe and show
+      freshness separately from structural success.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/writing-assessments/README.md
+    results: experiments/writing-assessments/detection-results.json

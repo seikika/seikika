@@ -3,10 +3,11 @@
 
 use regex::Regex;
 use serde_json::{Value, json};
-use std::path::Path;
+use sha2::{Digest, Sha256};
+use std::path::{Component, Path};
 
 /// One content page: frontmatter, whether the sidebar reaches it, and links that do not resolve.
-pub fn analyse(root: &Path, rel: &str) -> Value {
+pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
     let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
     let fm = parsed(frontmatter(&text));
     let title = fm_string(&fm, "title");
@@ -14,7 +15,17 @@ pub fn analyse(root: &Path, rel: &str) -> Value {
     let draft = fm["draft"] == true;
     let sidebar_hidden = fm["sidebar"]["hidden"] == true || fm["hidden"] == true;
     let slug = slug(rel);
+    let (applicable, review_hash, dependencies, missing) = review
+        .filter(|_| !draft)
+        .and_then(|config| config.version(root, rel))
+        .map(|(hash, paths, missing)| (true, hash, paths, missing))
+        .unwrap_or_default();
     json!({
+        "contentHash": digest_prefix(&Sha256::digest(text.as_bytes())),
+        "writingApplicable": applicable,
+        "writingHash": review_hash,
+        "writingInputs": dependencies,
+        "writingMissingEvidence": missing,
         "path": rel,
         "slug": slug,
         "title": title,
@@ -26,6 +37,90 @@ pub fn analyse(root: &Path, rel: &str) -> Value {
         "missingFiles": missing_links(root, rel, &text),
         "secretHits": secrets(rel, &text),
     })
+}
+
+/// Owner-declared guide, subjects and evidence paths for writing assessments.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PageReview {
+    guide: String,
+    pages: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+fn digest_prefix(bytes: &[u8]) -> String {
+    bytes.iter().take(6).map(|b| format!("{b:02x}")).collect()
+}
+
+fn relative_file(name: &str) -> bool {
+    !name.is_empty()
+        && Path::new(name)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+}
+
+fn review_path(root: &Path, name: &str) -> Option<std::path::PathBuf> {
+    if !relative_file(name) {
+        return None;
+    }
+    let path = root.join(name).canonicalize().ok()?;
+    (path.starts_with(root.canonicalize().ok()?) && path.is_file()).then_some(path)
+}
+
+impl PageReview {
+    /// Read a checkout-relative scope and reject invalid paths before collection.
+    pub fn load(root: &Path, file: &str) -> Result<Self, String> {
+        let read = |name: &str| -> Result<Vec<u8>, String> {
+            let path = review_path(root, name)
+                .ok_or_else(|| format!("pageReview {name}: expected a checkout file"))?;
+            std::fs::read(path).map_err(|e| format!("pageReview {name}: {e}"))
+        };
+        let cfg: Self =
+            serde_json::from_slice(&read(file)?).map_err(|e| format!("pageReview {file}: {e}"))?;
+        if cfg.pages.is_empty() {
+            return Err(format!("pageReview {file}: expected at least one page"));
+        }
+        for path in cfg
+            .pages
+            .keys()
+            .chain(std::iter::once(&cfg.guide))
+            .chain(cfg.pages.values().flatten())
+        {
+            if !relative_file(path) {
+                return Err(format!(
+                    "pageReview {file}: {path:?} must be checkout-relative"
+                ));
+            }
+        }
+        Ok(cfg)
+    }
+
+    fn version(
+        &self,
+        root: &Path,
+        rel: &str,
+    ) -> Option<(Option<String>, Vec<String>, Vec<String>)> {
+        let files = self.pages.get(rel)?;
+        let mut paths = vec![rel.to_owned(), self.guide.clone()];
+        paths.extend(files.iter().cloned());
+        paths.sort();
+        paths.dedup();
+        let mut digest = Sha256::new();
+        let mut missing = Vec::new();
+        for path in &paths {
+            match review_path(root, path).and_then(|p| std::fs::read(p).ok()) {
+                Some(bytes) if !bytes.is_empty() => {
+                    digest.update(path.as_bytes());
+                    digest.update([0]);
+                    digest.update(Sha256::digest(bytes));
+                }
+                _ => missing.push(path.clone()),
+            }
+        }
+        let hash = missing
+            .is_empty()
+            .then(|| digest_prefix(&digest.finalize()));
+        Some((hash, paths, missing))
+    }
 }
 
 /// The directory builds its entries from public connector landing pages.
@@ -287,6 +382,42 @@ fn compile(pat: &str) -> Regex {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn writing_version_tracks_only_the_page_and_declared_evidence() {
+        use std::fs;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::write(
+            root.join("scope.json"),
+            r#"{"guide":"guide","pages":{"page":["receipt"]}}"#,
+        )
+        .unwrap();
+        let review = super::PageReview::load(root, "scope.json").unwrap();
+        fs::write(root.join("page"), "page body").unwrap();
+        fs::write(root.join("guide"), "guide text").unwrap();
+        assert!(review.version(root, "another").is_none());
+        assert_eq!(review.version(root, "page").unwrap().2, ["receipt"]);
+        fs::write(root.join("receipt"), "ran command").unwrap();
+        let hash = || review.version(root, "page").unwrap().0.unwrap();
+        let original = hash();
+        assert_eq!(original.len(), 12);
+        fs::write(root.join("another"), "unrelated").unwrap();
+        assert_eq!(hash(), original);
+        for name in ["page", "guide", "receipt"] {
+            let before = hash();
+            fs::write(root.join(name), "updated").unwrap();
+            assert_ne!(hash(), before);
+        }
+        fs::write(root.join("receipt"), "").unwrap();
+        assert!(review.version(root, "page").unwrap().0.is_none());
+        fs::write(
+            root.join("scope.json"),
+            r#"{"guide":"guide","pages":{"page":["../outside"]}}"#,
+        )
+        .unwrap();
+        assert!(super::PageReview::load(root, "scope.json").is_err());
+    }
+
+    #[test]
     fn only_a_top_level_non_blank_title_counts() {
         let title = |fm: &str| super::fm_string(&super::parsed(fm), "title");
         assert_eq!(title("hero:\n  title: Nested\n"), "");
@@ -395,7 +526,11 @@ mod tests {
                 ),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/concepts/scorecards.md");
+        let page = analyse(
+            &tmp.0,
+            "npm/site/src/content/docs/concepts/scorecards.md",
+            None,
+        );
         assert_eq!(page["slug"], "concepts/scorecards");
         assert_eq!(page["title"], "Scorecards");
         assert_eq!(page["descriptionChars"], 20);
@@ -425,7 +560,7 @@ title: Home
                 ("npm/site/src/content/docs/start/run.md", "# Run"),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/index.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/index.md", None);
         assert_eq!(page["missingFiles"], json!(["/seikika/missing/"]));
     }
 
@@ -445,7 +580,7 @@ title: Home
                 ),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/index.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/index.md", None);
         assert_eq!(page["missingFiles"], json!(["/start/run/"]));
     }
 
@@ -462,7 +597,7 @@ title: Home
                 ),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/report.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/report.md", None);
         assert_eq!(page["missingFiles"], json!([]));
         assert_eq!(page["inSidebar"], false);
     }
@@ -483,7 +618,7 @@ title: Home
                 ),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/report.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/demo/report.md", None);
         assert_eq!(page["missingFiles"], json!([]));
     }
 
@@ -496,7 +631,7 @@ title: Home
                 "---\ntitle: Later\ndescription: Not published.\ndraft: true\n---\n",
             )],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/draft.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/draft.md", None);
         assert_eq!(page["draft"], true);
         assert_eq!(page["inSidebar"], false);
     }
@@ -516,7 +651,11 @@ title: Home
                 ),
             ],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/concepts/catalog.md");
+        let page = analyse(
+            &tmp.0,
+            "npm/site/src/content/docs/concepts/catalog.md",
+            None,
+        );
         assert_eq!(page["inSidebar"], false);
     }
 
@@ -531,8 +670,8 @@ title: Home
                 (draft, "---\ntitle: catalog\ndraft: true\n---\n"),
             ],
         );
-        assert_eq!(analyse(&tmp.0, published)["duplicateTitle"], true);
-        assert_eq!(analyse(&tmp.0, draft)["duplicateTitle"], true);
+        assert_eq!(analyse(&tmp.0, published, None)["duplicateTitle"], true);
+        assert_eq!(analyse(&tmp.0, draft, None)["duplicateTitle"], true);
     }
 
     #[test]
@@ -545,7 +684,7 @@ title: Home
                 &format!("---\n---\nSee [gone](/missing/).\n{token}\n"),
             )],
         );
-        let page = analyse(&tmp.0, "npm/site/src/content/docs/unsafe.md");
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/unsafe.md", None);
         assert_eq!(page["title"], "");
         assert_eq!(page["missingFiles"], json!(["/missing/"]));
         assert_eq!(

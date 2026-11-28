@@ -12,7 +12,7 @@ Each public docs page: titled, described, linked, reachable from the sidebar, fr
 Read the authoring guidance in `npm/site/src/content/docs/maintainers/writing.md` before drafting. After saving an edit, run the following from the repository root. Replace the example entity with the one you changed.
 
 ```sh
-seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/agents/reads.md'
+seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/operators/standards.md'
 ```
 
 On error, check the entity ID, working directory and availability of the portal connectors.
@@ -27,6 +27,19 @@ Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source di
 - **reachable** (silver). Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
 - **no-hardcoded-secrets** (bronze). Remove the credential in the evidence. A docs page is published to GitHub Pages.
 - **unique-title** (gold). Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart.
+
+## Assessment
+
+Rubric `writing-quality` (sha256:252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
+
+```sh
+seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md' --portal '.seikika/writing/seikika.yaml' --rubric 'writing-quality'
+```
+
+- **audience-fit**. Can the intended reader recognize the task and understand the language used? Check what the named reader can reasonably know. Fail for a misleading audience cue, unexplained prerequisite term or tone that impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
+- **task-completion**. Can the reader follow the procedure and recognize success or failure? Trace the prerequisites, order, permissions and expected outcome from the stated starting point. Fail when an omitted step or prerequisite blocks completion. Cite the specific step and the observed consequence or counterexample.
+- **example-accuracy**. Do the examples and availability claims agree with the relevant product version? Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail a contradicted claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
+- **accessibility**. Can readers navigate and use the relevant instructions in the rendered interface? Inspect meaningful headings, link purpose and equivalent descriptions. For interactive or layout claims use rendered evidence with viewport and input mode. Fail an observed barrier and cite its location. Use unsure when required rendered evidence is unavailable; do not infer accessibility from a passing build.
 
 Complete the following guide checks separately. A passing score covers the automated rules above.
 

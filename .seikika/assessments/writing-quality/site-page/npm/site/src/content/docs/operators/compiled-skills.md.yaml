@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
+rubric: writing-quality
+subjectHash: f4044460e916
+rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
+assessor: {kind: agent, name: Codex writing review, model: GPT-6}
+at: 2026-11-28
+verdicts:
+  - criterion: audience-fit
+    verdict: pass
+    reason: >-
+      The lead of npm/site/src/content/docs/operators/compiled-skills.md
+      identifies the publisher and operator separately. Its decision table
+      gives each reader a reason to act or defer.
+  - criterion: task-completion
+    verdict: pass
+    reason: >-
+      Under “Operators bind the local standard” the guide identifies the
+      example files, package path, fresh destination and expected total of
+      five. “Test discovery, behavior and drift” names both failure controls
+      and recovery.
+  - criterion: example-accuracy
+    verdict: pass
+    reason: >-
+      In .seikika/writing-evidence/compiled-skills.json the consumer rehearsal
+      executes the package test, scoped check and actual sum, then detects
+      behavioral failure and drift from edits by either role. These match the
+      claims of the worked example.
+  - criterion: accessibility
+    verdict: pass
+    reason: >-
+      The headings in npm/site/src/content/docs/operators/compiled-skills.md
+      describe successive tasks and the links name their destinations. The
+      scoped Chromium receipt in
+      .seikika/writing-evidence/compiled-skills.json found no overflow at
+      375px and reached main links and a copy control by keyboard.
+summary: >-
+  Two-role consumer procedure verified with behavioral and rendered
+  controls.

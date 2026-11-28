@@ -135,6 +135,7 @@ struct Workspace {
     examples: Vec<Regex>,
     /// Starlight content pages (`site-page` records).
     pages: Vec<Regex>,
+    page_review: Option<site::PageReview>,
     site_dir: String,
     /// Expo app configs (`expo-app` records), e.g. `apps/*/app.json`.
     expo_apps: Vec<Regex>,
@@ -535,6 +536,15 @@ impl Workspace {
             schema_sources,
             examples: globs(&cfg, "examples")?,
             pages: globs(&cfg, "pages")?,
+            page_review: cfg
+                .get("pageReview")
+                .map(|file| {
+                    let file = file
+                        .as_str()
+                        .ok_or("pageReview must name a configuration file")?;
+                    site::PageReview::load(Path::new(cfg["root"].as_str().unwrap_or(".")), file)
+                })
+                .transpose()?,
             site_dir: cfg["siteDir"].as_str().unwrap_or("site").to_owned(),
             expo_apps: globs(&cfg, "expoApps")?,
             storybooks: globs(&cfg, "storybooks")?,
@@ -1082,7 +1092,7 @@ impl Workspace {
             out.record(
                 "site-page",
                 &format!("site-page:{rel}"),
-                site::analyse(&self.root, rel),
+                site::analyse(&self.root, rel, self.page_review.as_ref()),
             );
         }
         out.snapshot_complete("site-page");
@@ -1412,7 +1422,11 @@ impl Workspace {
     fn refresh_page(&self, id: &str, out: &mut Out) {
         let rel = id.strip_prefix("site-page:").unwrap_or("");
         if Self::matches(&self.pages, rel) && self.root.join(rel).is_file() {
-            out.record("site-page", id, site::analyse(&self.root, rel));
+            out.record(
+                "site-page",
+                id,
+                site::analyse(&self.root, rel, self.page_review.as_ref()),
+            );
         } else {
             out.not_found("site-page", id);
         }

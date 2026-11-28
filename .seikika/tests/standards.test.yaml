@@ -813,6 +813,20 @@ assert:
       score('maintainer-supply-chain',
       'repo:acme/partial').rules['code-scanning-pinned'] == 'fail'
   - name: >-
+      Versioned writing coverage includes only scoped pages and preserves
+      missing reviews
+    expect: >-
+      entity('site-page:npm/site/src/content/docs/operators/compiled-skills.md').writingApplicable
+      &&
+      entity('site-page:npm/site/src/content/docs/operators/compiled-skills.md').contentHash.size()
+      == 12 &&
+      entity('site-page:npm/site/src/content/docs/operators/compiled-skills.md').writingHash.size()
+      == 12 &&
+      entity('site-page:npm/site/src/content/docs/operators/compiled-skills.md').writingReviewState
+      == 'missing' &&
+      entity('site-page:npm/site/src/content/docs/index.md').writingReviewState
+      == 'not-applicable'
+  - name: >-
       a page whose title another page uses misses gold, and a CI step that
       hides its failure fails bronze
     expect: >-

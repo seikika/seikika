@@ -5,6 +5,7 @@ import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import AssessmentScores from "./AssessmentScores.vue";
 import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, ruleProgress, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
+import { writingCoverage, writingLabels } from "./lib/writing-review";
 import { kindTitle } from "./lib/kind-title";
 import type { ReportData } from "./types";
 import "./assessments.css";
@@ -81,6 +82,7 @@ const order = { fail: 0, unsure: 1, pass: 2, unknown: 3 };
 const results = computed(() => [...(run.value?.criteria ?? [])].sort((a, b) => order[a.verdict] - order[b.verdict]));
 const passed = computed(() => results.value.filter(result => result.verdict === "pass").length);
 const questions = computed(() => new Map(rubric.value?.definition.criteria.map(criterion => [criterion.name, criterion.question])));
+const coverage = computed(() => rubric.value && writingCoverage(props.data, rubric.value.id));
 const links = computed(() => uniqueLinks(rubric.value?.definition.links ?? []));
 const evidenceLinks = computed(() => uniqueLinks([
   ...links.value, ...results.value.flatMap(result =>
@@ -195,6 +197,13 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
         <aside>
           <SectionCard title="Rubric quality" heading="h3">
             <AssessmentScores :scores="rubric.scores" :card-href="cardHref" :rule-href="ruleHref" />
+          </SectionCard>
+          <SectionCard v-if="coverage" title="Writing review coverage" heading="h3">
+            <p>{{ coverage.eligible }} applicable visible pages</p>
+            <ul>
+              <li v-for="(count, state) in coverage.counts" :key="state">{{ writingLabels[state] }} · {{ count }}</li>
+            </ul>
+            <p v-if="coverage.unavailable">Scope unavailable for {{ coverage.unavailable }} visible pages.</p>
           </SectionCard>
           <SectionCard title="Runs for this rubric" heading="h3">
             <a v-if="rubric.runs.length" :href="filteredHref(rubric.id)">View {{ rubric.runs.length }} {{ rubric.runs.length === 1 ? 'run' : 'runs' }}</a>

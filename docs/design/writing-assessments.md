@@ -1,8 +1,10 @@
 # Make the writing standard measurable in the catalog
 
-*Status:* Proposal following a local investigation of the tree merged in PR #198. The observations below are reproduced. The rubric, catalog changes and benchmark are proposed.
+*Status:* Implemented as an advisory pilot for two public operator guides. The benchmark compared the frozen structural checker, the canonical guide and the bound rubric. Reviewers in both guide arms caught 30/30 seeded defects, including eight critical errors, and flagged the same healthy passage. All six writers repaired the reader task. The pilot demonstrates catalog traceability and freshness. Incremental editorial accuracy, authoring gains and transfer to other model tiers remain open. [Benchmark and receipts](../../experiments/writing-assessments/README.md)
 
-## What the catalog measures today
+The investigation and criteria below were recorded against the tree merged in PR #198 before the trial.
+
+## What the catalog measured before the pilot
 
 All 84 SitePage entries in the committed baseline earned gold on `maintainer-site`. It checks title, description, link targets, sidebar reachability, credential-shaped strings and unique titles. The writing recipe adds three guide sections and `skills check` returns `manualReview.status = requires-review`. That response neither performs nor records a review. The repository also has historical documentation audits. They are useful evidence, but a reader cannot look up a current writing assessment for a page through them.
 

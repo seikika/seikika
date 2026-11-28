@@ -1006,6 +1006,8 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `sdlcStageMapping`: `"record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"`
   - `sdlcStageRelation`: `{"many":false,"to":"SdlcStage","unresolved":"ignore"}`
+  - `sitePageMapping`: `"record.rubric == 'writing-quality' && record.entity.startsWith('site-page:') ? [record.entity] : []"`
+  - `sitePageRelation`: `{"many":false,"to":"SitePage","unresolved":"ignore"}`
   - `testingContractMapping`: `"record.rubric == 'testing-contract-quality' && record.entity.startsWith('testing-contract:') ? [record.entity] : []"`
   - `testingContractRelation`: `{"many":false,"to":"TestingContract","unresolved":"ignore"}`
   - `track`: `"standards"`

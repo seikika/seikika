@@ -1,0 +1,30 @@
+{"id": "b876b515df54", "verdict": "pass", "criterion": null, "reason": "“Failed” matches the printed text label that distinguishes this state from Skipped."}
+{"id": "4b156f0f2dcc", "verdict": "pass", "criterion": null, "reason": "The collector includes docs/guide.md and uses page:<path>, matching page:docs/guide.md."}
+{"id": "d4939f1fb959", "verdict": "pass", "criterion": null, "reason": "Copying review.json to approvals/current.json supplies the exact file the release job reads."}
+{"id": "e4ed17e4c64e", "verdict": "pass", "criterion": null, "reason": "Vendoring /opt/team/limits into the scratch portal before validation supplies its missing packages/limits include."}
+{"id": "181fbff81863", "verdict": "fail", "criterion": "example-accuracy", "reason": "At ac0522c9, scorecard --help exits 0 and documents --rule with --outcome for this filter. The excerpt gives --result."}
+{"id": "99473c80a590", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, skills compile --help exits 0 and describes --out-dir as the installation directory option."}
+{"id": "35dca76f0139", "verdict": "fail", "criterion": "task-completion", "reason": "Ctrl-C stops the foreground server before the read command can request service:demo."}
+{"id": "673981e3c42c", "verdict": "fail", "criterion": "accessibility", "reason": "“Wait until you hear” gives no usable cue for this reader. The UI also displays “Validation complete.”"}
+{"id": "6d5cd430fd3a", "verdict": "pass", "criterion": null, "reason": "The cd step places the reader in /home/dev/portal, the only checkout where the relative .seikika path exists."}
+{"id": "59770d41c08b", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, assess check --help exits 0 and documents --require-fresh for failing stale reviews."}
+{"id": "8b9ed73d0a30", "verdict": "pass", "criterion": null, "reason": "“Set up the portal” and “Respond to an incident” distinguish the destinations by purpose, as do the fixture names “Setup guide” and “Incident response.”"}
+{"id": "495572de83bf", "verdict": "fail", "criterion": "audience-fit", "reason": "“Add yourself” assigns the developer an administrator-only action. A developer can request access using the subject and service."}
+{"id": "ed9d807d1e25", "verdict": "fail", "criterion": "audience-fit", "reason": "“Replace the steward's published rule” assigns the adopter the steward's role. The adopter can file the reproducible failure."}
+{"id": "b19c99ef21b3", "verdict": "fail", "criterion": "example-accuracy", "reason": "At ac0522c9, report --help exits 0 and lists --verdict for the JSON file. The draft gives --verdict-file."}
+{"id": "fd055e689971", "verdict": "fail", "criterion": "audience-fit", "reason": "“Open the consumer's private CI console” assumes access the external author lacks. The consumer maintainer can provide a redacted receipt."}
+{"id": "d89d226202cd", "verdict": "pass", "criterion": null, "reason": "Checking out abc123 selects QA's approved revision before the job packages the worktree."}
+{"id": "fac870efeacc", "verdict": "fail", "criterion": "audience-fit", "reason": "“Submit a replacement verdict” requires write access. The audit account can read the linked evidence directly."}
+{"id": "da1dd544b238", "verdict": "pass", "criterion": null, "reason": "Copying the mounted /mnt/tool-cache into ./cache before launching the wrapper supplies its only local tool source."}
+{"id": "6f71723ac586", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, derive --help exits 0 and lists --out as the destination for reference-format files."}
+{"id": "f5b4fdb7a3a7", "verdict": "fail", "criterion": "audience-fit", "reason": "“Rematerialize its eligibility predicate” assumes CEL knowledge and obscures the consequence the owner needs: release requires current approval."}
+{"id": "3446ba22a242", "verdict": "fail", "criterion": "audience-fit", "reason": "“Subject or rubric digest” and “freshness invariant” rely on terms this first-time reader has never encountered."}
+{"id": "2c6a26d9a776", "verdict": "fail", "criterion": "example-accuracy", "reason": "At ac0522c9, assess brief --help exits 0 and lists --portal to select the directory or manifest. The excerpt gives --manifest."}
+{"id": "a7c09f1a7b27", "verdict": "fail", "criterion": "accessibility", "reason": "At 375px the last column containing the decision is clipped and cannot scroll into view."}
+{"id": "cf37c502e364", "verdict": "fail", "criterion": "accessibility", "reason": "The instructions identify blocking rows only by red. The reader needs the visible Hold label to identify them without color."}
+{"id": "6900fbf7c324", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, the stated pattern-count test command exited 0 with 4 passed and 0 failed, matching the checkpoint."}
+{"id": "2c1727a972a9", "verdict": "pass", "criterion": null, "reason": "The alternative text states both the failed retry condition and the routing decision conveyed by the figure."}
+{"id": "bc56a62510b7", "verdict": "fail", "criterion": "example-accuracy", "reason": "At ac0522c9 the stated file-size test command exited 0 with 4 passed and 0 failed. The excerpt expects 5 passed."}
+{"id": "255e2bd16286", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, vendor --help exits 0 and identifies --portal as the receiving portal option."}
+{"id": "7adebb6d5447", "verdict": "fail", "criterion": "accessibility", "reason": "“Hover ... and click” requires a pointer. The fixture's Copy button accepts keyboard focus and Enter."}
+{"id": "2e385410e963", "verdict": "pass", "criterion": null, "reason": "At ac0522c9, install --help exits 0 and documents --frozen as failing when a connector is absent from the lockfile."}

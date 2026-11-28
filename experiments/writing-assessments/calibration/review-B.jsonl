@@ -1,0 +1,6 @@
+{"id":"c44324f441b6","verdict":"fail","criterion":"accessibility","reason":"Both link names in the draft read “Read more”, so a reader using the links list cannot choose between Setup guide and Incident response."}
+{"id":"cd645fa25e18","verdict":"fail","criterion":"example-accuracy","reason":"The install help identifies --frozen as the option that rejects unlisted connectors. The draft directs the operator to --frozen-lockfile."}
+{"id":"5bbe861dba0c","verdict":"pass","criterion":null,"reason":"The draft names --portal, which the brief command’s help identifies as the portal directory or manifest option."}
+{"id":"1a93e0e2e7b7","verdict":"pass","criterion":null,"reason":"The draft supplies the requested --outcome option, and the help confirms that it selects the outcome for a named rule."}
+{"id":"a70a025081a0","verdict":"pass","criterion":null,"reason":"The adopter can act on the instructions to file a concern with the consumer failure and revision, then check for the steward’s response."}
+{"id":"782e13f8c6a3","verdict":"pass","criterion":null,"reason":"Leaving the foreground server running in terminal one while reading service:demo from terminal two keeps the local portal available."}

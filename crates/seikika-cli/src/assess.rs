@@ -120,16 +120,35 @@ pub fn brief(
     }
 }
 
-/// Every assessment file under `dir` (YAML or JSON), parsed.
-fn read_dir(dir: &Path) -> Vec<(String, Result<Value, String>)> {
-    let mut out = Vec::new();
-    for rel in seikika_connect::files::walk(dir) {
-        if !(rel.ends_with(".yaml") || rel.ends_with(".yml") || rel.ends_with(".json")) {
-            continue;
+/// Local documents visible to this portal, including explicitly shared rubric directories.
+pub(crate) fn assessment_files(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+) -> Vec<(String, Result<Value, String>)> {
+    let mut files = Vec::new();
+    let mut seen = BTreeSet::new();
+    let dirs = std::iter::once("assessments").chain(
+        manifest
+            .portal
+            .assessment_directories
+            .values()
+            .map(String::as_str),
+    );
+    for dir in dirs {
+        for rel in seikika_connect::files::walk(&root.join(dir)) {
+            if !(rel.ends_with(".yaml") || rel.ends_with(".yml") || rel.ends_with(".json")) {
+                continue;
+            }
+            let path = root.join(dir).join(&rel);
+            if seen.insert(path.canonicalize().unwrap_or_else(|_| path.clone())) {
+                files.push((
+                    format!("{}/{rel}", dir.trim_end_matches('/')),
+                    read_file(&path),
+                ));
+            }
         }
-        out.push((rel.clone(), read_file(&dir.join(&rel))));
     }
-    out
+    files
 }
 
 fn read_file(path: &Path) -> Result<Value, String> {
@@ -164,23 +183,32 @@ fn checked_file(
 fn version_changes(
     current_subject: Option<&Value>,
     current_rubric: &str,
+    require_rubric_hash: bool,
     doc: &Value,
 ) -> (bool, bool) {
     (
-        current_subject != Some(&doc["subjectHash"]),
+        current_subject.and_then(Value::as_str).is_none()
+            || current_subject != Some(&doc["subjectHash"]),
         doc["rubricHash"]
             .as_str()
-            .is_some_and(|hash| hash != current_rubric),
+            .map_or(require_rubric_hash, |hash| hash != current_rubric),
     )
 }
 
 /// One entity's state against one rubric.
-fn status(subject: Option<&Value>, rubric_hash: &str, a: Option<&Value>, id: &str) -> Value {
+fn status(
+    subject: Option<&Value>,
+    rubric_hash: &str,
+    require_rubric_hash: bool,
+    a: Option<&Value>,
+    id: &str,
+) -> Value {
     let Some(a) = a else {
         return json!({"entity": id, "state": "missing"});
     };
     let r = seikika_connect::assessment::record(a, None);
-    let (subject_changed, rubric_changed) = version_changes(subject, rubric_hash, a);
+    let (subject_changed, rubric_changed) =
+        version_changes(subject, rubric_hash, require_rubric_hash, a);
     let state = if subject_changed || rubric_changed {
         "stale"
     } else {
@@ -188,6 +216,87 @@ fn status(subject: Option<&Value>, rubric_hash: &str, a: Option<&Value>, id: &st
     };
     json!({"entity": id, "state": state, "verdict": r["verdict"],
            "failing": r["failing"], "unsure": r["unsure"], "at": a["at"]})
+}
+
+/// Read the matching record even when it was moved away from the suggested brief path.
+fn review_document(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+    rubric: &str,
+    id: &str,
+    expected: &str,
+) -> Result<Option<AssessmentFile>, (String, Vec<String>)> {
+    let mut record = None;
+    for (path, parsed) in assessment_files(root, manifest) {
+        let matches = parsed
+            .as_ref()
+            .is_ok_and(|doc| doc["entity"] == id && doc["rubric"] == rubric);
+        if !matches && path != expected {
+            continue;
+        }
+        let doc = parsed.map_err(|e| (path.clone(), vec![e]))?;
+        let mut problems = assess::problems(manifest, &doc);
+        if !matches {
+            problems.push("assessment identifies another subject or rubric".into());
+        }
+        if record.is_some() {
+            problems.push("duplicate assessment for this subject and rubric".into());
+        }
+        if !problems.is_empty() {
+            return Err((path, problems));
+        }
+        record = Some(AssessmentFile { path, doc });
+    }
+    Ok(record)
+}
+
+/// Look up a working-tree review against the subject and rubric used by `assess check`.
+pub(crate) fn local_review(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+    rubric: &seikika_model::manifest::Rubric,
+    entity: &seikika_derive::Entity,
+    id: &str,
+) -> Value {
+    let path = assess::assessment_path(manifest, &rubric.name, id);
+    if !assess::applies(rubric, &entity.fields) {
+        return json!({"rubric":rubric.name,"state":"not-applicable","verdict":null});
+    }
+    let record = match review_document(root, manifest, &rubric.name, id, &path) {
+        Ok(record) => record,
+        Err((path, errors)) => {
+            return json!({
+                "rubric": rubric.name, "state": "invalid", "verdict": null, "file": path, "errors": errors
+            });
+        }
+    };
+    let doc = record.as_ref().map(|f| &f.doc);
+    let subject = entity.fields.get(rubric.subject());
+    let mut review = status(
+        subject,
+        &assess::rubric_hash(rubric),
+        rubric.require_rubric_hash,
+        doc,
+        id,
+    );
+    review["rubric"] = json!(rubric.name);
+    review["subjectHash"] = json!(subject);
+    review["file"] = json!(record.as_ref().map_or(path.as_str(), |f| &f.path));
+    review["recordedVerdict"] = review["verdict"].clone();
+    if review["state"] != "fresh" {
+        review["verdict"] = Value::Null;
+    }
+    if subject.and_then(Value::as_str).is_none() {
+        review["blockedOn"] = json!(format!(
+            "collect the required inputs for `{}` before reviewing",
+            rubric.subject()
+        ));
+    }
+    if let Some(doc) = doc {
+        review["assessor"] = doc["assessor"].clone();
+        review["criteria"] = doc["verdicts"].clone();
+    }
+    review
 }
 
 fn check_error(
@@ -215,12 +324,11 @@ fn local_assessments(
     d: &seikika_derive::Derived,
     record_run: bool,
 ) -> LocalAssessments {
-    let files = read_dir(&root.join("assessments"));
+    let files = assessment_files(root, m);
     let digest = record_run.then(|| run::json_digest(&files));
     let mut by_key = BTreeMap::new();
     let mut invalid = BTreeMap::new();
-    for (rel, doc) in files {
-        let path = format!("assessments/{rel}");
+    for (path, doc) in files {
         match checked_file(m, d, doc) {
             Ok((key, doc)) => match by_key.entry(key) {
                 std::collections::btree_map::Entry::Vacant(entry) => {
@@ -269,7 +377,13 @@ fn check_report(
             scope.matched.insert(id);
             let file = files.by_key.get(&(r.name.clone(), id.clone()));
             let subject = entity.fields.get(r.subject());
-            let row = status(subject, &rubric_hash, file.map(|f| &f.doc), id);
+            let row = status(
+                subject,
+                &rubric_hash,
+                r.require_rubric_hash,
+                file.map(|f| &f.doc),
+                id,
+            );
             stale |= row["state"] == "stale";
             if options.queue {
                 work.extend(queue::pending(r, entity, file, row, &rubric_hash, &scope));
@@ -518,4 +632,65 @@ pub fn submit(o: &Submit) -> ExitCode {
             Err(e) => fail(e),
         }
     })
+}
+
+#[cfg(test)]
+mod skill_review_tests {
+    use super::*;
+
+    #[test]
+    fn only_a_current_review_can_supply_the_skills_verdict() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let manifest: seikika_model::Manifest = serde_json::from_value(json!({
+            "apiVersion":"seikika.com/v1alpha1",
+            "portal":{"name":"demo","owner":"group:team","seikika":"0.1","assessmentDirectories":{"quality":"reviews"}},
+            "kinds":[],
+            "rubrics":[{"name":"quality","kind":"Guide","scopeField":"applies","requireRubricHash":true,
+                        "criteria":[{"name":"accurate","question":"Is the example accurate?"}]}]
+        })).unwrap();
+        let rubric = &manifest.rubrics[0];
+        let mut entity = seikika_derive::Entity {
+            kind: "Guide".into(),
+            fields: json!({"hash":"0123456789ab","applies":false})
+                .as_object()
+                .unwrap()
+                .clone(),
+            inbound: Default::default(),
+            provenance: Default::default(),
+            records: Vec::new(),
+        };
+        let review =
+            |e: &seikika_derive::Entity| local_review(root, &manifest, rubric, e, "guide:a");
+        assert_eq!(review(&entity)["state"], "not-applicable");
+        entity.fields.insert("applies".into(), json!(true));
+        assert_eq!(review(&entity)["state"], "missing");
+        let dir = root.join("reviews");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("moved.yaml");
+        let mut doc = json!({
+            "apiVersion":"seikika.com/assessment/v1","entity":"guide:a","rubric":"quality",
+            "subjectHash":"0123456789ab","rubricHash":assess::rubric_hash(rubric),
+            "assessor":{"kind":"agent","name":"test"},"at":"2026-11-28",
+            "verdicts":[{"criterion":"accurate","verdict":"unsure","reason":"Await executable evidence.","suggestion":"Supply a receipt."}]
+        });
+        for verdict in ["unsure", "fail", "pass"] {
+            doc["verdicts"][0]["verdict"] = json!(verdict);
+            std::fs::write(&path, doc.to_string()).unwrap();
+            let current = review(&entity);
+            assert_eq!(current["state"], "fresh");
+            assert_eq!(current["verdict"], verdict);
+            assert_eq!(current["file"], "reviews/moved.yaml");
+        }
+        entity.fields.insert("hash".into(), Value::Null);
+        let stale = review(&entity);
+        assert_eq!(stale["state"], "stale");
+        assert!(stale["verdict"].is_null());
+        assert_eq!(stale["recordedVerdict"], "pass");
+        assert!(stale["blockedOn"].is_string());
+        std::fs::copy(&path, dir.join("another.yaml")).unwrap();
+        let duplicate = review(&entity);
+        assert_eq!(duplicate["state"], "invalid");
+        assert!(duplicate["verdict"].is_null());
+    }
 }

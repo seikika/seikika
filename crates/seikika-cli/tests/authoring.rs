@@ -25,7 +25,7 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for name in [RECIPE, GUIDE, CARD, PORTAL] {
+    for name in [RECIPE, GUIDE, CARD, PORTAL, ".seikika/writing-rubric.yaml"] {
         let dest = root.join(name);
         fs::create_dir_all(dest.parent().unwrap()).unwrap();
         fs::copy(source.join(name), dest).unwrap();
@@ -38,6 +38,24 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     compile(root, &install, 0);
     compile(root, &check, 0);
     assert_eq!(fs::read(root.join(INSTALLED)).unwrap(), original);
+
+    let rubric_path = root.join(".seikika/writing-rubric.yaml");
+    let rubric = fs::read_to_string(&rubric_path).unwrap();
+    fs::write(&rubric_path, rubric.replace("audience-fit", "reader-fit")).unwrap();
+    compile(root, &check, 1);
+    fs::write(&rubric_path, rubric).unwrap();
+
+    let recipe_path = root.join(RECIPE);
+    let recipe = fs::read_to_string(&recipe_path).unwrap();
+    let mut unbound: serde_json::Value = serde_json::from_str(&recipe).unwrap();
+    unbound.as_object_mut().unwrap().remove("rubric");
+    fs::write(&recipe_path, unbound.to_string()).unwrap();
+    let body = String::from_utf8(compile(root, &[], 0).stdout).unwrap();
+    assert!(!body.contains("seikika assess brief"));
+    unbound["rubric"] = serde_json::json!("no-such-rubric");
+    fs::write(&recipe_path, unbound.to_string()).unwrap();
+    assert!(String::from_utf8_lossy(&compile(root, &install, 2).stderr).contains("no rubric"));
+    fs::write(&recipe_path, recipe).unwrap();
 
     let card = fs::read_to_string(root.join(CARD)).unwrap();
     fs::write(root.join(CARD), card.replace("size() >= 3", "size() >= 4")).unwrap();

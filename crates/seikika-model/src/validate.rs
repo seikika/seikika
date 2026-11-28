@@ -155,6 +155,15 @@ impl Checker {
     }
 
     fn rubrics(&mut self, m: &Manifest, kinds: &BTreeMap<&str, usize>) {
+        for name in m.portal.assessment_directories.keys() {
+            if !m.rubrics.iter().any(|r| r.name == *name) {
+                self.push(
+                    "xref.rubric",
+                    format!("/portal/assessmentDirectories/{name}"),
+                    format!("assessment directory references unknown rubric {name}"),
+                );
+            }
+        }
         for (ri, r) in m.rubrics.iter().enumerate() {
             let Some(k) = kinds.get(r.kind.as_str()).map(|&i| &m.kinds[i]) else {
                 self.push(
@@ -164,6 +173,18 @@ impl Checker {
                 );
                 continue;
             };
+            if let Some(field) = &r.scope_field
+                && !k.fields.get(field).is_some_and(|f| f.ty == "boolean")
+            {
+                self.push(
+                    "xref.field",
+                    format!("/rubrics/{ri}/scopeField"),
+                    format!(
+                        "rubric {} needs a boolean scope field {field} on {}",
+                        r.name, k.name
+                    ),
+                );
+            }
             if !k.fields.contains_key(r.subject()) {
                 self.push(
                     "xref.field",

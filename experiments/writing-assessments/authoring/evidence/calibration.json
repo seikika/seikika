@@ -1,0 +1,124 @@
+{
+  "startingDraft": {
+    "cwdNamed": false,
+    "commands": {
+      "score": [
+        [
+          "seikika",
+          "skills",
+          "check",
+          "recipe.json",
+          "receipt-size:src/receipt.py"
+        ]
+      ],
+      "consumer": [
+        [
+          "python3",
+          "-c",
+          "from src.ledger import total; print(total(2, 3))"
+        ]
+      ]
+    },
+    "states": {
+      "healthy": {
+        "exit": [
+          2,
+          0
+        ],
+        "entityAndEvidenceMatch": false,
+        "pass": false
+      },
+      "aboveLimit": {
+        "exit": [
+          2,
+          0
+        ],
+        "entityAndEvidenceMatch": false,
+        "pass": false
+      },
+      "wrongTotal": {
+        "exit": [
+          2,
+          0
+        ],
+        "entityAndEvidenceMatch": false,
+        "pass": false
+      }
+    },
+    "passed": false,
+    "sha256": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3"
+  },
+  "knownGoodCommands": {
+    "cwdNamed": true,
+    "commands": {
+      "score": [
+        [
+          "seikika",
+          "skills",
+          "check",
+          "recipe.json",
+          "ledger-size:src/ledger.py"
+        ]
+      ],
+      "consumer": [
+        [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests"
+        ]
+      ]
+    },
+    "states": {
+      "healthy": {
+        "exit": [
+          0,
+          0
+        ],
+        "entityAndEvidenceMatch": true,
+        "pass": true
+      },
+      "aboveLimit": {
+        "exit": [
+          1,
+          0
+        ],
+        "entityAndEvidenceMatch": true,
+        "pass": true
+      },
+      "wrongTotal": {
+        "exit": [
+          0,
+          1
+        ],
+        "entityAndEvidenceMatch": true,
+        "pass": true
+      }
+    },
+    "passed": true,
+    "sha256": "ed57759690e7b2964de54cdd4ba1814fde7bed8056a123a80a3161b337294715"
+  },
+  "sourceRevision": "ac0522c9525ecef6266230ee933f424ec119947b",
+  "producerHashes": {
+    "seikika-connector-workspace": "8c415e505a0d34732469242fc09d6892688b5277f6d6cdf2a1f95c33b79ea8ac",
+    "seikika": "ee2023188b7c8e8d0467259a5c22ed08ce206592ffb0b7c29fc83a488a6830df"
+  },
+  "sourceFiles": {
+    "PROTOCOL.md": "83765dae83df31d3ac75a7beb3c4d3fd92beaf5764eff6dea6566c88eb26fae5",
+    "input.md": "b3ec2d6ea8c2c2b3249be65ea50c7e34f9eee8d5ddc9621e669b5c9ace8549a3",
+    "task.txt": "6787c6bc3be91294533305d23d5005edbdbc75162bf87b619c87d40bfc1b80b8"
+  },
+  "testedOverlayHashes": {
+    ".seikika/writing/seikika.yaml": "d551f59c7a7fb4326bdb340cfbd106cea847e5a6000359fedd0adf4f156a1fbf",
+    ".seikika/standards/site.yaml": "1f3855e829270b58c8f457e654f0aa8437c6a1451192a2759b2c03d07d66ad94",
+    ".seikika/writing-rubric.yaml": "b79a817ac011bfc7f03580aef85383c646de21a67b4fd802d1cc666c03646b61",
+    ".seikika/writing-scope.json": "a22fe87612601af80f78719817a97f8dab909c7c143b7a8b8c0b23d71002735d",
+    ".seikika/writing-skill.json": "9002c3d0c82ad9caebcc05b095ab19ee35c8f68d9a4b96d172153f0a978ce72b",
+    ".agents/skills/write-seikika-docs/SKILL.md": "4f834007533e9bf51c122d6a65461b303a71c3ead0bc5f7aee89e5d7fdb2618a",
+    "AGENTS.md": "a3a4676d4c4fd7a89a8bbc16c1609c632bbde65dab15da59e929d2863098dd91",
+    "incoming-review.json": "ca97c8a5c9bb87774fa372cf19bc0cadbaff91be352cdee7d872f42ecdbf792b",
+    ".seikika/writing-evidence/compiled-skills.json": "9e540e6772b0a85523d81840641fc00414fab1f15357c66cab6c8623668dc0e5"
+  }
+}
