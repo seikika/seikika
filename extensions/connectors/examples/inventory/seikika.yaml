@@ -1,0 +1,25 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: inventory-pilot
+  title: Service inventory pilot
+  owner: group:platform
+  seikika: "0.1"
+connectors:
+  - name: inventory
+    package: builtin:inventory
+    runtime: in-image
+    config:
+      url: "${env:PILOT_INVENTORY_URL}"
+      token: "${secret:pilot-read-token}"
+    records: [service]
+    freshness: {service: 10s}
+    refresh: {service: [external_ids]}
+kinds:
+  - name: Service
+    identityFrom: [connector:inventory]
+    fields: {title: {type: string}}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/service
+      id: "'service:' + record.id"
+      set: "{'title': record.title}"

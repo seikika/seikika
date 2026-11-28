@@ -3,6 +3,8 @@
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=scripts/fixtures/grafana.sh
+source "$repo/scripts/fixtures/grafana.sh"
 kit=$repo/examples/service-catalog
 dashboards=$repo/examples/cloudflare-containers/observability
 bin=${SEIKIKA_BIN_DIR:-"$repo/target/debug"}
@@ -42,19 +44,11 @@ for _ in {1..40}; do
   sleep .25
 done
 emulator_url="http://127.0.0.1:$(cat "$work/emulator.port")"
-image='grafana/otel-lgtm:0.41.2@sha256:79dbbe04d810bfe93fd0310610a1643ba4ed420e7432143a810e71e9cba2541e'
-container=$(docker run -d -p 127.0.0.1::3000 -p 127.0.0.1::9090 \
-  -e GF_AUTH_ANONYMOUS_ENABLED=true -e GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer \
-  -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_PLUGINS_PREINSTALL_DISABLED=true \
-  --mount "type=bind,src=$dashboards/dashboard.yml,dst=/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml,readonly" \
-  --mount "type=bind,src=$dashboards/dashboard.json,dst=/otel-lgtm/seikika-runtime/dashboard.json,readonly" "$image")
+container=$(start_grafana_fixture "$dashboards" "$work" -p 127.0.0.1::9090)
 grafana="http://$(docker port "$container" 3000/tcp)"
 prometheus="http://$(docker port "$container" 9090/tcp)"
-for _ in {1..60}; do
-  if curl -fsS "$grafana/api/dashboards/uid/seikika-runtime" >"$work/dashboard.json" 2>/dev/null &&
-    curl -fsS "$prometheus/-/ready" >/dev/null 2>&1; then break; fi
-  sleep 1
-done
+wait_for_fixture_http "$grafana/api/dashboards/uid/seikika-runtime" "$work/dashboard.json"
+wait_for_fixture_http "$prometheus/-/ready"
 jq -e '.dashboard.uid == "seikika-runtime"' "$work/dashboard.json" >/dev/null
 python3 seed_metrics.py "$prometheus"
 

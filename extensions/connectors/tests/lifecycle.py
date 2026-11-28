@@ -1,19 +1,16 @@
 """Exercise real child-process failure, restart, deadlines and required confinement."""
 
 import argparse
-from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
 import shlex
-import socket
-import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import URLError
 
-from check import AREA, DATA, NAME, PORTAL, RECORD, UID, api, clean_env, run
+from check import AREA, DATA, NAME, PORTAL, RECORD, UID, clean_env, run
+from host import api, serve, wait_for
 
 
 def emit(message_type, **fields):
@@ -119,19 +116,6 @@ def reaped(pid):
     return False
 
 
-def wait_for(check, timeout=10):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            value = check()
-            if value:
-                return value
-        except (URLError, FileNotFoundError, json.JSONDecodeError):
-            pass
-        time.sleep(0.1)
-    raise AssertionError("host did not reach the expected state before the deadline")
-
-
 def report(cli):
     for mode, reason in [
         ("quiet-before-register", "timed out after 1s"),
@@ -187,34 +171,10 @@ def drive(cli):
         print("drive: incomplete resync preserved the previous export", flush=True)
 
 
-@contextmanager
-def serve(cli, work, env):
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        addr = f"127.0.0.1:{sock.getsockname()[1]}"
-    with (work / "serve.log").open("w+") as log:
-        server = subprocess.Popen(
-            [cli, "serve", PORTAL, "--listen", addr], stdout=log, stderr=log, env=env
-        )
-        try:
-            yield "http://" + addr
-        except BaseException:
-            log.seek(0)
-            print(log.read()[-3000:], file=sys.stderr)
-            raise
-        finally:
-            server.terminate()
-            try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait()
-
-
 def recover(cli):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        with serve(cli, work, environment(work, "recovery")) as base:
+        with serve(cli, PORTAL, work, environment(work, "recovery")) as base:
             wait_for(lambda: (work / "started").exists())
             first_pid = int((work / "pid").read_text())
             stopped_pid, cid = wait_for(
@@ -259,7 +219,7 @@ def preserves_inventory(cli):
     for mode in ["broken-json", "broken-schema", "wrong-kind"]:
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            with serve(cli, work, environment(work, mode)) as base:
+            with serve(cli, PORTAL, work, environment(work, mode)) as base:
                 path = f"/v1/entities/dashboard:{UID}"
                 wait_for(lambda: api(base, path))
                 cid = (work / "rejected").read_text()
@@ -280,7 +240,7 @@ def confinement(cli):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         env = {**environment(work, "ok"), "SEIKIKA_CONNECTOR_CONFINEMENT": "required"}
-        with serve(cli, work, env) as base:
+        with serve(cli, PORTAL, work, env) as base:
 
             def settled():
                 ready = api(base, "/readyz")

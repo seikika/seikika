@@ -11,8 +11,8 @@ import sys
 import tempfile
 from urllib.parse import urlencode
 
-from check import AREA, DATA, NAME, UID, api, clean_env, config, fixture, run, success
-from lifecycle import serve, wait_for
+from check import AREA, DATA, NAME, PORTAL, UID, clean_env, config, fixture, run, success
+from host import api, serve, wait_for
 
 IMAGE = "postgres:16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"
 
@@ -109,7 +109,7 @@ def batch_inventory(cli, work, env):
             "SEIKIKA_STATE_DIR": str(work / str(count)),
             "SEIKIKA_CONNECTOR_CONFIG_OVERRIDES": json.dumps({NAME: {"count": count}}),
         }
-        with serve(cli, work, generation) as base:
+        with serve(cli, PORTAL, work, generation) as base:
             wait_for(lambda: inventory_matches(base, count), 45)
             print(
                 f"PostgreSQL: all {count} expected dashboard IDs and titles matched across paginated reads of one snapshot",
@@ -151,7 +151,7 @@ def main(cli):
             )
             launcher.chmod(0o755)
             host = {**env, "SEIKIKA_STATE_DIR": str(work / label.split("/")[0])}
-            with serve(cli, work, host) as base:
+            with serve(cli, PORTAL, work, host) as base:
                 assert read_entity(base) == f"dashboard:{UID}"
 
                 def refresh():
@@ -169,6 +169,7 @@ def main(cli):
                 )
         with serve(
             cli,
+            PORTAL,
             work,
             {
                 **env,

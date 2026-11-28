@@ -1,22 +1,19 @@
 """Run the same wire, CLI and served-portal checks for all three SDK examples."""
 
 import argparse
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import shlex
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
-import threading
-import time
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+
+from host import JsonHandler, api, http_fixture, serve, wait_for
 
 AREA = Path(__file__).resolve().parents[1]
 PORTAL = AREA / "examples/grafana"
@@ -28,36 +25,19 @@ MAX_FRAME = 8 * 1024 * 1024
 CASES = json.loads((AREA / "tests/cases.json").read_text())
 
 
-@contextmanager
 def fixture():
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(JsonHandler):
         def do_GET(self):
             if self.path == f"/api/dashboards/uid/{UID}":
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(json.dumps({"dashboard": DATA}).encode())
+                self.send_json(200, {"dashboard": DATA})
             elif self.path == "/api/dashboards/uid/oversize":
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(
-                    json.dumps(
-                        {"dashboard": {"uid": "oversize", "title": "x" * MAX_FRAME}}
-                    ).encode()
+                self.send_json(
+                    200, {"dashboard": {"uid": "oversize", "title": "x" * MAX_FRAME}}
                 )
             else:
                 self.send_error(503 if "unavailable" in self.path else 404)
 
-        def log_message(self, *_):
-            pass
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as httpd:
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            yield f"http://127.0.0.1:{httpd.server_port}"
-        finally:
-            httpd.shutdown()
-            thread.join()
+    return http_fixture(Handler)
 
 
 def run(argv, timeout=45, **kwargs):
@@ -263,12 +243,6 @@ def upstream_errors(program, url):
     )
 
 
-def api(base, path, method="GET"):
-    request = Request(base + path, method=method, headers={"x-seikika-user": "reader"})
-    with urlopen(request, timeout=15) as response:
-        return json.load(response)
-
-
 def served(cli, program, cfg, work, legacy_host):
     executable = work / f"seikika-connector-{NAME}"
     expected = "" if legacy_host else "v1"
@@ -288,58 +262,34 @@ def served(cli, program, cfg, work, legacy_host):
     success(run([cli, "report", PORTAL, "-o", "web", "--out", report_dir], env=env))
     report = json.loads((report_dir / "report.json").read_text())
     assert report["catalog"]["Dashboard"] == [f"dashboard:{UID}"], report["catalog"]
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        addr = f"127.0.0.1:{sock.getsockname()[1]}"
-    with (work / "serve.log").open("w+") as log:
-        server = subprocess.Popen(
-            [cli, "serve", PORTAL, "--listen", addr], env=env, stdout=log, stderr=log
-        )
-        try:
-            base = "http://" + addr
-            entity_path = f"/v1/entities/dashboard:{UID}"
-            deadline = time.monotonic() + 20
-            while time.monotonic() < deadline and server.poll() is None:
-                try:
-                    entity = api(base, entity_path)
-                    break
-                except URLError:
-                    time.sleep(0.1)
-            else:
-                log.seek(0)
-                raise RuntimeError("entity did not appear: " + log.read()[-3000:])
-            assert entity["fields"]["title"] == DATA["title"], entity
-            for body, code, problem in [
-                (b"{bad", 400, "bad-json"),
-                (line({"type": "unknown"}), 422, "invalid-messages"),
-            ]:
-                req = Request(
-                    base + "/v1/ingest",
-                    method="POST",
-                    data=body,
-                    headers={"x-seikika-connector": NAME},
-                )
-                try:
-                    with urlopen(req, timeout=5):
-                        raise AssertionError("host accepted an invalid ingest message")
-                except HTTPError as exc:
-                    assert exc.code == code and json.load(exc)["code"] == problem
-            refresh = api(base, entity_path + "/refresh", "POST")
-            (command,) = refresh["commands"]
-            status = api(base, f"/v1/commands/{command}?wait=10")
-            assert (
-                status["id"] == command
-                and status["status"] == "succeeded"
-                and status["snapshot"]
-            ), status
-            assert status["counts"] == {"records": 1, "not_found": 0}, status
-        finally:
-            server.terminate()
+    with serve(cli, PORTAL, work, env) as base:
+        entity_path = f"/v1/entities/dashboard:{UID}"
+        entity = wait_for(lambda: api(base, entity_path), 20)
+        assert entity["fields"]["title"] == DATA["title"], entity
+        for body, code, problem in [
+            (b"{bad", 400, "bad-json"),
+            (line({"type": "unknown"}), 422, "invalid-messages"),
+        ]:
+            req = Request(
+                base + "/v1/ingest",
+                method="POST",
+                data=body,
+                headers={"x-seikika-connector": NAME},
+            )
             try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait()
+                with urlopen(req, timeout=5):
+                    raise AssertionError("host accepted an invalid ingest message")
+            except HTTPError as exc:
+                assert exc.code == code and json.load(exc)["code"] == problem
+        refresh = api(base, entity_path + "/refresh", "POST")
+        (command,) = refresh["commands"]
+        status = api(base, f"/v1/commands/{command}?wait=10")
+        assert (
+            status["id"] == command
+            and status["status"] == "succeeded"
+            and status["snapshot"]
+        ), status
+        assert status["counts"] == {"records": 1, "not_found": 0}, status
 
 
 def report_correlation(cli):
