@@ -372,6 +372,7 @@ def report_correlation(cli):
             "kind": "dashboard",
             "externalId": "grafana:expected",
         },
+        {"type": "snapshot_complete", "command_id": "cmd_report", "kind": "dashboard"},
         {"type": "complete", "command_id": "cmd_report", "status": "succeeded"},
     ]
     with tempfile.TemporaryDirectory() as directory:
@@ -404,6 +405,29 @@ def report_correlation(cli):
 
 def grafana_checks(cli, program, language, url, grafana_url, work, legacy_host):
     protocol(program, config(url))
+    if not legacy_host:
+        empty = success(
+            run(
+                [
+                    cli,
+                    "connector",
+                    "test",
+                    "--name",
+                    NAME,
+                    "--portal",
+                    PORTAL,
+                    "--config",
+                    config(url, "missing"),
+                    "--",
+                    *program,
+                ],
+                env=clean_env(),
+            )
+        )
+        assert (
+            b"scoped refresh without a sample record" in empty and b"0 failed" in empty
+        ), empty
+        print(f"{language}: empty inventory and missing-ID refresh passed", flush=True)
     upstream_errors(program, url)
     print(
         f"{language}: {len(CASES)} command vectors, framing boundaries, HTTP 404/503 passed",

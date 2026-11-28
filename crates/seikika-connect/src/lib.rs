@@ -18,6 +18,7 @@ pub mod github_app;
 pub mod hub;
 pub mod sarif;
 pub mod sdk;
+pub mod stdio;
 
 pub use hub::{Command, Hub, Request, Status};
 

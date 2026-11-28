@@ -15,12 +15,13 @@
 //!
 //! [connector message schema]: https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json
 
+use crate::stdio::FrameReader;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::process::Stdio;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
+use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 /// The outcome of one connector conformance check.
@@ -37,13 +38,16 @@ pub struct CheckResult {
 struct Conn {
     _child: Child,
     stdin: ChildStdin,
-    lines: Lines<BufReader<ChildStdout>>,
+    lines: FrameReader<BufReader<ChildStdout>>,
 }
 
 impl Conn {
     async fn read(&mut self, deadline: tokio::time::Instant) -> Option<Value> {
-        match tokio::time::timeout_at(deadline, self.lines.next_line()).await {
-            Ok(Ok(Some(l))) => serde_json::from_str(&l).ok(),
+        if tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        match tokio::time::timeout_at(deadline, self.lines.next_frame()).await {
+            Ok(Ok(Some((message, _)))) => Some(message),
             _ => None,
         }
     }
@@ -118,7 +122,6 @@ fn resync_check(msgs: &[Value], kind: &str, id: &str) -> (bool, String) {
         .is_some_and(|m| m["type"] == "ack" && m["command_id"] == id);
     (
         acked
-            && !records.is_empty()
             && wrong_kind == 0
             && msgs.iter().all(|m| correlated(m, id))
             && snap
@@ -147,6 +150,69 @@ fn refresh_succeeded(msgs: &[Value], id: &str, kind: &str, present: &str, missin
         && done["type"] == "complete"
         && done["status"] == "succeeded"
         && ((is_record(first) && is_miss(second)) || (is_miss(first) && is_record(second)))
+}
+
+fn external_id_kind(reg: &Value) -> Option<&str> {
+    reg["capabilities"]["refresh"]
+        .as_object()?
+        .iter()
+        .find_map(|(kind, scopes)| {
+            scopes
+                .as_array()?
+                .iter()
+                .any(|v| v == "external_ids")
+                .then_some(kind.as_str())
+        })
+}
+
+async fn empty_refresh(conn: &mut Conn, kind: &str, timeout: Duration) -> bool {
+    let id = "cmd_empty";
+    let missing = "missing:does-not-exist";
+    let body = json!({"command":"refresh","kind":kind,"external_ids":[missing]});
+    let frames = conn.exchange(&command(id, body), timeout).await;
+    let schema = seikika_model::schema::connector_messages();
+    if !frames
+        .iter()
+        .all(|m| correlated(m, id) && schema.is_valid(m))
+    {
+        return false;
+    }
+    let replies: Vec<_> = frames
+        .iter()
+        .filter(|m| m["type"] != "log" && m["type"] != "state")
+        .collect();
+    let [ack, miss, done] = replies.as_slice() else {
+        return false;
+    };
+    ack["type"] == "ack"
+        && miss["type"] == "not_found"
+        && miss["externalId"] == missing
+        && miss["kind"] == kind
+        && done["type"] == "complete"
+        && done["status"] == "succeeded"
+}
+
+async fn after_cancel(conn: &mut Conn, kind: Option<&String>, t: Duration) -> bool {
+    // 7. cancel for an unknown command, then still serving
+    let cancel = json!({"type": "command", "command_id": "cmd_cancel", "command": "cancel", "target": "cmd_unknown"});
+    if tokio::time::timeout(t, conn.send(&cancel)).await.is_err() {
+        return false;
+    }
+    match kind {
+        Some(kind) => conn
+            .exchange(
+                &command("cmd_after", json!({"command": "resync", "kinds": [kind]})),
+                t,
+            )
+            .await
+            .iter()
+            .any(|m| {
+                m["type"] == "complete"
+                    && m["command_id"] == "cmd_after"
+                    && m["status"] == "succeeded"
+            }),
+        None => true,
+    }
 }
 
 fn command(id: &str, body: Value) -> Value {
@@ -199,7 +265,7 @@ pub async fn run(
         }
     };
     let stdin = child.stdin.take().unwrap();
-    let lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let lines = FrameReader::new(BufReader::new(child.stdout.take().unwrap()));
     let mut conn = Conn {
         _child: child,
         stdin,
@@ -253,7 +319,7 @@ pub async fn run(
     );
 
     // 3. resync each kind
-    let mut all_msgs = Vec::new();
+    let mut resync_errors = Vec::new();
     let mut sample: Option<(String, String)> = None;
     for (i, kind) in resync_kinds.iter().enumerate() {
         let id = format!("cmd_resync{i}");
@@ -276,13 +342,13 @@ pub async fn run(
                 r["externalId"].as_str().unwrap_or_default().to_owned(),
             ));
         }
-        all_msgs.extend(msgs);
+        let keep = 5 - resync_errors.len();
+        resync_errors.extend(invalid(&msgs).into_iter().take(keep));
     }
-    let errs = invalid(&all_msgs);
     check(
         "every resync message is valid",
-        errs.is_empty(),
-        errs.into_iter().take(5).collect::<Vec<_>>().join("; "),
+        resync_errors.is_empty(),
+        resync_errors.join("; "),
     );
 
     // 4–6. scoped refresh
@@ -331,6 +397,15 @@ pub async fn run(
                 errs.join("; "),
             );
         }
+        None if let Some(kind) = external_id_kind(&reg) => {
+            let ok = empty_refresh(&mut conn, kind, t).await;
+            check(
+                "scoped refresh without a sample record",
+                ok,
+                "no record was available for a positive lookup; checked an unknown external ID"
+                    .into(),
+            );
+        }
         None => check(
             "scoped refresh",
             true,
@@ -338,23 +413,7 @@ pub async fn run(
         ),
     }
 
-    // 7. cancel for an unknown command, then still serving
-    conn.send(&json!({"type": "command", "command_id": "cmd_cancel", "command": "cancel", "target": "cmd_unknown"})).await;
-    let still = match resync_kinds.iter().next() {
-        Some(kind) => conn
-            .exchange(
-                &command("cmd_after", json!({"command": "resync", "kinds": [kind]})),
-                t,
-            )
-            .await
-            .iter()
-            .any(|m| {
-                m["type"] == "complete"
-                    && m["command_id"] == "cmd_after"
-                    && m["status"] == "succeeded"
-            }),
-        None => true,
-    };
+    let still = after_cancel(&mut conn, resync_kinds.first(), t).await;
     check("keeps serving after cancel", still, String::new());
     results
 }
@@ -391,7 +450,7 @@ pub async fn drive_resync(
         .spawn()
         .map_err(|e| format!("cannot start {program}: {e}"))?;
     let stdin = child.stdin.take().unwrap();
-    let lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let lines = FrameReader::new(BufReader::new(child.stdout.take().unwrap()));
     let mut conn = Conn {
         _child: child,
         stdin,
@@ -407,6 +466,9 @@ pub async fn drive_resync(
             "first message was {}, expected register",
             reg["type"]
         ));
+    }
+    if !seikika_model::schema::connector_messages().is_valid(&reg) {
+        return Err("invalid connector registration".into());
     }
     let id = "cmd_drive";
     let msgs = conn
