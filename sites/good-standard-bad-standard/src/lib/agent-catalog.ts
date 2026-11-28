@@ -36,7 +36,12 @@ export function markdown(entry: Entry) {
     `Rubric v${rubricVersion} · ${passed}/${total} verified · ${unknown} unknown · ${contrary} contrary · reviewed ${reviewedOn}`,
     "",
     ...rules.flatMap((rule) => [
-      `- **${rule.label}** (${rule.status}) — ${rule.evidence}${rule.reviewedOn ? ` Reviewed ${rule.reviewedOn}.` : ""}${rule.source ? ` [Source](${rule.source})` : ""}`,
+      `- **${rule.label}** (${rule.status}) — ${rule.evidence}${rule.reviewedOn ? ` Reviewed ${rule.reviewedOn}.` : ""}${rule.source ? ` [${rule.kind}](${rule.source})` : ""}`,
+      ...(rule.status === "unknown"
+        ? [
+            `  - ${rule.question} [Contribute evidence](${rule.contributionUrl})`,
+          ]
+        : []),
       ...(rule.tests ?? []).map(
         (test) =>
           `  - ${test.harness}: ${test.result}. [Test result](${test.source})`,

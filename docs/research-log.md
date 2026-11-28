@@ -414,6 +414,18 @@ scores, and cover the distinction between contrary evidence and an inconclusive 
 recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
 produced no completed harness runs. Its deterministic fixture remains available for replay.
 
+### Good Standard, Bad Standard evidence calibration (2026-11-28)
+
+Two independent Codex reviewers scored ten fictional evidence packets before seeing the answer key.
+They agreed on all ten and corrected the draft judgment about an incomplete quickstart.
+The [review record](../sites/good-standard-bad-standard/public/compatibility/v1/review.json) preserves the original key and their reasons.
+
+Native replays found the deliberately invalid context in actionlint 1.7.12 and undefined name in Ruff 0.14.0.
+Lighthouse 13.6.0 returned mobile performance medians of 100 and 56 on the clean and delayed checkout fixtures
+(three captures each, budget 90). The [replay guides](../sites/good-standard-bad-standard/src/evidence)
+identify each input, expected result and raw artifact. A fresh download from the Cloudflare preview reproduced
+the calibration self-test and the archived catalog recount.
+
 ### Shared connector simulation fixtures (2026-11-28)
 
 Compared the customer inventory rehearsal with the SDK, supervisor and PostgreSQL runners on

@@ -6,6 +6,9 @@ export type Rule = {
   passed: boolean;
   status: "verified" | "contrary" | "unknown";
   evidence: string;
+  question: string;
+  contributionUrl: string;
+  kind?: string;
   source?: string;
   reviewedOn?: string;
   tests?: { harness: string; source: string; result: string }[];

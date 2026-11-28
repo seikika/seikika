@@ -2,41 +2,57 @@
   {
     "id": "definition",
     "label": "Definition",
-    "criterion": "A public specification or rule describes the expected behavior and the conditions where it applies."
+    "criterion": "A public specification or rule describes the expected behavior and the conditions where it applies.",
+    "question": "Can two readers identify the same obligation?",
+    "guidance": "Look for the intended outcome, who or what must conform, and which requirements are optional. A version or dated specification gives both readers the same starting point."
   },
   {
     "id": "measurement",
     "label": "Measurement",
-    "criterion": "A documented procedure produces an observable result against a defined metric, threshold or diagnostic."
+    "criterion": "A documented procedure produces an observable result against a defined metric, threshold or diagnostic.",
+    "question": "Can someone repeat the measurement?",
+    "guidance": "Identify the inputs, procedure, units and conditions. If timing or human judgment can change the result, explain how to compare observations."
   },
   {
     "id": "conformance",
     "label": "Conformance",
-    "criterion": "Published test cases, reference fixtures or a conformance suite exercise the specified behavior with expected outcomes."
+    "criterion": "Published test cases, reference fixtures or a conformance suite exercise the specified behavior with expected outcomes.",
+    "question": "What would demonstrate a violation?",
+    "guidance": "Look for published test cases, reference fixtures or a conformance suite with expected results. Passing and failing examples reveal how the rule handles boundary cases."
   },
   {
     "id": "ci",
     "label": "CI enforcement",
-    "criterion": "A documented automated CI check evaluates the practice and its exit status, assertion or merge policy can block a change."
+    "criterion": "A documented automated CI check evaluates the practice and its exit status, assertion or merge policy can block a change.",
+    "question": "Can a change trigger a useful check?",
+    "guidance": "Find a documented CI check that can block a change. Trace how its failure reaches the reviewer with enough detail to locate the problem. A documented manual follow-up can complement the automated check."
   },
   {
     "id": "firstRun",
     "label": "Getting started",
-    "criterion": "A public walkthrough gives reproducible installation steps or prerequisites, a first invocation and its expected outcome."
+    "criterion": "A public walkthrough gives reproducible installation steps or prerequisites, a first invocation and its expected outcome.",
+    "question": "Can a newcomer complete a first run?",
+    "guidance": "Start from the documented prerequisites and follow the first invocation. The guide should say what success or failure looks like so a newcomer can recognize the result."
   },
   {
     "id": "adoption",
     "label": "Real-world adoption",
-    "criterion": "A named downstream project or organization independent of the tool or practice author applies the specific practice, with a public configuration, implementation or case report."
+    "criterion": "A named downstream project or organization independent of the tool or practice author applies the specific practice, with a public configuration, implementation or case report.",
+    "question": "Has another team put it to work?",
+    "guidance": "Look for an identifiable downstream project, implementation or deployment using this practice. A linked configuration is stronger evidence than a download count."
   },
   {
     "id": "guidance",
     "label": "Agent guidance",
-    "criterion": "Reviewed, project-specific instructions tell an agent the bounded input, action, expected result and how to interpret or handle failure."
+    "criterion": "Reviewed, project-specific instructions tell an agent the bounded input, action, expected result and how to interpret or handle failure.",
+    "question": "Can an agent act on a specific finding?",
+    "guidance": "Look for bounded instructions that identify the scope, the action to take, the expected result and what to do if the check fails. A worked example lets an agent compare its own findings."
   },
   {
     "id": "portability",
     "label": "Agent portability",
-    "criterion": "Published passing test results demonstrate the same practice in at least two distinct named agent harnesses."
+    "criterion": "Published passing test results demonstrate the same practice in at least two distinct named agent harnesses.",
+    "question": "Does the practice work in two agent harnesses?",
+    "guidance": "Look for published passing results from two named agent harnesses applying the same practice. A portable skill file makes this experiment possible. The results establish whether it worked."
   }
 ]

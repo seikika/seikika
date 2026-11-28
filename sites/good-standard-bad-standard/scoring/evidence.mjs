@@ -71,6 +71,7 @@ export function collect(entry) {
       status: fact.status,
       evidence: fact.detail,
       source: fact.source,
+      kind: fact.kind ?? "Cited source",
       reviewedOn: fact.reviewedOn,
     };
     if (id === "portability") {
@@ -139,7 +140,7 @@ export function verdict(entry, derived) {
   if (!derived || Object.keys(derived.rules).length !== rubric.length) {
     throw new Error("Incomplete Seikika result for " + entry.id);
   }
-  const rules = rubric.map(({ id, label }) => {
+  const rules = rubric.map(({ id, label, question }) => {
     const fact = facts[id];
     const engine = derived.rules[engineRuleId(id)];
     if (
@@ -150,7 +151,31 @@ export function verdict(entry, derived) {
         "Seikika and reviewed evidence disagree for " + entry.id + "." + id,
       );
     }
-    return { id, label, passed: engine === "pass", ...fact };
+    const issue = new URL("https://github.com/seikika/seikika/issues/new");
+    issue.searchParams.set(
+      "title",
+      `Evidence review · ${entry.name} · ${label}`,
+    );
+    issue.searchParams.set(
+      "body",
+      [
+        `Practice: ${entry.id}
+Criterion: ${id} (rubric v${rubricVersion})
+${question}`,
+        `Published judgment: ${fact.status}
+${fact.evidence}`,
+        "Proposed judgment and rationale:",
+        "Public source or reproduction (include version, inputs and observed result):",
+      ].join("\n\n"),
+    );
+    return {
+      id,
+      label,
+      question,
+      contributionUrl: issue.href,
+      passed: engine === "pass",
+      ...fact,
+    };
   });
   const passed = rules.filter((rule) => rule.passed).length;
   const unknown = rules.filter((rule) => rule.status === "unknown").length;
