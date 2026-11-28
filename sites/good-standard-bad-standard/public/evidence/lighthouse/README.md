@@ -37,10 +37,10 @@ Run both cases in each harness with the same model where supported and the same 
 
 The [homepage report](./home.lhr.json.gz) and [Lighthouse entry report](./detail.lhr.json.gz) contain the original, compressed Lighthouse Result JSON. The [rubric replay instructions](/about/#reproduce) verify their hashes and independently recover the ten published category scores. Those reports describe one run per route on the original deployment.
 
-For a fresh comparison against that same site build, use Node 24 and Chrome or Chromium. The original browser identified itself as HeadlessChrome 156.0.0.0. Use the Lighthouse mobile default (412 × 823 CSS pixels, simulated throttling), save every JSON result, and record the installed Chrome version. Timing can vary even on the same build.
+For a fresh measurement of the live site, use Node 24 and Chrome or Chromium. The original browser identified itself as HeadlessChrome 156.0.0.0. Use the Lighthouse mobile default (412 × 823 CSS pixels, simulated throttling), save every JSON result, and record the installed Chrome version. Timing can vary even on the same build.
 
 ```sh
-site=https://696c17c6.good-standard-bad-standard.pages.dev
+site=https://good-standard-bad-standard.pages.dev
 for run in 1 2 3; do
   for page in home detail; do
     route=/
@@ -52,4 +52,4 @@ for run in 1 2 3; do
 done
 ```
 
-Compare the median of the three performance scores for each page independently. For accessibility, retain the individual failed audits as well as the category totals. For a current-site benchmark, set `site` to the live origin.
+Compare the median of the three performance scores for each page independently. For accessibility, retain the individual failed audits as well as the category totals. To measure the original static content, set `site` to the [immutable deployment](https://696c17c6.good-standard-bad-standard.pages.dev). Cloudflare adds an `x-robots-tag: noindex` header on that preview hostname. In three runs per route it produced SEO scores of 69 for the homepage and 66 for the detail page. The other four categories returned 100 on every run. The archived production-origin reports preserve the original indexable responses.
