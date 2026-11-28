@@ -534,7 +534,7 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
         .to_string()
     });
     std::fs::write(fixtures, entities.join("\n")).unwrap();
-    let base = [
+    let campaign = [
         "assess",
         "check",
         root.to_str().unwrap(),
@@ -542,15 +542,11 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
         "--queue",
         "--campaign",
         "reviewed-things",
-        "--entity",
-        "thing:a",
-        "--entity",
-        "thing:b",
-        "--entity",
-        "thing:c",
-        "--limit",
-        "1",
     ];
+    let selection = [
+        "--entity", "thing:a", "--entity", "thing:b", "--entity", "thing:c", "--limit", "1",
+    ];
+    let base = [campaign.as_slice(), selection.as_slice()].concat();
     let queue = |action| {
         let output = seikika(&[base.as_slice(), &["--action", action, "-o", "json"]].concat());
         serde_json::from_str::<Value>(&stdout(&output)).unwrap()
@@ -561,7 +557,7 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
     assert_eq!(
         limited["campaignProgress"],
         serde_json::json!({
-            "selected": {"inScope": 3, "meeting": 1},
+            "selected": {"inScope": 3, "meeting": 1, "meetingEntities": ["thing:a"]},
             "overall": {"inScope": 4, "meeting": 1}
         })
     );
@@ -571,6 +567,14 @@ fn campaign_progress_covers_selected_subjects_before_queue_filters() {
     assert!(
         stdout(&seikika(&base))
             .contains("Campaign meeting 1/3 in the selected scope and 1/4 overall.")
+    );
+    let unscoped = seikika(&[campaign.as_slice(), &["-o", "json"]].concat());
+    let unscoped: Value = serde_json::from_str(&stdout(&unscoped)).unwrap();
+    assert_eq!(unscoped["campaignProgress"]["selected"]["inScope"], 4);
+    assert!(
+        unscoped["campaignProgress"]["selected"]
+            .get("meetingEntities")
+            .is_none()
     );
     std::fs::remove_dir_all(root).unwrap();
 }

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-docs/links-resolve
 rubric: assessment-quality
-subjectHash: abca5a922fbf
+subjectHash: d1c9417507e6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,34 +9,31 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/links-resolve.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/main.rs strips code and resolves
-      inline Markdown paths against the document or repository. The matcher
-      drops fragments and omits reference definitions and HTML constructs, as
-      the assessment acknowledges.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/links-resolve.yaml.
+      crates/seikika-connector-workspace/src/main.rs recognizes rendered
+      destinations and multiple file forms. .seikika/standards/docs.yaml
+      consumes the unresolved targets produced by that scan.
   - criterion: complete
-    verdict: unsure
+    verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs supports the file-move
-      check, but the unverified inventory claim about all anchors and
-      reference-style links is not needed to establish it.
-      .seikika/standards/docs.yaml directs readers to fix unresolved targets
-      without explaining the syntax boundary.
-    suggestion: >-
-      Treat the inventory as a dated observation with a reproducible count, or
-      limit the verdict to supported link forms.
+      The assessment examines relative paths, skipped code samples and the
+      implications of removing a link.
+      crates/seikika-connector-workspace/src/main.rs handles the first two
+      explicitly.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The root-relative test in crates/seikika-connector-workspace/src/main.rs
-      and missing target in .seikika/tests/standards.test.yaml demonstrate the
-      diagnosed path behavior. A reviewer can derive the unsupported forms
-      from the matcher.
+      The local-link tests in crates/seikika-connector-workspace/src/main.rs
+      and fixture results in .seikika/tests/standards.test.yaml make it
+      possible to verify the evidence for a renamed or missing target.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/docs.yaml explains that repairing or removing a
-      broken target clears the finding. The original verdicts are passes with
-      no attached suggestions.
+      The exact target in .seikika/standards/docs.yaml identifies the text to
+      fix, and the accepted path forms in
+      crates/seikika-connector-workspace/src/main.rs make the remediation
+      testable.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

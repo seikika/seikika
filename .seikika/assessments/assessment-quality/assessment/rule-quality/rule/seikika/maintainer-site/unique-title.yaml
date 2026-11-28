@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-site/unique-title
 rubric: assessment-quality
-subjectHash: 3e3c2023f6d0
+subjectHash: 8c7cbfc280dd
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/unique-title.yaml
-      against the cited sources. The cited draft and index records in
-      .seikika/fixtures/workspace.ndjson have different titles. The new
-      duplicate-title test in crates/seikika-connector-workspace/src/site.rs
-      uses a draft and a published page that actually share a title.
-    suggestion: >-
-      Replace the incorrect fixture attribution with the case-insensitive
-      duplicate test.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/unique-title.yaml.
+      The comparison in crates/seikika-connector-workspace/src/site.rs
+      examines peer page titles case-insensitively. A draft peer still
+      contributes to duplicate detection.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/site.rs compares titles across
-      content files, including drafts, and .seikika/standards/site.yaml
-      explains the evidence, repair and gold concern.
+      The original covers search ambiguity, duplicate detection and whether
+      the remediation removes the collision. .seikika/standards/site.yaml
+      defines that scope.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The direct test in crates/seikika-connector-workspace/src/site.rs and
-      the unique-title rule in .seikika/standards/site.yaml show how a
-      matching title on another file affects both records.
+      The case and draft fixtures in
+      crates/seikika-connector-workspace/src/site.rs and the scorecard
+      assertion in .seikika/tests/standards.test.yaml verify which pages
+      contribute the duplication evidence.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Retitling either matching page would change the comparison in
-      crates/seikika-connector-workspace/src/site.rs. The assessment’s four
-      passes have no suggestions attached.
+      The suggested retitle applies to either reported page in
+      .seikika/standards/site.yaml, and collapsing an unintended duplicate is
+      consistent with the title policy in docs/design/thresholds.md.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

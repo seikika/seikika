@@ -288,7 +288,8 @@ seikika assess check .seikika --skip runner,github-actions \
   independent review work. The result includes counts before the action and presentation limits.
   Current findings include the criterion's reason, suggested change and any missing citation.
   `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
-  Selecting an action or limiting displayed items leaves those counts intact.
+  An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
+  Selecting an action or limiting displayed items leaves that evidence intact.
 - Use `--share-rubrics` with `--with-briefs -o json` to emit each rubric once in the top-level
   `rubrics` object. To reconstruct a complete brief, set its `rubric` field from the object entry
   named by the queue item's `rubric` field.

@@ -1,37 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-crate/public-api-documented
 rubric: assessment-quality
-subjectHash: 1c1b76049210
+subjectHash: 78ec3193ce3e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml
-      against the cited sources. The scanner in
-      crates/seikika-connector-workspace/src/rust.rs checks syntactic public
-      visibility. The empty and hidden-only attributes formerly counted as
-      documentation and now have a negative regression test.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml.
+      The claim that empty docs count is obsolete because has_doc in
+      crates/seikika-connector-workspace/src/rust.rs checks nonblank
+      documentation. Its public-item approximation still has separate
+      reachability limits.
+    suggestion: >-
+      Retest doc-hidden, empty and exported items independently and record
+      what the current walker actually counts.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers reachable versus syntactically public items,
-      omitted fields and variants, the evidence-led fix and the 80 percent
-      figure in .seikika/standards/crates.yaml. The choice is now documented
-      in docs/design/thresholds.md.
+      The original addresses both the population of public items and the
+      threshold. crates/seikika-connector-workspace/src/rust.rs and
+      .seikika/standards/crates.yaml define the two inputs separately.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Inspect the item visitor and the new documentation test in
-      crates/seikika-connector-workspace/src/rust.rs. The crate coverage
-      expression and evidence are visible in .seikika/standards/crates.yaml.
+      The walker and documentation tests in
+      crates/seikika-connector-workspace/src/rust.rs show which attributes
+      supply documentation. A re-export fixture could pin reachability
+      separately.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The assessment identifies both a local attribute check and a larger
-      alternative using missing_docs. The attribute change was implemented in
-      crates/seikika-connector-workspace/src/rust.rs, and reachability remains
-      a distinct finding.
+      The proposed scope and threshold explanation pertain directly to the
+      sample in crates/seikika-connector-workspace/src/rust.rs and the
+      coverage rule in .seikika/standards/crates.yaml.
+summary: >-
+  Reviewed the documentation, site, dependency or crate assessment against
+  the current standard, collector, and retained fixtures.

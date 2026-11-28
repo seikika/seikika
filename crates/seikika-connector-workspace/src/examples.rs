@@ -5,6 +5,7 @@
 //! command that checks it, and whether it points at a design doc or a decision. Thresholds live
 //! in the manifest. The reference portal's `expected/` outputs are not regenerated here.
 
+use pulldown_cmark::{Event, Parser, Tag};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -42,12 +43,17 @@ fn cites_design(text: &str) -> bool {
 }
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
-    let re = compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)");
     let mut missing = Vec::new();
-    for cap in re.captures_iter(text) {
-        let Some(target) = cap.get(1).map(|m| m.as_str()) else {
+    for destination in Parser::new(text).filter_map(|event| match event {
+        Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) => Some(dest_url),
+        _ => None,
+    }) {
+        let target = destination
+            .split_once('#')
+            .map_or(destination.as_ref(), |(target, _)| target);
+        if target.is_empty() {
             continue;
-        };
+        }
         if target.starts_with("http://")
             || target.starts_with("https://")
             || target.starts_with("mailto:")
@@ -113,6 +119,33 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn markdown_link_forms_resolve_and_examples_in_code_stay_unchecked() {
+        let body = r#"# Reference
+
+[Working file](<other file.md> "example")
+[Missing file](./gone.md "example")
+See [a referenced file][ref].
+
+[ref]: ./missing-reference.md
+
+```md
+[Demonstration link](./code-only.md)
+```
+"#;
+        let tmp = scratch(
+            "link-forms",
+            &[
+                ("examples/demo/README.md", body),
+                ("examples/demo/other file.md", "# A real target"),
+            ],
+        );
+        assert_eq!(
+            analyse(&tmp.0, "examples/demo/README.md")["missingFiles"],
+            json!(["./gone.md", "./missing-reference.md"])
+        );
     }
 
     #[test]

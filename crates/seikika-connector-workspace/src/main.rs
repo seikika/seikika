@@ -375,6 +375,21 @@ fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
     })
 }
 
+fn has_status_banner(text: &str) -> bool {
+    text.lines().take(15).any(|line| {
+        let line = line.trim_start_matches(['>', ' ', '*', '_']);
+        ["Status", "Implemented", "Layer"].into_iter().any(|label| {
+            line.strip_prefix(label)
+                .filter(|rest| rest.starts_with([':', ' ', '*', '_']))
+                .is_some_and(|rest| {
+                    rest.trim_matches([':', ' ', '*', '_'])
+                        .chars()
+                        .any(char::is_alphanumeric)
+                })
+        })
+    })
+}
+
 fn link_anchor(root: &Path, rel: &str, text: &str, target: &str, fragment: &str) -> Option<bool> {
     let dir = Path::new(rel).parent().unwrap_or(Path::new(""));
     if fragment.is_empty() || fragment.contains('%') || target.starts_with('/') {
@@ -556,11 +571,6 @@ impl Workspace {
             .unwrap_or(rel)
             .trim()
             .to_owned();
-        let head: Vec<&str> = text.lines().take(15).collect();
-        let has_status = head.iter().any(|l| {
-            let l = l.trim_start_matches(['>', ' ', '*', '_']);
-            l.starts_with("Status") || l.starts_with("Implemented") || l.starts_with("Layer ")
-        });
         // `## Sources` or a numbered `## 5. Sources`
         let has_sources = text.lines().any(|l| {
             l.starts_with('#')
@@ -580,7 +590,7 @@ impl Workspace {
             "path": rel,
             "title": title,
             "words": text.split_whitespace().count(),
-            "hasStatus": has_status,
+            "hasStatus": has_status_banner(&text),
             "hasSources": has_sources,
             "links": links,
             "brokenLinks": broken,
@@ -1734,6 +1744,20 @@ async fn main() {
 #[cfg(test)]
 mod decision_ids {
     use super::{decision_file_ids, known_decisions, missing_decisions};
+
+    #[test]
+    fn a_status_banner_needs_a_status_value() {
+        for text in ["*Status:*", "**Status:** ...", "Statusful words"] {
+            assert!(!super::has_status_banner(text));
+        }
+        for text in [
+            "> **Status:** ready",
+            "**Layer 3 of the SDLC**",
+            "Implemented in M4",
+        ] {
+            assert!(super::has_status_banner(text));
+        }
+    }
 
     #[test]
     fn a_file_declares_its_id_and_its_legacy_number() {

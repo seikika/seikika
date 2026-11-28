@@ -66,18 +66,22 @@ impl<'a> Scope<'a> {
         let meeting = self
             .matched
             .iter()
-            .filter(|id| campaign.entities.get(**id).is_some_and(|row| row.meeting))
-            .count();
-        Some(json!({
+            .copied()
+            .filter(|id| campaign.entities.get(*id).is_some_and(|row| row.meeting));
+        let mut progress = json!({
             "selected": {
                 "inScope": self.matched.len(),
-                "meeting": meeting,
+                "meeting": meeting.clone().count(),
             },
             "overall": {
                 "inScope": campaign.in_scope,
                 "meeting": campaign.meeting,
             },
-        }))
+        });
+        if !self.options.entities.is_empty() {
+            progress["selected"]["meetingEntities"] = json!(meeting.collect::<Vec<_>>());
+        }
+        Some(progress)
     }
 }
 
