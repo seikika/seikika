@@ -9,8 +9,8 @@ connectors:
     package: builtin:inventory
     runtime: in-image
     config:
-      url: "${env:PILOT_INVENTORY_URL}"
-      token: "${secret:pilot-read-token}"
+      url: ${env:PILOT_INVENTORY_URL}
+      token: ${secret:pilot-read-token}
     records: [service]
     freshness: {service: 10s}
     refresh: {service: [external_ids]}
