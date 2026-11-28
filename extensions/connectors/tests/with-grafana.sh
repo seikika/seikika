@@ -2,8 +2,7 @@
 # Run check.py against the service-catalog acceptance fixture in a disposable container.
 set -euo pipefail
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-source_dir=examples/cloudflare-containers/observability
-fixture_commit=4e0c66f1636d98a64f5b133e81ed13c144d0ca9b
+source_dir=$repo/examples/cloudflare-containers/observability
 image=grafana/otel-lgtm:0.41.2@sha256:79dbbe04d810bfe93fd0310610a1643ba4ed420e7432143a810e71e9cba2541e
 work=$(mktemp -d)
 container=
@@ -13,14 +12,7 @@ cleanup() {
 }
 trap cleanup EXIT
 for file in dashboard.json dashboard.yml; do
-  if [[ -n ${GRAFANA_FIXTURE_DIR:-} ]]; then
-    cp "$GRAFANA_FIXTURE_DIR/$file" "$work/$file"
-  elif [[ -f $repo/$source_dir/$file ]]; then
-    cp "$repo/$source_dir/$file" "$work/$file"
-  else
-    # PR #183 predates this fixture. Read the exact files from the base in git.
-    git -C "$repo" show "$fixture_commit:$source_dir/$file" >"$work/$file"
-  fi
+  cp "$source_dir/$file" "$work/$file"
   chmod 644 "$work/$file"
 done
 container=$(docker run -d -p 127.0.0.1::3000 \

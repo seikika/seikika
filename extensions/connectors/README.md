@@ -63,6 +63,19 @@ curl -fsS -X POST -H 'x-seikika-user:reader' http://127.0.0.1:3100/v1/entities/d
 
 Use the returned command ID with `GET /v1/commands/<id>?wait=10` to see the status, counts and snapshot. For an interpreted connector, place an executable launcher named `seikika-connector-grafana-dashboards` in the same directory. Have it `exec` the absolute interpreter and script paths. A supervised connector gets a restricted environment and its resolved config in `SEIKIKA_CONNECTOR_CONFIG`. Install Python dependencies in the launcher's virtual environment. The examples need only their adjacent SDK module.
 
+## Substitute the Python GitLab connector
+
+The [Python GitLab reader](python/gitlab.py) implements the existing `gitlab` connector's group and project kinds. It reads the configured group and its descendants, direct active members, and non-archived projects including those in subgroups. Group members below `minAccess` appear in the access map. The membership list contains only users meeting the threshold. Scoped refresh retrieves current groups and projects by external ID.
+
+Use the [existing org portal](../../examples/federated-actions/gitlab-org/seikika.yaml) and the same JSON config as the Rust connector. Its keys are `group`, `url` or `apiUrl`, `token`, and `minAccess`. The default minimum access is 30. The client reads up to 1,000 pages of 100 items per list and fails the scan if it cannot establish completeness. A missing list response or a full final page at the limit leaves the kind open for a retry. [Rust reference](../../crates/seikika-connector-gitlab/src/main.rs) · [GitLab groups API](https://docs.gitlab.com/api/groups/) · [Direct group members](https://docs.gitlab.com/api/members/)
+
+```sh
+cargo build --locked -p seikika-cli -p seikika-connector-gitlab
+extensions/connectors/tests/with-gitlab.sh
+```
+
+The test provisions a disposable GitLab CE with the repository's [GitLab harness](../../scripts/gitlab/harness.sh). It seeds private groups, memberships and a project and compares every record field with Rust using a local read-only token. Add `--federation` to run the repository's federated actions acceptance script with the Python implementation installed as the GitLab connector. That mode also exercises a GitLab Runner and needs the host resources described by the harness.
+
 ## Run conformance and integration checks
 
 From a checkout with its normal Seikika build prerequisites, build the CLI with `cargo build --locked -p seikika-cli`. The test entry point needs Python, Node 22.18+, Perl with JSON::PP and the Go toolchain on PATH.
@@ -74,6 +87,6 @@ extensions/connectors/tests/with-grafana.sh
 
 The first command uses a loopback HTTP fixture and the real Rust CLI, offline report and supervisor. It runs the same command vectors and error cases for all three SDKs. It uses ephemeral ports, binaries and state directories. Pass `--seikika /path/to/seikika` to select a different build.
 
-The second command also starts the pinned Grafana service-catalog container, mounts the project's dashboard and repeats the host checks against that service. It uses Docker and curl. PR #183 branched before the fixture landed on main. On that base the script reads the fixture from main commit `4e0c66f1636d98a64f5b133e81ed13c144d0ca9b`. In a shallow checkout, either fetch that commit or point `GRAFANA_FIXTURE_DIR` at its `examples/cloudflare-containers/observability` directory. To use an already running local fixture, pass `--grafana-url http://127.0.0.1:<port>` to the Python entry point.
+The second command also starts the pinned Grafana service-catalog container, mounts the project's dashboard and repeats the host checks against that service. It uses Docker and curl. To use an already running local fixture, pass `--grafana-url http://127.0.0.1:<port>` to the Python entry point.
 
 CI wiring is one call to `check.py` after building the CLI with the three runtimes installed. A Docker-enabled integration job can call `with-grafana.sh` in its place. [Verification record](verification.md)

@@ -3,6 +3,7 @@ package connector
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -89,20 +90,11 @@ func Serve(src Source) error {
 		"instance": fmt.Sprintf("%s-%d", src.Name, os.Getpid()), "capabilities": capabilities}); err != nil {
 		return err
 	}
-	// ReadSlice caps the allocation even for a peer that never sends a newline.
-	reader := bufio.NewReaderSize(os.Stdin, maxFrame+1)
-	for {
-		line, err := reader.ReadSlice('\n')
-		switch {
-		case errors.Is(err, io.EOF) && len(line) == 0:
-			return nil
-		case errors.Is(err, io.EOF):
-			return errors.New("unterminated input frame")
-		case errors.Is(err, bufio.ErrBufferFull):
-			return errors.New("input frame exceeds 8 MiB")
-		case err != nil:
-			return err
-		}
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 64<<10), maxFrame+2)
+	scanner.Split(splitFrame)
+	for scanner.Scan() {
+		line := scanner.Bytes()
 		var cmd map[string]json.RawMessage
 		if !utf8.Valid(line) || !json.Valid(line) {
 			fmt.Fprintln(os.Stderr, "invalid JSON frame")
@@ -137,6 +129,21 @@ func Serve(src Source) error {
 			return err
 		}
 	}
+	return scanner.Err()
+}
+
+func splitFrame(data []byte, eof bool) (int, []byte, error) {
+	end := bytes.IndexByte(data, '\n')
+	if end > maxFrame || (end < 0 && len(data) > maxFrame) {
+		return 0, nil, errors.New("input frame exceeds 8 MiB")
+	}
+	if end >= 0 {
+		return end + 1, data[:end], nil
+	}
+	if eof && len(data) != 0 {
+		return 0, nil, errors.New("unterminated input frame")
+	}
+	return 0, nil, nil
 }
 
 func field(cmd map[string]json.RawMessage, key string) string {
@@ -219,7 +226,17 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if err := src.Kinds[kind].Scan(ctx, func(id string, data Data) error { return emit(kind, id, data) }); err != nil {
+			var emitErr error
+			err := src.Kinds[kind].Scan(ctx, func(id string, data Data) error {
+				if emitErr == nil {
+					emitErr = emit(kind, id, data)
+				}
+				return emitErr
+			})
+			if emitErr != nil {
+				return emitErr
+			}
+			if err != nil {
 				return err
 			}
 			if err := ctx.Err(); err != nil {

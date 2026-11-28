@@ -13,5 +13,6 @@ If you are writing a connector, start with the connector author guide. Use the c
 kit to check the capabilities your connector advertises.
 
 - [Write a connector](https://seikika.com/authors/connectors/)
+- [Write a stdio connector in Python, TypeScript/Node, Go or raw JSON](../../extensions/connectors/README.md)
 - [Rust API reference on docs.rs](https://docs.rs/seikika-connect)
 - [Build and check Seikika](https://seikika.com/start/run/)

@@ -1,6 +1,15 @@
 import { ConnectorError, serve, type Data } from './index.mjs';
 
-const config = JSON.parse(process.env.SEIKIKA_CONNECTOR_CONFIG ?? '{}');
+function readConfig() {
+  try {
+    return JSON.parse(process.env.SEIKIKA_CONNECTOR_CONFIG ?? '{}');
+  } catch {
+    throw new Error('invalid SEIKIKA_CONNECTOR_CONFIG');
+  }
+}
+
+const config = readConfig();
+if (typeof config?.url !== 'string' || !URL.canParse(config.url)) throw new Error('expected a Grafana base URL');
 const base = new URL(config.url);
 const uid: string = config.uid;
 if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password ||

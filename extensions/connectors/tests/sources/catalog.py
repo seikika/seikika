@@ -8,4 +8,6 @@ def broken():
     raise ValueError("private diagnostic")
 
 
-serve("catalog", "0.1.0", {"empty": RecordKind(lambda: []), "broken": RecordKind(broken)})
+serve(
+    "catalog", "0.1.0", {"empty": RecordKind(lambda: []), "broken": RecordKind(broken)}
+)

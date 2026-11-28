@@ -12,5 +12,12 @@
   {"name":"missing external IDs","command":{"command":"refresh","kind":"dashboard"},"error":"invalid_command"},
   {"name":"deadline elapsed","command":{"command":"resync","kinds":["dashboard"],"deadline":"2000-01-01T00:00:00Z"},"error":"deadline"},
   {"name":"invalid deadline","command":{"command":"resync","kinds":["dashboard"],"deadline":"never"},"error":"invalid_command"},
+  {"name":"empty resync","command":{"command":"resync","kinds":[]},"events":[]},
+  {"name":"duplicate kind scanned once","command":{"command":"resync","kinds":["dashboard","dashboard"]},"events":["record","snapshot_complete"]},
+  {"name":"malformed kind array","command":{"command":"resync","kinds":"dashboard"},"error":"invalid_command"},
+  {"name":"refresh priority must be recognized","command":{"command":"refresh","kind":"dashboard","external_ids":[],"priority":"urgent"},"error":"invalid_command"},
+  {"name":"deadline needs an explicit offset","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T01:00:00"},"error":"invalid_command"},
+  {"name":"invalid calendar date","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-02-31T12:00:00Z"},"error":"invalid_command"},
+  {"name":"offset deadline","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T00:00:00.123+01:00"},"events":["record","snapshot_complete"]},
   {"name":"still serving after failures","command":{"command":"resync","kinds":["dashboard"]},"events":["record","snapshot_complete"]}
 ]

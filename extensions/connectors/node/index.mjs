@@ -51,6 +51,23 @@ async function* commands() {
   if (length) throw new Error('unterminated input frame');
 }
 
+function parseDeadline(value) {
+  const error = () => new ConnectorError('invalid_command', 'invalid deadline');
+  if (typeof value !== 'string' ||
+      !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(value)) {
+    throw error();
+  }
+  // Date.parse normalizes dates such as February 31. Check the civil fields
+  // independently of the offset before using the instant.
+  const civil = value.slice(0, 19);
+  const utc = Date.parse(civil + 'Z');
+  const instant = Date.parse(value);
+  if (!Number.isFinite(utc) || !Number.isFinite(instant) || new Date(utc).toISOString().slice(0, 19) !== civil) {
+    throw error();
+  }
+  return instant;
+}
+
 export async function serve({ name, version, kinds }) {
   if ((process.env.SEIKIKA_CONNECTOR_PROTOCOL ?? 'v1') !== 'v1') {
     throw new Error('unsupported Seikika connector protocol');
@@ -72,12 +89,7 @@ export async function serve({ name, version, kinds }) {
           !['interactive', 'verification', 'freshness', 'background'].includes(command.priority))) {
         throw new ConnectorError('invalid_command', 'refresh requires priority and deadline');
       }
-      if (Object.hasOwn(command, 'deadline') && (typeof command.deadline !== 'string' ||
-          !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(command.deadline))) {
-        throw new ConnectorError('invalid_command', 'invalid deadline');
-      }
-      const deadline = Object.hasOwn(command, 'deadline') ? Date.parse(command.deadline) : Infinity;
-      if (Number.isNaN(deadline)) throw new ConnectorError('invalid_command', 'invalid deadline');
+      const deadline = Object.hasOwn(command, 'deadline') ? parseDeadline(command.deadline) : Infinity;
       const checkDeadline = () => {
         if (Date.now() >= deadline) throw new ConnectorError('deadline', 'command deadline elapsed');
       };

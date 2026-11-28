@@ -11,7 +11,9 @@ from datetime import datetime, timezone
 MAX_FRAME = 8 * 1024 * 1024
 ID = re.compile(r"[a-z0-9-]+:.+")
 COMMAND_ID = re.compile(r"cmd_[A-Za-z0-9]+")
-TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})")
+TIMESTAMP = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})"
+)
 
 
 class ConnectorError(Exception):
@@ -38,14 +40,21 @@ def _commands():
         if not line.endswith(b"\n"):
             raise ValueError("unterminated input frame")
         try:
-            message = json.loads(payload.decode("utf-8"), parse_constant=_reject_constant)
+            message = json.loads(
+                payload.decode("utf-8"), parse_constant=_reject_constant
+            )
         except (ValueError, RecursionError):
             print("invalid JSON frame", file=sys.stderr)
             continue
         if isinstance(message, dict) and message.get("type") == "command":
             cid = message.get("command_id")
-            if isinstance(cid, str) and (COMMAND_ID.fullmatch(cid) or
-                    (message.get("command") == "resync" and cid in ("report", "drive_resync"))):
+            if isinstance(cid, str) and (
+                COMMAND_ID.fullmatch(cid)
+                or (
+                    message.get("command") == "resync"
+                    and cid in ("report", "drive_resync")
+                )
+            ):
                 yield message
 
 
@@ -92,10 +101,23 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
     kinds = dict(kinds)
     if not kinds or not all(re.fullmatch("[a-z0-9-]+", k) for k in kinds):
         raise ValueError("expected named record kinds")
-    _write({"type": "register", "connector": name, "version": version,
-            "instance": f"{name}-{os.getpid()}", "capabilities": {
-                "resync": sorted(kinds), "refresh": {k: ["external_ids"] for k, v in kinds.items()
-                                                     if v.lookup is not None}, "max_concurrency": 1}})
+    _write(
+        {
+            "type": "register",
+            "connector": name,
+            "version": version,
+            "instance": f"{name}-{os.getpid()}",
+            "capabilities": {
+                "resync": sorted(kinds),
+                "refresh": {
+                    k: ["external_ids"]
+                    for k, v in kinds.items()
+                    if v.lookup is not None
+                },
+                "max_concurrency": 1,
+            },
+        }
+    )
     for command in _commands():
         verb = command.get("command")
         if verb == "cancel":
@@ -105,24 +127,44 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
         counts = {"records": 0, "not_found": 0}
         complete = {"type": "complete", **correlation, "counts": counts}
         try:
-            if verb == "refresh" and ("deadline" not in command or command.get("priority") not in
-                    ("interactive", "verification", "freshness", "background")):
-                raise ConnectorError("invalid_command", "refresh requires priority and deadline")
+            if verb == "refresh" and (
+                "deadline" not in command
+                or command.get("priority")
+                not in ("interactive", "verification", "freshness", "background")
+            ):
+                raise ConnectorError(
+                    "invalid_command", "refresh requires priority and deadline"
+                )
             deadline = _deadline(command)
             _check_deadline(deadline)
 
             def record(kind, external_id, data):
                 _check_deadline(deadline)
-                if not isinstance(external_id, str) or not ID.fullmatch(external_id) or not isinstance(data, dict):
+                if (
+                    not isinstance(external_id, str)
+                    or not ID.fullmatch(external_id)
+                    or not isinstance(data, dict)
+                ):
                     raise ConnectorError("source", "invalid source record")
-                _write({"type": "record", "kind": kind, "externalId": external_id,
-                        "data": data, **correlation})
+                _write(
+                    {
+                        "type": "record",
+                        "kind": kind,
+                        "externalId": external_id,
+                        "data": data,
+                        **correlation,
+                    }
+                )
                 counts["records"] += 1
 
             if verb == "resync":
                 requested = command.get("kinds")
-                if not isinstance(requested, list) or not all(isinstance(k, str) for k in requested):
-                    raise ConnectorError("invalid_command", "expected kinds array of strings")
+                if not isinstance(requested, list) or not all(
+                    isinstance(k, str) for k in requested
+                ):
+                    raise ConnectorError(
+                        "invalid_command", "expected kinds array of strings"
+                    )
                 if any(k not in kinds for k in requested):
                     raise ConnectorError("unsupported", "unsupported command or kind")
                 for kind in dict.fromkeys(requested):
@@ -139,14 +181,25 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
                 if "selector" in command or "since" in command:
                     raise ConnectorError("unsupported", "unsupported refresh scope")
                 ids = command.get("external_ids")
-                if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
-                    raise ConnectorError("invalid_command", "expected external_ids array of strings")
+                if not isinstance(ids, list) or not all(
+                    isinstance(i, str) for i in ids
+                ):
+                    raise ConnectorError(
+                        "invalid_command", "expected external_ids array of strings"
+                    )
                 for external_id in dict.fromkeys(ids):
                     _check_deadline(deadline)
                     data = source.lookup(external_id)
                     _check_deadline(deadline)
                     if data is None:
-                        _write({"type": "not_found", "kind": kind, "externalId": external_id, **correlation})
+                        _write(
+                            {
+                                "type": "not_found",
+                                "kind": kind,
+                                "externalId": external_id,
+                                **correlation,
+                            }
+                        )
                         counts["not_found"] += 1
                     else:
                         record(kind, external_id, data)
@@ -156,6 +209,12 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
         except BrokenPipeError:
             raise
         except Exception as error:
-            detail = error if isinstance(error, ConnectorError) else ConnectorError("source", "source failed")
-            complete.update(status="failed", errors=[{"code": detail.code, "message": str(detail)}])
+            detail = (
+                error
+                if isinstance(error, ConnectorError)
+                else ConnectorError("source", "source failed")
+            )
+            complete.update(
+                status="failed", errors=[{"code": detail.code, "message": str(detail)}]
+            )
         _write(complete)

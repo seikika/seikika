@@ -84,6 +84,19 @@ fn correlated(m: &Value, id: &str) -> bool {
     }
 }
 
+fn closes_snapshot(msgs: &[Value], kind: &str) -> bool {
+    let mut closed = false;
+    for m in msgs {
+        match m["type"].as_str() {
+            Some("snapshot_complete") if !closed && m["kind"] == kind => closed = true,
+            Some("snapshot_complete") => return false,
+            Some("record" | "delete") if closed => return false,
+            _ => {}
+        }
+    }
+    closed
+}
+
 fn refresh_succeeded(msgs: &[Value], id: &str, kind: &str, present: &str, missing: &str) -> bool {
     let events: Vec<_> = msgs
         .iter()
@@ -226,9 +239,7 @@ pub async fn run(
             .iter()
             .filter(|m| m["command_id"] != id.as_str())
             .count();
-        let snap = msgs.iter().any(|m| {
-            m["type"] == "snapshot_complete" && m["kind"] == kind.as_str() && m["command_id"] == id
-        });
+        let snap = closes_snapshot(&msgs, kind);
         let done = msgs
             .last()
             .filter(|m| m["type"] == "complete" && m["command_id"] == id);
@@ -418,6 +429,15 @@ pub async fn drive_resync(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snapshot_closes_exactly_once_after_the_last_record() {
+        let marker = json!({"type":"snapshot_complete","kind":"item"});
+        let record = json!({"type":"record","kind":"item"});
+        assert!(closes_snapshot(&[record.clone(), marker.clone()], "item"));
+        assert!(!closes_snapshot(&[marker.clone(), record], "item"));
+        assert!(!closes_snapshot(&[marker.clone(), marker], "item"));
+    }
 
     #[test]
     fn refresh_rejects_incomplete_duplicate_and_unrelated_results() {

@@ -13,8 +13,14 @@ def main():
     config = json.loads(os.environ["SEIKIKA_CONNECTOR_CONFIG"])
     uid = config["uid"]
     base = urlsplit(config["url"])
-    if (base.scheme not in ("http", "https") or not base.hostname or base.username is not None
-            or base.query or base.fragment or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", uid)):
+    if (
+        base.scheme not in ("http", "https")
+        or not base.hostname
+        or base.username is not None
+        or base.query
+        or base.fragment
+        or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", uid)
+    ):
         raise ValueError("expected a Grafana base URL and dashboard UID")
     external_id = f"grafana:{uid}"
 
@@ -29,9 +35,13 @@ def main():
             if response.status == 404:
                 return None
             if response.status != 200:
-                raise ConnectorError("upstream", f"Grafana returned HTTP {response.status}")
+                raise ConnectorError(
+                    "upstream", f"Grafana returned HTTP {response.status}"
+                )
             dashboard = json.load(response)["dashboard"]
-            if dashboard.get("uid") != uid or not isinstance(dashboard.get("title"), str):
+            if dashboard.get("uid") != uid or not isinstance(
+                dashboard.get("title"), str
+            ):
                 raise ConnectorError("upstream", "invalid Grafana dashboard")
             return {"uid": uid, "title": dashboard["title"]}
         finally:
