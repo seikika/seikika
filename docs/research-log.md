@@ -362,3 +362,9 @@ Built the Starlight site with `pnpm --filter seikika-site build` (83 pages). In 
 Checked horizontal overflow and internal content links and fragments on the guide, protocol,
 Rust, SDK, contracts, reference overview and install pages. Both new pages scored gold on
 `maintainer-site`. The release check used the project's GitHub Releases metadata and binary.
+
+Validated the six wire transcript frames against both the v0.2.1 and pinned source JSON Schemas.
+TypeScript 5.9.3 also checked the consumer with strict NodeNext settings. The separate Grafana
+loopback suite passed 27 shared command cases per SDK and the report, served entity, and refresh
+checks on each host. At the time of the exercise the npm and PyPI connector package lookups
+returned 404 and the Go module proxy listed no tagged version.
