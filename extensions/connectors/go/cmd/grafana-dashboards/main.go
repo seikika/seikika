@@ -62,14 +62,17 @@ func run() error {
 		}
 		return connector.Data{"uid": cfg.UID, "title": *body.Dashboard.Title}, nil
 	}
-	return connector.Serve(connector.Source{Name: "grafana-dashboards", Version: "0.1.0", Kind: "dashboard", Lookup: lookup,
-		Scan: func(ctx context.Context, emit func(string, connector.Data) error) error {
-			data, err := lookup(ctx, id)
-			if err != nil || data == nil {
-				return err
-			}
-			return emit(id, data)
-		}})
+	scan := func(ctx context.Context, emit func(string, connector.Data) error) error {
+		data, err := lookup(ctx, id)
+		if err != nil || data == nil {
+			return err
+		}
+		return emit(id, data)
+	}
+	return connector.Serve(connector.Source{
+		Name: "grafana-dashboards", Version: "0.1.0",
+		Kinds: map[string]connector.RecordKind{"dashboard": {Scan: scan, Lookup: lookup}},
+	})
 }
 func main() {
 	if err := run(); err != nil {

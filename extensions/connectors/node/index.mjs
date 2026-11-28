@@ -41,7 +41,9 @@ async function* commands() {
       }
       parts = [];
       length = 0;
-      if (message?.type === 'command' && typeof message.command_id === 'string' && message.command_id) {
+      const id = message?.command_id;
+      const legacy = message?.command === 'resync' && (id === 'report' || id === 'drive_resync');
+      if (message?.type === 'command' && typeof id === 'string' && (/^cmd_[A-Za-z0-9]+$/.test(id) || legacy)) {
         yield message;
       }
     }
@@ -49,10 +51,16 @@ async function* commands() {
   if (length) throw new Error('unterminated input frame');
 }
 
-export async function serve({ name, version, kind, scan, lookup }) {
-  if (!/^[a-z0-9-]+$/.test(kind)) throw new Error('invalid record kind');
+export async function serve({ name, version, kinds }) {
+  if ((process.env.SEIKIKA_CONNECTOR_PROTOCOL ?? 'v1') !== 'v1') {
+    throw new Error('unsupported Seikika connector protocol');
+  }
+  const sources = new Map(Object.entries(kinds));
+  const resync = [...sources.keys()].sort();
+  if (!resync.length || resync.some(k => !/^[a-z0-9-]+$/.test(k))) throw new Error('expected named record kinds');
+  const refresh = Object.fromEntries(resync.filter(k => sources.get(k).lookup).map(k => [k, ['external_ids']]));
   await write({ type: 'register', connector: name, version, instance: name + '-' + process.pid,
-    capabilities: { resync: [kind], refresh: { [kind]: ['external_ids'] }, max_concurrency: 1 } });
+    capabilities: { resync, refresh, max_concurrency: 1 } });
   for await (const command of commands()) {
     if (command.command === 'cancel') continue;
     const reply = message => write({ ...message, command_id: command.command_id });
@@ -60,40 +68,57 @@ export async function serve({ name, version, kind, scan, lookup }) {
     const counts = { records: 0, not_found: 0 };
     let result;
     try {
+      if (command.command === 'refresh' && (!Object.hasOwn(command, 'deadline') ||
+          !['interactive', 'verification', 'freshness', 'background'].includes(command.priority))) {
+        throw new ConnectorError('invalid_command', 'refresh requires priority and deadline');
+      }
+      if (Object.hasOwn(command, 'deadline') && (typeof command.deadline !== 'string' ||
+          !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(command.deadline))) {
+        throw new ConnectorError('invalid_command', 'invalid deadline');
+      }
       const deadline = Object.hasOwn(command, 'deadline') ? Date.parse(command.deadline) : Infinity;
       if (Number.isNaN(deadline)) throw new ConnectorError('invalid_command', 'invalid deadline');
       const checkDeadline = () => {
         if (Date.now() >= deadline) throw new ConnectorError('deadline', 'command deadline elapsed');
       };
       checkDeadline();
-      const record = async (externalId, data) => {
+      const record = async (kind, externalId, data) => {
         checkDeadline();
-        if (typeof externalId !== 'string' || !/^[a-z0-9-]+:.+$/s.test(externalId)
+        if (typeof externalId !== 'string' || !/^[a-z0-9-]+:.+$/.test(externalId)
             || !data || typeof data !== 'object' || Array.isArray(data)) {
           throw new ConnectorError('source', 'invalid source record');
         }
         await reply({ type: 'record', kind, externalId, data });
         counts.records++;
       };
-      if (command.command === 'resync' && Array.isArray(command.kinds)
-          && command.kinds.length === 1 && command.kinds[0] === kind) {
-        for await (const [id, data] of scan()) await record(id, data);
-        checkDeadline();
-        await reply({ type: 'snapshot_complete', kind });
-      } else if (command.command === 'refresh' && command.kind === kind) {
+      if (command.command === 'resync') {
+        if (!Array.isArray(command.kinds) || command.kinds.some(k => typeof k !== 'string')) {
+          throw new ConnectorError('invalid_command', 'expected kinds array of strings');
+        }
+        if (command.kinds.some(k => !sources.has(k))) throw new ConnectorError('unsupported', 'unsupported command or kind');
+        for (const kind of new Set(command.kinds)) {
+          checkDeadline();
+          for await (const [id, data] of sources.get(kind).scan()) await record(kind, id, data);
+          checkDeadline();
+          await reply({ type: 'snapshot_complete', kind });
+        }
+      } else if (command.command === 'refresh') {
+        const kind = command.kind;
+        const source = sources.get(kind);
+        if (!source?.lookup) throw new ConnectorError('unsupported', 'unsupported command or kind');
         if ('selector' in command || 'since' in command) throw new ConnectorError('unsupported', 'unsupported refresh scope');
         if (!Array.isArray(command.external_ids) || command.external_ids.some(id => typeof id !== 'string')) {
           throw new ConnectorError('invalid_command', 'expected external_ids array of strings');
         }
         for (const externalId of new Set(command.external_ids)) {
           checkDeadline();
-          const data = await lookup(externalId);
+          const data = await source.lookup(externalId);
           checkDeadline();
           if (data === null) {
             await reply({ type: 'not_found', kind, externalId });
             counts.not_found++;
           } else {
-            await record(externalId, data);
+            await record(kind, externalId, data);
           }
         }
       } else {

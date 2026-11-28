@@ -1,0 +1,16 @@
+[
+  {"name":"full scan","command":{"command":"resync","kinds":["dashboard"]},"events":["record","snapshot_complete"]},
+  {"name":"id lookup, absent ID, duplicate","command":{"command":"refresh","kind":"dashboard","external_ids":["grafana:seikika-runtime","missing:雪","grafana:seikika-runtime"]},"events":["record","not_found"]},
+  {"name":"empty id scope","command":{"command":"refresh","kind":"dashboard","external_ids":[]},"events":[]},
+  {"name":"cancel for finished command","command":{"command":"cancel","target":"cmd_old"},"silent":true},
+  {"name":"unknown command","command":{"command":"describe"},"error":"unsupported"},
+  {"name":"unadvertised kind","command":{"command":"resync","kinds":["unknown"]},"error":"unsupported"},
+  {"name":"mixed resync rejected before reads","command":{"command":"resync","kinds":["dashboard","unknown"]},"error":"unsupported"},
+  {"name":"selector is unadvertised","command":{"command":"refresh","kind":"dashboard","selector":{}},"error":"unsupported"},
+  {"name":"multiple refresh scopes","command":{"command":"refresh","kind":"dashboard","external_ids":[],"since":"a"},"error":"unsupported"},
+  {"name":"ill-typed ID fails the whole scope","command":{"command":"refresh","kind":"dashboard","external_ids":["grafana:seikika-runtime",null]},"error":"invalid_command"},
+  {"name":"missing external IDs","command":{"command":"refresh","kind":"dashboard"},"error":"invalid_command"},
+  {"name":"deadline elapsed","command":{"command":"resync","kinds":["dashboard"],"deadline":"2000-01-01T00:00:00Z"},"error":"deadline"},
+  {"name":"invalid deadline","command":{"command":"resync","kinds":["dashboard"],"deadline":"never"},"error":"invalid_command"},
+  {"name":"still serving after failures","command":{"command":"resync","kinds":["dashboard"]},"events":["record","snapshot_complete"]}
+]

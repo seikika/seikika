@@ -1,14 +1,17 @@
-"""Serve a single pull record kind on Seikika v1 stdio using Python 3.10+."""
+"""Serve pull record kinds on Seikika v1 stdio using Python 3.10+."""
 
 import json
 import os
 import re
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 MAX_FRAME = 8 * 1024 * 1024
-ID = re.compile(r"[a-z0-9-]+:.+", re.DOTALL)
+ID = re.compile(r"[a-z0-9-]+:.+")
+COMMAND_ID = re.compile(r"cmd_[A-Za-z0-9]+")
+TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
 
 class ConnectorError(Exception):
@@ -40,7 +43,9 @@ def _commands():
             print("invalid JSON frame", file=sys.stderr)
             continue
         if isinstance(message, dict) and message.get("type") == "command":
-            if isinstance(message.get("command_id"), str) and message["command_id"]:
+            cid = message.get("command_id")
+            if isinstance(cid, str) and (COMMAND_ID.fullmatch(cid) or
+                    (message.get("command") == "resync" and cid in ("report", "drive_resync"))):
                 yield message
 
 
@@ -57,7 +62,10 @@ def _deadline(command):
     if "deadline" not in command:
         return None
     try:
-        value = datetime.fromisoformat(command["deadline"].replace("Z", "+00:00"))
+        stamp = command["deadline"]
+        if not isinstance(stamp, str) or not TIMESTAMP.fullmatch(stamp):
+            raise ValueError()
+        value = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
         if value.tzinfo is None:
             raise ValueError()
         return value
@@ -65,18 +73,29 @@ def _deadline(command):
         raise ConnectorError("invalid_command", "invalid deadline") from None
 
 
-def serve(name: str, version: str, kind: str,
-          scan: Callable[[], Iterable[tuple[str, dict]]],
-          lookup: Callable[[str], dict | None]) -> None:
-    """Register and serve until EOF. Yield (external ID, data) pairs for a full
-    scan. Return None from lookup for an absent ID. Bound upstream I/O inside
-    your callbacks. A failed scan never marks its kind complete.
+@dataclass(frozen=True)
+class RecordKind:
+    """Yield (external ID, data) pairs for a full scan. An optional lookup
+    returns None for a missing ID. Raise an exception for a failed read.
     """
-    if not re.fullmatch("[a-z0-9-]+", kind):
-        raise ValueError("invalid record kind")
+
+    scan: Callable[[], Iterable[tuple[str, dict]]]
+    lookup: Callable[[str], dict | None] | None = None
+
+
+def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
+    """Register the supplied kinds and serve serially until EOF. Bound upstream
+    I/O inside the callbacks. Only a successfully scanned kind receives a marker.
+    """
+    if os.environ.get("SEIKIKA_CONNECTOR_PROTOCOL", "v1") != "v1":
+        raise ValueError("unsupported Seikika connector protocol")
+    kinds = dict(kinds)
+    if not kinds or not all(re.fullmatch("[a-z0-9-]+", k) for k in kinds):
+        raise ValueError("expected named record kinds")
     _write({"type": "register", "connector": name, "version": version,
             "instance": f"{name}-{os.getpid()}", "capabilities": {
-                "resync": [kind], "refresh": {kind: ["external_ids"]}, "max_concurrency": 1}})
+                "resync": sorted(kinds), "refresh": {k: ["external_ids"] for k, v in kinds.items()
+                                                     if v.lookup is not None}, "max_concurrency": 1}})
     for command in _commands():
         verb = command.get("command")
         if verb == "cancel":
@@ -86,10 +105,13 @@ def serve(name: str, version: str, kind: str,
         counts = {"records": 0, "not_found": 0}
         complete = {"type": "complete", **correlation, "counts": counts}
         try:
+            if verb == "refresh" and ("deadline" not in command or command.get("priority") not in
+                    ("interactive", "verification", "freshness", "background")):
+                raise ConnectorError("invalid_command", "refresh requires priority and deadline")
             deadline = _deadline(command)
             _check_deadline(deadline)
 
-            def record(external_id, data):
+            def record(kind, external_id, data):
                 _check_deadline(deadline)
                 if not isinstance(external_id, str) or not ID.fullmatch(external_id) or not isinstance(data, dict):
                     raise ConnectorError("source", "invalid source record")
@@ -97,12 +119,23 @@ def serve(name: str, version: str, kind: str,
                         "data": data, **correlation})
                 counts["records"] += 1
 
-            if verb == "resync" and command.get("kinds") == [kind]:
-                for external_id, data in scan():
-                    record(external_id, data)
-                _check_deadline(deadline)
-                _write({"type": "snapshot_complete", "kind": kind, **correlation})
-            elif verb == "refresh" and command.get("kind") == kind:
+            if verb == "resync":
+                requested = command.get("kinds")
+                if not isinstance(requested, list) or not all(isinstance(k, str) for k in requested):
+                    raise ConnectorError("invalid_command", "expected kinds array of strings")
+                if any(k not in kinds for k in requested):
+                    raise ConnectorError("unsupported", "unsupported command or kind")
+                for kind in dict.fromkeys(requested):
+                    _check_deadline(deadline)
+                    for external_id, data in kinds[kind].scan():
+                        record(kind, external_id, data)
+                    _check_deadline(deadline)
+                    _write({"type": "snapshot_complete", "kind": kind, **correlation})
+            elif verb == "refresh":
+                kind = command.get("kind")
+                source = kinds.get(kind) if isinstance(kind, str) else None
+                if source is None or source.lookup is None:
+                    raise ConnectorError("unsupported", "unsupported command or kind")
                 if "selector" in command or "since" in command:
                     raise ConnectorError("unsupported", "unsupported refresh scope")
                 ids = command.get("external_ids")
@@ -110,13 +143,13 @@ def serve(name: str, version: str, kind: str,
                     raise ConnectorError("invalid_command", "expected external_ids array of strings")
                 for external_id in dict.fromkeys(ids):
                     _check_deadline(deadline)
-                    data = lookup(external_id)
+                    data = source.lookup(external_id)
                     _check_deadline(deadline)
                     if data is None:
                         _write({"type": "not_found", "kind": kind, "externalId": external_id, **correlation})
                         counts["not_found"] += 1
                     else:
-                        record(external_id, data)
+                        record(kind, external_id, data)
             else:
                 raise ConnectorError("unsupported", "unsupported command or kind")
             complete["status"] = "succeeded"

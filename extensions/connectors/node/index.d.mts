@@ -10,18 +10,22 @@ export class ConnectorError extends Error {
   constructor(code: string, message: string);
 }
 
-/** Implements one record kind with a full scan and an external ID lookup. */
+/** Registers the pull records available from a connector. */
 export interface Source {
   /** Connector identity used for registration. */
   name: string;
   /** Connector implementation version. */
   version: string;
-  /** Lowercase alphanumeric or hyphenated record kind. */
-  kind: string;
+  /** Map each lowercase alphanumeric or hyphenated record kind to its reader. */
+  kinds: Record<string, RecordKind>;
+}
+
+/** Reads one complete kind and optionally implements targeted refresh. */
+export interface RecordKind {
   /** Yield stable external IDs and their JSON objects. Throw on an incomplete scan. */
   scan(): Iterable<readonly [string, Data]> | AsyncIterable<readonly [string, Data]>;
   /** Return null for a confirmed absence. Reject on upstream failures. */
-  lookup(id: string): Data | null | Promise<Data | null>;
+  lookup?(id: string): Data | null | Promise<Data | null>;
 }
 
 /** Register on stdout and serve serially until stdin closes. Bound upstream I/O in your callbacks. */

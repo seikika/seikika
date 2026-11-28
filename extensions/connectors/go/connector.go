@@ -1,4 +1,4 @@
-// Package connector serves a single pull record kind over Seikika v1 stdio.
+// Package connector serves pull record kinds over Seikika v1 stdio.
 package connector
 
 import (
@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"sort"
 	"time"
 	"unicode/utf8"
 )
@@ -17,17 +18,24 @@ import (
 const maxFrame = 8 << 20
 
 var kindName = regexp.MustCompile("^[a-z0-9-]+$")
-var recordID = regexp.MustCompile("(?s)^[a-z0-9-]+:.+$")
+var recordID = regexp.MustCompile("^[a-z0-9-]+:.+$")
+var commandID = regexp.MustCompile("^cmd_[A-Za-z0-9]+$")
 
 // Data contains the JSON fields consumed by the portal mapping.
 type Data map[string]any
 
-// Source describes one record kind. Return a non-nil error on an incomplete read.
+// Source registers a connector's name, implementation version and record readers.
 type Source struct {
-	Name, Version, Kind string
+	Name, Version string
+	Kinds         map[string]RecordKind
+}
+
+// RecordKind reads one complete kind and optionally implements targeted refresh.
+// Return a non-nil error on an incomplete read.
+type RecordKind struct {
 	// Scan calls emit for each record, propagating any error from emit.
 	Scan func(ctx context.Context, emit func(string, Data) error) error
-	// Lookup returns nil data for a missing external ID.
+	// Lookup returns nil data for a missing external ID. Leave nil for scan-only kinds.
 	Lookup func(ctx context.Context, id string) (Data, error)
 }
 
@@ -58,10 +66,25 @@ func write(w io.Writer, m message) error {
 // Source callbacks receive the host deadline in their context. Bound upstream
 // I/O even for commands without a deadline. Return any framing or transport error.
 func Serve(src Source) error {
-	if !kindName.MatchString(src.Kind) || src.Scan == nil || src.Lookup == nil {
-		return errors.New("invalid connector source")
+	if version, set := os.LookupEnv("SEIKIKA_CONNECTOR_PROTOCOL"); set && version != "v1" {
+		return errors.New("unsupported Seikika connector protocol")
 	}
-	capabilities := message{"resync": []string{src.Kind}, "refresh": message{src.Kind: []string{"external_ids"}}, "max_concurrency": 1}
+	kinds := make([]string, 0, len(src.Kinds))
+	refresh := message{}
+	if len(src.Kinds) == 0 {
+		return errors.New("expected named record kinds")
+	}
+	for name, reader := range src.Kinds {
+		if !kindName.MatchString(name) || reader.Scan == nil {
+			return errors.New("invalid connector source")
+		}
+		kinds = append(kinds, name)
+		if reader.Lookup != nil {
+			refresh[name] = []string{"external_ids"}
+		}
+	}
+	sort.Strings(kinds)
+	capabilities := message{"resync": kinds, "refresh": refresh, "max_concurrency": 1}
 	if err := write(os.Stdout, message{"type": "register", "connector": src.Name, "version": src.Version,
 		"instance": fmt.Sprintf("%s-%d", src.Name, os.Getpid()), "capabilities": capabilities}); err != nil {
 		return err
@@ -89,7 +112,9 @@ func Serve(src Source) error {
 			continue
 		}
 		id := field(cmd, "command_id")
-		if id == "" || field(cmd, "command") == "cancel" {
+		verb := field(cmd, "command")
+		legacy := verb == "resync" && (id == "report" || id == "drive_resync")
+		if (!commandID.MatchString(id) && !legacy) || verb == "cancel" {
 			continue
 		}
 		reply := func(m message) error { m["command_id"] = id; return write(os.Stdout, m) }
@@ -139,6 +164,16 @@ func stringsField(raw json.RawMessage) ([]string, bool) {
 
 func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map[string]int) error {
 	ctx := context.Background()
+	if field(cmd, "command") == "refresh" {
+		switch field(cmd, "priority") {
+		case "interactive", "verification", "freshness", "background":
+		default:
+			return &Error{"invalid_command", "refresh requires priority and deadline"}
+		}
+		if _, ok := cmd["deadline"]; !ok {
+			return &Error{"invalid_command", "refresh requires priority and deadline"}
+		}
+	}
 	if _, exists := cmd["deadline"]; exists {
 		deadline, err := time.Parse(time.RFC3339Nano, field(cmd, "deadline"))
 		if err != nil {
@@ -151,14 +186,14 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	emit := func(id string, data Data) error {
+	emit := func(kind, id string, data Data) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if !recordID.MatchString(id) || data == nil {
 			return &Error{"source", "invalid source record"}
 		}
-		if err := reply(message{"type": "record", "kind": src.Kind, "externalId": id, "data": data}); err != nil {
+		if err := reply(message{"type": "record", "kind": kind, "externalId": id, "data": data}); err != nil {
 			return err
 		}
 		counts["records"]++
@@ -167,18 +202,38 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 	switch field(cmd, "command") {
 	case "resync":
 		kinds, ok := stringsField(cmd["kinds"])
-		if !ok || len(kinds) != 1 || kinds[0] != src.Kind {
-			break
+		if !ok {
+			return &Error{"invalid_command", "expected kinds array of strings"}
 		}
-		if err := src.Scan(ctx, emit); err != nil {
-			return err
+		for _, kind := range kinds {
+			if _, ok := src.Kinds[kind]; !ok {
+				return &Error{"unsupported", "unsupported command or kind"}
+			}
 		}
-		if err := ctx.Err(); err != nil {
-			return err
+		seen := make(map[string]bool)
+		for _, kind := range kinds {
+			if seen[kind] {
+				continue
+			}
+			seen[kind] = true
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := src.Kinds[kind].Scan(ctx, func(id string, data Data) error { return emit(kind, id, data) }); err != nil {
+				return err
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := reply(message{"type": "snapshot_complete", "kind": kind}); err != nil {
+				return err
+			}
 		}
-		return reply(message{"type": "snapshot_complete", "kind": src.Kind})
+		return nil
 	case "refresh":
-		if field(cmd, "kind") != src.Kind {
+		kind := field(cmd, "kind")
+		source, ok := src.Kinds[kind]
+		if !ok || source.Lookup == nil {
 			break
 		}
 		if cmd["selector"] != nil || cmd["since"] != nil {
@@ -197,7 +252,7 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			data, err := src.Lookup(ctx, id)
+			data, err := source.Lookup(ctx, id)
 			if err != nil {
 				return err
 			}
@@ -205,11 +260,11 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 				return err
 			}
 			if data == nil {
-				if err := reply(message{"type": "not_found", "kind": src.Kind, "externalId": id}); err != nil {
+				if err := reply(message{"type": "not_found", "kind": kind, "externalId": id}); err != nil {
 					return err
 				}
 				counts["not_found"]++
-			} else if err := emit(id, data); err != nil {
+			} else if err := emit(kind, id, data); err != nil {
 				return err
 			}
 		}

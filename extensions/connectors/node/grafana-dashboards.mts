@@ -25,10 +25,13 @@ async function lookup(id: string): Promise<Data | null> {
   return { uid, title: dashboard.title };
 }
 
+async function* scan(): AsyncGenerator<readonly [string, Data]> {
+  const data = await lookup(externalId);
+  if (data !== null) yield [externalId, data];
+}
+
 await serve({
-  name: 'grafana-dashboards', version: '0.1.0', kind: 'dashboard', lookup,
-  async *scan() {
-    const data = await lookup(externalId);
-    if (data !== null) yield [externalId, data];
-  },
+  name: 'grafana-dashboards',
+  version: '0.1.0',
+  kinds: { dashboard: { scan, lookup } },
 });

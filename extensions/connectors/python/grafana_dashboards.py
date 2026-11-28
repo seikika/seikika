@@ -6,7 +6,7 @@ import re
 from http.client import HTTPConnection, HTTPSConnection
 from urllib.parse import urlsplit
 
-from seikika_connector import ConnectorError, serve
+from seikika_connector import ConnectorError, RecordKind, serve
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
         if data is not None:
             yield external_id, data
 
-    serve("grafana-dashboards", "0.1.0", "dashboard", scan, lookup)
+    serve("grafana-dashboards", "0.1.0", {"dashboard": RecordKind(scan, lookup)})
 
 
 if __name__ == "__main__":

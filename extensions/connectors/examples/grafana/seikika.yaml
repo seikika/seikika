@@ -9,7 +9,7 @@ connectors:
   - name: grafana-dashboards
     package: builtin:grafana-dashboards
     runtime: in-image
-    config: {url: "http://127.0.0.1:3000", uid: seikika-runtime}
+    config: {url: http://127.0.0.1:3000, uid: seikika-runtime}
     records: [dashboard]
     refresh: {dashboard: [external_ids]}
 
