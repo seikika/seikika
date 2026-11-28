@@ -396,6 +396,18 @@ scores, and cover the distinction between contrary evidence and an inconclusive 
 recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
 produced no completed harness runs. Its deterministic fixture remains available for replay.
 
+### Good Standard, Bad Standard evidence calibration (2026-11-28)
+
+Two independent Codex reviewers scored ten fictional evidence packets before seeing the answer key.
+They agreed on all ten and corrected the draft judgment about an incomplete quickstart.
+The [review record](../sites/good-standard-bad-standard/public/compatibility/v1/review.json) preserves the original key and their reasons.
+
+Native replays found the deliberately invalid context in actionlint 1.7.12 and undefined name in Ruff 0.14.0.
+Lighthouse 13.6.0 returned mobile performance medians of 100 and 56 on the clean and delayed checkout fixtures
+(three captures each, budget 90). The [replay guides](../sites/good-standard-bad-standard/src/evidence)
+identify each input, expected result and raw artifact. A fresh download from the Cloudflare preview reproduced
+the calibration self-test and the archived catalog recount.
+
 ### Shared connector simulation fixtures (2026-11-28)
 
 Compared the customer inventory rehearsal with the SDK, supervisor and PostgreSQL runners on
@@ -428,14 +440,6 @@ From a Linux source checkout based on `54a934cd`, using the local Seikika 0.2.1 
 
 From the Seikika checkout root, using the 0.2.1 source CLI and workspace connector on Linux, ran the two `seikika skills check` examples in the public maintainer guide. Both example entities passed. Ran `python3 experiments/standard-skills/evaluate.py --loops 3` with a JSON output path twice. All 45 state, rule and behavioral expectations held in both runs. Twelve independent agent sessions supplied saved artifacts for the paired grader. One agent correctly identified a release concern while leaving the behavioral defect unresolved. The follow-up captured that loss and reran both arms. A separate reviewer checked the retained evidence. The results do not establish a comparative productivity gain. [Setup, results and limitations](../experiments/standard-skills/README.md)
 
-### Good Standard, Bad Standard evidence calibration (2026-11-28)
+## Package author and operator rollout rehearsal
 
-Two independent Codex reviewers scored ten fictional evidence packets before seeing the answer key.
-They agreed on all ten and corrected the draft judgment about an incomplete quickstart.
-The [review record](../sites/good-standard-bad-standard/public/compatibility/v1/review.json) preserves the original key and their reasons.
-
-Native replays found the deliberately invalid context in actionlint 1.7.12 and undefined name in Ruff 0.14.0.
-Lighthouse 13.6.0 returned mobile performance medians of 100 and 56 on the clean and delayed checkout fixtures
-(three captures each, budget 90). The [replay guides](../sites/good-standard-bad-standard/src/evidence)
-identify each input, expected result and raw artifact. A fresh download from the Cloudflare preview reproduced
-the calibration self-test and the archived catalog recount.
+On Linux, using the Seikika 0.2.1 source build with resolved scorecard descriptions, ran `python3 examples/standard-skill-consumer/verify.py packages/file-size` from the repository root. An isolated consumer received the author's procedure, applied its own two-line limit, caught an over-limit file, and independently rejected a wrong result on a passing file. Changing either the consumer limit or the selected author guidance invalidated the installed artifact. Also ran the seven candidate packages' fixture suites and the three edited pages' writing checks. The site built 87 pages and all 84 local destinations from the walkthrough resolved. Chromium at 375 pixels showed no horizontal overflow, reached content links by keyboard and activated a copy button. The rehearsal covers local distribution and manual CLI use. It does not measure natural discovery, live provider checks or comparative productivity. [Selection evidence](design/compiled-skill-rollout.md)

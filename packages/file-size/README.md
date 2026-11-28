@@ -98,3 +98,9 @@ has to move.
 
 - [docs/design/ratchets.md](../../docs/design/ratchets.md): the ratchet, measures and campaign starts
 - [docs/reference/workspace-connector.md](../../docs/reference/workspace-connector.md): `files`, `exclude` and `file` records
+
+## Verify a file-size repair
+
+1. Check the affected file against the consuming portal. Read the configured line limit, file scope and exemptions before changing the file.
+2. Run the consumer's behavior check before and after moving code. A smaller file can still produce an incorrect result. Preserve the public entry point and test with an input whose expected result you know.
+3. Save the rule outcome and the behavior-check command and result. If meeting the limit breaks a required contract, bring the counterexample to the standard owner and keep the original evidence.

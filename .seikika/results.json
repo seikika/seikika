@@ -5103,6 +5103,9 @@
       "doc:docs/design/cli-skills.md": {
         "level": "silver"
       },
+      "doc:docs/design/compiled-skill-rollout.md": {
+        "level": "silver"
+      },
       "doc:docs/design/connector-control.md": {
         "level": "silver"
       },
@@ -5379,6 +5382,9 @@
       "doc:examples/service-catalog/README.md": {
         "level": "silver"
       },
+      "doc:examples/standard-skill-consumer/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/actions-ab/README.md": {
         "level": "silver"
       },
@@ -5509,6 +5515,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/design-audit/references/rubric.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/design-standard-skill/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/doctor/SKILL.md": {
@@ -5682,6 +5691,9 @@
         "level": "gold"
       },
       "example:examples/service-catalog/README.md": {
+        "level": "gold"
+      },
+      "example:examples/standard-skill-consumer/README.md": {
         "level": "gold"
       },
       "example:experiments/README.md": {
@@ -6069,6 +6081,9 @@
       "site-page:npm/site/src/content/docs/operators/ci.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
         "level": "gold"
       },
@@ -6307,6 +6322,9 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/design-audit": {
+        "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/design-standard-skill": {
         "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/doctor": {

@@ -65,3 +65,7 @@ Before publishing a rule, run one real consumer operation that the rule is meant
 When a team challenges your standard, reproduce its example on the assigned revision. Check which other consumers depend on the existing behavior. In the [two-mirror hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence), removing a yanked file worked for fresh builds and broke hash-pinned replay. The steward kept the accepted behavior for the first team and narrowed the requirement for the second.
 
 Record your disposition and its reason on the originating case. For a correction, publish the successor and tell the affected adopter which revision to install and which consumer test to repeat. The adopter records verification after observing the remedy. [Review and verify a remedy](/operators/standards/#review-and-verify-a-remedy)
+
+## Supply editing guidance with a package
+
+Put a reviewed verification procedure beside the standard so operators can compile it against their local package parameters. Exercise a healthy consumer and a counterexample before distribution. [Author and operator walkthrough](/operators/compiled-skills/)
