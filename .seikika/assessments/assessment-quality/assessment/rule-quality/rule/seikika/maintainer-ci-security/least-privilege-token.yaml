@@ -1,52 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token
 rubric: assessment-quality
-subjectHash: 0cbc56074927
-assessor: {kind: agent, name: cursor-reviewer-12, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 18806449bb22
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/least-privilege-token.yaml
-      hold. topPermissions is key presence (workflows.rs:271, 282),
-      jobsWithoutPermissions is emptied whenever a top block exists (285), and
-      topWriteScopes is computed (283) but unmapped
-      (github-actions.yaml:114-123). zizmor 1.32.0 `--offline` on a scratch
-      `on: push` + top-level `permissions: write-all` workflow reported "No
-      findings" (4 suppressed by persona), as claimed. The rule is unpinned by
-      tests (.seikika/tests/standards.test.yaml:235-241 expects `tested` to
-      fail). release.yml:20-21 is the top-level block.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/least-privilege-token.yaml.
+      The prior crates/seikika-connector-workspace/src/workflows.rs
+      implementation records whether permissions are explicit. The earlier
+      predicate in packages/github-actions/fragments/github-actions.yaml uses
+      that field, supporting the distinction from a read-only workflow
+      default.
   - criterion: complete
     verdict: pass
     reason: >-
-      Both fails are right: `write-all` at the top passes the check
-      (github-actions.yaml:233-235) and is the cheapest line that never breaks
-      a job. fix-leads-to-pass and threshold-justified (D70,
-      github-actions-standards.md:82, thresholds.md:19-21) are right.
+      The original addresses default token permissions, explicit per-job
+      permissions and what evidence is shown.
+      packages/github-actions/fragments/github-actions.yaml and
+      crates/seikika-connector-workspace/src/workflows.rs cover each part.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Both fails reproduce from the connector code and a scratch zizmor run in
-      seconds; neither rests on taste.
+      The workflow permissions fixture in
+      crates/seikika-connector-workspace/src/workflows.rs and the policy
+      assertion in .seikika/tests/standards.test.yaml allow checking key
+      presence separately from the actual permissions.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The suggested check doesn't change the verdict it is attached to. It
-      keeps the disjunct `|| entity.jobsWithoutPermissions.size() == 0`, and
-      workflows.rs:285 sets that list to [] whenever a top-level
-      `permissions:` exists, so top-level `write-all` still passes through the
-      third disjunct. The assessment's own reason notes this emptying. The
-      hard-to-game suggestion ("The check above closes it") inherits the flaw.
-    suggestion: >-
-      Suggest `entity.type == 'action' || (entity.topWriteScopes.size() == 0
-      && entity.jobsWithoutPermissions.size() == 0)` (topWriteScopes is []
-      without a top block), after mapping topWriteScopes into the Workflow
-      kind. Keep the write-all fixture that must fail.
+      The proposed workflow-level scope check in
+      packages/github-actions/fragments/github-actions.yaml targets the
+      missing condition and still allows explicit grants per job.
 summary: >-
-  The diagnosis is right and reproduces: top-level `permissions:
-  write-all` passes the rule, and offline zizmor is silent on it. But the
-  proposed CEL check still passes that workflow, because the connector
-  empties jobsWithoutPermissions whenever a top-level block exists
-  (workflows.rs:285). So neither suggestion would flip its verdict.
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

@@ -1,44 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-security/zizmor-clean
 rubric: assessment-quality
-subjectHash: e53f8ce670dc
-assessor: {kind: agent, name: cursor-reviewer-12, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 0339cf14e146
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/zizmor-clean.yaml
-      land. The rule's rationale is github-actions.yaml:317-321, the card's
-      "nothing zizmor flags unexplained" is 185-186, and the check is 308-309.
-      The fix is 314-316, with no links, and no-high-findings' command is
-      223-225. waivers.yaml:20-27 waives zizmor-clean on release.yml, and
-      thresholds.md:24-25 holds "gold asks for what lower levels don't already
-      imply". `rg zizmor-clean portal/tests` finds no expectation, so "no
-      tests" holds. An ignored result leaves no SARIF trace, as reproduced
-      with zizmor 1.32.0.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-security/zizmor-clean.yaml.
+      The predicate and rationale in
+      packages/github-actions/fragments/github-actions.yaml substantiate the
+      difference between effective findings and a documented suppression.
   - criterion: complete
     verdict: pass
     reason: >-
-      The three fails match the sources. The check counts every non-pinning
-      severity while the fix speaks of "low and informational", and a
-      reason-less ignore passes gold. threshold-justified passes on D70 and
-      thresholds.md:24-25. No missed failure.
+      The assessment covers both the sweep across severity and what guidance
+      the remaining findings need. docs/design/thresholds.md distinguishes the
+      gold rule from the lower severity thresholds.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Each fail rests on the rule's own text against zizmor's output, not on
-      taste. The fix-leads-to-pass fail names concrete omissions: command,
-      ignore syntax and severity scope.
+      The precise reported ignore trial is not among the named fixtures in
+      .seikika/tests/standards.test.yaml.
+      packages/github-actions/fragments/github-actions.yaml supports the
+      policy reading without reproducing every empirical claim.
+    suggestion: >-
+      Add a fixed-version lint example that records the rule and the stated
+      suppression reason.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Listing inline ignores with their trailing text and requiring a reason
-      would make a bare ignore fail, which flips measures-intent and
-      hard-to-game. The rewritten fix, with the command, `# zizmor:
-      ignore[<audit>] <reason>` and a docs link, flips fix-leads-to-pass.
+      Adding the executable verification and making suppression policy
+      explicit would change exactly the fix and scope in
+      packages/github-actions/fragments/github-actions.yaml.
 summary: >-
-  Trustworthy. The gap between "with a written reason" and a check that
-  can't see ignores is real and reproduces, and the citations land. Each
-  suggestion would turn its fail into a pass.
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

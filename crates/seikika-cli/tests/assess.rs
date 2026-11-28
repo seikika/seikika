@@ -521,6 +521,61 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
 }
 
 #[test]
+fn campaign_progress_covers_selected_subjects_before_queue_filters() {
+    let manifest = MANIFEST.replace("entity.reviewState == 'fresh'", "entity.title == 'a'")
+        + "\ncampaigns:\n  - name: reviewed-things\n    title: Reviewed things\n    owner: group:maintainers\n    includes: [{scorecard: reviewed, atLeast: bronze}]\n";
+    let root = portal_with("campaign-progress", &manifest);
+    let fixtures = root.join("fixtures/things.ndjson");
+    let entities = ["a", "b", "c", "d"].map(|name| {
+        serde_json::json!({
+            "type": "record", "kind": "thing", "externalId": format!("thing:{name}"),
+            "data": {"name": name, "hash": "0123456789ab"}
+        })
+        .to_string()
+    });
+    std::fs::write(fixtures, entities.join("\n")).unwrap();
+    let base = [
+        "assess",
+        "check",
+        root.to_str().unwrap(),
+        "--fixtures",
+        "--queue",
+        "--campaign",
+        "reviewed-things",
+        "--entity",
+        "thing:a",
+        "--entity",
+        "thing:b",
+        "--entity",
+        "thing:c",
+        "--limit",
+        "1",
+    ];
+    let queue = |action| {
+        let output = seikika(&[base.as_slice(), &["--action", action, "-o", "json"]].concat());
+        serde_json::from_str::<Value>(&stdout(&output)).unwrap()
+    };
+    let limited = queue("assess");
+    assert_eq!(limited["totalPending"], 2);
+    assert_eq!(limited["returned"], 1);
+    assert_eq!(
+        limited["campaignProgress"],
+        serde_json::json!({
+            "selected": {"inScope": 3, "meeting": 1},
+            "overall": {"inScope": 4, "meeting": 1}
+        })
+    );
+    let filtered = queue("repair");
+    assert_eq!(filtered["returned"], 0);
+    assert_eq!(filtered["campaignProgress"], limited["campaignProgress"]);
+    assert!(
+        stdout(&seikika(&base))
+            .contains("Campaign meeting 1/3 in the selected scope and 1/4 overall.")
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn shared_queue_rubrics_reconstruct_complete_briefs() {
     let alternate = "  - name: alternate\n    kind: Thing\n    criteria:\n      - {name: clear, question: Is it clear?}\n";
     let manifest = MANIFEST.replace(

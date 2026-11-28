@@ -39,7 +39,7 @@ kinds:
       pathEscapes:
         type: list
         items: string
-        description: Commands or args that contain a parent-directory segment.
+        description: Commands, working directories or args with a parent-directory segment.
       misplacedSkills:
         type: list
         items: string
@@ -94,8 +94,9 @@ scorecards:
         [!entity.schemaOk ? 'schema is not Agent Plugins 1.0.0' :
         (!entity.nameOk ? 'name ' + entity.name : 'description is empty')]
       fix: >-
-        Point $schema at the 1.0.0 plugin schema, use a name of 1–64 lowercase
-        letters, digits, dots and hyphens, and write a description.
+        Validate plugin.json against the 1.0.0 plugin schema. Use a name of 1–64
+        lowercase letters, digits, dots and hyphens with alphanumeric ends, no
+        double dots or double hyphens, and write a description.
       rationale: >-
         The 1.0.0 manifest schema is closed and the name has a fixed grammar, so
         a plugin manager that validates the manifest rejects the whole package,
@@ -153,8 +154,8 @@ scorecards:
       check: entity.pathEscapes.size() == 0
       evidence: entity.pathEscapes
       fix: >-
-        Drop the .. segments in the evidence. Plugin paths stay inside the
-        plugin root.
+        Drop the .. segments in the listed command, working directory or
+        argument. Plugin paths stay inside their declared root.
       rationale: >-
         A `..` path reaches files the package does not contain, so it breaks
         once installed elsewhere and can run or read whatever sits beside the

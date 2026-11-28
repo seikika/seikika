@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/failures-visible
 rubric: assessment-quality
-subjectHash: 61a6c1995630
+subjectHash: bf355eda6e8c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,37 +9,31 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/failures-visible.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/workflows.rs:106-167 uses
-      pattern-based checks for known failure-handling forms. The assessment
-      accurately identifies limitations of the parser and the job and step
-      evidence those checks emit.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/failures-visible.yaml.
+      crates/seikika-connector-workspace/src/workflows.rs defines the exact
+      substring checks and lookahead behavior challenged by the original.
+      packages/github-actions/fragments/github-actions.yaml describes which
+      kinds of hidden failures should be listed.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      The assessment passes measures-intent even though the later analysis
-      describes substantial coverage gaps.
-      packages/github-actions/fragments/github-actions.yaml:410-423 promises
-      visibility, while
-      crates/seikika-connector-workspace/src/workflows.rs:106-167 implements a
-      narrower static proxy.
-    suggestion: >-
-      Reassess measures-intent against the full stated property, and
-      distinguish supported static cases from results that need runtime
-      evidence.
+      The review examines hidden exit status, default-branch skips and
+      references to a prior failure. Each is a separate branch in
+      crates/seikika-connector-workspace/src/workflows.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The rule input and emitted job or step locations can be traced in
-      crates/seikika-connector-workspace/src/workflows.rs:136-164.
-      .seikika/tests/standards.test.yaml checks a reported job.
+      The tests in crates/seikika-connector-workspace/src/workflows.rs give a
+      visible failure, a hidden failure and a follow-up assertion. They are
+      enough to reproduce the stated limits with local fixture changes.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposal to require a meaningful outcome assertion addresses a
-      concrete limitation of
-      crates/seikika-connector-workspace/src/workflows.rs:157-161. Broader
-      expression coverage would need tests for intentional and accidental
-      failures.
+      The suggested intent and tests could be checked in
+      crates/seikika-connector-workspace/src/workflows.rs. A restricted rule
+      should explicitly document supported patterns in
+      packages/github-actions/fragments/github-actions.yaml.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

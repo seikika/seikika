@@ -22,5 +22,6 @@ worklist and its briefs in one pass. Choose a next action with `--action`. Hand 
 reviews when the queue names the original assessor, and use the reported assessment path for updates.
 Add `--share-rubrics -o json` for a batch with many briefs. Read each brief's criteria and guidance
 from the top-level `rubrics` entry named by its queue item's `rubric` field.
+Read `campaignProgress` for verification totals in the selected scope and across the campaign.
 Run the check again with `--entity ID --rubric RUBRIC --require-fresh` after updating that subject.
 Use `--run-manifest PATH` to retain version, connector and output evidence for the verification run.

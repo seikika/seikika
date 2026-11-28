@@ -1,42 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-reliability/fail-rate-under-10
 rubric: assessment-quality
-subjectHash: 7e39fd1083b9
+subjectHash: a9d03254dc24
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-10.yaml
-      against the cited sources.
-      crates/seikika-connector-github/src/main.rs:242 confirms branch-scoped
-      history, but .github/workflows/release.yml declares pull_request in
-      addition to tag pushes, and .github/workflows/image.yml permits dispatch
-      on a selected ref. The trigger definitions do not prove that either
-      workflow can never accumulate runs on the scored branch.
-    suggestion: >-
-      Qualify the trigger claims and cite actual branch-filtered history, or
-      leave workflow-specific applicability uncertain.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-reliability/fail-rate-under-10.yaml.
+      The initial versus final-run distinction and excluded cancellations are
+      both explicit in crates/seikika-connector-github/src/runs.rs. Both
+      affect the threshold in
+      packages/github-actions/fragments/github-actions.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers sample scope, omitted cancellation context, small
-      samples and the rolling-window behavior. docs/design/thresholds.md:31
-      documents the silver threshold and why a single run can decide it.
+      The review covers sample size, boundary reasons, exposure to
+      cancellation and whether the supplied fix handles each
+      packages/github-actions/fragments/github-actions.yaml requirement.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/runs.rs:59-82 and
-      packages/github-actions/fragments/github-actions.yaml:435-456 allow a
-      reviewer to reproduce which conclusions are counted, the sample floor,
-      and the missing cancellation count in the evidence.
+      The cancellation and rerun test in
+      crates/seikika-connector-github/src/runs.rs reproduces the distinction.
+      The small-sample evidence branch is visible in
+      packages/github-actions/fragments/github-actions.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Distinguishing inapplicable triggers from insufficient samples, showing
-      cancellations, and explaining evidence turnover in
-      packages/github-actions/fragments/github-actions.yaml would address the
-      respective findings.
+      The suggested guidance for a small sample addresses the second branch in
+      packages/github-actions/fragments/github-actions.yaml, and tracked
+      cancellations are already available in
+      crates/seikika-connector-github/src/runs.rs if its impact is evaluated
+      separately.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

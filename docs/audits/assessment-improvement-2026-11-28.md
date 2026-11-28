@@ -108,3 +108,5 @@ The [first 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch
 The [second 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-02/README.md) records connector, package and schema fixes and the follow-up that shows current review reasons in the queue.
 
 The [third 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-03/README.md) records benchmark standard fixes, shared rubric output and the correction for citation-only review routing.
+
+The [fourth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-04/README.md) records CI and plugin fixes and verifies cohort and campaign progress directly from the queue.

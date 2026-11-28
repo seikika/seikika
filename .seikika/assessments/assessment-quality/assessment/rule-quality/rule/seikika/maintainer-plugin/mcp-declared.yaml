@@ -1,41 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/mcp-declared
 rubric: assessment-quality
-subjectHash: 518bbae193ea
+subjectHash: 786812e25ad0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml
-      against the cited sources. The one-field malformed manifest and the
-      missing mcpServers branch follow directly from
-      crates/seikika-connector-workspace/src/plugins.rs. The existence
-      requirement and its stated portability goal are both visible in
-      .seikika/standards/plugins.yaml.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml.
+      The current crates/seikika-connector-workspace/src/plugins.rs validates
+      the document with the bundled schema in
+      crates/seikika-model/src/schema.rs. The URL-only result in the
+      assessment no longer follows.
+    suggestion: >-
+      Verify missing and malformed server declarations against the current
+      schema, keeping the portability assessment separate.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes optional MCP support from valid
-      declarations and covers both the silver requirement and the adjoining
-      command rule in .seikika/standards/plugins.yaml.
+      The original considers presence, schema conformance and unportable
+      vendor-only configuration. .seikika/standards/plugins.yaml and
+      docs/design/plugin-standards.md describe that distinction.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The complete one-field JSON can be placed beside the existing valid
-      plugin manifest template in plugins/seikika-operator/plugin.json. The
-      connector in crates/seikika-connector-workspace/src/plugins.rs gives
-      sufficient detail to predict and check all three facts.
+      The dynamic plugin fixtures in
+      crates/seikika-connector-workspace/src/plugins.rs and the scored one in
+      .seikika/tests/standards.test.yaml can demonstrate missing and invalid
+      MCP manifests.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The proposed vendor configuration check leaves behavior unspecified when
-      both portable and vendor declarations exist, a case identified in the
-      assessment. .seikika/standards/plugins.yaml gives no reconciliation
-      policy for those declarations.
-    suggestion: >-
-      State which combinations should pass and how an empty portable
-      declaration should be handled alongside a populated vendor declaration.
+      The original instruction to add the valid root file matches the two
+      preconditions in .seikika/standards/plugins.yaml.
+summary: >-
+  Reviewed the CI and plugin assessment against the current package
+  contract, collector, and retained fixtures.

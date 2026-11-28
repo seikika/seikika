@@ -84,6 +84,9 @@ fn mcp_facts(mcp: &Value) -> (bool, Vec<String>, Vec<String>) {
                 path_escapes.push(format!("{name} command"));
             }
         }
+        if server["cwd"].as_str().is_some_and(escapes) {
+            path_escapes.push(format!("{name} cwd"));
+        }
         for arg in server["args"].as_array().into_iter().flatten() {
             if let Some(arg) = arg.as_str()
                 && escapes(arg)
@@ -250,7 +253,7 @@ mod tests {
         }"#;
         let mcp = r#"{
             "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-            "mcpServers": {"dev": {"type": "stdio", "command": "./bin/seikika-mcp", "args": ["--data", "${PLUGIN_DATA}"]}}
+            "mcpServers": {"dev": {"type": "stdio", "command": "./bin/seikika-mcp", "cwd": "${PLUGIN_DATA}", "args": ["--data", "${PLUGIN_DATA}"]}}
         }"#;
         let tmp = scratch(
             "good",
@@ -284,7 +287,8 @@ mod tests {
             "mcpServers": {"dev": {
                 "command": "sh -c ./bin/tool",
                 "args": ["../outside"],
-                "headers": {"Authorization": "AKIAIOSFODNN7EXAMPLE"}
+                "headers": {"Authorization": "AKIAIOSFODNN7EXAMPLE"},
+                "cwd": "./../outside"
             }}
         }"#;
         let tmp = scratch(
@@ -307,7 +311,7 @@ mod tests {
         assert_eq!(rec["nameOk"], false);
         assert_eq!(rec["descriptionChars"], 0);
         assert_eq!(rec["commandToken"], false);
-        assert_eq!(rec["pathEscapes"], json!(["dev arg"]));
+        assert_eq!(rec["pathEscapes"], json!(["dev arg", "dev cwd"]));
         assert_eq!(rec["headerSecrets"], json!(["dev header Authorization"]));
         assert_eq!(
             rec["misplacedSkills"],

@@ -60,6 +60,25 @@ impl<'a> Scope<'a> {
         }
         Ok(())
     }
+
+    fn progress(&self) -> Option<Value> {
+        let campaign = self.campaign?;
+        let meeting = self
+            .matched
+            .iter()
+            .filter(|id| campaign.entities.get(**id).is_some_and(|row| row.meeting))
+            .count();
+        Some(json!({
+            "selected": {
+                "inScope": self.matched.len(),
+                "meeting": meeting,
+            },
+            "overall": {
+                "inScope": campaign.in_scope,
+                "meeting": campaign.meeting,
+            },
+        }))
+    }
 }
 
 fn same_name(a: Option<&str>, b: Option<&str>) -> bool {
@@ -359,6 +378,9 @@ pub(super) fn report(
     if options.share_rubrics {
         report["rubrics"] = json!(rubrics);
     }
+    if let Some(progress) = scope.progress() {
+        report["campaignProgress"] = progress;
+    }
     report
 }
 
@@ -382,6 +404,16 @@ pub(super) fn markdown(report: &Value) -> String {
         "## Assessment queue\n\n{} pending, {} shown\n",
         report["totalPending"], report["returned"]
     );
+    if let Some(progress) = report.get("campaignProgress") {
+        let _ = writeln!(
+            out,
+            "\nCampaign meeting {}/{} in the selected scope and {}/{} overall.",
+            progress["selected"]["meeting"],
+            progress["selected"]["inScope"],
+            progress["overall"]["meeting"],
+            progress["overall"]["inScope"],
+        );
+    }
     for row in report["queue"].as_array().into_iter().flatten() {
         let reasons = row["reasons"]
             .as_array()
