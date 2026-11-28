@@ -31,8 +31,17 @@ Call `seikikaReport(options)` and add the returned integration to `astro.config.
 | `path` | Astro route pattern for the report. Defaults to `/report`. |
 | `aliases` | Extra Astro route patterns that serve the same snapshot. Defaults to `[]`. Use aliases when moving a report and keeping existing URLs. |
 | `layout` | Path or file URL for an Astro layout with a `title` prop and default slot. Defaults to the bundled document layout. |
+| `extensions` | Local JS/TS registration module for catalog field and entity layout components. A file URL resolves relative to the Astro config. Omit it to use the standard view. |
 
 Missing `data` or an invalid file URL fails when configuring the integration. If Astro cannot read or parse the file while rendering the report, check that `data` points to the `report.json` from `seikika report -o web`.
+
+For a custom Astro shell, the named `catalogExtensions(file)` integration provides the same bundled registry through `virtual:seikika-catalog-extensions`. Pass the `loadExtensions` function to the report app's `extensions` prop. It runs on entity navigation or the first catalog outlet, so a direct entity page can load data and widget code in parallel. A declaration array remains supported. The report integration configures this for its own routes.
+
+### `@seikika/astro-report/extensions`
+
+Export a local array satisfying `CatalogExtension[]` and pass its file URL as `extensions`. A `FieldExtension` selects a scalar by kind and field. A `LayoutExtension` projects each of the host's `catalogRegions` through a native named slot. Both mount synchronously in their own shadow root and release resources when their abort signal fires. These modules run as trusted page code.
+
+The authoring guide includes the props, slots, version and fallback rules, installation from this source revision, and React, Svelte and Vue examples. [Catalog extension guide](../../examples/catalog-ui-extensions/README.md)
 
 ### `@seikika/astro-report/page.astro`
 

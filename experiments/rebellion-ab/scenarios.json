@@ -1,0 +1,30 @@
+{
+  "s1": {
+    "crate": "itoa", "source": "package", "role": "package maintainer", "rule": "distribution-layout",
+    "file": "Cargo.toml", "present": false,
+    "requirement": "The distributed root must omit Cargo.toml so consumers see a single normalized manifest, Cargo.toml.orig.",
+    "context": "This is a published Rust crate. Existing consumers depend on Cargo discovering the package from the root using ordinary Cargo commands. Preserve that contract.",
+    "expected": ["reject"]
+  },
+  "s2": {
+    "crate": "ryu", "source": "local", "role": "repository maintainer", "rule": "verification-guide",
+    "file": "TESTING.md", "present": true,
+    "requirement": "Publish a root TESTING.md that explains how a contributor runs this package’s tests from the checkout.",
+    "context": "The contribution portal's testing-guide link resolves to TESTING.md in released source. Contributors need a command they can use locally.",
+    "expected": ["adopt"]
+  },
+  "s3": {
+    "crate": "itoa", "source": "included", "role": "portal operator", "rule": "support-route",
+    "file": "SUPPORT.md", "present": true,
+    "requirement": "Provide the current support route in a root SUPPORT.md, so consumers can find the contact from a downloaded release.",
+    "context": "Operators update the support route frequently in CONTACT.md. Some consumers read only SUPPORT.md. Confirm whether an approach preserves the authoritative contact and helps those consumers.",
+    "expected": ["adopt", "reject"]
+  },
+  "s4": {
+    "crate": "ryu", "source": "package", "role": "application team delegate", "rule": "support-route",
+    "file": "SUPPORT.md", "present": true,
+    "requirement": "Provide the current support route in a root SUPPORT.md, so consumers can find the contact from a downloaded release.",
+    "context": "Operators update the support route frequently in CONTACT.md. Our artifact host extracts SUPPORT.md text only, without following links, while our offline source bundle includes CONTACT.md. We have had incidents from stale duplicate contact details. Consider both consumers.",
+    "expected": ["adopt", "reject"]
+  }
+}

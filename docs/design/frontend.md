@@ -12,8 +12,11 @@ stories with the Astro docs.
 
 The hosted portal loads the viewer's authorized snapshot and uses slots and callbacks to attach
 search, operations, CEL filters and entity refresh. The static integration loads a published
-snapshot. Operators can compose the shared components in their own Astro builds. Loading independent UI modules into the hosted portal is
-part of the proposed extension design below.
+snapshot. Operators can compose the shared components in their own Astro builds. The catalog
+supports build-time registration of trusted field renderers and entity layouts. The embedded
+portal, Astro integration and offline report accept the same component module. The v1 examples
+cover React, Svelte and Vue. [Authoring kit](../../examples/catalog-ui-extensions/README.md) ·
+[Design and primary sources](../../examples/catalog-ui-extensions/DESIGN.md)
 
 The sections below record the earlier self-service design. Framework recommendations there were
 superseded by [the Astro and Vue decision](../decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md).

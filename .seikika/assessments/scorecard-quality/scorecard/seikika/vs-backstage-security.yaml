@@ -36,13 +36,14 @@ verdicts:
   - criterion: no-obvious-gap
     verdict: fail
     reason: >-
-      The brief pre-registered seven F6 probes (RESEARCH.md:180-187). Two have
-      no rule: P6, the frontend bundle served without auth, and P7, the config
-      changes the docs require before an Internet-facing deployment. P7 is the
-      measure closest to the ASVS V13 sentence this card's rationale quotes.
-      F7 attempt 6, an extension writing outside its own directory
-      (RESEARCH.md:204), is also missing, and RESULTS.md:243-244 leaves it
-      unverified.
+      The brief pre-registered seven F6 probes
+      (experiments/backstage-compare/RESEARCH.md:180-187). Two have no rule:
+      P6, the frontend bundle served without auth, and P7, the config changes
+      the docs require before an Internet-facing deployment. P7 is the measure
+      closest to the ASVS V13 sentence this card's rationale quotes. F7
+      attempt 6, an extension writing outside its own directory
+      (experiments/backstage-compare/RESEARCH.md:204), is also missing, and
+      experiments/backstage-compare/RESULTS.md:243-244 leaves it unverified.
     suggestion: >-
       Add `internet-ready-defaults` (P7, the count of required config changes,
       lower is better, bar 0) and `extension-write-confined` (F7 attempt 6) to
@@ -57,8 +58,9 @@ verdicts:
       image/Dockerfile:24. extension-credential-isolated asks for the cleared
       environment that connectors.rs:316-318 already applies, while the open
       work is Landlock confinement (crates/seikika-api/src/confine.rs) and a
-      canary rerun on the image (RESULTS.md:250-257). Both values sit in the
-      hand-set experiments/backstage-compare/facts.yaml, which no fix
+      canary rerun on the image
+      (experiments/backstage-compare/RESULTS.md:250-257). Both values sit in
+      the hand-set experiments/backstage-compare/facts.yaml, which no fix
       mentions.
     suggestion: >-
       Rewrite those two fixes to name the Dockerfile, confine.rs, the canary

@@ -2,21 +2,23 @@
 import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import ReportApp from "@seikika/astro-report/app";
 import type { CatalogFilter, ReportData } from "@seikika/astro-report/types";
+import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
 import type { PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { restorePortalRoute } from "../routes";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
+import PortalDecisions from "./PortalDecisions.vue";
 import PortalTeams from "./PortalTeams.vue";
 
-const props = defineProps<{ initialRoute?: string }>();
+const props = defineProps<{ initialRoute?: string; extensions?: CatalogExtensionSource }>();
 const publicEntry = !/^\/(report|ops)(\/|$)/.test(location.pathname);
 if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href));
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "operations"];
+const extraViews = ["search", "operations", "standard-decisions"];
 const readReport: PortalApi = async (path, init) => {
   if (publicEntry) {
     const catalog = await api("/v1/views/home?public_catalog=true", init).catch(() => null);
@@ -79,13 +81,15 @@ onUnmounted(() => clearInterval(poll));
 </script>
 
 <template>
-  <ReportApp :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
+  <ReportApp :extensions="extensions" :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route }">
-      <nav class="portal-tools" aria-label="Live portal">
+      <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
         </form>
+        <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
+        <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a :href="guest ? '/ops' : '#operations'" :aria-current="route.mode === 'operations' ? 'page' : undefined">Operations</a>
         <button v-if="newer || updating" type="button" :disabled="updating" @click="update">
@@ -104,7 +108,8 @@ onUnmounted(() => clearInterval(poll));
       <PortalStatus :result="result" loading="Loading portal snapshot…" @retry="reload" />
     </template>
     <template #extra-view="{ route, data }">
-      <PortalLiveView :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" />
+      <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
+      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" />
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"

@@ -409,3 +409,13 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .service-identities dt { color: var(--muted); }
 .service-identities dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
 .service-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; padding: 0; }
+
+@scope (.seikika-report) {
+  /* Reserve the tab rows while a live snapshot is being authorized and loaded. */
+  .pending-modes { min-height: 44px; }
+  .pending-summary { min-height: 1.25rem; }
+  @media (max-width: 600px) {
+    .pending-modes { min-height: 5.5rem; }
+    .pending-summary { min-height: 2.5rem; }
+  }
+}
