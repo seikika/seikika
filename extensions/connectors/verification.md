@@ -1,6 +1,6 @@
 # Backend connector verification
 
-The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. The verified base is `main` at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`, the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183). Its tree matches the PR’s final head `cacad6d4089c2aea7495d89d889a739f13fca957`. The checks ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
+The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. The verified base is `main` at `bb56539cc4a32d94833f1569177750c688905aaf`. It contains the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183) at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`. That merge has the same tree as the final PR head `cacad6d4089c2aea7495d89d889a739f13fca957`. The checks ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
 
 ## What ran
 
@@ -30,6 +30,8 @@ Python GitLab: gitlab: 12 passed, 0 failed; 2 groups, 1 project, both scoped ref
 GitLab CE: every Python record ID, kind and data field matched the Rust connector
 ```
 
+The repository's `scripts/gitlab-acceptance.sh` finished with `GitLab acceptance: all checks passed` using the Python reader in the GitLab connector slot. Its nine numbered scenarios after setup covered action discovery, ordinary and squash merge requests, a signed child pipeline and its artifact, input round trips, project restrictions, plain git, a direct pipeline action, group-based approval and token-bound identity. All requests, repositories and runner jobs used the disposable local GitLab. [Existing acceptance script](../../scripts/gitlab-acceptance.sh)
+
 The four local GitLab unit tests also passed. They cover pagination past 100 records, encoded nested group paths, a missing page, the page limit, and filtering direct memberships.
 
 ## Reproduce
@@ -41,12 +43,13 @@ pnpm install --frozen-lockfile
 pnpm build
 cargo build --locked --workspace
 python3 extensions/connectors/tests/check.py
+python3 extensions/connectors/tests/native_scope.py
 extensions/connectors/tests/with-grafana.sh
 python3 extensions/connectors/tests/check.py --legacy-host --seikika /path/to/released/seikika
 extensions/connectors/tests/with-gitlab.sh --federation
 ```
 
-The regular CI entry point is `check.py`. A Docker-enabled job can run `with-grafana.sh` instead. The GitLab runner is separate because it provisions a complete CE instance and CI runner. Shared workflow wiring remains a follow-on for the integrating branch.
+The regular SDK CI entry point is `check.py`. After building the native workspace and runner connectors, `native_scope.py` tests that a lookup for an ID belonging to another kind stays scoped to the request. A Docker-enabled job can run `with-grafana.sh` instead. The GitLab runner is separate because it provisions a complete CE instance and CI runner. Shared workflow wiring remains a follow-on for the integrating branch.
 
 ## Host compatibility and static checks
 
@@ -59,7 +62,9 @@ The regular CI entry point is `check.py`. A Docker-enabled job can run `with-gra
 | `scripts/service-catalog-acceptance.sh` with OpenFGA, Chromium, Playwright | Existing native Grafana and Cloudflare connectors each passed 11/11. The API and browser assertions passed. |
 | `seikika validate` on the new Grafana and reference portals | 0 errors across both, including 29 reference fixture messages |
 | `python3 scripts/validate-parity.py` | 42 checks, 0 mismatches |
+| Existing `seikika connector test` CI cases | Workspace 32/32, surfaces 13/13, CI-lint 12/12. Workspace and runner preserve the requested kind on records and misses, including NDJSON sources with a different ID prefix. |
 | `pnpm check:coupling` | 23 modules, 40 internal edges, 0 findings |
+| Repository CI scorecard | Passed against the committed baseline with zero regressions. The CI invocation skips `runner,github-actions`; 122 excused or non-gating rule outcomes were unknown. The only baseline addition is the gold-rated Node SDK package. |
 | SDK type and formatting checks | Strict TypeScript NodeNext typecheck, Go build and vet, Ruff 0.14.0, Yamark 0.6.1, ShellCheck 0.11.0 and shfmt 3.12.0 passed. All 12 example frames in the wire guide validated against the existing JSON Schema. |
 
 ## Coverage limits

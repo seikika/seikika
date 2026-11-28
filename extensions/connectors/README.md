@@ -95,4 +95,4 @@ To check a new language SDK against the same [command vectors](tests/cases.json)
 python3 extensions/connectors/tests/check.py --candidate /absolute/path/to/my-dashboard-reader
 ```
 
-CI wiring is one call to `check.py` after building the CLI with the three runtimes installed. A Docker-enabled integration job can call `with-grafana.sh` in its place. [Verification record](verification.md)
+CI wiring is one call to `check.py` after building the CLI with the three runtimes installed. A Docker-enabled integration job can call `with-grafana.sh` in its place. After the workspace and runner binaries are built, `python3 extensions/connectors/tests/native_scope.py` checks their scoped refreshes across record kinds. [Verification record](verification.md)
