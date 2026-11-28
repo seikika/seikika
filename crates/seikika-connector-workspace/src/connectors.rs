@@ -2,8 +2,8 @@
 //! (docs/design/connector-standards.md).
 //!
 //! One record per crate. Facts only: the description and crate docs, which transport it speaks,
-//! whether a resync closes with `snapshot_complete` and a refresh reports `not_found`, the record
-//! kinds named in the source, unit tests, and whether CI actually runs the binary. Thresholds
+//! calls to the SDK's `snapshot_complete` and `not_found`, the record kinds named in the
+//! source, unit tests, and mentions of the binary in CI. Thresholds
 //! live in the manifest.
 
 use regex::Regex;
@@ -26,6 +26,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         .join("\n");
     let transport = transport_of(&source);
     let (conformance, ci_files) = ci_mentions(root, &name);
+    let facts = rust_facts(&sources);
     json!({
         "path": rel,
         "dir": dir,
@@ -39,9 +40,9 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         "pushOnly": push_only(&source, &doc),
         "documentedKinds": documented_kinds(&source, &doc),
         "genericKinds": generic_kinds(&doc),
-        "snapshotComplete": source.contains("snapshot_complete"),
-        "reportsNotFound": source.contains("not_found"),
-        "tests": test_count(&sources),
+        "snapshotComplete": facts.snapshot_complete,
+        "reportsNotFound": facts.not_found,
+        "tests": facts.tests,
         "conformanceMentions": conformance,
         "ciMentions": ci_files,
         "secretHits": secrets(root, &dir, &sources),
@@ -176,22 +177,51 @@ fn generic_kinds(doc: &str) -> bool {
     doc.contains("kind `<") || doc.contains("declares their `kinds`")
 }
 
-fn test_count(sources: &[(String, String)]) -> i64 {
-    let mut count = ConnectorTests(0);
+fn rust_facts(sources: &[(String, String)]) -> ConnectorRustFacts {
+    let mut facts = ConnectorRustFacts::default();
     for (_, source) in sources {
         if let Ok(file) = syn::parse_file(source) {
-            count.visit_file(&file);
+            facts.visit_file(&file);
         }
     }
-    count.0
+    facts
 }
 
-struct ConnectorTests(i64);
+#[derive(Default)]
+struct ConnectorRustFacts {
+    tests: i64,
+    snapshot_complete: bool,
+    not_found: bool,
+}
 
-impl<'ast> Visit<'ast> for ConnectorTests {
+impl ConnectorRustFacts {
+    fn record_call(&mut self, name: &syn::Ident) {
+        self.snapshot_complete |= name == "snapshot_complete";
+        self.not_found |= name == "not_found";
+    }
+}
+
+impl<'ast> Visit<'ast> for ConnectorRustFacts {
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
-        self.0 += i64::from(crate::rust::is_test_fn(&item.attrs));
-        syn::visit::visit_item_fn(self, item);
+        if crate::rust::is_test_fn(&item.attrs) {
+            self.tests += 1;
+        } else {
+            syn::visit::visit_item_fn(self, item);
+        }
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        self.record_call(&call.method);
+        syn::visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(path) = call.func.as_ref()
+            && let Some(segment) = path.path.segments.last()
+        {
+            self.record_call(&segment.ident);
+        }
+        syn::visit::visit_expr_call(self, call);
     }
 }
 
@@ -320,7 +350,30 @@ mod tests {
                 "#[tokio::test] async fn protocol() {}".to_owned(),
             ),
         ];
-        assert_eq!(test_count(&sources), 1);
+        assert_eq!(rust_facts(&sources).tests, 1);
+    }
+
+    #[test]
+    fn protocol_facts_require_calls_outside_test_functions() {
+        let source = |code: &str| [("src/main.rs".to_owned(), code.to_owned())];
+        let prose = rust_facts(&source(
+            r#"
+            // out.snapshot_complete("widget");
+            fn not_found() {}
+            fn example() { let _ = "not_found"; }
+            #[test]
+            fn probe() { out.snapshot_complete("widget"); out.not_found("widget", "one"); }
+            "#,
+        ));
+        assert!(!prose.snapshot_complete && !prose.not_found);
+        assert_eq!(prose.tests, 1);
+        let actual = rust_facts(&source(
+            r#"
+            fn resync() { out.snapshot_complete("widget"); }
+            fn refresh() { Out::not_found(&mut out, "widget", "one"); }
+            "#,
+        ));
+        assert!(actual.snapshot_complete && actual.not_found);
     }
 
     #[test]

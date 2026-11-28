@@ -23,14 +23,13 @@ verdicts:
       findings. .seikika/standards/backstage-comparison.yaml has separate
       rules for those concerns.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      experiments/backstage-compare/facts.yaml reproduces the recorded result.
-      The active behavior depends on the release and runtime configuration, so
-      the historic verdict cannot validate the current binary alone.
-    suggestion: >-
-      Pin and rerun the defensive probes on the current release while
-      preserving the original result.
+      The pinned rounds and their adjudication in
+      experiments/backstage-compare/RESULTS.md and
+      experiments/backstage-compare/ADJUDICATION.md explain the published
+      limits and scoring. experiments/backstage-compare/facts.yaml preserves
+      the result the original assessment evaluates.
   - criterion: actionable
     verdict: pass
     reason: >-

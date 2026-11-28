@@ -352,6 +352,43 @@ fn reviews_stop_at_one_level() {
         "{}",
         String::from_utf8_lossy(&o.stderr)
     );
+
+    // An original with a passing assessment can still need its review repaired.
+    std::fs::write(dir.join("assessments/moved-original.yaml"), ASSESSMENT).unwrap();
+    let failing = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("verdict: pass", "verdict: fail");
+    std::fs::write(&file, failing).unwrap();
+    let queue = stdout(&seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--rubric",
+        "assessment-review",
+        "--with-briefs",
+        "--with-primary-briefs",
+        "--share-rubrics",
+        "-o",
+        "json",
+    ]));
+    let queue: Value = serde_json::from_str(&queue).unwrap();
+    let row = &queue["queue"][0];
+    assert_eq!(row["action"], "repair");
+    assert_eq!(row["primaryBrief"]["entity"], "thing:a");
+    assert_eq!(row["primaryBrief"]["subjectHash"], "0123456789ab");
+    assert_eq!(
+        row["primaryBrief"]["file"],
+        "assessments/moved-original.yaml"
+    );
+    assert_eq!(row["primaryRubric"], "thing-review");
+    assert_eq!(queue["rubrics"]["thing-review"]["name"], "thing-review");
+    assert_eq!(
+        queue["rubrics"]["assessment-review"]["name"],
+        "assessment-review"
+    );
+    assert!(row["primaryBrief"].get("rubric").is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

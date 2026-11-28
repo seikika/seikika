@@ -65,6 +65,9 @@ pub struct Check {
     /// Add a brief to each eligible item using the same collected snapshot.
     #[arg(long, requires = "queue")]
     with_briefs: bool,
+    /// Include the original subject's current brief for assessment review repairs.
+    #[arg(long, requires = "with_briefs")]
+    with_primary_briefs: bool,
     /// In JSON queues, emit each brief rubric once, keyed by name.
     #[arg(long, requires = "with_briefs")]
     share_rubrics: bool,
@@ -277,7 +280,7 @@ fn check_report(
     }
     scope.check_matches()?;
     let (report, scope_meets) = if options.queue {
-        queue::report(options, m, d, &scope, work, &files.invalid)
+        queue::report(options, m, d, &scope, work, files)
     } else {
         (json!({"rubrics": rubrics, "invalid": files.invalid}), false)
     };

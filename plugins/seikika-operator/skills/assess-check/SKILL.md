@@ -22,6 +22,8 @@ worklist and its briefs in one pass. Choose a next action with `--action`. Hand 
 reviews when the queue names the original assessor, and use the reported assessment path for updates.
 Check `recordedAssessor` and `recordedContributors` for the authors of an existing verdict.
 Use `assessedEntity` on a review row when requesting the original subject's brief.
+For review repairs, add `--with-primary-briefs` to get the current original brief in the same
+run. With shared rubrics, read its criteria from the entry named by `primaryRubric`.
 For a handoff, rerun the same scope with `--reviewer NAME` once an independent reviewer is assigned.
 An earlier self-review remains visible while the new assignment gets a fresh brief.
 Add `--share-rubrics -o json` for a batch with many briefs. Read each brief's criteria and guidance

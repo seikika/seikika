@@ -1,6 +1,6 @@
 //! Scoped assessment work from the same snapshot as the validation check.
 
-use super::{AssessmentFile, Check, assess, entity_body, version_changes};
+use super::{AssessmentFile, Check, LocalAssessments, assess, entity_body, version_changes};
 use seikika_derive::{CampaignEntity, CampaignProgress, Derived, Entity};
 use seikika_model::{Manifest, manifest::Rubric};
 use serde_json::{Value, json};
@@ -342,33 +342,73 @@ fn add_subject_context(row: &mut Value, entity: &Entity, review: &ReviewRouting<
 fn add_briefs(
     manifest: &Manifest,
     derived: &Derived,
+    files: &LocalAssessments,
     queue: &mut [Value],
-    share_rubrics: bool,
+    options: &Check,
 ) -> BTreeMap<String, Value> {
     let mut rubrics = BTreeMap::new();
     for row in queue {
         if row["action"] == "hand-off-review" {
             continue;
         }
-        let id = row["entity"].as_str().unwrap_or_default();
-        let Some(body) = entity_body(derived, id) else {
+        let id = row["entity"].as_str().unwrap_or_default().to_owned();
+        let Some(body) = entity_body(derived, &id) else {
             continue;
         };
         match assess::brief(manifest, &body, row["rubric"].as_str()) {
             Ok(mut brief) => {
                 brief["file"] = row["assessmentPath"].clone();
-                if share_rubrics
-                    && let Some(rubric) = brief.as_object_mut().and_then(|b| b.remove("rubric"))
-                {
-                    let name = row["rubric"].as_str().unwrap_or_default().to_owned();
-                    rubrics.entry(name).or_insert(rubric);
-                }
+                share_rubric(&mut brief, options, &mut rubrics);
                 row["brief"] = brief;
             }
             Err(error) => row["briefUnavailable"] = json!(error),
         }
+        if options.with_primary_briefs
+            && row["action"] == "repair"
+            && let Some(assessed) = row["assessedEntity"].as_str()
+        {
+            match primary_brief(manifest, derived, files, &id, assessed) {
+                Ok(mut brief) => {
+                    row["primaryRubric"] = brief["rubric"]["name"].clone();
+                    share_rubric(&mut brief, options, &mut rubrics);
+                    row["primaryBrief"] = brief;
+                }
+                Err(error) => row["primaryBriefUnavailable"] = json!(error),
+            }
+        }
     }
     rubrics
+}
+
+fn share_rubric(brief: &mut Value, options: &Check, rubrics: &mut BTreeMap<String, Value>) {
+    if options.share_rubrics
+        && let Some(rubric) = brief.as_object_mut().and_then(|b| b.remove("rubric"))
+        && let Some(name) = rubric["name"].as_str()
+    {
+        rubrics.entry(name.to_owned()).or_insert(rubric);
+    }
+}
+
+fn primary_brief(
+    manifest: &Manifest,
+    derived: &Derived,
+    files: &LocalAssessments,
+    assessment: &str,
+    assessed: &str,
+) -> Result<Value, String> {
+    let rubric = derived
+        .entities
+        .get(assessment)
+        .and_then(|entity| entity.fields.get("rubric"))
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("{assessment} has no recorded rubric"))?;
+    let body = entity_body(derived, assessed)
+        .ok_or_else(|| format!("no original assessment subject {assessed}"))?;
+    let mut brief = assess::brief(manifest, &body, Some(rubric))?;
+    if let Some(file) = files.by_key.get(&(rubric.to_owned(), assessed.to_owned())) {
+        brief["file"] = json!(file.path);
+    }
+    Ok(brief)
 }
 
 pub(super) fn report(
@@ -377,7 +417,7 @@ pub(super) fn report(
     derived: &Derived,
     scope: &Scope<'_>,
     mut queue: Vec<Value>,
-    invalid: &BTreeMap<String, Vec<String>>,
+    files: &LocalAssessments,
 ) -> (Value, bool) {
     let mut counts = BTreeMap::new();
     for item in &queue {
@@ -405,7 +445,7 @@ pub(super) fn report(
     queue.truncate(options.limit.unwrap_or(20) as usize);
     let rubrics = options
         .with_briefs
-        .then(|| add_briefs(manifest, derived, &mut queue, options.share_rubrics));
+        .then(|| add_briefs(manifest, derived, files, &mut queue, options));
     let unmatched = scope.campaign.map(|campaign| {
         campaign
             .entities
@@ -421,7 +461,7 @@ pub(super) fn report(
         "returned": queue.len(),
         "unmatchedCampaignEntities": unmatched,
         "queue": queue,
-        "invalid": invalid,
+        "invalid": files.invalid,
     });
     if options.share_rubrics {
         report["rubrics"] = json!(rubrics);
@@ -526,10 +566,7 @@ pub(super) fn markdown(report: &Value) -> String {
             }
         }
         write_findings(&mut out, row);
-        if let Some(brief) = row.get("brief") {
-            out.push('\n');
-            out.push_str(&assess::markdown(brief));
-        }
+        write_briefs(&mut out, row);
     }
     if let Some(unmatched) = report["unmatchedCampaignEntities"].as_array()
         && !unmatched.is_empty()
@@ -542,6 +579,19 @@ pub(super) fn markdown(report: &Value) -> String {
     }
     out.push_str(&super::check_markdown(report));
     out
+}
+
+fn write_briefs(out: &mut String, row: &Value) {
+    if let Some(brief) = row.get("brief") {
+        out.push('\n');
+        out.push_str(&assess::markdown(brief));
+    }
+    if let Some(brief) = row.get("primaryBrief") {
+        out.push_str("\n### Original assessment subject\n\n");
+        out.push_str(&assess::markdown(brief));
+    } else if let Some(error) = row["primaryBriefUnavailable"].as_str() {
+        let _ = writeln!(out, "  Original subject brief unavailable. {error}");
+    }
 }
 
 fn write_recorded_assessor(out: &mut String, row: &Value) {

@@ -81,7 +81,8 @@ fn common(options: &Check, started: Instant, code: u8) -> Value {
         "scope": {
             "campaign": options.campaign, "rubric": options.rubric, "entities": options.entities,
             "queue": options.queue, "action": options.action, "limit": options.limit,
-            "withBriefs": options.with_briefs, "shareRubrics": options.share_rubrics,
+            "withBriefs": options.with_briefs, "withPrimaryBriefs": options.with_primary_briefs,
+            "shareRubrics": options.share_rubrics,
             "reviewer": options.reviewer,
             "requireFresh": options.require_fresh, "requireMeets": options.require_meets,
             "output": options.output,

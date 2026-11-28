@@ -147,6 +147,11 @@
           "positional": false
         },
         {
+          "name": "with_primary_briefs",
+          "long": "with-primary-briefs",
+          "positional": false
+        },
+        {
           "name": "share_rubrics",
           "long": "share-rubrics",
           "positional": false
