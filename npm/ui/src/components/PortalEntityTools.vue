@@ -57,6 +57,7 @@ onUnmounted(() => refreshController?.abort());
 <template>
   <div class="portal-entity-tools">
     <div class="portal-tools">
+      <a :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
       <button type="button" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>

@@ -13,6 +13,10 @@ fn portal() -> PathBuf {
 }
 
 async fn start() -> Option<String> {
+    start_with(None, |_| {}).await
+}
+
+async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Option<String> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -26,7 +30,8 @@ async fn start() -> Option<String> {
         eprintln!("skipping: openfga binary not found");
         return None;
     }
-    let src = seikika_model::load::load(&portal()).unwrap();
+    let mut src = seikika_model::load::load(&portal()).unwrap();
+    edit(&mut src.document);
     let (m, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     let m = m.unwrap();
     let dsl = std::fs::read_to_string(portal().join("authz/model.fga")).unwrap();
@@ -42,6 +47,7 @@ async fn start() -> Option<String> {
     )));
     let config = seikika_api::Config {
         debounce: Duration::from_millis(50),
+        report_root: root,
         ..Default::default()
     };
     let authn = seikika_authz::authn::Authenticator::new(
@@ -319,4 +325,168 @@ async fn a_decision_never_outlives_its_snapshot() {
     assert!(!details(v).await, "revoked membership still allowed");
     let v = ingest(members(&["alice"])).await;
     assert!(details(v).await, "restored membership still denied");
+}
+
+async fn assert_decision_projections(url: &str, actor: &str) -> Value {
+    let (_, decisions) = get(&format!("{url}/v1/rebellion"), actor).await;
+    let rpc: Value = reqwest::Client::new().post(format!("{url}/mcp")).header("x-seikika-user", actor)
+        .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"standard_decisions","arguments":{}}}))
+        .send().await.unwrap().json().await.unwrap();
+    assert_eq!(rpc["result"]["structuredContent"], decisions);
+    let (status, report) = get(&format!("{url}/v1/views/report?partial=true"), actor).await;
+    assert_eq!(status, 200, "{report}");
+    let rows = report["rebellion"]["assignments"].as_array().unwrap();
+    let historical = report["rebellion"]["historicalAssignments"]
+        .as_array()
+        .unwrap();
+    let ids = |rows: &[Value], path: &str| -> std::collections::BTreeSet<String> {
+        rows.iter()
+            .map(|r| r.pointer(path).unwrap().as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(
+        ids(rows, "/id"),
+        ids(decisions["assignments"].as_array().unwrap(), "/binding/id")
+    );
+    let cases: Vec<_> = rows
+        .iter()
+        .chain(historical)
+        .flat_map(|r| r["cases"].as_array().unwrap().iter().cloned())
+        .collect();
+    assert_eq!(
+        ids(&cases, "/caseId"),
+        ids(decisions["cases"].as_array().unwrap(), "/caseId")
+    );
+    report
+}
+
+#[tokio::test]
+async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
+    let root = std::env::temp_dir().join(format!("seikika-fga-decisions-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let binding = |id: &str| {
+        json!({"id":id,"issuer":"org","standard":"release","revision":"r1",
+        "scope":"repository:checkout-web","scorecard":id,"rule":"has-owner","publish":true,"delegates":["alice"]})
+    };
+    let mut bindings = [
+        "ownership",
+        "private-summary",
+        "public-control",
+        "missing-card",
+        "missing-rule",
+        "stale-pin",
+    ]
+    .map(binding);
+    bindings[4]["scorecard"] = json!("public-control");
+    bindings[4]["rule"] = json!("missing");
+    bindings[5]["scorecard"] = json!("public-control");
+    bindings[5]["ruleDigest"] = json!(format!("sha256:{}", "0".repeat(64)));
+    let write_policy = |bindings: &[Value]| {
+        std::fs::write(
+            root.join("rebellion-policy.json"),
+            json!({"adopter":"checkout","assignments":bindings}).to_string(),
+        )
+        .unwrap()
+    };
+    write_policy(&bindings);
+    let configure = |doc: &mut Value, publish_successor: bool| {
+        let cards = doc["scorecards"].as_array_mut().unwrap();
+        let index = cards
+            .iter()
+            .position(|card| card["name"] == "ownership")
+            .unwrap();
+        let mut restricted = cards[index].clone();
+        restricted["name"] = json!("private-summary");
+        restricted["facets"] =
+            json!({"summary":if publish_successor {"public"} else {"operator"},"details":"public"});
+        let mut public = cards[index].clone();
+        public["name"] = json!("public-control");
+        public["facets"] = json!({"summary":"public","details":"public"});
+        cards[index]["facets"] = json!({"summary":"public","details":"operator"});
+        cards.extend([restricted, public]);
+    };
+    let Some(url) = start_with(Some(root.clone()), |doc| configure(doc, false)).await else {
+        std::fs::remove_dir_all(root).unwrap();
+        return;
+    };
+    let client = reqwest::Client::new();
+    for b in &bindings {
+        let id = b["id"].as_str().unwrap();
+        let response = client
+            .post(format!("{url}/v1/rebellion"))
+            .header("x-seikika-user", "alice")
+            .json(
+                &json!({"assignment":id,"revision":"r1","caseId":id,"eventId":"initial",
+            "action":"reject","reason":"Incorrect applicability"}),
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{id}");
+    }
+    let endpoint = format!("{url}/v1/rebellion");
+    let (_, owner) = get(&endpoint, "bob").await;
+    assert_eq!(owner["assignments"].as_array().unwrap().len(), 1, "{owner}");
+    assert_eq!(owner["cases"][0]["caseId"], "public-control");
+    let (_, observer) = get(&endpoint, "erin").await;
+    assert_eq!(observer["assignments"], owner["assignments"]);
+    let (_, admin) = get(&endpoint, "dave").await;
+    assert_eq!(admin["assignments"].as_array().unwrap().len(), 3);
+    let (_, delegate) = get(&endpoint, "alice").await;
+    assert_eq!(delegate["cases"].as_array().unwrap().len(), bindings.len());
+    let (status, _) = get(&format!("{endpoint}/ownership/history"), "bob").await;
+    assert_eq!(status, 404);
+    let report = assert_decision_projections(&url, "bob").await;
+    assert_eq!(report["rebellionSummary"]["activeRejections"], 1);
+    assert_decision_projections(&url, "alice").await;
+    bindings[1]["revision"] = json!("r2");
+    bindings[2]["revision"] = json!("r2");
+    write_policy(&bindings);
+    let (_, observer) = get(&endpoint, "bob").await;
+    assert_eq!(observer["assignments"].as_array().unwrap().len(), 1);
+    assert_eq!(observer["cases"], json!([]));
+    let (status, _) = get(&format!("{endpoint}/public-control/history"), "bob").await;
+    assert_eq!(status, 404);
+    let (_, delegate) = get(&endpoint, "alice").await;
+    assert_eq!(delegate["cases"].as_array().unwrap().len(), bindings.len());
+    let successor_url = start_with(Some(root.clone()), |doc| configure(doc, true))
+        .await
+        .unwrap();
+    let report = assert_decision_projections(&successor_url, "bob").await;
+    assert_eq!(
+        report["rebellion"]["assignments"].as_array().unwrap().len(),
+        2
+    );
+    assert_eq!(report["rebellion"]["historicalAssignments"], json!([]));
+    assert_eq!(report["rebellionSummary"]["activeRejections"], 0);
+    assert_eq!(report["rebellionSummary"]["everRejectedAssignments"], 0);
+    let delegated = assert_decision_projections(&successor_url, "alice").await;
+    assert_eq!(
+        delegated["rebellion"]["historicalAssignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    let operator = assert_decision_projections(&successor_url, "dave").await;
+    assert_eq!(
+        operator["rebellion"]["historicalAssignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    // An operator explicitly publishing this charter can still export both historical revisions.
+    let mut src = seikika_model::load::load(&portal()).unwrap();
+    configure(&mut src.document, true);
+    let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+    let decisions = seikika_api::report::rebellion::LocalDecisions::load(&root, 1).unwrap();
+    let offline = decisions
+        .publication(&Default::default(), &manifest.unwrap(), |_, _| true)
+        .unwrap();
+    assert_eq!(
+        offline["historicalAssignments"],
+        delegated["rebellion"]["historicalAssignments"]
+    );
+    std::fs::remove_dir_all(root).unwrap();
 }

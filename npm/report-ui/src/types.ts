@@ -136,6 +136,16 @@ export interface KindGroup {
 export interface ReportData {
   portal: string;
   portalName?: string;
+  rebellionSummary?: {
+    format: string;
+    observedAssignments: number;
+    activeRejections: number;
+    unknownAssignments: number;
+    missingSources: number;
+    legacySources: number;
+    staleSources: number;
+    standards: {issuer: string; standard: string; revision: string; observedAssignments: number; activeRejections: number; unknownAssignments: number}[];
+  };
   organization?: string;
   viewer?: string;
   viewerMethod?: "guest";

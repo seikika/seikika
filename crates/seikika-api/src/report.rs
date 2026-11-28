@@ -1,6 +1,6 @@
 //! The shared read model for the live portal report and a generated snapshot.
 
-use crate::access::{Caller, Visibility, facet_needs, redacted};
+use crate::access::{Caller, Visibility, facet_needs, redacted, score_facet};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::{
@@ -17,6 +17,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod publications;
+pub mod rebellion;
+mod rebellion_metrics;
 pub use publications::ReportPublications;
 
 /// Whether this score belongs to a comparison peer instead of the subject.
@@ -355,7 +357,7 @@ pub fn snapshot_with_publications(
     let mut children = children(m, collection, audience);
     publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
     let catalog_aliases = visible_aliases(m, &catalog, &children);
-    json!({
+    let mut report = json!({
         "portal": m.portal.title.as_deref().unwrap_or(&m.portal.name),
         "portalName": namespace,
         "organization": organization(m),
@@ -377,7 +379,54 @@ pub fn snapshot_with_publications(
         "unassessed": unassessed(m, d),
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
-    })
+    });
+    add_decisions(&mut report, m, d, audience, publications);
+    report
+}
+
+fn add_decisions(
+    report: &mut Value,
+    m: &Manifest,
+    d: &Derived,
+    audience: Option<&Audience<'_>>,
+    publications: &ReportPublications,
+) {
+    let as_of = rebellion::now();
+    let local = publications.root.as_ref().and_then(|root| {
+        match rebellion::LocalDecisions::load(root, as_of) {
+            Ok(decisions) => decisions.publication_for(d, m, |assignment, binding| {
+                audience.is_none_or(|a| {
+                    let scope = &assignment.binding.scope;
+                    let kind = d.entities.get(scope).map(|entity| entity.kind.as_str());
+                    crate::rebellion::binding_visible(
+                        m,
+                        assignment,
+                        kind,
+                        a.subject,
+                        a.admin,
+                        a.visibility(scope),
+                    ) && crate::rebellion::case_binding_visible(
+                        a.subject, a.admin, assignment, binding,
+                    )
+                })
+            }),
+            Err(e) => {
+                tracing::warn!(error = %e, "local standard decisions unavailable");
+                Some(json!({"error":"Standard decisions unavailable"}))
+            }
+        }
+    });
+    let summary = rebellion_metrics::rollup(
+        local.as_ref(),
+        report["children"].as_array().map_or(&[], Vec::as_slice),
+        as_of,
+    );
+    if let Some(local) = local {
+        report["rebellion"] = local;
+    }
+    if let Some(summary) = summary {
+        report["rebellionSummary"] = summary;
+    }
 }
 
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
@@ -487,6 +536,7 @@ pub fn public_entity_overviews(m: &seikika_model::Manifest, d: &Derived) -> Map<
 
 /// Per-entity access for a live report request.
 pub struct Audience<'a> {
+    subject: Option<&'a str>,
     admin: bool,
     guest: bool,
     entities: BTreeMap<&'a str, Visibility>,
@@ -498,22 +548,8 @@ impl Audience<'_> {
     }
 
     fn facet(&self, id: &str, facet: Option<&str>) -> bool {
-        let access = self.visibility(id);
-        access.view
-            && match facet {
-                None | Some("public") => true,
-                Some("operator") => self.admin,
-                Some(_) => access.details,
-            }
+        self.visibility(id).allows_facet(self.admin, facet)
     }
-}
-
-fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
-    card.facets
-        .as_ref()
-        .and_then(|f| f.get(part))
-        .and_then(Value::as_str)
-        .unwrap_or(if part == "summary" { "public" } else { "owner" })
 }
 
 /// Remove hidden entities and project score and campaign data before it reaches the browser.
@@ -952,6 +988,7 @@ pub(crate) async fn view(
         Err(response) => return response,
     };
     let audience = Audience {
+        subject: Some(&caller.subject),
         admin: caller.admin,
         guest: false,
         entities: ids.into_iter().zip(access).collect(),
@@ -979,6 +1016,7 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
         ));
     };
     let audience = Audience {
+        subject: None,
         admin: false,
         guest: true,
         entities: published
@@ -1045,6 +1083,7 @@ pub(crate) fn guest_service_entity(
         return None;
     }
     let audience = Audience {
+        subject: None,
         admin: false,
         guest: true,
         entities: BTreeMap::new(),
@@ -1202,6 +1241,7 @@ mod tests {
             );
         }
         let audience = Audience {
+            subject: None,
             admin: false,
             guest: false,
             entities: BTreeMap::from([(
@@ -1437,6 +1477,7 @@ mod tests {
             ..Default::default()
         };
         let audience = Audience {
+            subject: None,
             admin: false,
             guest: true,
             entities: derived

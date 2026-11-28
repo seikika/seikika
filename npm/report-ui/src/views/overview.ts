@@ -69,6 +69,29 @@ function idleWhy(D: ReportData, cards) {
   return " " + title(D, wk.row.name) + " is the lowest level on this track and does not move it until those entities reach its top level.";
 }
 
+function standardDecisions(data: ReportData): HTMLElement | null {
+  const summary = data.rebellionSummary;
+  if (summary?.format !== "seikika-rebellion-summary/v1" || !Array.isArray(summary.standards)) return null;
+  const {activeRejections, observedAssignments, unknownAssignments, missingSources, legacySources, staleSources} = summary;
+  if (!observedAssignments && !unknownAssignments && !staleSources) return null;
+  const section = el("section", {}, el("h2", {textContent: "Standard decisions"}),
+    el("p", {textContent: `${activeRejections} active rejections across ${observedAssignments} observed assignments.`}));
+  if (unknownAssignments || missingSources || legacySources || staleSources) {
+    section.append(el("p", {className: "sub", textContent: `Coverage gaps include ${unknownAssignments} unresolved assignments, ${missingSources} missing sources, ${legacySources} sources without decision reports and ${staleSources} stale publications.`}));
+  }
+  if (summary.standards.length) {
+    const details = el("details", {}, el("summary", {textContent: "Decisions by standard"}));
+    const list = el("ul");
+    for (const row of summary.standards) {
+      if (!row || typeof row.standard !== "string") continue;
+      list.append(el("li", {textContent: `${row.issuer} / ${row.standard} @ ${row.revision} — ${row.activeRejections} rejected among ${row.observedAssignments} observed assignments; ${row.unknownAssignments} unresolved.`}));
+    }
+    details.append(list);
+    section.append(details);
+  }
+  return section;
+}
+
 export const overviewViews = {
   hero(D: ReportData, S: Summary, campaignNames) {
     const R = S.repo;
@@ -570,6 +593,7 @@ export const overviewViews = {
       "div",
       {},
       this.hero(D, S, campaignNames),
+      standardDecisions(D),
       tracksSorted(D, S).length
         ? el(
             "section",

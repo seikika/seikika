@@ -14,6 +14,7 @@ pub mod http_trace;
 pub mod mcp;
 mod public_catalog;
 pub mod reads;
+mod rebellion;
 pub mod report;
 pub mod routes;
 pub mod state;
