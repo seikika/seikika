@@ -1,0 +1,54 @@
+# Backend connector verification
+
+The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. It was tested on PR #183 at `cacad6d4089c2aea7495d89d889a739f13fca957` on 2026-11-28, using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
+
+## What ran
+
+| Connector | Shared SDK command vectors | Current CLI against real Grafana | Released 0.2.1 CLI against HTTP fixture |
+| --- | ---: | --- | --- |
+| Python dashboard reader | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+| TypeScript on Node | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+| Go dashboard reader | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+
+The Docker check provisioned the repository's `seikika-runtime` dashboard in `grafana/otel-lgtm:0.41.2`. All three readers produced identical record data. The offline report contained `dashboard:seikika-runtime`, the served entity had title `Seikika runtime`, and the HTTP refresh returned a successful correlated command with one record and a snapshot. Each language also passed the current CLI/HTTP checks against a deterministic loopback fixture. [Dashboard fixture](../../examples/cloudflare-containers/observability/dashboard.json) · [Integration runner](tests/check.py)
+
+Additional cases checked UTF-8/CRLF, invalid JSON and unknown messages, 8 MiB boundaries, a missing final LF, oversized record output, duplicate scopes, expired and invalid deadlines, missing dashboards, upstream HTTP 503, and both legacy command IDs. The multi-kind sources completed an empty scan, emitted a record for a second kind, failed during that scan, omitted its snapshot marker, and stayed available for the next command. Each test checked that the private callback diagnostic stayed out of stdout and stderr. The host returned HTTP 400 for malformed JSON and 422 for an unknown ingest message. [Named command vectors](tests/cases.json) · [Multi-kind source fixtures](tests/sources)
+
+The first Python connector and raw Perl connector each passed 11/11 checks on the branch and 10/10 on the released host. Python wheel and npm tarball installs in clean local consumers each passed 11/11. A separate Go consumer built from the README with an offline module replacement and passed 11/11. The standalone Go dashboard executable also passed the new-language `--candidate` path.
+
+The published v0.2.1 Linux CLI tarball had SHA-256 `954dfb0487fc2e9da5ec0668112cbd5ef1853f44c981c164c327f9db76270dfe`. Its older host launches connectors with the selector absent. Its conformance kit has ten checks. The branch adds a check for complete correlated refresh exchanges. In the other direction, the updated CLI passed 11/11 with the released v0.2.1 Rust `git-files` binary reading the reference portal's local catalog fixture. [Release assets](https://github.com/seikika/seikika/releases/tag/v0.2.1)
+
+## Reproduce
+
+From the checkout root, build the normal embedded assets first on a fresh clone. Put the Go and Node toolchains on PATH. The default suite needs no source service credentials.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+cargo build --locked --workspace
+python3 extensions/connectors/tests/check.py
+extensions/connectors/tests/with-grafana.sh
+python3 extensions/connectors/tests/check.py --legacy-host --seikika /path/to/released/seikika
+extensions/connectors/tests/with-gitlab.sh --federation
+```
+
+The regular CI entry point is `check.py`. A Docker-enabled job can run `with-grafana.sh` instead. The GitLab runner is separate because it provisions a complete CE instance and CI runner. Shared workflow wiring remains a follow-on for the integrating branch.
+
+## Host compatibility and static checks
+
+| Check | Observed result |
+| --- | --- |
+| `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --locked -- -D warnings` | Passed |
+| `SEIKIKA_OPENFGA_BIN=/path/to/openfga cargo test --workspace --locked` | 378 passed, 0 failed, 0 ignored |
+| `scripts/m4-connectors-smoke.sh` | All five reference outputs byte-identical, including authorization tuples |
+| `scripts/service-catalog-acceptance.sh` with OpenFGA, Chromium, Playwright | Existing native Grafana and Cloudflare connectors each passed 11/11. The API and browser assertions passed. |
+| `seikika validate` on the new Grafana and reference portals | 0 errors across both, including 29 reference fixture messages |
+| `python3 scripts/validate-parity.py` | 42 checks, 0 mismatches |
+| `pnpm check:coupling` | 23 modules, 40 internal edges, 0 findings |
+| SDK type and formatting checks | Strict TypeScript NodeNext typecheck, Go build and vet, Ruff 0.14.0, and Yamark 0.6.1 passed. All 12 example frames in the wire guide validated against the existing JSON Schema. |
+
+## Coverage limits
+
+The language examples cover serial stdio pull connectors. They support full scans and refresh by external ID. The host can time out a caller while a synchronous source callback is still running. Bound upstream I/O in the callback. The SDKs check expiry at work and emission boundaries, and Go passes the deadline in the callback context. The limits on frames apply to these three SDKs. The existing Rust host does not advertise a frame-size negotiation. [Wire contract](v1.md)
+
+The cross-language Grafana example reads dashboard inventory. The repository's native Grafana integration also queries Prometheus metrics and has its own acceptance check. Remote connector transport and action executor SDKs are outside this stdio change. The tested platforms were Linux and the runtime versions listed above.

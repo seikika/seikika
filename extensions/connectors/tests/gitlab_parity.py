@@ -122,10 +122,16 @@ def main():
         project_id = f"gitlab:project/{project['id']}"
         assert len(records) == len(by_id) == 3
         groups = by_id[top_id]["data"]
-        assert groups["access"][reader["username"]] == 30 and reader["username"] in groups["members"]
+        assert (
+            groups["access"][reader["username"]] == 30
+            and reader["username"] in groups["members"]
+        )
         subgroup = by_id[team_id]["data"]
         assert subgroup["parent"] == name and subgroup["slug"] == name + "/platform"
-        assert subgroup["name"] == "Platform" and subgroup["access"][guest["username"]] == 10
+        assert (
+            subgroup["name"] == "Platform"
+            and subgroup["access"][guest["username"]] == 10
+        )
         assert guest["username"] not in subgroup["members"]
         assert by_id[project_id]["data"]["path"] == name + "/platform/runner"
         for kind, existing, missing in [

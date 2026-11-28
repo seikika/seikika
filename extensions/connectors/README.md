@@ -15,7 +15,7 @@ seikika connector drive --kinds example-item --config '{"seed":"alpha"}' -- \
   python3 extensions/connectors/examples/first.py
 ```
 
-The test exercises registration, resync, scoped refresh, missing IDs, repeated reads and continued service after a cancel. The drive prints one record with external ID `example:alpha` and data `{"id":"alpha","title":"Example alpha"}`. Change the seed to read a different item.
+Seed a test fixture with at least one record for each advertised resync kind. The CLI uses a real ID from the fixture to check scoped refresh. The test exercises registration, resync, scoped refresh, missing IDs, repeated reads and continued service after a cancel. The drive prints one record with external ID `example:alpha` and data `{"id":"alpha","title":"Example alpha"}`. Change the seed to read a different item.
 
 The [first connector](examples/first.py) supplies two callbacks. Its scan yields external ID and JSON object pairs. Its lookup returns the object or a missing value. Register a map of kinds to readers. The SDK advertises resync for each kind and `external_ids` refresh for each reader with a lookup. Omitting lookup gives you a scan-only kind. On a failed upstream read, raise or return an error so Seikika can distinguish a service failure from an empty inventory.
 
@@ -25,7 +25,7 @@ The [first connector](examples/first.py) supplies two callbacks. Its scan yields
 | --- | --- | --- |
 | Python 3.10+ | Import `serve`, `RecordKind` and `ConnectorError` from `seikika_connector`. Use `PYTHONPATH` as above or install `extensions/connectors/python` into your virtual environment. Return `None` for a lookup miss. | [Python example](python/grafana_dashboards.py) |
 | Node 22+ with ESM | Import `serve` and `ConnectorError` from `node/index.mjs`, or install the local `node` directory into your project as `@seikika/connector`. TypeScript resolves the supplied declarations. Use an iterable or async iterable for scan and return `null` for a miss. The example runs directly on Node 22.18+ with TypeScript stripping enabled by default. | [TypeScript example](node/grafana-dashboards.mts) |
-| Go 1.21+ | Build in the `go` module, or use a local module `replace` for `github.com/seikika/seikika/extensions/connectors/go` in a consumer. Provide `Source.Kinds`. Use the callback context on upstream requests, propagate errors from `emit`, and return `nil, nil` for a missing ID. | [Go example](go/cmd/grafana-dashboards/main.go) |
+| Go 1.21+ | Build in the `go` module or follow the [Go consumer example](go/README.md) to use a local module `replace` for `github.com/seikika/seikika/extensions/connectors/go` in a consumer. Provide `Source.Kinds`. Use the callback context on upstream requests, propagate errors from `emit`, and return `nil, nil` for a missing ID. | [Go example](go/cmd/grafana-dashboards/main.go) |
 | Other languages | Write a UTF-8 JSON object and LF, flush, then read a command. A small Perl connector below uses the core JSON library. | [Raw stdio example](examples/raw/connector.pl) |
 
 ```sh
@@ -85,8 +85,14 @@ python3 extensions/connectors/tests/check.py
 extensions/connectors/tests/with-grafana.sh
 ```
 
-The first command uses a loopback HTTP fixture and the real Rust CLI, offline report and supervisor. It runs the same command vectors and error cases for all three SDKs. It uses ephemeral ports, binaries and state directories. Pass `--seikika /path/to/seikika` to select a different build.
+The first command uses a loopback HTTP fixture and the real Rust CLI, offline report and supervisor. It runs the same command vectors and error cases for all three SDKs. It uses ephemeral ports, binaries and state directories. Pass `--seikika /path/to/seikika` to select a different build. Add `--legacy-host` when testing a release such as 0.2.1 that starts connectors without the wire version selector.
 
 The second command also starts the pinned Grafana service-catalog container, mounts the project's dashboard and repeats the host checks against that service. It uses Docker and curl. To use an already running local fixture, pass `--grafana-url http://127.0.0.1:<port>` to the Python entry point.
+
+To check a new language SDK against the same [command vectors](tests/cases.json), implement the dashboard reader above as an executable and run it as a candidate. This path needs Python, the built Seikika CLI and the candidate's runtime. It checks wire frames, diagnostics, typed failures, the real CLI and the served entity. The two-kind failure fixtures in the full suite exercise each bundled SDK separately.
+
+```sh
+python3 extensions/connectors/tests/check.py --candidate /absolute/path/to/my-dashboard-reader
+```
 
 CI wiring is one call to `check.py` after building the CLI with the three runtimes installed. A Docker-enabled integration job can call `with-grafana.sh` in its place. [Verification record](verification.md)

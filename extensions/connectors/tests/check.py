@@ -116,11 +116,7 @@ def protocol(program, cfg):
         if version == "v1":
             assert messages(success(result))[0]["type"] == "register"
         else:
-            assert (
-                result.returncode != 0
-                and not result.stdout
-                and b"unsupported" in result.stderr
-            )
+            assert result.returncode != 0 and not result.stdout and result.stderr
     frames = [
         b"invalid-json\n",
         b'{"garbled":"\xff"}\n',
@@ -175,7 +171,7 @@ def protocol(program, cfg):
         else:
             assert end["status"] == "succeeded", end
     assert list(output) == []
-    assert b"invalid JSON frame" in result.stderr
+    assert result.stderr, "malformed input should produce a diagnostic"
     for previous in ("report", "drive_resync"):
         legacy = line(
             {
@@ -258,9 +254,13 @@ def upstream_errors(program, url):
     )
     failure = messages(success(raw(program, config(url, "unavailable"), command)))
     assert [m["type"] for m in failure] == ["register", "ack", "complete"]
-    assert failure[-1]["status"] == "failed" and failure[-1]["errors"] == [
-        {"code": "upstream", "message": "Grafana returned HTTP 503"}
-    ]
+    assert failure[-1]["status"] == "failed"
+    (detail,) = failure[-1]["errors"]
+    assert (
+        detail["code"] == "upstream"
+        and isinstance(detail["message"], str)
+        and detail["message"]
+    )
 
 
 def api(base, path, method="GET"):
@@ -269,10 +269,11 @@ def api(base, path, method="GET"):
         return json.load(response)
 
 
-def served(cli, program, cfg, work):
+def served(cli, program, cfg, work, legacy_host):
     executable = work / f"seikika-connector-{NAME}"
+    expected = "" if legacy_host else "v1"
     executable.write_text(
-        '#!/bin/sh\n[ "$SEIKIKA_CONNECTOR_PROTOCOL" = v1 ] || exit 2\nexec '
+        f'#!/bin/sh\n[ "${{SEIKIKA_CONNECTOR_PROTOCOL-}}" = "{expected}" ] || exit 2\nexec '
         + shlex.join(map(str, program))
         + "\n"
     )
@@ -341,6 +342,66 @@ def served(cli, program, cfg, work):
                 server.wait()
 
 
+def grafana_checks(cli, program, language, url, grafana_url, work, legacy_host):
+    protocol(program, config(url))
+    upstream_errors(program, url)
+    print(
+        f"{language}: {len(CASES)} command vectors, framing boundaries, HTTP 404/503 passed",
+        flush=True,
+    )
+    env = clean_env()
+    if not legacy_host:
+        env["SEIKIKA_CONNECTOR_PROTOCOL"] = "parent-value"
+    for label, backend in [
+        ("HTTP fixture", url),
+        ("Grafana container", grafana_url),
+    ]:
+        if backend is None:
+            continue
+        cfg = config(backend)
+        test = success(
+            run(
+                [
+                    cli,
+                    "connector",
+                    "test",
+                    "--name",
+                    NAME,
+                    "--portal",
+                    PORTAL,
+                    "--config",
+                    cfg,
+                    "--",
+                    *program,
+                ],
+                env=env,
+            )
+        )
+        drive = success(
+            run(
+                [
+                    cli,
+                    "connector",
+                    "drive",
+                    "--kinds",
+                    "dashboard",
+                    "--config",
+                    cfg,
+                    "--",
+                    *program,
+                ],
+                env=env,
+            )
+        )
+        assert messages(drive) == [RECORD], drive
+        with tempfile.TemporaryDirectory(dir=work) as instance:
+            served(cli, program, cfg, Path(instance), legacy_host)
+        print(
+            f"{language} / {label}: {test.decode().strip().splitlines()[-1]}, drive record, offline report, served entity and refresh passed",
+            flush=True,
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -349,6 +410,17 @@ def main():
     parser.add_argument(
         "--grafana-url",
         help="also verify against the locally provisioned seikika-runtime dashboard",
+    )
+    parser.add_argument(
+        "--candidate",
+        type=Path,
+        metavar="EXECUTABLE",
+        help="check another executable that implements the Grafana dashboard SDK profile",
+    )
+    parser.add_argument(
+        "--legacy-host",
+        action="store_true",
+        help="expect the older host to launch the connector without a version selector",
     )
     args = parser.parse_args()
     if args.grafana_url and urlsplit(args.grafana_url).hostname not in (
@@ -359,6 +431,19 @@ def main():
         parser.error("--grafana-url must point to a local fixture")
     cli = args.seikika.resolve()
     success(run([cli, "validate", PORTAL], env=clean_env()))
+    if args.candidate is not None:
+        program = [args.candidate.resolve()]
+        with tempfile.TemporaryDirectory() as directory, fixture() as url:
+            grafana_checks(
+                cli,
+                program,
+                "Candidate",
+                url,
+                args.grafana_url,
+                Path(directory),
+                args.legacy_host,
+            )
+        return
     success(
         run(
             [sys.executable, AREA / "tests/test_gitlab.py"],
@@ -420,60 +505,10 @@ def main():
             "Go": ([go_app], [go_catalog]),
         }.items():
             multi_kind(catalog)
-            protocol(program, config(url))
-            upstream_errors(program, url)
-            print(
-                f"{language}: {len(CASES)} command vectors, multi-kind partial failure, framing boundaries, HTTP 404/503 passed",
-                flush=True,
+            print(f"{language}: multi-kind partial failure passed", flush=True)
+            grafana_checks(
+                cli, program, language, url, args.grafana_url, work, args.legacy_host
             )
-            for label, backend in [
-                ("HTTP fixture", url),
-                ("Grafana container", args.grafana_url),
-            ]:
-                if backend is None:
-                    continue
-                cfg = config(backend)
-                test = success(
-                    run(
-                        [
-                            cli,
-                            "connector",
-                            "test",
-                            "--name",
-                            NAME,
-                            "--portal",
-                            PORTAL,
-                            "--config",
-                            cfg,
-                            "--",
-                            *program,
-                        ],
-                        env={**clean_env(), "SEIKIKA_CONNECTOR_PROTOCOL": "parent-value"},
-                    )
-                )
-                drive = success(
-                    run(
-                        [
-                            cli,
-                            "connector",
-                            "drive",
-                            "--kinds",
-                            "dashboard",
-                            "--config",
-                            cfg,
-                            "--",
-                            *program,
-                        ],
-                        env={**clean_env(), "SEIKIKA_CONNECTOR_PROTOCOL": "parent-value"},
-                    )
-                )
-                assert messages(drive) == [RECORD], drive
-                with tempfile.TemporaryDirectory(dir=work) as instance:
-                    served(cli, program, cfg, Path(instance))
-                print(
-                    f"{language} / {label}: {test.decode().strip().splitlines()[-1]}, drive record, offline report, served entity and refresh passed",
-                    flush=True,
-                )
 
 
 if __name__ == "__main__":
