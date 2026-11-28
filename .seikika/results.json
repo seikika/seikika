@@ -5830,6 +5830,9 @@
       },
       "package-json:scripts/playwright-ci/package.json": {
         "level": "gold"
+      },
+      "package-json:sites/good-standard-bad-standard/package.json": {
+        "level": "gold"
       }
     },
     "maintainer-plugin": {
