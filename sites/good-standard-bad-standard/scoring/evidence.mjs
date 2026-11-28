@@ -152,17 +152,30 @@ export function verdict(entry, derived) {
       );
     }
     const issue = new URL("https://github.com/seikika/seikika/issues/new");
-    issue.searchParams.set("title", `Evidence review · ${entry.name} · ${label}`);
-    issue.searchParams.set("body", [
-      `Practice: ${entry.id}
+    issue.searchParams.set(
+      "title",
+      `Evidence review · ${entry.name} · ${label}`,
+    );
+    issue.searchParams.set(
+      "body",
+      [
+        `Practice: ${entry.id}
 Criterion: ${id} (rubric v${rubricVersion})
 ${question}`,
-      `Published judgment: ${fact.status}
+        `Published judgment: ${fact.status}
 ${fact.evidence}`,
-      "Proposed judgment and rationale:",
-      "Public source or reproduction (include version, inputs and observed result):",
-    ].join("\n\n"));
-    return { id, label, question, contributionUrl: issue.href, passed: engine === "pass", ...fact };
+        "Proposed judgment and rationale:",
+        "Public source or reproduction (include version, inputs and observed result):",
+      ].join("\n\n"),
+    );
+    return {
+      id,
+      label,
+      question,
+      contributionUrl: issue.href,
+      passed: engine === "pass",
+      ...fact,
+    };
   });
   const passed = rules.filter((rule) => rule.passed).length;
   const unknown = rules.filter((rule) => rule.status === "unknown").length;

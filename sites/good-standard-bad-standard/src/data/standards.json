@@ -64,19 +64,20 @@
         "reviewedOn": "2026-11-28"
       },
       "portability": {
-        "status": "unknown",
-        "detail": "Codex CLI and OpenCode could not produce task answers in the published trial. The provider returned an authorization error for Codex and a server error for OpenCode. Neither attempt can establish how a functioning harness would perform.",
-        "source": "https://good-standard-bad-standard.pages.dev/evidence/lighthouse/README.md",
+        "status": "contrary",
+        "kind": "Cross-harness trial",
+        "detail": "On the same seven-report task with GLM-4.7-Flash, guided passes were Pi 2/3, OpenCode 0/3. Controls passed 2/6. Separately GPT-OSS 20B produced no result in either harness. Each pass required all five graded outputs, including the budget decision.",
+        "source": "https://goodstandardbadstandard.com/evidence/lighthouse/study/",
         "tests": [
           {
-            "harness": "Codex CLI",
-            "source": "https://good-standard-bad-standard.pages.dev/evidence/lighthouse/README.md",
-            "result": "inconclusive"
+            "harness": "Pi 0.73.1",
+            "source": "https://goodstandardbadstandard.com/evidence/lighthouse/agent-study.json",
+            "result": "pass"
           },
           {
-            "harness": "OpenCode",
-            "source": "https://good-standard-bad-standard.pages.dev/evidence/lighthouse/README.md",
-            "result": "inconclusive"
+            "harness": "OpenCode 1.19.6",
+            "source": "https://goodstandardbadstandard.com/evidence/lighthouse/agent-study.json",
+            "result": "fail"
           }
         ],
         "reviewedOn": "2026-11-28"
@@ -3368,63 +3369,63 @@
     "description": "Apply the same versioned criteria to a practice, retain sources for each judgment and publish the unknowns. This entry assesses the rubric itself.",
     "category": "Standards quality",
     "languages": ["Language-agnostic"],
-    "source": "https://good-standard-bad-standard.pages.dev/about/#criteria",
+    "source": "https://goodstandardbadstandard.com/about/#criteria",
     "command": "node grade.mjs --self-test",
     "prompt": "Read the eight rubric criteria and the ten fictional packets in /compatibility/v1/cases.json. Judge only the named dimension in each packet as verified, contrary or unknown. Before opening the answer key, record each case ID, status and reason. Grade the locked answers and report which scope or evidence condition explains each disagreement.",
     "evidence": {
       "definition": {
         "status": "verified",
         "detail": "The public v1 rubric defines eight criteria and the evidence conditions that distinguish verified, contrary and unknown.",
-        "source": "https://good-standard-bad-standard.pages.dev/about/#criteria",
+        "source": "https://goodstandardbadstandard.com/about/#criteria",
         "reviewedOn": "2026-11-28",
         "kind": "Published rubric"
       },
       "measurement": {
         "status": "verified",
         "detail": "The method awards one point for each verified dimension, retains all eight in the denominator and reports contrary and unknown separately.",
-        "source": "https://good-standard-bad-standard.pages.dev/about/#score",
+        "source": "https://goodstandardbadstandard.com/about/#score",
         "reviewedOn": "2026-11-28",
         "kind": "Published scoring procedure"
       },
       "conformance": {
         "status": "verified",
         "detail": "Ten synthetic cases cover every dimension. A published key and executable comparator give scored outcomes for candidate judgments.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#calibration",
+        "source": "https://goodstandardbadstandard.com/compatibility/#calibration",
         "reviewedOn": "2026-11-28",
         "kind": "Reference cases and answer key"
       },
       "firstRun": {
         "status": "verified",
         "detail": "The kit specifies Node 24, the three files to download, a first invocation and the expected message for a correct reference run.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#run",
+        "source": "https://goodstandardbadstandard.com/compatibility/#run",
         "reviewedOn": "2026-11-28",
         "kind": "Reproducible walkthrough"
       },
       "guidance": {
         "status": "verified",
         "detail": "The kit bounds an agent to the named dimension of each packet, requires a sealed judgment before revealing the key and directs the agent to explain each disagreement using the scope of the evidence.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#judge",
+        "source": "https://goodstandardbadstandard.com/compatibility/#judge",
         "reviewedOn": "2026-11-28",
         "kind": "Scoped evaluator instructions"
       },
       "ci": {
-        "status": "unknown",
-        "detail": "The site’s build checks the reference judgments and rejects mismatches. A public CI job enforcing that build for this microsite has not been verified.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#limits",
+        "status": "verified",
+        "detail": "The compatibility job ran the rubric and calibration checks on pull request 196. An invalid reference result fails the CI job. The same checks run before the production upload and can stop publication.",
+        "source": "https://github.com/seikika/seikika/actions/runs/46182577204/job/141095227342",
         "reviewedOn": "2026-11-28",
-        "kind": "Build coverage statement"
+        "kind": "CI run"
       },
       "adoption": {
         "status": "unknown",
         "detail": "The catalog applies its own rubric. The calibration reviewed here includes no evidence of an independent downstream implementation.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#limits",
+        "source": "https://goodstandardbadstandard.com/compatibility/#limits",
         "reviewedOn": "2026-11-28",
         "kind": "First-party usage disclosure"
       },
       "portability": {
         "status": "unknown",
         "detail": "Two independent Codex agent sessions evaluated the same cases. A second distinct functioning agent harness has not been demonstrated.",
-        "source": "https://good-standard-bad-standard.pages.dev/compatibility/#calibration",
+        "source": "https://goodstandardbadstandard.com/compatibility/#calibration",
         "reviewedOn": "2026-11-28",
         "kind": "Blind evaluator record"
       }

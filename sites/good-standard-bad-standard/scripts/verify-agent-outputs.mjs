@@ -104,6 +104,21 @@ for (const [i, record] of catalog.standards.entries()) {
   assert.ok(sitemap.includes(`${record.links.html}</loc>`));
   const detail = await read(record.links.html + "index.html");
   assert.ok(detail.includes(record.links.markdown));
+  for (const rule of score.rules) {
+    if (rule.status === "unknown") {
+      assert.ok(detail.includes(rule.question), record.id);
+      const issue = new URL(rule.contributionUrl);
+      assert.equal(issue.pathname, "/seikika/seikika/issues/new");
+      assert.ok(issue.searchParams.get("body").includes(rule.question));
+      assert.ok(guide.includes(rule.contributionUrl));
+    }
+    if (rule.kind === "Fixture replay") {
+      const path = new URL(rule.source).pathname;
+      const page = await read(path + "index.html");
+      assert.ok(page.includes(path + "fixture.md"));
+      assert.ok((await read(path + "fixture.md")).startsWith("# "));
+    }
+  }
   verifyHtmlScore(detail, record);
   verifyHtmlScore(directory, record);
 }

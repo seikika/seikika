@@ -37,7 +37,11 @@ export function markdown(entry: Entry) {
     "",
     ...rules.flatMap((rule) => [
       `- **${rule.label}** (${rule.status}) — ${rule.evidence}${rule.reviewedOn ? ` Reviewed ${rule.reviewedOn}.` : ""}${rule.source ? ` [${rule.kind}](${rule.source})` : ""}`,
-      ...(rule.status === "unknown" ? [`  - ${rule.question} [Contribute evidence](${rule.contributionUrl})`] : []),
+      ...(rule.status === "unknown"
+        ? [
+            `  - ${rule.question} [Contribute evidence](${rule.contributionUrl})`,
+          ]
+        : []),
       ...(rule.tests ?? []).map(
         (test) =>
           `  - ${test.harness}: ${test.result}. [Test result](${test.source})`,

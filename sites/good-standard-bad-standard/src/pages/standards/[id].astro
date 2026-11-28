@@ -99,7 +99,10 @@ const states = {
                 </div>
               )}
               {rule.status === "unknown" && (
-                <p>{rule.question} <a href={rule.contributionUrl}>Contribute evidence ↗</a></p>
+                <p>
+                  {rule.question}{" "}
+                  <a href={rule.contributionUrl}>Contribute evidence ↗</a>
+                </p>
               )}
               {rule.tests?.map((test) => (
                 <p>

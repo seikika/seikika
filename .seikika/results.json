@@ -3679,6 +3679,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "bronze",
         "unknown": [
@@ -3815,6 +3825,9 @@
       "workflow:.github/workflows/codeql.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "gold"
       },
@@ -3884,6 +3897,12 @@
           "cancels-superseded-runs": 1
         },
         "level": "none",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]

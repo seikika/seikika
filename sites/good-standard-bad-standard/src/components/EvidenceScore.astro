@@ -4,7 +4,8 @@ const { id, showQuestion = false } = Astro.props;
 const score = scoreFor(id);
 const unknown = score.unknown;
 const contrary = score.contrary;
-const open = showQuestion && score.rules.find((rule) => rule.status === "unknown");
+const open =
+  showQuestion && score.rules.find((rule) => rule.status === "unknown");
 ---
 
 <div
@@ -29,7 +30,11 @@ const open = showQuestion && score.rules.find((rule) => rule.status === "unknown
     {score.passed} supported · {unknown} unresolved
     {contrary ? " · " + contrary + " contrary" : ""}
   </span>
-  {open && <span class="open-question"><b>Open question</b> {open.question}</span>}
+  {open && (
+    <span class="open-question">
+      <b>Open question</b> {open.question}
+    </span>
+  )}
 </div>
 <style>
   .score-strip {
@@ -74,8 +79,13 @@ const open = showQuestion && score.rules.find((rule) => rule.status === "unknown
   .tally .contrary {
     background: #b65232;
   }
-  .open-question { font-size: 13px; line-height: 1.45; }
-  .open-question b { display: block; }
+  .open-question {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .open-question b {
+    display: block;
+  }
   .score-note {
     font-size: 12px;
     color: #4a5745;

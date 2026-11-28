@@ -74,7 +74,7 @@ Copy this recipe's package directory and adapter into your repository. Add an in
 
 ## Try the guided interpretation case
 
-The [offline Lighthouse comparison trial](/evidence/lighthouse/README.md) includes synthetic captures, a fixed question and an independent grader. It exercises configuration matching, median calculation and independent accessibility interpretation.
+The [offline Lighthouse comparison trial](/evidence/lighthouse/study/) includes synthetic captures, a fixed question and an independent grader. It exercises configuration matching, median calculation and independent accessibility interpretation.
 
 ## Prompt for an agent
 
