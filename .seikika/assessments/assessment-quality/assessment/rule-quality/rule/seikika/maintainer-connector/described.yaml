@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/described
 rubric: assessment-quality
-subjectHash: 350ffc345717
+subjectHash: ad5f4d79589d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,30 +9,30 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/described.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/connectors.rs:96-117 selects the
-      main source ahead of the library and joins leading crate documentation.
-      .seikika/standards/connectors.yaml checks that and a nonempty Cargo
-      description.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/described.yaml.
+      crates/seikika-connector-workspace/src/connectors.rs emits the manifest
+      character count and a boolean for a nonempty crate doc.
+      .seikika/standards/connectors.yaml permits the short placeholder that
+      the original identifies.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes minimum presence, usefulness, the two
-      separate diagnostics, and the bronze requirement in
-      docs/design/connector-standards.md.
+      The original compares the measure with the scope of what a description
+      is supposed to convey. Both the manifest and crate doc count are covered
+      in crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/connectors.rs:96-117 and
-      .seikika/standards/connectors.yaml allow a reviewer to trace a thin
-      binary wrapper and a short description.
-      .seikika/tests/standards.test.yaml checks the missing-description
-      result.
+      The criterion and its evidence in .seikika/standards/connectors.yaml
+      expose the two fields, and their checks determine the result for the
+      stated one-character case.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Reading documentation from a thin wrapper’s library and requiring
-      description content tied to record kinds would address the two gaps
-      described against .seikika/standards/connectors.yaml.
+      The proposed description content floor would change the placeholder
+      result in .seikika/standards/connectors.yaml. It is directly tied to the
+      finding, with quality above the floor still judged separately.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

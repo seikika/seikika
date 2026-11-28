@@ -286,6 +286,7 @@ seikika assess check .seikika --skip runner,github-actions \
 - The queue distinguishes changed subject and rubric hashes from missing reviews, failed criteria,
   and uncertain evidence. Use `--action` to select repair, evidence collection, assessment, or
   independent review work. The result includes counts before the action and presentation limits.
+  Current findings include the criterion's reason, suggested change and any missing citation.
 - Pass `--reviewer` to flag work assigned to its original assessor. Hand off those reviews to an
   independent person or agent. Names route work and the campaign still requires a current,
   grounded review. Establish the reviewer's identity and independence outside the queue.

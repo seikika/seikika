@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-schema/local-refs
 rubric: assessment-quality
-subjectHash: 93e88c8529b3
+subjectHash: 5ceb6445c2fa
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,32 +9,38 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/local-refs.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/specs.rs supports the finding
-      about literal references. The cited jsonschema 0.61.2 implementation is
-      older than the dependency pinned by Cargo.toml, so the compiler argument
-      needs current evidence.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/local-refs.yaml.
+      The original local-ref observation is supported by the pre-fix visitor
+      in crates/seikika-connector-workspace/src/specs.rs. It also treats older
+      jsonschema internals as evidence of the active compiler. The recorded
+      lock at 237fe887 is on a different version.
     suggestion: >-
-      Use the actual pinned version and a test that exercises the current
-      validator rather than relying on the older implementation.
+      Tie compiler behavior to a test on the pinned jsonschema version or
+      confine the conclusion to the static reference check.
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-connector-workspace/src/specs.rs and
-      .seikika/standards/schemas.yaml explain the distinction between a
-      fragment predicate, resource resolution and the gold requirement. The
-      assessment’s negative intent finding follows from the literal scan.
+      The original omits the other reference keyword. The new
+      detects_nonlocal_dynamic_references test in
+      crates/seikika-connector-workspace/src/specs.rs validates a nonlocal
+      dynamic reference independently of the original fragment test.
+    suggestion: >-
+      Add the dynamic-reference case and distinguish a self-reference from a
+      reference to another document.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/specs.rs makes the static result
-      reproducible, while crates/seikika-model/src/schema.rs shows where
-      validator behavior would need to be verified separately.
+      The visitor and unit tests in
+      crates/seikika-connector-workspace/src/specs.rs verify which literals
+      enter the evidence. Compiler fetch behavior is a separate assertion with
+      its own required inputs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Resolving resource identity would address the static finding under
-      .seikika/standards/schemas.yaml. The threshold recommendation also
-      requires support for the current compiler behavior.
+      The proposed more specific reference check can be exercised in
+      crates/seikika-connector-workspace/src/specs.rs. The repair now includes
+      the related keyword and exact cases.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

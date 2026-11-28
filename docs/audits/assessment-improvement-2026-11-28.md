@@ -104,3 +104,5 @@ The report also depends on connector inputs and the evaluation date. The archive
 The [framework validation follow-up](evidence/assessment-improvement-2026-11-28/validation.md) records two repair and verification loops and the observed cost of preparing a scoped brief.
 
 The [first 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-01/README.md) records agent instruction and skill fixes, outcomes, and a replay of its frozen cohort.
+
+The [second 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-02/README.md) records connector, package and schema fixes and the follow-up that shows current review reasons in the queue.

@@ -1,45 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids
 rubric: assessment-quality
-subjectHash: 3d6269c72d31
-assessor: {kind: agent, name: cursor-reviewer-10, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 9084dcab4c03
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-28
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      Most citations in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/reports-missing-ids.yaml
-      hold. connectors.rs:41 is the substring and 134-136 the push-only
-      phrase. connectors.yaml:141-143 and 144-147 are the fix and rationale.
-      conformance.rs:235-237 is the not_found check. gitlab main.rs:126 and
-      149 are real `out.not_found` calls. standards.test.yaml:401-403 pins the
-      evidence, and connector-standards.md:85 places it. But "The live
-      connectors all make real calls" is false for seikika-connector-scim,
-      which has no `not_found` in its source and passes only as push-only
-      (crates/seikika-connector-scim/src/main.rs:14). The comment and "not
-      push-only" scratch routes both reproduce.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/reports-missing-ids.yaml.
+      crates/seikika-connector-workspace/src/connectors.rs uses the broad
+      substring check the original identifies, but the push-only SCIM
+      connector does not report missing IDs. It is specifically exempt in
+      .seikika/standards/connectors.yaml.
     suggestion: >-
-      Say "the five pull connectors make real calls; scim is exempt as
-      push-only".
+      Correct the all-connectors claim and pair the exemption with a
+      resync-capable connector that returns a missing-record outcome.
   - criterion: complete
     verdict: pass
     reason: >-
-      `source.contains("not_found")` (connectors.rs:41) and the doc-phrase
-      exemption (connectors.rs:135) justify both fails. The fix names the
-      message and its trigger, and D73 puts it at silver.
+      The original considers both the loose fact and the scope of the
+      exemption. .seikika/standards/connectors.yaml and
+      crates/seikika-cli/src/conformance.rs show why they need separate
+      evidence.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Each verdict rests on a one-line check and a scratch run
-      (reportsNotFound true and pushOnly true on a crate that sends nothing).
+      crates/seikika-connector-workspace/src/connectors.rs makes the textual
+      predicate reproducible, while crates/seikika-cli/src/conformance.rs
+      distinguishes a returned missing-ID outcome from source text.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Matching `.not_found(` in production code and deriving pushOnly from the
-      code would reject the comment and the negated phrase. That changes both
-      fails.
+      The proposed conformance-derived evidence would verify the response
+      required by .seikika/standards/connectors.yaml and directly addresses
+      the named gap.
 summary: >-
-  The verdicts are right and reproduce. One claim is wrong: scim, a live
-  connector, makes no `not_found` call, so "all make real calls" holds
-  only for the five pull connectors. That doesn't change any verdict.
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

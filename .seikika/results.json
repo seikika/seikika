@@ -946,29 +946,6 @@
           "ba345f2b"
         ]
       },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/closes-snapshots": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/speaks-the-protocol": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-package/ci-installs-from-the-lockfile": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-plugin/no-hardcoded-secrets": {
         "cites-everything": [
           "ba345f2b"
@@ -4773,6 +4750,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-01/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-02/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6944,10 +6924,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/closes-snapshots": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/config-documented": {
         "level": "gold"
@@ -6968,16 +6945,10 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-connector/speaks-the-protocol": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-crate/bounded-complexity": {
         "level": "gold"
@@ -7088,10 +7059,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-package/ci-installs-from-the-lockfile": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:seikika/maintainer-package/described": {
         "level": "gold"

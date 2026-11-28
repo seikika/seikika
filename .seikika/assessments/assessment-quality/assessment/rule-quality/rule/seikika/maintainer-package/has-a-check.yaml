@@ -1,39 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-package/has-a-check
 rubric: assessment-quality
-subjectHash: 6f9d9ca09b4c
+subjectHash: 5113b3651f5f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/has-a-check.yaml
-      against the cited sources. crates/seikika-connector-workspace/src/npm.rs
-      confirms that only named script keys count. The npm developer guidance
-      is in docs/design/package-standards.md:35, and
-      .seikika/standards/packages.yaml motivates a runnable script but does
-      not establish CI reachability.
-    suggestion: >-
-      Correct the citation and distinguish having a check script from whether
-      CI actually invokes it.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/has-a-check.yaml.
+      The pre-fix crates/seikika-connector-workspace/src/npm.rs at 481d7fed
+      only checked whether the script map contained the key. The original
+      findings about empty and mistyped script slots follow from that code.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment identifies scripts whose bodies are unusable, CI
-      reachability, the prescribed keys and the silver threshold.
-      crates/seikika-connector-workspace/src/npm.rs supports the findings
-      about key presence.
+      The assessment considers both a missing runnable value and commands that
+      succeed without checking anything. .seikika/standards/packages.yaml
+      connects the script to a usable test.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/npm.rs makes the script-selection
-      logic reproducible, and .seikika/tests/standards.test.yaml checks how
-      the zero count is presented.
+      The empty_check_scripts regression in
+      crates/seikika-connector-workspace/src/npm.rs checks the value presence
+      claim directly. The no-op command case remains a separate semantic
+      issue.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Checking meaningful bodies and CI invocations separately would address
-      the two issues identified against .seikika/standards/packages.yaml.
+      Looking for a meaningful script value changes the reported count in
+      crates/seikika-connector-workspace/src/npm.rs. Proving the action runs
+      and detects failures would need evidence beyond a static value.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

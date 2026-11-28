@@ -1,41 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-schema/wired-in
 rubric: assessment-quality
-subjectHash: 0d2936182cf2
+subjectHash: fcdf70a7520b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/wired-in.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/specs.rs now checks Rust include
-      paths against the resolved schema file and tests both an unrelated file
-      with the same name and a commented-out include. The original assessment
-      describes the prior substring scan as current.
-    suggestion: >-
-      Update the evidence for Rust wiring and distinguish it from the more
-      limited Python reference-validator check.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/wired-in.yaml.
+      The historical visitor in
+      crates/seikika-connector-workspace/src/specs.rs at 237fe887 used
+      contains(filename) and allowed a comment reference. The resolver at
+      481d7fed and its tests explain the later change.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment addresses documentation mentions, basename collisions,
-      the remediation path and the silver threshold. The current Rust parser
-      in crates/seikika-connector-workspace/src/specs.rs now handles the first
-      two named cases.
+      The original differentiates configuration mentioning a schema from an
+      actual reference to the correct file. That is the intent of
+      .seikika/standards/schemas.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-model/src/schema.rs contains the actual include paths,
-      and the fixture in crates/seikika-connector-workspace/src/specs.rs now
-      reproduces the positive and negative wiring cases.
+      The current tests in crates/seikika-connector-workspace/src/specs.rs
+      distinguish a real include from a comment and a second file with the
+      same name. The historical scan explains the old result.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A path-aware Rust check addressed two of the findings in
-      crates/seikika-connector-workspace/src/specs.rs. The Python side still
-      uses a static call pattern, and the test cannot demonstrate validator
-      execution.
+      The existing path comparison and include parser in
+      crates/seikika-connector-workspace/src/specs.rs address the named
+      false-positive case. The loader is the proposed place to verify the
+      behavior.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

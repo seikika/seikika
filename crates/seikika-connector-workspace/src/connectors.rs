@@ -10,6 +10,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::Path;
+use syn::visit::Visit;
 
 pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
     let toml = read(root, rel);
@@ -40,7 +41,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         "genericKinds": generic_kinds(&doc),
         "snapshotComplete": source.contains("snapshot_complete"),
         "reportsNotFound": source.contains("not_found"),
-        "tests": test_count(&source),
+        "tests": test_count(&sources),
         "conformanceMentions": conformance,
         "ciMentions": ci_files,
         "secretHits": secrets(root, &dir, &sources),
@@ -175,8 +176,23 @@ fn generic_kinds(doc: &str) -> bool {
     doc.contains("kind `<") || doc.contains("declares their `kinds`")
 }
 
-fn test_count(source: &str) -> i64 {
-    compile(r"#\[(?:[\w:]+::)*test\]").find_iter(source).count() as i64
+fn test_count(sources: &[(String, String)]) -> i64 {
+    let mut count = ConnectorTests(0);
+    for (_, source) in sources {
+        if let Ok(file) = syn::parse_file(source) {
+            count.visit_file(&file);
+        }
+    }
+    count.0
+}
+
+struct ConnectorTests(i64);
+
+impl<'ast> Visit<'ast> for ConnectorTests {
+    fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
+        self.0 += i64::from(crate::rust::is_test_fn(&item.attrs));
+        syn::visit::visit_item_fn(self, item);
+    }
 }
 
 fn ci_mentions(root: &Path, package: &str) -> (i64, i64) {
@@ -291,6 +307,21 @@ fn compile(pat: &str) -> Regex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_test_functions_and_ignores_comment_text() {
+        let sources = vec![
+            (
+                "src/main.rs".to_owned(),
+                "// #[test]\nfn main() {}".to_owned(),
+            ),
+            (
+                "tests/contract.rs".to_owned(),
+                "#[tokio::test] async fn protocol() {}".to_owned(),
+            ),
+        ];
+        assert_eq!(test_count(&sources), 1);
+    }
 
     #[test]
     fn a_test_only_use_line_hides_only_itself() {

@@ -45,10 +45,13 @@ fn external_refs(node: &Value) -> Vec<String> {
 fn collect_refs(node: &Value, out: &mut Vec<String>) {
     match node {
         Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && !reference.starts_with('#')
-            {
-                out.push(reference.to_owned());
+            for keyword in ["$ref", "$dynamicRef"] {
+                if let Some(reference) = map.get(keyword).and_then(Value::as_str)
+                    && !reference.is_empty()
+                    && !reference.starts_with('#')
+                {
+                    out.push(reference.to_owned());
+                }
             }
             for value in map.values() {
                 collect_refs(value, out);
@@ -148,6 +151,18 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn detects_nonlocal_dynamic_references_and_keeps_self_references_local() {
+        let schema = json!({
+            "$ref": "",
+            "allOf": [
+                {"$dynamicRef": "#node"},
+                {"$dynamicRef": "other.schema.json#node"},
+            ],
+        });
+        assert_eq!(external_refs(&schema), ["other.schema.json#node"]);
     }
 
     #[test]

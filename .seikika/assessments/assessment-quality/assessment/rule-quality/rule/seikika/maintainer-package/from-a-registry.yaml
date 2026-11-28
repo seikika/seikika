@@ -1,40 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-package/from-a-registry
 rubric: assessment-quality
-subjectHash: 801d78a7954c
+subjectHash: 497dc33cd069
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/from-a-registry.yaml
-      against the cited sources. crates/seikika-connector-workspace/src/npm.rs
-      now recognizes bare GitHub owner/repository specifications with optional
-      refs and explicitly tests that case. The assessment describes the
-      shorthand as unrecognized.
-    suggestion: >-
-      Update the assessment with the new shorthand test and evaluate any other
-      remote forms separately.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/from-a-registry.yaml.
+      The is_remote implementation in
+      crates/seikika-connector-workspace/src/npm.rs at 237fe887 recognized the
+      listed schemes and missed the bare owner/repository shorthand. The
+      current explicit shorthand test verifies the later repair.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks whether source recognition covers the rule’s
-      intent, the evidence naming offending specs, and the published bronze
-      scope in docs/design/package-standards.md.
+      The original compares equivalent dependency syntaxes instead of relying
+      only on the presence of a URL. That is the relevant scope of
+      .seikika/standards/packages.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/npm.rs and
-      .seikika/tests/standards.test.yaml expose the supported source
-      classification and the recorded Git evidence. The earlier shorthand
-      observation no longer reproduces after the change.
+      The current GitHub shorthand test in
+      crates/seikika-connector-workspace/src/npm.rs pins the originally
+      omitted case and distinguishes local workspace and alias forms.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Handling GitHub shorthand was directly relevant to the finding and is
-      now covered by crates/seikika-connector-workspace/src/npm.rs. Any
-      additional SSH spec handling should follow the forms accepted by the
-      package manager.
+      The proposed syntax handling is implemented in
+      crates/seikika-connector-workspace/src/npm.rs, and the test verifies the
+      exact view the standard consumes.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

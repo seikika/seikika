@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-schema/draft-2020-12
 rubric: assessment-quality
-subjectHash: 17765c7e2025
+subjectHash: 11059288ec2e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
@@ -9,30 +9,33 @@ verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/draft-2020-12.yaml
-      against the cited sources. crates/seikika-model/src/schema.rs still
-      explicitly selects Draft202012, but Cargo.toml now pins jsonschema 0.63.
-      The assessment uses older 0.61.2 internals to justify detailed library
-      behavior.
+      I reviewed
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/draft-2020-12.yaml.
+      crates/seikika-model/src/schema.rs does pin the validator draft, but the
+      cited detailed behavior comes from jsonschema 0.61.2. Cargo.lock at
+      237fe887 already names 0.63.2 and the original gives no evidence that
+      the detailed library behavior was checked on that pin.
     suggestion: >-
-      Verify the behavior against the pinned package or cite the explicit
-      compiler option and a current wrong-dialect test.
+      Keep the explicit draft selection and confirm any dependency-internal
+      claims against the pinned library and a regression case.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers author declaration, compiler dialect, the
-      corrective URI and the bronze choice explained by
-      docs/design/schema-standards.md.
+      The original covers consistency between the schema declaration and the
+      validator, which is the concern stated in
+      .seikika/standards/schemas.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/specs.rs and
-      .seikika/standards/schemas.yaml let a second reviewer reproduce the
-      static declaration check. The explicit compiler dialect is separately
-      observable in crates/seikika-model/src/schema.rs.
+      The docket can verify the local compiler setup in
+      crates/seikika-model/src/schema.rs and the older-dialect fixture in
+      crates/seikika-connector-workspace/src/specs.rs. The library-internal
+      evidence still needs the specified version check.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The rule gives the exact URI in .seikika/standards/schemas.yaml. The
-      original four verdicts pass and contain no attached suggestions.
+      A fixture that exercises the mismatching declaration as proposed gives a
+      direct input to the draft rule in .seikika/standards/schemas.yaml.
+summary: >-
+  Reviewed in the connector, package and schema standards batch using the
+  pre-change collector behavior and the current source evidence.

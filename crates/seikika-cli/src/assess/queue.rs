@@ -162,6 +162,27 @@ fn next_action(
     }
 }
 
+fn current_findings(doc: &Value, uncited: Option<&Value>) -> Vec<Value> {
+    let uncited = uncited
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    doc["verdicts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|criterion| {
+            let citation_missing = uncited.contains(&criterion["criterion"]);
+            let unresolved = matches!(criterion["verdict"].as_str(), Some("fail" | "unsure"));
+            (unresolved || citation_missing).then(|| {
+                let mut finding = criterion.clone();
+                finding["citationMissing"] = json!(citation_missing);
+                finding
+            })
+        })
+        .collect()
+}
+
 pub(super) fn pending(
     rubric: &Rubric,
     entity: &Entity,
@@ -184,6 +205,14 @@ pub(super) fn pending(
     let subject = fields.get(rubric.subject());
     let mut reasons = reasons(subject, doc, rubric_hash, &review, verdict);
     let action = next_action(subject, &review, verdict, passed);
+    if verdict.is_some()
+        && let Some(doc) = doc
+    {
+        let findings = current_findings(doc, fields.get("reviewUncited"));
+        if !findings.is_empty() {
+            row["findings"] = json!(findings);
+        }
+    }
     if let Some(campaign) = campaign {
         row["gaps"] = json!(campaign.gaps);
         if reasons.is_empty() {
@@ -279,6 +308,21 @@ pub(super) fn report(
     })
 }
 
+fn write_findings(out: &mut String, row: &Value) {
+    for finding in row["findings"].as_array().into_iter().flatten() {
+        let criterion = finding["criterion"].as_str().unwrap_or_default();
+        let verdict = finding["verdict"].as_str().unwrap_or_default();
+        let reason = finding["reason"].as_str().unwrap_or_default();
+        let _ = writeln!(out, "  - {criterion} ({verdict}) {reason}");
+        if finding["citationMissing"] == true {
+            let _ = writeln!(out, "    Add a resolving citation.");
+        }
+        if let Some(suggestion) = finding["suggestion"].as_str() {
+            let _ = writeln!(out, "    Suggested change: {suggestion}");
+        }
+    }
+}
+
 pub(super) fn markdown(report: &Value) -> String {
     let mut out = format!(
         "## Assessment queue\n\n{} pending, {} shown\n",
@@ -316,6 +360,7 @@ pub(super) fn markdown(report: &Value) -> String {
                 let _ = writeln!(out, "  {key}: {}", values.join(", "));
             }
         }
+        write_findings(&mut out, row);
         if let Some(brief) = row.get("brief") {
             out.push('\n');
             out.push_str(&assess::markdown(brief));

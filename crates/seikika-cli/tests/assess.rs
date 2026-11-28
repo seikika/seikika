@@ -564,3 +564,40 @@ fn a_cohort_file_replays_the_explicit_scope_and_rejects_empty_input() {
     );
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn the_work_queue_shows_current_finding_reasons_and_omits_stale_details() {
+    let root = portal_with("queue-findings", MANIFEST);
+    let portal = root.to_str().unwrap();
+    let assessment = root.join("assessments/thing-review/thing/a.yaml");
+    let failing = ASSESSMENT.replace(
+        "verdict: pass, reason: It does what it says on the tin.",
+        "verdict: fail, reason: Evidence is missing., suggestion: Add a source reference.",
+    );
+    let inspect = || {
+        let result = seikika(&[
+            "assess",
+            "check",
+            portal,
+            "--fixtures",
+            "--queue",
+            "-o",
+            "json",
+        ]);
+        serde_json::from_str::<Value>(&stdout(&result)).unwrap()
+    };
+    std::fs::write(&assessment, &failing).unwrap();
+    let fresh = inspect();
+    assert_eq!(
+        fresh["queue"][0]["findings"][0],
+        serde_json::json!({
+            "criterion":"useful", "verdict":"fail", "reason":"Evidence is missing.",
+            "suggestion":"Add a source reference.", "citationMissing":false
+        })
+    );
+    std::fs::write(&assessment, failing.replace("0123456789ab", "000000000000")).unwrap();
+    let stale = inspect();
+    assert_eq!(stale["queue"][0]["state"], "stale");
+    assert!(stale["queue"][0].get("findings").is_none());
+    std::fs::remove_dir_all(root).unwrap();
+}
