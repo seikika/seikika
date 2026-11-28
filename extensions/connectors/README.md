@@ -74,7 +74,7 @@ cargo build --locked -p seikika-cli -p seikika-connector-gitlab
 extensions/connectors/tests/with-gitlab.sh
 ```
 
-The test provisions a disposable GitLab CE with the repository's [GitLab harness](../../scripts/gitlab/harness.sh). It seeds private groups, memberships and a project and compares every record field with Rust using a local read-only token. Add `--federation` to run the repository's federated actions acceptance script with the Python implementation installed as the GitLab connector. That mode also exercises a GitLab Runner and needs the host resources described by the harness.
+The test provisions a disposable GitLab CE with the repository's [GitLab harness](../../scripts/gitlab/harness.sh). It seeds private groups, memberships and a project and compares every record field with Rust using a local read-only token. Add `--federation` to run the repository's federated actions acceptance script with the Python implementation installed as the GitLab connector. That mode also needs the workspace connector (`cargo build --locked -p seikika-connector-workspace`), a GitLab Runner and the host resources described by the harness.
 
 ## Run conformance and integration checks
 

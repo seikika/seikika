@@ -14,7 +14,11 @@ cleanup() {
   rm -rf -- "$work"
 }
 trap cleanup EXIT
-mkdir "$work/bin"
+# The shell executor runs as gitlab-runner inside the container.
+install -d -m 755 "$work/bin"
+if [[ ${1:-} == --federation ]]; then
+  install -m 755 "$bin/seikika-connector-workspace" "$work/bin/"
+fi
 install -m 755 "$bin/seikika" "$work/bin/seikika"
 install -m 644 "$repo/extensions/connectors/python/"{gitlab,seikika_connector}.py "$work/bin/"
 cat >"$work/bin/seikika-connector-gitlab" <<'LAUNCH'
