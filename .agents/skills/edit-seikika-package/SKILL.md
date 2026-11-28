@@ -37,3 +37,5 @@ Complete the following guide checks separately. A passing score covers the autom
 1. Confirm whether the package is published, which tool installs it and where that tool finds its lockfile. Preserve its existing distribution contract.
 2. Run the package command that a consumer or CI will actually invoke. Check its exit status against a healthy checkout and a temporary change that should fail.
 3. Restore the healthy checkout. Record the command, runtime version, both results and any unavailable checks. A nonempty script satisfies a metadata rule even when the script does no work.
+
+For a nested npm package, confirm that the root workspace includes its path before relying on an ancestor lockfile. In a disposable checkout, run the locked install that CI will use. The collector can find a lockfile in an ancestor even when that lockfile does not cover this package.
