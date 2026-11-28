@@ -11,62 +11,53 @@ connectors:
     records: [standard]
 kinds:
   - name: Standard
-    description: A published catalog entry and its documented adoption paths.
+    description: Reviewed evidence for a software development standard.
     identityFrom: [connector:catalog]
     sources: {default: [connector:catalog]}
-    fields:
-      standard: {type: string}
-      languages: {type: list, items: string}
-      source: {type: string}
-      prompt: {type: string}
-      command: {type: string}
-      packageName: {type: string}
-      packageSource: {type: string}
-      packageInstall: {type: string}
+    fields: {signals: {type: object}}
     map:
     - from: catalog/standard
       id: "'standard:' + record.id"
-      set: >-
-        {'standard': record.standard, 'languages': record.languages, 'source':
-        record.source, 'prompt': record.prompt, 'command': record.command,
-        'packageName': record.packageName, 'packageSource':
-        record.packageSource, 'packageInstall': record.packageInstall}
+      set: "{'signals': record.signals}"
 scorecards:
-  - name: adoption
-    title: Adoption readiness
+  - name: standard-evidence
+    title: Engineering standard evidence
     kind: Standard
     owner: group:editors
-    description: >-
-      Checks the evidence a catalog entry gives a practitioner to adopt a
-      standard.
-    levels: [documented, runnable, packaged]
+    levels: [evidenced]
+    description: One independent check for each dimension in the public v1 rubric.
     rules:
-    - name: scope
-      level: documented
-      check: entity.standard.size() > 0 && entity.languages.size() > 0
-      fix: >-
-        Describe the practice and identify at least one applicable language or
-        ecosystem.
-    - name: upstream
-      level: documented
-      check: entity.source.startsWith('https://') && entity.source.size() > 8
-      fix: Link to upstream documentation using HTTPS.
+    - name: definition
+      level: evidenced
+      check: entity.signals.definition == 'verified'
+      fix: Review a cited source against the definition criterion.
+    - name: measurement
+      level: evidenced
+      check: entity.signals.measurement == 'verified'
+      fix: Review a cited source against the measurement criterion.
+    - name: conformance
+      level: evidenced
+      check: entity.signals.conformance == 'verified'
+      fix: Review a cited source against the conformance criterion.
+    - name: ci
+      level: evidenced
+      check: entity.signals.ci == 'verified'
+      fix: Review a cited source against the ci enforcement criterion.
+    - name: first-run
+      level: evidenced
+      check: entity.signals.firstRun == 'verified'
+      fix: Review a cited source against the getting started criterion.
+    - name: adoption
+      level: evidenced
+      check: entity.signals.adoption == 'verified'
+      fix: Review a cited source against the real-world adoption criterion.
     - name: guidance
-      level: documented
-      check: entity.prompt.size() > 0
-      fix: Supply a copyable agent prompt for adopting this practice.
-    - name: invocation
-      level: runnable
-      check: entity.command.size() > 0
-      fix: Document the tool invocation.
-    - name: integration
-      level: packaged
-      check: >-
-        entity.packageName.size() > 0 &&
-        entity.packageSource.startsWith('https://') &&
-        entity.packageInstall.size() > 0
-      fix: >-
-        List a named Seikika package with an HTTPS source and installation
-        instructions.
+      level: evidenced
+      check: entity.signals.guidance == 'verified'
+      fix: Review a cited source against the agent guidance criterion.
+    - name: portability
+      level: evidenced
+      check: entity.signals.portability == 'verified'
+      fix: Review a cited source against the agent portability criterion.
     facets: {summary: public, details: public}
 tests: [standards.test.yaml]

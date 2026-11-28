@@ -19,7 +19,8 @@ export function routes(id: string) {
 
 export function markdown(entry: Entry) {
   const { id, data } = entry;
-  const { passed, total, level } = scoreFor(id);
+  const { passed, total, unknown, contrary, rules, reviewedOn, rubricVersion } =
+    scoreFor(id);
   const lines = [
     `# ${data.name}`,
     "",
@@ -29,7 +30,18 @@ export function markdown(entry: Entry) {
     "",
     `Category: ${data.category}`,
     `Languages: ${data.languages.join(", ")}`,
-    `Seikika catalog assessment: ${level} (${passed}/${total} checks passed).`,
+    "",
+    "## Standard evidence",
+    "",
+    `Rubric v${rubricVersion} · ${passed}/${total} verified · ${unknown} unknown · ${contrary} contrary · reviewed ${reviewedOn}`,
+    "",
+    ...rules.flatMap((rule) => [
+      `- **${rule.label}** (${rule.status}) — ${rule.evidence}${rule.reviewedOn ? ` Reviewed ${rule.reviewedOn}.` : ""}${rule.source ? ` [Source](${rule.source})` : ""}`,
+      ...(rule.tests ?? []).map(
+        (test) =>
+          `  - ${test.harness}: ${test.result}. [Test result](${test.source})`,
+      ),
+    ]),
     "",
     "## Adoption",
     "",

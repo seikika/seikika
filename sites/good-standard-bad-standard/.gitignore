@@ -4,6 +4,5 @@ dist/
 .wrangler/
 .generated/
 
-.generated/
 public/recipes/lighthouse.tar.gz
 public/recipes/lighthouse.tar.gz.sha256

@@ -380,3 +380,18 @@ The build checks the generated skill index against the SHA-256 digest of every p
 checks each standard's Markdown alternate. The Lighthouse recipe was run against a local page in
 Chromium using Lighthouse 13.6.0. A performance score of 87 against a budget of 90 produced a
 three-point shortfall and failed the ratchet. A missing category failed the input adapter.
+
+## Evidence for the Good Standard, Bad Standard rubric (2026-11-28)
+
+The [published methodology](../sites/good-standard-bad-standard/src/pages/about.astro) traces the
+directory's criteria to W3C specification and implementation guidance, ISO/IEC drafting and
+review, IETF maturity requirements, the Java Community Process, CNCF conformance submissions,
+OpenStand and the Agent Skills format. The equal weights and agent checks are editorial choices.
+
+An independent design review challenged counting installation popularity as adoption of a specific
+practice and treating a portable output format as proof that a skill works across agent harnesses.
+An implementation review removed unsupported claims, required dates on individual findings and
+clarified downstream independence. The final checks compare all card, detail, Markdown and JSON
+scores, and cover the distinction between contrary evidence and an inconclusive trial. A separately
+recorded [Lighthouse trial](../sites/good-standard-bad-standard/public/evidence/lighthouse/README.md)
+produced no completed harness runs. Its deterministic fixture remains available for replay.

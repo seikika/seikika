@@ -1,5 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import EvidenceScore from "../components/EvidenceScore.astro";
+import WhyStandards from "../components/WhyStandards.astro";
 import ToolMark from "../components/ToolMark.astro";
 import { getCollection } from "astro:content";
 const order = [
@@ -39,8 +41,8 @@ const languages = options(standards.flatMap((s) => s.data.languages));
         <a class="button primary" href="#directory">
           Explore directory <span aria-hidden="true">↓</span>
         </a>
-        <a class="textlink" href="/about/">
-          How it works <span aria-hidden="true">↗</span>
+        <a class="textlink" href="#why">
+          Why it matters <span aria-hidden="true">↗</span>
         </a>
       </div>
     </div>
@@ -71,6 +73,7 @@ const languages = options(standards.flatMap((s) => s.data.languages));
       </figcaption>
     </figure>
   </section>
+  <WhyStandards />
   <section id="directory" class="directory">
     <div class="eyebrow">
       <span class="indicator dark"></span> The index
@@ -81,6 +84,11 @@ const languages = options(standards.flatMap((s) => s.data.languages));
       </h2>
       <span class="count">{standards.length} entries</span>
     </div>
+    <p class="directory-note">
+      Each score counts the checks backed by evidence for the named practice. An
+      unknown marks a question the community can help answer.{" "}
+      <a href="/about/">See the scoring guide ↗</a>
+    </p>
     <form class="filters" role="search" hidden>
       <label class="search">
         <svg
@@ -148,6 +156,7 @@ const languages = options(standards.flatMap((s) => s.data.languages));
             </div>
             <h3>{d.name}</h3>
             <p>{d.standard}</p>
+            <EvidenceScore id={id} />
             <div class="cardfoot">
               <span>{d.languages.slice(0, 2).join(" / ")}</span>
               {d.package && <span class="package-tag">◆ Package</span>}

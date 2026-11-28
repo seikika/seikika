@@ -1,0 +1,38 @@
+{
+  "captures": [
+    {
+      "page": "https://good-standard-bad-standard.pages.dev/",
+      "observedAt": "2026-11-28T16:58:19.744Z",
+      "tool": "Lighthouse",
+      "version": "13.6.0",
+      "browser": "HeadlessChrome/156.0.0.0",
+      "formFactor": "mobile",
+      "throttling": "simulate",
+      "scoreOutOf100": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "rawReportSha256": "c3305173f2a052b2285e91752a0b24c788e766545cb4d0207fdd1b037b9b0967"
+    },
+    {
+      "page": "https://good-standard-bad-standard.pages.dev/standards/lighthouse/",
+      "observedAt": "2026-11-28T16:58:31.869Z",
+      "tool": "Lighthouse",
+      "version": "13.6.0",
+      "browser": "HeadlessChrome/156.0.0.0",
+      "formFactor": "mobile",
+      "throttling": "simulate",
+      "scoreOutOf100": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "rawReportSha256": "f564f2f438b300003196277507c91f3887adaca95dff1f7bf34a45ffc55fb044"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import ToolMark from "../../components/ToolMark.astro";
 import Snippet from "../../components/Snippet.astro";
+import EvidenceScore from "../../components/EvidenceScore.astro";
 import { scoreFor } from "../../lib/scores";
 export async function getStaticPaths() {
   return (await getCollection("standards")).map((entry) => ({
@@ -14,6 +15,22 @@ const {
   entry: { id, data: d },
 } = Astro.props;
 const score = scoreFor(id);
+const issue = new URL("https://github.com/seikika/seikika/issues/new");
+issue.searchParams.set("title", "Catalog evidence: " + d.name);
+issue.searchParams.set(
+  "body",
+  [
+    "Practice: " + d.standard + " (" + id + ")",
+    "Which check would you change?",
+    "What outcome did you observe, on which version and date?",
+    "Link to a public source, test result or reproduction:",
+  ].join("\n\n"),
+);
+const states = {
+  verified: "Verified",
+  contrary: "Contrary evidence",
+  unknown: "Unknown",
+};
 ---
 
 <Layout
@@ -38,6 +55,64 @@ const score = scoreFor(id);
       <p>{d.description}</p>
       <p class="kicker">{d.languages.join(" / ")}</p>
     </header>
+    <section class="review" aria-labelledby="review-heading">
+      <div class="review-head">
+        <div>
+          <p class="eyebrow">Community rubric · v{score.rubricVersion}</p>
+          <h2 id="review-heading">The evidence</h2>
+        </div>
+        <EvidenceScore id={id} />
+      </div>
+      <p>
+        One point for each verified check. Unknown means we still need evidence.
+        Contrary evidence records an observed result that goes against the
+        criterion.
+      </p>
+      <p class="review-date">
+        Latest evidence review ·{" "}
+        <time datetime={score.reviewedOn}>{score.reviewedOn}</time>
+      </p>
+      <ul class="proofs">
+        {score.rules.map((rule) => (
+          <li>
+            <span class:list={["box", rule.status]} aria-hidden="true">
+              {rule.status === "verified"
+                ? "✓"
+                : rule.status === "contrary"
+                  ? "×"
+                  : "?"}
+            </span>
+            <div>
+              <div class="rule-title">
+                <h3>{rule.label}</h3>
+                <span>{states[rule.status]}</span>
+              </div>
+              <p>{rule.evidence}</p>
+              {rule.source && (
+                <div class="citation">
+                  <a href={rule.source}>Inspect source ↗</a>
+                  {rule.reviewedOn && (
+                    <time datetime={rule.reviewedOn}>
+                      Reviewed {rule.reviewedOn}
+                    </time>
+                  )}
+                </div>
+              )}
+              {rule.tests?.map((test) => (
+                <p>
+                  <a href={test.source}>{test.harness} trial ↗</a> ·{" "}
+                  {test.result}
+                </p>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div class="proof-links">
+        <a href="/about/">How the rubric works ↗</a>
+        <a href={issue.href}>Add or challenge evidence ↗</a>
+      </div>
+    </section>
     <section>
       <h2>Use this standard</h2>
       {d.command && (
@@ -51,44 +126,129 @@ const score = scoreFor(id);
       )}
       <h3>Agent prompt</h3>
       <Snippet text={d.prompt} />
-      <p>
-        <a href={"/skills/" + id + "/SKILL.md"}>Read the agent skill ↗</a>
-      </p>
+      <a href={"/skills/" + id + "/SKILL.md"}>Read the agent skill ↗</a>
     </section>
-    <section>
-      <h2>Seikika package</h2>
-      {d.package ? (
-        <>
-          <p>
-            <a href={d.package.source}>{d.package.name} ↗</a>
-          </p>
-          <Snippet text={d.package.install} />
-        </>
-      ) : (
-        <p>The catalog has no verified package for this entry yet.</p>
-      )}
-    </section>
-    <section>
-      <h2>Adoption readiness</h2>
-      <p>
-        <strong>{score.level}</strong> · {score.passed} of {score.total}{" "}
-        evidence checks passed.
-      </p>
-      <ul class="evidence">
-        {score.rules.map((rule) => (
-          <li>
-            <strong>
-              {rule.passed ? "Pass" : "Missing"} · {rule.label}
-            </strong>{" "}
-            — {rule.evidence}
-          </li>
-        ))}
-      </ul>
-      <a href="/about/">How Seikika scores entries ↗</a>
-    </section>
+    {d.package && (
+      <section>
+        <h2>Optional Seikika integration</h2>
+        <p>
+          <a href={d.package.source}>{d.package.name} ↗</a>
+        </p>
+        <Snippet text={d.package.install} />
+      </section>
+    )}
     <section>
       <h2>Primary source</h2>
       <a href={d.source}>{d.name} documentation ↗</a>
     </section>
   </div>
 </Layout>
+<style>
+  .content .review {
+    padding: clamp(18px, 3vw, 30px);
+    background: #edf2e4;
+    border: 1px solid #bfccb1;
+    border-radius: 10px;
+    margin-bottom: 30px;
+  }
+  .review-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 13px;
+  }
+  .review-head .eyebrow {
+    font: 600 11px/1.4 var(--mono);
+  }
+  .review-head h2 {
+    margin: 6px 0 0;
+    font-size: 34px;
+  }
+  .review-head :global(.score-strip) {
+    border: 0;
+    min-width: 150px;
+  }
+  .proofs {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 15px;
+  }
+  .proofs li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid #c5cfba;
+  }
+  .box {
+    border: 1px solid #7d8972;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    font: 600 14px/1 var(--mono);
+    width: 22px;
+    height: 22px;
+    color: #58644c;
+  }
+  .box.verified {
+    background: #37583a;
+    border-color: #37583a;
+    color: white;
+  }
+  .box.contrary {
+    background: #ffe1cf;
+    border-color: #a85732;
+    color: #73391f;
+  }
+  .rule-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 9px;
+    align-items: baseline;
+  }
+  .rule-title h3 {
+    font-size: 18px;
+    letter-spacing: -0.035em;
+  }
+  .rule-title span {
+    font: 600 11px/1.5 var(--mono);
+    color: #46583d;
+  }
+  .proofs p,
+  .review > p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #43513d;
+  }
+  .proofs a,
+  .proof-links a {
+    font-size: 14px;
+    text-underline-offset: 3px;
+  }
+  .citation {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .citation time {
+    font: 11px var(--mono);
+    color: #475740;
+  }
+  .proof-links {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 440px) {
+    .review-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .review-head :global(.score-strip) {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import rubric from "../../scoring/rubric.json";
 ---
 
 <Layout title="For agents · Good Standard, Bad Standard">
@@ -29,6 +30,18 @@ import Layout from "../layouts/Layout.astro";
           Agent skills discovery index · JSON ↗
         </a>
       </div>
+    </section>
+    <section>
+      <h2>Interpret an assessment</h2>
+      <p>
+        Open the evidence for the dimensions your task depends on. Each verified
+        dimension contributes one of {rubric.length} possible points. An unknown
+        marks a gap in the published evidence. A contrary result records a
+        finding against a criterion. A portable skill file gives you
+        instructions to try. Verified agent portability requires published
+        passing results in two named harnesses.{" "}
+        <a href="/about/#criteria">Read the assessment criteria ↗</a>
+      </p>
     </section>
     <section>
       <h2>Use a skill</h2>

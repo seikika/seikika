@@ -1,5 +1,6 @@
 {
   "name": "good-standard-bad-standard",
+  "description": "An Astro field guide to software development standards, their evidence and the tools that enforce them.",
   "private": true,
   "type": "module",
   "license": "MIT",

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "definition",
+    "label": "Definition",
+    "criterion": "A public specification or rule describes the expected behavior and the conditions where it applies."
+  },
+  {
+    "id": "measurement",
+    "label": "Measurement",
+    "criterion": "A documented procedure produces an observable result against a defined metric, threshold or diagnostic."
+  },
+  {
+    "id": "conformance",
+    "label": "Conformance",
+    "criterion": "Published test cases, reference fixtures or a conformance suite exercise the specified behavior with expected outcomes."
+  },
+  {
+    "id": "ci",
+    "label": "CI enforcement",
+    "criterion": "A documented automated CI check evaluates the practice and its exit status, assertion or merge policy can block a change."
+  },
+  {
+    "id": "firstRun",
+    "label": "Getting started",
+    "criterion": "A public walkthrough gives reproducible installation steps or prerequisites, a first invocation and its expected outcome."
+  },
+  {
+    "id": "adoption",
+    "label": "Real-world adoption",
+    "criterion": "A named downstream project or organization independent of the tool or practice author applies the specific practice, with a public configuration, implementation or case report."
+  },
+  {
+    "id": "guidance",
+    "label": "Agent guidance",
+    "criterion": "Reviewed, project-specific instructions tell an agent the bounded input, action, expected result and how to interpret or handle failure."
+  },
+  {
+    "id": "portability",
+    "label": "Agent portability",
+    "criterion": "Published passing test results demonstrate the same practice in at least two distinct named agent harnesses."
+  }
+]

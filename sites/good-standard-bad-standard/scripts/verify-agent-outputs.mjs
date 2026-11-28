@@ -9,8 +9,21 @@ const catalog = JSON.parse(await read("/catalog.json"));
 const index = JSON.parse(await read("/.well-known/agent-skills/index.json"));
 const llms = await read("/llms.txt");
 const overview = await read("/index.md");
+const directory = await read("/index.html");
+
+function verifyHtmlScore(html, record) {
+  const tag = html.match(
+    new RegExp('<[^>]*data-score-for="' + record.id + '"[^>]*>'),
+  )?.[0];
+  assert.ok(tag, "Missing HTML score for " + record.id);
+  assert.ok(tag.includes(`data-verified="${record.score.passed}"`), record.id);
+  assert.ok(tag.includes(`data-total="${record.score.total}"`), record.id);
+}
 const sitemap = await read("/sitemap.xml");
 const robots = await read("/robots.txt");
+assert.equal(catalog.version, 2);
+assert.equal(catalog.rubric.version, 1);
+assert.equal(catalog.rubric.dimensions.length, 8);
 assert.ok(catalog.standards.length > 0);
 assert.deepEqual(
   index.skills.map((skill) => skill.name),
@@ -48,6 +61,36 @@ for (const [i, record] of catalog.standards.entries()) {
   );
   const guide = await read(record.links.markdown);
   assert.ok(guide.includes(record.prompt));
+  const score = record.score;
+  assert.deepEqual(
+    score.rules.map((rule) => rule.id),
+    catalog.rubric.dimensions.map((d) => d.id),
+  );
+  assert.equal(score.total, catalog.rubric.dimensions.length);
+  assert.equal(score.rubricVersion, catalog.rubric.version);
+  assert.equal(score.unknown + score.contrary + score.passed, score.total);
+  assert.equal(
+    score.passed,
+    score.rules.filter((rule) => rule.status === "verified").length,
+  );
+  assert.ok(guide.includes(`${score.passed}/${score.total} verified`));
+  for (const rule of score.rules) {
+    assert.equal(rule.passed, rule.status === "verified");
+    assert.ok(guide.includes(`**${rule.label}** (${rule.status})`));
+    assert.ok(guide.includes(rule.evidence));
+    if (rule.source || rule.status !== "unknown") {
+      assert.ok(rule.source.startsWith("https://"));
+      assert.ok(guide.includes(rule.source));
+      assert.match(rule.reviewedOn, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(rule.reviewedOn <= catalog.reviewedOn);
+      assert.ok(guide.includes("Reviewed " + rule.reviewedOn));
+    }
+  }
+  const guidance = score.rules.find((rule) => rule.id === "guidance");
+  if (guidance?.passed) {
+    assert.ok(body.includes(guidance.evidence), record.id);
+    assert.ok(body.includes(guidance.source), record.id);
+  }
   if (record.package) {
     for (const document of [guide, body]) {
       assert.ok(document.includes(record.package.install), record.id);
@@ -59,12 +102,11 @@ for (const [i, record] of catalog.standards.entries()) {
   }
   assert.ok(overview.includes(`](${record.links.markdown})`));
   assert.ok(sitemap.includes(`${record.links.html}</loc>`));
-  assert.ok(
-    (await read(record.links.html + "index.html")).includes(
-      record.links.markdown,
-    ),
-  );
+  const detail = await read(record.links.html + "index.html");
+  assert.ok(detail.includes(record.links.markdown));
+  verifyHtmlScore(detail, record);
+  verifyHtmlScore(directory, record);
 }
 console.log(
-  `Verified discovery, Markdown alternates and skill integrity for ${index.skills.length} standards.`,
+  `Verified score consistency, discovery, Markdown alternates and skill integrity for ${index.skills.length} standards.`,
 );

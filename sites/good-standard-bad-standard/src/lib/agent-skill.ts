@@ -36,12 +36,23 @@ export function renderSkill(
     "",
     `Refer to [the upstream documentation](${data.source}) for configuration and prerequisites.`,
   ];
+  const guidance = data.evidence?.guidance;
+  if (guidance?.status === "verified") {
+    lines.push(
+      "",
+      "## Worked check",
+      "",
+      guidance.detail,
+      "",
+      `[Evidence and example](${guidance.source})`,
+    );
+  }
   if (data.command)
     lines.push("", "## Tool invocation", "", "```", data.command, "```");
   if (data.package)
     lines.push(
       "",
-      "## Seikika installation",
+      "## Optional Seikika installation",
       "",
       `Package: [${data.package.name}](${packageUrl}).`,
       "",

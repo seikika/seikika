@@ -1,6 +1,6 @@
 # Good Standard, Bad Standard
 
-An independent Astro microsite for developers, agents and Seikika package authors. The catalog consumes Seikika's CLI to assess adoption readiness. Seikika's own workspace and builds have no dependency on this site.
+An independent Astro microsite for developers, agents and Seikika package authors. The catalog consumes Seikika’s CLI to score cited evidence about software engineering practices. Seikika's own workspace and builds have no dependency on this site.
 
 ## Build and deploy
 
@@ -20,6 +20,8 @@ Run `npm run deploy` with Cloudflare Pages access to build and deploy to the exi
 
 Add or update one record in [the collection data](src/data/standards.json). Give each record a stable URL slug, a tool name, an actionable standard, applicable languages or technologies, upstream documentation and an adoption prompt. Include a command when a reproducible invocation is available. For a known package, identify its publisher or maintainer, source and installation instructions.
 
-Astro's collection schema validates entries before rendering. The [Seikika scorecard](scoring/seikika.yaml) checks five signals and reports evidence per entry. Its levels describe how much adoption material the catalog contains. The [Lighthouse recipe](public/recipes/lighthouse/README.md) demonstrates a separate scorecard that grades measured software behavior.
+Astro's collection schema validates entries before rendering. The [public rubric](scoring/rubric.json) defines eight dimensions. Record a reviewed claim in the entry’s `evidence` object under its dimension ID with `status` (`verified`, `contrary` or `unknown`), `detail` describing the practice and observed result, an HTTPS `source` for that claim, and the date you checked it (`reviewedOn` in YYYY-MM-DD format). An omitted dimension is unknown. For verified portability, include a `tests` array giving each named harness, the HTTPS URL for its test result and the result (`pass`, `fail` or `inconclusive`). Two distinct harnesses must pass. Use a sourced unknown to preserve a blocked trial. A scoped contrary judgment needs a failed outcome in a comparison across two completed harness trials.
+
+The [Seikika scorecard](scoring/seikika.yaml) awards one point for each verified dimension, out of eight. Commands, generated skills and package metadata carry zero points by themselves. [The collector](scoring/evidence.mjs) records the review date and retains contrary and unknown findings separately. The catalog publishes these same assessments, sources and versions in HTML, Markdown and JSON. The [Lighthouse recipe](public/recipes/lighthouse/README.md) demonstrates a separate scorecard that grades measured software behavior.
 
 Compare coverage against [CodeRabbit's current tool list](https://docs.coderabbit.ai/tools/list) when updating the inventory. The baseline includes both open-source tools and commercial integrations. Each standard is also published in Markdown, JSON and Agent Skills format.

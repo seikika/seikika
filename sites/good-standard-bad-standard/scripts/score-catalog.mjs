@@ -13,6 +13,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { asRecord, verdict } from "../scoring/evidence.mjs";
+import "./verify-scoring.mjs";
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const localCli = resolve(root, "../../target/debug/seikika");
 const cli =
@@ -40,25 +43,7 @@ try {
       join(temporaryPortal, filename),
     );
   }
-  const records = standards.map(
-    ({ id, standard, languages, source, prompt, command, package: pkg }) =>
-      JSON.stringify({
-        type: "record",
-        kind: "standard",
-        externalId: "standard:" + id,
-        data: {
-          id,
-          standard,
-          languages,
-          source,
-          prompt,
-          command: command ?? "",
-          packageName: pkg?.name ?? "",
-          packageSource: pkg?.source ?? "",
-          packageInstall: pkg?.install ?? "",
-        },
-      }),
-  );
+  const records = standards.map((entry) => JSON.stringify(asRecord(entry)));
   mkdirSync(join(temporaryPortal, "fixtures"));
   writeFileSync(
     join(temporaryPortal, "fixtures/catalog.ndjson"),
@@ -70,18 +55,15 @@ try {
   });
   const results = JSON.parse(
     readFileSync(join(temporaryPortal, "expected/scorecards.json"), "utf8"),
-  ).adoption;
-  for (const id of ids) {
-    const rules = Object.values(results?.["standard:" + id]?.rules ?? {});
-    if (
-      rules.length !== 5 ||
-      rules.some((outcome) => !["pass", "fail"].includes(outcome))
-    ) {
-      throw new Error("Missing or inconclusive Seikika score for " + id);
-    }
-  }
+  )["standard-evidence"];
+  const scores = Object.fromEntries(
+    standards.map((entry) => [
+      entry.id,
+      verdict(entry, results["standard:" + entry.id]),
+    ]),
+  );
   const stagedScores = join(staging, "scores.json");
-  writeFileSync(stagedScores, JSON.stringify(results, null, 2) + "\n");
+  writeFileSync(stagedScores, JSON.stringify(scores, null, 2) + "\n");
   renameSync(stagedScores, join(generated, "scores.json"));
 } finally {
   rmSync(temporaryPortal, { recursive: true, force: true });
