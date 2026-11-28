@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "Seikika v1 stdio pull connector SDK",
+  "scripts": { "check": "node --check index.mjs" },
   "files": ["index.mjs", "index.d.mts", "README.md"],
   "engines": { "node": ">=22" },
   "exports": { ".": { "types": "./index.d.mts", "import": "./index.mjs" } }
