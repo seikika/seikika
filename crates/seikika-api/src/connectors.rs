@@ -770,6 +770,8 @@ mod tests {
                 timeout: Duration::from_secs(30),
                 requested_by: "user:test".into(),
             });
+            let dispatched = state.hub.take("github", Duration::ZERO).await;
+            assert_eq!(dispatched[0]["command_id"], command);
             let mut batch: Vec<Value> = (0..kept)
                 .map(|i| {
                     let mut msg = record(i);

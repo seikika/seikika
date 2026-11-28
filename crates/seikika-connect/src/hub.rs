@@ -788,8 +788,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_snapshot_reconciles_only_the_ids_seen_for_its_kind() {
+    #[tokio::test]
+    async fn a_snapshot_reconciles_only_the_ids_seen_for_its_kind() {
         let hub = Hub::new();
         let id = hub.enqueue(Request {
             command: "resync",
@@ -797,6 +797,10 @@ mod tests {
             kind: None,
             ..req(&[], "background")
         });
+        assert_eq!(
+            hub.take("github", Duration::ZERO).await[0]["command_id"],
+            id
+        );
         let records = [
             json!({"type": "record", "command_id": id, "kind": "repository", "externalId": "one"}),
             json!({"type": "record", "command_id": id, "kind": "team", "externalId": "team"}),
