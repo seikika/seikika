@@ -9,3 +9,7 @@ Pin the source to 7fbdc882. Pair a fresh agent using the existing guide, scoped 
 | JSON Schema maintenance | Missing title | Draft 2020-12 validation accepts an accepted message carrying a valid run_id, rejects a missing or malformed run_id, and permits an optional executor_run_id. |
 
 For the mechanical trials, isolate each defect, repair it, and introduce the behavior-only defect on a structurally green artifact. Require the intended rule to fail with actionable evidence and the independent oracle to fail on a misleading green. Repeat the sequence three times. Record exit codes and timing. For the agent trials, score functional completion and scoped tool use separately. A successful repair without using the skill counts as a functional success. A passed standard without a working artifact counts as a loss. Do not claim reduced tokens or general speedup from six subjects.
+
+## Follow-up after the cued tasks
+
+Repeat the package and schema pairs with fresh writers and identical starting defects. Replace the diagnostic request with a routine maintenance request. Tell both arms the visible metadata problem and ask for a release-readiness handoff. Supply no clue about the behavior-only defect. Use the original independent oracles and report whether the artifact was repaired, whether the issue was discovered but left unresolved, or whether it was missed. Do not count an unrepaired warning as a functional pass. The four additional agents test whether the favorable cued result survives removal of the hint.
