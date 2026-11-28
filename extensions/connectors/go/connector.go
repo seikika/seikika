@@ -20,6 +20,7 @@ const maxFrame = 8 << 20
 
 var kindName = regexp.MustCompile("^[a-z0-9-]+$")
 var recordID = regexp.MustCompile("^[a-z0-9-]+:.+$")
+var timestamp = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
 var commandID = regexp.MustCompile("^cmd_[A-Za-z0-9]+$")
 
 // Data contains the JSON fields consumed by the portal mapping.
@@ -182,8 +183,9 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 		}
 	}
 	if _, exists := cmd["deadline"]; exists {
-		deadline, err := time.Parse(time.RFC3339Nano, field(cmd, "deadline"))
-		if err != nil {
+		stamp := field(cmd, "deadline")
+		deadline, err := time.Parse(time.RFC3339Nano, stamp)
+		if err != nil || !timestamp.MatchString(stamp) || deadline.Year() == 0 {
 			return &Error{"invalid_command", "invalid deadline"}
 		}
 		var cancel context.CancelFunc

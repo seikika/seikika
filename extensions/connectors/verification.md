@@ -1,18 +1,20 @@
 # Backend connector verification
 
-The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. It was tested on PR #183 at `cacad6d4089c2aea7495d89d889a739f13fca957` on 2026-11-28, using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
+The maintainer checks below exercise the package author's path from a standalone executable to a served entity. The branch is `feature/backend-connector-wire-v1`. The verified base is `main` at `924743da4b422d2e435b2bcd3af6383eaaecf3cf`, the squash merge of [PR #183](https://github.com/seikika/seikika/pull/183). Its tree matches the PR’s final head `cacad6d4089c2aea7495d89d889a739f13fca957`. The checks ran on 2026-11-28 using Linux x86-64, Python 3.12.14, Node 24.22.3, TypeScript 5.9.3, Go 1.24.6 and Rust 1.97.0.
 
 ## What ran
 
 | Connector | Shared SDK command vectors | Current CLI against real Grafana | Released 0.2.1 CLI against HTTP fixture |
 | --- | ---: | --- | --- |
-| Python dashboard reader | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
-| TypeScript on Node | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
-| Go dashboard reader | 21 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+| Python dashboard reader | 27 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+| TypeScript on Node | 27 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
+| Go dashboard reader | 27 passed | 11/11 kit checks, drive, report, serve and refresh passed | 10/10 kit checks, drive, report, serve and refresh passed |
 
 The Docker check provisioned the repository's `seikika-runtime` dashboard in `grafana/otel-lgtm:0.41.2`. All three readers produced identical record data. The offline report contained `dashboard:seikika-runtime`, the served entity had title `Seikika runtime`, and the HTTP refresh returned a successful correlated command with one record and a snapshot. Each language also passed the current CLI/HTTP checks against a deterministic loopback fixture. [Dashboard fixture](../../examples/cloudflare-containers/observability/dashboard.json) · [Integration runner](tests/check.py)
 
-Additional cases checked UTF-8/CRLF, invalid JSON and unknown messages, 8 MiB boundaries, a missing final LF, oversized record output, duplicate scopes, expired and invalid deadlines, missing dashboards, upstream HTTP 503, and both legacy command IDs. The multi-kind sources completed an empty scan, emitted a record for a second kind, failed during that scan, omitted its snapshot marker, and stayed available for the next command. Each test checked that the private callback diagnostic stayed out of stdout and stderr. The host returned HTTP 400 for malformed JSON and 422 for an unknown ingest message. [Named command vectors](tests/cases.json) · [Multi-kind source fixtures](tests/sources)
+Additional cases checked UTF-8/CRLF, invalid JSON and unknown messages, 8 MiB boundaries, a missing final LF, oversized record output, duplicate scopes, expired and invalid deadlines, missing dashboards, upstream HTTP 503, and both legacy command IDs. The multi-kind sources completed an empty scan, emitted a record for a second kind, failed during that scan, omitted its snapshot marker, and stayed available for the next command. Each test checked that the private callback diagnostic stayed out of stdout and stderr. A separate offline report retained an unsolicited record and discarded a record, delete and completion tagged for another command. The host returned HTTP 400 for malformed JSON and 422 for an unknown ingest message. [Named command vectors](tests/cases.json) · [Multi-kind source fixtures](tests/sources)
+
+The loopback suite also passed with Python 3.10.22, Node 22.18.0 and Go 1.21.13. It exercised the same 27 command vectors and the report, serve and refresh checks on each. Fractional timestamps include one- and nine-digit fractions. Invalid civil dates and numeric offsets fail as typed command errors.
 
 The first Python connector and raw Perl connector each passed 11/11 checks on the branch and 10/10 on the released host. Python wheel and npm tarball installs in clean local consumers each passed 11/11. A separate Go consumer built from the README with an offline module replacement and passed 11/11. The standalone Go dashboard executable also passed the new-language `--candidate` path.
 

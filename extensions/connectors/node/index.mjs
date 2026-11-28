@@ -53,8 +53,8 @@ async function* commands() {
 
 function parseDeadline(value) {
   const error = () => new ConnectorError('invalid_command', 'invalid deadline');
-  if (typeof value !== 'string' ||
-      !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(value)) {
+  if (typeof value !== 'string' || value.startsWith('0000-') ||
+      !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$/.test(value)) {
     throw error();
   }
   // Date.parse normalizes dates such as February 31. Check the civil fields

@@ -19,5 +19,11 @@
   {"name":"deadline needs an explicit offset","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T01:00:00"},"error":"invalid_command"},
   {"name":"invalid calendar date","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-02-31T12:00:00Z"},"error":"invalid_command"},
   {"name":"offset deadline","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T00:00:00.123+01:00"},"events":["record","snapshot_complete"]},
+  {"name":"single fractional digit","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-08-01T00:00:00.1Z"},"events":["record","snapshot_complete"]},
+  {"name":"nanosecond precision","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-08-01T00:00:00.123456789Z"},"events":["record","snapshot_complete"]},
+  {"name":"invalid offset minute","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T00:00:00+01:60"},"error":"invalid_command"},
+  {"name":"invalid offset hour","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-01-01T00:00:00+24:00"},"error":"invalid_command"},
+  {"name":"comma fraction","command":{"command":"resync","kinds":["dashboard"],"deadline":"2099-08-01T00:00:00,5Z"},"error":"invalid_command"},
+  {"name":"year outside SDK range","command":{"command":"resync","kinds":["dashboard"],"deadline":"0000-01-01T00:00:00Z"},"error":"invalid_command"},
   {"name":"still serving after failures","command":{"command":"resync","kinds":["dashboard"]},"events":["record","snapshot_complete"]}
 ]

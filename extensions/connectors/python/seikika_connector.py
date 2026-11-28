@@ -12,7 +12,8 @@ MAX_FRAME = 8 * 1024 * 1024
 ID = re.compile(r"[a-z0-9-]+:.+")
 COMMAND_ID = re.compile(r"cmd_[A-Za-z0-9]+")
 TIMESTAMP = re.compile(
-    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})"
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]+))?"
+    r"(Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
 )
 
 
@@ -72,12 +73,14 @@ def _deadline(command):
         return None
     try:
         stamp = command["deadline"]
-        if not isinstance(stamp, str) or not TIMESTAMP.fullmatch(stamp):
+        match = TIMESTAMP.fullmatch(stamp) if isinstance(stamp, str) else None
+        if match is None:
             raise ValueError()
-        value = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if value.tzinfo is None:
-            raise ValueError()
-        return value
+        civil, fraction, offset = match.groups()
+        # Python 3.10 accepts only three or six fractional digits.
+        if fraction:
+            civil += "." + fraction[:6].ljust(6, "0")
+        return datetime.fromisoformat(civil + ("+00:00" if offset == "Z" else offset))
     except (AttributeError, ValueError):
         raise ConnectorError("invalid_command", "invalid deadline") from None
 
