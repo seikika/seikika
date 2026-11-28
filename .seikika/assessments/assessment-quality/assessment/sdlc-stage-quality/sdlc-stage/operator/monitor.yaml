@@ -7,13 +7,15 @@ assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-28
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/monitor.yaml.
-      scripts/m4-acceptance.sh checks freshness and diagnostics;
-      experiments/otel-testbed/scripts/score.sh exercises OTLP and Prometheus
-      catalog evidence. The assessment identifies the distinction.
+      The operator assessment says monitoring requires a source build. A
+      checksum-verified published v0.2.1 CLI served the expected Prometheus
+      metrics, as recorded in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md.
+    suggestion: >-
+      Revise the original stage assessment to distinguish released Prometheus
+      support from OTLP and multiple-portal evidence.
   - criterion: complete
     verdict: pass
     reason: >-
@@ -21,15 +23,13 @@ verdicts:
       a missing operator pack, and docs/design/observability.md explains the
       separate telemetry configuration.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The scripts at scripts/m4-acceptance.sh and
-      experiments/otel-testbed/scripts/score.sh can reproduce their check
-      scopes, but the original release claim stops at v0.1.1 and the current
-      release documentation describes v0.2.1.
-    suggestion: >-
-      Retest the telemetry endpoints from a current published artifact and
-      cite its version, keeping the single-reference finding separate.
+      The release metadata, checksum and two named metric observations are
+      recorded in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md.
+      The result can be reproduced over loopback with the released CLI and the
+      reference fixtures.
   - criterion: actionable
     verdict: pass
     reason: >-

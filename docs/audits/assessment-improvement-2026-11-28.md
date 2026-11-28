@@ -134,3 +134,5 @@ The [fourteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/
 The [fifteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-15/README.md) refreshes six original assessments, resolves three evidence requests, and verifies the underlying entity IDs for independent handoffs.
 
 The [sixteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-16/README.md) improves connector source evidence and verifies that the queue collects a current original brief alongside a review repair.
+
+The [seventeenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-17/README.md) verifies released monitoring evidence and records assessment command phase timings with identical queue output.

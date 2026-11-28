@@ -554,6 +554,19 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     assert_eq!(record["scope"]["action"], "assess");
     assert_eq!(record["exitCode"], 0);
     assert!(record.get("campaignProgress").is_none());
+    let total = record["elapsedMs"].as_u64().unwrap();
+    let phases = &record["phaseElapsedMs"];
+    let sum: u64 = [
+        "setupAndCollection",
+        "derive",
+        "check",
+        "render",
+        "prepareManifest",
+    ]
+    .into_iter()
+    .map(|phase| phases[phase].as_u64().unwrap())
+    .sum();
+    assert!((sum..=sum + 4).contains(&total));
     assert_eq!(
         record["outputSha256"],
         Sha256::digest(&output.stdout)

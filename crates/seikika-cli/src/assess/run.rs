@@ -11,6 +11,25 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Instant;
 
+pub(super) struct Phases {
+    pub collected: Instant,
+    pub derived: Instant,
+    pub checked: Instant,
+    pub rendered: Instant,
+}
+
+impl Phases {
+    fn elapsed_ms(&self, started: Instant, prepared: Instant) -> Value {
+        json!({
+            "setupAndCollection": (self.collected - started).as_millis(),
+            "derive": (self.derived - self.collected).as_millis(),
+            "check": (self.checked - self.derived).as_millis(),
+            "render": (self.rendered - self.checked).as_millis(),
+            "prepareManifest": (prepared - self.rendered).as_millis(),
+        })
+    }
+}
+
 pub(super) struct Record<'a> {
     pub options: &'a Check,
     pub root: &'a Path,
@@ -21,6 +40,7 @@ pub(super) struct Record<'a> {
     pub campaign_progress: Option<&'a Value>,
     pub code: u8,
     pub started: Instant,
+    pub phases: Phases,
 }
 
 fn hex(hash: impl AsRef<[u8]>) -> String {
@@ -182,6 +202,7 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         campaign_progress,
         code,
         started,
+        phases,
     } = run;
     let (coverage, extra_records) = connector_coverage(options, manifest, inputs);
     let rubrics: BTreeMap<_, _> = manifest
@@ -209,6 +230,8 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
     doc["additionalInputRecords"] = extra_records;
     doc["rubricHashes"] = json!(rubrics);
     doc["tools"] = json!(tool_versions(options, manifest));
-    doc["elapsedMs"] = json!(started.elapsed().as_millis());
+    let prepared = Instant::now();
+    doc["elapsedMs"] = json!((prepared - started).as_millis());
+    doc["phaseElapsedMs"] = phases.elapsed_ms(started, prepared);
     save(path, &doc)
 }

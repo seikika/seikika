@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 type AssessmentKey = (String, String);
 
@@ -318,7 +319,7 @@ fn read_entity_file(options: &mut Check) -> Result<(), String> {
 
 /// Validate local assessment files and describe the scoped assessment work.
 pub fn check(mut options: Check) -> ExitCode {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     if options.share_rubrics && options.output != "json" {
         return check_error(
             &options,
@@ -345,12 +346,15 @@ pub fn check(mut options: Check) -> ExitCode {
                 );
             }
         };
+    let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
+    let derived = Instant::now();
     let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
     let (report, code) = match check_report(options, &m, &d, &files) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
     };
+    let checked = Instant::now();
     let output = if options.output == "json" {
         format!("{}\n", seikika_derive::pyjson::pretty(&report))
     } else if options.queue {
@@ -358,6 +362,7 @@ pub fn check(mut options: Check) -> ExitCode {
     } else {
         check_markdown(&report)
     };
+    let rendered = Instant::now();
     if let (Some(path), Some(files_hash)) = (&options.run_manifest, files.digest)
         && let Err(error) = run::write(
             path,
@@ -371,6 +376,12 @@ pub fn check(mut options: Check) -> ExitCode {
                 campaign_progress: report.get("campaignProgress"),
                 code,
                 started,
+                phases: run::Phases {
+                    collected,
+                    derived,
+                    checked,
+                    rendered,
+                },
             },
         )
     {

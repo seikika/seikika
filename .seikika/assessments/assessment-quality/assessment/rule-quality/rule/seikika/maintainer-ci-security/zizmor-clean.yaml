@@ -21,15 +21,14 @@ verdicts:
       the remaining findings need. docs/design/thresholds.md distinguishes the
       gold rule from the lower severity thresholds.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The precise reported ignore trial is not among the named fixtures in
-      .seikika/tests/standards.test.yaml.
-      packages/github-actions/fragments/github-actions.yaml supports the
-      policy reading without reproducing every empirical claim.
-    suggestion: >-
-      Add a fixed-version lint example that records the rule and the stated
-      suppression reason.
+      The paired SARIF in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md
+      showed the exact scorecard concern. The non-unpinned result disappeared
+      when the fixture exception was honored, while the unpinned-uses result
+      remained and is outside the gold rule in
+      packages/github-actions/fragments/github-actions.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-

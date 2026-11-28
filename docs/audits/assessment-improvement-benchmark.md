@@ -36,6 +36,7 @@ Register the following candidate bars before scoring after a telemetry and headr
 - Effectiveness against C requires at least a 10 percentage point lift in verified repair recall, with the registered corrected inferential interval excluding zero and guardrails met. Report the same comparison to B, with multiplicity handling registered for both comparisons.
 - Efficiency against C requires at least a 20% reduction in agent-visible tool-result characters across phases 1–3 at verified repair recall within 5 percentage points of C, with guardrails met and the protocol 2 exact two-sided Mann–Whitney test passing Holm-adjusted alpha 0.05 across registered cost hypotheses. Count characters after agent-side truncation, including stdout and stderr exposed to the agent. Preserve raw byte counts separately. Require adequate headroom on recall and ensure lower reads do not come from early failure.
 - Record p50 and p90 wall time, uncached/cached input and output tokens, reasoning tokens when available, total cost, command/test time, human supervision minutes, tool calls by class, and time from first verified repair to published verification. These are descriptive unless a separate measured hypothesis is frozen. Exact provider token telemetry is optional and unavailable measurements stay null. No replacement metric can decide a frozen hypothesis once the run begins.
+- Retain `phaseElapsedMs` from each available Seikika run manifest to diagnose tool time. Compare end-to-end wall time using the same harness clock across arms.
 
 ## Sampling and analysis
 

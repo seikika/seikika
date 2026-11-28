@@ -20,15 +20,13 @@ verdicts:
       The review distinguishes the rule output from suppression policy and
       establishes the appropriate tier in docs/design/thresholds.md.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The severity fixture in .seikika/tests/standards.test.yaml confirms the
-      count and line evidence, while the reported suppression trial has no
-      retained input described in
-      packages/github-actions/fragments/github-actions.yaml.
-    suggestion: >-
-      Attach the pinned suppression fixture and a comparison of the normalized
-      finding results.
+      A synthetic checkout workflow in
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md
+      reproduced the scored mechanism at zizmor 1.32.0. A documented fixture
+      exception removed one Medium result from default SARIF and --no-ignores
+      restored it. The default output had no suppressed record for it.
   - criterion: actionable
     verdict: pass
     reason: >-

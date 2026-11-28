@@ -51,8 +51,10 @@ kinds:
       hash:
         type: string
         description: >-
-          SHA-256 (12 hex) of the crate's src/ and tests/ files and Cargo.toml: an
-          assessment is stale when any of them changes.
+          The first 12 hex digits of a SHA-256 over Rust files under src/ and
+          tests/ and the crate's Cargo.toml. Changes to those paths or contents
+          invalidate a review. Build scripts and non-Rust inputs fall outside this
+          hash.
       reviewState:
         type: string
         description: "crate-design assessment: fresh, stale or missing."

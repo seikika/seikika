@@ -326,8 +326,10 @@ seikika assess check .seikika --skip runner,github-actions \
 - A run manifest records the checked-out Git commit and tree, a dirty flag, tool versions,
   connector coverage, rubric hashes, and digests of parsed assessment files, collected input and
   output. For dirty work, retain the patch and files alongside it. Skipped connectors, unknown
-  tools and collector failures stay explicit. Externally managed cache state and provider token
-  usage require separate instrumentation.
+  tools and collector failures stay explicit. Completed checks include `phaseElapsedMs` for
+  setup and collection, derivation, checking, rendering and manifest preparation. Their rounded
+  millisecond durations partition `elapsedMs` up to rounding and end before the final write.
+  Externally managed cache state and provider token usage require separate instrumentation.
 - After a layout move, keep entity IDs and verify the subjects whose hashes changed. Refresh
   a review binding only after comparing its cited sources and current subject with the reviewed
   version. The CLI records the changed input and keeps the old verdict available for inspection.
