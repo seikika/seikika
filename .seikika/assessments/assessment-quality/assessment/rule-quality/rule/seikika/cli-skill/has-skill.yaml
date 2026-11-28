@@ -23,21 +23,21 @@ verdicts:
   - criterion: reproducible
     verdict: unsure
     reason: >-
-      docs/design/cli-skills.md allows a skill to serve multiple commands. A
-      command slug check alone cannot reproduce the difference between an
-      accidental mention and intentional shared coverage.
+      The coverage predicate in .seikika/standards/cli.yaml counts any skill
+      path. docs/design/cli-skills.md permits genuine shared coverage. The
+      current evidence cannot tell a shared skill from an incidental mention.
     suggestion: >-
-      Define explicit ownership for shared command skills and include a
-      positive shared-skill case and a negative incidental-mention case.
+      Pin one permitted shared skill and one incidental command mention as
+      separate fixtures.
   - criterion: actionable
     verdict: unsure
     reason: >-
-      The metadata proposal would expose ownership, and
-      .seikika/standards/cli.yaml also asks for usable flags and exit
-      behavior. Flag validation alone leaves that part without evidence.
+      The proposed explicit ownership only resolves coverage.
+      .seikika/standards/cli.yaml also asks the skill to document flags and
+      exit behavior.
     suggestion: >-
-      Specify how command coverage, flags, and exit-code guidance are
-      verified, including the shared-skill case.
+      Give a separate procedure to validate invocation, flags and exit
+      behavior.
 summary: >-
   Reviewed in the agent instruction and skill standards batch using the
   pre-change collector behavior and the current source evidence.

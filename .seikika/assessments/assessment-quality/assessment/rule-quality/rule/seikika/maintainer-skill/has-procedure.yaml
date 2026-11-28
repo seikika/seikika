@@ -28,15 +28,12 @@ verdicts:
       claim reproducible. The three-item choice is now recorded in
       docs/design/thresholds.md.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The ordered-list proposal handles structural false positives in
-      crates/seikika-connector-workspace/src/skills.rs. The suggested
-      single-command exemption still depends on deciding when the task needs a
-      procedure.
-    suggestion: >-
-      Define and test the intended scope of the single-command case before
-      using it to waive the procedure requirement.
+      The proposed ordered-list check is independently actionable and is now
+      exercised in crates/seikika-connector-workspace/src/skills.rs. The
+      optional shortcut needs separate policy evidence before changing
+      .seikika/standards/skills.yaml.
 summary: >-
   Reviewed in the agent instruction and skill standards batch using the
   pre-change collector behavior and the current source evidence.

@@ -288,8 +288,9 @@ scorecards:
         entity.missingPaths + (entity.readme.matches('[^[:space:]]') ? [] : ['no
         pre-registration README path'])
       fix: >-
-        Point readme at the benchmark's pre-registration and results at its
-        published results, as paths that exist in the repository.
+        In the benchmark entry in .seikika/benchmarks, set readme to the
+        pre-registration. Fix any listed results or prompts path to point to
+        published results or committed prompts in the repository.
       rationale: >-
         The catalog entry is the index to the pre-registered bar and the
         published result; a dead path means neither can be read or checked

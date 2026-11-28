@@ -128,3 +128,5 @@ The [eleventh 20-assessment batch](evidence/assessment-improvement-2026-11-28/ba
 The [twelfth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-12/README.md) corrects connector fixture counts and verifies the new Meets gate even when a queue filter hides every open repair.
 
 The [thirteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-13/README.md) repairs plugin command validation, aligns the starter portal's CODEOWNERS guidance, and verifies that filtered gate output explains the verdict.
+
+The [fourteenth 20-assessment batch](evidence/assessment-improvement-2026-11-28/batch-14/README.md) validates connector hub behavior, repairs benchmark instructions, and verifies recorded authorship on the queue.

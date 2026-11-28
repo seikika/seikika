@@ -28,14 +28,12 @@ verdicts:
       .seikika/tests/standards.test.yaml verify which evidence each benchmark
       state is asked to supply.
   - criterion: actionable
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The suggested identity and deterministic checks improve two conditions.
-      .seikika/standards/benchmarks.yaml still treats completed entries
-      through sound-method rather than method-registered.
-    suggestion: >-
-      Describe how completed and blocked benchmarks are checked together
-      before claiming registration cannot be skipped by a status change.
+      The suggested identity and deterministic checks change registrationGaps
+      and reviewerGaps. .seikika/standards/benchmarks.yaml reuses those fields
+      from sound-method for completed entries and method-registered for
+      designed or blocked entries.
 summary: >-
   Reviewed in the benchmark and meta-standards batch using the pre-change
   collector behavior and the current source evidence.

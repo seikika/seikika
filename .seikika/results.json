@@ -845,38 +845,6 @@
           "833e4fc9"
         ]
       },
-      "assessment:assessment-quality/assessment:crate-design/crate:seikika-secrets": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:acme/app-approval/permissions-match-snapshot": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:acme/github-app-hygiene/only-approved-apps": {
-        "cites-everything": [
-          "833e4fc9",
-          "ba345f2b"
-        ],
-        "cites-for-findings": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:acme/ownership/branch-protected": {
-        "cites-everything": [
-          "55caed82",
-          "833e4fc9",
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:rule-quality/rule:acme/ownership/claim-verified": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
         "cites-everything": [
           "55caed82"
@@ -4420,6 +4388,9 @@
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-13/README.md": {
         "level": "silver"
       },
+      "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-14/README.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/chronology.md": {
         "level": "silver"
       },
@@ -6380,10 +6351,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-secrets": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-store": {
         "level": "gold"
@@ -6392,29 +6360,16 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:acme/app-approval/permissions-match-snapshot": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:acme/github-app-hygiene/only-approved-apps": {
-        "failing": {
-          "cites-everything": 2,
-          "cites-for-findings": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:acme/ownership/branch-protected": {
-        "failing": {
-          "cites-everything": 3
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:acme/ownership/claim-verified": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:rule-quality/rule:acme/ownership/has-owner": {
         "level": "gold"

@@ -28,14 +28,15 @@ verdicts:
       and the new .seikika/tests/standards.test.yaml expectation isolate the
       missing declaration and keep existing-path checks separate.
   - criterion: actionable
-    verdict: unsure
+    verdict: fail
     reason: >-
-      The proposed naming helper depends on name but benchmark entries use id,
-      as shown in crates/seikika-connector-workspace/src/data.rs and
-      .seikika/benchmarks/s4s-fresh-agent.yaml.
+      The repair guidance in .seikika/standards/benchmarks.yaml now includes
+      the prompts path supplied in .seikika/seikika.yaml. The original
+      proposed naming helper relies on name, which benchmark records use id to
+      identify.
     suggestion: >-
-      Use an identifier the benchmark records actually supply, and include a
-      passing example that reuses a legitimate registration file.
+      Use the benchmark ID for any additional naming check, and retest
+      legitimate shared registration files.
 summary: >-
   Reviewed in the benchmark and meta-standards batch using the pre-change
   collector behavior and the current source evidence.

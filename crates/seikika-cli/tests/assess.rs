@@ -442,7 +442,7 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     std::fs::write(
         &path,
         format!(
-            "{}rubricHash: \"{}\"\n",
+            "{}rubricHash: \"{}\"\ncontributors: [review-partner]\n",
             ASSESSMENT.replace("0123456789ab", "000000000000"),
             "0".repeat(64)
         ),
@@ -480,7 +480,22 @@ fn scoped_queue_explains_versions_and_binds_briefs_to_existing_files() {
     assert_eq!(row["versions"]["subject"]["current"], "0123456789ab");
     assert_eq!(row["versions"]["subject"]["recorded"], "000000000000");
     assert_eq!(row["assessmentPath"], "assessments/previous-layout.yml");
+    assert_eq!(row["recordedAssessor"], "test");
+    assert_eq!(
+        row["recordedContributors"],
+        serde_json::json!(["review-partner"])
+    );
     assert_eq!(row["brief"]["file"], row["assessmentPath"]);
+    let markdown = seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "--queue",
+        "--entity",
+        "thing:a",
+    ]);
+    assert!(stdout(&markdown).contains("Recorded assessor test with contributors review-partner."));
     let record: Value = serde_json::from_slice(&std::fs::read(record_path).unwrap()).unwrap();
     assert_eq!(record["connectors"]["things"]["status"], "fixture");
     assert_eq!(record["scope"]["action"], "assess");

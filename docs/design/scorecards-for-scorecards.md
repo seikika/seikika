@@ -287,6 +287,9 @@ seikika assess check .seikika --skip runner,github-actions \
   and uncertain evidence. Use `--action` to select repair, evidence collection, assessment, or
   independent review work. The result includes counts before the action and presentation limits.
   Current findings include the criterion's reason, suggested change and any missing citation.
+  Rows with an existing assessment file report `recordedAssessor` and any
+  `recordedContributors`. A review row also identifies the original participants whose
+  assessment is under review.
   `campaignProgress` gives the Meets counts for the selected subjects and the entire campaign.
   An explicit subject selection also lists its passing IDs in `selected.meetingEntities`.
   Selecting an action or limiting displayed items leaves that evidence intact.

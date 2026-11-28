@@ -21,14 +21,12 @@ verdicts:
       declaration fields in .seikika/standards/benchmarks.yaml identify the
       scope. The defect is the judgment about the placeholder it identifies.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The original passes hard-to-game while conceding a meaningless question
-      satisfies .seikika/standards/benchmarks.yaml. The cost comparison is a
-      judgment rather than a result in the cited record.
-    suggestion: >-
-      State that the rule checks declaration shape and use a concrete good
-      question and a placeholder as the reproducible boundary.
+      .seikika/standards/benchmarks.yaml tests declaration shape with a
+      nonblank question field and named layer and status checks. The original
+      discloses that a placeholder question clears that boundary, which is
+      reproducible from the predicate.
   - criterion: actionable
     verdict: pass
     reason: >-

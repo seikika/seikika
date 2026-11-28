@@ -301,6 +301,15 @@ pub(super) fn pending(
     row["action"] = json!(action);
     row["reasons"] = json!(reasons);
     row["assessmentPath"] = json!(path);
+    if let Some(doc) = doc {
+        row["recordedAssessor"] = doc["assessor"]["name"].clone();
+        if let Some(contributors) = doc["contributors"]
+            .as_array()
+            .filter(|names| !names.is_empty())
+        {
+            row["recordedContributors"] = json!(contributors);
+        }
+    }
     row["versions"] = json!({
         "subject": { "field": rubric.subject(), "current": subject, "recorded": doc.map(|d| &d["subjectHash"]) },
         "rubric": { "current": rubric_hash, "recorded": doc.map(|d| &d["rubricHash"]) },
@@ -479,6 +488,7 @@ pub(super) fn markdown(report: &Value) -> String {
             row["rubric"].as_str().unwrap_or_default(),
             row["assessmentPath"].as_str().unwrap_or_default()
         );
+        write_recorded_assessor(&mut out, row);
         if let Some(author) = row["originalAssessor"].as_str()
             && row["action"] == "hand-off-review"
         {
@@ -522,6 +532,26 @@ pub(super) fn markdown(report: &Value) -> String {
     }
     out.push_str(&super::check_markdown(report));
     out
+}
+
+fn write_recorded_assessor(out: &mut String, row: &Value) {
+    if let Some(author) = row["recordedAssessor"].as_str() {
+        let contributors = row["recordedContributors"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>();
+        if contributors.is_empty() {
+            let _ = writeln!(out, "  Recorded assessor {author}.");
+        } else {
+            let names = contributors.join(", ");
+            let _ = writeln!(
+                out,
+                "  Recorded assessor {author} with contributors {names}."
+            );
+        }
+    }
 }
 
 #[cfg(test)]

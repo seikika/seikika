@@ -30,12 +30,12 @@ verdicts:
   - criterion: actionable
     verdict: unsure
     reason: >-
-      The suggested regex and evidence changes leave the substring route the
-      original also identifies. crates/seikika-cli/src/meta.rs is the source
-      of all three branches.
+      packages/meta-scoring/fragments/catalog.yaml contains the punctuation,
+      substring and evidence branches. The proposed change still leaves
+      accidental matches to checked field names.
     suggestion: >-
-      Specify a regression for the substring branch alongside the punctuation
-      and evidence cases.
+      Include a test for a prose word containing a checked field as well as
+      isolated punctuation and unrelated dynamic evidence.
 summary: >-
   Reviewed in the benchmark and meta-standards batch using the pre-change
   collector behavior and the current source evidence.

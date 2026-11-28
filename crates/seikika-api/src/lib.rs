@@ -1,5 +1,8 @@
-//! The Seikika server (docs/v1-spec.md §4): snapshot loop + REST API. Later milestones add
-//! authorization (M3), MCP, the UI host and connectors (M4).
+//! Hosts a Seikika portal over REST, MCP and the browser UI.
+//!
+//! The server publishes derived snapshots from the configured store, coordinates connector
+//! refreshes, and serves action runs. The caller supplies authentication and an optional
+//! authorizer when constructing portal state. See `docs/v1-spec.md` for the server contracts.
 
 pub mod access;
 pub mod actions;
