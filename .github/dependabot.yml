@@ -1,7 +1,11 @@
 # Keep the three ecosystems maintainer-supply-chain scores (cargo, npm, github-actions).
 version: 2
 updates:
-  - {package-ecosystem: cargo, directory: /, schedule: {interval: weekly}}
+  - package-ecosystem: cargo
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      cargo-minor-and-patch: {patterns: ["*"], update-types: [minor, patch]}
   - package-ecosystem: cargo
     directory: /experiments/build-cost
     # Keep the recorded benchmark inputs pinned. Security PRs use a separate limit.
@@ -10,6 +14,10 @@ updates:
   - package-ecosystem: cargo
     directory: /experiments/derived-state-scale
     schedule: {interval: weekly}
+    groups:
+      experiment-cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   # One pnpm workspace and lockfile cover ui, ui-kit, report-ui, and site.
   - package-ecosystem: npm
     directory: /
@@ -18,6 +26,10 @@ updates:
     # Review compiler majors with vue-tsc. Keep security proposals eligible.
     - dependency-name: typescript
       update-types: [version-update:semver-major]
+    groups:
+      workspace-npm-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /experiments/typescript-builder
     schedule: {interval: weekly}
@@ -25,9 +37,21 @@ updates:
     # Move Node and its types together after choosing the supported runtime.
     - dependency-name: '@types/node'
       update-types: [version-update:semver-major]
+    groups:
+      experiment-npm-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directories: [/scripts/github-emulate, /scripts/playwright-ci]
     schedule: {interval: weekly}
+    groups:
+      scripts-npm-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      # All CodeQL steps in a workflow must use the same release.
+      codeql-actions: {patterns: [github/codeql-action, github/codeql-action/*]}
+      actions-minor-and-patch: {patterns: ["*"], update-types: [minor, patch]}
