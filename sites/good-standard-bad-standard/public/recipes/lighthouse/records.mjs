@@ -11,6 +11,7 @@ if (!page || !report.fetchTime || !report.lighthouseVersion) {
 }
 
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
+if ('agentic-browsing' in (report.categories ?? {})) categories.push('agentic-browsing');
 const records = categories.map(category => {
   const score = report.categories?.[category]?.score;
   if (!Number.isFinite(score) || score < 0 || score > 1) {

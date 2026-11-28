@@ -1,6 +1,6 @@
 # Use Lighthouse with Seikika
 
-Run Lighthouse against a page and use Seikika to track four independent budgets. Performance, accessibility, best practices and SEO each earn `within-budget` at 90/100. Edit `minimum` in the example portal to adopt a different target. Lighthouse runs the audits. This site-maintained Seikika package reads the saved results and measures each category's shortfall.
+Run Lighthouse against a page and use Seikika to track independent budgets for performance, accessibility, best practices and SEO. Reports that include the agentic browsing category also score how well browser agents can navigate the page. Each category earns `within-budget` at 90/100. Edit `minimum` in the example portal to adopt a different target. Lighthouse runs the audits. This site-maintained Seikika package reads the saved results and measures each category's shortfall.
 
 ## Install the recipe
 
@@ -44,7 +44,7 @@ seikika report . --baseline results.json --update
 seikika report . --baseline results.json --fail-on-unknown
 ```
 
-A growing shortfall fails the ratchet. The four categories retain independent evidence, so a gain in SEO cannot offset a drop below the accessibility budget. Automated accessibility checks cover a subset of user needs. Test keyboard and screen-reader journeys alongside the score.
+A growing shortfall fails the ratchet. The categories retain independent evidence, so a gain in SEO cannot offset a drop below the accessibility budget. Automated accessibility checks cover a subset of user needs. Test keyboard and screen-reader journeys alongside the score.
 
 ## Add to an existing portal
 
@@ -59,6 +59,6 @@ Copy this recipe's package directory and adapter into your repository. Add an in
 
 ## Prompt for an agent
 
-> Use this Lighthouse recipe on the application's main user journey. Record the audited URL, Lighthouse version, configuration and four starting scores. Inspect the full report, choose one failing audit that affects the journey, and make the smallest relevant fix. Repeat Lighthouse under the same settings, run the Seikika scorecard and report the before-and-after scores with paths to both reports. Review performance variance across repeated captures. Preserve the existing thresholds and baseline while diagnosing regressions.
+> Use this Lighthouse recipe on the application's main user journey. Record the audited URL, Lighthouse version, configuration and each starting category score. Inspect the full report, choose one failing audit that affects the journey, and make the smallest relevant fix. Repeat Lighthouse under the same settings, run the Seikika scorecard and report the before-and-after scores with paths to both reports. Review performance variance across repeated captures. Preserve the existing thresholds and baseline while diagnosing regressions.
 
 [Lighthouse documentation](https://developer.chrome.com/docs/lighthouse/overview/) · [Lighthouse scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring/) · [Seikika runner connector](https://github.com/seikika/seikika/blob/main/docs/reference/runner-connector.md)

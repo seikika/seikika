@@ -33,7 +33,9 @@ scorecards:
   - name: lighthouse
     title: Lighthouse category budget
     kind: LighthouseCategory
-    description: Evaluate performance, accessibility, best practices and SEO separately.
+    description: >-
+      Evaluate each Lighthouse category, including agentic browsing when
+      available.
     rationale: >-
       A threshold for each category exposes which aspect of the page needs
       attention. Retain the original Lighthouse report to inspect individual

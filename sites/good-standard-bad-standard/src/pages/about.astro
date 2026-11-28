@@ -1,4 +1,69 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Layout from "../layouts/Layout.astro";
 ---
-<Layout title="How it works · Good Standard, Bad Standard"><div class="content"><a class="crumb" href="/#directory">← Standards directory</a><header><div class="eyebrow"><span class="indicator"></span> Field guide</div><h1>How it works<span class="green">.</span></h1><p class="lead">A good standard gives a team a specific practice to adopt and a way to tell whether it worked.</p></header><section><h2>Start with a practice</h2><p>Look up a language, a tool you already use, or the problem you want to catch. Each entry names a practice, links its source and gives an agent instructions for applying it. The initial inventory includes the integrations in <a href="https://docs.coderabbit.ai/tools/list">CodeRabbit’s tool directory</a>, alongside additional language and web standards.</p></section><section><h2>Make the result repeatable</h2><p>Take Lighthouse. Choose a representative page, measure the same categories under comparable conditions, and record the report. A Seikika scorecard turns those measurements into reviewable checks. <a href="/standards/lighthouse/">Explore the Lighthouse example ↗</a></p></section><section><h2>Read the evidence</h2><p>Seikika evaluates each entry during the build. Its readiness level reflects the adoption material in the catalog, including source documentation, commands and package instructions. Open an entry to inspect each rule and its result. Measuring whether a project meets a standard requires running that check against the project.</p></section><section><h2>List a tool or package</h2><p>Tool authors can propose a catalog entry or attach a Seikika package to an existing one. Include the practice, upstream documentation, a reproducible check, and the package source and installation instructions.</p><p><a href="https://github.com/seikika/seikika/issues/new">Propose an entry on GitHub ↗</a></p></section></div></Layout>
+
+<Layout title="How it works · Good Standard, Bad Standard">
+  <div class="content">
+    <a class="crumb" href="/#directory">
+      ← Standards directory
+    </a>
+    <header>
+      <div class="eyebrow">
+        <span class="indicator"></span> Field guide
+      </div>
+      <h1>
+        How it works<span class="green">.</span>
+      </h1>
+      <p class="lead">
+        A good standard gives a team a specific practice to adopt and a way to
+        tell whether it worked.
+      </p>
+    </header>
+    <section>
+      <h2>Start with a practice</h2>
+      <p>
+        Look up a language, a tool you already use, or the problem you want to
+        catch. Each entry names a practice, links its source and gives an agent
+        instructions for applying it. The initial inventory includes the
+        integrations in{" "}
+        <a href="https://docs.coderabbit.ai/tools/list">
+          CodeRabbit’s tool directory
+        </a>
+        , alongside additional language and web standards.
+      </p>
+    </section>
+    <section>
+      <h2>Make the result repeatable</h2>
+      <p>
+        Take Lighthouse. Choose a representative page, measure the same
+        categories under comparable conditions, and record the report. A Seikika
+        scorecard turns those measurements into reviewable checks.{" "}
+        <a href="/standards/lighthouse/">Explore the Lighthouse example ↗</a>
+      </p>
+    </section>
+    <section>
+      <h2>Read the evidence</h2>
+      <p>
+        Seikika evaluates each entry during the build. Its readiness level
+        reflects the adoption material in the catalog, including source
+        documentation, commands and package instructions. Open an entry to
+        inspect each rule and its result. Measuring whether a project meets a
+        standard requires running that check against the project.
+      </p>
+    </section>
+    <section>
+      <h2>List a tool or package</h2>
+      <p>
+        Tool authors can propose a catalog entry or attach a Seikika package to
+        an existing one. Include the practice, upstream documentation, a
+        reproducible check, and the package source and installation
+        instructions.
+      </p>
+      <p>
+        <a href="https://github.com/seikika/seikika/issues/new">
+          Propose an entry on GitHub ↗
+        </a>
+      </p>
+    </section>
+  </div>
+</Layout>

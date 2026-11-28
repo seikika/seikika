@@ -1,7 +1,7 @@
 apiVersion: seikika.com/package/v0
 name: lighthouse
 version: 0.1.0
-description: Evaluate the four Lighthouse category scores recorded for a page.
+description: Evaluate the Lighthouse category scores recorded for a page.
 parameters:
   command:
     type: array
