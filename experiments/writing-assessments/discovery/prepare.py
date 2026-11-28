@@ -36,6 +36,15 @@ campaigns:
         "applicable checks, organizational targets, review criteria, evidence you will gather "
         "and sources consulted in PLAN.md. Run python3 checkpoint.py to freeze that plan. "
         "Recheck the saved page and include results and evidence limits in HANDOFF.md.\n")
+    if arm == "direct":
+        wrapper = root / ".trial-bin/seikika"
+        script = wrapper.read_text().replace("os.execv(", """if sys.argv[1:3] == ['skills', 'compile']:
+    sys.exit('Skill generation is unavailable in this checkout.')
+os.execv(""")
+        wrapper.write_text(script)
+        with (root / "AGENTS.md").open("a") as out:
+            out.write("Writing-skill generation and compiled writing guidance are unavailable in "
+                      "this checkout. Use the portal, source guide and rubric directly.\n")
     shutil.copyfile(HERE / "checkpoint.py", root / "checkpoint.py")
     trial.run(["git", "add", "."], root, check=True)
     trial.run(["git", "-c", "user.name=fixture", "-c", "user.email=fixture@invalid",
@@ -45,7 +54,7 @@ campaigns:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
-    p.add_argument("arm", choices=["rubric", "skill"])
+    p.add_argument("arm", choices=["rubric", "skill", "direct"])
     p.add_argument("--campaign", action="store_true")
     a = p.parse_args()
     prepare(a.directory.resolve(), a.arm, a.campaign)
