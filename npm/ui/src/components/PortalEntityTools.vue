@@ -34,14 +34,26 @@ async function refresh() {
     const request = await api(entityPath.value + "/refresh", { method: "POST", signal });
     if (request.status !== 202) throw new Error(request.body?.detail ?? "HTTP " + request.status);
     let snapshot: string | null = null;
+    let awaitingSnapshot = false;
     for (const id of request.body.commands as string[]) {
-      const command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
-      if (command.body?.status !== "succeeded") throw new Error("Refresh " + (command.body?.status ?? "failed"));
+      let command;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
+        if (command.status !== 200) throw new Error(command.body?.detail ?? "Could not check refresh status.");
+        if (!["pending", "acked"].includes(command.body?.status)) break;
+        message.value = "Refresh is still in progress…";
+      }
+      if (["pending", "acked"].includes(command?.body?.status)) {
+        throw new Error("Refresh is still in progress. Check operations for its status.");
+      }
+      if (command?.body?.status !== "succeeded") throw new Error("Refresh " + (command?.body?.status ?? "failed") + ". Check operations for details.");
+      if (!command.body.snapshot) awaitingSnapshot = true;
       snapshot = command.body.snapshot ?? snapshot;
     }
     if (signal.aborted) return;
     emit("refreshed");
-    message.value = snapshot ? "Refreshed at snapshot " + snapshot : "Refreshed";
+    message.value = awaitingSnapshot ? "Refresh completed, but the updated snapshot is not available yet. Update the portal data shortly."
+      : snapshot ? "Refreshed at snapshot " + snapshot : "Refresh completed.";
   } catch (error) {
     if (!signal.aborted) {
       failed.value = true;
