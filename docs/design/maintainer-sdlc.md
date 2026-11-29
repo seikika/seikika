@@ -36,6 +36,8 @@ and assess the evidence for high-consequence behaviors.
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
 
+Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
+
 ## 3. Measured loop (4 vCPU container, warm caches)
 
 | Action | Time |

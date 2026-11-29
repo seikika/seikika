@@ -1,0 +1,50 @@
+connectors:
+  - name: local-code-review
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: local-code-review
+      jobs:
+        - name: commit-review
+          command: ${param:evidenceCommand}
+          parse: ndjson
+          kinds: [commit]
+    records: [commit]
+kinds:
+  - name: ReviewedCommit
+    description: A commit and the maintainer's attestation for its first-parent diff.
+    identityFrom: [connector:local-code-review]
+    sources: {default: [connector:local-code-review]}
+    fields:
+      revision: {type: string, description: Commit under review.}
+      reviewed:
+        type: boolean
+        description: The recorded base and result trees match the committed diff.
+    map:
+    - from: local-code-review/commit
+      id: "'commit:' + record.revision"
+      set: record
+scorecards:
+  - name: local-code-review
+    title: Local review before committing
+    owner: ${param:owner}
+    kind: ReviewedCommit
+    levels: [reviewed]
+    description: >-
+      Maintainers run Open Code Review locally on the staged change before
+      committing.
+    rules:
+    - name: reviewed-before-commit
+      title: The commit carries a review of the staged diff
+      level: reviewed
+      check: entity.reviewed
+      evidence: "[entity.revision]"
+      rationale: >-
+        Restaging can introduce changes after review. The attestation identifies
+        both sides of the reviewed diff.
+      fix: >-
+        Review the staged candidate with Open Code Review, address findings and
+        attach the matching trailer when committing.
+      links:
+      - title: Local commit review workflow
+        url: https://github.com/seikika/seikika/tree/main/packages/local-code-review

@@ -22,7 +22,10 @@ connectors:
           - sarif
           - "{files}" # the files below that exist: a repository needn't have actions/
           parse: sarif # the standard slot; zizmor's severity comes from its zizmor/severity property
-          files: [.github/workflows/*.y*ml, actions/*/action.y*ml]
+          files:
+          - .github/workflows/*.y*ml
+          - .github/actions/**/action.y*ml
+          - actions/*/action.y*ml
           optional: true # not installed → its rules are unknown, not failing
         - name: actionlint # workflow syntax, expressions, types; shellcheck off so local = CI
           # Ignores and runner labels are read from the repository's .github/actionlint.yaml, as

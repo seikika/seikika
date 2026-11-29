@@ -97,7 +97,9 @@ class GitLab:
     @staticmethod
     def project_data(project):
         return {
+            "id": project["id"],
             "path": project["path_with_namespace"],
+            "namespace": project["path_with_namespace"].rpartition("/")[0] or None,
             "name": project["name"],
             "default_branch": project.get("default_branch"),
             "archived": project.get("archived", False),

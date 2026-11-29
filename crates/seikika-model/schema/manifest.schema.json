@@ -7,9 +7,16 @@
   "additionalProperties": false,
   "required": [
     "apiVersion",
-    "portal",
-    "kinds"
+    "portal"
   ],
+  "if": {
+    "required": ["federation"],
+    "properties": { "federation": { "required": ["components"], "properties": { "components": { "minProperties": 1 } } } }
+  },
+  "else": {
+    "required": ["kinds"],
+    "properties": { "kinds": { "minItems": 1 } }
+  },
   "properties": {
     "apiVersion": {
       "const": "seikika.com/v1alpha1"
@@ -57,7 +64,6 @@
     },
     "kinds": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "$ref": "#/$defs/kind"
       }
@@ -409,6 +415,20 @@
             }
           }
         },
+        "components": {
+          "type": "object",
+          "description": "Local portals evaluated by report --tree. Each key is one source path segment.",
+          "propertyNames": { "pattern": "^[a-z0-9][a-z0-9._-]{0,199}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["directory"],
+            "properties": {
+              "directory": { "type": "string", "minLength": 1, "description": "Working directory relative to the parent component." },
+              "portal": { "type": "string", "minLength": 1, "description": "Manifest file or directory relative to directory. Defaults to .seikika." }
+            }
+          }
+        },
         "reportSources": {
           "type": "object",
           "description": "Read-only report artifacts staged by the parent, keyed by namespace.",
@@ -433,7 +453,7 @@
             "additionalProperties": false,
             "required": ["source", "kind", "from", "to"],
             "properties": {
-              "source": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+              "source": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
               "kind": { "$ref": "#/$defs/kindName" },
               "from": { "type": "string", "minLength": 1 },
               "to": { "type": "string", "minLength": 1 }

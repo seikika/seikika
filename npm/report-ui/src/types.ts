@@ -153,15 +153,17 @@ export interface ReportData {
   federationStatus?: { code: string; detail: string; pending: boolean };
   actions?: ReportAction[];
   children?: ReportChild[];
+  /** Deep publications use one-based node indices. Parent zero denotes this report. */
+  sourceTree?: (ReportChild & { parent: number })[];
   catalogAliases?: CatalogAlias[];
   entities?: Record<string, ReportEntity>;
   assessmentKinds?: string[];
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
   rubrics?: Record<string, Rubric>;
-  sources?: Record<string, { title: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
+  sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
   entitySources?: Record<string, EntitySource>;
-  entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity })[]>;
+  entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity; overview?: Record<string, unknown> })[]>;
   entityRedirects?: Record<string, string>;
   comparisonSources?: Record<string, string>;
   snapshot?: string | number | null;

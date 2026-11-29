@@ -121,7 +121,8 @@ impl Inventory {
     }
 
     fn visit_children(&mut self, children: &[Value], now: u64) {
-        for child in children {
+        let mut pending: Vec<_> = children.iter().collect();
+        while let Some(child) = pending.pop() {
             let report = &child["report"];
             if !report.is_object() || !child["error"].is_null() {
                 self.missing += 1;
@@ -132,8 +133,10 @@ impl Inventory {
             } else {
                 self.legacy += 1;
             }
-            if let Some(nested) = report["children"].as_array() {
-                self.visit_children(nested, now);
+            for field in ["children", "sourceTree"] {
+                if let Some(nested) = report[field].as_array() {
+                    pending.extend(nested);
+                }
             }
         }
     }

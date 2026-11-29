@@ -130,6 +130,12 @@ repository report.
 
 ## 5. Multi-layer hierarchies
 
+Local component portals implement this topology inside a checkout. Declare
+`federation.components` at each boundary, then run `seikika validate --tree`
+or `seikika report --tree` on the root. Each component owns its evaluation and
+can include versioned packages. The [component portal design](component-portals.md)
+covers nested GitLab namespaces and the Seikika for Seikika pilot.
+
 ```
 company (root; serve; owns company/*)
 ├── division: consumer          (serve or report; owns consumer/*)

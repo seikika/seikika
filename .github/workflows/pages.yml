@@ -42,7 +42,7 @@ jobs:
           skip=runner
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then skip=runner,github-actions; fi
           # The baseline gives each campaign its recorded start, so the report shows progress since then.
-          target/debug/seikika report .seikika --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
+          target/debug/seikika report .seikika --tree --skip "$skip" --baseline .seikika/results.json -o web --out npm/site/.generated
       - name: Public organization federation snapshot
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |

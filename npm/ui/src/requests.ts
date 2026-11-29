@@ -9,19 +9,19 @@ export function usePortalApi() {
 
 export function usePortalRequest(
   path: () => string | null,
-  options: { retryUnavailable?: boolean; request?: PortalApi } = {},
+  options: { retryUnavailable?: boolean; request?: PortalApi; scope?: () => unknown } = {},
 ) {
   const request = options.request ?? usePortalApi();
   const revision = ref(0);
   const result = shallowRef<ApiResult | null>(null);
-  watch([path, revision], ([url], old, onCleanup) => {
+  watch([path, revision, options.scope ?? (() => null)], ([url, , scope], old, onCleanup) => {
     const controller = new AbortController();
     let retry: ReturnType<typeof setTimeout>;
     onCleanup(() => {
       controller.abort();
       clearTimeout(retry);
     });
-    if (url !== old?.[0] || (result.value && result.value.status !== 200)) result.value = null;
+    if (url !== old?.[0] || scope !== old?.[2] || (result.value && result.value.status !== 200)) result.value = null;
     if (!url) return;
     const requestUrl = url;
     async function load() {

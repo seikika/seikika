@@ -94,6 +94,22 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text.
 
+### `@seikika/ui/components/RelationTable.vue`
+
+Pass a forest of `rows` and a descriptive `caption`. Each branch is a keyboard-operable disclosure inside a native table. Set `expandRoots` to show the first level on entry. Supply `countLabel` for a numeric column and `seriesLabel` for dated bins. Include the units and window in the series label. All rows share a vertical scale. Missing observations display a dash. The table progressively reveals long lists.
+
+### `@seikika/ui/components/RelationGraph.vue`
+
+Pass the focused entity’s `subject` label and visible `edges`. The reader can filter by relationship and follow incoming and outgoing links. A neighbor without a destination renders as text. The component takes its data from its host and makes no network calls.
+
+### `@seikika/ui/relations`
+
+`RelationRow` carries a stable occurrence key, label, optional link, context, children, count and time series. `RelationEdge` carries a neighbor ID and label, a direction, a relation name and an optional destination. The caller supplies permitted destinations.
+
+### `@seikika/ui/hierarchy`
+
+Call `relationHierarchy(nodes, edges)` with visible `HierarchyNode` records and directed `{parent, child}` pairs to produce rows for `RelationTable`. An additional parent or a cycle creates a reference to the existing entity. Missing endpoints are omitted. The count is the number of direct connections.
+
 ### `@seikika/ui/theme.css`
 
 Import the stylesheet once. Override custom properties on `.seikika-ui` after the default stylesheet. The defaults follow the reader's light or dark color preference.

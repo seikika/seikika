@@ -1,0 +1,28 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-connector-isolation
+rubric: testing-contract-quality
+subjectHash: "343784050138"
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-29
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      crates/seikika-api/src/confine.rs exercises a real Landlock domain
+      against a same-user fixture process. scripts/security-smoke.py exercises
+      both confinement settings through serve when Landlock setup is
+      unavailable.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      crates/seikika-api/src/confine.rs pairs the denial assertions with an
+      unconfined same-user control. scripts/security-smoke.py asserts the
+      exact refused and unconfined counters from /readyz for each setting.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK for the
+      real-kernel test. scripts/security-smoke.py fails if it cannot install
+      its fixture seccomp filter, so CI exercises both fallback settings
+      deterministically.

@@ -14,6 +14,7 @@ pub struct Manifest {
     pub policies: Map<String, Value>,
     #[serde(default)]
     pub connectors: Vec<Connector>,
+    #[serde(default)]
     pub kinds: Vec<Kind>,
     #[serde(default)]
     pub scorecards: Vec<Scorecard>,
@@ -63,6 +64,9 @@ pub struct Federation {
     /// A parent's child portals by git repository, kept at their branch (`crate::federation`).
     #[serde(default)]
     pub children: Vec<GitChild>,
+    /// Local component portals, keyed by their report source segment.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub components: BTreeMap<String, ComponentPortal>,
     /// Parent-staged report artifacts, keyed by their namespace in the report.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub report_sources: BTreeMap<String, ReportSource>,
@@ -81,6 +85,15 @@ pub struct Federation {
     /// Parent portals whose signed approvals this portal accepts on a dispatched run.
     #[serde(default)]
     pub accept_approvals_from: Vec<TrustedParent>,
+}
+
+/// A reviewed local portal and the working directory for its connectors.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ComponentPortal {
+    /// Directory relative to the declaring component's working directory.
+    pub directory: String,
+    /// Manifest file or directory inside the component. Defaults to `.seikika`.
+    pub portal: Option<String>,
 }
 
 /// A snapshot artifact selected and staged by the receiving portal.

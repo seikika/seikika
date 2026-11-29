@@ -15,6 +15,7 @@ pub(super) fn resync(
     program: &str,
     config: &Value,
     kinds: &[String],
+    cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
     let timeout = match std::env::var("SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS") {
         Err(std::env::VarError::NotPresent) => 900,
@@ -28,7 +29,7 @@ pub(super) fn resync(
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
-    rt.block_on(run(program, config, kinds, timeout))
+    rt.block_on(run(program, config, kinds, timeout, cwd))
         .map_err(|e| format!("connector {name}: {e}"))
 }
 
@@ -37,8 +38,13 @@ async fn run(
     config: &Value,
     kinds: &[String],
     timeout: u32,
+    cwd: Option<&std::path::Path>,
 ) -> Result<Vec<Value>, String> {
-    let mut child = Command::new(program)
+    let mut command = Command::new(program);
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    let mut child = command
         .envs([seikika_connect::STDIO_PROTOCOL])
         .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
         .stdin(Stdio::piped())

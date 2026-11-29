@@ -509,3 +509,56 @@ The same CLI forecast four direct scorecards across three historical merges. A n
 ## Storybook as a design-review surface
 
 Reviewed Figma's [design-context guidance](https://www.figma.com/blog/why-you-should-care-about-design-context/) and [UX validation guidance](https://www.figma.com/resource-library/ux-validation/), Storybook's [organization guidance](https://storybook.js.org/blog/structuring-your-storybook) and [accessibility testing documentation](https://storybook.js.org/docs/writing-tests/accessibility-testing), and the [GOV.UK Design System contribution process](https://design-system.service.gov.uk/community/develop-a-component-or-pattern/). These sources support task context, realistic states, interaction and responsive review, and separating automated checks from human judgment; they do not establish that Seikika's design is usable. The local review map and standard apply those principles to the current Storybook; [the standard](design/storybook-review.md) names its fixture and research limitations.
+
+## Nested component portals in a checkout and on GitLab
+
+On Linux, tested the maintainer and operator SDLC on the Seikika checkout at
+`ed7e2c16` with the component implementation applied. A live workspace scan in the
+[monorepo fixture](../examples/nested-monorepo/README.md) measured both three-line
+source files. The Rust and TypeScript leaf policies returned opposite results.
+The Rust leaf's own meta-rule check reached gold and verified both outcomes on
+its fixture suite. Chromium opened both source-qualified size scorecards.
+A generated 150-edge chain carried a deepest-leaf catalog alias through export
+and a second portal's artifact import. An earlier run exposed the JSON decoder's
+nesting limit. The shallow publication table is covered by this round trip.
+
+Ran the self portal with `--tree --skip runner,github-actions` and the
+benchmark-authoring portal independently. Their 27 shared benchmark scores
+matched. Both child runs produced the same three proposal scores, including
+the failed grader challenge for `proposal:report-to-checkout`. The
+[design and scope assessment](design/component-portals.md) records why
+this component belongs in the graph.
+
+The disposable GitLab CE 19.6.1 integration seeded a private group, two
+successive subgroups and a project in the deepest namespace. Both the Rust
+and Python connectors passed 12 conformance checks, matched every record
+and returned the same results on scoped refresh. The fixture also replays
+a four-group chain without a GitLab instance.
+
+## Relational navigation and grouping
+
+Reviewed Port's catalog and dashboard documentation, AG Grid's filtered aggregates, Backstage's directional relations and W3C's table and disclosure guidance. Compared their behavior for a shared team, a cycle and a filtered group. Implemented a Storybook reader task that enters from a nested team's detail, follows its publication path, checks grouped daily assessment counts, reloads the view and follows ownership in the opposite direction. The same task passed on desktop and mobile in light and dark themes. The [design and primary sources](design/relational-exploration.md) give the data and accessibility contracts.
+
+## Security monitoring and release defaults
+
+On 2026-11-29, ran the new security workflow commands against `main` at
+`d6249d36` with the monitoring change applied. OSV-Scanner checked `Cargo.lock`
+and seven npm or pnpm lockfiles. It reported zero unsuppressed findings after
+applying the two documented RustSec suppressions. Authenticated zizmor reported
+zero known-vulnerable action references.
+
+Checksum-verified the Linux x86_64 v0.2.1 CLI and git-files connector and ran the
+reference portal on an ephemeral port. The shipped CLI refused off-loopback
+`dev` authentication without acknowledgement. In `PORT` mode, unauthenticated
+REST and MCP calls returned HTTP 401. This host lacks Landlock. The release
+reported two refused connectors in `required` mode and reported the unconfined
+git-files connector in `best-effort` mode. The Landlock enforcement test still
+requires a supporting runner. [Security contracts and monitoring](design/security-operations.md)
+
+## Infrastructure standards, GitLab enforcement and recovery evidence
+
+On Linux, using the Seikika 0.2.1 source CLI and runner connector, evaluated fourteen native infrastructure projects against a reusable package. A fresh GitLab CE run merged seven candidates and refused seven. Served and compared all eighteen Seikika portals, then promoted the approved Terraform source into a fresh AWS emulator and checked a protected bucket against a real destroy plan with OPA. Two blind agent design panels, four rejection cases and independent gate reviews prompted changes to the package and report UI. The final Azure fixture retained an unknown ARM preview and earned bronze. An isolated copy of the package passed 21 fixture expectations, five adapter and CLI tests and three OPA tests. The public adoption guide passed all six site rules. The validation record specifies which service APIs and failure scenarios the exercise covered. [Research](infrastructure-as-code-research.md) · [Fixture matrix and reproduction](../examples/infrastructure/README.md) · [Decisions, reviews and limitations](../examples/infrastructure/VALIDATION.md)
+
+## Independent review of the infrastructure standard and promotion gate
+
+An independent reviewer reproduced three false-green decisions in the original implementation. The creation-plan policy ran after apply, changing the inventory owner or policy did not invalidate prior observations, and a misspelled new-entity floor could accept a failed stack during baseline update. In an isolated consumer of the revised package and CLI, the reviewer verified all three corrections. The same saved Terraform plan digest was refused with missing protection scope and applied after the scope was supplied. The refused destroy plan left the bucket present. Changed owner, framework, durability or policy required new observations. A title change retained its evidence. Both CI and baseline update rejected the misspelled floor and preserved the baseline. Package 0.2.0 requires re-observation of targets enrolled with 0.1 receipts. [Full review, integration results and limitations](../examples/infrastructure/VALIDATION.md) · [Package migration](../packages/infrastructure/README.md)

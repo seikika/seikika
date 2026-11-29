@@ -45,6 +45,12 @@
       "short": 0,
       "start": null
     },
+    "product-security-evidence": {
+      "inScope": 2,
+      "recorded": "2026-11-29",
+      "short": 2,
+      "start": "2026-11-29"
+    },
     "reduce-module-coupling": {
       "inScope": 23,
       "measure": 0,
@@ -3822,6 +3828,9 @@
       }
     },
     "maintainer-ci-reliability": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -3965,6 +3974,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/security-monitoring.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/version-packages.yml": {
         "level": "bronze",
         "unknown": [
@@ -3989,6 +4008,9 @@
       }
     },
     "maintainer-ci-security": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "gold"
       },
@@ -4036,6 +4058,9 @@
       "workflow:.github/workflows/scale-slo.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/security-monitoring.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/version-packages.yml": {
         "level": "gold"
       },
@@ -4053,6 +4078,9 @@
       }
     },
     "maintainer-ci-speed": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -4141,6 +4169,12 @@
         ]
       },
       "workflow:.github/workflows/scale-slo.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/security-monitoring.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -5219,6 +5253,18 @@
       "doc:docs/decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5247,6 +5293,9 @@
         "level": "silver"
       },
       "doc:docs/design/compiled-skill-rollout.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/component-portals.md": {
         "level": "silver"
       },
       "doc:docs/design/connector-control.md": {
@@ -5369,6 +5418,9 @@
       "doc:docs/design/ratchets.md": {
         "level": "silver"
       },
+      "doc:docs/design/relational-exploration.md": {
+        "level": "silver"
+      },
       "doc:docs/design/repo-level.md": {
         "level": "silver"
       },
@@ -5397,6 +5449,9 @@
         "level": "silver"
       },
       "doc:docs/design/secret-vault.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/security-operations.md": {
         "level": "silver"
       },
       "doc:docs/design/seikika-and-tools.md": {
@@ -5462,6 +5517,9 @@
       "doc:docs/graphify-red-team.md": {
         "level": "silver"
       },
+      "doc:docs/infrastructure-as-code-research.md": {
+        "level": "silver"
+      },
       "doc:docs/ocean.md": {
         "level": "skipped"
       },
@@ -5517,6 +5575,12 @@
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/infrastructure/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/nested-monorepo/README.md": {
         "level": "silver"
       },
       "doc:examples/openfga-portal/README.md": {
@@ -5839,6 +5903,12 @@
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
+      "example:examples/infrastructure/README.md": {
+        "level": "gold"
+      },
+      "example:examples/nested-monorepo/README.md": {
+        "level": "gold"
+      },
       "example:examples/openfga-portal/README.md": {
         "level": "gold"
       },
@@ -6143,6 +6213,7 @@
         "level": "gold"
       }
     },
+    "maintainer-product-security": {},
     "maintainer-python": {},
     "maintainer-repo": {
       "repo:seikika/seikika": {
@@ -6333,6 +6404,12 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/infrastructure.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/local-code-review.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/meta-scoring.md": {
@@ -6763,6 +6840,12 @@
         "level": "silver"
       },
       "testing-contract:module-coupling": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-connector-isolation": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-deployment-defaults": {
         "level": "silver"
       },
       "testing-contract:reference-derivation": {
@@ -9034,6 +9117,12 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:reference-derivation": {
@@ -12319,6 +12408,9 @@
       "rule:seikika/maintainer-plugin/stdio-command": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-product-security/checks-in-ci": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-python/no-findings": {
         "failing": {
           "pins-both-outcomes": 1
@@ -13053,6 +13145,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-product-security": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-python": {
         "level": "gold"

@@ -197,6 +197,12 @@ export function healthVerdict(D: ReportData, S: Summary, campaignNames) {
   });
   if (!campaignNames.length && !S.rows.length) return "No campaigns or scorecards in this snapshot.";
   if (noFacts(S)) return NO_FACTS;
+  if (!campaignNames.length && !debt.length) {
+    if (S.checks.fail) return "Needs attention: " + plural(S.checks.fail, "check fails", "checks fail") + " across the scored entities.";
+    if (S.checks.unknown || S.checks.vacuous) return "Evidence incomplete: some checks still need observations or assessment.";
+    if (S.checks.pass) return "Checks passed: all observed checks pass.";
+    return "No checks measured in this snapshot.";
+  }
   if (!off.length && !debt.length && !blind.length) return "On track: every active campaign meets its target, and no scorecard has entities at none.";
   var bits: string[] = [];
   var far = furthestTrack(D, S);
@@ -207,14 +213,13 @@ export function healthVerdict(D: ReportData, S: Summary, campaignNames) {
   if (debt.length) bits.push(debt.length + " of " + plural(scored, "scorecard") + " " + (debt.length === 1 ? "has" : "have") + " entities at none");
   if (off.length) bits.push(plural(off.length, "campaign") + " " + (off.length === 1 ? "is" : "are") + " behind target");
   if (blind.length) bits.push(plural(blind.length, "campaign") + " " + (blind.length === 1 ? "has" : "have") + " no single score");
-  var atNone = debt.reduce(function (n, r) {
-    return n + r.none;
-  }, 0);
+  const atNone = new Set(debt.flatMap(row => Object.entries(D.scores[row.name] || {})
+    .filter(([, score]) => score.level === "none").map(([id]) => id))).size;
   // A handful of entities short, with every campaign on target, is not the alarm a broad gap is.
   if (!off.length && !blind.length && atNone <= 2)
-    return "Almost there: " + plural(atNone, "entity is", "entities are") + " at none, in " + andList(debt.map(function (r) {
+    return "Needs attention: " + plural(atNone, "entity is", "entities are") + " at none, in " + andList(debt.map(function (r) {
       return title(D, r.name);
-    })) + "; every other scored entity holds a medal.";
+    })) + ".";
   // One claim. A sentence that also counts scorecards and campaigns reads as three facts, and the next box carries the count.
   if (far) return "Needs attention: the " + trackTitle(D, far) + " track is furthest from its goal.";
   var lead = "Needs attention: ";

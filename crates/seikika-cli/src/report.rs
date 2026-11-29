@@ -11,8 +11,7 @@
 
 use seikika_api::report::rebellion::{LocalDecisions, now as decision_time};
 use seikika_api::report::{
-    ReportPublications, campaign_defs, is_peer, number, paydown, snapshot_with_publications,
-    title_of,
+    ReportPublications, campaign_defs, component_snapshot, is_peer, number, paydown, title_of,
 };
 #[cfg(test)]
 use seikika_api::report::{public_entity_overviews, unassessed};
@@ -23,6 +22,7 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod connector;
+pub(crate) mod tree;
 use connector::resync;
 
 #[derive(clap::Args)]
@@ -30,6 +30,10 @@ pub struct Options {
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
     pub path: PathBuf,
+    /// Evaluate trusted local component portals and compose their offline publication.
+    /// Outputs snapshot JSON (default), html or web. --baseline applies to the root only.
+    #[arg(long, conflicts_with_all = ["against", "accept", "update", "ci", "verdict", "fail_on_unknown", "all"])]
+    pub tree: bool,
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
     pub fixtures: bool,
@@ -113,6 +117,7 @@ fn inputs(
     skip: &[String],
     root: &std::path::Path,
     m: &seikika_model::Manifest,
+    cwd: Option<&std::path::Path>,
 ) -> Result<seikika_store::MemStore, EvaluationError> {
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
@@ -138,7 +143,7 @@ fn inputs(
                         &c.name,
                         c.config.as_ref().unwrap_or(&Value::Null),
                     );
-                    resync(&c.name, &program, &config, &c.records)
+                    resync(&c.name, &program, &config, &c.records, cwd)
                 });
                 (&c.name, handle)
             })
@@ -1128,7 +1133,7 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
             &c.name,
             c.config.as_ref().unwrap_or(&Value::Null),
         );
-        resync(&c.name, &program, &config, &c.records)
+        resync(&c.name, &program, &config, &c.records, None)
     };
     match run() {
         Ok(records) => {
@@ -1241,7 +1246,7 @@ pub(crate) fn live_inputs(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
-    let store = inputs(fixtures, skip, &src.root, &manifest)?;
+    let store = inputs(fixtures, skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
 }
 
@@ -1844,8 +1849,41 @@ fn save_verdict(o: &Options, doc: &Value) {
     }
 }
 
+impl Options {
+    fn summary_only(&self) -> bool {
+        !self.tree
+            && self.output.is_none()
+            && self.out.is_none()
+            && (self.baseline.is_some() || self.against.is_some())
+    }
+}
+
+fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
+    if o.tree {
+        if o.output
+            .as_deref()
+            .is_some_and(|format| !matches!(format, "snapshot" | "html" | "web"))
+        {
+            return Err("--tree supports -o snapshot, html or web".into());
+        }
+        return tree::evaluate(o);
+    }
+    let (root, manifest, derived) = live(&o.path, o.fixtures, &o.skip)?;
+    Ok(tree::Evaluation {
+        root,
+        manifest,
+        derived,
+        children: Vec::new(),
+    })
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
-    let (root, m, d) = live(&o.path, o.fixtures, &o.skip)?;
+    let tree::Evaluation {
+        root,
+        manifest: m,
+        derived: d,
+        children,
+    } = evaluate_report(o)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
@@ -1862,29 +1900,29 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         save_verdict(o, &verdict_json(o, &v, |_| true));
     }
     let (code, summary) = (ExitCode::from(v.code), &v.summary);
-    let output = o.output.as_deref().unwrap_or("md");
-    let web = std::cell::OnceCell::new();
-    let web = || {
-        web.get_or_init(|| {
-            let publications = ReportPublications::load(&root, &m);
-            snapshot_with_publications(&m, &d, &v.starts, None, &publications).to_string()
-        })
+    let output = o
+        .output
+        .as_deref()
+        .unwrap_or(if o.tree { "snapshot" } else { "md" });
+    let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
+        let publications = ReportPublications::load(&root, &m);
+        component_snapshot(&m, &d, &v.starts, &publications, children)?.to_string()
+    } else {
+        String::new()
     };
-    let gate =
-        o.output.is_none() && o.out.is_none() && (o.baseline.is_some() || o.against.is_some());
     if let Some(p) = &o.html {
-        std::fs::write(p, html_page(web())).map_err(|e| format!("{}: {e}", p.display()))?;
+        std::fs::write(p, html_page(&web)).map_err(|e| format!("{}: {e}", p.display()))?;
     }
     if output == "web" {
         let dir = o
             .out
             .as_ref()
             .ok_or("-o web writes a directory; pass --out DIR")?;
-        write_web_parts(dir, web())?;
+        write_web_parts(dir, &web)?;
         eprint!("{summary}");
         return Ok(code);
     }
-    if gate {
+    if o.summary_only() {
         print!("{summary}");
         if v.code != 0 {
             println!("every scorecard: add -o md, or --out FILE");
@@ -1895,7 +1933,8 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "json" => report_json(o, &m, &d, &now, &v, &decisions),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
-        "html" => html_page(web()),
+        "html" => html_page(&web),
+        "snapshot" if o.tree => web,
         "md" => {
             let mut body = markdown(&m, &d, o.all);
             if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
@@ -1988,7 +2027,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_connector_that_exits_without_completing_fails_the_report() {
-        let error = resync("broken", "true", &json!({}), &["repo".into()]).unwrap_err();
+        let error = resync("broken", "true", &json!({}), &["repo".into()], None).unwrap_err();
         assert!(error.contains("connector broken: expected connector registration"));
     }
 

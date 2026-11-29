@@ -33,6 +33,15 @@ tracks:
     links:
     - title: Writing style rules
       url: https://github.com/seikika/seikika/blob/main/AGENTS.md
+  - name: product-security
+    title: Product security
+    owner: group:maintainers
+    description: >-
+      Deployment defaults and connector credential isolation in the shipped
+      portal, with executable contracts maintained in CI.
+    links:
+    - title: Product security requirements
+      url: https://github.com/seikika/seikika/blob/main/docs/design/security-operations.md#product-security
   - name: operator
     title: Operator experience
     owner: group:maintainers
@@ -167,14 +176,28 @@ campaigns:
     track: delivery
     owner: group:maintainers
     description: >-
-      Every workflow and the report action reach gold on
-      maintainer-ci-security: each zizmor finding fixed, or ignored inline
-      with its reason, so maintainer-ci-security no longer holds the
-      repository level down. release.yml stays gold through its waivers (D98).
+      Every workflow and composite action in scope reaches gold on
+      maintainer-ci-security. Fix each offline zizmor finding or document its
+      exception. Review the generated release workflow's waivers when
+      cargo-dist changes the template, and triage live action advisories from
+      Security monitoring.
     start: 2026-11-25
     end: 2027-01-31
     targetPercent: 100
     includes: [{scorecard: maintainer-ci-security, atLeast: gold}]
+  - name: product-security-evidence
+    title: Review deployment defaults and connector isolation
+    track: product-security
+    owner: group:maintainers
+    description: >-
+      Keep executable CI checks and current reviews for safe listener and
+      authentication defaults and for connector credential isolation.
+    start: 2026-11-29
+    end: 2027-02-28
+    targetPercent: 100
+    includes:
+    - {scorecard: maintainer-product-security, atLeast: verified}
+    - {scorecard: review-testing, atLeast: silver}
   - name: reduce-module-coupling
     title: Every module meets the coupling policy
     track: maintainer

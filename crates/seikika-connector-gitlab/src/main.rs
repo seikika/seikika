@@ -12,8 +12,8 @@
 //!   path, absent at the top), members (usernames of direct members at `minAccess` or above,
 //!   sorted), access (username → access level). GitLab's inheritance runs down: a parent's
 //!   members are also members of its subgroups, so a model that wants that maps `parent`.
-//! - `project` `gitlab:project/<id>`: path (with its namespace), name, default_branch, archived,
-//!   web_url.
+//! - `project` `gitlab:project/<id>`: numeric id, path (with its namespace), name, default_branch, archived,
+//!   web_url, namespace (the owning group's full path).
 //!
 //! Endpoints: `GET /groups/:id`, `/groups/:id/descendant_groups`, `/groups/:id/members`,
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
@@ -182,7 +182,11 @@ fn group_data(g: &Value, members: &[Value], min_access: u64) -> Value {
 }
 
 fn project_data(p: &Value) -> Value {
-    json!({"path": p["path_with_namespace"], "name": p["name"], "default_branch": p["default_branch"],
+    let namespace = p["path_with_namespace"]
+        .as_str()
+        .and_then(|path| path.rsplit_once('/'))
+        .map(|(group, _)| group);
+    json!({"id": p["id"], "path": p["path_with_namespace"], "namespace": namespace, "name": p["name"], "default_branch": p["default_branch"],
            "archived": p["archived"].as_bool().unwrap_or(false), "web_url": p["web_url"]})
 }
 
@@ -251,6 +255,13 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn projects_keep_the_immediate_namespace_at_any_depth() {
+        let project =
+            project_data(&json!({"path_with_namespace": "acme/eng/payments/runtime/api"}));
+        assert_eq!(project["namespace"], "acme/eng/payments/runtime");
+    }
 
     #[test]
     fn a_group_lists_active_members_at_the_minimum_access_with_its_parent() {

@@ -18,6 +18,8 @@ import { fmt, plural } from "./lib/words";
 import ReportContent from "./ReportContent.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
+import FederationExplorer from "./FederationExplorer.vue";
+import { scopeReport } from "./lib/explore";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, sourceLabel } from "./lib/federation";
@@ -57,7 +59,44 @@ let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 let tabFocus = false;
 let lastHash: string | undefined;
 
-const data = computed(() => aggregateReport(props.data));
+const federation = computed(() => aggregateReport(props.data));
+const scope = ref("");
+const storageKey = computed(() => "seikika.explore.v1:" + JSON.stringify([
+  location.pathname, props.data.portalName ?? props.data.portal, props.data.viewer ?? props.data.viewerMethod ?? "offline",
+]));
+let remembered = { key: "", value: "" };
+function setScope(value: string) {
+  remembered = { key: storageKey.value, value };
+  scope.value = value;
+  try { localStorage.setItem(storageKey.value + ".scope", value); } catch { /* Memory remains available. */ }
+}
+const requested = computed(() => parseHash(hash.value, props.extraViews));
+watch([federation, storageKey, () => requested.value.query?.scope, () => props.pending], ([full, key, explicit]) => {
+  let value = explicit;
+  if (value === undefined) {
+    try { value = localStorage.getItem(key + ".scope") ?? ""; } catch { value = remembered.key === key ? remembered.value : ""; }
+  }
+  if (value && !Object.hasOwn(full.sources ?? {}, value) && (props.pending || full.federationStatus?.pending)) {
+    remembered = { key, value };
+    scope.value = "";
+    return;
+  }
+  setScope(value && Object.hasOwn(full.sources ?? {}, value) ? value : "");
+}, { immediate: true });
+function chooseScope(value: string) {
+  setScope(value);
+  const [path, query] = location.hash.split("?");
+  const params = new URLSearchParams(query);
+  params.set("scope", value);
+  history.replaceState(history.state, "", (path || "#overview") + "?" + params);
+  hash.value = location.hash;
+}
+const scoped = computed(() => scopeReport(federation.value, scope.value));
+// A shared detail link opens its original entity, including when a saved list scope differs.
+const data = computed(() => {
+  const r = requested.value;
+  return r.id || r.name || r.scorecard ? federation.value : scoped.value;
+});
 watch(data, data => {
   aliasLevels(data);
   ruleTitles(data);
@@ -65,7 +104,7 @@ watch(data, data => {
 }, { immediate: true, flush: "sync" });
 const summary = computed(() => summarize(data.value));
 const route = computed(() => {
-  const value = parseHash(hash.value, props.extraViews);
+  const value = requested.value;
   if (!data.value.publicCatalog) return reportRoute(data.value, value);
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };
@@ -207,7 +246,10 @@ async function ready() {
       scrollTo(0, top);
     } else if (heading && (lastHash !== undefined || props.embedded && hash.value)) {
       const targetTop = target ? target.getBoundingClientRect().top + scrollY - inset : top;
-      scrollTo(0, targetTop - top < innerHeight * .6 ? top : targetTop - 8);
+      // In an embedded catalog the mobile tab rows scroll with the document.
+      // Enter at the report header so a kind link keeps both scope and tabs reachable.
+      const mobileCatalog = props.embedded && route.value.mode === "catalog" && matchMedia("(max-width: 600px)").matches;
+      scrollTo(0, mobileCatalog || targetTop - top < innerHeight * .6 ? top : targetTop - 8);
       if (lastHash !== undefined) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
@@ -289,6 +331,7 @@ onUnmounted(() => {
       </template>
     </PageHeader>
     <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
+    <FederationExplorer v-if="!pending" :data="federation" :scoped="scoped" :route="route" :scope="scope" :storage-key="storageKey" @scope="chooseScope" />
     <slot name="tools" :route="route" />
     <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || reportSources.length <= 3">
       <summary>Report sources ({{ reportSources.length }})</summary>
@@ -309,7 +352,7 @@ onUnmounted(() => {
     </div>
     <div v-else class="modes pending-modes" aria-hidden="true"></div>
     <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
-      <slot v-if="extra" name="extra-view" :route="route" :data="data" />
+      <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
       <div v-else-if="pending" class="view"><slot name="pending" /></div>
       <ReportActions v-else-if="actionsMode" :data="data" :id="route.id" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
         <template #default="{ id }">

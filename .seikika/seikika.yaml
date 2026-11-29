@@ -10,6 +10,11 @@ portal:
   owner: group:maintainers
   seikika: "0.1"
 
+# Proposal calibration uses its own evidence collector and rules.
+federation:
+  components:
+    benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
+
 policies:
   # Logs and reviews whose past entries are never rewritten (AGENTS.md), so wording rules
   # introduced later don't apply to them.
@@ -146,7 +151,10 @@ connectors:
           ’'-]*s?[*_]*\s+SDLC\b|\bSDLC\s+(?:layers?\b|stages?\b|has\b|in
           Seikika)|"SDLC"
       # GitHub Actions workflows and action metadata (docs/design/github-actions-standards.md)
-      workflows: [.github/workflows/*.y*ml, actions/*/action.y*ml]
+      workflows:
+        - .github/workflows/*.y*ml
+        - .github/actions/**/action.y*ml
+        - actions/*/action.y*ml
       # Agent skills (docs/design/skill-standards.md). The directory is the skill; SKILL.md is its manifest.
       skills:
         - plugins/**/SKILL.md

@@ -216,7 +216,9 @@ export const entityViews = {
     var metalOf = function (name) {
       var lv = D.scores[name][id].level;
       if (METALS.indexOf(lv) >= 0) return lv;
-      return ((D.scorecards[name] || {}).levels || []).indexOf(lv) <= 0 ? "none" : "gold";
+      const levels = D.scorecards[name]?.levels || [];
+      const index = levels.indexOf(lv);
+      return index < 0 ? "none" : ["gold", "silver", "bronze"][Math.min(2, levels.length - 1 - index)];
     };
     // Lowest level first, so the scorecard that holds the entity's level is the first one on the page.
     var placeOf = function (name) {

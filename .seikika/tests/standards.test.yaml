@@ -3,6 +3,25 @@
 # rule means; the live portal applies the same rules to the whole repository.
 name: standards
 assert:
+  - name: >-
+      product security requires executable CI evidence and scopes out other
+      contracts
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').rules['checks-in-ci']
+      == 'pass' && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').rules['checks-in-ci']
+      == 'fail' && score('maintainer-product-security',
+      'testing-contract:verified').level == 'skipped'
+  - name: product security fixtures show both coverage levels
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').level ==
+      'verified' && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').level == 'none'
+      && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').evidence['checks-in-ci']
+      == ['scripts/manual.sh']
   - name: a standards package reaches bronze with a public guide
     expect: >-
       score('maintainer-standard-package',

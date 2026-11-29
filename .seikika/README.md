@@ -41,6 +41,12 @@ no Postgres, no OpenFGA, no network.
 | `maintainer-supply-chain` | 1. Maintainer | Repository | Dependabot, code scanning and a security policy; then CODEOWNERS covers CI; then the code-scanning action is pinned. New repositories must reach bronze |
 | `maintainer-repo` | 1. Maintainer | Repository | The lowest counted scorecard, with unknown rules excluded. New repositories must reach bronze |
 
+The benchmark-authoring portal owns the proposal calibration checks. Its
+collector reads repository-wide evidence from the checkout root. Run
+`seikika report .seikika --tree --skip runner,github-actions -o web --out /tmp/seikika-tree`
+to inspect its scores alongside the maintainer report. The rationale for this
+boundary is in the [component portal assessment](../docs/design/component-portals.md).
+
 ## Layout
 
 | Path | Holds |

@@ -83,6 +83,7 @@ impl Checker {
         let Some(federation) = &m.federation else {
             return;
         };
+        self.components(federation);
         for (key, source) in &federation.report_sources {
             if source
                 .path
@@ -120,6 +121,49 @@ impl Checker {
                     format!("{path}/to"),
                     "a source can contribute only one observation per parent entity".into(),
                 );
+            }
+        }
+    }
+
+    fn components(&mut self, federation: &crate::manifest::Federation) {
+        for (key, component) in &federation.components {
+            let location = format!("/federation/components/{key}");
+            if federation.report_sources.contains_key(key)
+                || federation.children.iter().any(|child| {
+                    child
+                        .key
+                        .clone()
+                        .unwrap_or_else(|| crate::federation::default_key(&child.git))
+                        == *key
+                })
+            {
+                self.push(
+                    "federation",
+                    location.clone(),
+                    "component key also names a publication or Git child".into(),
+                );
+            }
+            for path in [
+                Some(component.directory.as_str()),
+                component.portal.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !std::path::Path::new(path).components().all(|part| {
+                    matches!(
+                        part,
+                        std::path::Component::Normal(_) | std::path::Component::CurDir
+                    )
+                }) {
+                    self.push(
+                        "federation",
+                        location.clone(),
+                        format!(
+                            "component path {path:?} must be relative and cannot traverse a parent"
+                        ),
+                    );
+                }
             }
         }
     }
@@ -417,6 +461,19 @@ impl Checker {
                     "xref.track",
                     format!("/scorecards/{si}/track"),
                     format!("scorecard {}: unknown track {t}", s.name),
+                );
+            }
+            if let Some(floor) = s
+                .ratchet
+                .as_ref()
+                .and_then(|r| r["newEntitiesAtLeast"].as_str())
+                && floor != "none"
+                && !s.levels.iter().any(|level| level == floor)
+            {
+                self.push(
+                    "xref.level",
+                    format!("/scorecards/{si}/ratchet/newEntitiesAtLeast"),
+                    format!("scorecard {}: unknown new-entity floor {floor:?}; choose none or one of {}", s.name, s.levels.join(", ")),
                 );
             }
             for (ri, r) in s.rules.iter().enumerate() {
