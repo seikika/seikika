@@ -98,6 +98,48 @@ fn shell_arg(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
 }
 
+/// Render the resolved scope and rule explanations once per compiled skill.
+fn write_rule_guidance(out: &mut String, card: &Scorecard) {
+    writeln!(
+        out,
+        "Entity kind {}. Scorecard owner {}.",
+        inline_code(&card.kind),
+        inline_code(&card.owner)
+    )
+    .unwrap();
+    if let Some(scope) = &card.applies_to {
+        writeln!(out, "Applies when {}.", inline_code(scope)).unwrap();
+    }
+    if let Some(track) = &card.track {
+        writeln!(out, "Track {}.", inline_code(track)).unwrap();
+    }
+    if !card.links.is_empty() {
+        writeln!(out, "See {}.", md_links(&card.links)).unwrap();
+    }
+    for rule in &card.rules {
+        writeln!(
+            out,
+            "\n- **{}** ({})",
+            rule.title.as_deref().unwrap_or(&rule.name),
+            rule.level
+        )
+        .unwrap();
+        if rule.title.is_some() {
+            writeln!(out, "  Rule ID {}.", inline_code(&rule.name)).unwrap();
+        }
+        writeln!(out, "  Passes when {}.", inline_code(&rule.check)).unwrap();
+        if let Some(why) = &rule.rationale {
+            writeln!(out, "  Why: {why}").unwrap();
+        }
+        if let Some(fix) = &rule.fix {
+            writeln!(out, "  On failure: {fix}").unwrap();
+        }
+        if !rule.links.is_empty() {
+            writeln!(out, "  See {}.", md_links(&rule.links)).unwrap();
+        }
+    }
+}
+
 impl Recipe {
     fn load(path: &Path) -> Result<Self, String> {
         let r: Self =
@@ -198,44 +240,7 @@ impl Recipe {
             card.name
         )
         .unwrap();
-        writeln!(
-            out,
-            "Entity kind {}. Scorecard owner {}.",
-            inline_code(&card.kind),
-            inline_code(&card.owner)
-        )
-        .unwrap();
-        if let Some(scope) = &card.applies_to {
-            writeln!(out, "Applies when {}.", inline_code(scope)).unwrap();
-        }
-        if let Some(track) = &card.track {
-            writeln!(out, "Track {}.", inline_code(track)).unwrap();
-        }
-        if !card.links.is_empty() {
-            writeln!(out, "See {}.", md_links(&card.links)).unwrap();
-        }
-        for rule in &card.rules {
-            writeln!(
-                out,
-                "\n- **{}** ({})",
-                rule.title.as_deref().unwrap_or(&rule.name),
-                rule.level
-            )
-            .unwrap();
-            if rule.title.is_some() {
-                writeln!(out, "  Rule ID {}.", inline_code(&rule.name)).unwrap();
-            }
-            writeln!(out, "  Passes when {}.", inline_code(&rule.check)).unwrap();
-            if let Some(why) = &rule.rationale {
-                writeln!(out, "  Why: {why}").unwrap();
-            }
-            if let Some(fix) = &rule.fix {
-                writeln!(out, "  On failure: {fix}").unwrap();
-            }
-            if !rule.links.is_empty() {
-                writeln!(out, "  See {}.", md_links(&rule.links)).unwrap();
-            }
-        }
+        write_rule_guidance(&mut out, card);
         if let Some(rubric) = self.rubric(&manifest, card)? {
             writeln!(out, "\n## Assessment\n\nRubric `{}` (sha256:{}). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.\n\n```sh\n{}\n```\n", rubric.name, assess::rubric_hash(rubric), self.brief_command(&self.example_entity, rubric)).unwrap();
             for criterion in &rubric.criteria {
