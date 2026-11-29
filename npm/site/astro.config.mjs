@@ -49,7 +49,7 @@ export default defineConfig({
             'authors/npm', 'operators/manifest', 'reference/contracts',
           ],
         },
-        { label: 'Connectors', items: [{ autogenerate: { directory: 'connectors' } }] },
+        { label: 'Connectors', items: [{ autogenerate: { directory: 'connectors', collapsed: true } }] },
         { label: 'Packages', items: [{ autogenerate: { directory: 'packages' } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Compare', items: [{ autogenerate: { directory: 'compare' } }] },
