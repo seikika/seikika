@@ -120,7 +120,7 @@ agent's extra findings is local rules beside the standard, the A + S arm that co
 | O2 | Scorecard's conformance mode (OSPS Baseline) through the same kit: a catalog, not a score |
 | O3 | Scorecard's probe format as facts, so a rule can name a probe and not only a check |
 | O4 | A second domain standard, such as observability, published as a package by the template in §3, ideally by someone other than us (R5) |
-| O5 | ✅ for Cargo.lock (§4, D01M885GT32STM506V32XKPP37G): osv-scanner offline against a pinned RustSec snapshot, with justifications in `osv-scanner.toml`. The npm lockfiles remain, and need a pinned GitHub advisory snapshot |
+| O5 | Cargo.lock has a pinned offline RustSec gate (§4, D01M885GT32STM506V32XKPP37G). The [weekly security workflow](./security-operations.md#delivery) checks Cargo and maintained npm lockfiles against live OSV. |
 | O6 | The A + S arm of the security A/B: Scorecard as the floor plus an agent's extra checks as local rules, ratcheted together; then native Scorecard against the kit |
 
 ## Sources

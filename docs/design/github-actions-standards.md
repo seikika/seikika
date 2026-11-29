@@ -161,6 +161,10 @@ path ([federation.md](./federation.md) §6).
 | G5 | Job-level history | `workflow-runs` is per workflow. Per-job failure rates would name the flaky job, which the GitHub API supports via the runs' jobs |
 | G6 | Thresholds | The fail-rate, re-run and p90 thresholds are proposals. Revisit with fleet data |
 
+The maintainer portal's offline workflow security score includes the internal
+composite actions under `.github/actions/`. The [security monitoring workflow](./security-operations.md#delivery)
+checks known-vulnerable action references against GitHub advisories and documents the release waiver review.
+
 ## Sources
 
 - zizmor: `zizmorcore/zizmor` (`README.md`, `docs/audits.md`, `docs/usage.md`), tag v1.32.0; read and

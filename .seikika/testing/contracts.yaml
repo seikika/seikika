@@ -55,3 +55,41 @@
   tests: [scripts/check-coupling.test.mjs, npm/report-ui/scripts/probe.mjs]
   fixtures: [npm/report-ui/stories/portal.stories.ts]
   ci: .github/workflows/ci.yml
+
+- id: product-security-deployment-defaults
+  title: Listener and authentication defaults
+  contract: >-
+    A bare CLI serve binds loopback. A container using PORT can listen on
+    all interfaces and defaults to token authentication; development
+    authentication off loopback requires an explicit acknowledgement.
+    Protected REST and MCP routes reject unauthenticated clients.
+  specification: docs/design/security-operations.md#product-security
+  implementation:
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-authz/src/authn.rs
+  - image/Dockerfile
+  tests:
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-api/tests/api.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-connector-isolation
+  title: Connector credential isolation
+  contract: >-
+    On supported Linux hosts, an in-image connector runs in its own Landlock
+    domain and cannot inspect peer credentials. Required mode refuses to
+    start the connector if confinement is unavailable. Best-effort mode
+    makes an unconfined start visible.
+  specification: docs/design/security-operations.md#product-security
+  implementation:
+  - crates/seikika-api/src/connectors.rs
+  - crates/seikika-api/src/confine.rs
+  - crates/seikika-cli/src/install.rs
+  tests:
+  - crates/seikika-api/src/confine.rs
+  - crates/seikika-cli/src/install.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml

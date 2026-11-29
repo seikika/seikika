@@ -1,0 +1,29 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-deployment-defaults
+rubric: testing-contract-quality
+subjectHash: dedc3f0bbd85
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-29
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/src/server.rs tests bare and explicit listener
+      defaults. scripts/security-smoke.py launches serve with PORT and checks
+      off-loopback dev-mode refusal, anonymous REST and MCP refusal, and
+      valid-token access.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/security-smoke.py asserts the bound address, explicit startup
+      authentication mode, refusal exit code and acknowledgement message, HTTP
+      401 on both protected interfaces, and HTTP 200 with the expected
+      identity for a valid test token.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml runs scripts/security-smoke.py against the
+      built CLI after installing pinned OpenFGA. The smoke test uses temporary
+      local state and a reference model and fails if the process or assertions
+      fail.
