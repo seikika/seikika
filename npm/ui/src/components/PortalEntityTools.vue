@@ -10,11 +10,11 @@ const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
-const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === props.snapshot ? detail.value.body : null);
+const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
 const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
   .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
   .filter(score => score.level?.redacted));
-const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === props.snapshot
+const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
 
 watch(() => props.snapshot, () => { reload(); reloadExplanation(); });

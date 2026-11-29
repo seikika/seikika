@@ -8,7 +8,7 @@ const props = defineProps<{ visibleEntities: Record<string, string>; snapshot?: 
 const { result, reload } = usePortalRequest(() => "/v1/views/home");
 type Owned = { id: string; levels: Record<string, unknown>; failing: string[] };
 const owned = computed(() => {
-  if (result.value?.status !== 200 || result.value.snapshot !== props.snapshot) return;
+  if (result.value?.status !== 200 || result.value.snapshot !== String(props.snapshot)) return;
   return (result.value.body.owned as Owned[]).filter(item => Object.hasOwn(props.visibleEntities, item.id));
 });
 watch(() => props.snapshot, reload);

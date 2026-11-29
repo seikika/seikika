@@ -10,8 +10,10 @@ body { margin: 0; }
   margin-block: 12px;
 }
 @media (max-width: 480px) { .portal-tools-pending { min-block-size: 5.7rem; align-content: start; } }
-.portal-tools form { flex: 1 1 14rem; max-width: 24rem; }
+.portal-tools form { display: flex; gap: 8px; flex: 1 1 14rem; max-width: 24rem; }
 .portal-tools input {
+  box-sizing: border-box;
+  min-width: 0;
   width: 100%;
   padding: 6px 10px;
   font: inherit;
@@ -35,6 +37,9 @@ body { margin: 0; }
 }
 .portal-tools .portal-sign-in:hover { text-decoration: underline; }
 .portal-table { width: 100%; border-collapse: collapse; }
+@media (max-width: 600px) {
+  .portal-table { display: block; overflow-x: auto; }
+}
 .portal-table :is(th, td) {
   padding: 6px 8px;
   border-bottom: 1px solid var(--line);

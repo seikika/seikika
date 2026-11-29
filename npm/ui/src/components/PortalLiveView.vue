@@ -53,7 +53,8 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     <PortalStatus v-if="!guestSearch && result?.status !== 200" :result="result"
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
-      <p v-if="!items.length" class="sub">No entities match.</p>
+      <p v-if="!items.length" class="sub">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
+      <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? " shown; refine your search to see other matches" : "" }}.</p>
       <table v-else class="portal-table">
         <thead><tr><th>Entity</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
         <tbody>
@@ -70,7 +71,8 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     </SectionCard>
     <template v-else>
       <SectionCard title="Connectors" heading="h3">
-        <table class="portal-table">
+        <p v-if="!body.connectors.length" class="sub">No connectors are registered.</p>
+        <table v-else class="portal-table">
           <thead><tr><th>Connector</th><th>Runtime</th><th>Registered</th><th>Last full read</th></tr></thead>
           <tbody>
             <tr v-for="connector in body.connectors" :key="connector.name">
@@ -84,9 +86,11 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
         <ul v-if="body.pending_commands.length">
           <li v-for="command in body.pending_commands" :key="command.id">{{ command.id }} · {{ command.command }} {{ command.kind ?? command.kinds?.join(', ') }} via {{ command.connector }} ({{ command.status }})</li>
         </ul>
+        <p v-else class="sub">No commands are pending.</p>
       </SectionCard>
       <SectionCard title="Diagnostics" heading="h3">
-        <ul>
+        <p v-if="!body.unverified_ownership.length && !body.orphans.length && !body.diagnostics.length" class="sub">No diagnostics to show.</p>
+        <ul v-else>
           <li v-for="id in body.unverified_ownership" :key="id">Unverified ownership claim · <a :href="entityLink(id)">{{ id }}</a></li>
           <li v-for="id in body.orphans" :key="id">Orphan (no identity source) · <code>{{ id }}</code></li>
           <li v-for="(diagnostic, index) in body.diagnostics" :key="index">{{ diagnostic.code }} · {{ diagnostic.location }} — {{ diagnostic.message }}</li>

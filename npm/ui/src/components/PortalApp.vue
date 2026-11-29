@@ -86,7 +86,8 @@ onUnmounted(() => clearInterval(poll));
     <template #tools="{ route }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
-          <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
+          <input v-model="query" type="search" aria-label="Search entities" placeholder="Search entities" />
+          <button type="submit" :disabled="!query.trim()">Search</button>
         </form>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
