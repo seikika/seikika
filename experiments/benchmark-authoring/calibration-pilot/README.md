@@ -25,6 +25,8 @@ After the pilot, we added the registered command to preflight’s observed evide
 
 File timestamps put the first saved practice receipt 36 seconds after packet preparation for the direct author and 61 seconds for the Seikika author. The final reports appeared at 91 and 134 seconds respectively. These intervals include dispatch and scheduling. Model token and billing telemetry were unavailable.
 
+Seikika grades the pilot itself **silver**. Its method rule requires at least three fresh runs per arm for a comparative agent benchmark. This pilot registered one. [Benchmark authoring standard](https://github.com/seikika/seikika/blob/main/docs/design/benchmark-authoring.md) · [DX benchmark method](https://github.com/seikika/seikika/blob/main/docs/design/dx-benchmarks.md)
+
 One author per arm, working on the same host in separate directories, supports a conclusion about these two repairs. Both received the command or directions for finding it. This comparison cannot establish spontaneous discovery, a speed advantage, or the effect of calibration alone. Subject executions are replayable. Author reasoning and session duration are not deterministic. [Registered protocol](https://github.com/seikika/seikika/blob/d8cf394f/experiments/benchmark-authoring/calibration-pilot/PROTOCOL.md) · [Independent review](https://github.com/seikika/seikika/blob/main/experiments/benchmark-authoring/calibration-pilot/REVIEW.md)
 
 ## Try the check
