@@ -1,13 +1,13 @@
 {
   "page": "npm/site/src/content/docs/operators/compiled-skills.md",
-  "reviewedSource": "ac0522c9",
-  "pageGitBlob": "7975163e07109bdfaaeead977023255b0834ed1f",
+  "reviewedSource": "4e74489473af3772c917f5e1d2868c3bf19a12c9",
+  "pageGitBlob": "4a8d1e0e9b669ec625fc1449b927b5f0cc6a657b",
   "environment": "Linux, Bash, source Seikika 0.2.1, workspace connector",
   "checks": [
     {
       "command": "python3 examples/standard-skill-consumer/verify.py packages/file-size",
       "exit": 0,
-      "result": "Author fixtures passed. The consumer detected an over-limit file, a behavior-only regression, and stale skill output after publisher and local configuration edits."
+      "result": "Author fixtures passed. The real consumer detected a size violation, caught wrong arithmetic independently, distinguished a known exemption from an absent entity, and detected local scope, limit and publisher guide drift."
     },
     {
       "command": "Chromium at 375 x 812 on the built /operators/compiled-skills/ page, Tab through main content and activate Copy with Enter",

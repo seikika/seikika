@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: f4044460e916
+subjectHash: a8bd02c62fdf
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
 assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-28
+at: 2026-11-29
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -22,10 +22,11 @@ verdicts:
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      In .seikika/writing-evidence/compiled-skills.json the consumer rehearsal
-      executes the package test, scoped check and actual sum, then detects
-      behavioral failure and drift from edits by either role. These match the
-      claims of the worked example.
+      The installed consumer rehearsed in
+      .seikika/writing-evidence/compiled-skills.json validates the configured
+      limit, exact CLI exit, skipped exemption JSON, missing-entity diagnostic
+      and behavioral counterexample documented in
+      npm/site/src/content/docs/operators/compiled-skills.md.
   - criterion: accessibility
     verdict: pass
     reason: >-

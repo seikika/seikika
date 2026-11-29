@@ -103,6 +103,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:file-size-authoring": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:out-of-box": {
         "sound-method": [
           "9a88adff"
@@ -597,6 +602,11 @@
       "example:experiments/actions-gitlab/results/r0/README.md": {
         "says-how-to-check": [
           "825aff0c"
+        ]
+      },
+      "example:experiments/file-size-authoring/README.md": {
+        "cites-the-design": [
+          "a1817f31"
         ]
       },
       "example:experiments/writing-assessments/authoring/README.md": {
@@ -3636,6 +3646,12 @@
         },
         "level": "silver"
       },
+      "benchmark:file-size-authoring": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:gate-repair-ab": {
         "level": "gold"
       },
@@ -5432,6 +5448,9 @@
       "doc:experiments/durable-schema/README.md": {
         "level": "silver"
       },
+      "doc:experiments/file-size-authoring/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/full-recompute/README.md": {
         "level": "silver"
       },
@@ -5811,6 +5830,12 @@
       },
       "example:experiments/durable-schema/README.md": {
         "level": "gold"
+      },
+      "example:experiments/file-size-authoring/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/full-recompute/README.md": {
         "level": "gold"

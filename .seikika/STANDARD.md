@@ -221,6 +221,8 @@ See [Seikika for Seikika](https://github.com/seikika/seikika/blob/main/docs/desi
 
 Scorecard `operator-cli` over `Command` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
+Applies when `entity.layer == 'operator'`.
+
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `has-help` | bronze | measured | `has(entity.about) && entity.about.size() >= 10` | `--help` is the first thing an agent runs on an unfamiliar command; without help text it has to guess what the command does or read the source. | Give the command's variant in `crates/seikika-cli/src/main.rs` a `///` doc comment; clap shows it as the command's help. |
@@ -237,6 +239,8 @@ Each CLI command a portal's users and their agents call: help, structured output
 See [User SDLC](https://github.com/seikika/seikika/blob/main/docs/design/user-sdlc.md), [Seikika for Seikika](https://github.com/seikika/seikika/blob/main/docs/design/seikika-for-seikika.md).
 
 Scorecard `user-cli` over `Command` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.layer == 'user'`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
@@ -310,6 +314,8 @@ See [Seikika for Seikika design](https://github.com/seikika/seikika/blob/main/do
 
 Scorecard `maintainer-crate` over `Crate` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
+Applies when `entity.codeLines >= 50`.
+
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `crate-docs` | bronze | measured | `entity.crateDoc` | The crate doc is what a reader or an agent sees first when deciding whether to touch a crate; without it, the crate's purpose and the spec section it implements have to be worked out from the code. | Start the crate's `src/lib.rs` or `src/main.rs` with `//!` docs: what it is and which spec section it implements. |
@@ -334,6 +340,8 @@ An agent reviews each crate's design: no open finding is bronze, a current revie
 See [D79 judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Independent reviews decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md), [Meta-standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
 
 Scorecard `review-crate` over `Crate` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.codeLines >= 50`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
@@ -370,6 +378,8 @@ Each design and reference doc: links that resolve, its SDLC layer named, cited d
 See [Seikika for Seikika standards](https://github.com/seikika/seikika/blob/main/docs/design/seikika-for-seikika.md), [Maintainer SDLC](https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md).
 
 Scorecard `maintainer-docs` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `!(entity.path in policy.historicalDocs) && !entity.path.startsWith('docs/decisions/')`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
@@ -714,6 +724,8 @@ See [Decision: assessments are reviewed](https://github.com/seikika/seikika/blob
 
 Scorecard `review-assessment` over `Assessment` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
+Applies when `entity.rubric != 'assessment-quality'`.
+
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | Failing reviews were lost among the unreviewed lines and went unacted for days; putting the assessment at none makes an open finding head the report until it is fixed or disputed. | A current assessment-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
@@ -826,6 +838,8 @@ See [Judgement pushed by agents](https://github.com/seikika/seikika/blob/main/do
 
 Scorecard `review-rule` over `Rule` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
+Applies when `entity.portal == 'seikika'`.
+
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | A failing review names a way the rule misleads or can be gamed. Two such findings sat unacted for three days, buried among unreviewed rules, so an open finding now drops the rule to none. | A current rule-quality assessment failed the listed criteria: act on its suggestions in the assessment file, then re-assess. If the finding is wrong, say why in a new assessment by another assessor. |
@@ -842,6 +856,8 @@ An agent reviews whether each scorecard measures one concern and climbs a real l
 See [Judgement pushed by agents](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#6-judgement-pushed-by-coding-agents-d79), [Decision: judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Meta standards review](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md).
 
 Scorecard `review-scorecard` over `Scorecard` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.portal == 'seikika'`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
@@ -897,6 +913,8 @@ See [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/de
 
 Scorecard `maintainer-ci-reliability` over `Workflow` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
+Applies when `entity.type == 'workflow'`.
+
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `main-not-stuck-red` | bronze | measured | `entity.runs.failingStreak < 3` | A default branch that keeps failing breaks everyone who branches from it, and each new failure hides behind the last. Three in a row means the break is not being fixed. | Fix the default branch before anything else: open the failed runs in the evidence, find the failing job, and fix its cause in the code or in the workflow file under .github/workflows/. |
@@ -916,6 +934,8 @@ Whether CI answers quickly and spends no runner time on superseded commits: a co
 See [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md).
 
 Scorecard `maintainer-ci-speed` over `Workflow` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.type == 'workflow'`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
