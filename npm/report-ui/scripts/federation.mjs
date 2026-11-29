@@ -193,6 +193,7 @@ try {
       const payloads = [];
       await page.route("**/v1/actions/*/previews", async route => {
         payloads.push(route.request().postDataJSON());
+        if (payloads.length === 3) await new Promise(resolve => setTimeout(resolve, 500));
         const response = payloads.length === 1
           ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"], executor_preview: false, approval: { required: true, approvers: ["group:security"] } }
           : payloads.length < 4 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
@@ -222,6 +223,8 @@ try {
       await page.getByLabel("Reviewer notes", { exact: false }).fill("A new review.");
       await page.getByText("Run run-example · Status: failed").waitFor();
       await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Preparing preview…").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Check run status" }).isDisabled(), true);
       await page.getByText("Ready", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();

@@ -24,7 +24,7 @@ interface RunStatus { id: string; state: string; error?: string; pending_approve
 const run = ref<RunStatus>();
 const error = ref("");
 const busy = ref(false);
-const pending = ref<"preview" | "dispatch" | null>(null);
+const pending = ref<"preview" | "dispatch" | "status" | null>(null);
 let revision = 0;
 const actions = computed(() => (props.data.actions ?? []).filter(action => !props.entity || action.entities.includes(props.entity)));
 const action = computed(() => actions.value[chosen.value]);
@@ -164,6 +164,7 @@ async function checkRun() {
   const id = revision;
   const runId = run.value.id;
   busy.value = true;
+  pending.value = "status";
   error.value = "";
   try {
     const response = await props.request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
@@ -174,7 +175,7 @@ async function checkRun() {
   } catch (reason) {
     if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
   } finally {
-    if (id === revision) busy.value = false;
+    if (id === revision) { busy.value = false; pending.value = null; }
   }
 }
 </script>
@@ -224,7 +225,7 @@ async function checkRun() {
           <p v-if="!live" class="sub">Preview only. Action dispatch requires a running portal.</p>
           <p v-else-if="preview?.blockers?.length" class="sub">Resolve the blockers below before dispatching.</p>
           <p v-else-if="preview && !preview.confirm_token" class="sub">This preview cannot be dispatched. Request a new preview or contact your portal operator.</p>
-          <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : "Submitting action…" }}</p>
+          <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>
         <div v-if="result || run" role="status">
@@ -233,7 +234,7 @@ async function checkRun() {
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
           <p v-if="run?.error">Run detail: {{ run.error }}</p>
         </div>
-        <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ busy ? "Checking status…" : "Check run status" }}</button>
+        <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" aria-live="polite">
           <h3>Dispatch preview</h3>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
