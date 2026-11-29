@@ -1,0 +1,14 @@
+{
+  "assignmentSha256": "6aed0a58869ebf02e4e86d767be00f765af7c6b03aa27f84833455ce935843a9",
+  "anonymousSealSha256": "cdf83204489dc636e948a1483bf982e73519a766804330183ffc79282a18c236",
+  "blindVerdictSha256": "fe5d0407dc540cdaaf76b49824484834f2d3e0ce6b009666a6bce019e9f3ecac",
+  "files": {
+    "allocation.json": "6aed0a58869ebf02e4e86d767be00f765af7c6b03aa27f84833455ce935843a9",
+    "receipts/author-198fc70c.json": "d4772dac3ad9198ea4819b105d680420806d4e21926c5d282339884751f2c3e7",
+    "receipts/author-36ce9868.json": "3d09390e9c38404cfbff72fd277f2f73bb4129032249de3440fd7b60441e013c",
+    "receipts/author-4071b5b4.json": "ae223b23309b48bace5a740ba3c98d8a804913f5a846a4f116ffc780f6c2353d",
+    "receipts/author-509e8765.json": "0bad9c2ee6a369cae8eebecb54a9344693cefa4253a4b42da1ef9867aa165fbf",
+    "receipts/author-7e2040d0.json": "5a8b5e4adad17dffca2cbf0f955491f99f9c7c2e72132e71b74e357feee92d7d",
+    "receipts/author-e501084c.json": "3600a9f347fbe5472a85e446cde3331cfec0cb36cef349a5e56c3e6244553326"
+  }
+}
