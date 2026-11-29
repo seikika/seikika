@@ -1,0 +1,41 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: checkout-web, title: Checkout web}
+spec: {type: website, lifecycle: production, owner: group:default/checkout}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout-payment
+  title: Payment
+  annotations:
+    catalog.example.com/route: /checkout/:orderId/payment
+    catalog.example.com/screenshot: screenshots/payment.png
+    catalog.example.com/review-revision: "1"
+  links:
+    - url: https://www.figma.com/files/project/100001
+      title: Checkout design fixture
+      type: figma
+spec:
+  type: screen
+  lifecycle: production
+  owner: group:default/checkout
+  subcomponentOf: component:default/checkout-web
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout-order-summary
+  title: Order summary
+  annotations:
+    catalog.example.com/screenshot: screenshots/order-summary.png
+    catalog.example.com/review-revision: "1"
+  links:
+    - url: https://www.figma.com/files/project/100001
+      title: Checkout design fixture
+      type: figma
+spec:
+  type: ui-component
+  lifecycle: production
+  owner: group:default/checkout
+  subcomponentOf: component:default/checkout-web

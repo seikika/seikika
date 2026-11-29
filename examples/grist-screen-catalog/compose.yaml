@@ -1,0 +1,12 @@
+services:
+  grist:
+    image: gristlabs/grist:1.7.23
+    ports: ['127.0.0.1:${GRIST_PORT:-8484}:8484']
+    environment:
+      APP_HOME_URL: http://127.0.0.1:${GRIST_PORT:-8484}
+      GRIST_SINGLE_ORG: catalog
+      GRIST_DEFAULT_EMAIL: steward@example.com
+      GRIST_IN_SERVICE: 'true'
+      GRIST_FORCE_LOGIN: 'false'
+    volumes: [grist:/persist]
+volumes: {grist: {}}

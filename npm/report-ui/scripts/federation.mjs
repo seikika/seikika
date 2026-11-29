@@ -196,7 +196,7 @@ try {
         if (payloads.length === 3) await new Promise(resolve => setTimeout(resolve, 500));
         const response = payloads.length === 1
           ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"], executor_preview: false, approval: { required: true, approvers: ["group:security"] } }
-          : payloads.length < 4 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
+          : payloads.length === 4 ? { detail: "Preview unavailable" } : { confirm_token: "ready", effects: "Ready" };
         await route.fulfill({ status: payloads.length === 4 ? 503 : 200, json: response });
       });
       await page.getByRole("button", { name: "Preview action" }).click();
@@ -229,6 +229,19 @@ try {
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();
       assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
+      await page.route("**/v1/actions/*/runs", route =>
+        route.fulfill({ status: 202, json: { id: "run-review", state: "confirmed" } }));
+      const reviewUrl = "https://gitlab.example.test/demo/workflow/-/merge_requests/1";
+      await page.route("**/v1/runs/run-review", route => route.fulfill({ json: {
+        id: "run-review", state: "proposed", outputs: { review: { forge: "gitlab", url: reviewUrl } },
+      } }));
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Ready", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Dispatch action" }).click();
+      const review = page.getByRole("link", { name: "Open merge request" });
+      await review.waitFor();
+      assert.equal(await review.getAttribute("href"), reviewUrl);
+      await page.getByText("Run run-review · Status: proposed").waitFor();
     }
     assert.deepEqual(errors, []);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

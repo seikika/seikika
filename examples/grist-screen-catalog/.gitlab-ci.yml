@@ -1,0 +1,58 @@
+default:
+  image: python:3.13-slim
+  before_script:
+    - python -m venv .venv
+    - . .venv/bin/activate
+    - python -m pip install -r examples/grist-screen-catalog/requirements.txt
+
+stages: [test, preview, publish]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+test-catalog:
+  stage: test
+  script:
+    - >-
+      python -m unittest discover -s examples/grist-screen-catalog -p
+      'test_*.py' -v
+    - python examples/grist-screen-catalog/catalog.py --gitlab-group '' check
+
+preview-catalog:
+  stage: preview
+  image: python:3.13
+  variables: {GIT_DEPTH: '0'}
+  rules: [{if: '$CI_PIPELINE_SOURCE == "merge_request_event"'}]
+  script:
+    - mkdir .catalog-base
+    - >-
+      git archive "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      examples/grist-screen-catalog | tar -x -C .catalog-base
+    - >-
+      python examples/grist-screen-catalog/catalog.py --gitlab-group '' plan
+      --base .catalog-base/examples/grist-screen-catalog > catalog-plan.json
+    - >-
+      python examples/grist-screen-catalog/catalog.py --gitlab-group '' plan
+      --base .catalog-base/examples/grist-screen-catalog --format markdown >
+      catalog-plan.md
+    - cat catalog-plan.md
+  artifacts:
+    expose_as: Catalog preview
+    paths: [catalog-plan.md, catalog-plan.json]
+
+publish-catalog:
+  stage: publish
+  rules:
+    - if: >-
+        $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED ==
+        "true"
+      when: manual
+  resource_group: grist-screen-catalog
+  environment: {name: production}
+  script:
+    - test -n "$GITLAB_FIXTURE_GROUP"
+    - >-
+      python examples/grist-screen-catalog/catalog.py --verify-fixtures
+      publish

@@ -1,0 +1,11 @@
+model
+  schema 1.1
+
+type user
+
+type portal
+  relations
+    define steward: [user]
+    define can_run_actions: steward
+    define can_view: [user:*]
+    define can_view_details: can_view

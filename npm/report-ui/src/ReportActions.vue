@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ActionRequest } from "./action-request";
 import type { ActionInput, ReportAction, ReportData } from "./types";
+import { publicLink } from "./lib/assessments";
 import { sourceLabel } from "./lib/federation";
 
 const props = defineProps<{ data: ReportData; id?: string; entity?: string; request?: ActionRequest }>();
@@ -20,12 +21,21 @@ const approval = computed(() => {
   return value as { required: boolean; approvers?: unknown[] };
 });
 const result = ref("");
-interface RunStatus { id: string; state: string; error?: string; pending_approvers?: string[] }
+interface RunStatus {
+  id: string;
+  state: string;
+  error?: string;
+  pending_approvers?: string[];
+  outputs?: { review?: { forge?: string; url?: string; error?: string } };
+}
 const run = ref<RunStatus>();
+const reviewUrl = computed(() => publicLink(run.value?.outputs?.review?.url ?? ""));
+const activeStates = ["draft", "confirmed", "dispatching", "running", "verifying"];
 const error = ref("");
 const busy = ref(false);
 const pending = ref<"preview" | "dispatch" | "status" | null>(null);
 let revision = 0;
+onBeforeUnmount(() => { revision++; });
 const actions = computed(() => (props.data.actions ?? []).filter(action => !props.entity || action.entities.includes(props.entity)));
 const action = computed(() => actions.value[chosen.value]);
 const live = computed(() => Boolean(props.request && action.value && !action.value.previewOnly));
@@ -112,6 +122,24 @@ function show(v: unknown) {
   return typeof v === "string" ? v : JSON.stringify(v, null, 2);
 }
 
+async function readRun(request: ActionRequest, runId: string): Promise<RunStatus> {
+  const response = await request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
+  const body = response.body as (Partial<RunStatus> & { detail?: string }) | null;
+  if (response.status !== 200 || !body?.state) throw new Error(body?.detail ?? "Could not check the run status.");
+  return { ...body, id: runId, state: body.state };
+}
+
+async function followRun(request: ActionRequest, runId: string, id: number) {
+  for (let attempt = 0; attempt < 60 && activeStates.includes(run.value?.state ?? ""); attempt++) {
+    pending.value = "status";
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (id !== revision) return;
+    const latest = await readRun(request, runId);
+    if (id !== revision) return;
+    run.value = latest;
+  }
+}
+
 async function submit(dispatch: boolean) {
   const item = action.value;
   if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token || preview.value.blockers?.length))) return;
@@ -138,12 +166,13 @@ async function submit(dispatch: boolean) {
     }) });
     if (id !== revision) return;
     responseStatus = response.status;
-    const body = response.body as { detail?: string; id?: string; state?: string; error?: string; pending_approvers?: string[] } & NonNullable<typeof preview.value>;
+    const body = response.body as { detail?: string } & Partial<RunStatus> & NonNullable<typeof preview.value>;
     if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
-      run.value = body?.id ? { id: body.id, state: body.state ?? "unknown", error: body.error, pending_approvers: body.pending_approvers } : undefined;
+      run.value = body?.id ? { ...body, id: body.id, state: body.state ?? "unknown" } : undefined;
       result.value = "Action submitted.";
       preview.value = undefined;
+      if (run.value) await followRun(props.request, run.value.id, id);
     } else {
       preview.value = body;
     }
@@ -167,11 +196,8 @@ async function checkRun() {
   pending.value = "status";
   error.value = "";
   try {
-    const response = await props.request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
-    if (id !== revision) return;
-    const body = response.body as { state?: string; detail?: string; error?: string; pending_approvers?: string[] } | null;
-    if (response.status !== 200 || !body?.state) throw new Error(body?.detail ?? "Could not check the run status.");
-    run.value = { id: runId, state: body.state, error: body.error, pending_approvers: body.pending_approvers };
+    const latest = await readRun(props.request, runId);
+    if (id === revision) run.value = latest;
   } catch (reason) {
     if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
   } finally {
@@ -232,7 +258,8 @@ async function checkRun() {
           <p v-if="result">{{ result }}</p>
           <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
-          <p v-if="run?.error">Run detail: {{ run.error }}</p>
+          <p v-if="run?.error || run?.outputs?.review?.error">Run detail: {{ run.error || run.outputs?.review?.error }}</p>
+          <a v-if="reviewUrl" :href="reviewUrl">{{ run?.outputs?.review?.forge === "gitlab" ? "Open merge request" : "Open code review" }}</a>
         </div>
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" aria-live="polite">

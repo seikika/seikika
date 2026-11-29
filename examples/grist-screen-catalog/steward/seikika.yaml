@@ -1,0 +1,46 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: screen-catalog
+  title: Screen catalog steward
+  owner: group:design
+  seikika: "0.2"
+tests: [proposal.test.yaml]
+authz:
+  model: roles.fga
+  tuples:
+    - static:
+      - user: user:design-steward
+        relation: steward
+        object: portal:screen-catalog
+actions:
+  - name: propose-assessment
+    kind: Portal
+    description: >-
+      Propose a new review question in GitLab. The merge request shows which
+      screens or components will get the review. Designers record verdicts in
+      Grist after publication.
+    inputs:
+      type: object
+      additionalProperties: false
+      required: [title, question, scope]
+      properties:
+        title:
+          type: string
+          title: Assessment title
+          minLength: 1
+          maxLength: 100
+        question:
+          type: string
+          title: Review question
+          minLength: 1
+          maxLength: 1000
+        scope:
+          type: string
+          title: Applies to
+          enum: [Screens, Reusable components, Screens and components]
+    executor:
+      type: change
+      base: main
+      land: propose
+      message: Propose {inputs.title} (seikika run {run})
+      run: [python3, -B, examples/grist-screen-catalog/propose_assessment.py]

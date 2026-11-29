@@ -1,0 +1,23 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: accounts-web, title: Accounts web}
+spec: {type: website, lifecycle: production, owner: group:default/accounts}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: accounts-settings
+  title: Account settings
+  annotations:
+    catalog.example.com/route: /settings/account
+    catalog.example.com/screenshot: screenshots/settings.png
+    catalog.example.com/review-revision: "1"
+  links:
+    - url: https://www.figma.com/files/project/100002
+      title: Accounts design fixture
+      type: figma
+spec:
+  type: screen
+  lifecycle: production
+  owner: group:default/accounts
+  subcomponentOf: component:default/accounts-web

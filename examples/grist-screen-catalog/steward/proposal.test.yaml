@@ -1,0 +1,16 @@
+name: propose-assessment
+defaults:
+  action: propose-assessment
+  as: user:design-steward
+  inputs:
+    title: Example test assessment
+    question: Can a keyboard user operate every control needed for the task?
+    scope: Screens
+runs:
+  - {name: a new assessment is proposed for review, expect: {state: proposed}}
+  - name: the catalog rejects a duplicate assessment
+    inputs: {title: Mobile usability}
+    expect: {state: blocked, error: already exists}
+  - name: the action accepts only its listed scopes
+    inputs: {scope: Everything}
+    expect: {state: invalid}

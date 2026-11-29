@@ -1,0 +1,8 @@
+{
+  "from": "2026-10-01",
+  "until": "2026-11-01",
+  "pageviews": {
+    "component:default/checkout-payment": 18342,
+    "component:default/accounts-settings": 0
+  }
+}

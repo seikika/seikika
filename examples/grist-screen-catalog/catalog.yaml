@@ -1,0 +1,14 @@
+projects: {checkout: main, accounts: main}
+assessments:
+  - id: i18n
+    title: Internationalization
+    scope: [screen, ui-component]
+    question: >-
+      Does the UI handle locale switching, expanded text, and locale-aware
+      formatting?
+  - id: mobile
+    title: Mobile usability
+    scope: [screen, ui-component]
+    question: >-
+      Can a user complete the main task at a narrow viewport without clipped
+      controls?
