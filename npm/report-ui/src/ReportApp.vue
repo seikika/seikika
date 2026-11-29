@@ -239,7 +239,10 @@ async function ready() {
       scrollTo(0, top);
     } else if (heading && (lastHash !== undefined || props.embedded && hash.value)) {
       const targetTop = target ? target.getBoundingClientRect().top + scrollY - inset : top;
-      scrollTo(0, targetTop - top < innerHeight * .6 ? top : targetTop - 8);
+      // In an embedded catalog the mobile tab rows scroll with the document.
+      // Enter at the report header so a kind link keeps both scope and tabs reachable.
+      const mobileCatalog = props.embedded && route.value.mode === "catalog" && matchMedia("(max-width: 600px)").matches;
+      scrollTo(0, mobileCatalog || targetTop - top < innerHeight * .6 ? top : targetTop - 8);
       if (lastHash !== undefined) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
