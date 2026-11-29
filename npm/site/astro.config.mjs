@@ -40,7 +40,7 @@ export default defineConfig({
             { label: 'Maintainers', collapsed: true, items: [{ autogenerate: { directory: 'maintainers' } }] },
           ],
         },
-        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/agent-trials'] },
+        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
         {
           label: 'Reference',
           items: [

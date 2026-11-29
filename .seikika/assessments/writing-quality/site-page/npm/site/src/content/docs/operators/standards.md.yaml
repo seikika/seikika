@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: c6d1c280516e
+subjectHash: 47fe79e7859b
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
 assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-28
+at: 2026-11-29
 verdicts:
   - criterion: audience-fit
     verdict: pass

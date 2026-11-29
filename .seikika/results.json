@@ -5320,6 +5320,9 @@
       "doc:docs/design/meta-catalog.md": {
         "level": "silver"
       },
+      "doc:docs/design/meta-standard-rebellion.md": {
+        "level": "silver"
+      },
       "doc:docs/design/meta-standards-review.md": {
         "level": "silver"
       },
@@ -6356,6 +6359,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/philosophy/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/philosophy/meta-standard-rebellion.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/connector-protocol.md": {
