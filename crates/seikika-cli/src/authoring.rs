@@ -232,7 +232,7 @@ impl Recipe {
         if let Some(description) = &card.description {
             writeln!(out, "{description}\n").unwrap();
         }
-        writeln!(out, "Before editing, look up each checkout-relative path in the current portal. Replace PATH with the file you plan to change.\n\n```sh\nseikika skills preflight PATH --portal {}\n```\n", shell_arg(&self.preflight_portal.as_ref().unwrap_or(&self.portal).to_string_lossy())).unwrap();
+        writeln!(out, "Before editing, identify the applicable standards using the discovery method your operator authorizes. Use preflight when scope is uncertain. Replace PATH with a checkout-relative file you plan to change.\n\n```sh\nseikika skills preflight PATH --portal {}\n```\n", shell_arg(&self.preflight_portal.as_ref().unwrap_or(&self.portal).to_string_lossy())).unwrap();
         let recipe_arg = recipe
             .iter()
             .map(|part| part.to_string_lossy())
