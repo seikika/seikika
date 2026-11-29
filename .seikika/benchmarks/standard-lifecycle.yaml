@@ -9,17 +9,30 @@ records:
     hypotheses: [standard-lifecycle-quality]
     rival: Author and maintain the standard with ordinary docs, scripts and CI.
     repos: [seikika/seikika@0c81ee77]
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-11-29
+    outcome: >-
+      Both arms scored zero of three teams. One native team shipped both
+      releases.
+    changed:
+    - >-
+      Retain unsealed drafts separately to diagnose the gap between a written
+      rule and its checker.
     servedValue: ''
     blockedOn: ''
     readme: experiments/standard-lifecycle/README.md
-    results: experiments/standard-lifecycle/calibration.json
+    results: experiments/standard-lifecycle/trial/results.json
     protocol: 2
     prompts: experiments/standard-lifecycle/lifecycle.py
     runsPerArm: 3
     measure: Count successful teams through two releases and record stage effort.
     designer: Benchmark coordinator
     adjudicator: Independent downstream readers and release reviewer
+    frozenAt: 1e56fbe6
+    fitAudit: >-
+      The same released task, budget and model applied to all six teams. Only
+      the optional toolchain differed. The independent reviewer assessed
+      anonymous bundles.
+    spread: >-
+      All role timings, checkpoint durations, shell calls and available model
+      token counts are in the trial results. Unreached phases are missing.

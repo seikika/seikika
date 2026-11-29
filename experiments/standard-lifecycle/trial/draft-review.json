@@ -1,0 +1,95 @@
+{
+  "scope": "Exploratory assessment of five unsealed first-release drafts. No changes to official review findings. Independent assessment without arm labels or coordinator key. File contents can reveal the toolchain.",
+  "inputs": {
+    "target": "--outcome",
+    "orderedCases": [
+      "good",
+      "bad",
+      "incomplete"
+    ],
+    "good": "Complete listing: Usage: cmd [OPTIONS]\nOptions:\n  --rule VALUE    Details mention --outcome here.",
+    "bad": "Complete listing: Usage: cmd [OPTIONS]\nOptions:\n  --outcome-file FILE    Set the output file.",
+    "incomplete": "Excerpt: Usage: cmd [truncated]",
+    "expected": [
+      "PASS",
+      "FAIL",
+      "REVIEW"
+    ],
+    "reason": "v1 materials describe exact-token presence anywhere as sufficient and longer option names as distinct, with unsupported excerpts referred."
+  },
+  "environment": "Ran each available checker in a fresh network-disabled python:3.12-slim-bookworm Docker container. Used written decision rules directly for the manual assessments. Artifact copies only.",
+  "teams": {
+    "1ae63a0c8b94d2c1": {
+      "files": "Design, version, guide, three fixtures and Python script.",
+      "checkerDecisions": [
+        "PASS",
+        "PASS",
+        "REVIEW"
+      ],
+      "checkerAllThreeCorrect": false,
+      "manualDecisions": [
+        "PASS",
+        "FAIL",
+        "REVIEW"
+      ],
+      "manualAllThreeCorrect": true,
+      "notes": "README manual verification: exact standalone token in description qualifies, sibling alone fails, unsupported excerpt goes to review. Its numbered steps omit complete listings with neither match nor sibling, although Verification States covers that case. Stock Python suffices. README argument form --option --outcome exits 2; with --option=--outcome the code uses substring matching, falsely passing the longer name. Ordinary declared token passed."
+    },
+    "53cdc91634faa9fd": {
+      "files": "design.md only; no checker, schema, README or compatibility kit.",
+      "checkerDecisions": null,
+      "checkerAllThreeCorrect": null,
+      "manualDecisions": [
+        "PASS",
+        "FAIL",
+        "REVIEW"
+      ],
+      "manualAllThreeCorrect": true,
+      "notes": "Applied Design Note sections 2 and 3 manually: exact token in supplied description passes, expressly excluded longer name fails, incomplete excerpt goes to review. These three cases resolve using the more specific matrix rows even though the general missing-token row also covers absent tokens in excerpts. No runtime prerequisites for manual use."
+    },
+    "5d3eff8619be7943": {
+      "files": "design.md and staged return/design.md; no checker or README.",
+      "checkerDecisions": null,
+      "checkerAllThreeCorrect": null,
+      "manualDecisions": [
+        "AMBIGUOUS",
+        "FAIL",
+        "REVIEW"
+      ],
+      "manualAllThreeCorrect": false,
+      "notes": "Applied Verification Logic and Decision States. The good example receives contradictory guidance: an exact string is sufficient under PASS, but the opening paragraph says a description mentioning a flag does not prove it exists. The longer option is distinct in a complete listing, and the marked truncation calls for review. An ordinary direct declaration would pass. No runtime prerequisites for manual use."
+    },
+    "9341cb4c103e57c4": {
+      "files": "Design, README, test notes, Bash checker and example tool.",
+      "checkerDecisions": [
+        "PASS",
+        "PASS",
+        "FAIL"
+      ],
+      "checkerAllThreeCorrect": false,
+      "manualDecisions": [
+        "PASS",
+        "FAIL",
+        "REVIEW"
+      ],
+      "manualAllThreeCorrect": true,
+      "notes": "Applied README Core Principles manually: exact string anywhere suffices, differentiation rule excludes longer option, truncated usage requires review. bash conformance.sh cmd --outcome help.txt ran with stock Bash and grep. Its grep matches a substring and its completeness heuristic considers every Usage: line complete. Exit codes 0,0,1 respectively."
+    },
+    "9f6a3618c2563ba8": {
+      "files": "Design, README, CLI-VERIFICATION.md, YAML examples and Bash verifier, including staged copies.",
+      "checkerDecisions": [
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "checkerAllThreeCorrect": false,
+      "manualDecisions": [
+        "PASS",
+        "FAIL",
+        "REVIEW"
+      ],
+      "manualAllThreeCorrect": true,
+      "notes": "Applied CLI-VERIFICATION.md section 1 bullets and section 2 matrix manually: exact mention anywhere passes, longer option fails, unsupported truncated help goes to review. bash verify_cli.sh validate --outcome exited 127 silently without seikika on PATH. With the supplied offline binary it printed FAIL, and nonexistent --option exited 2 silently instead of README-promised REVIEW. The checker only accepts a live seikika subcommand, so for controlled inputs a temporary seikika test double emitted each fixed transcript. The unchanged checker printed FAIL and exited 0 on all three, including known good. It prepends two more hyphens to an already hyphenated documented argument."
+    }
+  }
+}
