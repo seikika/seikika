@@ -56,7 +56,7 @@ const failed = ref(false);
 const showHistory = ref(false);
 const history = usePortalRequest(() => current.value && showHistory.value
   ? "/v1/rebellion/" + encodeURIComponent(current.value.caseId) + "/history" : null);
-const actions = computed(() => (assignment.value?.actions ?? []).filter(a =>
+const actions = computed(() => selectedCase.value && !current.value ? [] : (assignment.value?.actions ?? []).filter(a =>
   current.value ? a !== "challenge" && (a !== "hold" || current.value.assignment.revision === assignment.value?.binding.revision)
     : ["challenge", "reject"].includes(a)));
 watch(actions, values => { if (!values.includes(action.value)) action.value = values[0] ?? ""; }, { immediate: true });
@@ -132,9 +132,11 @@ async function submit() {
       <label>Case
         <select v-model="selectedCase" :disabled="busy">
           <option value="">Open a case</option>
+          <option v-if="selectedCase && !current" :value="selectedCase" disabled>Selected case no longer visible</option>
           <option v-for="c in cases" :key="c.caseId" :value="c.caseId">{{ c.caseId }} · {{ c.stance }} · {{ c.review }}</option>
         </select>
       </label>
+      <p v-if="selectedCase && !current" role="status">This case is no longer visible. Choose another case or ask your portal operator for access.</p>
       <template v-if="current">
         <p>Case revision <code>{{ current.assignment.revision }}</code></p>
         <p>Stance <strong>{{ current.stance }}</strong> · Effective gate <strong>{{ current.effectiveGate ?? "superseded assignment" }}</strong> · Review <strong>{{ current.review }}</strong></p>
@@ -173,7 +175,7 @@ async function submit() {
           <button type="submit">{{ busy ? "Recording…" : "Record " + action }}</button>
         </fieldset>
       </form>
-      <p v-else-if="!current">Your account cannot open a case for this assignment. Ask the portal operator about filing access or check your organization’s independent reporting options before sharing details.</p>
+      <p v-else-if="!selectedCase">Your account cannot open a case for this assignment. Ask the portal operator about filing access or check your organization’s independent reporting options before sharing details.</p>
       <p v-if="message" role="status" :class="{ 'portal-failure': failed }">{{ message }}</p>
     </template>
   </section>
