@@ -22,20 +22,36 @@ const readView: PortalApi = async (path, init) => {
   }
   return api(path, init);
 };
+const visible = computed(() => props.scoped ? new Set(Object.values(props.projected?.catalog ?? {}).flat()) : null);
+const readScopedView: PortalApi = async (path, init) => {
+  const ids = visible.value;
+  let page = await readView(path, init);
+  if (!ids || !path.startsWith("/v1/entities?")) return page;
+  const rows: Json[] = [];
+  const snapshot = page.snapshot;
+  const cursors = new Set<string>();
+  while (page.status === 200 && !init?.signal?.aborted) {
+    if (page.snapshot !== snapshot) throw new Error("The catalog changed during search.");
+    rows.push(...(page.body.items ?? []).filter((item: { id: string }) => ids.has(item.id)));
+    const cursor = page.body.next_cursor;
+    if (!cursor || rows.length >= 50 || rows.length === ids.size) {
+      return { ...page, body: { ...page.body, items: rows.slice(0, 50) } };
+    }
+    if (cursors.has(cursor)) throw new Error("The catalog returned a repeated search cursor.");
+    cursors.add(cursor);
+    page = await readView(path + "&" + new URLSearchParams({ cursor }), init);
+  }
+  return page;
+};
 const { result, reload } = usePortalRequest(() => {
   if (!search.value) return "/v1/views/ops";
   return guestSearch.value ? null : "/v1/entities?" + new URLSearchParams({ q: props.query, limit: "50" });
-}, { request: readView });
+}, { request: readScopedView, scope: () => search.value && visible.value });
 const body = computed(() => result.value?.body);
 const guest = computed(() => Boolean(guestSearch.value) || body.value?.viewer?.method === "guest");
 const items = computed(() => {
   const data = guestSearch.value;
-  if (!data) {
-    const live = body.value?.items ?? [];
-    if (!props.scoped) return live;
-    const visible = new Set(Object.values(props.projected?.catalog ?? {}).flat());
-    return live.filter((item: { id: string }) => visible.has(item.id));
-  }
+  if (!data) return body.value?.items ?? [];
   const term = props.query.trim().toLowerCase();
   return Object.values(data.catalog).flat().map(id => ({
     id,

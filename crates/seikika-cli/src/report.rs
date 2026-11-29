@@ -1849,6 +1849,15 @@ fn save_verdict(o: &Options, doc: &Value) {
     }
 }
 
+impl Options {
+    fn summary_only(&self) -> bool {
+        !self.tree
+            && self.output.is_none()
+            && self.out.is_none()
+            && (self.baseline.is_some() || self.against.is_some())
+    }
+}
+
 fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
     if o.tree {
         if o.output
@@ -1895,14 +1904,12 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .output
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
-    let web = std::cell::LazyCell::new(|| {
+    let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
         let publications = ReportPublications::load(&root, &m);
-        component_snapshot(&m, &d, &v.starts, &publications, children).to_string()
-    });
-    let gate = !o.tree
-        && o.output.is_none()
-        && o.out.is_none()
-        && (o.baseline.is_some() || o.against.is_some());
+        component_snapshot(&m, &d, &v.starts, &publications, children)?.to_string()
+    } else {
+        String::new()
+    };
     if let Some(p) = &o.html {
         std::fs::write(p, html_page(&web)).map_err(|e| format!("{}: {e}", p.display()))?;
     }
@@ -1915,7 +1922,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         eprint!("{summary}");
         return Ok(code);
     }
-    if gate {
+    if o.summary_only() {
         print!("{summary}");
         if v.code != 0 {
             println!("every scorecard: add -o md, or --out FILE");
@@ -1927,7 +1934,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
         "html" => html_page(&web),
-        "snapshot" if o.tree => (*web).clone(),
+        "snapshot" if o.tree => web,
         "md" => {
             let mut body = markdown(&m, &d, o.all);
             if let Some(local) = decisions.publication(&d, &m, |_, _| true) {

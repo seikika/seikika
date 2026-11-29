@@ -5215,6 +5215,9 @@
       "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -6338,6 +6341,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/local-code-review.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/meta-scoring.md": {

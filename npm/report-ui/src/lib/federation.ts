@@ -213,9 +213,13 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       for (const original of [...new Set(ids)]) {
         const canonical = aliases.get(original);
         const detail = doc.entities?.[original];
+        const fields = doc.entityOverview?.[original];
+        const ownership = fields && record(fields.ownership) ? fields.ownership : undefined;
+        const overview: Record<string, unknown> | undefined = fields && { ...fields, owner: owner(fields.owner),
+          ...(ownership ? { ownership: { ...ownership, owner: owner(ownership.owner) } } : {}) };
         if (canonical) {
           out.entityRedirects![id(original)] = canonical;
-          (observations[canonical] ??= []).push({ source: key, original, detail: detail && rewriteRelations(detail, entityId) });
+          (observations[canonical] ??= []).push({ source: key, original, overview, detail: detail && rewriteRelations(detail, entityId) });
           continue;
         }
         const entity = id(original);
@@ -223,20 +227,13 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (meta) out.metaDetails[entity] = "name" in meta ? { ...meta, name: id(meta.name) } : meta;
         values.push(entity);
         if (meta?.kind === "Assessment") out.assessmentIds!.push(entity);
-        const overview = doc.entityOverview?.[original];
         const repository = !path.length && parent.organization
           ? overview?.repository ?? (kind === "Repository" ? overview?.name : undefined)
           : undefined;
         const source = typeof repository === "string" ? "repository:" + repository : key;
         if (source !== key) sources[source] ??= { title: String(repository), parent: key, repository: true };
         entitySources[entity] = { source, original };
-        if (overview) {
-          const ownership = record(overview.ownership) ? overview.ownership : undefined;
-          out.entityOverview![entity] = {
-            ...overview, owner: owner(overview.owner as string | undefined),
-            ...(ownership ? { ownership: { ...ownership, owner: owner(ownership.owner as string | undefined) } } : {}),
-          };
-        }
+        if (overview) out.entityOverview![entity] = overview;
         if (detail) out.entities![entity] = rewriteRelations(detail, entityId);
       }
     }

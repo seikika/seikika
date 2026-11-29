@@ -5,7 +5,7 @@ import type { RelationRow } from "@seikika/ui/relations";
 import type { CatalogReport } from "./types";
 import { relationHierarchy } from "@seikika/ui/hierarchy";
 import { catalogEntityPath, type Route } from "./lib/routes";
-import { dimensions, explorerEntries, groupEntries, groupValue, lineage, reviewHistory } from "./lib/explore";
+import { dimensions, explorerEntries, filterChoices, groupEntries, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
 import { entitySourceKeys } from "./lib/federation";
 
 const props = defineProps<{ data: CatalogReport; scoped: CatalogReport; route: Route; scope: string; storageKey: string }>();
@@ -17,7 +17,7 @@ const kind = ref("");
 const relation = ref("");
 const reverse = ref(false);
 const groups = ref<string[]>(["kind"]);
-const filters = ref<{ field: string; value: string }[]>([]);
+const filters = ref<{ field: string; value: string; key?: string }[]>([]);
 const filterField = ref("");
 const thisPage = ref(false);
 function reset() { thisPage.value = false; filters.value = []; filterField.value = ""; search.value = ""; kind.value = ""; groups.value = ["kind"]; relation.value = ""; reverse.value = false; }
@@ -82,13 +82,22 @@ const matching = computed(() => {
   return entries.value.filter(e => (!thisPage.value || !pageMembers.value || pageMembers.value.has(e.id)) && (!kind.value || e.kind === kind.value) &&
     text.every(q => [e.id, e.label, e.kind, sources.value[e.source]?.title].some(v => v?.toLowerCase().includes(q))));
 });
-const list = computed(() => matching.value.filter(entry => filters.value.every(filter =>
-  groupValue(props.data, entry, filter.field) === filter.value)));
+// Old saved views stored display names. Resolve only unambiguous identities.
+const activeFilters = computed(() => filters.value.map(filter => {
+  if (filter.key !== undefined) return filter;
+  const identities = new Set(entries.value.filter(entry =>
+    groupValue(props.scoped, entry, filter.field) === filter.value).map(entry =>
+      groupKey(props.scoped, entry, filter.field)));
+  return { ...filter, key: identities.size === 1 ? [...identities][0] : undefined };
+}));
+const list = computed(() => matching.value.filter(entry => activeFilters.value.every(filter =>
+  groupKey(props.scoped, entry, filter.field) === filter.key)));
 const options = computed(() => dimensions(entries.value));
-const filterValues = computed(() => filterField.value ? [...new Set(list.value.map(entry =>
-  groupValue(props.data, entry, filterField.value)))].sort() : []);
+const filterValues = computed(() => filterChoices(props.scoped, list.value, filterField.value));
 function addFilter(event: Event) {
-  filters.value = [...filters.value, { field: filterField.value, value: (event.target as HTMLSelectElement).value }];
+  const key = (event.target as HTMLSelectElement).value;
+  const choice = filterValues.value.find(option => option.key === key);
+  if (choice) filters.value = [...filters.value, { field: filterField.value, key, value: choice.label }];
   filterField.value = "";
 }
 const history = computed(() => reviewHistory(props.scoped));
@@ -159,7 +168,7 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
             <option v-for="[key, title] in options.filter(([key]) => !filters.some(f => f.field === key))" :key="key" :value="key">{{ title }}</option>
           </select></label>
           <label v-if="filterField">Value <select @change="addFilter"><option disabled selected>Choose value…</option>
-            <option v-for="value in filterValues" :key="value">{{ value }}</option></select></label>
+            <option v-for="value in filterValues" :key="value.key" :value="value.key">{{ value.label }}</option></select></label>
           <label>Group by <select aria-label="Add grouping" @change="addGroup"><option value="">Add property…</option>
             <option v-for="[key, title] in options.filter(([key]) => !groups.includes(key))" :key="key" :value="key">{{ title }}</option>
           </select></label>
@@ -169,6 +178,9 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
           <button v-for="f in filters" :key="f.field" type="button" :aria-label="'Remove filter ' + f.field"
             @click="filters = filters.filter(other => other.field !== f.field)">{{ options.find(o => o[0] === f.field)?.[1] ?? f.field }} = {{ f.value }} ×</button>
         </div>
+        <p v-if="activeFilters.some(filter => filter.key === undefined)" role="status">
+          A saved filter has no unique match in this scope. Remove it and choose a value.
+        </p>
         <div v-if="groups.length" class="explorer-groups" aria-label="Grouping order">
           <span v-for="(g, index) in groups" :key="g">
           <button v-if="index > 0" type="button" :aria-label="'Move ' + g + ' earlier'" @click="moveEarlier(index)">←</button>
