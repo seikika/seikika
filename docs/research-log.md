@@ -2,6 +2,10 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+### Benchmark authoring pilot (2026-11-29)
+
+Applied the #204 compiled-skill workflow without a core change. Independently calibrated claim validity on working, slow and broken checkout fixtures; three advisory records passed freshness checks. A clean consumer supplied its own unrelated grader. The registered six-session study produced zero primary successes in both arms. All three treated authors read the compiled skill and none invoked its CLI check. The independent judge sealed its verdict before allocation disclosure. The [study report](../experiments/benchmark-authoring/study/RESULTS.md) includes costs, submitted code, the clipped receipt, the changed input and the post-study guidance revision.
+
 ## Executable documentation and the standard for standards
 
 An independent reviewer inspected the writing and package workflows at `d82b9239` in a fresh context. They reran the [file-size consumer rehearsal](../examples/standard-skill-consumer/verify.py). It caught the configured size violation, a same-size arithmetic defect through the consumer test, and drift in both publisher guidance and the consumer's limit. A scoped schema check separately returned gold with manual review outstanding. These are strong demonstrations of executable examples and bounded claims. This was an agent inspection of human-facing documents. Human comprehension has yet to be measured in this audit.

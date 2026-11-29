@@ -1,0 +1,10 @@
+{
+  "name": "author-benchmark",
+  "description": "Use before designing or changing a benchmark task, success criterion, grader or control. Discover the configured checks, challenge the measurement and record the limits of the resulting claim.",
+  "portal": ".seikika/author-benchmark/seikika.yaml",
+  "scorecard": "benchmark-authoring",
+  "rubric": "benchmark-claim-fit",
+  "guide": "docs/design/benchmark-authoring.md",
+  "sections": ["Design before collecting outcomes", "Challenge the grader", "Review the permissible claim"],
+  "exampleEntity": "proposal:reference"
+}

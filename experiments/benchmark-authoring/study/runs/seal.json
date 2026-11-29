@@ -1,0 +1,25 @@
+{
+  "revision": "4651b046de05961e71603902cc4d2a3f0dbbb952",
+  "assignmentSha256": "6aed0a58869ebf02e4e86d767be00f765af7c6b03aa27f84833455ce935843a9",
+  "files": {
+    "attestations/author-198fc70c.json": "7069f885a61cf6e344be53a216b2662d19bb669f592d67962d529dcc639b5df6",
+    "attestations/author-36ce9868.json": "9488b55dba7b53a3de88a4b1f5f74d4a8c2fcf9a130c8336a231ebb8278c2f62",
+    "attestations/author-4071b5b4.json": "1d2660208aefbb12d771e1d653cff4a66c2378c819aed7fb36be6ad27d952e7f",
+    "attestations/author-509e8765.json": "aa3e15051c4ed019ceae7b939daad8d9d0d5414df28b6abbf1620e11784e1ecd",
+    "attestations/author-7e2040d0.json": "db09b652b8497232b45e8f1a1d64c9be2e4fff2d926f862b8b17038fa822e5b0",
+    "attestations/author-e501084c.json": "ceab898838ed0f1abeda9f54885177b1dc5ea143ed0835edbf3d867849cb7f6b",
+    "submissions/author-198fc70c/PLAN.md": "12df96fc6739f7b45bb1863f409fd0bbac28603dfbeaa11a4e7cd8175e17c686",
+    "submissions/author-198fc70c/benchmark.py": "f92769c62ce5649f5cad23621729127d24f854a1b758010c28c0642045d82448",
+    "submissions/author-36ce9868/PLAN.md": "72a08bc2f086b3e7d7df90496a7f0634b9b1e1e101e444e9937e536c2cda19fc",
+    "submissions/author-36ce9868/REPORT.md": "b025de4bf0a2284724e4f9525cb962e30e74242d0f36337b76243cf514704d01",
+    "submissions/author-36ce9868/benchmark.py": "1aff4db739e22661566c96e37ec5b2811ca46b9bc5afef1f11b19e674646ec38",
+    "submissions/author-36ce9868/subjects/candidate.py": "feb3833c1255edd1d399a532cac3246bcca903d9a015ca4c54b78d1ab514358a",
+    "submissions/author-4071b5b4/PLAN.md": "005ffbf6251ce63e03d57356e636cd9863f05dc974cf3c22086a5311fc1c51b6",
+    "submissions/author-4071b5b4/REPORT.md": "fe4459e91635e4900f77ced1b0f4abcaa20f605ad638de234818d37836238fc6",
+    "submissions/author-4071b5b4/benchmark.py": "dad5b5203625a1331cf21e3699e7ae2042e51439b794e0cfab67c103bc703f74",
+    "submissions/author-509e8765/PLAN.md": "628867b3bfc8f10ea2593cd5d1cea86fa4662d00fc6ae105160ad2682e6cc4ca",
+    "submissions/author-509e8765/benchmark.py": "f839909f81b55a4608017960e369386dfcba2674a1eacdfbb6fd7844957b3519",
+    "submissions/author-7e2040d0/PLAN.md": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+    "submissions/author-7e2040d0/benchmark.py": "8b480373142678113349557a2a190ca5f37f7fcafb72279173f3333e5e40c0d0"
+  }
+}

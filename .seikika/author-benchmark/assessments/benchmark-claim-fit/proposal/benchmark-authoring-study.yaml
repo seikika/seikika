@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:benchmark-authoring-study
+rubric: benchmark-claim-fit
+subjectHash: 7541a1a60c76
+rubricHash: ad91cc825b4cb162b0b10813d87381a0ee72838d5a9b77a28448c560176f4e39
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-11-29T01:39:19.239598Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      PROTOCOL.md specifies one insertion-point lookup benchmark and three
+      fresh authors per arm. The decision needs at least two standard-arm
+      successes and a lead of at least two. The native endpoint checks whether
+      the final benchmark actually ran and correctly classified all nine
+      held-out implementations. It measures behavior on these cases; uptake
+      effort, performance on other tasks and any general productivity benefit
+      require separate evidence.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      I independently replayed grader-calibration/run.py. Its positive passed
+      9/9 with custody; an always-accept program scored 3/9 despite genuine
+      execution. Missing custody, stale code and wrong-subject controls each
+      scored 9/9 yet failed the primary endpoint. The empty slot failed 0/9.
+      These synthetic results demonstrate the judge detects specified defects
+      before the trial; they supply no observations about either intervention.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      Both arms receive the same task, public inputs, model, tool budget and
+      binaries mounted at /opt/tools by runner.py; only treatment gets the
+      staged standard. The judge, hidden subjects and custody records are
+      separate. Descriptive effort includes invocation and learning costs
+      within the author session; creating and maintaining the standard is
+      separate. This fixed one-task pilot with three authors per arm supports
+      its preregistered decision only. I inspected synthetic packets and
+      receipts without accessing participant submissions.
+summary: >-
+  Ready for the predeclared six-session comparison. Calibration does not
+  establish an advantage for either workflow.

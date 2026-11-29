@@ -1,0 +1,126 @@
+kinds:
+  - name: BenchmarkProposal
+    description: >-
+      A saved design, its registered controls and the native grader's
+      observations.
+    identityFrom: [connector:proposals]
+    sources: {default: [connector:proposals]}
+    fields:
+      file: {type: string}
+      hash: {type: string}
+      claim: {type: string}
+      task: {type: string}
+      measurement: {type: string}
+      unit: {type: string}
+      threshold: {type: string}
+      artifact: {type: string}
+      heldOut: {type: string}
+      replayCommand: {type: string}
+      limits: {type: list, items: string}
+      sharedConditions: {type: list, items: string}
+      designGaps: {type: list, items: string}
+      replayGaps: {type: list, items: string}
+      resultGaps: {type: list, items: string}
+    map:
+    - from: proposals/proposal
+      id: "'proposal:' + record.id"
+      set: >-
+        {'file': record.file, 'hash': record.hash, 'claim': record.claim, 'task': record.task,
+         'measurement': record.measurement, 'unit': record.unit, 'threshold': record.threshold,
+         'artifact': record.artifact, 'heldOut': record.heldOut, 'replayCommand': record.replayCommand,
+         'limits': record.limits, 'sharedConditions': record.sharedConditions,
+         'designGaps': record.designGaps, 'replayGaps': record.replayGaps, 'resultGaps': record.resultGaps}
+scorecards:
+  - name: benchmark-authoring
+    kind: BenchmarkProposal
+    title: Benchmark authoring
+    owner: group:maintainers
+    track: evidence
+    description: >-
+      Checks a saved design and native grader observations before a scored
+      comparison starts.
+    rationale: >-
+      An observable output can be a poor proxy for the claimed outcome.
+      Challenge the grader and review the task against the claim.
+    levels: [designed, registered, challenged]
+    rules:
+    - name: explicit-task
+      level: designed
+      check: >-
+        entity.claim != '' && entity.task != '' && entity.artifact != '' &&
+        entity.limits.size() > 0
+      evidence: "['claim, task, artifact and claim limits: ' + entity.file]"
+      fix: >-
+        State the proposed claim, bounded task, observable artifact and at least
+        one excluded inference.
+    - name: defined-measurement
+      level: designed
+      check: entity.measurement != '' && entity.unit != '' && entity.threshold != ''
+      evidence: "['measurement, unit and acceptance boundary: ' + entity.file]"
+      fix: >-
+        Name the measurement procedure, unit/conditions and decision threshold
+        before collecting outcomes.
+    - name: comparison-declared
+      level: registered
+      check: entity.sharedConditions.size() > 0 && entity.heldOut != ''
+      evidence: "['shared conditions and held-out access: ' + entity.file]"
+      fix: >-
+        Declare the common inputs, resources and decision procedure and who can
+        see private material.
+    - name: controls-registered
+      level: registered
+      check: entity.designGaps.size() == 0
+      evidence: entity.designGaps
+      fix: >-
+        Register distinct target-miss, broken and positive controls, their
+        expected outcomes and pointers to native results.
+    - name: replay-declared
+      level: registered
+      check: entity.replayGaps.size() == 0 && entity.replayCommand != ''
+      evidence: >-
+        entity.replayCommand != '' ? entity.replayGaps : entity.replayGaps +
+        ['missing replayCommand']
+      fix: >-
+        Save the grader and its inputs in the checkout and identify the command
+        and working conditions to replay them.
+    - name: grader-survives-challenges
+      level: challenged
+      check: entity.designGaps.size() == 0 && entity.resultGaps.size() == 0
+      evidence: entity.designGaps + entity.resultGaps
+      fix: >-
+        Run the native grader, retain its observations and investigate each
+        control whose measured outcome disagrees.
+    facets: {summary: public, details: public}
+rubrics:
+  - name: benchmark-claim-fit
+    kind: BenchmarkProposal
+    subject: hash
+    requireRubricHash: true
+    description: >-
+      Advisory independent review of the proposed inference. Cite a task step,
+      native observation and counterexample, or record unsure.
+    criteria:
+    - name: claim-task-alignment
+      question: Does the task exercise the behavior and population named by the claim?
+      guidance: >-
+        Trace the proposed intervention through the artifact to the observed
+        outcome. Explain what could change the real outcome while leaving the
+        observation unchanged. Narrow an unsupported claim or change the task.
+    - name: grader-validity
+      question: >-
+        Would the grader catch a task-relevant defect and reject a plausible
+        shortcut?
+      guidance: >-
+        Inspect the grader and the raw native receipts. Replay the positive and
+        two negative controls, including an unseen variation when appropriate.
+        Passing a copied truth table is insufficient. Use unsure when access
+        prevents an independent check.
+    - name: fairness-and-replay
+      question: >-
+        Could an independent reviewer reproduce the decision without advantaging
+        either arm?
+      guidance: >-
+        Compare the starting snapshot, instructions, permissions, models,
+        budgets, stopping rule and artifact access. Distinguish blinded
+        adjudication, open calibration and unblinded roles. Record missing or
+        unequal evidence and the limits on generalization.

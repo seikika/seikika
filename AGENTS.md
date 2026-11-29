@@ -69,6 +69,8 @@ Use the standards authoring workflow for every internal build session. Before ed
 
 For a change to our standards, run preflight on the owning YAML fragment under `.seikika/standards/`. Read the assignments for the scorecard and each rule you plan to change. For an included new path, review the pending checks and repeat after the first save. [Meta-scoring walkthrough](npm/site/src/content/docs/packages/meta-scoring.md)
 
+Before designing or revising a benchmark, use the [benchmark authoring skill](.agents/skills/author-benchmark/SKILL.md) to register the task, challenge its grader and request an independent claim-fit review.
+
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 
 When maintaining Seikika's npm manifests, use the [package skill](.agents/skills/edit-seikika-package/SKILL.md). For contracts in `crates/seikika-model/schema/`, use the [JSON Schema skill](.agents/skills/edit-seikika-schema/SKILL.md). Record the result from the relevant consumer as well as the scorecard.
