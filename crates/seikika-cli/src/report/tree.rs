@@ -1,10 +1,11 @@
 //! Explicit component edges in a trusted checkout. Plan the whole tree before starting connectors.
 
-use super::{Options, ReportPublications, derive_live, html_page, inputs, write_web_parts};
+use super::{Options, ReportPublications, derive_live, inputs};
 use crate::Format;
 use seikika_api::report::component_snapshot;
+use seikika_derive::Derived;
 use seikika_model::{Manifest, load};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -159,14 +160,14 @@ pub(crate) fn validate(path: &Path, format: Format) -> ExitCode {
     ExitCode::from(u8::from(!ok))
 }
 
-pub(super) fn report(o: &Options) -> Result<ExitCode, String> {
-    let format = o.output.as_deref().unwrap_or("snapshot");
-    if !matches!(format, "snapshot" | "web" | "html") {
-        return Err("--tree supports -o snapshot, html or web".into());
-    }
-    if format == "web" && o.out.is_none() {
-        return Err("-o web needs --out DIR".into());
-    }
+pub(super) struct Evaluation {
+    pub root: PathBuf,
+    pub manifest: Manifest,
+    pub derived: Derived,
+    pub children: Vec<Value>,
+}
+
+pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
     let nodes = plan(&o.path)?;
     let mut children: Vec<Vec<Value>> = (0..nodes.len()).map(|_| Vec::new()).collect();
     for (index, node) in nodes.into_iter().enumerate().rev() {
@@ -180,35 +181,22 @@ pub(super) fn report(o: &Options) -> Result<ExitCode, String> {
         )
         .map_err(|e| format!("{}: {}", node.source, e.message))?;
         let derived = derive_live(&node.manifest, &store.snapshot());
-        let publications = ReportPublications::load(root, &node.manifest);
         let mut nested = std::mem::take(&mut children[index]);
         nested.reverse();
-        let report = component_snapshot(&node.manifest, &derived, &publications, nested);
-        if let Some(parent) = node.parent {
-            let mut child = json!({"key": node.key, "title": report["portal"]});
-            child["report"] = report;
-            children[parent].push(child);
-        } else {
-            let data = report.to_string();
-            if let Some(path) = &o.html {
-                std::fs::write(path, html_page(&data))
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
-            }
-            if format == "web" {
-                write_web_parts(o.out.as_ref().expect("checked web output"), &data)?;
-            } else {
-                let body = if format == "html" {
-                    html_page(&data)
-                } else {
-                    data
-                };
-                match &o.out {
-                    Some(path) => std::fs::write(path, body)
-                        .map_err(|e| format!("{}: {e}", path.display()))?,
-                    None => println!("{body}"),
-                }
-            }
-        }
+        let Some(parent) = node.parent else {
+            return Ok(Evaluation {
+                root: root.to_owned(),
+                manifest: node.manifest,
+                derived,
+                children: nested,
+            });
+        };
+        let publications = ReportPublications::load(root, &node.manifest);
+        let report =
+            component_snapshot(&node.manifest, &derived, &Map::new(), &publications, nested);
+        let mut child = json!({"key": node.key, "title": report["portal"]});
+        child["report"] = report;
+        children[parent].push(child);
     }
-    Ok(ExitCode::SUCCESS)
+    Err("component plan has no root".into())
 }

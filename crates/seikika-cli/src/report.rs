@@ -11,8 +11,7 @@
 
 use seikika_api::report::rebellion::{LocalDecisions, now as decision_time};
 use seikika_api::report::{
-    ReportPublications, campaign_defs, is_peer, number, paydown, snapshot_with_publications,
-    title_of,
+    ReportPublications, campaign_defs, component_snapshot, is_peer, number, paydown, title_of,
 };
 #[cfg(test)]
 use seikika_api::report::{public_entity_overviews, unassessed};
@@ -32,8 +31,8 @@ pub struct Options {
     #[arg(default_value = ".")]
     pub path: PathBuf,
     /// Evaluate trusted local component portals and compose their offline publication.
-    /// Outputs snapshot JSON (default), html or web. Run ratchets at their owning portal.
-    #[arg(long, conflicts_with_all = ["baseline", "against", "accept", "update", "ci", "verdict", "fail_on_unknown", "all"])]
+    /// Outputs snapshot JSON (default), html or web. --baseline applies to the root only.
+    #[arg(long, conflicts_with_all = ["against", "accept", "update", "ci", "verdict", "fail_on_unknown", "all"])]
     pub tree: bool,
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
@@ -1850,11 +1849,32 @@ fn save_verdict(o: &Options, doc: &Value) {
     }
 }
 
-fn execute(o: &Options) -> Result<ExitCode, String> {
+fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
     if o.tree {
-        return tree::report(o);
+        if o.output
+            .as_deref()
+            .is_some_and(|format| !matches!(format, "snapshot" | "html" | "web"))
+        {
+            return Err("--tree supports -o snapshot, html or web".into());
+        }
+        return tree::evaluate(o);
     }
-    let (root, m, d) = live(&o.path, o.fixtures, &o.skip)?;
+    let (root, manifest, derived) = live(&o.path, o.fixtures, &o.skip)?;
+    Ok(tree::Evaluation {
+        root,
+        manifest,
+        derived,
+        children: Vec::new(),
+    })
+}
+
+fn execute(o: &Options) -> Result<ExitCode, String> {
+    let tree::Evaluation {
+        root,
+        manifest: m,
+        derived: d,
+        children,
+    } = evaluate_report(o)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
@@ -1871,25 +1891,27 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         save_verdict(o, &verdict_json(o, &v, |_| true));
     }
     let (code, summary) = (ExitCode::from(v.code), &v.summary);
-    let output = o.output.as_deref().unwrap_or("md");
-    let web = std::cell::OnceCell::new();
-    let web = || {
-        web.get_or_init(|| {
-            let publications = ReportPublications::load(&root, &m);
-            snapshot_with_publications(&m, &d, &v.starts, None, &publications).to_string()
-        })
-    };
-    let gate =
-        o.output.is_none() && o.out.is_none() && (o.baseline.is_some() || o.against.is_some());
+    let output = o
+        .output
+        .as_deref()
+        .unwrap_or(if o.tree { "snapshot" } else { "md" });
+    let web = std::cell::LazyCell::new(|| {
+        let publications = ReportPublications::load(&root, &m);
+        component_snapshot(&m, &d, &v.starts, &publications, children).to_string()
+    });
+    let gate = !o.tree
+        && o.output.is_none()
+        && o.out.is_none()
+        && (o.baseline.is_some() || o.against.is_some());
     if let Some(p) = &o.html {
-        std::fs::write(p, html_page(web())).map_err(|e| format!("{}: {e}", p.display()))?;
+        std::fs::write(p, html_page(&web)).map_err(|e| format!("{}: {e}", p.display()))?;
     }
     if output == "web" {
         let dir = o
             .out
             .as_ref()
             .ok_or("-o web writes a directory; pass --out DIR")?;
-        write_web_parts(dir, web())?;
+        write_web_parts(dir, &web)?;
         eprint!("{summary}");
         return Ok(code);
     }
@@ -1904,7 +1926,8 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "json" => report_json(o, &m, &d, &now, &v, &decisions),
         "failures" => seikika_derive::pyjson::pretty(&failures(&m, &d)),
         "standard" => standard(o, &m),
-        "html" => html_page(web()),
+        "html" => html_page(&web),
+        "snapshot" if o.tree => (*web).clone(),
         "md" => {
             let mut body = markdown(&m, &d, o.all);
             if let Some(local) = decisions.publication(&d, &m, |_, _| true) {

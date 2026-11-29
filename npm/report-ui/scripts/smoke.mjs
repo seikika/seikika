@@ -189,6 +189,11 @@ try {
   await page.goto(docsOrigin + "demo/organization/");
   await page.getByRole("heading", { name: "Seikika organization scorecards", exact: true }).waitFor();
   if (process.env.SEIKIKA_ORG_REPORT_DATA) {
+    const component = page.getByRole("link", { name: "Benchmark authoring scorecard", exact: true });
+    await component.click();
+    await page.locator("#report-body").getByRole("heading", { name: /Benchmark authoring/ }).first().waitFor();
+    await page.locator("#report-body").getByText("report-to-checkout", { exact: false }).first().waitFor();
+    await page.goto(docsOrigin + "demo/organization/");
     const snapshot = JSON.parse(await readFile(process.env.SEIKIKA_ORG_REPORT_DATA, "utf8"));
     await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: /Scorecards are well-formed/ }).waitFor();

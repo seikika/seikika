@@ -958,6 +958,11 @@
           "positional": true
         },
         {
+          "name": "tree",
+          "long": "tree",
+          "positional": false
+        },
+        {
           "name": "fixtures",
           "long": "fixtures",
           "positional": false
@@ -1489,6 +1494,11 @@
       "about": "Validate a portal: manifest schema, cross-references, action input forms, CEL, files and fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded",
       "mcpTool": null,
       "args": [
+        {
+          "name": "tree",
+          "long": "tree",
+          "positional": false
+        },
         {
           "name": "path",
           "long": null,

@@ -328,10 +328,11 @@ pub fn snapshot_with_publications(
 pub fn component_snapshot(
     m: &Manifest,
     d: &Derived,
+    starts: &Map<String, Value>,
     publications: &ReportPublications,
     components: Vec<Value>,
 ) -> Value {
-    compose_snapshot(m, d, &Map::new(), None, publications, components)
+    compose_snapshot(m, d, starts, None, publications, components)
 }
 
 fn compose_snapshot(
