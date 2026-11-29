@@ -155,7 +155,7 @@ async function submit(dispatch: boolean) {
     <p v-if="!actions.length" class="sub">No actions are available for this selection.</p>
     <template v-else>
       <label class="report-field">Action
-        <select v-model.number="chosen" @change="selectAction">
+        <select v-model.number="chosen" :disabled="busy" @change="selectAction">
           <option v-if="!action" :value="-1" disabled>Choose an action</option>
           <option v-for="(item, index) in actions" :key="index" :value="index">{{ title(item) }}</option>
         </select>
@@ -164,6 +164,7 @@ async function submit(dispatch: boolean) {
       <SectionCard v-else :title="action.name" :description="action.description">
         <p class="sub">{{ sourceLabel(data, action.source) || action.portal?.name || "Local portal" }} · {{ action.executor }}</p>
         <form @submit.prevent="submit(false)">
+          <fieldset :disabled="busy" class="report-action-fields">
           <label v-if="action.entities.length" class="report-field">Target
             <select v-model="target">
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
@@ -186,6 +187,7 @@ async function submit(dispatch: boolean) {
             <button type="submit" :disabled="busy">Preview action</button>
             <button type="button" :disabled="!live || busy || !preview?.confirm_token || Boolean(preview?.blockers?.length)" @click="submit(true)">Dispatch action</button>
           </div>
+          </fieldset>
           <p v-if="!live" class="sub">Preview only. Action dispatch requires a running portal.</p>
           <p v-else-if="preview?.blockers?.length" class="sub">Resolve the blockers below before dispatching.</p>
           <p v-else-if="preview && !preview.confirm_token" class="sub">This preview cannot be dispatched. Request a new preview or contact your portal operator.</p>

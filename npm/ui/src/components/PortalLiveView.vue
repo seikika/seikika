@@ -36,7 +36,7 @@ const items = computed(() => {
     id,
     label: data.entitySources?.[id]?.original ?? id,
     fields: data.entityOverview?.[id] ?? {},
-  })).filter(({ label, fields }) => [label, fields.title, fields.displayName, fields.name]
+  })).filter(({ id, label, fields }) => [id, label, fields.title, fields.displayName, fields.name]
     .some(value => typeof value === "string" && value.toLowerCase().includes(term))).slice(0, 50);
 });
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
@@ -76,8 +76,8 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
           <thead><tr><th>Connector</th><th>Runtime</th><th>Registered</th><th>Last full read</th></tr></thead>
           <tbody>
             <tr v-for="connector in body.connectors" :key="connector.name">
-              <td>{{ connector.name }}</td><td>{{ connector.runtime }}</td><td>{{ connector.registered ?? 'no' }}</td>
-              <td><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · {{ time ?? 'never' }}</div></td>
+              <td>{{ connector.name }}</td><td>{{ connector.runtime }}</td><td>{{ connector.registered ?? 'Not registered' }}</td>
+              <td><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · {{ time ?? 'never' }}</div></td>
             </tr>
           </tbody>
         </table>
