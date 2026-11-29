@@ -70,6 +70,7 @@ actions:
       properties:
         notes: {type: string, title: Reviewer notes}
         team: {type: string, title: Review team, enumFrom: "['release', 'security']"}
+        notify: {type: boolean, title: Notify team}
     executor: {type: command, run: "printf 'Done'"}
     unverified: true
 ${scope}`;
@@ -188,6 +189,29 @@ try {
     await page.getByRole("heading", { name: "Dispatch preview" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), isLive);
     assert.equal(writes.length, isLive ? 1 : 0);
+    if (isLive) {
+      const payloads = [];
+      await page.route("**/v1/actions/*/previews", async route => {
+        payloads.push(route.request().postDataJSON());
+        const response = payloads.length === 1
+          ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"] }
+          : payloads.length === 2 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
+        await route.fulfill({ status: payloads.length === 3 ? 503 : 200, json: response });
+      });
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByRole("heading", { name: "Blockers" }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
+      assert.equal(await page.getByRole("heading", { name: "Warnings" }).count(), 1);
+      assert.equal(Object.hasOwn(payloads[0].inputs, "notify"), false);
+      await page.getByLabel("Notify team").selectOption("false");
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Ready", { exact: true }).waitFor();
+      assert.equal(payloads[1].inputs.notify, false);
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), true);
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByRole("alert").getByText("Preview unavailable").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
+    }
     assert.deepEqual(errors, []);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.close();
