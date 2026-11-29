@@ -1,11 +1,28 @@
 ---
-title: GitHub connector
-description: Import GitHub repositories, code owners, app installations, and workflow run statistics.
+title: GitHub connector configuration
+description: Settings, defaults, permissions and operating limits for the GitHub connector.
 sidebar:
+  label: Configuration
   order: 2
 ---
 
-Use the GitHub connector to bring repository metadata and ownership into your portal. With the right credentials, you can also see which apps are installed and measure recent GitHub Actions runs. To import catalog descriptors such as `catalog-info.yaml`, use the [Git files connector](/connectors/git-files/).
+Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/github/) · [Worked example](/connectors/github/example/)
+
+## Settings
+
+| Setting | Default or requirement | How to use it |
+| --- | --- | --- |
+| `org` | Required string | Organization login, such as `acme`. |
+| `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | Set the REST root for Enterprise Server, including `/api/v3`. |
+| `apiVersion` | `2022-11-28` | Version string sent in the REST request header. |
+| `token` | `GITHUB_TOKEN`, if set | Secret reference. A configured or environment token takes precedence over App authentication. |
+| `appId` | Optional string | GitHub App ID. Set with a private key for installation authentication. |
+| `privateKey` | Required with `appId` | Secret reference to the App’s PEM private key. |
+| `installationId` | Discover by organization | Set the installation ID as a string to skip discovery. |
+| `actions` | Omitted | Object enabling workflow statistics. Include `workflow-runs` in the manifest’s record list. |
+| `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
+| `actions.branch` | `main` | Select the branch whose runs count. |
+| `actions.runs` | `50` | Window per workflow. Unsigned integer clamped to 1–100. |
 
 ## Connect an organization
 
@@ -60,3 +77,5 @@ To add run statistics, add `workflow-runs` to `records` and set `config.actions.
 - If a repository has no code owners record, check the default branch for `.github/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`. The connector uses the first file it finds in that order.
 
 The connector supports full reads and refresh by external ID. It also supports selector refresh for installations. To check the protocol without GitHub credentials, run the mock GitHub acceptance test. The test declares all kinds advertised by the connector. [Acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
+
+[Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-github/src) · [Portal manifest](/operators/manifest/)

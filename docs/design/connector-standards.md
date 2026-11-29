@@ -94,7 +94,7 @@ A new connector below bronze is a ratchet regression. Add an operator landing pa
 sidebar pick up published landing pages automatically. Put additional pages under the connector's
 path and link them from the landing page. Use the [documentation style guide](../../npm/site/src/content/docs/maintainers/writing.md)
 to review setup, record examples, verification, and recovery steps. The public guide rule checks
-presence and discoverability. A guide may link to more pages when the connector needs them.
+presence and discoverability. Each first-party connector also has a configuration reference and a worked example. Review the reader’s decision, data flow, compatibility and screenshot against the [connector publication standard](connector-field-guides.md).
 See [connector directory research](../audits/connector-directory.md) and
 [the public guide decision](../decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md).
 

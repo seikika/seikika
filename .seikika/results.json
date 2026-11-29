@@ -4580,6 +4580,9 @@
       "doc:docs/audits/connector-directory.md": {
         "level": "silver"
       },
+      "doc:docs/audits/connector-product-marketing.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/consumer-github-actions.md": {
         "level": "silver"
       },
@@ -5255,6 +5258,9 @@
       "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8MR8YV1EDA3ZQFYR28EC796.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5289,6 +5295,9 @@
         "level": "silver"
       },
       "doc:docs/design/connector-control.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/connector-field-guides.md": {
         "level": "silver"
       },
       "doc:docs/design/connector-standards.md": {
@@ -6294,31 +6303,79 @@
       "site-page:npm/site/src/content/docs/concepts/scorecards.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/cloudflare.md": {
+      "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/git-files.md": {
+      "site-page:npm/site/src/content/docs/connectors/cloudflare/index.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/github.md": {
+      "site-page:npm/site/src/content/docs/connectors/cloudflare/reference.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/gitlab.md": {
+      "site-page:npm/site/src/content/docs/connectors/git-files/example.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/grafana.md": {
+      "site-page:npm/site/src/content/docs/connectors/git-files/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/git-files/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/github/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/github/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/github/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/gitlab/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/gitlab/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/gitlab/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/grafana/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/grafana/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/grafana/reference.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/index.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/runner.md": {
+      "site-page:npm/site/src/content/docs/connectors/runner/example.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/scim.md": {
+      "site-page:npm/site/src/content/docs/connectors/runner/index.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/connectors/workspace.md": {
+      "site-page:npm/site/src/content/docs/connectors/runner/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/scim/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/scim/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/scim/reference.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/workspace/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/workspace/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/workspace/reference.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/demo/observability.md": {
