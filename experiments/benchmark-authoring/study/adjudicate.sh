@@ -38,5 +38,5 @@ docker run --rm --network none --read-only --cap-drop=ALL \
   --tmpfs /tmp:rw,nosuid,nodev,size=128m \
   --mount "type=bind,source=$stage/inputs,target=/study,readonly" \
   "$image" /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
-  sh -ec 'python3 /study/judge.py --submissions /study/submissions --attestations /study/attestations --output /tmp/result.json && cat /tmp/result.json' > "$stage/result.json"
+  sh -ec 'python3 /study/judge.py --submissions /study/submissions --attestations /study/attestations --output /tmp/result.json && cat /tmp/result.json' >"$stage/result.json"
 cp -- "$stage/result.json" "$3"
