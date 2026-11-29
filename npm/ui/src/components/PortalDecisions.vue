@@ -52,6 +52,7 @@ const evidence = ref("");
 const expiry = ref("");
 const message = ref("");
 const busy = ref(false);
+const failed = ref(false);
 const showHistory = ref(false);
 const history = usePortalRequest(() => current.value && showHistory.value
   ? "/v1/rebellion/" + encodeURIComponent(current.value.caseId) + "/history" : null);
@@ -83,9 +84,12 @@ async function submit() {
     lastSignature = signature;
   }
   busy.value = true;
+  failed.value = false;
+  message.value = "Recording decision…";
   try {
     const response = await api("/v1/rebellion", { method: "POST", body: JSON.stringify(lastCommand) });
     if (response.status !== 200) {
+      failed.value = true;
       message.value = response.body?.detail ?? "Could not record the decision.";
       if (response.status === 409) reload();
       return;
@@ -97,6 +101,7 @@ async function submit() {
     reload();
     history.reload();
   } catch {
+    failed.value = true;
     message.value = "Connection lost. Retry to check whether the decision was recorded.";
   } finally {
     busy.value = false;
@@ -130,7 +135,7 @@ async function submit() {
           <p v-if="current.acknowledgeBy && !current.acknowledgedAt">Acknowledgment due {{ formatTime(current.acknowledgeBy) }}.</p>
           <p v-if="current.decideBy && !current.decidedAt">Decision due {{ formatTime(current.decideBy) }}.</p>
         </template>
-        <button type="button" @click="showHistory = !showHistory">{{ showHistory ? "Hide" : "Read" }} decision history</button>
+        <button type="button" :aria-expanded="showHistory" @click="showHistory = !showHistory">{{ showHistory ? "Hide" : "Read" }} decision history</button>
         <template v-if="showHistory">
           <PortalStatus v-if="history.result.value?.status !== 200" :result="history.result.value" loading="Loading decision history…" @retry="history.reload" />
           <ol v-else>
@@ -157,11 +162,11 @@ async function submit() {
           <label>Evidence reference (optional) <input v-model="evidence" /></label>
           <p>Keep sensitive material in an access-controlled store and enter only a reference suitable for the case reviewers.</p>
           <label v-if="action === 'hold'">Restore enforcement at <input v-model="expiry" required type="datetime-local" /></label>
-          <button type="submit">Record {{ action }}</button>
+          <button type="submit">{{ busy ? "Recording…" : "Record " + action }}</button>
         </fieldset>
       </form>
       <p v-else-if="!current">Your account cannot open a case for this assignment. Ask the portal operator about filing access or check your organization’s independent reporting options before sharing details.</p>
-      <p v-if="message" role="status">{{ message }}</p>
+      <p v-if="message" role="status" :class="{ 'portal-failure': failed }">{{ message }}</p>
     </template>
   </section>
 </template>

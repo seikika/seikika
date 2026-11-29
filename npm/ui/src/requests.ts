@@ -28,10 +28,9 @@ export function usePortalRequest(
       try {
         const response = await request(requestUrl, { signal: controller.signal });
         if (controller.signal.aborted) return;
+        result.value = response;
         if (options.retryUnavailable && response.status === 503) {
           retry = setTimeout(load, 1_000);
-        } else {
-          result.value = response;
         }
       } catch {
         if (!controller.signal.aborted) {
