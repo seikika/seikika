@@ -2,6 +2,7 @@
   "name": "edit-seikika-package",
   "description": "Use when editing a Seikika package contract. Check the working tree before recording behavioral verification.",
   "portal": ".seikika/edit-package/seikika.yaml",
+  "preflightPortal": ".seikika",
   "scorecard": "maintainer-package",
   "guide": "docs/design/package-standards.md",
   "sections": [

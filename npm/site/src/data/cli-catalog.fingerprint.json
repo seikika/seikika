@@ -1332,6 +1332,34 @@
       "usage": "seikika skills compile [OPTIONS] <RECIPE>"
     },
     {
+      "name": "skills preflight",
+      "about": "Discover standards for checkout-relative paths before editing or creating files",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "path",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        }
+      ],
+      "usage": "seikika skills preflight [OPTIONS] [PATH]"
+    },
+    {
       "name": "test",
       "about": "Recompute derived state from the portal's fixtures and run its expectation files (tests/*.test.yaml), and the action cases its manifest lists under `tests`. Exit code 1 if any expectation fails",
       "mcpTool": null,

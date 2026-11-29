@@ -1,0 +1,22 @@
+records:
+  - id: pre-edit-lookup
+    title: Resolve standards before editing a path
+    question: Can authors predict direct assignments before saving an edit?
+    layers: [maintainer, operator]
+    stages: [maintainer/test, operator/validate]
+    hypotheses: [scope-discovery, repair-quality]
+    rival: Use the existing CLI, generated skill and local repository files.
+    repos: [seikika/seikika@ac0522c9, seikika/seikika@a5d9f656, seikika/seikika@a41a4021]
+    status: complete
+    ran: 2026-11-29
+    outcome: >-
+      All four historical scorecards matched. Both authors named both applicable
+      standards and passed the consumer tests. They used two and three pre-edit
+      CLI calls respectively.
+    changed:
+    - Expose direct obligations and pending content requirements before editing.
+    - Bind generated task skills to the portal evaluated by CI.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/pre-edit-lookup/README.md
+    results: experiments/pre-edit-lookup/results.json

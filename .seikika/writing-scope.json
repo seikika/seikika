@@ -8,6 +8,8 @@
     "npm/site/src/content/docs/operators/compiled-skills.md": [
       ".seikika/writing-evidence/compiled-skills.json",
       "crates/seikika-cli/src/authoring.rs",
+      "crates/seikika-cli/src/authoring/preflight.rs",
+      "crates/seikika-cli/src/authoring/preflight/ci.rs",
       "packages/file-size/README.md"
     ]
   }

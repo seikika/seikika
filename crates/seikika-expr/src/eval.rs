@@ -104,7 +104,7 @@ fn from_cel(v: &Value) -> Result<serde_json::Value, String> {
 
 /// Variables bound for evaluation, from [`with_vars`], [`with_vals`] or [`Env::scope`].
 #[derive(Clone, Copy)]
-pub struct Scope<'s>(&'s Context<'s, 's>);
+pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
 
 /// A variable whose elements are converted only when an expression visits them (see
 /// [`crate::lazy_map`]).

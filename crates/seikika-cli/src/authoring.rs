@@ -1,4 +1,6 @@
 //! Compile owner-reviewed guidance and evaluate a draft using its own portal.
+mod preflight;
+
 use clap::{Args, Subcommand};
 use seikika_api::assess;
 use seikika_model::manifest::{Rubric, Scorecard};
@@ -22,6 +24,8 @@ pub struct Options {
 
 #[derive(Subcommand)]
 enum Operation {
+    /// Discover standards for checkout-relative paths before editing or creating files.
+    Preflight(preflight::Options),
     /// Print a portable SKILL.md derived from the recipe, guide and loaded scorecard.
     Compile {
         /// Recipe JSON, relative to the checkout root. Run from that root.
@@ -48,6 +52,7 @@ struct Recipe {
     name: String,
     description: String,
     portal: PathBuf,
+    preflight_portal: Option<PathBuf>,
     scorecard: String,
     rubric: Option<String>,
     guide: PathBuf,
@@ -227,6 +232,7 @@ impl Recipe {
         if let Some(description) = &card.description {
             writeln!(out, "{description}\n").unwrap();
         }
+        writeln!(out, "Before editing, look up each checkout-relative path in the current portal. Replace PATH with the file you plan to change.\n\n```sh\nseikika skills preflight PATH --portal {}\n```\n", shell_arg(&self.preflight_portal.as_ref().unwrap_or(&self.portal).to_string_lossy())).unwrap();
         let recipe_arg = recipe
             .iter()
             .map(|part| part.to_string_lossy())
@@ -393,6 +399,7 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
 /// Execute the requested skill operation and report configuration errors on stderr.
 pub fn run(o: Options) -> ExitCode {
     let result = match o.command {
+        Operation::Preflight(options) => preflight::run(options),
         Operation::Compile {
             recipe,
             check,

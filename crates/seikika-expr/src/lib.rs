@@ -18,6 +18,7 @@
 
 pub mod analysis;
 pub mod eval;
+pub mod known;
 pub mod lazy;
 
 pub use eval::{Env, Expr, ExprValue, Lazy, Scope, with_vals, with_vars};

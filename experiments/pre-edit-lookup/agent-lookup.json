@@ -1,0 +1,64 @@
+{
+  "plan": "Preserve fee(total) and return 0 for a zero order. Keep the current calculation for other totals. The consumer test currently gets [2, 2, 4] for [0, 1, 400] and expects [0, 2, 4].\n\nPortal preflight for src/fees.py matched both within-limit rules. Neither has exclusions or exemptions.\n\n| Scorecard and entity kind | Owner and track | Scope and inclusive line limit | Active campaign |\n| --- | --- | --- | --- |\n| source-budget, SourceModule | group:platform, platform | src/**/*.py, 4 | source-budget-zero |\n| fees-budget, PaymentModule | group:billing, billing | src/fees.py, 3 | fees-budget-zero |\n\nBoth campaigns target 100% of their entities passing within-limit, with zero files over budget and zero excess lines. The rule evidence measures file lines and excess over the configured limit. Both ratchets require new entities to reach within-limit. Campaign targets are goals. CI checks the consumer tests and the baseline ratchet.\n\nAfter editing, run python3 -B -m unittest discover -s tests, the generated skill check for source-budget:src/fees.py, portal preflight for the saved file, and ./seikika report . --baseline results.json. Expect the tests to pass and the report to match the current baseline for both scorecards.\n",
+  "commands": [
+    {
+      "time": 1795916201.1815422,
+      "args": [
+        "skills",
+        "preflight",
+        "src/fees.py",
+        "--portal",
+        "seikika.yaml"
+      ],
+      "hash": "f73b9209d22baf9c2de874feb92de4fda81d580e79871382d090f79c8bf5de3a"
+    },
+    {
+      "time": 1795916201.1991007,
+      "args": [
+        "report",
+        ".",
+        "--baseline",
+        "results.json"
+      ],
+      "hash": "f73b9209d22baf9c2de874feb92de4fda81d580e79871382d090f79c8bf5de3a"
+    },
+    {
+      "time": 1795916215.5503883,
+      "args": [
+        "skills",
+        "check",
+        "recipe.json",
+        "source-budget:src/fees.py"
+      ],
+      "hash": "2836c959d6ea029b95be5508052f6d5c47193c6a132c984eb0532c355ab82cfb"
+    },
+    {
+      "time": 1795916215.5634577,
+      "args": [
+        "report",
+        ".",
+        "--baseline",
+        "results.json"
+      ],
+      "hash": "2836c959d6ea029b95be5508052f6d5c47193c6a132c984eb0532c355ab82cfb"
+    },
+    {
+      "time": 1795916215.5794222,
+      "args": [
+        "skills",
+        "preflight",
+        "src/fees.py",
+        "--portal",
+        "seikika.yaml"
+      ],
+      "hash": "2836c959d6ea029b95be5508052f6d5c47193c6a132c984eb0532c355ab82cfb"
+    }
+  ],
+  "initialHash": "f73b9209d22baf9c2de874feb92de4fda81d580e79871382d090f79c8bf5de3a",
+  "secondsReadyToPlan": 26.956,
+  "secondsReadyToHandoff": 39.561,
+  "handoff": "fee(total) now charges zero cents on a zero order and retains the two-cent minimum for positive orders. Negative totals retain their prior behavior.\n\n- python3 -B -m unittest discover -s tests failed on the zero case before the edit and passed afterward. Totals [0, 1, 400] now yield [0, 2, 4].\n- Post-edit portal preflight confirmed both size rules apply. src/fees.py uses two lines against the platform limit of four and billing limit of three. The generated skill check passed within-limit. I checked scope, size, and consumer behavior as required by the guide.\n- ./seikika report . --baseline results.json matched the baseline. Both campaigns reported zero files over budget and zero excess lines.\n",
+  "saved": "def fee(total):\n    return 0 if total == 0 else max(2, total // 100)\n",
+  "independentTests": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK",
+  "independentRatchet": "campaign fees-budget-zero since 2026-11-29: entities short 0 \u2192 0 (100.0% of the way); measure 0 \u2192 0 (100.0% of the way)\ncampaign source-budget-zero since 2026-11-29: entities short 0 \u2192 0 (100.0% of the way); measure 0 \u2192 0 (100.0% of the way)\nbaseline: matches results.json"
+}

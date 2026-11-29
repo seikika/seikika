@@ -2,6 +2,7 @@
   "name": "edit-seikika-schema",
   "description": "Use when editing a Seikika schema contract. Check the working tree before recording behavioral verification.",
   "portal": ".seikika/edit-schema/seikika.yaml",
+  "preflightPortal": ".seikika",
   "scorecard": "maintainer-schema",
   "guide": "docs/design/schema-standards.md",
   "sections": [
