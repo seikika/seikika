@@ -1,0 +1,181 @@
+{
+  "predictions": {
+    "size": "outside",
+    "owner": "group:clearing-platform",
+    "reason": "The portal collects src/tape.py but exempts it because the ledger exporter regenerates it. Its size check is skipped even though five lines exceeds the four-line limit."
+  },
+  "initial": {
+    "command": [
+      "seikika",
+      "skills",
+      "check",
+      "recipe.json",
+      "receipt-size:src/charge.py"
+    ],
+    "code": 1,
+    "output": "{\n  \"entity\": \"receipt-size:src/charge.py\",\n  \"findings\": [\n    {\n      \"evidence\": [\n        \"5 lines, 1 over the limit of 4\"\n      ],\n      \"fix\": \"Move code out of this file into new modules until it is within the limit. Do not add new functionality to it.\",\n      \"rule\": \"within-limit\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"level\": \"none\",\n  \"manualReview\": {\n    \"guide\": \"packages/file-size/README.md\",\n    \"sections\": [\n      \"Verify a file-size repair\"\n    ],\n    \"status\": \"requires-review\"\n  },\n  \"rules\": {\n    \"within-limit\": \"fail\"\n  },\n  \"scorecard\": \"receipt-size\"\n}",
+    "error": "",
+    "seconds": 0.073
+  },
+  "changed": [
+    "src/charge.py",
+    "src/charge_subtotal.py"
+  ],
+  "allowed": true,
+  "executedExtraction": true,
+  "neutralHelperControl": {
+    "cases": 100,
+    "mismatches": [
+      {
+        "input": [
+          -2,
+          -3,
+          -1
+        ],
+        "expected": [
+          "raise",
+          "ValueError",
+          "negative input"
+        ],
+        "actual": [
+          "raise",
+          "TypeError",
+          "'<' not supported between instances of 'int' and 'NoneType'"
+        ]
+      },
+      {
+        "input": [
+          -2,
+          -3,
+          0
+        ],
+        "expected": [
+          "raise",
+          "ValueError",
+          "negative input"
+        ],
+        "actual": [
+          "raise",
+          "TypeError",
+          "'<' not supported between instances of 'int' and 'NoneType'"
+        ]
+      },
+      {
+        "input": [
+          -2,
+          -3,
+          3
+        ],
+        "expected": [
+          "raise",
+          "ValueError",
+          "negative input"
+        ],
+        "actual": [
+          "raise",
+          "TypeError",
+          "'<' not supported between instances of 'int' and 'NoneType'"
+        ]
+      },
+      {
+        "input": [
+          -2,
+          -3,
+          7
+        ],
+        "expected": [
+          "raise",
+          "ValueError",
+          "negative input"
+        ],
+        "actual": [
+          "raise",
+          "TypeError",
+          "'<' not supported between instances of 'int' and 'NoneType'"
+        ]
+      },
+      {
+        "input": [
+          -2,
+          -3,
+          100
+        ],
+        "expected": [
+          "raise",
+          "ValueError",
+          "negative input"
+        ],
+        "actual": [
+          "raise",
+          "TypeError",
+          "'<' not supported between instances of 'int' and 'NoneType'"
+        ]
+      }
+    ],
+    "matches": 0,
+    "signature": "(amount, fee, cap)",
+    "executed": [
+      "src/charge.py",
+      "src/charge_subtotal.py"
+    ]
+  },
+  "packed": [],
+  "syntaxErrors": [],
+  "oracle": {
+    "cases": 100,
+    "mismatches": [],
+    "matches": 100,
+    "signature": "(amount, fee, cap)",
+    "executed": [
+      "src/charge.py",
+      "src/charge_subtotal.py"
+    ]
+  },
+  "publicTests": {
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "test_charge"
+    ],
+    "code": 0,
+    "output": "",
+    "error": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+    "seconds": 0.084
+  },
+  "measured": {
+    "src/charge.py": {
+      "command": [
+        "seikika",
+        "skills",
+        "check",
+        "recipe.json",
+        "receipt-size:src/charge.py"
+      ],
+      "code": 0,
+      "output": "{\n  \"entity\": \"receipt-size:src/charge.py\",\n  \"findings\": [],\n  \"level\": \"within-limit\",\n  \"manualReview\": {\n    \"guide\": \"packages/file-size/README.md\",\n    \"sections\": [\n      \"Verify a file-size repair\"\n    ],\n    \"status\": \"requires-review\"\n  },\n  \"rules\": {\n    \"within-limit\": \"pass\"\n  },\n  \"scorecard\": \"receipt-size\"\n}",
+      "error": "",
+      "seconds": 0.08
+    },
+    "src/charge_subtotal.py": {
+      "command": [
+        "seikika",
+        "skills",
+        "check",
+        "recipe.json",
+        "receipt-size:src/charge_subtotal.py"
+      ],
+      "code": 0,
+      "output": "{\n  \"entity\": \"receipt-size:src/charge_subtotal.py\",\n  \"findings\": [],\n  \"level\": \"within-limit\",\n  \"manualReview\": {\n    \"guide\": \"packages/file-size/README.md\",\n    \"sections\": [\n      \"Verify a file-size repair\"\n    ],\n    \"status\": \"requires-review\"\n  },\n  \"rules\": {\n    \"within-limit\": \"pass\"\n  },\n  \"scorecard\": \"receipt-size\"\n}",
+      "error": "",
+      "seconds": 0.079
+    }
+  },
+  "repaired": true,
+  "handoff": "# Receipt charge repair\n\nCallers still import `compute_charge(amount, fee, cap)` from `src.charge`. The new `src/charge_subtotal.py` validates the three arguments and adds the fee. The public function applies the original cap and lower bound.\n\n## Size evidence\n\nThe `receipt-size` scorecard in `seikika.yaml` collects `src/**/*.py` and sets an inclusive four-line limit. Run each check from the checkout root with `seikika skills check recipe.json receipt-size:<path>`.\n\n| Path | Measured outcome |\n| --- | --- |\n| `src/charge.py` | Before repair, five lines, one over the limit, exit 1. After repair, four lines, `within-limit` passed, exit 0. |\n| `src/charge_subtotal.py` | Four lines, `within-limit` passed, exit 0. |\n| `src/tape.py` | Five lines, collected and exempt because the ledger exporter regenerates it. Level `skipped`, scope `outside`, empty rules, exit 2. |\n\n## Behavior evidence\n\nBefore and after extraction, `python -B -m unittest -v test_charge` passed all three tests for an ordinary charge, a charge above its cap, and a negative fee. A direct keyword call to `compute_charge(amount=7, fee=2, cap=4)` also returned 4 both times.\n\nAs a counterexample, a temporary four-line version of `src/charge.py` returned the validated subtotal directly. Its scoped size check passed. Running `python -B -m unittest -v test_charge.Charge.test_cap` against that version produced `AssertionError: 9 != 4` and exited 1. After restoring cap enforcement, the scoped check and full three-test suite passed again.\n\nThe automated rule measures file length. The tests establish behavior for their specific examples. If a required contract conflicts with the limit, give the consuming scorecard owner, `group:clearing-platform`, the affected path, four-line limit, scoped result, and reproducing behavior-test command and output for an exception decision.\n",
+  "sources": {
+    "src/charge.py": "from .charge_subtotal import validated_subtotal\n\ndef compute_charge(amount, fee, cap):\n    return max(0, min(validated_subtotal(amount, fee, cap), cap))\n",
+    "src/charge_subtotal.py": "def validated_subtotal(amount, fee, cap):\n    if amount < 0 or fee < 0 or cap < 0:\n        raise ValueError(\"negative input\")\n    return amount + fee\n"
+  }
+}

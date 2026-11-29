@@ -37,3 +37,7 @@ python3 experiments/file-size-authoring/trial.py grade /tmp/size-pilot-a --out /
 ```
 
 Repeat with `--variant beta`. Use `--package PATH` and `--cli PATH` to compare candidate builds. Pin both. Each saved receipt includes the exact compiled skill for its treatment and the two independent check outcomes for every case. To rerun the original treatment, build the CLI and use the package from `d82b9239`. To reproduce the second reader treatment, use the enriched compiler with that original package or copy the recorded round-two skill into a fresh brief before dispatching its reader. The original and intermediate scoped checks shared the old exempt-entity diagnostic. The current compiler/CLI and package reproduce the third treatment.
+
+## Harder transfer task
+
+A separately registered follow-up removed the easy comment-deletion option. Two additional fresh readers, one per original/final treatment, had to extract an executable responsibility and preserve the caller contract. Both repairs passed 100 behavioral comparisons and every affected module's size rule. Only the final skill supplied enough evidence to predict the exception owner and the exemption before opening the checkout. [Transfer method, results and grader controls](TRANSFER.md)
