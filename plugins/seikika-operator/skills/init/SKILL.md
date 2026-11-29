@@ -2,10 +2,12 @@
 name: init
 description: >-
   Creates a new Seikika portal manifest with first-party connectors and standards packages.
-  Use when setting up a repository portal or starting a shared catalog.
+  Use after auditing a repository to choose its first checks or set up a shared catalog.
 ---
 
 # seikika init
+
+For first adoption, [audit the repository](https://seikika.com/start/quickstart/#audit-your-repository) before running the wizard. Choose connectors and standards for the evidence the team actually needs. [Project charter](https://seikika.com/philosophy/)
 
 1. Run `seikika init` from the checkout root. Pass a directory to change the destination from `.seikika`.
 2. Choose connectors and standards packages by number or name. Follow the prompts for each selection. `--yes` accepts the Workspace default with the Markdown link check.

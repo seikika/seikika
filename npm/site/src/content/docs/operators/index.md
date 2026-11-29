@@ -7,6 +7,8 @@ sidebar:
 
 A portal gives developers and agents a place to find software, check ownership, and read standards results. As an operator, you own its configuration, data sources, and deployment.
 
+Start with the standards your team already uses. Choose a baseline and an achievable next target with the people who will rely on the result. [First adoption audit](/start/quickstart/#audit-your-repository) · [Project charter](/philosophy/)
+
 ## Choose where to start
 
 | Goal | Guide |

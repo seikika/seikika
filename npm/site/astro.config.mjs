@@ -14,7 +14,7 @@ export default defineConfig({
     seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
     starlight({
       title: 'Seikika',
-      description: 'An agent-first internal developer portal, configured in code.',
+      description: 'Audit, test, and share the software standards your team relies on.',
       components: { Search: './src/components/SiteSearch.astro' },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/seikika/seikika' },

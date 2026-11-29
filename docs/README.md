@@ -1,6 +1,7 @@
 # Seikika design and research
 
 Use this index to find the implementation contract, design decisions, and research behind Seikika.
+Read the [project charter](../npm/site/src/content/docs/philosophy/index.md) for the purpose these designs serve.
 Start with the [architecture and roadmap](plan.md), the [decision log](decisions/README.md),
 or the [open questions](questions.md). For build and review instructions, see [AGENTS.md](../AGENTS.md).
 

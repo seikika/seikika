@@ -1,21 +1,23 @@
 ---
 title: Seikika
-description: Score a repository or serve a software catalog that developers and agents can use.
+description: Audit the standards behind your software, check the evidence, and share what works across teams.
 ---
 
-Seikika is an open-source framework for building an internal developer portal in code. Use it to track software and ownership, see which standards a repository meets, and offer self-service actions. You can start by scoring one repository with the command-line interface (CLI), then run a portal that developers and agents can query.
+Seikika helps people and agents make good software by improving the standards behind it. Start with one repository. Find a check or review practice the team relies on, ask what it protects, and see what the evidence actually shows. [Read the project charter](/philosophy/) · [Audit your repository](/start/quickstart/#audit-your-repository)
+
+Use the command-line interface (CLI) to check a standard locally. A shared developer portal lets teams find software and its owners, inspect results, and offer self-service actions.
 
 Bring data into your portal from GitHub, GitLab, local tools, or an identity provider. [Browse connectors](/connectors/) · [Set up GitHub](/connectors/github/)
 
 Add ready-to-use checks for your repository or service. [Browse standards packages](/packages/)
 
-Learn how teams can question a standard and what its author owes them when they do. [Seikika’s philosophy](/philosophy/) · [Research on dissent](/philosophy/dissent/)
+Learn how teams can question a standard and what its author owes them when they do. [Research on dissent](/philosophy/dissent/)
 
 ## Start with one task
 
 | If you want to | Start here |
 |---|---|
-| Create a portal and score a repository | [Quickstart](/start/quickstart/) |
+| Audit a standard and try a repository check | [Quickstart](/start/quickstart/) |
 | Start a local portal and look up a service | [Explore a portal](/start/portal/) |
 | Configure, deploy, or maintain a portal | [Build a portal](/operators/) |
 | Offer actions from several repositories | [Federate repository actions](/operators/federate-actions/) |

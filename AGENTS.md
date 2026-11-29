@@ -1,8 +1,12 @@
 # AGENTS.md: Working on Seikika
 
-Seikika is an open-source, agent-first internal developer portal (IDP) framework: first of all a
-box for tools, not a wrapper around them ([seikika-and-tools.md](./docs/design/seikika-and-tools.md)). It has a Rust core,
-is configured entirely in code, and exposes API, MCP, CLI and UI. **Status:** v1 is being implemented
+Seikika helps people and agents make good software by engineering the standards they rely on.
+Use the [project charter](npm/site/src/content/docs/philosophy/index.md) to guide decisions about
+what matters, what the evidence establishes, and how a team can improve from its actual baseline.
+At first adoption, audit the team's existing software, checks, and review practice before choosing tools or targets.
+
+The Rust core, CLI, catalog, and portal put that purpose into practice. Keep ecosystem tools useful
+on their own ([Seikika and tools](./docs/design/seikika-and-tools.md)). **Status:** v1 is being implemented
 milestone by milestone from [docs/v1-spec.md](./docs/v1-spec.md); M0–M4 are done (see *Building*
 below). **Focus (D01M80Y0XEK069GD08VCCNF0WB8):** prove value from both ends. Some sessions work bottom-up, at a single
 repository ([docs/design/repo-value.md](./docs/design/repo-value.md)); others work top-down, on the
@@ -12,15 +16,15 @@ federated (D01M86BY3YQX3SA1W99QXF1QA1H, [federated-actions.md](./docs/design/fed
 `plugins/`.
 
 **Four SDLC layers ([docs/sdlc.md](./docs/sdlc.md), D63, D87).** Say which one you mean:
-1. **Maintainer SDLC**: you, building and testing Seikika itself in this repo
+1. **Maintainer SDLC**: build Seikika and verify its standards against real consumer behavior
    ([maintainer-sdlc.md](./docs/design/maintainer-sdlc.md)). The working rules below are its rules.
-2. **Package author SDLC**: anyone publishing packages, connectors and standards for others
+2. **Package author SDLC**: prove and version standards and connectors that other teams can reuse
    ([package-author-sdlc.md](./docs/design/package-author-sdlc.md), second-package checklist §6).
    It forks from the maintainer SDLC at *test*: test against released Seikika versions, then
    distribute.
-3. **Operator SDLC**: platform teams building and changing a *portal*
+3. **Operator SDLC**: choose standards and gates that fit the teams using a *portal*
    ([sdlc.md](./docs/design/sdlc.md)).
-4. **User SDLC**: developers and agents building *apps* on a portal's context and actions
+4. **User SDLC**: build *apps* using portal evidence and actions, and show owners where a rule fails in practice
    ([user-sdlc.md](./docs/design/user-sdlc.md)).
 
 **DX Benchmarks ([docs/design/dx-benchmarks.md](./docs/design/dx-benchmarks.md), D01M82X2K0DYWTCA23MQJ4CKR0Z)
@@ -60,7 +64,7 @@ Rebuild the assets after frontend edits. Run `pnpm check:coupling` for the Rust 
 bridge), `connector test`, `describe`, `report` (repo portals and the ratchet, D66) and `run` (self-service actions, federated). The server also hosts `/mcp` and the UI at `/`, and supervises the
 `seikika-connector-{github,git-files}` binaries; `seikika-connector-scim` runs remotely. The
 acceptance scripts `scripts/m2…m4-acceptance.sh` need Postgres 16; M3 and M4 also need
-`SEIKIKA_OPENFGA_BIN`, and M4 needs Node with Playwright. **M5 (actions) is built with federation (D01M86BY3YQX3SA1W99QXF1QA1H)**: the `run` command lists, previews, runs and verifies actions in a checkout, through a parent portal or against a served one (`--url`), and `scripts/m5-acceptance.sh` (no network, no Postgres) is its exit check; durable runs, the UI pages and the `github-apps` executor remain. Meanwhile [`portal/`](.seikika/README.md) is Seikika for Seikika: `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json` (with zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 installed; `seikika doctor .seikika` checks) scores this repo against the three SDLC layers' standards (D65), including the agent skills in `plugins/` (`maintainer-skill`, D72) and one skill per CLI command (`cli-skill`, D94) and the first-party connectors (`maintainer-connector`, D73) and direct Cargo dependencies (`maintainer-dependency`, D74) and agent instruction files (`maintainer-agent-doc`, D75) and npm manifests (`maintainer-package`, D76) and the JSON Schemas it compiles (`maintainer-schema`, D77) and the example write-ups agents copy (`maintainer-example`, D78) and the agent plugin packages it ships (`maintainer-plugin`, D81) and harness aliases plus the check commands named in `AGENTS.md` (`maintainer-agent-doc`, D82, D83) and cited decision ids (`maintainer-docs`, D84) and GitHub Advanced Security config (`maintainer-supply-chain`, D85) and the repository level, which is the lowest of those scorecards (`maintainer-repo`, D86) and the public docs pages (`maintainer-site`, D91) and the Python it maintains, through ruff in the SARIF slot (`maintainer-python`) and the HTML report the site publishes (`seikika report`, D92; host slots, D93), and CI fails on regressions (D66); if you improve something, rerun with `--update` and commit `.seikika/results.json`. Pilot repos adopt this with one step, the `actions/report` GitHub Action and `examples/repo-portal-starter` (D69). Scorecards are scored too (`meta-rule`, `meta-scorecard`, D71): a new rule must be tested, explained and decided on fixtures from its first commit. Judgement is pushed, not pulled: brief yourself with `seikika assess brief`, write the assessment to `.seikika/assessments/`, and run `seikika assess check .seikika` (D79, D80; skill `assess-entity`). Every layer's stages are catalogued in `.seikika/sdlc/` and scored (`sdlc-stage`, `sdlc-layer`, D87). Federation's actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H); the rest is design (D68); packages are git-first with an OCI mirror (D89; `packages/` holds ours, included by S4S and tested in their own `tests/` portals), and Seikika, connectors and tools are distributed per D90.
+`SEIKIKA_OPENFGA_BIN`, and M4 needs Node with Playwright. **M5 (actions) is built with federation (D01M86BY3YQX3SA1W99QXF1QA1H)**: the `run` command lists, previews, runs and verifies actions in a checkout, through a parent portal or against a served one (`--url`), and `scripts/m5-acceptance.sh` (no network, no Postgres) is its exit check; durable runs, the UI pages and the `github-apps` executor remain. Meanwhile [`portal/`](.seikika/README.md) is Seikika for Seikika: `seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json` (with zizmor 1.32.0, actionlint 1.7.12 and ruff 0.14.0 installed; `seikika doctor .seikika` checks) scores this repo against the three SDLC layers' standards (D65), including the agent skills in `plugins/` (`maintainer-skill`, D72) and one skill per CLI command (`cli-skill`, D94) and the first-party connectors (`maintainer-connector`, D73) and direct Cargo dependencies (`maintainer-dependency`, D74) and agent instruction files (`maintainer-agent-doc`, D75) and npm manifests (`maintainer-package`, D76) and the JSON Schemas it compiles (`maintainer-schema`, D77) and the example write-ups agents copy (`maintainer-example`, D78) and the agent plugin packages it ships (`maintainer-plugin`, D81) and harness aliases plus the check commands named in `AGENTS.md` (`maintainer-agent-doc`, D82, D83) and cited decision ids (`maintainer-docs`, D84) and GitHub Advanced Security config (`maintainer-supply-chain`, D85) and the repository level, which is the lowest of those scorecards (`maintainer-repo`, D86) and the public docs pages (`maintainer-site`, D91) and the Python it maintains, through ruff in the SARIF slot (`maintainer-python`) and the HTML report the site publishes (`seikika report`, D92; host slots, D93), and CI fails on regressions (D66); if you improve something, rerun with `--update` and commit `.seikika/results.json`. After the adoption audit, pilot repos can run the selected checks with the `actions/report` GitHub Action and `examples/repo-portal-starter` (D69). Scorecards are scored too (`meta-rule`, `meta-scorecard`, D71): a new rule must be tested, explained and decided on fixtures from its first commit. Judgement is pushed, not pulled: brief yourself with `seikika assess brief`, write the assessment to `.seikika/assessments/`, and run `seikika assess check .seikika` (D79, D80; skill `assess-entity`). Every layer's stages are catalogued in `.seikika/sdlc/` and scored (`sdlc-stage`, `sdlc-layer`, D87). Federation's actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H); the rest is design (D68); packages are git-first with an OCI mirror (D89; `packages/` holds ours, included by S4S and tested in their own `tests/` portals), and Seikika, connectors and tools are distributed per D90.
 
 Shell script checks use [the shell standards package](./packages/shell/README.md). Run
 `shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` for the isolated regression suite.
@@ -174,7 +178,7 @@ The full loop, check pyramid and measured timings are in
 
 ## Charter goals (D33–D35)
 
-Every design choice must serve these. Check new work against them.
+These design constraints support the [project charter](npm/site/src/content/docs/philosophy/index.md). Check new designs against all three.
 
 1. **Simple deployment:** one container image plus Postgres (Cloud Run or equivalent); custom UIs and
    action code ship inside the image.

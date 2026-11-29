@@ -1,6 +1,7 @@
 # Repo portal starter
 
 A minimal Seikika portal for one repository ([docs/design/repo-portals.md](../../docs/design/repo-portals.md)).
+Start with a [repository audit](https://seikika.com/start/quickstart/#audit-your-repository) to decide which of the example checks fit.
 Copy `seikika.yaml` to `.seikika/seikika.yaml` and add the
 [report action](../../actions/report/README.md): the repository is then scored on every push, and a
 pull request fails when anything gets worse than the committed `.seikika/results.json`.

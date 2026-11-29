@@ -7,6 +7,8 @@ sidebar:
 
 Connect an agent to a running portal with Model Context Protocol (MCP). Start with [Explore a portal](/start/portal/) for fixture data or ask your operator for the shared portal URL and credentials.
 
+Use a score to find the underlying evidence. Check it against the software before proposing a fix, and bring the owner a reproducible counterexample if the advice would break the intended behavior. [Seikika project charter](/philosophy/)
+
 ## Connect a client
 
 Use the client settings for a Streamable HTTP server. Set the URL to the portal's `/mcp` endpoint. A token-based portal expects `Authorization: Bearer …`. Use your client's secret store for the token. For local fixture use, set `x-seikika-user` to the fixture name, such as `bob`.
@@ -38,7 +40,7 @@ Look for a bronze ownership level. As Bob, you can use `explain` with `id` set t
 
 An adoption request gives you a reason to test the requirement against its intended outcome. You can raise a concern even when the rule passes. For example, a rule may reward removing a manifest that the package manager needs. Try the consumer operation in a disposable checkout and save enough evidence for the author to reproduce it.
 
-1. Call `standard_decisions` with `{}`. Find the assignment, revision, existing cases and actions available to your authenticated account. If the assignment or grant is missing, take the counterexample to the operator who owns the charter.
+1. Call `standard_decisions` with `{}`. Find the assignment, revision, existing cases and actions available to your authenticated account. If the assignment or grant is missing, take the counterexample to the operator who owns the local delegation policy.
 2. If the rule serves its purpose, adopt it and verify the result. If more time would solve the problem, track the blocker and next milestone. If the requirement itself is defective here, use `challenge` to raise the issue or, with the adopter's delegation, `reject` to declare the team's position.
 3. Read an existing case with `standard_decision_history` using its `caseId`. Write an authorized action with `record_standard_decision`. An opening event needs the exact assignment and revision, a new case ID, a stable event ID, the action and a concrete reason. Later events use the current head as `previous`. Retry the same event with its original ID and predecessor. After a conflicting write, read the case again before choosing a new action.
 

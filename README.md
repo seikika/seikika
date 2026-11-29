@@ -1,15 +1,20 @@
 # Seikika
 
-Seikika is an open-source framework for building an internal developer portal in code.
-Use it to check standards in one repository or to run a shared catalog with service
-ownership, scorecards, and self-service actions for developers and agents.
+Seikika helps people and agents make good software by testing and improving the standards they use.
+Start with what a team already checks, inspect the evidence, and share the standards that work.
+The [project charter](https://seikika.com/philosophy/) explains how to decide what
+can be checked by a tool and what still needs a reviewer.
+
+Use the open-source CLI in one repository or run a shared developer portal with a catalog,
+service ownership, scorecards, and self-service actions.
 
 ## Get started
 
 | If you want to | Start here |
 | --- | --- |
+| Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
 | Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
-| Create a portal or check one repository | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
+| Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
 | Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |
 | Bring GitHub or other data into a portal | [Browse the connector directory](https://seikika.com/connectors/) for setup guides. |
 | Find the right CLI and connector | [Install Seikika](https://seikika.com/start/install/) for release and source build options. |
