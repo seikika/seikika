@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: c643107cd833
+subjectHash: 45229a2996b6
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
 assessor: {kind: agent, name: Codex writing review, model: GPT-6}
 at: 2026-11-29
