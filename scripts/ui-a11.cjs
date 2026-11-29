@@ -7,6 +7,12 @@ const { chromium } = require("playwright");
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   const page = await browser.newPage();
   page.on("console", (m) => m.type() === "error" && console.error("  browser:", m.text()));
+  const refreshCommands = [];
+  page.on("response", (r) => {
+    if (r.status() === 200 && new URL(r.url()).pathname.startsWith("/v1/commands/")) {
+      refreshCommands.push(r.json());
+    }
+  });
   // Name the failing request: a bare console error doesn't say which resource it was.
   page.on("response", async (r) => {
     if (r.status() >= 400) console.error(`  http ${r.status()} ${r.request().method()} ${r.url()} ${(await r.text().catch(() => "")).slice(0, 200)} snapshot=${r.headers()["x-seikika-snapshot"] ?? "?"}`);
@@ -26,6 +32,11 @@ const { chromium } = require("playwright");
   } catch (e) {
     console.error("  page text:", (await page.locator("main, body").first().innerText({ timeout: 2000 }).catch(() => "?")).slice(0, 400));
     throw e;
+  }
+  const commands = await Promise.all(refreshCommands);
+  const finalSnapshot = commands.at(-1)?.snapshot;
+  if (!finalSnapshot || !(await page.getByRole("status").filter({ hasText: "Refreshed at snapshot" }).innerText()).includes(finalSnapshot)) {
+    throw new Error("Refresh status must identify the final connector snapshot");
   }
   await page.waitForFunction((b) => document.querySelector(".asof code")?.textContent !== b, before, { timeout: 10000 });
   const after = await page.locator(".asof code").first().textContent();
