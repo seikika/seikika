@@ -178,6 +178,11 @@
           "dcc0d7a5"
         ]
       },
+      "benchmark:standard-lifecycle": {
+        "results-recorded": [
+          "dcc0d7a5"
+        ]
+      },
       "benchmark:standard-skills": {
         "sound-method": [
           "9a88adff"
@@ -3786,6 +3791,12 @@
         },
         "level": "bronze"
       },
+      "benchmark:standard-lifecycle": {
+        "failing": {
+          "results-recorded": 1
+        },
+        "level": "silver"
+      },
       "benchmark:standard-skills": {
         "failing": {
           "sound-method": 1
@@ -5599,6 +5610,9 @@
       "doc:experiments/spec-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/standard-lifecycle/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/standard-skills/README.md": {
         "level": "silver"
       },
@@ -6019,6 +6033,9 @@
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/standard-lifecycle/README.md": {
         "level": "gold"
       },
       "example:experiments/standard-skills/README.md": {

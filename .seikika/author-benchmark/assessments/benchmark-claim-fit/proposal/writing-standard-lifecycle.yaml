@@ -1,0 +1,47 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:writing-standard-lifecycle
+rubric: benchmark-claim-fit
+subjectHash: b7440b6e946b
+rubricHash: ad91cc825b4cb162b0b10813d87381a0ee72838d5a9b77a28448c560176f4e39
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-11-29T07:37:05Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      The two author packets use the F06 editorial incident to ask for a
+      versioned rule, examples, adoption steps and migration guidance. Two
+      consumers use the released material to judge pages and distinguish a
+      policy change from a changed source receipt. REVIEW.md requires an
+      independent replay of the handoff. This exercises maintaining and
+      applying a specified policy. Organic uptake and a team's ability to
+      choose an appropriate editorial policy require separate evidence.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      I replayed calibrate.py through the public CLI. The working control
+      passed. Stale policy missed four rows, indiscriminate refresh missed
+      fourteen, and an obsolete release review failed despite correct rows. In
+      a fresh challenge I changed only reader2b's policyChanged answer for
+      filter-outcomes to false before handoff. Agreement remained eight of
+      eight in each release, but the team failed on that single row. Handoff
+      evidence quality depends on the appointed reviewer. The synthetic
+      positive supplies placeholder review notes.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      I registered three synthetic pairs, replayed distinct slot reports and
+      tested missing slots. Two successes versus zero met the bar, one versus
+      zero missed it, and the denominator stayed three per arm. Renaming a
+      report to a second slot and changing the allocation commitment both
+      caused rejection. A reader's setup friction reached the second author
+      alongside an unreported reader entry. Equal role budgets and tool access
+      are specified for the future comparison. Separate workspaces and
+      human-controlled custody still need to be provided at dispatch. I
+      designed the open case bank and tested the grader independently of its
+      implementer. No participant was scored.
+summary: >-
+  The public controls and independent mutation support the registered,
+  bounded publication and migration endpoint. A scored trial requires a
+  fresh private bank, committed allocation and settings, isolated roles
+  and independent review of the actual releases.
