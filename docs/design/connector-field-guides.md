@@ -1,7 +1,7 @@
 # Publishing a first-party connector
 
 *Status: Implemented for the eight first-party connectors on November 29, 2026 (D01M8MR8YV1EDA3ZQFYR28EC796).*
-A reader should be able to choose a connector, explain which portal decision it supports, and reproduce the evidence for that decision. This standard covers how the box presents its tools in Conduit, the public connector directory. The operator configures the source. The user reads a result or acts on it. The maintainer demonstrates both jobs on the current source track.
+A reader should be able to choose a connector, explain which portal decision it supports, and reproduce the evidence for that decision. This standard covers how the box presents its tools in the public connector directory. The operator configures the source. The user reads a result or acts on it. The maintainer demonstrates both jobs on the current source track.
 
 ## Publication standard
 

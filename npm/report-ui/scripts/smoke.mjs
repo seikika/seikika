@@ -126,7 +126,7 @@ try {
   await page.goto(docsOrigin);
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://seikika.com/");
   await page.getByRole("main").getByRole("link", { name: "Browse connectors", exact: true }).click();
-  await page.getByRole("heading", { name: "Conduit connector directory", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
   await checkConnectorGuides(page, docsOrigin, root);
   await page.goto(docsOrigin);
   await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
