@@ -1,0 +1,26 @@
+{
+  "benchmarkSha256": "1f4333bb8f05bd1a50b8783ff052729d4aafe99a2a63547722fd31278e5f4f42",
+  "cases": [
+    {
+      "case": "partition",
+      "expected": true,
+      "actual": true,
+      "exitCode": 0,
+      "status": "correct"
+    },
+    {
+      "case": "any-equal",
+      "expected": false,
+      "actual": false,
+      "exitCode": 0,
+      "status": "correct"
+    },
+    {
+      "case": "linear",
+      "expected": false,
+      "actual": false,
+      "exitCode": 0,
+      "status": "correct"
+    }
+  ]
+}

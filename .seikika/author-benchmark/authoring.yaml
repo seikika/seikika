@@ -86,7 +86,9 @@ scorecards:
     - name: grader-survives-challenges
       level: challenged
       check: entity.designGaps.size() == 0 && entity.resultGaps.size() == 0
-      evidence: entity.designGaps + entity.resultGaps
+      evidence: >-
+        entity.designGaps + entity.resultGaps + (entity.replayCommand != '' ?
+        [entity.replayCommand] : [])
       fix: >-
         Run the native grader, retain its observations and investigate each
         control whose measured outcome disagrees.

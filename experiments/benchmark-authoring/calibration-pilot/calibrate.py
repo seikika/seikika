@@ -10,7 +10,7 @@ import tempfile
 # The historical adjudication stays byte-for-byte replayable. Use its native
 # invocation, timeout and final-line parser for author feedback too.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "study"))
-import judge  # noqa: E402
+import judge
 
 
 def calibrate(bundle):

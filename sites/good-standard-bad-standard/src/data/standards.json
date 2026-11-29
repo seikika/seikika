@@ -3482,8 +3482,8 @@
       "portability": {
         "status": "unknown",
         "kind": "Authoring study",
-        "detail": "The authoring trial uses one agent harness. Its held-out results can establish how those submissions performed on one lookup task; assessing portability requires a second distinct harness.",
-        "source": "https://goodstandardbadstandard.com/evidence/benchmark-authoring/study/",
+        "detail": "The original authoring study and the follow-up repair pilot tested different tasks. In the repair pilot both workflows classified all six independent cases. Cross-harness transfer of the same workflow on the same task remains unverified.",
+        "source": "https://goodstandardbadstandard.com/evidence/benchmark-authoring/repair/",
         "reviewedOn": "2026-11-29"
       },
       "guidance": {

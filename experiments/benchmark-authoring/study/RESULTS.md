@@ -2,6 +2,8 @@
 
 **The Seikika group scored 0/3. The from-scratch group scored 0/3.** Neither group produced a benchmark with verified execution and correct decisions for every held-out implementation. All three Seikika authors read the compiled skill. None ran its deterministic checker. This measures what happened when authors received the workflow; the benefit of successfully applying the checker remains open.
 
+A follow-up tested whether authors could repair one of these submissions with runnable controls. [Read the benchmark repair pilot](https://goodstandardbadstandard.com/evidence/benchmark-authoring/repair/)
+
 ## What the authors did
 
 Six authors received a pinned implementation of Python’s left insertion-point lookup and a linear reference implementation. Each had to write and run a benchmark that would help a maintainer decide whether to adopt a replacement. The replacement had to return the correct index, including for duplicate values, and inspect fewer sequence elements across a large workload.
