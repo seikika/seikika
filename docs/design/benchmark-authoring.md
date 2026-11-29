@@ -1,5 +1,7 @@
 # Author a benchmark proposal
 
+*Status:* Implemented in the scoped authoring portal. The published checkout calibration exercises the grader; it establishes no comparative agent outcome.
+
 Maintainers and package authors use this local evidence-track standard before registering a comparison. Seikika carries the judgments, evidence and replay command. Each author supplies their own grader. A proposal can be calibrated without running an agent study.
 
 ## Design before collecting outcomes
@@ -38,3 +40,10 @@ Place a JSON array of proposals, or an object with a `records` array, in `benchm
 A grader emitting `{"observations":[{"decision":"rejected"}]}` can bind the first observation as `{"pointer":"/observations/0/decision","equals":"accepted","rejects":"rejected"}`. It need not use Seikika field names, control IDs or a supplied fixture implementation. Numeric and Boolean values retain their JSON types. Report errors, infrastructure failures and ungraded attempts separately; an unavailable result is not a measured rejection.
 
 For an isolated consumer, stage the reviewed task assets with `python3 .seikika/author-benchmark/stage.py NEW-DIRECTORY` in the source checkout. Start from the consumer root with Python 3 and the Seikika CLI, workspace connector and runner connector on PATH. Supply your own proposal, grader, inputs and receipts there.
+
+
+## Sources
+
+- [DX benchmark protocol and pre-registration](https://github.com/seikika/seikika/blob/main/docs/design/dx-benchmarks.md)
+- [Authoring workflow and independent behavioral checks](https://github.com/seikika/seikika/blob/main/docs/design/compiled-skill-rollout.md)
+- [Checkout calibration and native grader observations](../../experiments/benchmark-authoring/calibration/README.md)
