@@ -21,7 +21,7 @@ export function usePortalRequest(
       controller.abort();
       clearTimeout(retry);
     });
-    if (url !== old?.[0]) result.value = null;
+    if (url !== old?.[0] || (result.value && result.value.status !== 200)) result.value = null;
     if (!url) return;
     const requestUrl = url;
     async function load() {

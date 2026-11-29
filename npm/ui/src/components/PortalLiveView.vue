@@ -53,7 +53,7 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     <PortalStatus v-if="!guestSearch && result?.status !== 200" :result="result"
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
-      <p v-if="!items.length" class="sub">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
+      <p v-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
       <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? " shown; there may be more matches, so refine your search" : "" }}.</p>
       <p v-if="items.length" class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
       <div v-if="items.length" class="portal-table-wrap" role="region" aria-label="Search results" tabindex="0">
