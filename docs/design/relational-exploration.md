@@ -1,0 +1,39 @@
+# Exploring relationships in Seikika
+
+*Status: implemented for the hosted portal and report, D01M8MA9HBTJ84JSPWA3T2P7WGP.*
+
+The operator and user SDLCs meet in the report. A reader should be able to start at a shared scorecard, identify its publisher, narrow the catalog to that branch, find the owning team, and follow an ownership edge in either direction. This design concerns the box that displays a portal's projected evidence.
+
+## Choosing a representation
+
+| Reader's question | Evidence and interaction | Design choice |
+| --- | --- | --- |
+| Where am I, and who published this? | A federation is a hierarchy of named mounts. A catalog entity can also carry observations from other publishers. | Show the publisher path at the current detail, including additional sources for an alias. Keep scope and the source map available in the shared report shell on hosted, embedded and offline pages. Preserve unavailable sources and their errors. |
+| How do our teams divide up work? | Port catalog tables let readers group by properties, reorder groupings and save table views. Group membership is a lens over entities. | Offer an ordered list of grouping dimensions from the current data. Kind, source, owner, scalar fields and outgoing relationship sets all work. Remove a grouping or append another and drill down to the actual entities. Save the view per portal and viewer in this browser. |
+| What does a subtotal mean after filtering? | AG Grid distinguishes filtering leaf rows before aggregation from filtering groups by their aggregates. Port's chart drill-down exposes the contributing entities. | Apply scope, kind, text and selected property-value filters before grouping. Count each entity once per level, including entities with multiple owners. Count over the full matching set before limiting displayed rows. Expand a group's subtotal to inspect its members. |
+| How is this team connected? | Backstage gives ownership, team membership and parenthood distinct named directional relations. Their inverses answer different questions. | Show the actual relationship name and both incoming and outgoing neighbors of an entity. The operator can project any visible relationship as a hierarchy in either direction. Shared children and cycles become navigable references. A federation edge conveys publication scope. Ownership and membership come from catalog edges. |
+| How has activity changed? | Port distinguishes property history from a current count broken down by property. A score distribution alone contains no chronology. | Use a compact seven-bin chart for **dated assessments**. Groups share a vertical scale and use the same seven UTC days ending at the latest observation in the selected source scope. Its values count matching assessment records by assessment date. The accessible label gives the exact counts. A service group with no dated assessment records shows a dash. These bins measure recorded activity. Score trends would require a series of dated score observations. |
+| How do keyboard and screen-reader users explore? | WAI-ARIA's treegrid defines a composite keyboard contract. Native tables expose row and column headers. The disclosure pattern gives each expansion control a name, an expanded state and native keyboard activation. | Use real table, caption, header, button and anchor elements. Readers can tab to disclosures, press Enter or Space, then follow individual links. One-hop graph neighborhoods have explicit direction headings and relation text. Deep paths flatten into rows, with bounded visual indentation. |
+
+## Data and navigation contract
+
+The design system exposes `RelationTable`, `RelationGraph`, and `relationHierarchy`. The first two take data and destinations, independent of the report schema. The hierarchy projection keeps distinct IDs even when names coincide. Its iterative traversal also handles disconnected cycles. The same table presents the source hierarchy, relationship projections, and nested property groups.
+
+The report adapter reads the same audience-specific snapshot as the rest of the UI. Extra observations keep their provenance. The source menu includes only sources present in that snapshot. A branch includes its descendants. Selecting the local source isolates the root. Selecting a scope changes list views; a direct link to a detail still opens its original subject and shows the publisher. The hosted search retains its live matching service and offers grouping over the visible published catalog. Operations continue to describe the live host.
+
+A scope can travel in a hash query parameter. The browser remembers grouping order, source, kind, property filters and search text under the current site path, portal and viewer. The UI remains usable if browser storage is unavailable. A reader can reset the view and select the whole federation. Source maps follow explicit parent keys. A slash in a repository name does not create an extra level.
+
+## Rehearsals
+
+- In the Seikika report, open the benchmark-authoring scorecard. Follow its source breadcrumb, inspect its three proposal entities, and clear the scope to return to the whole report.
+- In a portal with team data, group by owner and then kind. Open a group to see the entities behind the subtotal. In Relationships, select the portal's actual team-parent or membership relation and reverse the direction to inspect the other end.
+- Start in a kind with dated assessment records. Group its rows by assessor or verdict. Compare the count against the individual assessments and use the text alternative for the daily bins.
+
+## Sources
+
+- [Port catalog tables and grouping](https://docs.port.io/interface-builder/port-interface/page/catalog-page/)
+- [Port entity views and saved table configuration](https://docs.port.io/interface-builder/port-interface/dashboards/data-widgets/entity-views/)
+- [Port chart aggregation, historical series and drill-down](https://docs.port.io/interface-builder/port-interface/dashboards/data-widgets/charts/)
+- [AG Grid filtering and aggregation](https://www.ag-grid.com/javascript-data-grid/aggregation-filtering/)
+- [Backstage directional catalog relations](https://backstage.io/docs/features/software-catalog/well-known-relations/)
+- [W3C Treegrid Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/), [Disclosure Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) and [accessible two-header tables](https://www.w3.org/WAI/tutorials/tables/two-headers/)

@@ -21,6 +21,37 @@ const dir = resolve(argv.find((a, i) => !a.startsWith("--") && !(i && argv[i - 1
 const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
 const contracts = {
+  "pages-relationships--team-ownership": async page => {
+    const nav = page.getByRole("navigation", { name: "Federation explorer" });
+    const scope = nav.getByRole("combobox", { name: "Federation scope" });
+    const child = 'child:["division","payments"]';
+    await nav.getByRole("link", { name: "Engineering › Commerce › Payments" }).waitFor();
+    const explore = nav.getByRole("button", { name: /Explore federation/ });
+    if (await explore.getAttribute("aria-expanded") !== "true") await explore.press("Enter");
+    await nav.getByRole("button", { name: "Browse entities" }).click();
+    await nav.getByRole("button", { name: "Reset view" }).click();
+    await scope.selectOption(child);
+    await nav.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
+    await nav.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
+    await nav.getByRole("combobox", { name: "Filter by" }).selectOption("field:assessorName");
+    await nav.getByRole("combobox", { name: "Value", exact: true }).selectOption("Ada");
+    await nav.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
+    await nav.getByRole("button", { name: "Assessment", exact: true }).press("Space");
+    await nav.getByRole("button", { name: "Ada", exact: true }).waitFor();
+    await nav.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
+    await page.getByRole("tab", { name: /Catalog/ }).click();
+    await page.reload();
+    assert.equal(await scope.inputValue(), child);
+    await nav.getByRole("button", { name: "Remove grouping assessorName" }).waitFor();
+    await nav.getByRole("button", { name: "Relationships", exact: true }).click();
+    await nav.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
+    await nav.getByRole("link", { name: "service:checkout", exact: true }).click();
+    await page.locator("#report-body").getByRole("heading", { name: "Related entities" }).waitFor();
+    await page.locator(".relation-graph").getByRole("link", { name: "team:platform" }).click();
+    await page.locator(".relation-graph").getByRole("heading", { name: /Incoming/ }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    return [];
+  },
   "hosted-portal--meta-scorecard": async (page) => {
     const body = page.locator("#report-body");
     await body.getByText("CEL filter over", { exact: false }).waitFor();

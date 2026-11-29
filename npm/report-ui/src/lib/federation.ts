@@ -228,7 +228,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
           ? overview?.repository ?? (kind === "Repository" ? overview?.name : undefined)
           : undefined;
         const source = typeof repository === "string" ? "repository:" + repository : key;
-        if (source !== key) sources[source] ??= { title: String(repository), repository: true };
+        if (source !== key) sources[source] ??= { title: String(repository), parent: key, repository: true };
         entitySources[entity] = { source, original };
         if (overview) {
           const ownership = record(overview.ownership) ? overview.ownership : undefined;
@@ -304,7 +304,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       if (sources[sourceKey]) continue;
       const title = typeof child.title === "string" ? child.title : child.key;
       sources[sourceKey] = {
-        title: path.length ? sources[key].title + " / " + title : title,
+        title: path.length ? sources[key].title + " / " + title : title, name: title, parent: key,
         commit: typeof child.commit === "string" ? child.commit : undefined,
         digest: typeof child.digest === "string" ? child.digest : undefined,
         error: typeof child.error === "string" ? child.error : undefined,

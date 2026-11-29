@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import CatalogField from "./extensions/CatalogField.vue";
+import RelationGraph from "@seikika/ui/components/RelationGraph.vue";
+import type { RelationEdge } from "@seikika/ui/relations";
+import type { ReportEntity } from "./types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { CatalogReport } from "./types";
 import type { Summary } from "./lib/summary";
@@ -14,6 +17,13 @@ const details = computed(() => [
 ]);
 const primary = computed(() => props.data.entitySources?.[props.id]?.source);
 const entityLink = (id: string) => props.summary.kindOf[id] ? "#" + catalogEntityPath(props.data, id) : "";
+function edges(detail: ReportEntity): RelationEdge[] {
+  const target = (id: string) => ({ id, label: props.data.entitySources?.[id]?.original ?? id, href: entityLink(id) || undefined });
+  return [
+    ...(detail.relations?.in ?? []).map(edge => ({ direction: "incoming" as const, relation: edge.relation, ...target(edge.from) })),
+    ...(detail.relations?.out ?? []).map(edge => ({ direction: "outgoing" as const, relation: edge.relation, ...target(edge.to) })),
+  ];
+}
 </script>
 
 <template>
@@ -30,14 +40,7 @@ const entityLink = (id: string) => props.summary.kindOf[id] ? "#" + catalogEntit
       </dl>
     </SectionCard>
     <SectionCard v-if="detail?.relations?.in.length || detail?.relations?.out.length" title="Related entities">
-      <ul>
-        <li v-for="edge in detail.relations.in" :key="'in:' + edge.relation + ':' + edge.from">
-          {{ edge.relation }} ← <a :href="entityLink(edge.from)">{{ data.entitySources?.[edge.from]?.original ?? edge.from }}</a>
-        </li>
-        <li v-for="edge in detail.relations.out" :key="'out:' + edge.relation + ':' + edge.to">
-          {{ edge.relation }} → <a :href="entityLink(edge.to)">{{ data.entitySources?.[edge.to]?.original ?? edge.to }}</a>
-        </li>
-      </ul>
+      <RelationGraph :subject="data.entitySources?.[id]?.original ?? id" :edges="edges(detail)" />
     </SectionCard>
   </div>
 </template>

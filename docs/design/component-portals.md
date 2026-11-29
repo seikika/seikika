@@ -59,6 +59,8 @@ GitLab documents a maximum of 20 subgroup levels and recommends at most five for
 
 In the live self-report, the child evaluated 27 benchmarks and three proposals. All 27 benchmark scores agreed with the root. The child's full catalog and score maps agreed with a standalone run. Two proposals reached `challenged`. The `report-to-checkout` proposal reached `registered` and failed `grader-survives-challenges`. This is a finding the child adds to the maintainer report. The [fixture walkthrough](../../examples/nested-monorepo/README.md) and [research log](../research-log.md) record the other checks.
 
+For the reader workflow, see [exploring relationships](relational-exploration.md).
+
 ## Sources
 
 - [Bazel packages and subpackages](https://bazel.build/concepts/build-ref#packages)

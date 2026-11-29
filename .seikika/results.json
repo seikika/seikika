@@ -5212,6 +5212,9 @@
       "doc:docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5363,6 +5366,9 @@
         "level": "silver"
       },
       "doc:docs/design/ratchets.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/relational-exploration.md": {
         "level": "silver"
       },
       "doc:docs/design/repo-level.md": {

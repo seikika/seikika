@@ -161,7 +161,7 @@ export interface ReportData {
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
   rubrics?: Record<string, Rubric>;
-  sources?: Record<string, { title: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
+  sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
   entitySources?: Record<string, EntitySource>;
   entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity })[]>;
   entityRedirects?: Record<string, string>;

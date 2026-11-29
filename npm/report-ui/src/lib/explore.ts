@@ -1,0 +1,129 @@
+import type { RelationRow } from "@seikika/ui/relations";
+import type { CatalogReport } from "../types";
+import { entitySourceKeys } from "./federation";
+import { catalogEntityPath } from "./routes";
+
+export function lineage(data: CatalogReport, source: string) {
+  const path: string[] = [];
+  const seen = new Set<string>();
+  for (let key: string | undefined = source; key && data.sources?.[key] && !seen.has(key); key = data.sources[key].parent) {
+    path.push(key);
+    seen.add(key);
+  }
+  return path.reverse();
+}
+
+const label = (data: CatalogReport, id: string) => {
+  const fields = data.entityOverview?.[id];
+  return String(fields?.title || fields?.displayName || fields?.name || data.entitySources?.[id]?.original || id);
+};
+
+/** Filter list surfaces by source while preserving canonical identities and their observed scores. */
+export function scopeReport(data: CatalogReport, scope: string): CatalogReport {
+  if (!scope || !data.sources?.[scope]) return data;
+  const sources = new Set(Object.keys(data.sources).filter(key => key === scope || scope !== "local" && lineage(data, key).includes(scope)));
+  const included = (id: string) => entitySourceKeys(data, id).some(key => sources.has(key));
+  const catalog = Object.fromEntries(Object.entries(data.catalog).map(([kind, ids]) => [kind, ids.filter(included)]));
+  const items = <T>(values?: Record<string, T>) => Object.fromEntries(Object.entries(values ?? {}).filter(([id]) =>
+    sources.has(data.itemSources?.[id] ?? data.entitySources?.[id]?.source ?? "local")));
+  const visible = new Set(Object.values(catalog).flat());
+  const scorecards = items(data.scorecards);
+  const scores: CatalogReport["scores"] = {};
+  const tracks = items(data.tracks);
+  for (const [name, card] of Object.entries(data.scorecards)) {
+    const rows = Object.fromEntries(Object.entries(data.scores[name] ?? {}).filter(([id]) => visible.has(id)));
+    if (!Object.hasOwn(scorecards, name) && (!Object.keys(rows).length || data.comparisons?.[name])) continue;
+    scorecards[name] = card;
+    scores[name] = rows;
+    if (card.track && data.tracks?.[card.track]) tracks[card.track] = data.tracks[card.track];
+  }
+  return { ...data, catalog, scorecards, tracks, campaigns: items(data.campaigns),
+    scores, comparisons: items(data.comparisons), rubrics: items(data.rubrics),
+    metaDetails: Object.fromEntries(Object.entries(data.metaDetails).filter(([id]) => included(id))),
+    assessmentIds: data.assessmentIds?.filter(included), actions: data.actions?.filter(action => sources.has(action.source ?? "local")),
+    repoRollup: data.repoRollup?.filter(id => Object.hasOwn(scorecards, id)),
+  };
+}
+
+export interface ExplorerEntry {
+  id: string; kind: string; label: string; source: string; fields: Record<string, unknown>; relations: Record<string, string[]>;
+}
+
+export function explorerEntries(data: CatalogReport) {
+  return Object.entries(data.catalog).flatMap(([kind, ids]) => ids.map(id => {
+    const relations: Record<string, string[]> = Object.create(null);
+    for (const edge of data.entities?.[id]?.relations?.out ?? []) {
+      (relations[edge.relation] ??= []).push(edge.to);
+    }
+    return { id, kind, label: label(data, id), source: data.entitySources?.[id]?.source ?? "local",
+      fields: { ...data.entities?.[id]?.fields, ...data.entityOverview?.[id] }, relations };
+  }));
+}
+
+export function dimensions(entries: ExplorerEntry[]) {
+  const names = new Map([["source", "Source"], ["kind", "Kind"], ["owner", "Owner"]]);
+  for (const { fields, relations } of entries) {
+    for (const [name, value] of Object.entries(fields)) {
+      if (["boolean", "number", "string"].includes(typeof value) && name !== "owner") names.set("field:" + name, name);
+    }
+    for (const name of Object.keys(relations)) names.set("relation:" + name, "Relationship · " + name);
+  }
+  return [...names].sort((a, b) => a[1].localeCompare(b[1]));
+}
+
+export function groupValue(data: CatalogReport, entry: ExplorerEntry, dimension: string) {
+  if (dimension === "kind") return entry.kind;
+  if (dimension === "source") return data.sources?.[entry.source]?.title ?? data.portal;
+  if (dimension.startsWith("relation:")) {
+    // Keep a multi-owner set together. Each entity contributes once per group.
+    const targets = entry.relations[dimension.slice(9)] ?? [];
+    return targets.length ? [...new Set(targets)].sort().map(id => label(data, id)).join(", ") : "Unassigned";
+  }
+  const value = dimension === "owner" ? (entry.fields.ownership as { owner?: string } | null)?.owner ?? entry.fields.owner
+    : entry.fields[dimension.slice(6)];
+  return value == null || value === "" || typeof value === "object" ? "Unassigned" : String(value);
+}
+
+const day = 86400000;
+/** Count dated assessment records in seven UTC days ending on the newest visible observation. */
+export function reviewHistory(data: CatalogReport) {
+  const dated = (data.assessmentIds ?? data.catalog.Assessment ?? []).flatMap(id => {
+    const at = data.entities?.[id]?.fields.at;
+    if (typeof at !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(at)) return [];
+    const stamp = Date.parse(at.length === 10 || /(?:Z|[+-]\d\d:?\d\d)$/i.test(at) ? at : at + "Z");
+    return Number.isFinite(stamp) ? [{ id, date: Math.floor(stamp / day) }] : [];
+  });
+  const end = dated.reduce((max, item) => Math.max(max, item.date), -Infinity);
+  return { end: Number.isFinite(end) ? new Date(end * day).toISOString().slice(0, 10) : "",
+    bins: new Map(dated.filter(item => end - item.date < 7).map(item => [item.id, 6 - (end - item.date)])) };
+}
+
+export function groupEntries(data: CatalogReport, entries: ExplorerEntry[], groups: string[], bins: Map<string, number>) {
+  const roots: RelationRow[] = [];
+  const index = new Map<string, RelationRow>();
+  for (const entry of entries) {
+    let children = roots;
+    const path: string[][] = [];
+    const bin = bins.get(entry.id);
+    for (const key of groups) {
+      const value = groupValue(data, entry, key);
+      const identity = key === "source" ? entry.source : key.startsWith("relation:")
+        ? JSON.stringify([...new Set(entry.relations[key.slice(9)] ?? [])].sort()) : value;
+      path.push([key, identity]);
+      const id = JSON.stringify(path);
+      let row = index.get(id);
+      if (!row) {
+        row = { key: id, label: value, count: 0, children: [] };
+        children.push(row);
+        index.set(id, row);
+      }
+      row.count!++;
+      if (bin !== undefined) (row.series ??= Array<number>(7).fill(0))[bin]++;
+      children = row.children!;
+    }
+    const series = bin === undefined ? undefined : Array.from({ length: 7 }, (_, i) => Number(i === bin));
+    children.push({ key: "entity:" + entry.id, series, label: entry.label, context: entry.kind + " · " +
+      (data.sources?.[entry.source]?.title ?? data.portal), href: "#" + catalogEntityPath(data, entry.id), count: 1 });
+  }
+  return roots;
+}
