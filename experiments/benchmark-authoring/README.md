@@ -12,3 +12,5 @@ For example, a saved Lighthouse report can show that an agent interpreted a mobi
 - Retain a short human or agent review of the claim, measurement scope, comparison and limits. A successful replay can establish what the program did. A reviewer still needs to judge whether that behavior answers the proposed question.
 
 The [authoring study](study/PROTOCOL.md) applies this workflow to a different problem. Fresh authors must design and run an insertion-point lookup benchmark. An independent evaluator can replace the subject and observe the benchmark's decision.
+
+Neither arm met the registered advantage threshold. [Read the results and reproduce the independent verdict](study/RESULTS.md).
