@@ -1,0 +1,48 @@
+records:
+  - id: benchmark-authoring
+    title: >-
+      Author and run a lookup benchmark from scratch or with a compiled
+      standard
+    question: >-
+      Does the Seikika authoring workflow help an agent produce a runnable
+      benchmark that makes correct adoption decisions on unseen
+      implementations?
+    layers: [maintainer]
+    stages: [maintainer/plan, maintainer/test]
+    hypotheses: [benchmark-authoring-qualification]
+    rival: >-
+      A fresh agent writing its own criteria, workload and Python benchmark
+      from scratch.
+    repos: [python/cpython@0fb18b02c8ad56299d6a2910be0bab8ad601ef24]
+    status: complete
+    ran: 2026-11-29
+    outcome: >-
+      Zero of three authors in each arm produced an executed benchmark that
+      graded every held-out target correctly. Every standard author read the
+      skill and none invoked the checker. The advantage threshold was missed.
+    changed:
+    - >-
+      The post-study authoring guide now challenges the exact public entry
+      point with an independently invalid subject and checks its native
+      verdict. The workflow remains optional pending a new trial.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/benchmark-authoring/study/PROTOCOL.md
+    results: experiments/benchmark-authoring/study/RESULTS.md
+    protocol: 2
+    prompts: experiments/benchmark-authoring/study/packet/TASK.md
+    runsPerArm: 3
+    measure: >-
+      Count benchmark authors with independently observed execution and all
+      held-out decisions correct. Report authored glue, tool calls, elapsed
+      time and runtime-reported tokens separately.
+    designer: Codex study coordinator
+    adjudicator: Independent judge with anonymous submissions and withheld arm mapping.
+    frozenAt: 4651b046de05961e71603902cc4d2a3f0dbbb952
+    fitAudit: >-
+      Both arms ran the same model, commands and resource limits. Only the
+      standard arm received the staged consumer files. The judge was blind to
+      allocation. The post-study guide change was excluded from every session.
+    spread: >-
+      Per-arm minimum, median and maximum of classification count, tool calls,
+      seconds, tokens and authored Python lines are in study/summary.json.

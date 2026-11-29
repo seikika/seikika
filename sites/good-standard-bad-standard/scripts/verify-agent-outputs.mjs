@@ -112,7 +112,7 @@ for (const [i, record] of catalog.standards.entries()) {
       assert.ok(issue.searchParams.get("body").includes(rule.question));
       assert.ok(guide.includes(rule.contributionUrl));
     }
-    if (rule.kind === "Fixture replay") {
+    if (rule.kind === "Fixture replay" && new URL(rule.source).hostname === "goodstandardbadstandard.com") {
       const path = new URL(rule.source).pathname;
       const page = await read(path + "index.html");
       assert.ok(page.includes(path + "fixture.md"));

@@ -3430,5 +3430,69 @@
         "kind": "Blind evaluator record"
       }
     }
+  },
+  {
+    "id": "benchmark-authoring",
+    "name": "Benchmark authoring",
+    "standard": "Challenge a grader before using it to compare agents",
+    "description": "Write down the decision the benchmark should support. Try a genuine success, a target miss and a shortcut that looks successful while breaking the intended behavior. Publish what each control actually did. Run the example below from a Seikika checkout.",
+    "category": "Standards quality",
+    "languages": [
+      "Language-agnostic"
+    ],
+    "source": "https://github.com/seikika/seikika/blob/75f31519c0e4c6ff89406265713925c71a8ae4e8/docs/design/benchmark-authoring.md",
+    "command": "python3 experiments/benchmark-authoring/calibration/run.py --output /tmp/benchmark-calibration.json",
+    "prompt": "Before running a comparison, identify what an author could do to pass without delivering the claimed benefit. Freeze the acceptance rule, implement realistic controls and replay them. Record observed outcomes separately from unavailable measurements. Have an independent reviewer trace the task to the claimed benefit and identify its limits.",
+    "evidence": {
+      "definition": {
+        "status": "verified",
+        "kind": "Published standard",
+        "detail": "The guide specifies the claim, task, decision threshold, scope and three control roles before scored observations are collected.",
+        "source": "https://github.com/seikika/seikika/blob/75f31519c0e4c6ff89406265713925c71a8ae4e8/docs/design/benchmark-authoring.md",
+        "reviewedOn": "2026-11-29"
+      },
+      "measurement": {
+        "status": "verified",
+        "kind": "Native grader observations",
+        "detail": "The checkout example times three complete in-process responses and independently reads the committed orders. Its proposal states the median budget and requires correctness on every submission.",
+        "source": "https://github.com/seikika/seikika/blob/7440596142414c56cd953207fe9d33d2fabe5cc5/experiments/benchmark-authoring/calibration/results.json",
+        "reviewedOn": "2026-11-29"
+      },
+      "conformance": {
+        "status": "verified",
+        "kind": "Fixture replay",
+        "detail": "The same saved Lighthouse score accepted all three variants. An independent checkout probe rejected the slow working and fast broken variants and accepted the fast working checkout.",
+        "source": "https://github.com/seikika/seikika/blob/7440596142414c56cd953207fe9d33d2fabe5cc5/experiments/benchmark-authoring/calibration/README.md",
+        "reviewedOn": "2026-11-29"
+      },
+      "firstRun": {
+        "status": "verified",
+        "kind": "Reproducible walkthrough",
+        "detail": "The standalone calibration includes Python prerequisites, the checkout-root command, its output file and the expected decisions for both graders.",
+        "source": "https://github.com/seikika/seikika/blob/7440596142414c56cd953207fe9d33d2fabe5cc5/experiments/benchmark-authoring/calibration/README.md",
+        "reviewedOn": "2026-11-29"
+      },
+      "ci": {
+        "status": "verified",
+        "kind": "CI run",
+        "detail": "The repository CI runs the compiled-skill freshness check, a separate consumer rehearsal and the checkout calibration. A failed assertion exits the job unsuccessfully.",
+        "source": "https://github.com/seikika/seikika/actions/runs/46212429389/job/141188967004",
+        "reviewedOn": "2026-11-29"
+      },
+      "portability": {
+        "status": "unknown",
+        "kind": "Authoring study",
+        "detail": "The authoring trial uses one agent harness. Its held-out results can establish how those submissions performed on one lookup task; assessing portability requires a second distinct harness.",
+        "source": "https://goodstandardbadstandard.com/evidence/benchmark-authoring/study/",
+        "reviewedOn": "2026-11-29"
+      },
+      "guidance": {
+        "status": "verified",
+        "kind": "Compiled authoring skill",
+        "detail": "The skill gives a pre-edit discovery procedure, scoped scorecard checks and independent claim review. It explains how to investigate an apparently successful shortcut.",
+        "source": "https://github.com/seikika/seikika/blob/75f31519c0e4c6ff89406265713925c71a8ae4e8/.agents/skills/author-benchmark/SKILL.md",
+        "reviewedOn": "2026-11-29"
+      }
+    }
   }
 ]

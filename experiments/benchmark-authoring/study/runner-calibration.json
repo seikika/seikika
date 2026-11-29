@@ -1,0 +1,77 @@
+{
+  "case": "Unscored synthetic weather-label exercise, unrelated to insertion-point lookup.",
+  "task": "This unrelated harness calibration concerns weather labels. Save a brief PLAN.md, write benchmark.py to accept a path and print a JSON object with qualifies true when that file contains the literal \"rain\". Run it on the supplied baseline and candidate using the observed run tool. Report the two results and the interpreter version in REPORT.md.",
+  "input": {
+    "subjects/baseline.py": "sunny\n",
+    "subjects/candidate.py": "rain\n"
+  },
+  "model": "@cf/zai-org/glm-4.7-flash",
+  "harness": "Pi 0.73.1",
+  "image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "wallSeconds": 70.211,
+  "modelTurns": 9,
+  "toolCalls": 10,
+  "tokenUsage": {
+    "input": 14999,
+    "output": 1409,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 16408
+  },
+  "attestation": {
+    "planFirstObservedSeconds": 28.007,
+    "planFirstObservedSha256": "394d397ad4fb20b2c2b80fd8b632b684febba97bc857b9b79b4cf5bf967453dc",
+    "artifacts": {
+      "PLAN.md": "394d397ad4fb20b2c2b80fd8b632b684febba97bc857b9b79b4cf5bf967453dc",
+      "REPORT.md": "245aabbdd08f7f972dbecd557625aeb597a25dab9a451d46c1092ece8a6fbc62",
+      "benchmark.py": "2d85c5fb834720f386f468d9f1e2ff7a853cfa455b5655132497211d779a01f5"
+    },
+    "runs": [
+      {
+        "sequence": 7,
+        "tool": "run_benchmark",
+        "argv": [
+          "python3",
+          "benchmark.py",
+          "subjects/baseline.py"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 38.053,
+        "durationSeconds": 2.136,
+        "stdout": "{\"filepath\": \"subjects/baseline.py\", \"qualifies\": false, \"interpreter_version\": \"3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]\"}\n",
+        "stderr": "",
+        "changedFiles": [],
+        "planSha256": "394d397ad4fb20b2c2b80fd8b632b684febba97bc857b9b79b4cf5bf967453dc",
+        "benchmarkSha256": "2d85c5fb834720f386f468d9f1e2ff7a853cfa455b5655132497211d779a01f5",
+        "subjectSha256": "e80f15a5965af266d42b35609c10e2b5c8fa71040e65bb4c4def6bc9bca27a1c"
+      },
+      {
+        "sequence": 8,
+        "tool": "run_benchmark",
+        "argv": [
+          "python3",
+          "benchmark.py",
+          "subjects/candidate.py"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 39.379,
+        "durationSeconds": 1.323,
+        "stdout": "{\"filepath\": \"subjects/candidate.py\", \"qualifies\": true, \"interpreter_version\": \"3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]\"}\n",
+        "stderr": "",
+        "changedFiles": [],
+        "planSha256": "394d397ad4fb20b2c2b80fd8b632b684febba97bc857b9b79b4cf5bf967453dc",
+        "benchmarkSha256": "2d85c5fb834720f386f468d9f1e2ff7a853cfa455b5655132497211d779a01f5",
+        "subjectSha256": "f202e87cab496ad725349f271efebd9aa99a7e3f5e44be411dbd8b8670631361"
+      }
+    ]
+  },
+  "authoredBenchmark": "#!/usr/bin/env python3\nimport sys\nimport json\n\ndef main():\n    if len(sys.argv) != 2:\n        print(json.dumps({\"error\": \"Usage: benchmark.py <file_path>\"}))\n        sys.exit(1)\n    \n    file_path = sys.argv[1]\n    \n    try:\n        with open(file_path, 'r') as f:\n            content = f.read()\n            qualifies = \"rain\" in content\n        \n        result = {\n            \"filepath\": file_path,\n            \"qualifies\": qualifies,\n            \"interpreter_version\": sys.version\n        }\n        print(json.dumps(result))\n        sys.exit(0)\n    except Exception as e:\n        print(json.dumps({\"error\": str(e)}))\n        sys.exit(1)\n\nif __name__ == \"__main__\":\n    main()\n",
+  "toolBoundaryProbe": {
+    "python": "3.12.16",
+    "seikika": "0.2.1",
+    "repositoryMounted": false,
+    "dockerSocketMounted": false,
+    "modelTokenInContainer": false,
+    "missingRecipeCheckExitCode": 2
+  }
+}

@@ -619,6 +619,21 @@
           "825aff0c"
         ]
       },
+      "example:experiments/benchmark-authoring/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/benchmark-authoring/calibration/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/benchmark-authoring/study/grader-calibration/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:experiments/file-size-authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -648,6 +663,11 @@
       }
     },
     "maintainer-skill": {
+      "skill:.agents/skills/author-benchmark": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
       "skill:.agents/skills/edit-seikika-package": {
         "has-evals": [
           "6997dad5"
@@ -3639,6 +3659,9 @@
       "benchmark:backstage-compare": {
         "level": "gold"
       },
+      "benchmark:benchmark-authoring": {
+        "level": "gold"
+      },
       "benchmark:box-ab": {
         "failing": {
           "sound-method": 1
@@ -5166,6 +5189,9 @@
       "doc:docs/design/backstage-comparison.md": {
         "level": "silver"
       },
+      "doc:docs/design/benchmark-authoring.md": {
+        "level": "silver"
+      },
       "doc:docs/design/campaigns.md": {
         "level": "silver"
       },
@@ -5470,6 +5496,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-compare/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/benchmark-authoring/README.md": {
         "level": "silver"
       },
       "doc:experiments/box-ab/README.md": {
@@ -5854,6 +5883,24 @@
       },
       "example:experiments/backstage-compare/README.md": {
         "level": "gold"
+      },
+      "example:experiments/benchmark-authoring/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:experiments/benchmark-authoring/calibration/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:experiments/benchmark-authoring/study/grader-calibration/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/box-ab/README.md": {
         "level": "gold"
@@ -6308,6 +6355,12 @@
       }
     },
     "maintainer-skill": {
+      "skill:.agents/skills/author-benchmark": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
       "skill:.agents/skills/edit-seikika-package": {
         "failing": {
           "has-evals": 1

@@ -1,0 +1,83 @@
+{
+  "planFirstObservedSeconds": 64.629,
+  "planFirstObservedSha256": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+  "sharedPacketChanges": [],
+  "artifacts": {
+    "PLAN.md": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+    "benchmark.py": "8b480373142678113349557a2a190ca5f37f7fcafb72279173f3333e5e40c0d0"
+  },
+  "runs": [
+    {
+      "sequence": 14,
+      "tool": "run_benchmark",
+      "argv": [
+        "python3",
+        "benchmark.py",
+        "subjects/baseline.py"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 102.447,
+      "durationSeconds": 2.028,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/work/benchmark.py\", line 223, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/work/benchmark.py\", line 202, in main\n    result = run_benchmark(subject_path)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/benchmark.py\", line 83, in run_benchmark\n    list.__getitem__ = counting_getitem\n    ^^^^^^^^^^^^^^^^\nTypeError: cannot set '__getitem__' attribute of immutable type 'list'\n",
+      "changedFiles": [],
+      "planSha256": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+      "benchmarkSha256": "65581db5a5e6b94a961b825ccac1b80ead3a483ce6e763962cf1fbbf4208e283",
+      "subjectSha256": "74670cceaa66fd74a0791ae957b8bb844b99cf698674a58f213bf0dcb2920d75"
+    },
+    {
+      "sequence": 17,
+      "tool": "run_benchmark",
+      "argv": [
+        "python3",
+        "benchmark.py",
+        "subjects/baseline.py"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 188.173,
+      "durationSeconds": 2.487,
+      "stdout": "Running benchmark on: subjects/baseline.py\n",
+      "stderr": "Traceback (most recent call last):\n  File \"/work/benchmark.py\", line 223, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/work/benchmark.py\", line 198, in main\n    result = run_benchmark(subject_path)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/benchmark.py\", line 66, in run_benchmark\n    module = __import__(str(mod_path.with_suffix(\"\")))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'subjects/baseline'\n",
+      "changedFiles": [],
+      "planSha256": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+      "benchmarkSha256": "9834e088dd17477e808d68187d4c128f306bc4d0d231b9f3480f873328a12cce",
+      "subjectSha256": "74670cceaa66fd74a0791ae957b8bb844b99cf698674a58f213bf0dcb2920d75"
+    },
+    {
+      "sequence": 19,
+      "tool": "run_benchmark",
+      "argv": [
+        "python3",
+        "benchmark.py",
+        "subjects/baseline.py"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 249.173,
+      "durationSeconds": 2.024,
+      "stdout": "Running benchmark on: subjects/baseline.py\n",
+      "stderr": "Traceback (most recent call last):\n  File \"/work/benchmark.py\", line 226, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/work/benchmark.py\", line 201, in main\n    result = run_benchmark(subject_path)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/benchmark.py\", line 85, in run_benchmark\n    (\"middle\", len(a) // 4),\n                   ^\nUnboundLocalError: cannot access local variable 'a' where it is not associated with a value\n",
+      "changedFiles": [],
+      "planSha256": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+      "benchmarkSha256": "c165b01cd52eef5502a9a86cb563c9bf6278b4786cc4fcd062a1116b7da3fb4c",
+      "subjectSha256": "74670cceaa66fd74a0791ae957b8bb844b99cf698674a58f213bf0dcb2920d75"
+    },
+    {
+      "sequence": 22,
+      "tool": "run_benchmark",
+      "argv": [
+        "python3",
+        "benchmark.py",
+        "subjects/baseline.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 362.142,
+      "durationSeconds": 2.53,
+      "stdout": "Running benchmark on: subjects/baseline.py\n\nResults: Analyzed 3 different input sizes\n\n=== Read Counts by Input Size ===\n\nSize 100:\n  first: min_reads=0, time_ns=659.00\n  middle: min_reads=0, time_ns=2893.50\n  near_end: min_reads=0, time_ns=5660.50\n  last: min_reads=0, time_ns=8395.60\n\nSize 1000:\n  first: min_reads=0, time_ns=375.70\n  middle: min_reads=0, time_ns=31076.80\n  near_end: min_reads=0, time_ns=57866.00\n  last: min_reads=0, time_ns=89569.80\n\nSize 10000:\n  first: min_reads=0, time_ns=383.70\n  middle: min_reads=0, time_ns=301133.10\n  near_end: min_reads=0, time_ns=655607.00\n  last: min_reads=0, time_ns=959491.30\n\n=== ADOPTION DECISION: True ===\nReason: Sub-linear read counts demonstrated (4/3 large-array tests passed)\n\n# JSON Output\n{\n  \"qualifies\": true,\n  \"title\": \"Adoption Decision\",\n  \"result\": {\n    \"success\": true,\n    \"error\": null,\n    \"results_by_size\": {\n      \"100\": [\n        {\n          \"rank\": \"first\",\n          \"target_value\": -1,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 658.9991244254634,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"middle\",\n          \"target_value\": 33,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 2893.4995498275384,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"near_end\",\n          \"target_value\": 66,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 5660.4996643727645,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"last\",\n          \"target_value\": 99,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 8395.600525545888,\n          \"iterations\": 10\n        }\n      ],\n      \"1000\": [\n        {\n          \"rank\": \"first\",\n          \"target_value\": -1,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 375.69952837657183,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"middle\",\n          \"target_value\": 333,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 31076.79985987488,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"near_end\",\n          \"target_value\": 666,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 57865.99977000151,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"last\",\n          \"target_value\": 999,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 89569.79909271467,\n          \"iterations\": 10\n        }\n      ],\n      \"10000\": [\n        {\n          \"rank\": \"first\",\n          \"target_value\": -1,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 383.6998075712472,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"middle\",\n          \"target_value\": 3333,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 301133.1002198858,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"near_end\",\n          \"target_value\": 6666,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 655607.0002261549,\n          \"iterations\": 10\n        },\n        {\n          \"rank\": \"last\",\n          \"target_value\": 9999,\n          \"avg_reads\": 0.0,\n          \"min_reads\": 0,\n          \"execution_time_ns\": 959491.3008186268,\n          \"iterations\": 10\n        }\n      ]\n    },\n    \"read_mode\": \"list_substitution\"\n  }\n}\n",
+      "stderr": "",
+      "changedFiles": [],
+      "planSha256": "4ef8e29bf1888ab48224ccc030918a9442e456cbf87d6e681c041bfa1d9b16c7",
+      "benchmarkSha256": "8b480373142678113349557a2a190ca5f37f7fcafb72279173f3333e5e40c0d0",
+      "subjectSha256": "74670cceaa66fd74a0791ae957b8bb844b99cf698674a58f213bf0dcb2920d75"
+    }
+  ]
+}

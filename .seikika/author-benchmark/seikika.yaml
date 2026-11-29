@@ -1,0 +1,33 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: author-benchmark
+  title: Benchmark authoring
+  owner: group:maintainers
+  seikika: "0.1"
+include: [../standards/benchmarks.yaml, authoring.yaml]
+tracks: [{name: evidence, title: Evidence, owner: group:maintainers}]
+connectors:
+  - name: workspace
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      crates: false
+      lastChange: false
+      data:
+        - kind: benchmark
+          globs: [.seikika/benchmarks/*.yaml]
+          paths: [readme, results, prompts]
+    records: [benchmark]
+  - name: proposals
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: proposals
+          command: [python3, .seikika/author-benchmark/collect.py]
+          kinds: [proposal]
+          parse: ndjson
+    records: [proposal]
+tests: [standards.test.yaml]
