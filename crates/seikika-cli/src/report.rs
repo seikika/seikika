@@ -436,7 +436,7 @@ fn compacted(now: &Value, compact: &BTreeSet<String>) -> Value {
 
 /// Scorecards with `ratchet: {advisory: true}`: reported, never in the baseline or the comparison
 /// (judgement-based cards, whose assessments go stale when their subject changes).
-fn advisory(m: &seikika_model::Manifest) -> BTreeSet<String> {
+pub(crate) fn advisory(m: &seikika_model::Manifest) -> BTreeSet<String> {
     m.scorecards
         .iter()
         .filter(|sc| sc.ratchet.as_ref().and_then(|r| r["advisory"].as_bool()) == Some(true))

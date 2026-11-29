@@ -16,6 +16,7 @@ pub mod files;
 #[cfg(feature = "github-app")]
 pub mod github_app;
 pub mod hub;
+pub mod page_review;
 pub mod sarif;
 pub mod sdk;
 pub mod stdio;

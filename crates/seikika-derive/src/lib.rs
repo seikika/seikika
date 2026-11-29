@@ -1153,7 +1153,7 @@ fn campaign_measured(
 }
 
 /// Campaign lifecycle from draft / override / dates vs `as_of` (`YYYY-MM-DD`).
-fn campaign_status(c: &seikika_model::manifest::Campaign, as_of: &str) -> String {
+pub fn campaign_status(c: &seikika_model::manifest::Campaign, as_of: &str) -> String {
     if c.draft {
         return "draft".into();
     }

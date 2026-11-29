@@ -2,6 +2,7 @@
   "name": "write-seikika-docs",
   "description": "Use while drafting or revising public Seikika pages under npm/site/src/content/docs, including guides, procedures and runnable examples. Check a saved draft and capture verification evidence before opening the PR.",
   "portal": ".seikika/writing/seikika.yaml",
+  "preflightPortal": ".seikika",
   "scorecard": "maintainer-site",
   "rubric": "writing-quality",
   "guide": "npm/site/src/content/docs/maintainers/writing.md",

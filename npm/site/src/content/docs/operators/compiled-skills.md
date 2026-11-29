@@ -5,6 +5,20 @@ description: Decide when a standard needs a skill, share author guidance, and te
 
 Use a generated skill when agents repeatedly encounter a standard during editing and need help applying or questioning it. The package author supplies guidance and examples. The operator chooses the local scorecard, its scope and how agents discover the skill. An operator who owns a local standard can perform both roles. Agents with the Seikika operator plugin can use its `design-standard-skill` procedure for this workflow.
 
+## Find standards before you edit
+
+From the checkout root, pass an existing or proposed path and the portal your CI evaluates. For example, in the Seikika checkout run:
+
+```sh
+seikika skills preflight npm/site/src/content/docs/operators/assessments.md --portal .seikika
+```
+
+Read all the returned scorecards, owners and tracks. Campaigns list their lifecycle status and targets. Rubrics list criteria, evidence inputs when available, and the brief command for the saved subject. Use `--entity ID` when you already know the catalog identity. A recipe may set `preflightPortal` to the full consumer portal while keeping its ordinary draft check focused.
+
+For a new file, the lookup uses the workspace connector's path globs and record mappings. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. An excluded path is outside that collector. An existing subject can belong to several scorecards.
+
+The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. With one consistent CI skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
+
 ## Decide whether a skill will help
 
 Start with a recent finding, delayed adoption or challenge. Ask the team which edit they were making, which requirement they missed and what successful behavior a user would observe. Use `seikika describe portal .seikika` from a checkout with that portal to find the configured scorecards and rules. Look at a real report for the affected entity. Record one successful example and one plausible edit that should fail.

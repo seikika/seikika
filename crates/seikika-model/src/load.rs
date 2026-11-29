@@ -157,6 +157,66 @@ fn read_doc(root: &Path, rel: &str) -> Result<Value, LoadError> {
     }
 }
 
+/// A file that defines the portal, or a proposed path selected by a local include.
+pub enum DefinitionFile {
+    Saved(Value),
+    Proposed,
+}
+
+fn matches_local_include(root: &Path, path: &Path, pattern: &str) -> bool {
+    let (dir, file) = pattern.rsplit_once('/').unwrap_or(("", pattern));
+    let Some(parent) = path.parent() else {
+        return false;
+    };
+    // Resolve directory aliases without following a file symlink past its include name.
+    let parent = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    };
+    let Ok(parent) = parent.canonicalize() else {
+        return false;
+    };
+    if root.join(dir).canonicalize().ok().as_ref() != Some(&parent) {
+        return false;
+    }
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|name| {
+            if file.contains('*') {
+                glob_match(&file.split('*').collect::<Vec<_>>(), name)
+            } else {
+                name == file
+            }
+        })
+}
+
+/// Read the root manifest or a directly included file. Use the loader's filename glob semantics.
+pub fn local_definition_file(
+    portal: &Path,
+    path: &Path,
+) -> Result<Option<DefinitionFile>, LoadError> {
+    let (root, name) = resolve(portal)?;
+    let manifest = read_doc(&root, &name)?;
+    if matches_local_include(&root, path, &name) {
+        return Ok(Some(DefinitionFile::Saved(manifest)));
+    }
+    let included = manifest["include"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .any(|pattern| matches_local_include(&root, path, pattern));
+    if !included {
+        return Ok(None);
+    }
+    if !path.is_file() {
+        return Ok(Some(DefinitionFile::Proposed));
+    }
+    let document = read_doc(Path::new("."), &path.to_string_lossy())?;
+    Ok(Some(DefinitionFile::Saved(document)))
+}
+
 /// Expand an include pattern relative to `root`. Supports literal paths and `*` within the final
 /// path segment (e.g. `policies/*.yaml`).
 /// [`expand`] for other directories (package fragments).

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: a8bd02c62fdf
+subjectHash: 78e02da86cc4
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
 assessor: {kind: agent, name: Codex writing review, model: GPT-6}
 at: 2026-11-29
@@ -25,7 +25,8 @@ verdicts:
       The installed consumer rehearsed in
       .seikika/writing-evidence/compiled-skills.json validates the configured
       limit, exact CLI exit, skipped exemption JSON, missing-entity diagnostic
-      and behavioral counterexample documented in
+      and behavioral counterexample. The pre-edit replay verified pending page
+      scope, overlapping assignments and the CI outcomes described in
       npm/site/src/content/docs/operators/compiled-skills.md.
   - criterion: accessibility
     verdict: pass
