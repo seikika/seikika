@@ -185,6 +185,7 @@ connectors:
         - experiments/**/README.md
         - docs/examples/*.md
       # Starlight content pages (docs/design/site-standards.md)
+      pageReview: .seikika/writing-scope.json
       siteDir: npm/site
       pages:
         - npm/site/src/content/docs/**/*.md
@@ -362,6 +363,7 @@ connectors:
 include:
   # One file per topic: its kinds, scorecards and rubrics (.seikika/README.md).
   - standards/*.yaml
+  - writing-rubric.yaml
   - package: ../packages/meta-scoring
     with:
       track: standards
@@ -381,6 +383,10 @@ include:
       sdlcStageMapping: "record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"
       crateRelation: {to: Crate, many: false, unresolved: ignore}
       crateMapping: "record.entity.startsWith('crate:') ? [record.entity] : []"
+      sitePageRelation: {to: SitePage, many: false, unresolved: ignore}
+      sitePageMapping: >-
+        record.rubric == 'writing-quality' &&
+        record.entity.startsWith('site-page:') ? [record.entity] : []
       testingContractRelation:
         to: TestingContract
         many: false

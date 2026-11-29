@@ -1,0 +1,14 @@
+{
+  "guide": "npm/site/src/content/docs/maintainers/writing.md",
+  "pages": {
+    "npm/site/src/content/docs/operators/standards.md": [
+      ".seikika/writing-evidence/standards.json",
+      "crates/seikika-cli/src/rebellion.rs"
+    ],
+    "npm/site/src/content/docs/operators/compiled-skills.md": [
+      ".seikika/writing-evidence/compiled-skills.json",
+      "crates/seikika-cli/src/authoring.rs",
+      "packages/file-size/README.md"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "browser": "156.0.8078.79",
+  "source": "synthetic fixture conditions from the frozen holdout",
+  "observed": {
+    "badgeText": [
+      "Hold",
+      "Ready"
+    ],
+    "diagramAccessibleNames": [
+      "After a failed retry, send the incident to its owner.",
+      "Recovery diagram."
+    ],
+    "duplicateLinkNames": 2,
+    "keyboardCopyActivated": true,
+    "printLabels": [
+      [
+        "Failed",
+        "rgb(0, 0, 0)"
+      ],
+      [
+        "Skipped",
+        "rgb(0, 0, 0)"
+      ]
+    ],
+    "decisionColumn": {
+      "viewport": 375,
+      "left": 400,
+      "overflow": "clip"
+    },
+    "visibleCompletion": "Validation complete"
+  }
+}

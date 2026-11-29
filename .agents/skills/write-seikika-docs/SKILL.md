@@ -12,7 +12,7 @@ Each public docs page: titled, described, linked, reachable from the sidebar, fr
 Read the authoring guidance in `npm/site/src/content/docs/maintainers/writing.md` before drafting. After saving an edit, run the following from the repository root. Replace the example entity with the one you changed.
 
 ```sh
-seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/agents/reads.md'
+seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/operators/standards.md'
 ```
 
 On error, check the entity ID, working directory and availability of the portal connectors.
@@ -21,12 +21,54 @@ On error, check the entity ID, working directory and availability of the portal 
 
 Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:3c9588f8f504458fe7af64989d6115e50bb38ae0a00e53bdf991838661e85d23`.
 
-- **titled** (bronze). Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
-- **described** (bronze). Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
-- **links-resolve** (bronze). Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
-- **reachable** (silver). Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
-- **no-hardcoded-secrets** (bronze). Remove the credential in the evidence. A docs page is published to GitHub Pages.
-- **unique-title** (gold). Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart.
+Entity kind `SitePage`. Scorecard owner `group:maintainers`.
+Track `docs`.
+See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md), [Decision: a Starlight docs site](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X0RYD00000000000000000.md).
+
+- **titled** (bronze)
+  Passes when `entity.title.size() >= 3`.
+  Why: An untitled page reaches readers, browser tabs and search results with no name, so nobody can recognise it before opening it.
+  On failure: Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
+  See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
+
+- **described** (bronze)
+  Passes when `entity.descriptionChars > 0`.
+  Why: Without a description, search engines and link previews fall back to whatever text they scrape, and a reader cannot judge the page before opening it.
+  On failure: Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
+  See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
+
+- **links-resolve** (bronze)
+  Passes when `entity.missingFiles.size() == 0`.
+  Why: A root-relative link resolves against the deployed site base. A wrong base or missing target sends the reader to a 404.
+  On failure: Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
+
+- **reachable** (silver)
+  Passes when `entity.inSidebar`.
+  Why: The sidebar is how a reader of the site finds a page. One it does not list exists only for someone who already has the URL.
+  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+
+- **no-hardcoded-secrets** (bronze)
+  Passes when `entity.secretHits.size() == 0`.
+  Why: A credential on a page is public as soon as the site deploys, and stays in the repository history after the page is fixed, so it has to be revoked.
+  On failure: Remove the credential in the evidence. A docs page is published to GitHub Pages.
+
+- **unique-title** (gold)
+  Passes when `!entity.duplicateTitle`.
+  Why: Two pages with one title look the same wherever titles are listed, so readers open the wrong one or assume one is a duplicate.
+  On failure: Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart.
+
+## Assessment
+
+Rubric `writing-quality` (sha256:252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
+
+```sh
+seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md' --portal '.seikika/writing/seikika.yaml' --rubric 'writing-quality'
+```
+
+- **audience-fit**. Can the intended reader recognize the task and understand the language used? Check what the named reader can reasonably know. Fail for a misleading audience cue, unexplained prerequisite term or tone that impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
+- **task-completion**. Can the reader follow the procedure and recognize success or failure? Trace the prerequisites, order, permissions and expected outcome from the stated starting point. Fail when an omitted step or prerequisite blocks completion. Cite the specific step and the observed consequence or counterexample.
+- **example-accuracy**. Do the examples and availability claims agree with the relevant product version? Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail a contradicted claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
+- **accessibility**. Can readers navigate and use the relevant instructions in the rendered interface? Inspect meaningful headings, link purpose and equivalent descriptions. For interactive or layout claims use rendered evidence with viewport and input mode. Fail an observed barrier and cite its location. Use unsure when required rendered evidence is unavailable; do not infer accessibility from a passing build.
 
 Complete the following guide checks separately. A passing score covers the automated rules above.
 

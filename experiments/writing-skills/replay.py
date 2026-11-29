@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import shlex
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -33,8 +32,11 @@ def run_replay(directory, binaries):
     archive = subprocess.check_output(["git", "archive", BASE], cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(checkout, filter="data")
-    shutil.copy(ROOT / PROFILE, checkout / PROFILE)
-    shutil.copytree(ROOT / ".seikika/writing", checkout / ".seikika/writing")
+    # Reproduce the original six structural checks even after the live writing portal evolves.
+    intervention = subprocess.check_output(
+        ["git", "archive", "310886cf", PROFILE, ".seikika/writing"], cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(intervention)) as tar:
+        tar.extractall(checkout, filter="data")
     env = dict(os.environ, SEIKIKA_CONNECTORS_DIR=str(binaries))
     calls = []
 

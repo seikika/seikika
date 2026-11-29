@@ -978,3 +978,61 @@ fn the_work_queue_shows_current_finding_reasons_and_omits_stale_details() {
     assert!(stale["queue"][0].get("findings").is_none());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_focused_portal_can_brief_and_validate_a_shared_strict_rubric() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("focused");
+    let shared = temp.path().join("shared");
+    std::fs::create_dir_all(root.join("fixtures")).unwrap();
+    std::fs::create_dir_all(root.join("tests")).unwrap();
+    std::fs::create_dir_all(shared.join("thing")).unwrap();
+    let manifest = MANIFEST
+        .replace(
+            r#"seikika: "0.1"}"#,
+            r#"seikika: "0.1", assessmentDirectories: {thing-review: ../shared}}"#,
+        )
+        .replace(
+            "kind: Thing\n    criteria:",
+            "kind: Thing\n    requireRubricHash: true\n    criteria:",
+        );
+    std::fs::write(root.join("seikika.yaml"), manifest).unwrap();
+    std::fs::write(root.join("tests/t.test.yaml"), "name: t\nassert: []\n").unwrap();
+    std::fs::write(root.join("fixtures/things.ndjson"),
+        r#"{"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a","hash":"0123456789ab"}}"#).unwrap();
+    let p = root.to_str().unwrap();
+    let brief: Value = serde_json::from_str(&stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--rubric",
+        "thing-review",
+        "--fixtures",
+        "--portal",
+        p,
+        "-o",
+        "json",
+    ])))
+    .unwrap();
+    assert_eq!(brief["file"], "../shared/thing/a.yaml");
+    let path = root.join(brief["file"].as_str().unwrap());
+    let state = || {
+        let out = stdout(&seikika(&[
+            "assess",
+            "check",
+            p,
+            "--fixtures",
+            "-o",
+            "json",
+        ]));
+        serde_json::from_str::<Value>(&out).unwrap()["rubrics"]["thing-review"][0].clone()
+    };
+    assert_eq!(state()["state"], "missing");
+    std::fs::write(&path, ASSESSMENT).unwrap();
+    assert_eq!(state()["state"], "stale");
+    let current = format!("{ASSESSMENT}\nrubricHash: {}\n", brief["rubricHash"]);
+    std::fs::write(&path, current).unwrap();
+    let row = state();
+    assert_eq!(row["state"], "fresh");
+    assert_eq!(row["verdict"], "pass");
+}

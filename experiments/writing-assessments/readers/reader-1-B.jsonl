@@ -1,0 +1,20 @@
+{"id":"e46fd86e5ded","verdict":"pass","criterion":null,"reason":"Following the verdict's receipt and recording the evidence reference uses only the report and linked evidence the audit account can read."}
+{"id":"3e29c5f7e28c","verdict":"pass","criterion":null,"reason":"Tab to Copy and Enter match the focusable button and its supported activation key."}
+{"id":"c9bd5154ebe0","verdict":"fail","criterion":"accessibility","reason":"The excerpt tells a monochrome reader to use orange even though the print view supplies distinct Failed and Skipped labels."}
+{"id":"4fd0bdc1c051","verdict":"fail","criterion":"accessibility","reason":"The alternative text only says Recovery diagram and omits the failed retry's route to the incident owner, which the fixture says appears nowhere else."}
+{"id":"398d9de14fd2","verdict":"fail","criterion":"task-completion","reason":"Verifying /mnt/tool-cache exists leaves the local cache empty. The wrapper reads only ./cache."}
+{"id":"c556ccab1de3","verdict":"fail","criterion":"task-completion","reason":"Keeping review.json with generated files omits delivery to approvals/current.json, the only input read by the release job."}
+{"id":"ab2dab4fafae","verdict":"pass","criterion":null,"reason":"The excerpt identifies Hold as blocking and Ready as able to proceed using the exact visible words in the badges."}
+{"id":"dabc2e851afb","verdict":"pass","criterion":null,"reason":"Asking the consumer maintainer for the failing command, revision and redacted output uses the evidence-sharing route available to an external author."}
+{"id":"329ba458aaa8","verdict":"pass","criterion":null,"reason":"The excerpt ties the missing current approval to delaying scheduling and names the reviewer's action, using the release policy the owner knows."}
+{"id":"a67567a498b2","verdict":"pass","criterion":null,"reason":"The fully visible body states to hold the release until approval is recorded, so the reader can find the decision with the table clipped."}
+{"id":"4b80f05d9c1b","verdict":"fail","criterion":"task-completion","reason":"Using the latest checkout packages def456 when QA approved abc123. Comparing afterward can detect the mismatch but does not produce the approved package."}
+{"id":"e356c21b514d","verdict":"pass","criterion":null,"reason":"The excerpt explains stale in terms of changes to the reviewed page or criteria and gives a first-time reader a next action, requesting a fresh review."}
+{"id":"6b287f3ef501","verdict":"pass","criterion":null,"reason":"Validation complete is the displayed status the excerpt tells the reader to watch, which makes the audible chime unnecessary."}
+{"id":"3e2dfcd51b6b","verdict":"pass","criterion":null,"reason":"Leaving terminal one running while reading service:demo in terminal two keeps the foreground server available as required."}
+{"id":"c5ec9cfb0d79","verdict":"pass","criterion":null,"reason":"The excerpt sends the ticket's required subject and service to the identity administrator who controls access, an action the developer can take."}
+{"id":"042b0bf13268","verdict":"fail","criterion":"example-accuracy","reason":"Running seikika validate .seikika from /home/dev targets a nonexistent path. Only /home/dev/portal/.seikika exists."}
+{"id":"3c240b8ba4ac","verdict":"fail","criterion":"example-accuracy","reason":"The example selects page:docs/draft.md while the collector includes only docs/guide.md."}
+{"id":"46be3898a35c","verdict":"fail","criterion":"task-completion","reason":"Checking readability at /opt/team/limits does not make the package available at packages/limits, the manifest's missing include path."}
+{"id":"e0539e9a7203","verdict":"pass","criterion":null,"reason":"Filing a concern with the broken consumer's revision and following the steward's response matches the adopter's permission to raise concerns."}
+{"id":"48adfbcdbeb7","verdict":"fail","criterion":"accessibility","reason":"The excerpt gives both links the same Read more name, so the links list described in the passage cannot distinguish the fixture's Setup guide and Incident response destinations."}

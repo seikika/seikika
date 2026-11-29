@@ -1,0 +1,128 @@
+{
+  "definition": "Time from creation of all isolated input directories to first saved final result, including queue and scheduling. This does not measure individual inference latency. Input bytes cover files only. No provider token or dollar telemetry.",
+  "rows": [
+    {
+      "arm": "guide",
+      "run": 1,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905775.59,
+      "readyToOutputSeconds": 28.59,
+      "inputBytes": 25277,
+      "outputBytes": 5086
+    },
+    {
+      "arm": "guide",
+      "run": 1,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905812.368,
+      "readyToOutputSeconds": 65.368,
+      "inputBytes": 25198,
+      "outputBytes": 5420
+    },
+    {
+      "arm": "guide",
+      "run": 2,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905844.563,
+      "readyToOutputSeconds": 97.563,
+      "inputBytes": 25288,
+      "outputBytes": 5209
+    },
+    {
+      "arm": "guide",
+      "run": 2,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905880.54,
+      "readyToOutputSeconds": 133.54,
+      "inputBytes": 25198,
+      "outputBytes": 5545
+    },
+    {
+      "arm": "guide",
+      "run": 3,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905911.097,
+      "readyToOutputSeconds": 164.097,
+      "inputBytes": 25277,
+      "outputBytes": 5223
+    },
+    {
+      "arm": "guide",
+      "run": 3,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905947.255,
+      "readyToOutputSeconds": 200.255,
+      "inputBytes": 25198,
+      "outputBytes": 5430
+    },
+    {
+      "arm": "rubric",
+      "run": 1,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905821.138,
+      "readyToOutputSeconds": 74.138,
+      "inputBytes": 27518,
+      "outputBytes": 6169
+    },
+    {
+      "arm": "rubric",
+      "run": 1,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905784.925,
+      "readyToOutputSeconds": 37.925,
+      "inputBytes": 27439,
+      "outputBytes": 5977
+    },
+    {
+      "arm": "rubric",
+      "run": 2,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905899.207,
+      "readyToOutputSeconds": 152.207,
+      "inputBytes": 27518,
+      "outputBytes": 5793
+    },
+    {
+      "arm": "rubric",
+      "run": 2,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905863.82,
+      "readyToOutputSeconds": 116.82,
+      "inputBytes": 27439,
+      "outputBytes": 6484
+    },
+    {
+      "arm": "rubric",
+      "run": 3,
+      "shard": "A",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795906029.559,
+      "readyToOutputSeconds": 282.559,
+      "inputBytes": 27518,
+      "outputBytes": 5762
+    },
+    {
+      "arm": "rubric",
+      "run": 3,
+      "shard": "B",
+      "readyEpochSeconds": 1795905747,
+      "outputEpochSeconds": 1795905989.042,
+      "readyToOutputSeconds": 242.042,
+      "inputBytes": 27439,
+      "outputBytes": 6136
+    }
+  ],
+  "batchSeconds": 282.559,
+  "medianReadyToOutputSeconds": 125.18,
+  "p95ReadyToOutputSeconds": 282.559
+}

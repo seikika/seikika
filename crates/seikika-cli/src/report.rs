@@ -682,7 +682,7 @@ fn paydown_lines(starts: &Map<String, Value>, d: &Derived) -> Vec<String> {
 
 /// Markdown inline code that survives backticks in the text: a fence one longer than the longest
 /// run inside, padded with spaces when the text starts or ends with a backtick (CommonMark 6.1).
-fn inline_code(text: &str) -> String {
+pub(crate) fn inline_code(text: &str) -> String {
     let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(longest + 1);
     let pad = if text.starts_with('`') || text.ends_with('`') {
@@ -913,6 +913,9 @@ fn standard_scorecard(
          assessment (`seikika assess`).\n",
         sc.name, sc.kind, sc.owner
     );
+    if let Some(scope) = &sc.applies_to {
+        let _ = writeln!(s, "Applies when {}.\n", inline_code(scope));
+    }
     let _ = writeln!(
         s,
         "| Rule | Level | Basis | Passes when | Why | Fix |\n|---|---|---|---|---|---|"
@@ -946,7 +949,7 @@ fn standard_scorecard(
     let _ = writeln!(s);
 }
 
-fn md_links(links: &[seikika_model::manifest::Link]) -> String {
+pub(crate) fn md_links(links: &[seikika_model::manifest::Link]) -> String {
     links
         .iter()
         .map(|l| format!("[{}]({})", l.title.replace(['[', ']', '|'], ""), l.url))

@@ -53,6 +53,25 @@ def rehearse(root, source):
     command(consumer, behavior)
     command(consumer, check)
     portal = consumer / "seikika.yaml"
+    portal.write_text(portal.read_text().replace("limit: 2", """limit: 2
+      exempt: {src/generated.py: output of the receipt generator}"""))
+    generated = consumer / "src/generated.py"
+    generated.write_text(healthy + "# generated file exceeds the limit\n")
+    command(consumer, [*compile_args, "--check", installed], 1)
+    command(consumer, [*compile_args, "--out-dir", ".agents/skills"])
+    guidance = (consumer / installed).read_text()
+    for fact in ["Files have at most 2 lines", "group:receipts", "src/generated.py",
+                 "output of the receipt generator", "entity.lines <= 2", "each split count",
+                 "Move code out", "https://github.com/seikika/seikika"]:
+        if fact not in guidance:
+            raise ValueError(f"Missing compiled obligation or explanation: {fact}")
+    exempt = json.loads(command(consumer, [*check[:-1], "receipt-size:src/generated.py"], 2))
+    if (exempt["level"] != "skipped" or exempt["rules"] != {} or exempt["findings"]
+            or exempt["scope"]["owner"] != "group:receipts"
+            or "src/generated.py" not in exempt["scope"]["selector"]):
+        raise ValueError(exempt)
+    if command(consumer, [*check[:-1], "receipt-size:src/absent.py"], 2):
+        raise ValueError("An absent entity must not produce a skipped score.")
     portal.write_text(portal.read_text().replace("limit: 2", "limit: 3"))
     command(consumer, [*compile_args, "--check", installed], 1)
     command(consumer, [*compile_args, "--out-dir", ".agents/skills"])
@@ -69,7 +88,7 @@ def rehearse(root, source):
     command(consumer, [*compile_args, "--check", installed])
     if "Record the caller contract" not in (consumer / installed).read_text():
         raise ValueError("The consumer did not receive the revised author guidance")
-    print("Package fixtures passed. Consumer detected the size regression, the behavioral regression and drift from both the local limit and the revised publisher guide.")
+    print("Package fixtures passed. Consumer detected the size regression, the behavioral regression, exempt and absent files, and drift from both the local limit and the revised publisher guide.")
 
 
 if __name__ == "__main__":

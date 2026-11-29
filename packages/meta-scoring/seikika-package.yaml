@@ -55,6 +55,16 @@ parameters:
     type: string
     default: null
     description: CEL mapping for crateRelation, when configured.
+  sitePageRelation:
+    type: object
+    default: null
+    description: Optional relation from a writing assessment to a catalog page.
+  sitePageMapping:
+    type: string
+    default: null
+    description: >-
+      CEL mapping for sitePageRelation, restricted to the selected writing
+      rubric.
   testingContractRelation:
     type: object
     default: null

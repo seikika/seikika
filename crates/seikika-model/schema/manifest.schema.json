@@ -35,6 +35,12 @@
         "seikika": {
           "type": "string",
           "description": "Pinned Seikika version (major.minor)."
+        },
+        "assessmentDirectories": {
+          "type": "object",
+          "description": "Per-rubric directories for shared assessment files, relative to this portal. Omitted rubrics use assessments/<rubric>.",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"type": "string", "minLength": 1, "pattern": "^(?!/|[A-Za-z]:|.*\\\\).+"}
         }
       }
     },
@@ -110,6 +116,14 @@
           },
           "description": {
             "type": "string"
+          },
+          "requireRubricHash": {
+            "type": "boolean",
+            "description": "Treat assessments without a rubric hash as stale."
+          },
+          "scopeField": {
+            "$ref": "#/$defs/fieldName",
+            "description": "When set, only entities whose boolean field is true are subjects of this rubric."
           },
           "subject": {
             "$ref": "#/$defs/fieldName",

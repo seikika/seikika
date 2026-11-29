@@ -1,0 +1,38 @@
+{
+  "one": {
+    "participants": 2,
+    "predictedOutcomes": 14,
+    "totalOutcomes": 16,
+    "ownersBefore": 0,
+    "ownersAfter": 2,
+    "repairs": 2,
+    "skillBytes": [
+      1804,
+      1804
+    ]
+  },
+  "two": {
+    "participants": 2,
+    "predictedOutcomes": 16,
+    "totalOutcomes": 16,
+    "ownersBefore": 2,
+    "ownersAfter": 2,
+    "repairs": 2,
+    "skillBytes": [
+      2386,
+      2386
+    ]
+  },
+  "three": {
+    "participants": 2,
+    "predictedOutcomes": 16,
+    "totalOutcomes": 16,
+    "ownersBefore": 2,
+    "ownersAfter": 2,
+    "repairs": 2,
+    "skillBytes": [
+      2862,
+      2862
+    ]
+  }
+}

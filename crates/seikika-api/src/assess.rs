@@ -14,6 +14,18 @@ pub fn file_for(rubric: &str, entity: &str) -> String {
     format!("assessments/{rubric}/{}.yaml", entity.replace(':', "/"))
 }
 
+/// The output path for a rubric in this portal, including shared assessment directories.
+pub fn assessment_path(m: &Manifest, rubric: &str, entity: &str) -> String {
+    match m.portal.assessment_directories.get(rubric) {
+        Some(dir) => format!(
+            "{}/{}.yaml",
+            dir.trim_end_matches('/'),
+            entity.replace(':', "/")
+        ),
+        None => file_for(rubric, entity),
+    }
+}
+
 /// The rubric named `name`, or the only rubric for `kind`.
 pub fn rubric<'a>(m: &'a Manifest, kind: &str, name: Option<&str>) -> Result<&'a Rubric, String> {
     if let Some(n) = name.filter(|n| !n.is_empty()) {
@@ -43,6 +55,9 @@ pub fn rubric<'a>(m: &'a Manifest, kind: &str, name: Option<&str>) -> Result<&'a
 /// itself, so reviews stop at one level (docs/design/scorecards-for-scorecards.md §1, §6.1).
 pub fn applies(r: &Rubric, fields: &Map<String, Value>) -> bool {
     fields.get("rubric").and_then(Value::as_str) != Some(r.name.as_str())
+        && r.scope_field
+            .as_ref()
+            .is_none_or(|key| fields.get(key).and_then(Value::as_bool) == Some(true))
 }
 
 /// The brief for `entity` (a `GET /v1/entities/{id}` body: `{id, kind, fields}`).
@@ -50,6 +65,14 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     let id = entity["id"].as_str().unwrap_or_default();
     let kind = entity["kind"].as_str().unwrap_or_default();
     let r = rubric(m, kind, rubric_name)?;
+    if let Some(field) = &r.scope_field
+        && entity["fields"][field].as_bool() != Some(true)
+    {
+        return Err(format!(
+            "rubric {} does not apply to {id} ({field} is not true)",
+            r.name
+        ));
+    }
     if entity["fields"].as_object().is_some_and(|f| !applies(r, f)) {
         return Err(format!(
             "{id} was made with rubric {}, which does not review its own assessments",
@@ -86,7 +109,7 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
                    "criteria": r.criteria.iter().map(|c| json!({"name": c.name, "question": c.question, "guidance": c.guidance})).collect::<Vec<_>>()},
         "subjectHash": hash,
         "rubricHash": rubric_hash,
-        "file": file_for(&r.name, id),
+        "file": assessment_path(m, &r.name, id),
         "template": template,
         "facts": entity["fields"],
     }))

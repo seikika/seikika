@@ -243,27 +243,31 @@ fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local:
 /// Include only valid assessments on the current rubric. Omit ambiguous subjects entirely
 /// when more than one file claims the same rubric and entity.
 fn assessments(local: &Local) -> Vec<Value> {
-    let dir = local.root.join("assessments");
     let hashes: BTreeMap<_, _> = local
         .manifest
         .rubrics
         .iter()
-        .map(|r| (r.name.as_str(), seikika_api::assess::rubric_hash(r)))
+        .map(|r| {
+            (
+                r.name.as_str(),
+                (seikika_api::assess::rubric_hash(r), r.require_rubric_hash),
+            )
+        })
         .collect();
     let mut subjects = BTreeMap::new();
-    for doc in seikika_connect::files::walk(&dir)
-        .iter()
-        .filter(|r| r.ends_with(".yaml") || r.ends_with(".yml") || r.ends_with(".json"))
-        .filter_map(|r| std::fs::read_to_string(dir.join(r)).ok())
-        .filter_map(|t| serde_norway::from_str::<Value>(&t).ok())
+    for doc in crate::assess::assessment_files(&local.root, &local.manifest)
+        .into_iter()
+        .filter_map(|(_, doc)| doc.ok())
     {
         let valid = seikika_api::assess::problems(&local.manifest, &doc).is_empty();
         let key = seikika_connect::assessment::external_id(&doc);
-        let current = doc["rubricHash"].as_str().is_none_or(|hash| {
-            hashes
-                .get(doc["rubric"].as_str().unwrap_or_default())
-                .is_some_and(|expected| expected == hash)
-        });
+        let current = hashes
+            .get(doc["rubric"].as_str().unwrap_or_default())
+            .is_some_and(|(expected, required)| {
+                doc["rubricHash"]
+                    .as_str()
+                    .map_or(!required, |hash| expected == hash)
+            });
         subjects
             .entry(key)
             .and_modify(|value| *value = None)

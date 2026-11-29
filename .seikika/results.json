@@ -118,6 +118,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:file-size-authoring": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:out-of-box": {
         "sound-method": [
           "9a88adff"
@@ -174,6 +179,11 @@
         ]
       },
       "benchmark:standards-ab-rerun": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
+      "benchmark:writing-assessments": {
         "sound-method": [
           "9a88adff"
         ]
@@ -608,6 +618,16 @@
         "says-how-to-check": [
           "825aff0c"
         ]
+      },
+      "example:experiments/file-size-authoring/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/writing-assessments/authoring/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
       }
     },
     "maintainer-repo": {
@@ -938,6 +958,11 @@
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/test": {
         "cites-everything": [
           "833e4fc9"
+        ]
+      },
+      "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "cites-everything": [
+          "39ff95fd"
         ]
       }
     },
@@ -2539,6 +2564,15 @@
           "bec0e3dd",
           "da2c1930"
         ]
+      },
+      "rubric:seikika/writing-quality": {
+        "discriminates": [
+          "e4209cbb"
+        ],
+        "guided": [
+          "3ec10c19",
+          "8fc7f1c1"
+        ]
       }
     },
     "meta-rule": {
@@ -3635,6 +3669,12 @@
         },
         "level": "silver"
       },
+      "benchmark:file-size-authoring": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:gate-repair-ab": {
         "level": "gold"
       },
@@ -3701,6 +3741,12 @@
         "level": "silver"
       },
       "benchmark:standards-ab-rerun": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
+      "benchmark:writing-assessments": {
         "failing": {
           "sound-method": 1
         },
@@ -5318,6 +5364,9 @@
       "doc:docs/design/waivers.md": {
         "level": "silver"
       },
+      "doc:docs/design/writing-assessments.md": {
+        "level": "silver"
+      },
       "doc:docs/design/yaml-format.md": {
         "level": "silver"
       },
@@ -5444,6 +5493,9 @@
       "doc:experiments/durable-schema/README.md": {
         "level": "silver"
       },
+      "doc:experiments/file-size-authoring/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/full-recompute/README.md": {
         "level": "silver"
       },
@@ -5484,6 +5536,9 @@
         "level": "silver"
       },
       "doc:experiments/typescript-builder/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/writing-assessments/README.md": {
         "level": "silver"
       },
       "doc:experiments/writing-skills/README.md": {
@@ -5824,6 +5879,12 @@
       "example:experiments/durable-schema/README.md": {
         "level": "gold"
       },
+      "example:experiments/file-size-authoring/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
       "example:experiments/full-recompute/README.md": {
         "level": "gold"
       },
@@ -5868,6 +5929,15 @@
       },
       "example:experiments/typescript-builder/README.md": {
         "level": "gold"
+      },
+      "example:experiments/writing-assessments/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/writing-assessments/authoring/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/writing-skills/README.md": {
         "level": "gold"
@@ -8828,6 +8898,15 @@
       },
       "assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
         "level": "gold"
+      },
+      "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "failing": {
+          "cites-everything": 1
+        },
+        "level": "silver"
+      },
+      "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/standards.md": {
+        "level": "gold"
       }
     },
     "meta-connector": {
@@ -10988,6 +11067,9 @@
       "field:seikika/ShellScript.path": {
         "level": "gold"
       },
+      "field:seikika/SitePage.contentHash": {
+        "level": "gold"
+      },
       "field:seikika/SitePage.descriptionChars": {
         "level": "gold"
       },
@@ -11016,6 +11098,24 @@
         "level": "gold"
       },
       "field:seikika/SitePage.title": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingApplicable": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingHash": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingInputs": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingMissingEvidence": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingReviewState": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.writingVerdict": {
         "level": "gold"
       },
       "field:seikika/Skill.bodyLines": {
@@ -11541,6 +11641,13 @@
           "discriminates": 3
         },
         "level": "silver"
+      },
+      "rubric:seikika/writing-quality": {
+        "failing": {
+          "discriminates": 1,
+          "guided": 2
+        },
+        "level": "bronze"
       }
     },
     "meta-rule": {

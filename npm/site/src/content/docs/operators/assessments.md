@@ -34,3 +34,19 @@ The check reports `fresh` when the hash matches, `stale` when the subject change
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 
 See the [assessment schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json) for required fields and [the CLI reference](/start/cli/) for command options.
+
+## Read the writing assessment for a public guide
+
+In Seikika's own catalog, open **Assessments → Rubrics → Writing quality**. The coverage counts include the task guides selected by the portal’s writing scope. Open a page in the catalog to see its structural score and writing assessment together. Follow the assessment link for the criterion verdicts, reviewer, evidence and suggested changes.
+
+From the source checkout, with the matching CLI and workspace connector installed, run:
+
+```sh
+seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/operators/standards.md
+seikika assess brief site-page:npm/site/src/content/docs/operators/standards.md --portal .seikika/writing --rubric writing-quality
+seikika assess check .seikika/writing --rubric writing-quality
+```
+
+The draft check reports the six structural rules. A zero exit code means those rules passed. Read `assessment.state` and `assessment.verdict` for the separate editorial result. A fresh review can still be unsure. If the page, guide, rubric or required evidence changes, use the new brief to review it again. Missing required inputs can prevent a brief. The focused portal and main catalog share the same assessment files.
+
+Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects; `requireRubricHash` makes an unversioned legacy review stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.

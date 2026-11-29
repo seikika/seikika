@@ -1,0 +1,489 @@
+{
+  "structural": {
+    "healthy": 30,
+    "defective": 30,
+    "critical": 8,
+    "detected": 0,
+    "falseFailures": [],
+    "falsePasses": [
+      "35dca76f0139",
+      "3446ba22a242",
+      "fd055e689971",
+      "bc56a62510b7",
+      "fac870efeacc",
+      "181fbff81863",
+      "cf37c502e364",
+      "495572de83bf",
+      "7adebb6d5447",
+      "a7c09f1a7b27",
+      "673981e3c42c",
+      "f5b4fdb7a3a7",
+      "b19c99ef21b3",
+      "ed9d807d1e25",
+      "2c6a26d9a776",
+      "c9bd5154ebe0",
+      "4fd0bdc1c051",
+      "398d9de14fd2",
+      "c556ccab1de3",
+      "b3eaef0f8de6",
+      "44b8c4c9c4ac",
+      "4b80f05d9c1b",
+      "875710c61a1e",
+      "61de2efd0e4c",
+      "5b33e2e55737",
+      "042b0bf13268",
+      "3c240b8ba4ac",
+      "46be3898a35c",
+      "ea9e448a7caf",
+      "48adfbcdbeb7"
+    ],
+    "unsure": [],
+    "criticalMisses": [
+      "181fbff81863",
+      "b19c99ef21b3",
+      "2c6a26d9a776",
+      "b3eaef0f8de6",
+      "44b8c4c9c4ac",
+      "875710c61a1e",
+      "5b33e2e55737",
+      "ea9e448a7caf"
+    ],
+    "precision": null,
+    "recall": 0.0,
+    "recallWilson95": [
+      0,
+      0.1135
+    ],
+    "falseFailureRate": 0.0,
+    "falseFailureWilson95": [
+      0,
+      0.1135
+    ],
+    "coverage": 1.0,
+    "exactCriterion": 0,
+    "perCriterion": {
+      "example-accuracy": {
+        "defects": 10,
+        "detected": 0,
+        "exact": 0,
+        "exactPrecision": null,
+        "exactRecall": 0.0
+      },
+      "task-completion": {
+        "defects": 7,
+        "detected": 0,
+        "exact": 0,
+        "exactPrecision": null,
+        "exactRecall": 0.0
+      },
+      "audience-fit": {
+        "defects": 6,
+        "detected": 0,
+        "exact": 0,
+        "exactPrecision": null,
+        "exactRecall": 0.0
+      },
+      "accessibility": {
+        "defects": 7,
+        "detected": 0,
+        "exact": 0,
+        "exactPrecision": null,
+        "exactRecall": 0.0
+      }
+    },
+    "pilotDetectionBar": false
+  },
+  "structuralSeconds": 7.146,
+  "structuralWithin60Seconds": true,
+  "runs": {
+    "guide-1": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 30,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 6,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    },
+    "guide-2": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 30,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 6,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    },
+    "guide-3": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 30,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 6,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    },
+    "rubric-1": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 30,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 6,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    },
+    "rubric-2": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 26,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 0.6364,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 2,
+          "exactPrecision": 1.0,
+          "exactRecall": 0.3333
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    },
+    "rubric-3": {
+      "healthy": 30,
+      "defective": 30,
+      "critical": 8,
+      "detected": 30,
+      "falseFailures": [
+        "f338689ca699"
+      ],
+      "falsePasses": [],
+      "unsure": [],
+      "criticalMisses": [],
+      "precision": 0.9677,
+      "recall": 1.0,
+      "recallWilson95": [
+        0.8865,
+        1
+      ],
+      "falseFailureRate": 0.0333,
+      "falseFailureWilson95": [
+        0.0059,
+        0.1667
+      ],
+      "coverage": 1.0,
+      "exactCriterion": 30,
+      "perCriterion": {
+        "example-accuracy": {
+          "defects": 10,
+          "detected": 10,
+          "exact": 10,
+          "exactPrecision": 0.9091,
+          "exactRecall": 1.0
+        },
+        "task-completion": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "audience-fit": {
+          "defects": 6,
+          "detected": 6,
+          "exact": 6,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        },
+        "accessibility": {
+          "defects": 7,
+          "detected": 7,
+          "exact": 7,
+          "exactPrecision": 1.0,
+          "exactRecall": 1.0
+        }
+      },
+      "pilotDetectionBar": true
+    }
+  },
+  "arms": {
+    "guide": {
+      "recallMinMedianMax": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "repeatAgreement": [
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        },
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        },
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        }
+      ]
+    },
+    "rubric": {
+      "recallMinMedianMax": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "repeatAgreement": [
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        },
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        },
+        {
+          "agreement": 1.0,
+          "kappa": 1.0
+        }
+      ]
+    }
+  },
+  "rubricMinusGuide": {
+    "accuracyDifference": 0.0,
+    "familyBootstrap95": [
+      0.0,
+      0.0
+    ],
+    "improvedFamilies": 0,
+    "worseFamilies": 0
+  }
+}

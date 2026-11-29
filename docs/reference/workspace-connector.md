@@ -41,6 +41,7 @@ walked.
 | `repo` | `false` | One `repo` record for the checkout: README, LICENSE, `.github` files, CODEOWNERS rules |
 | `workflows` | `[]` | Globs: `workflow` records for GitHub Actions workflows, and `action-ref` records for the actions they use |
 | `betterer` | `[]` | Globs: one `betterer` record per test in each Betterer results file |
+| `pageReview` | unset | Checkout-relative JSON file selecting the public task guides and evidence files for writing assessments. Applies to `site-page` records. |
 | `skills`, `connectors`, `agentDocs`, `plugins`, `packages`, `schemas`, `examples`, `pages`, `assessments` | `[]` | Globs for Seikika's own standards (`skill`, `connector`, `agent-doc`, `plugin`, `package-json`, `json-schema`, `example`, `site-page`, `assessment` records) |
 | `schemaSources` | `[crates/seikika-model/src/schema.rs]` | Paths relative to `root` supplied as evidence for whether an analyzer or compiler names a schema file |
 | `siteDir` | `site` | Starlight project directory relative to `root`, used to find public connector and package guides |
@@ -79,6 +80,10 @@ The external id is `<kind>:<path>` for per-file records.
 | Others | Described in the design docs that use them (`seikika describe portal .seikika` lists a portal's kinds and fields) |
 
 `lines` counts lines as `wc -l` would, plus a last line without a newline. `matchLines` is 1-based.
+
+A site page always exposes `contentHash`, the first 12 hexadecimal digits of the SHA-256 digest of its source. To version editorial reviews, set `pageReview` to a file with a `guide` path and a `pages` object. Each key in `pages` is a page source path; its value is an array of evidence paths. All paths are relative to the checkout root. See the [self-hosted writing scope](../../.seikika/writing-scope.json).
+
+A published page in scope exposes `writingApplicable`, the sorted `writingInputs` and a `writingHash` derived from their paths and contents. Missing or empty inputs appear in `writingMissingEvidence` and leave the review without a version to attest. Draft pages and unlisted pages are outside the writing rubric's denominator. The hash identifies the evidence a reviewer saw. The reviewer still has to confirm that a receipt matches the claim, product version and audience.
 
 ## Checking a configuration
 

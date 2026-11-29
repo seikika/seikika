@@ -172,6 +172,13 @@ pub struct Portal {
     pub title: Option<String>,
     pub owner: String,
     pub seikika: String,
+    /// Optional portal-relative directories for rubrics whose assessments are shared with another portal.
+    #[serde(
+        default,
+        rename = "assessmentDirectories",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub assessment_directories: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -430,6 +437,20 @@ pub struct Rubric {
     /// The entity field that versions what is assessed (default `hash`): an assessment whose
     /// `subjectHash` differs from it is stale.
     pub subject: Option<String>,
+    /// An optional boolean entity field selecting subjects for this rubric.
+    #[serde(
+        rename = "scopeField",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub scope_field: Option<String>,
+    /// Require a rubric version even on older assessment files.
+    #[serde(
+        rename = "requireRubricHash",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub require_rubric_hash: bool,
     pub criteria: Vec<Criterion>,
     /// Documentation and examples that explain how to apply the rubric.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

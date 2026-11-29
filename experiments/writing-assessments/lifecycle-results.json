@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "case": "seeded review",
+      "state": "fresh",
+      "currentVerdict": "unsure",
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "missing assessment",
+      "state": "missing",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "identical record written twice",
+      "state": "fresh",
+      "currentVerdict": "unsure",
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "prose-only incorrect field",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "writing standard changed",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "supporting evidence changed",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "required evidence unavailable",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "rubric definition changed",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "legacy record lacks rubric version",
+      "state": "stale",
+      "currentVerdict": null,
+      "structuralLevel": "gold"
+    },
+    {
+      "case": "unrelated page edit",
+      "state": "fresh",
+      "currentVerdict": "unsure",
+      "structuralLevel": "gold"
+    }
+  ],
+  "scopedPopulation": 2,
+  "elapsedSeconds": 23.558
+}

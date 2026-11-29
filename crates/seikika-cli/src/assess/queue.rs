@@ -11,12 +11,13 @@ use std::fmt::Write as _;
 
 pub(super) struct Scope<'a> {
     options: &'a Check,
+    manifest: &'a Manifest,
     campaign: Option<&'a CampaignProgress>,
     pub(super) matched: BTreeSet<&'a str>,
 }
 
 impl<'a> Scope<'a> {
-    pub(super) fn new(options: &'a Check, m: &Manifest, d: &'a Derived) -> Result<Self, String> {
+    pub(super) fn new(options: &'a Check, m: &'a Manifest, d: &'a Derived) -> Result<Self, String> {
         if let Some(name) = &options.rubric
             && !m.rubrics.iter().any(|r| &r.name == name)
         {
@@ -33,6 +34,7 @@ impl<'a> Scope<'a> {
             .transpose()?;
         Ok(Self {
             options,
+            manifest: m,
             campaign,
             matched: BTreeSet::new(),
         })
@@ -171,11 +173,12 @@ fn reasons(
     subject: Option<&Value>,
     doc: Option<&Value>,
     rubric_hash: &str,
+    require_rubric_hash: bool,
     review: &ReviewRouting<'_>,
     fresh_verdict: Option<&str>,
 ) -> Vec<&'static str> {
     let (subject_changed, rubric_changed) = doc
-        .map(|doc| version_changes(subject, rubric_hash, doc))
+        .map(|doc| version_changes(subject, rubric_hash, require_rubric_hash, doc))
         .unwrap_or_default();
     [
         (
@@ -278,7 +281,14 @@ pub(super) fn pending(
     }
 
     let subject = fields.get(rubric.subject());
-    let mut reasons = reasons(subject, doc, rubric_hash, &review, verdict);
+    let mut reasons = reasons(
+        subject,
+        doc,
+        rubric_hash,
+        rubric.require_rubric_hash,
+        &review,
+        verdict,
+    );
     let action = next_action(subject, &review, verdict, passed);
     if verdict.is_some()
         && let Some(doc) = doc
@@ -296,7 +306,7 @@ pub(super) fn pending(
     }
 
     let path = file.map_or_else(
-        || assess::file_for(&rubric.name, &id),
+        || assess::assessment_path(scope.manifest, &rubric.name, &id),
         |file| file.path.clone(),
     );
     row["rubric"] = json!(rubric.name);
@@ -415,6 +425,10 @@ fn primary_brief(
     let state = status(
         brief.get("subjectHash"),
         brief["rubricHash"].as_str().unwrap_or_default(),
+        manifest
+            .rubrics
+            .iter()
+            .any(|r| r.name == rubric && r.require_rubric_hash),
         recorded,
         assessed,
     );
@@ -669,7 +683,14 @@ mod tests {
             "collect-evidence"
         );
         assert_eq!(
-            reasons(Some(&subject), Some(&doc), "rubric", &fresh, Some("pass")),
+            reasons(
+                Some(&subject),
+                Some(&doc),
+                "rubric",
+                false,
+                &fresh,
+                Some("pass")
+            ),
             ["missing-citations"]
         );
 

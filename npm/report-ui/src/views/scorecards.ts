@@ -2,6 +2,7 @@ import type { ReportViews } from "../report-view";
 import type { Summary } from "../lib/summary";
 import { noFacts } from "../lib/summary";
 import type { ReportData } from "../types";
+import { rubricTitle } from "../lib/assessments";
 import { badge, barEl, grow, legendEl, levelLegend, levelOrder, levelPill, medal, splitUnassessed, tallyLevels, unrunIn } from "../lib/bars";
 import { BASIS, basisBadge, basisCounts, basisIcon, basisInline, basisKey, basisOf, lockIcon, refs, whyEl } from "../lib/basis";
 import { levelName, moverBits, nextLevel, scCaption, verifiedMover } from "../lib/campaigns";
@@ -236,6 +237,9 @@ export const scorecardsViews = {
     var self = this;
     var sc = D.scorecards[active];
     var rows = Object.entries(D.scores[active] || {});
+    const cardSource = D.entitySources?.[active]?.source ?? "local";
+    const subjectRubrics = Object.entries(D.rubrics ?? {}).filter(([id, rubric]) =>
+      rubric.kind === sc.kind && (D.entitySources?.[id]?.source ?? "local") === cardSource);
     var order = levelOrder(sc.levels);
     // How far off an entity is: the measures of the rules it fails (lines over a limit, findings).
     var offBy = function (r) {
@@ -916,6 +920,9 @@ export const scorecardsViews = {
         status,
         jumpBar,
         el("p", { className: "lede" }, ...richCards(D, sc.description, active)),
+        subjectRubrics.length ? el("div", { className: "sub" }, "Assessments for this kind: ",
+          ...subjectRubrics.map(([id, rubric], i) => el("span", {}, i ? ", " : "",
+            link("rubric/" + enc(id), "", rubricTitle(rubric.name))))) : null,
         whyEl,
         el(
           "div",

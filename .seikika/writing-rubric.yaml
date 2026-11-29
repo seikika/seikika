@@ -1,0 +1,50 @@
+rubrics:
+  - name: writing-quality
+    kind: SitePage
+    subject: writingHash
+    requireRubricHash: true
+    scopeField: writingApplicable
+    description: >-
+      Review a public task guide against the documentation style guide. Cite a
+      passage and evidence for each verdict. Use unsure and identify the
+      evidence needed when a relevant claim cannot be verified.
+    links:
+    - title: Documentation style guide
+      url: https://seikika.com/maintainers/writing/
+    criteria:
+    - name: audience-fit
+      question: >-
+        Can the intended reader recognize the task and understand the language
+        used?
+      guidance: >-
+        Check what the named reader can reasonably know. Fail for a misleading
+        audience cue, unexplained prerequisite term or tone that impedes the
+        task. Accept precise technical prose that its intended reader can
+        follow. A readability score by itself is insufficient evidence of
+        failure.
+    - name: task-completion
+      question: Can the reader follow the procedure and recognize success or failure?
+      guidance: >-
+        Trace the prerequisites, order, permissions and expected outcome from
+        the stated starting point. Fail when an omitted step or prerequisite
+        blocks completion. Cite the specific step and the observed consequence
+        or counterexample.
+    - name: example-accuracy
+      question: >-
+        Do the examples and availability claims agree with the relevant product
+        version?
+      guidance: >-
+        Compare literal commands, response fields and version claims with an
+        observed run or authoritative contract for that revision. Fail a
+        contradicted claim. Use unsure for missing, mismatched or irrelevant
+        receipts. Name the command, version, outcome and limits.
+    - name: accessibility
+      question: >-
+        Can readers navigate and use the relevant instructions in the rendered
+        interface?
+      guidance: >-
+        Inspect meaningful headings, link purpose and equivalent descriptions.
+        For interactive or layout claims use rendered evidence with viewport and
+        input mode. Fail an observed barrier and cite its location. Use unsure
+        when required rendered evidence is unavailable; do not infer
+        accessibility from a passing build.

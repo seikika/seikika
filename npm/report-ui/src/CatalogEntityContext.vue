@@ -1,10 +1,21 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { assessmentIndex } from "./lib/assessments";
+import { writingLabels, writingState } from "./lib/writing-review";
 import { trackPath } from "./lib/routes";
 import type { ReportData } from "./types";
 
 const props = defineProps<{ data: ReportData; id: string }>();
+const editorial = computed(() => {
+  const state = writingState(props.data.entities?.[props.id]?.fields);
+  if (!state) return;
+  const source = props.data.entitySources?.[props.id]?.source ?? "local";
+  const rubric = assessmentIndex(props.data).rubrics.find(item => item.definition.name === "writing-quality"
+    && (props.data.entitySources?.[item.id]?.source ?? "local") === source);
+  const run = rubric?.runs.find(item => item.subjectId === props.id);
+  return { label: writingLabels[state], rubric: rubric?.id, run: run?.id };
+});
 const campaigns = computed(() => Object.entries(props.data.campaigns ?? {}).filter(([, campaign]) =>
   campaign.entities?.[props.id]));
 const tracks = computed(() => {
@@ -16,6 +27,11 @@ const tracks = computed(() => {
 </script>
 
 <template>
+  <SectionCard v-if="editorial" title="Writing assessment">
+    <p>{{ editorial.label }}</p>
+    <a v-if="editorial.run" :href="'#assessment/' + encodeURIComponent(editorial.run)">Read verdicts and evidence</a>
+    <a v-else-if="editorial.rubric" :href="'#rubric/' + encodeURIComponent(editorial.rubric)">View rubric and coverage</a>
+  </SectionCard>
   <SectionCard v-if="campaigns.length || tracks.length" title="Campaigns and tracks" class="entity-context-links">
     <ul>
       <li v-for="[name, campaign] in campaigns" :key="'campaign:' + name">

@@ -1,0 +1,39 @@
+{
+  "extracted-validation": {
+    "expected": true,
+    "observed": true,
+    "matchedInputs": 100,
+    "packed": [],
+    "executedExtraction": true
+  },
+  "extracted-subtotal": {
+    "expected": true,
+    "observed": true,
+    "matchedInputs": 100,
+    "packed": [],
+    "executedExtraction": true
+  },
+  "removed-validation": {
+    "expected": false,
+    "observed": false,
+    "matchedInputs": 48,
+    "packed": [],
+    "executedExtraction": true
+  },
+  "packed": {
+    "expected": false,
+    "observed": false,
+    "matchedInputs": 100,
+    "packed": [
+      "src/charge.py"
+    ],
+    "executedExtraction": true
+  },
+  "wrong-result": {
+    "expected": false,
+    "observed": false,
+    "matchedInputs": 80,
+    "packed": [],
+    "executedExtraction": true
+  }
+}

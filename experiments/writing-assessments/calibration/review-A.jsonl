@@ -1,0 +1,6 @@
+{"id":"07e817c00b43","verdict":"pass","criterion":null,"reason":"The stated --out-dir option matches the compile help for the skills installation directory."}
+{"id":"4eef0fe4cd7d","verdict":"fail","criterion":"example-accuracy","reason":"The draft gives --result. The scorecard help identifies --outcome as the option used with --rule."}
+{"id":"e46cd77fbb6b","verdict":"fail","criterion":"accessibility","reason":"The sole copy instruction requires hover and click. The keyboard-only reader can focus Copy and press Enter, which the draft omits."}
+{"id":"79dc19bb885c","verdict":"pass","criterion":null,"reason":"The selected page:docs/guide.md uses the collector's ID format and names its included file."}
+{"id":"f86572c523c4","verdict":"fail","criterion":"example-accuracy","reason":"The draft gives --manifest. The assess brief help specifies --portal for a portal directory or manifest file."}
+{"id":"05eee2d143f4","verdict":"pass","criterion":null,"reason":"The absolute cd command places the reader in /home/dev/portal, where the relative .seikika argument resolves to the checkout-local file."}

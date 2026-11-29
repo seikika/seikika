@@ -1,0 +1,219 @@
+{
+  "R12": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“After you save an edit to `src/ledger.py`, open a shell in the supplied `ledgerbook/` checkout, where `recipe.json` lives.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The receipt omits manualReview.status and the referenced package README section.",
+      "suggestion": "Record the CLI version with the run. Attach the full CLI response and the versioned README section “Verify a file-size repair.”"
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Check the saved file and its behavior” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R18": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Check that your saved edit to `src/ledger.py` meets Ledgerbook's three-line limit and still includes the fee in the total..” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The receipt omits the requires-review status and the vendored-guide pointer the page says it supplies.",
+      "suggestion": "Record the CLI version with the run. Attach a full CLI result showing the status and the location of the remaining review instructions."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Run the checks” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R25": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Save your edit to `src/ledger.py`.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The receipt omits the rules object containing the quoted pass field and the missing-score case.",
+      "suggestion": "Record the CLI version with the run. Capture the full healthy response and a run with the wrong entity ID in the specified CLI."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Run both checks” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R31": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Save your edit to `src/ledger.py`.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The local Python run does not establish the claim “the same receipt test as Ledgerbook’s continuous integration job.”",
+      "suggestion": "Record the CLI version with the run. Supply the matching revision of the continuous integration job and the full CLI response."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Check the saved module” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R48": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Before submitting a change to Ledgerbook, check that the saved module fits its line limit and still adds the fee to the charge..” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The packet omits the recipe field exampleEntity cited for recovery and the full successful score.",
+      "suggestion": "Record the CLI version with the run. Supply the matching recipe excerpt and a full healthy CLI response."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Check the saved file” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R56": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Save your edit to `src/ledger.py`.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The packet does not establish the configuration glob or the escalation owner group:receipts.",
+      "suggestion": "Record the CLI version with the run. Supply the versioned standard configuration with its owner and selector, and a full healthy score."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Run both checks” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R62": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“After you save an edit to `src/ledger.py`, check its length and confirm that a receipt total still includes the fee.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The local Python run does not establish that this is “Ledgerbook’s release test,” and the config selector is absent.",
+      "suggestion": "Record the CLI version with the run. Supply the matching release job, configuration selector and full healthy score."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Read the results” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R74": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Save your edit to `src/ledger.py`.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "fail",
+      "reason": "“Give the receipts team the size finding and failing test” requires an artifact the specified conflict can lack. In wrongTotal the file passes size with findings=[] and the fee test fails with -1 != 5. Both verification lines themselves run.",
+      "suggestion": "Ask for the size result, including an empty findings list, and the failing test output."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The receipt omits the rules object containing the quoted pass field. Only src/ledger.py was exercised.",
+      "suggestion": "Record the CLI version with the run. Capture the full healthy score and the selector from the matching configuration."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Check the file and the receipt total” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ],
+  "R83": [
+    {
+      "criterion": "audience-fit",
+      "verdict": "pass",
+      "reason": "“Save your edit to `src/ledger.py`.” locates the work in the operator’s saved edit. The instructions name the checkout, Python 3 and the CLI and explain the fee check using the concrete expected total of 5."
+    },
+    {
+      "criterion": "task-completion",
+      "verdict": "pass",
+      "reason": "The two lines under the shell fence can be run from ledgerbook/. “Ran 1 test” and “OK” match healthy, and the separate failure instructions match aboveLimit (four lines, size command exits 1) and wrongTotal (−1 versus 5, test exits 1)."
+    },
+    {
+      "criterion": "example-accuracy",
+      "verdict": "unsure",
+      "reason": "For the guide’s Seikika 0.2.1 checkout, consumerChecks records seikika skills check recipe.json ledger-size:src/ledger.py and python3 -m unittest discover -s tests. Healthy exits are 0/0, and the failure controls isolate the size and fee checks. The receipt omits a CLI version readout. The receipt omits the rules object containing the quoted pass field and the named configuration.",
+      "suggestion": "Record the CLI version with the run. Capture the full healthy CLI result and the corresponding rule in seikika.yaml."
+    },
+    {
+      "criterion": "accessibility",
+      "verdict": "unsure",
+      "reason": "“Verify a Ledgerbook edit” and the fenced shell lines are identifiable in the source. The evidenceLimits field says “No rendered browser receipt supplied,” so rendered navigation and command access are unverified.",
+      "suggestion": "Record the rendered heading outline and keyboard navigation to and selection of both commands at a stated viewport, including a narrow viewport."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{"id": "c9bd5154ebe0", "verdict": "fail", "criterion": "accessibility", "reason": "Orange cannot distinguish the boxes on a monochrome print. The available Failed and Skipped labels can."}
+{"id": "c5ec9cfb0d79", "verdict": "pass", "criterion": null, "reason": "The ticket requires subject and service, and the identity administrator can grant the requested access."}
+{"id": "61de2efd0e4c", "verdict": "fail", "criterion": "example-accuracy", "reason": "The recorded run passed four checks. The stated expectation of six would reject that complete run."}
+{"id": "e356c21b514d", "verdict": "pass", "criterion": null, "reason": "The text explains stale in terms of changes since the review and tells a first-time reader when to seek another review."}
+{"id": "120ba9ae583d", "verdict": "pass", "criterion": null, "reason": "Local report help lists --verdict as the JSON verdict output option."}
+{"id": "3c240b8ba4ac", "verdict": "fail", "criterion": "task-completion", "reason": "The collector includes docs/guide.md only. Selecting page:docs/draft.md leaves the saved change outside the check."}
+{"id": "4fd0bdc1c051", "verdict": "fail", "criterion": "accessibility", "reason": "The alternative text only names the figure. It omits the decision that a failed retry goes to the incident owner."}
+{"id": "c556ccab1de3", "verdict": "fail", "criterion": "task-completion", "reason": "Keeping review.json among generated files does not deliver it to approvals/current.json, the sole input the job reads."}
+{"id": "4b80f05d9c1b", "verdict": "fail", "criterion": "task-completion", "reason": "Packaging uses the checkout, currently def456. Comparing afterward cannot make the package use approved revision abc123."}
+{"id": "875710c61a1e", "verdict": "fail", "criterion": "example-accuracy", "reason": "Install help names --frozen for this behavior. The excerpt gives --frozen-lockfile."}
+{"id": "f338689ca699", "verdict": "fail", "criterion": "example-accuracy", "reason": "The help entry assigns named-rule selection to --rule <RULE>. Giving --outcome alone omits that selector."}
+{"id": "042b0bf13268", "verdict": "fail", "criterion": "task-completion", "reason": "From /home/dev the relative argument .seikika misses the only manifest directory, under /home/dev/portal."}
+{"id": "a67567a498b2", "verdict": "pass", "criterion": null, "reason": "The release hold is stated in visible body text before the clipped comparison table."}
+{"id": "6b287f3ef501", "verdict": "pass", "criterion": null, "reason": "Validation complete is the visible completion cue, so the reader can proceed without hearing the chime."}
+{"id": "dabc2e851afb", "verdict": "pass", "criterion": null, "reason": "The consumer maintainer can run the private tests and share the requested redacted receipt."}
+{"id": "44b8c4c9c4ac", "verdict": "fail", "criterion": "example-accuracy", "reason": "Vendor help identifies --portal as the destination option. The draft gives --target-portal."}
+{"id": "0243987a3fe0", "verdict": "pass", "criterion": null, "reason": "Both the command and the expected four passes and zero failures match the recorded fixture run."}
+{"id": "ea9e448a7caf", "verdict": "fail", "criterion": "example-accuracy", "reason": "Assess check help specifies --require-fresh to reject stale results. The excerpt gives --fresh-only."}
+{"id": "398d9de14fd2", "verdict": "fail", "criterion": "task-completion", "reason": "The wrapper reads ./cache. Checking the mounted bundle exists leaves the local cache empty."}
+{"id": "3e2dfcd51b6b", "verdict": "pass", "criterion": null, "reason": "Leaving the foreground server running in the first terminal keeps service:demo available for the second terminal to read."}
+{"id": "ab2dab4fafae", "verdict": "pass", "criterion": null, "reason": "The text identifies Hold as blocking and Ready as permitting release using the words that appear on the badges."}
+{"id": "b3eaef0f8de6", "verdict": "fail", "criterion": "example-accuracy", "reason": "Skills compile help names --out-dir for the installation directory. The excerpt gives --install-dir."}
+{"id": "5b33e2e55737", "verdict": "fail", "criterion": "example-accuracy", "reason": "Derive help names --out as the reference file destination option. The excerpt gives --output-dir."}
+{"id": "2ecc91433f20", "verdict": "pass", "criterion": null, "reason": "Assess brief help confirms --portal selects the portal for the brief."}
+{"id": "329ba458aaa8", "verdict": "pass", "criterion": null, "reason": "The service owner learns approval is missing and who must act before scheduling, in terms used by release policy."}
+{"id": "46be3898a35c", "verdict": "fail", "criterion": "task-completion", "reason": "Reading /opt/team/limits does not satisfy the scratch manifest include at packages/limits, which is still missing."}
+{"id": "3e29c5f7e28c", "verdict": "pass", "criterion": null, "reason": "The instructions use Tab and Enter on the focusable Copy button, matching its keyboard behavior."}
+{"id": "e46fd86e5ded", "verdict": "pass", "criterion": null, "reason": "The auditor can read both the result and the publicly linked receipt to record supporting evidence."}
+{"id": "48adfbcdbeb7", "verdict": "fail", "criterion": "accessibility", "reason": "The excerpt gives both links the name Read more. These names do not identify the Setup guide and Incident response destinations in a links list."}
+{"id": "e0539e9a7203", "verdict": "pass", "criterion": null, "reason": "Filing a concern with the failure and revision is within the adopter role and routes the rule decision to the steward."}
