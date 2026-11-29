@@ -51,6 +51,7 @@ scorecards:
     appliesTo: "!(entity.path in ${param:exempt})"
     rules:
     - name: within-limit
+      title: Files have at most ${param:limit} lines
       level: within-limit
       check: entity.lines <= ${param:limit}
       measure: entity.lines - ${param:limit}

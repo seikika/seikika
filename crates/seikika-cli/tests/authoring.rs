@@ -35,6 +35,17 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     let install = ["--out-dir", ".agents/skills"];
     compile(root, &check, 1);
     let original = compile(root, &[], 0).stdout;
+    let rendered = std::str::from_utf8(&original).unwrap();
+    for expected in [
+        "Scorecard owner `group:maintainers`",
+        "Track `docs`",
+        "Passes when `entity.title.size() >= 3`",
+        "Why: An untitled page",
+        "On failure: Set a top-level",
+        "https://starlight.astro.build/reference/frontmatter/",
+    ] {
+        assert!(rendered.contains(expected), "{expected}");
+    }
     compile(root, &install, 0);
     compile(root, &check, 0);
     assert_eq!(fs::read(root.join(INSTALLED)).unwrap(), original);

@@ -21,12 +21,41 @@ On error, check the entity ID, working directory and availability of the portal 
 
 Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:3c9588f8f504458fe7af64989d6115e50bb38ae0a00e53bdf991838661e85d23`.
 
-- **titled** (bronze). Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
-- **described** (bronze). Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
-- **links-resolve** (bronze). Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
-- **reachable** (silver). Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
-- **no-hardcoded-secrets** (bronze). Remove the credential in the evidence. A docs page is published to GitHub Pages.
-- **unique-title** (gold). Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart.
+Entity kind `SitePage`. Scorecard owner `group:maintainers`.
+Track `docs`.
+See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md), [Decision: a Starlight docs site](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X0RYD00000000000000000.md).
+
+- **titled** (bronze)
+  Passes when `entity.title.size() >= 3`.
+  Why: An untitled page reaches readers, browser tabs and search results with no name, so nobody can recognise it before opening it.
+  On failure: Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
+  See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
+
+- **described** (bronze)
+  Passes when `entity.descriptionChars > 0`.
+  Why: Without a description, search engines and link previews fall back to whatever text they scrape, and a reader cannot judge the page before opening it.
+  On failure: Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
+  See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
+
+- **links-resolve** (bronze)
+  Passes when `entity.missingFiles.size() == 0`.
+  Why: A root-relative link resolves against the deployed site base. A wrong base or missing target sends the reader to a 404.
+  On failure: Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
+
+- **reachable** (silver)
+  Passes when `entity.inSidebar`.
+  Why: The sidebar is how a reader of the site finds a page. One it does not list exists only for someone who already has the URL.
+  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+
+- **no-hardcoded-secrets** (bronze)
+  Passes when `entity.secretHits.size() == 0`.
+  Why: A credential on a page is public as soon as the site deploys, and stays in the repository history after the page is fixed, so it has to be revoked.
+  On failure: Remove the credential in the evidence. A docs page is published to GitHub Pages.
+
+- **unique-title** (gold)
+  Passes when `!entity.duplicateTitle`.
+  Why: Two pages with one title look the same wherever titles are listed, so readers open the wrong one or assume one is a duplicate.
+  On failure: Give the page a `title:` no other page in npm/site/src/content/docs uses, so search results and the sidebar tell them apart.
 
 ## Assessment
 

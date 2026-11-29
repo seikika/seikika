@@ -2,6 +2,8 @@
 use clap::{Args, Subcommand};
 use seikika_api::assess;
 use seikika_model::manifest::{Rubric, Scorecard};
+
+use crate::report::{inline_code, md_links};
 use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -196,18 +198,43 @@ impl Recipe {
             card.name
         )
         .unwrap();
+        writeln!(
+            out,
+            "Entity kind {}. Scorecard owner {}.",
+            inline_code(&card.kind),
+            inline_code(&card.owner)
+        )
+        .unwrap();
+        if let Some(scope) = &card.applies_to {
+            writeln!(out, "Applies when {}.", inline_code(scope)).unwrap();
+        }
+        if let Some(track) = &card.track {
+            writeln!(out, "Track {}.", inline_code(track)).unwrap();
+        }
+        if !card.links.is_empty() {
+            writeln!(out, "See {}.", md_links(&card.links)).unwrap();
+        }
         for rule in &card.rules {
             writeln!(
                 out,
-                "- **{}** ({}). {}",
-                rule.name,
-                rule.level,
-                rule.fix
-                    .as_deref()
-                    .or(rule.rationale.as_deref())
-                    .unwrap_or(&rule.check)
+                "\n- **{}** ({})",
+                rule.title.as_deref().unwrap_or(&rule.name),
+                rule.level
             )
             .unwrap();
+            if rule.title.is_some() {
+                writeln!(out, "  Rule ID {}.", inline_code(&rule.name)).unwrap();
+            }
+            writeln!(out, "  Passes when {}.", inline_code(&rule.check)).unwrap();
+            if let Some(why) = &rule.rationale {
+                writeln!(out, "  Why: {why}").unwrap();
+            }
+            if let Some(fix) = &rule.fix {
+                writeln!(out, "  On failure: {fix}").unwrap();
+            }
+            if !rule.links.is_empty() {
+                writeln!(out, "  See {}.", md_links(&rule.links)).unwrap();
+            }
         }
         if let Some(rubric) = self.rubric(&manifest, card)? {
             writeln!(out, "\n## Assessment\n\nRubric `{}` (sha256:{}). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.\n\n```sh\n{}\n```\n", rubric.name, assess::rubric_hash(rubric), self.brief_command(&self.example_entity, rubric)).unwrap();
@@ -297,22 +324,34 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
                 card.name
             )
         })?;
-    let outcomes = score
-        .rules
-        .as_ref()
-        .ok_or("no rule outcomes for this entity")?;
-
+    // An explicit false selector yields a known entity with no rule runs.
+    // Evaluation errors instead produce per-rule unknown outcomes.
+    let skipped = score.rules.is_none() && score.level == "skipped";
     let mut findings = Vec::new();
-    for rule in &card.rules {
-        let status = outcomes
-            .get(&rule.name)
-            .map(String::as_str)
-            .unwrap_or("unknown");
-        if status != "pass" {
-            findings.push(json!({"rule":rule.name,"status":status,"evidence":score.evidence.get(&rule.name),"fix":rule.fix}));
+    let empty = Default::default();
+    let outcomes = match &score.rules {
+        Some(outcomes) => {
+            for rule in &card.rules {
+                let status = outcomes
+                    .get(&rule.name)
+                    .map(String::as_str)
+                    .unwrap_or("unknown");
+                if status != "pass" {
+                    findings.push(json!({"rule":rule.name,"status":status,"evidence":score.evidence.get(&rule.name),"fix":rule.fix}));
+                }
+            }
+            outcomes
         }
-    }
-    let passed = findings.is_empty();
+        None if skipped => &empty,
+        None => return Err("no rule outcomes for this entity".into()),
+    };
+    let exit = if skipped {
+        ExitCode::from(2)
+    } else if findings.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    };
     let mut result = json!({
         "entity": entity,
         "scorecard": card.name,
@@ -325,6 +364,9 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
             "status": "requires-review"
         }
     });
+    if skipped {
+        result["scope"] = json!({"state":"outside","selector":card.applies_to,"owner":card.owner});
+    }
     if let Some(rubric) = r.rubric(&manifest, card)? {
         let subject = d
             .entities
@@ -340,11 +382,7 @@ fn check(recipe: PathBuf, entity: String) -> Result<ExitCode, String> {
         result["assessment"] = review;
     }
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
-    Ok(if passed {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    })
+    Ok(exit)
 }
 
 /// Execute the requested skill operation and report configuration errors on stderr.

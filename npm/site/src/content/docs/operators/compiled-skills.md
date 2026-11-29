@@ -32,7 +32,7 @@ seikika skills check recipe.json receipt-size:src/receipt.py
 python3 -B -c 'from src.receipt import total; assert total(2, 3) == 5'
 ```
 
-The first command copies the package to `packages/file-size`. Use a fresh destination because vendoring replaces an existing copy of that package. The compiler reads the loaded scorecard and the guide headings named in the recipe. Review the resulting `.agents/skills/edit-receipt-modules/SKILL.md`, including the consumer's configured limit. A healthy example passes the size rule and computes five.
+The first command copies the package to `packages/file-size`. Use a fresh destination because vendoring replaces an existing copy of that package. The compiler reads the loaded scorecard and the guide headings named in the recipe. Review the resulting `.agents/skills/edit-receipt-modules/SKILL.md`, including the local owner, scope, pass condition, reason and repair. The file-size rule uses the consumer's configured limit. A healthy example passes the size rule and computes five. A collected file exempted by the scorecard returns exit 2 with JSON level `skipped` and an empty rule map. A typo in the entity ID returns exit 2 with a lookup error.
 
 The example recipe is a JSON file in the consumer checkout.
 

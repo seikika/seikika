@@ -21,13 +21,45 @@ On error, check the entity ID, working directory and availability of the portal 
 
 Portal: `.seikika/edit-schema/seikika.yaml`. Scorecard: `maintainer-schema`. Source digest: `sha256:1bf88349100832bbbf3251a9ab2e4e94ab706c7f7a660bb9cb7f7557421ea831`.
 
-- **draft-2020-12** (bronze). Set $schema to https://json-schema.org/draft/2020-12/schema. The binary compiles schemas as that draft and no other.
-- **has-id** (bronze). Set $id to an absolute https URI. That is the schema's canonical identity in JSON Schema 2020-12.
-- **described** (bronze). Add a root `description` saying which contract this document is. Readers and agents meet the schema before the code.
-- **titled** (silver). Add a root `title`. JSON Schema defines it as the short name of the document.
-- **wired-in** (silver). Compile the document from crates/seikika-model/src/schema.rs, or apply it from the reference portal validator. A schema file nothing loads is not a contract.
-- **local-refs** (gold). Keep $ref and $dynamicRef inside this document. The compiler embeds it and does not fetch remote schemas.
-- **no-hardcoded-secrets** (bronze). Remove the credential in the evidence. A schema is compiled into the binary and published with the repository.
+Entity kind `JsonSchema`. Scorecard owner `group:maintainers`.
+Track `maintainer`.
+See [Schema standards](https://github.com/seikika/seikika/blob/main/docs/design/schema-standards.md), [Decision: JSON Schemas are catalogued](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7W5BEAG0000000000000000.md).
+
+- **draft-2020-12** (bronze)
+  Passes when `entity.draft202012`.
+  Why: Keywords from another dialect are read with 2020-12 meaning or ignored, so the server would validate differently from what the author wrote.
+  On failure: Set $schema to https://json-schema.org/draft/2020-12/schema. The binary compiles schemas as that draft and no other.
+  See [JSON Schema 2020-12 core](https://json-schema.org/draft/2020-12/json-schema-core).
+
+- **has-id** (bronze)
+  Passes when `entity.schemaId.startsWith('https://')`.
+  Why: The $id is the base URI that references resolve against and the name other tools cite. Without an absolute one the contract has no stable identity.
+  On failure: Set $id to an absolute https URI. That is the schema's canonical identity in JSON Schema 2020-12.
+
+- **described** (bronze)
+  Passes when `entity.descriptionChars > 0`.
+  Why: Without a root description a reader has to work out which contract the document is from the code that loads it.
+  On failure: Add a root `description` saying which contract this document is. Readers and agents meet the schema before the code.
+
+- **titled** (silver)
+  Passes when `entity.titleChars > 0`.
+  Why: Editors and generated docs show the title as the schema's name. Without one, readers see only a file path or a URI.
+  On failure: Add a root `title`. JSON Schema defines it as the short name of the document.
+
+- **wired-in** (silver)
+  Passes when `entity.wired`.
+  Why: A schema nothing compiles is never enforced, so it can drift from the real contract while still looking authoritative to readers and agents.
+  On failure: Compile the document from crates/seikika-model/src/schema.rs, or apply it from the reference portal validator. A schema file nothing loads is not a contract.
+
+- **local-refs** (gold)
+  Passes when `entity.externalRefs.size() == 0`.
+  Why: A remote $ref cannot be resolved where the contract runs, and its target can change without a review in this repository.
+  On failure: Keep $ref and $dynamicRef inside this document. The compiler embeds it and does not fetch remote schemas.
+
+- **no-hardcoded-secrets** (bronze)
+  Passes when `entity.secretHits.size() == 0`.
+  Why: A credential in a schema ships inside every build of the binary, where it cannot be removed without a new release.
+  On failure: Remove the credential in the evidence. A schema is compiled into the binary and published with the repository.
 
 Complete the following guide checks separately. A passing score covers the automated rules above.
 

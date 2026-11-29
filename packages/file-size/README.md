@@ -91,7 +91,7 @@ has to move.
   newly failing files are recorded and listed, regressions in other scorecards still fail, and
   the campaign restarts from the new state. Review the list, then commit the manifest and
   `results.json` together.
-- **Exempt a file**: add it to `exempt` with its reason, then `--update` (it now passes).
+- **Exempt a file**: add it to `exempt` with its reason, then `--update` (its score becomes `skipped`).
 - **Exclude a directory**: add a glob to `exclude`, then `--update`.
 
 ## Sources
@@ -102,5 +102,6 @@ has to move.
 ## Verify a file-size repair
 
 1. Check the affected file against the consuming portal. Read the configured line limit, file scope and exemptions before changing the file.
+   A file exactly at the limit passes. An over-limit file in scope fails with its measured excess. A collected file listed in `exempt` gets the level `skipped`: its size rule never ran. An `exclude` glob removes the file from collection. Check the path and configured reason before proposing any change to generated code.
 2. Run the consumer's behavior check before and after moving code. A smaller file can still produce an incorrect result. Preserve the public entry point and test with an input whose expected result you know.
-3. Save the rule outcome and the behavior-check command and result. If meeting the limit breaks a required contract, bring the counterexample to the standard owner and keep the original evidence.
+3. Save the rule outcome and the behavior-check command and result. If meeting the limit breaks a required contract, send the counterexample to the consuming scorecard owner. Include the file, configured limit, size result and behavior-test output. Leave the exemption decision to the team authorized by the local policy.

@@ -5,6 +5,16 @@ description: The principles that guide how people and agents write standards, qu
 
 The people who carry out a standard often see its defects first. A package author can test a rule on ten repositories and still miss what it does to the eleventh. Teams need a way to bring that experience back to the author, including when their agent finds the problem.
 
+## Write standards as executable documentation
+
+A standard should let two readers reach the same decision. Before changing a file, a developer or agent should be able to say who the requirement applies to, what outcome it protects, what is required, and what evidence would change the decision. Name the owner who can resolve an ambiguous case. A reader should be able to find those answers without learning the expression language used by the checker.
+
+For example, a package author can require a Python module to stay within a configured line limit. Give the operator a passing file, an over-limit file, the command to run and the finding to expect. Then try a different change: replace addition with subtraction on the same line. The size check still passes. The consumer's arithmetic test catches the defect. Stating both outcomes tells a reader exactly how much confidence to place in each check. [File-size package](/packages/file-size/) · [Executable consumer example](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+
+Maintain the obligation, scope, rationale and repair guidance alongside the executable rule. Generate the long-form reference and task skills from those sources. When a decision requires judgment, publish the rubric and record the reviewer, evidence and revision. An agent can use the skill to start its work and a human can inspect the same requirement or challenge its reasoning. [Generated skills](/operators/compiled-skills/) · [Assessments](/operators/assessments/)
+
+Apply the same discipline to the standards themselves. A passing fixture shows what a check did on that input. A consumer trial shows whether following the advice helped someone finish the task. A claim of independent adoption or cross-harness portability needs its own evidence. [Review a standard](/packages/meta-scoring/#review-the-advice-a-standard-gives) · [Good Standard, Bad Standard methodology](https://goodstandardbadstandard.com/about/)
+
 ## Give affected teams a voice
 
 A team can agree that every release needs approval and still reject a requirement to put approval in a particular workflow file. If a generator overwrites that file, the team can show the author what happens on the next build. The disagreement is about where the approval lives. A failing check alone tells the author very little about it.
