@@ -194,7 +194,7 @@ try {
       await page.route("**/v1/actions/*/previews", async route => {
         payloads.push(route.request().postDataJSON());
         const response = payloads.length === 1
-          ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"] }
+          ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"], executor_preview: false, approval: { required: true, approvers: ["group:security"] } }
           : payloads.length === 2 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
         await route.fulfill({ status: payloads.length === 3 ? 503 : 200, json: response });
       });
@@ -202,6 +202,9 @@ try {
       await page.getByRole("heading", { name: "Blockers" }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
       assert.equal(await page.getByRole("heading", { name: "Warnings" }).count(), 1);
+      await page.getByText("The executor did not provide a preview of its effects.").waitFor();
+      await page.getByText("Approval required", { exact: true }).waitFor();
+      await page.getByText("Approvers: group:security", { exact: true }).waitFor();
       assert.equal(Object.hasOwn(payloads[0].inputs, "notify"), false);
       await page.getByLabel("Notify team").selectOption("false");
       await page.getByRole("button", { name: "Preview action" }).click();

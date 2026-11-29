@@ -14,6 +14,11 @@ const preview = ref<{
   effects?: unknown; warnings?: string[]; blockers?: string[];
   approval?: unknown; confirm_token?: string; executor_preview?: boolean;
 }>();
+const approval = computed(() => {
+  const value = preview.value?.approval;
+  if (!value || typeof value !== "object" || !("required" in value) || typeof value.required !== "boolean") return null;
+  return value as { required: boolean; approvers?: unknown[] };
+});
 const result = ref("");
 const error = ref("");
 const busy = ref(false);
@@ -203,6 +208,7 @@ async function submit(dispatch: boolean) {
         <div v-if="preview" aria-live="polite">
           <h3>Dispatch preview</h3>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
+          <p v-else-if="preview.executor_preview === false" class="sub">The executor did not provide a preview of its effects.</p>
           <template v-if="preview.blockers?.length">
             <h4>Blockers</h4>
             <ul><li v-for="(line, index) in preview.blockers" :key="index">{{ line }}</li></ul>
@@ -212,7 +218,11 @@ async function submit(dispatch: boolean) {
             <ul><li v-for="(line, index) in preview.warnings" :key="index">{{ line }}</li></ul>
           </template>
           <pre v-if="preview.effects != null">{{ show(preview.effects) }}</pre>
-          <p v-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
+          <template v-if="approval">
+            <p>{{ approval.required ? "Approval required" : "No approval required" }}</p>
+            <p v-if="approval.required && approval.approvers?.length">Approvers: {{ approval.approvers.map(show).join(", ") }}</p>
+          </template>
+          <p v-else-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
         </div>
       </SectionCard>
       <slot v-if="action?.catalogId" :id="action.catalogId" />
