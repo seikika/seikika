@@ -93,11 +93,6 @@
           "dcc0d7a5"
         ]
       },
-      "benchmark:benchmark-authoring": {
-        "results-recorded": [
-          "dcc0d7a5"
-        ]
-      },
       "benchmark:box-ab": {
         "sound-method": [
           "9a88adff"
@@ -3665,10 +3660,7 @@
         "level": "gold"
       },
       "benchmark:benchmark-authoring": {
-        "failing": {
-          "results-recorded": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "benchmark:box-ab": {
         "failing": {
