@@ -20,6 +20,7 @@ const approval = computed(() => {
   return value as { required: boolean; approvers?: unknown[] };
 });
 const result = ref("");
+const run = ref<{ id: string; state: string }>();
 const error = ref("");
 const busy = ref(false);
 const pending = ref<"preview" | "dispatch" | null>(null);
@@ -49,6 +50,7 @@ watch([action, target, inputs], () => {
   busy.value = false;
   pending.value = null;
 }, { deep: true });
+watch([action, target], () => { run.value = undefined; });
 
 function title(item: ReportAction) {
   const source = sourceLabel(props.data, item.source) || item.portal?.name;
@@ -138,7 +140,8 @@ async function submit(dispatch: boolean) {
     const body = response.body as { detail?: string; id?: string; state?: string } & NonNullable<typeof preview.value>;
     if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
-      result.value = [body?.id, body?.state].filter(Boolean).join(" · ") || "Action submitted.";
+      run.value = body?.id ? { id: body.id, state: body.state ?? "unknown" } : undefined;
+      result.value = "Action submitted.";
       preview.value = undefined;
     } else {
       preview.value = body;
@@ -152,6 +155,25 @@ async function submit(dispatch: boolean) {
     }
   } finally {
     if (id === revision) { busy.value = false; pending.value = null; }
+  }
+}
+
+async function checkRun() {
+  if (!run.value || !props.request || busy.value) return;
+  const id = revision;
+  const runId = run.value.id;
+  busy.value = true;
+  error.value = "";
+  try {
+    const response = await props.request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
+    if (id !== revision) return;
+    const body = response.body as { state?: string; detail?: string } | null;
+    if (response.status !== 200 || !body?.state) throw new Error(body?.detail ?? "Could not check the run status.");
+    run.value = { id: runId, state: body.state };
+  } catch (reason) {
+    if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
+  } finally {
+    if (id === revision) busy.value = false;
   }
 }
 </script>
@@ -204,7 +226,11 @@ async function submit(dispatch: boolean) {
           <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : "Submitting action…" }}</p>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>
-        <p v-if="result" role="status">{{ result }}</p>
+        <div v-if="result || run" role="status">
+          <p v-if="result">{{ result }}</p>
+          <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
+        </div>
+        <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ busy ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" aria-live="polite">
           <h3>Dispatch preview</h3>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>

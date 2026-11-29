@@ -195,8 +195,8 @@ try {
         payloads.push(route.request().postDataJSON());
         const response = payloads.length === 1
           ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"], executor_preview: false, approval: { required: true, approvers: ["group:security"] } }
-          : payloads.length === 2 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
-        await route.fulfill({ status: payloads.length === 3 ? 503 : 200, json: response });
+          : payloads.length < 4 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
+        await route.fulfill({ status: payloads.length === 4 ? 503 : 200, json: response });
       });
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("heading", { name: "Blockers" }).waitFor();
@@ -211,6 +211,16 @@ try {
       await page.getByText("Ready", { exact: true }).waitFor();
       assert.equal(payloads[1].inputs.notify, false);
       assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), true);
+      await page.route("**/v1/actions/*/runs", route => route.fulfill({ status: 202, json: { id: "run-example", state: "queued" } }));
+      await page.route("**/v1/runs/run-example", route => route.fulfill({ json: { id: "run-example", state: "succeeded" } }));
+      await page.getByRole("button", { name: "Dispatch action" }).click();
+      await page.getByText("Run run-example · Status: queued").waitFor();
+      await page.getByRole("button", { name: "Check run status" }).click();
+      await page.getByText("Run run-example · Status: succeeded").waitFor();
+      await page.getByLabel("Reviewer notes", { exact: false }).fill("A new review.");
+      await page.getByText("Run run-example · Status: succeeded").waitFor();
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Ready", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();
       assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
