@@ -163,7 +163,7 @@ export interface ReportData {
   rubrics?: Record<string, Rubric>;
   sources?: Record<string, { title: string; parent?: string; name?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; error?: string }>;
   entitySources?: Record<string, EntitySource>;
-  entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity })[]>;
+  entityObservations?: Record<string, (EntitySource & { detail?: ReportEntity; overview?: Record<string, unknown> })[]>;
   entityRedirects?: Record<string, string>;
   comparisonSources?: Record<string, string>;
   snapshot?: string | number | null;

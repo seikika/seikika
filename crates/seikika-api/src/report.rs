@@ -320,7 +320,8 @@ pub fn snapshot_with_publications(
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
 ) -> Value {
-    compose_snapshot(m, d, starts, audience, publications, Vec::new())
+    let children = published_children(m, d, audience, publications);
+    compose_snapshot(m, d, starts, audience, publications, children)
 }
 
 /// Compose an offline report from the current evaluation and its reviewed local components.
@@ -331,8 +332,31 @@ pub fn component_snapshot(
     starts: &Map<String, Value>,
     publications: &ReportPublications,
     components: Vec<Value>,
-) -> Value {
-    compose_snapshot(m, d, starts, None, publications, components)
+) -> Result<Value, String> {
+    let mut children = published_children(m, d, None, publications);
+    for mut component in components {
+        let key = component["key"].as_str().ok_or("missing component key")?;
+        if children.iter().any(|child| child["key"] == key) {
+            return Err(format!(
+                "portal {}: local component {key:?} conflicts with a published child of the same key",
+                m.portal.name
+            ));
+        }
+        remove_child_actions(&mut component["report"]);
+        children.push(component);
+    }
+    Ok(compose_snapshot(m, d, starts, None, publications, children))
+}
+
+fn published_children(
+    m: &Manifest,
+    d: &Derived,
+    audience: Option<&Audience<'_>>,
+    publications: &ReportPublications,
+) -> Vec<Value> {
+    let mut children = children(m, d, audience);
+    publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
+    children
 }
 
 fn compose_snapshot(
@@ -341,7 +365,7 @@ fn compose_snapshot(
     starts: &Map<String, Value>,
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
-    components: Vec<Value>,
+    children: Vec<Value>,
 ) -> Value {
     let filtered = audience.map(|a| restrict(m, d, a));
     let collection = d;
@@ -379,13 +403,6 @@ fn compose_snapshot(
             })
         })
         .collect();
-    let mut children = children(m, collection, audience);
-    publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
-    for mut component in components {
-        remove_child_actions(&mut component["report"]);
-        children.retain(|child| child["key"] != component["key"]);
-        children.push(component);
-    }
     let catalog_aliases = visible_aliases(m, &catalog, &children);
     let mut report = json!({
         "portal": m.portal.title.as_deref().unwrap_or(&m.portal.name),

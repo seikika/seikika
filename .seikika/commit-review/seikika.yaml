@@ -1,0 +1,6 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: maintainer-commit-review
+  owner: group:maintainers
+  seikika: "0.1"
+include: [{package: ../../packages/local-code-review}]

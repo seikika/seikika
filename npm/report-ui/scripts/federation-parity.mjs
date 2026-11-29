@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
+import { checkOrganizationChildren } from "../../site/src/data/organization-children.mjs";
+
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const binary = resolve(process.env.SEIKIKA_BIN ?? join(root, "target/debug/seikika"));
 const scratch = await mkdtemp(join(tmpdir(), "seikika-federation-parity-"));
@@ -86,6 +88,31 @@ try {
   const indexed = aggregateReport({ ...small("root"), sourceTree: table,
     catalogAliases: [rule(path, "leaf", "root")] });
   assert.equal(indexed.entityRedirects["@" + [...path, "leaf"].join("/")], "root");
+
+  const inventory = new Set(["app"]);
+  for (const envelope of [{ children: [{ key: "app" }] }, { sourceTree: [{ key: "app", parent: 0 }, { key: "team", parent: 1 }] }]) {
+    checkOrganizationChildren(envelope, inventory);
+    assert.throws(() => checkOrganizationChildren(envelope, new Set()), /public GitHub repository/);
+  }
+
+  const { scopeReport, explorerEntries, filterChoices, groupKey } = await vite.ssrLoadModule("/npm/report-ui/src/lib/explore.ts");
+  const scoped = scopeReport(parent, key);
+  const repository = explorerEntries(scoped).find(row => row.id === canonical);
+  assert.equal(repository.source, key);
+  assert.deepEqual(scoped.entities[canonical].fields, source.entities[original].fields);
+  assert.deepEqual(parent.entities[canonical].fields, snapshot.entities[canonical].fields);
+  const siblings = ["east", "west"].map(key => ({ key, title: "Engineering", report: {
+    portal: "Engineering", scores: {}, scorecards: {}, catalog: { Team: ["team:core"], Service: ["service:api"] },
+    entityOverview: { "team:core": { title: "Platform" } },
+    entities: { "service:api": { fields: {}, relations: { in: [], out: [{ relation: "ownedBy", to: "team:core" }] } } },
+  }}));
+  const twins = aggregateReport({ portal: "Org", scores: {}, scorecards: {}, catalog: {}, children: siblings });
+  const services = explorerEntries(twins).filter(row => row.kind === "Service");
+  for (const dimension of ["source", "relation:ownedBy"]) {
+    const choices = filterChoices(twins, services, dimension);
+    assert.equal(new Set(choices.map(choice => choice.label)).size, 2);
+    for (const choice of choices) assert.equal(services.filter(row => groupKey(twins, row, dimension) === choice.key).length, 1);
+  }
 
   const local = aggregateReport(source);
   assert.equal(parent.sources[key].title, "Seikika for Seikika");

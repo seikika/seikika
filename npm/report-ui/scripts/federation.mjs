@@ -192,7 +192,37 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.close();
   }
-  console.log("Federation report parity passed for catalog, scores, campaigns, tracks, actions and preview.");
+  const page = await browser.newPage();
+  page.setDefaultTimeout(15_000);
+  const ids = Array.from({ length: 51 }, (_, index) => "repo:" + index);
+  const child = { key: "app", title: "App", report: { portal: "App", scores: {}, scorecards: {}, catalog: {} } };
+  let pending = false;
+  await page.route("**/v1/views/report?*", route => {
+    const report = { portal: "Search fixture", viewer: "reader", snapshot: 1, scores: {}, scorecards: {},
+      organization: "org", catalog: { Repository: ids }, children: pending ? [] : [child],
+      entityOverview: Object.fromEntries(ids.map((id, index) => [id, { title: "Match " + id,
+        repository: index === 50 ? "org/last" : "org/first" }])) };
+    if (pending) report.federationStatus = { pending: true, code: "pending", detail: "Loading children" };
+    pending = false;
+    return route.fulfill({ json: report });
+  });
+  await page.route("**/v1/entities?*", route => {
+    const next = new URL(route.request().url()).searchParams.has("cursor");
+    return route.fulfill({ json: { items: (next ? ids.slice(50) : ids.slice(0, 50)).map(id =>
+      ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" } });
+  });
+  await page.goto(live + "/report/?as=fixture#search?q=Match");
+  const scope = page.getByRole("combobox", { name: "Federation scope" });
+  await scope.selectOption("repository:org/last");
+  await page.locator(".portal-table").getByRole("link", { name: "repo:50", exact: true }).waitFor();
+  assert.equal(await page.locator(".portal-table tbody tr").count(), 1);
+  await scope.selectOption('child:["app"]');
+  await page.getByRole("tab", { name: /^Catalog/ }).click();
+  pending = true;
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Federation scope"]')?.value === 'child:["app"]');
+  await page.close();
+  console.log("Offline and hosted federation parity, scoped pagination and scope restoration passed.");
 } finally {
   await browser?.close();
   if (server?.pid && server.exitCode == null) {

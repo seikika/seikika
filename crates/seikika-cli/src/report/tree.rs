@@ -193,7 +193,8 @@ pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
         };
         let publications = ReportPublications::load(root, &node.manifest);
         let report =
-            component_snapshot(&node.manifest, &derived, &Map::new(), &publications, nested);
+            component_snapshot(&node.manifest, &derived, &Map::new(), &publications, nested)
+                .map_err(|error| format!("{}: {error}", node.source))?;
         let mut child = json!({"key": node.key, "title": report["portal"]});
         child["report"] = report;
         children[parent].push(child);

@@ -1,0 +1,16 @@
+apiVersion: seikika.com/package/v0
+name: local-code-review
+version: 0.1.0
+description: >-
+  Check the maintainer's local Open Code Review attestation against the
+  diff actually committed.
+parameters:
+  evidenceCommand:
+    type: array
+    default: [python3, packages/local-code-review/review.py, evidence]
+    description: Command run from the checkout root to read the reviewed commit.
+  owner:
+    type: string
+    default: group:maintainers
+    description: Team accountable for local commit reviews.
+fragments: [fragments/*.yaml]
