@@ -149,6 +149,14 @@ def record(root, file, plan):
         except (ValueError, OSError):
             pass
     design, results = check_controls(plan, receipt)
+    if "benchmarkSource" in plan:
+        source = local_file(root, plan["benchmarkSource"])
+        if source is None:
+            gaps.append("Missing checkout-relative benchmarkSource")
+        else:
+            replay.add(source)
+            if not isinstance(receipt, dict) or receipt.get("benchmarkSha256") != hashlib.sha256(source.read_bytes()).hexdigest():
+                results.append("Run the native grader on the current benchmark revision")
     if receipt is None:
         results.insert(0, "Save a valid native JSON receipt from the named grader")
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode())
