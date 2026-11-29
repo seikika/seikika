@@ -3,8 +3,10 @@ import { computed, watch } from "vue";
 import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { usePortalRequest } from "../requests";
+import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ visibleEntities: Record<string, string>; snapshot?: string | number | null }>();
+const emit = defineEmits<{ update: [] }>();
 const { result, reload } = usePortalRequest(() => "/v1/views/home");
 type Owned = { id: string; levels: Record<string, unknown>; failing: string[] };
 const owned = computed(() => {
@@ -15,8 +17,13 @@ watch(() => props.snapshot, reload);
 </script>
 
 <template>
-  <SectionCard v-if="owned" title="Your teams’ entities">
-    <p v-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
+  <SectionCard title="Your teams’ entities">
+    <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="reload" />
+    <div v-else-if="!owned" role="status">
+      <p class="sub">Team data could not be matched to the displayed snapshot. Update the portal data to see it here.</p>
+      <button type="button" @click="reload(); emit('update')">Update portal data</button>
+    </div>
+    <p v-else-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
     <template v-else>
     <p class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
     <div class="portal-table-wrap" role="region" aria-label="Your teams’ entities" tabindex="0">

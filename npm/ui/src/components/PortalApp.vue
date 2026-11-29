@@ -126,7 +126,7 @@ onUnmounted(() => {
         :snapshot="snapshot" @refreshed="reload" />
     </template>
     <template #overview="{ data, summary }">
-      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" />
+      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" @update="update" />
     </template>
   </ReportApp>
 </template>
