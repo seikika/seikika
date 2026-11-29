@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor)
+#   (tools: openfga actionlint fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 set -euo pipefail
@@ -31,6 +31,11 @@ for tool in "$@"; do
       3b08ec0a8681806c3e744ec9210742a502c7d66f06f25523b70f7128738235d3 scorecard ;;
     staticcheck) fetch staticcheck https://github.com/dominikh/go-tools/releases/download/2026.2.2/staticcheck_linux_amd64.tar.gz \
       14c081e0f0d05b5a4d4c53fd3d357d4a5af9d20501465fefc9024ee828d3aa5c staticcheck/staticcheck 1 ;;
+    opa)
+      curl -fsSL --retry 3 -o "$tmp/opa" https://github.com/open-policy-agent/opa/releases/download/v1.4.2/opa_linux_amd64_static
+      echo "2c0ccdbbe0b8e2a5d12d9c42d92f1f34f494ffb32d1f3c4ddc36101be637d66f  $tmp/opa" | sha256sum -c - >/dev/null
+      install -m 755 "$tmp/opa" "$dir/opa"
+      ;;
     osv-scanner)
       curl -fsSL --retry 3 -o "$tmp/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
       echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $tmp/osv-scanner" | sha256sum -c - >/dev/null

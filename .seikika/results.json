@@ -5504,6 +5504,9 @@
       "doc:docs/graphify-red-team.md": {
         "level": "silver"
       },
+      "doc:docs/infrastructure-as-code-research.md": {
+        "level": "silver"
+      },
       "doc:docs/ocean.md": {
         "level": "skipped"
       },
@@ -5559,6 +5562,9 @@
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/infrastructure/README.md": {
         "level": "silver"
       },
       "doc:examples/nested-monorepo/README.md": {
@@ -5882,6 +5888,9 @@
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/infrastructure/README.md": {
         "level": "gold"
       },
       "example:examples/nested-monorepo/README.md": {
@@ -6382,6 +6391,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/infrastructure.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/local-code-review.md": {

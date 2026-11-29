@@ -1,0 +1,72 @@
+name: infrastructure-controls
+assert:
+  - name: complete release
+    expect: score('infrastructure', 'stack:complete').rules['release'] == 'pass'
+  - name: deficient release
+    expect: score('infrastructure', 'stack:deficient').rules['release'] == 'fail'
+  - name: unobserved release
+    expect: >-
+      score('infrastructure', 'stack:unobserved').rules['release'] ==
+      'unknown'
+  - name: complete preview
+    expect: score('infrastructure', 'stack:complete').rules['preview'] == 'pass'
+  - name: deficient preview
+    expect: score('infrastructure', 'stack:deficient').rules['preview'] == 'fail'
+  - name: unobserved preview
+    expect: >-
+      score('infrastructure', 'stack:unobserved').rules['preview'] ==
+      'unknown'
+  - name: complete policy
+    expect: score('infrastructure', 'stack:complete').rules['policy'] == 'pass'
+  - name: deficient policy
+    expect: score('infrastructure', 'stack:deficient').rules['policy'] == 'fail'
+  - name: unobserved policy
+    expect: score('infrastructure', 'stack:unobserved').rules['policy'] == 'unknown'
+  - name: complete drift
+    expect: score('infrastructure', 'stack:complete').rules['drift'] == 'pass'
+  - name: deficient drift
+    expect: score('infrastructure', 'stack:deficient').rules['drift'] == 'fail'
+  - name: unobserved drift
+    expect: score('infrastructure', 'stack:unobserved').rules['drift'] == 'unknown'
+  - name: complete recovery
+    expect: >-
+      score('infrastructure-recovery', 'stack:complete').rules['recovery'] ==
+      'pass'
+  - name: deficient recovery
+    expect: >-
+      score('infrastructure-recovery', 'stack:deficient').rules['recovery'] ==
+      'fail'
+  - name: unobserved recovery
+    expect: >-
+      score('infrastructure-recovery', 'stack:unobserved').rules['recovery']
+      == 'unknown'
+  - name: ephemeral recovery outside scope
+    expect: score('infrastructure-recovery', 'stack:ephemeral').level == 'skipped'
+  - name: absent owner fails accountability
+    expect: >-
+      score('infrastructure', 'stack:deficient').rules['accountability'] ==
+      'fail'
+  - name: accountable stack is identified
+    expect: >-
+      score('infrastructure', 'stack:complete').rules['accountability'] ==
+      'pass'
+
+  - name: missing observations cannot earn a release level
+    expect: >-
+      score('infrastructure', 'stack:unobserved').level == 'none' &&
+      score('infrastructure', 'stack:unobserved').rules['release-evidence'] ==
+      'fail'
+  - name: >-
+      a missing preview stops silver while the policy retains its observed
+      pass
+    expect: >-
+      score('infrastructure', 'stack:partial').level == 'bronze' &&
+      score('infrastructure', 'stack:partial').rules['preview'] == 'unknown'
+      && score('infrastructure', 'stack:partial').rules['policy'] == 'pass' &&
+      score('infrastructure', 'stack:partial').rules['change-evidence'] ==
+      'fail'
+  - name: a complete observation covers both tiers
+    expect: >-
+      score('infrastructure', 'stack:complete').rules['release-evidence'] ==
+      'pass' && score('infrastructure',
+      'stack:complete').rules['change-evidence'] == 'pass'

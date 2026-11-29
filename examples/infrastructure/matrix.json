@@ -1,0 +1,160 @@
+[
+  {
+    "id": "studio-archive",
+    "org": "studio",
+    "framework": "Terraform",
+    "target": "aws/s3/studio-archive",
+    "owner": "studio",
+    "durable": true,
+    "files": [
+      "main.tf"
+    ]
+  },
+  {
+    "id": "studio-logs",
+    "org": "studio",
+    "framework": "CloudFormation",
+    "target": "aws/s3/studio-logs",
+    "owner": "studio",
+    "durable": true,
+    "files": [
+      "template.json"
+    ]
+  },
+  {
+    "id": "regional-ledger",
+    "org": "regional",
+    "framework": "OpenTofu",
+    "target": "aws/s3/regional-ledger",
+    "owner": "finance",
+    "durable": true,
+    "files": [
+      "main.tf"
+    ]
+  },
+  {
+    "id": "regional-edge",
+    "org": "regional",
+    "framework": "Helm",
+    "target": "k8s/default/regional-edge",
+    "owner": "networking",
+    "durable": false,
+    "files": [
+      "Chart.yaml",
+      "templates/configmap.tpl",
+      "values.yaml"
+    ]
+  },
+  {
+    "id": "regional-host",
+    "org": "regional",
+    "framework": "Ansible",
+    "target": "host/regional/routing.conf",
+    "owner": "networking",
+    "durable": false,
+    "files": [
+      "playbook.yaml"
+    ]
+  },
+  {
+    "id": "global-backup",
+    "org": "global",
+    "framework": "AWS CDK",
+    "target": "aws/s3/global-backup",
+    "owner": "continuity",
+    "durable": true,
+    "files": [
+      "app.py"
+    ]
+  },
+  {
+    "id": "global-config",
+    "org": "global",
+    "framework": "Pulumi",
+    "target": "k8s/default/global-config",
+    "owner": "platform",
+    "durable": false,
+    "files": [
+      "Pulumi.yaml"
+    ]
+  },
+  {
+    "id": "global-blob",
+    "org": "global",
+    "framework": "Bicep / ARM",
+    "target": "azure/blob/global-blob",
+    "owner": "records",
+    "durable": true,
+    "files": [
+      "main.bicep"
+    ]
+  },
+  {
+    "id": "global-overlay",
+    "org": "global",
+    "framework": "Kustomize",
+    "target": "k8s/default/global-overlay",
+    "owner": "platform",
+    "durable": false,
+    "files": [
+      "kustomization.yaml",
+      "settings.yaml"
+    ]
+  },
+  {
+    "id": "global-composition",
+    "org": "global",
+    "framework": "Crossplane",
+    "target": "k8s/composition/global-composition",
+    "owner": "foundations",
+    "durable": false,
+    "files": [
+      "composition.yaml"
+    ]
+  },
+  {
+    "id": "global-module",
+    "org": "global",
+    "framework": "Terragrunt / OpenTofu",
+    "target": "aws/s3/global-module",
+    "owner": "platform",
+    "durable": true,
+    "files": [
+      "main.tf",
+      "terragrunt.hcl"
+    ]
+  },
+  {
+    "id": "regional-puppet",
+    "org": "regional",
+    "framework": "Puppet",
+    "target": "host/regional/route.conf",
+    "owner": "networking",
+    "durable": false,
+    "files": [
+      "route.pp"
+    ]
+  },
+  {
+    "id": "global-chef",
+    "org": "global",
+    "framework": "Chef Infra (Cinc)",
+    "target": "host/global/chef-route.conf",
+    "owner": "operations",
+    "durable": false,
+    "files": [
+      "route.rb"
+    ]
+  },
+  {
+    "id": "global-salt",
+    "org": "global",
+    "framework": "Salt",
+    "target": "host/global/salt-route.conf",
+    "owner": "operations",
+    "durable": false,
+    "files": [
+      "route.sls"
+    ]
+  }
+]

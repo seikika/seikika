@@ -463,6 +463,19 @@ impl Checker {
                     format!("scorecard {}: unknown track {t}", s.name),
                 );
             }
+            if let Some(floor) = s
+                .ratchet
+                .as_ref()
+                .and_then(|r| r["newEntitiesAtLeast"].as_str())
+                && floor != "none"
+                && !s.levels.iter().any(|level| level == floor)
+            {
+                self.push(
+                    "xref.level",
+                    format!("/scorecards/{si}/ratchet/newEntitiesAtLeast"),
+                    format!("scorecard {}: unknown new-entity floor {floor:?}; choose none or one of {}", s.name, s.levels.join(", ")),
+                );
+            }
             for (ri, r) in s.rules.iter().enumerate() {
                 if !s.levels.contains(&r.level) {
                     self.push(
