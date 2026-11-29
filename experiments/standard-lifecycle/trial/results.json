@@ -1,0 +1,381 @@
+{
+  "teamsPerArm": 3,
+  "successes": {
+    "native": 0,
+    "seikika": 0
+  },
+  "barMet": false,
+  "arms": {
+    "native": {
+      "stages": {
+        "author1": {
+          "observed": 3,
+          "medianSeconds": 478.779,
+          "tokens": 142325,
+          "shellCalls": 16
+        },
+        "reader1a": {
+          "observed": 1,
+          "medianSeconds": 461.534,
+          "tokens": 51513,
+          "shellCalls": 4
+        },
+        "reader1b": {
+          "observed": 1,
+          "medianSeconds": 500.092,
+          "tokens": 49151,
+          "shellCalls": 2
+        },
+        "author2": {
+          "observed": 1,
+          "medianSeconds": 222.065,
+          "tokens": 37899,
+          "shellCalls": 0
+        },
+        "reader2a": {
+          "observed": 1,
+          "medianSeconds": 363.777,
+          "tokens": 83586,
+          "shellCalls": 0
+        },
+        "reader2b": {
+          "observed": 1,
+          "medianSeconds": 435.339,
+          "tokens": 143032,
+          "shellCalls": 4
+        }
+      },
+      "diagnostics": {
+        "release1": {
+          "decisionCounts": {
+            "fail/missing": 10,
+            "pass/missing": 40,
+            "review/missing": 10,
+            "fail/fail": 2,
+            "pass/fail": 1,
+            "pass/pass": 7,
+            "review/fail": 2
+          },
+          "migrationErrors": {},
+          "agreeingReaderPairs": 0
+        },
+        "release2": {
+          "decisionCounts": {
+            "fail/missing": 24,
+            "pass/missing": 24,
+            "review/missing": 24
+          },
+          "migrationErrors": {
+            "changed": 72,
+            "policyChanged": 72,
+            "refreshSource": 72
+          },
+          "agreeingReaderPairs": 0
+        }
+      },
+      "incorrectRows": [
+        48,
+        39,
+        48
+      ],
+      "handoffFindings": [
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "fail",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        },
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "pass",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        },
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "fail",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        }
+      ]
+    },
+    "seikika": {
+      "stages": {
+        "author1": {
+          "observed": 3,
+          "medianSeconds": 357.698,
+          "tokens": 90320,
+          "shellCalls": 2
+        },
+        "reader1a": {
+          "observed": 0,
+          "medianSeconds": null,
+          "tokens": 0,
+          "shellCalls": 0
+        },
+        "reader1b": {
+          "observed": 0,
+          "medianSeconds": null,
+          "tokens": 0,
+          "shellCalls": 0
+        },
+        "author2": {
+          "observed": 0,
+          "medianSeconds": null,
+          "tokens": 0,
+          "shellCalls": 0
+        },
+        "reader2a": {
+          "observed": 0,
+          "medianSeconds": null,
+          "tokens": 0,
+          "shellCalls": 0
+        },
+        "reader2b": {
+          "observed": 0,
+          "medianSeconds": null,
+          "tokens": 0,
+          "shellCalls": 0
+        }
+      },
+      "diagnostics": {
+        "release1": {
+          "decisionCounts": {
+            "fail/missing": 12,
+            "pass/missing": 48,
+            "review/missing": 12
+          },
+          "migrationErrors": {},
+          "agreeingReaderPairs": 0
+        },
+        "release2": {
+          "decisionCounts": {
+            "fail/missing": 24,
+            "pass/missing": 24,
+            "review/missing": 24
+          },
+          "migrationErrors": {
+            "changed": 72,
+            "policyChanged": 72,
+            "refreshSource": 72
+          },
+          "agreeingReaderPairs": 0
+        }
+      },
+      "incorrectRows": [
+        48,
+        48,
+        48
+      ],
+      "handoffFindings": [
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "fail",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        },
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "fail",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        },
+        {
+          "design1": "fail",
+          "compatibility1": "fail",
+          "adoption1": "fail",
+          "design2": "fail",
+          "compatibility2": "fail",
+          "adoption2": "fail",
+          "iteration2": "fail"
+        }
+      ]
+    }
+  },
+  "roleReceipts": [
+    {
+      "slot": "9f6a3618c2563ba8",
+      "arm": "seikika",
+      "role": "author1",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 441.796,
+      "promptTokens": 24471,
+      "completionTokens": 24000,
+      "shellCalls": 1,
+      "modelCallsWithUsage": 7,
+      "checkpointSeconds": {
+        "design": 60.779
+      }
+    },
+    {
+      "slot": "9341cb4c103e57c4",
+      "arm": "native",
+      "role": "author1",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 541.012,
+      "promptTokens": 65220,
+      "completionTokens": 24000,
+      "shellCalls": 12,
+      "modelCallsWithUsage": 15,
+      "checkpointSeconds": {
+        "design": 258.261
+      }
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "author1",
+      "status": "finished",
+      "handoff": true,
+      "seconds": 191.834,
+      "promptTokens": 3916,
+      "completionTokens": 9109,
+      "shellCalls": 0,
+      "modelCallsWithUsage": 3,
+      "checkpointSeconds": {
+        "design": 79.717,
+        "kit": 65.274
+      }
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "reader1a",
+      "status": "finished",
+      "handoff": true,
+      "seconds": 461.534,
+      "promptTokens": 30428,
+      "completionTokens": 21085,
+      "shellCalls": 4,
+      "modelCallsWithUsage": 6,
+      "checkpointSeconds": {},
+      "decisionOnly": {
+        "pages": 12,
+        "exact": 9,
+        "caseInsensitiveDiagnostic": 9
+      }
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "reader1b",
+      "status": "finished",
+      "handoff": true,
+      "seconds": 500.092,
+      "promptTokens": 26687,
+      "completionTokens": 22464,
+      "shellCalls": 2,
+      "modelCallsWithUsage": 5,
+      "checkpointSeconds": {},
+      "decisionOnly": {
+        "pages": 12,
+        "exact": 0,
+        "caseInsensitiveDiagnostic": 9
+      }
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "author2",
+      "status": "finished",
+      "handoff": true,
+      "seconds": 222.065,
+      "promptTokens": 27942,
+      "completionTokens": 9957,
+      "shellCalls": 0,
+      "modelCallsWithUsage": 3,
+      "checkpointSeconds": {
+        "impact": 40.185,
+        "kit": 98.68
+      }
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "reader2a",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 363.777,
+      "promptTokens": 59586,
+      "completionTokens": 24000,
+      "shellCalls": 0,
+      "modelCallsWithUsage": 4,
+      "checkpointSeconds": {}
+    },
+    {
+      "slot": "c3d8d0362efc4f54",
+      "arm": "native",
+      "role": "reader2b",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 435.339,
+      "promptTokens": 119032,
+      "completionTokens": 24000,
+      "shellCalls": 4,
+      "modelCallsWithUsage": 7,
+      "checkpointSeconds": {}
+    },
+    {
+      "slot": "53cdc91634faa9fd",
+      "arm": "seikika",
+      "role": "author1",
+      "status": "TimeoutError: The read operation timed out",
+      "handoff": false,
+      "seconds": 221.71,
+      "promptTokens": 452,
+      "completionTokens": 3001,
+      "shellCalls": 0,
+      "modelCallsWithUsage": 1,
+      "checkpointSeconds": {
+        "design": 61.597
+      }
+    },
+    {
+      "slot": "5d3eff8619be7943",
+      "arm": "native",
+      "role": "author1",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 478.779,
+      "promptTokens": 16080,
+      "completionTokens": 24000,
+      "shellCalls": 4,
+      "modelCallsWithUsage": 7,
+      "checkpointSeconds": {
+        "design": 277.377
+      }
+    },
+    {
+      "slot": "1ae63a0c8b94d2c1",
+      "arm": "seikika",
+      "role": "author1",
+      "status": "TimeoutError: role token or request limit",
+      "handoff": false,
+      "seconds": 357.698,
+      "promptTokens": 14396,
+      "completionTokens": 24000,
+      "shellCalls": 1,
+      "modelCallsWithUsage": 7,
+      "checkpointSeconds": {
+        "design": 34.056
+      }
+    }
+  ]
+}
