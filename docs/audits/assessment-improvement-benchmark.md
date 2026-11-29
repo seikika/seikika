@@ -6,6 +6,29 @@ Test whether Seikika helps fresh coding agents repair and independently verify r
 
 The design follows Seikika’s DX Benchmark protocol 2. It is a registration candidate. Freeze the repos, task units, executable oracle, prompts, instrumentation, versions, power calculation and participants before the scored round. The [retrospective](assessment-improvement-2026-11-28.md) supplies task types and risks. Hold it out of the scored corpus because this session already developed answers. [DX Benchmark protocol](https://github.com/seikika/seikika/blob/main/docs/design/dx-benchmarks.md)
 
+The [fixture preflight](../../experiments/assessment-improvement-ab/README.md) runs executable native, CSV and Seikika adapters through the handoff boundary. Its [results](../../experiments/assessment-improvement-ab/RESULTS.md) record two design revisions, a live-CLI fixture replay, and the cases that still need measurement with fresh agents.
+
+## Longitudinal standards comparison
+
+Measure the effort to define a shared standard and keep it effective through repeated changes. The hypothesis is that a team using a deterministic check can preserve a standard with less active agent time, fewer tokens, and fewer missed regressions than a team depending on prompts at each change. Seikika adds a second claim: the same check, standard definition, and reporting contract are cheaper to reuse with Seikika than with thin Git and CI glue.
+
+| Arm | Available workflow |
+| --- | --- |
+| Prompt-led | The same written standard, ordinary repo tools, and the same general-purpose agent. A fresh agent can inspect and run checks on demand. There is no prewired standards gate. Observe whether the agent chooses to leave durable automation and charge its setup to this arm. |
+| Minimal deterministic | The same written standard and executable check, wired to Git and CI with a versioned baseline and a short result report. |
+| Seikika core | The same executable check, a reusable standards definition, a checked-in baseline, and the normal report and ratchet. Use the existing assessment record where a criterion genuinely needs judgment. |
+
+Use an identical task corpus, provider, model, tools, budgets, and downstream oracle across arms. Supply a working example for each workflow. Run each arm on a cold start and from a complete handoff. Preserve any automation an arm creates and record its ongoing operating costs. Use the two deterministic arms to test the added product value and the prompt-led arm to test the value of deterministic enforcement.
+
+1. **Define and reach.** Give a maintainer one written standard and an initially failing repository. Measure authoring effort, executable enforcement, remediation, and the report produced at the first independently verified pass.
+2. **Keep.** After the repair, apply an unchanged control, a harmless refactor, a regression, and a missing or stale check result. Start each event without an agent intervention. Record the first gate decision and visibility of evidence, then give a fresh agent the same opportunity to diagnose and recover. Record missed regressions and false blocks separately.
+3. **Evolve.** Apply a declared standard change, including one deliberate tightening, and compare impact on previously verified subjects. Record which rechecks, baseline amendments, or review decisions were necessary and whether the old result remains traceable.
+4. **Transfer.** Reuse the same definition and check on a held-out repository. A new maintainer must publish semantically comparable results. Measure changed policy and glue, setup, tokens, time to first valid report, and future update effort. Spot-check cross-repository report parity against the independent oracle.
+
+Make sustained conformance the primary outcome. Score each arm on the share of later checkpoints with correct gate decisions, fresh evidence, and a reproducible report. Track critical misses and false passes in separate counts. Compare pre-intervention gates and final dispositions. Include an inventory-backed control in which a required subject vanishes from otherwise successful probe output. Report cumulative provider tokens and active wall time after checkpoints 1, 3, and the final transfer, with checker runtime and reviewer wait reported separately. Use provider-reported token counts and preserve unavailable usage as null. Apply the existing pilot, power, and independent adjudication rules before scoring. A candidate bar for the token claim is at least 20% lower cumulative tokens at sustained conformance within five percentage points of the rival, with zero new critical misses. Freeze the actual bar and an active-time budget after the excluded pilot and before the scored round.
+
+If the deterministic arms improve reliability or cumulative cost over prompts, keep that guarantee. If minimal Git and CI reaches equivalent sustained conformance and comparable reuse at lower total effort, simplify Seikika toward that implementation. Test optional assessments and handoff tooling in a separately priced change set when a later round shows a need. [Longitudinal fixture preflight](../../experiments/assessment-improvement-ab/README.md#longitudinal-fixture-registration)
+
 ## Arms
 
 | Arm | Agent environment |

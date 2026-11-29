@@ -78,6 +78,21 @@
           "4be5902a"
         ]
       },
+      "benchmark:assessment-improvement-ab": {
+        "method-registered": [
+          "19cc5947",
+          "696e1072",
+          "d13194a7",
+          "f1308c38",
+          "fbdd5deb"
+        ],
+        "open-source-pinned": [
+          "2043e6b0"
+        ],
+        "results-recorded": [
+          "dcc0d7a5"
+        ]
+      },
       "benchmark:box-ab": {
         "sound-method": [
           "9a88adff"
@@ -3613,6 +3628,14 @@
         },
         "level": "silver"
       },
+      "benchmark:assessment-improvement-ab": {
+        "failing": {
+          "method-registered": 5,
+          "open-source-pinned": 1,
+          "results-recorded": 1
+        },
+        "level": "bronze"
+      },
       "benchmark:backstage-compare": {
         "level": "gold"
       },
@@ -3761,6 +3784,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "bronze",
         "unknown": [
@@ -3897,6 +3930,9 @@
       "workflow:.github/workflows/codeql.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/crates-registry-smoke.yml": {
         "level": "gold"
       },
@@ -3966,6 +4002,12 @@
           "cancels-superseded-runs": 1
         },
         "level": "none",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/community-rubric.yml": {
+        "level": "bronze",
         "unknown": [
           "fast-feedback"
         ]
@@ -5421,6 +5463,9 @@
       "doc:experiments/actions-gitlab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/assessment-improvement-ab/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/assessment-replay/README.md": {
         "level": "silver"
       },
@@ -5799,6 +5844,9 @@
         "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/assessment-improvement-ab/README.md": {
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {

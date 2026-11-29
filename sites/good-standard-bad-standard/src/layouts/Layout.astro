@@ -54,7 +54,9 @@ const current = Astro.url.pathname;
       </nav>
     </header>
     <main id="main" class="wrap">
+      <Fragment set:html="<!--email_off-->" />
       <slot />
+      <Fragment set:html="<!--/email_off-->" />
     </main>
     <footer class="wrap">
       <a class="brand" href="/">

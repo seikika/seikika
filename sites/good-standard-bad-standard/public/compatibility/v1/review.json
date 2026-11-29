@@ -1,0 +1,115 @@
+{
+  "rubricVersion": 1,
+  "reviewedOn": "2026-11-28",
+  "method": "Two independent agent sessions received only the rubric, case packet and status instructions. Their responses were locked before either saw the initial key or the other response. Both used Codex. Reasons below are condensed from their responses.",
+  "initialKey": {
+    "required-field": "verified",
+    "median": "verified",
+    "golden-files": "verified",
+    "report-only": "contrary",
+    "first-invocation": "unknown",
+    "vendor-demo": "unknown",
+    "triage": "verified",
+    "alias": "unknown",
+    "blocked-provider": "unknown",
+    "two-harnesses": "verified"
+  },
+  "reviews": [
+    {
+      "evaluator": "A",
+      "answers": {
+        "required-field": {
+          "status": "verified",
+          "reason": "Obligation, field type and scoped exception are specified."
+        },
+        "median": {
+          "status": "verified",
+          "reason": "The fixed protocol produces a reproducible median."
+        },
+        "golden-files": {
+          "status": "verified",
+          "reason": "Versioned inputs, expected outputs and a comparator are provided."
+        },
+        "report-only": {
+          "status": "contrary",
+          "reason": "The sole required job masks an observed violation."
+        },
+        "first-invocation": {
+          "status": "contrary",
+          "reason": "The only inspected quickstart demonstrably omits the required success condition."
+        },
+        "vendor-demo": {
+          "status": "unknown",
+          "reason": "The vendor example and download count identify no downstream case."
+        },
+        "triage": {
+          "status": "verified",
+          "reason": "Project-specific instructions bound the input, required action, expected diagnostic and triage."
+        },
+        "alias": {
+          "status": "unknown",
+          "reason": "Deduplication leaves one successful harness."
+        },
+        "blocked-provider": {
+          "status": "unknown",
+          "reason": "Birch did not reach inference and produced no task result."
+        },
+        "two-harnesses": {
+          "status": "verified",
+          "reason": "Two distinct harnesses passed a common task, with an independent oracle and published logs."
+        }
+      }
+    },
+    {
+      "evaluator": "B",
+      "answers": {
+        "required-field": {
+          "status": "verified",
+          "reason": "The explicit obligation covers the scope and replay exception."
+        },
+        "median": {
+          "status": "verified",
+          "reason": "The procedure and oracle are reproducible."
+        },
+        "golden-files": {
+          "status": "verified",
+          "reason": "Versioned cases include published expected outcomes."
+        },
+        "report-only": {
+          "status": "contrary",
+          "reason": "The observed violation passes the only required check."
+        },
+        "first-invocation": {
+          "status": "contrary",
+          "reason": "The inspected sole walkthrough expressly lacks the required expected outcome."
+        },
+        "vendor-demo": {
+          "status": "unknown",
+          "reason": "First-party use and downloads leave external adoption unresolved."
+        },
+        "triage": {
+          "status": "verified",
+          "reason": "The fixture, action, expected diagnostic and failure triage are bounded."
+        },
+        "alias": {
+          "status": "unknown",
+          "reason": "A second execution of one harness leaves a second harness untested."
+        },
+        "blocked-provider": {
+          "status": "unknown",
+          "reason": "A provider failure supplies no second answer."
+        },
+        "two-harnesses": {
+          "status": "verified",
+          "reason": "Published artifacts show two distinct harnesses passing the same independently graded task."
+        }
+      }
+    }
+  ],
+  "decision": {
+    "id": "first-invocation",
+    "initial": "unknown",
+    "final": "contrary",
+    "rationale": "Both reviewers identified a scoped counterexample. The named and inspected sole quickstart omits a required success condition. If the packet were only an excerpt, the evidence would be incomplete and unknown would be appropriate."
+  }
+}

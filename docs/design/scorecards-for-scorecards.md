@@ -347,6 +347,58 @@ The [PR assessment pilot](pr-assessments.md) scopes deterministic checks and adv
 to a candidate diff. It keeps evidence, runs and budgets outside the entity-assessment baseline
 under D01M8D9AK7Q9B18B10FC38WB2BQ.
 
+### Exchange review packets
+
+After a reviewer accepts an assignment, collect their exact cohort from a clean checkout.
+Use the actual independent reviewer's identity. Put the cohort, queue, and run record in a
+working directory outside the checkout so the artifacts do not affect its Git status.
+
+```sh
+seikika assess check .seikika --skip runner,github-actions --queue \
+  --campaign review-assessment-evidence --rubric assessment-quality \
+  --entity-file "$REVIEW_WORKDIR/cohort.txt" --reviewer "$REVIEWER" --with-briefs --share-rubrics \
+  --run-manifest "$REVIEW_WORKDIR/issued.run.json" -o json > "$REVIEW_WORKDIR/issued.json"
+python3 scripts/assessment-intake.py issue \
+  --queue "$REVIEW_WORKDIR/issued.json" --manifest "$REVIEW_WORKDIR/issued.run.json" \
+  --reviewer "$REVIEWER" --kind agent > "$REVIEW_WORKDIR/packet.json"
+```
+
+The packet carries the rubric, source paths, facts, versions, and a stable assignment ID for
+each subject in that snapshot. The maximum is 20 subjects. An optional `--cohort roles.json` map
+can label each selected ID `new`, `returning`, or `control`. Controls retain a queue fingerprint
+without receiving an assignment ID. Use a known queue or passing subject for a control.
+
+The reviewer returns a JSON object with `format: seikika-assessment-return/v1`, their `reviewer`
+name, and a `results` array. Each result contains its `assignmentId` and `verdicts`, using the
+assessment rubric's criterion, verdict, reason, and suggestion fields. Include other review
+authors as `contributors` and all decisive repository-relative source files as `evidencePaths`.
+Each verdict needs a source-backed reason. A fail or unsure needs a follow-up. Partial returns
+are valid and retain the unreturned assignment IDs.
+
+Capture the same cohort again on the clean current checkout with the same checker, connector
+selection, and reviewer. Keep the queue unfiltered by action. Use a packet retained by the
+operator and verify the sender's identity through the review channel.
+
+```sh
+python3 scripts/assessment-intake.py receive \
+  --packet "$REVIEW_WORKDIR/packet.json" --results "$REVIEW_WORKDIR/return.json" \
+  --queue "$REVIEW_WORKDIR/current.json" --manifest "$REVIEW_WORKDIR/current.run.json" \
+  --reviewer "$REVIEWER" > "$REVIEW_WORKDIR/receipt.json"
+```
+
+The command checks assignment identity, current versions, contributor overlap, and controls.
+If the Git tree changed, it verifies both trees against the recorded commits. Reuse requires
+unchanged assessment and destination review paths, unchanged original and returned citations,
+and tracked regular files for the declared evidence. Seek a fresh judgment when the decisive
+evidence depends on changed or untracked files, dynamic inputs, or external facts.
+
+The receipt marks each returned item ready or rejected. A rejected item or changed control
+exits 1 and retains the receipt. An invalid capture or unverifiable Git comparison exits 2.
+The receipt contains draft assessment documents, and the operator stages the chosen ready
+documents at their declared paths after reading and reproducing the cited evidence. Run
+`seikika assess check` for freshness and the campaign ratchet before counting independent passes.
+The [fixture preflight](../../experiments/assessment-improvement-ab/RESULTS.md) exercises the round trip.
+
 **First assessments (by this session's agent, using the brief):**
 
 | Entity | Verdict | Finding |

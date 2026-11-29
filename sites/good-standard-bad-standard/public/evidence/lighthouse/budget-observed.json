@@ -1,0 +1,18 @@
+{
+  "lighthouse": "13.6.0",
+  "budget": 90,
+  "observations": [
+    {
+      "variant": "clean",
+      "samples": [100, 100, 100],
+      "median": 100,
+      "meetsBudget": true
+    },
+    {
+      "variant": "regressed",
+      "samples": [56, 56, 56],
+      "median": 56,
+      "meetsBudget": false
+    }
+  ]
+}

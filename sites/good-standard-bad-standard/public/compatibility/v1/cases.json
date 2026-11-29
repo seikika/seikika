@@ -1,0 +1,62 @@
+[
+  {
+    "id": "required-field",
+    "dimension": "definition",
+    "question": "Does the published rule define its obligation?",
+    "packet": "The versioned Packet v2 specification states: production event envelopes MUST contain a nonempty trace_id string. Replay envelopes MAY omit it. A table defines production and replay envelopes."
+  },
+  {
+    "id": "median",
+    "dimension": "measurement",
+    "question": "Can evaluators reproduce the observation?",
+    "packet": "The protocol specifies three fresh mobile runs on the same route and profile. Sort the three integer scores and take the middle value. The documented input 81, 93, 85 yields 85."
+  },
+  {
+    "id": "golden-files",
+    "dimension": "conformance",
+    "question": "Is there conformance evidence?",
+    "packet": "A public repository contains 12 versioned input envelopes, their expected pass/fail outcomes and a script comparing a candidate validator's output with all 12. One file checks the replay exception."
+  },
+  {
+    "id": "report-only",
+    "dimension": "ci",
+    "question": "Does the inspected build enforce the finding?",
+    "packet": "In the inspected change, CI finds a violating production packet. The job explicitly converts every validator exit to zero, prints a warning, and turns green. The repository's only required check is this job."
+  },
+  {
+    "id": "first-invocation",
+    "dimension": "firstRun",
+    "question": "Can a newcomer verify the first outcome?",
+    "packet": "The only quickstart lists the exact runtime version, install command and an example invocation on a supplied input. It gives no expected output, exit status or explanation of what that first run should show."
+  },
+  {
+    "id": "vendor-demo",
+    "dimension": "adoption",
+    "question": "Does the packet document independent downstream adoption?",
+    "packet": "The tool author demonstrates the rule in its own sample app. The registry lists 20,000 downloads. No downstream organization, application, configuration or implementation is identified."
+  },
+  {
+    "id": "triage",
+    "dimension": "guidance",
+    "question": "Can an agent act on a bounded finding?",
+    "packet": "Reviewed instructions for project Ferry name the payment envelope fixture, direct the agent to validate it against Packet v2 and expect MISSING_TRACE on the production example. If the result differs, inspect its replay flag and validator version before changing code. A worked example demonstrates the procedure."
+  },
+  {
+    "id": "alias",
+    "dimension": "portability",
+    "question": "Is the practice verified in two distinct agent harnesses?",
+    "packet": "Two linked fresh runs on the same task pass the same oracle. The first is labeled Codex CLI and the second OpenAI Codex. Both logs identify the same executable, version and agent harness."
+  },
+  {
+    "id": "blocked-provider",
+    "dimension": "portability",
+    "question": "What does the cross-harness evidence establish?",
+    "packet": "On the same fixture, harness Alder completes the task and passes. Harness Birch starts but its provider returns an authentication error before inference. It produces no task answer or grade."
+  },
+  {
+    "id": "two-harnesses",
+    "dimension": "portability",
+    "question": "What does the scoped comparison establish?",
+    "packet": "Alder and Birch are independently identified harnesses. On the same fixed task, each returns a candidate answer. An independent oracle grades both answers pass, and both versioned run logs and outputs are published."
+  }
+]

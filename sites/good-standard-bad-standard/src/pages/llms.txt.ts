@@ -12,6 +12,8 @@ export function GET() {
       "## Catalog",
       "",
       "- [Community rubric, research and how to challenge a score](/about/)",
+      "- [Rubric self-assessment](/standards/community-rubric/index.md)",
+      "- [Reviewer compatibility kit](/compatibility/)",
       "- [Standards by category](/index.md)",
       "- [Structured records, commands, evidence scores and skill URLs](/catalog.json)",
       "- [Discover agent skills and verify their digests](/.well-known/agent-skills/index.json)",
