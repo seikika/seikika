@@ -65,7 +65,7 @@ acceptance scripts `scripts/m2…m4-acceptance.sh` need Postgres 16; M3 and M4 a
 Shell script checks use [the shell standards package](./packages/shell/README.md). Run
 `shfmt -i 2 -ci -d tests/shell/*.bats` and `bats tests/shell` for the isolated regression suite.
 
-Every internal build session participates in the standards pilot. Before editing, identify the scorecard, track, active campaign targets and assessment criteria that apply to your change. Use an installed task skill when one matches. For other tasks, inspect the local portal with `seikika describe portal .seikika` and consult the applicable standard directly. Record the checks you actually ran and any ambiguous scope, missing evidence or misleading guidance in your normal PR handoff. [File-size pilot and examples](experiments/file-size-authoring/README.md)
+Use the standards authoring workflow for every internal build session. Before editing, identify the scorecard, track, active campaign targets and assessment criteria that apply to your change. Use an installed task skill when one matches. For other tasks, inspect the local portal with `seikika describe portal .seikika` and consult the applicable standard directly. Record the checks you actually ran and any ambiguous scope, missing evidence or misleading guidance in your normal PR handoff. Use concrete findings to propose revisions to the standard or the workflow. [File-size trial and examples](experiments/file-size-authoring/README.md)
 
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 

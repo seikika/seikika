@@ -15,6 +15,10 @@ Maintain the obligation, scope, rationale and repair guidance alongside the exec
 
 Apply the same discipline to the standards themselves. A passing fixture shows what a check did on that input. A consumer trial shows whether following the advice helped someone finish the task. A claim of independent adoption or cross-harness portability needs its own evidence. [Review a standard](/packages/meta-scoring/#review-the-advice-a-standard-gives) · [Good Standard, Bad Standard methodology](https://goodstandardbadstandard.com/about/)
 
+### The default workflow for internal builds
+
+Before editing, find the applicable scorecard, track, campaign targets and review criteria. Start with the generated task skill where one exists, or read the portal and its standard directly. After editing, run the scoped deterministic checks, exercise the consumer behavior the standard protects, and collect evidence for any required judgment. Include the results and remaining uncertainties in the normal pull request handoff. When an instruction fails on a real consumer, send the owner the counterexample so the workflow can evolve. [Working with generated skills](/operators/compiled-skills/) · [Recording assessments](/operators/assessments/)
+
 ## Give affected teams a voice
 
 A team can agree that every release needs approval and still reject a requirement to put approval in a particular workflow file. If a generator overwrites that file, the team can show the author what happens on the next build. The disagreement is about where the approval lives. A failing check alone tells the author very little about it.

@@ -37,7 +37,7 @@ See the [assessment schema](https://github.com/seikika/seikika/blob/main/crates/
 
 ## Read the writing assessment for a public guide
 
-In Seikika's own catalog, open **Assessments → Rubrics → Writing quality**. The coverage counts include the task guides selected for the pilot. Open a page in the catalog to see its structural score and writing assessment together. Follow the assessment link for the criterion verdicts, reviewer, evidence and suggested changes.
+In Seikika's own catalog, open **Assessments → Rubrics → Writing quality**. The coverage counts include the task guides selected by the portal’s writing scope. Open a page in the catalog to see its structural score and writing assessment together. Follow the assessment link for the criterion verdicts, reviewer, evidence and suggested changes.
 
 From the source checkout, with the matching CLI and workspace connector installed, run:
 

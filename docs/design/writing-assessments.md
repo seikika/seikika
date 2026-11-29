@@ -1,6 +1,6 @@
 # Make the writing standard measurable in the catalog
 
-*Status:* Implemented as an advisory pilot for two public operator guides. The benchmark compared the frozen structural checker, the canonical guide and the bound rubric. Reviewers in both guide arms caught 30/30 seeded defects, including eight critical errors, and flagged the same healthy passage. All six writers repaired the reader task. The pilot demonstrates catalog traceability and freshness. Incremental editorial accuracy, authoring gains and transfer to other model tiers remain open. [Benchmark and receipts](../../experiments/writing-assessments/README.md)
+*Status:* The standards authoring workflow is the default for internal builds. The writing assessment currently covers two public operator guides and reports advisory editorial judgments. The benchmark compared the frozen structural checker, the canonical guide and the bound rubric. Reviewers in both guide arms caught 30/30 seeded defects, including eight critical errors, and flagged the same healthy passage. All six writers repaired the reader task. The pilot demonstrates catalog traceability and freshness. Incremental editorial accuracy, authoring gains and transfer to other model tiers remain open. [Benchmark and receipts](../../experiments/writing-assessments/README.md)
 
 The investigation and criteria below were recorded against the tree merged in PR #198 before the trial.
 
