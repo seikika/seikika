@@ -17,6 +17,7 @@ const preview = ref<{
 const result = ref("");
 const error = ref("");
 const busy = ref(false);
+const pending = ref<"preview" | "dispatch" | null>(null);
 let revision = 0;
 const actions = computed(() => (props.data.actions ?? []).filter(action => !props.entity || action.entities.includes(props.entity)));
 const action = computed(() => actions.value[chosen.value]);
@@ -40,6 +41,7 @@ watch([action, target, inputs], () => {
   result.value = "";
   error.value = "";
   busy.value = false;
+  pending.value = null;
 }, { deep: true });
 
 function title(item: ReportAction) {
@@ -102,11 +104,13 @@ function show(v: unknown) {
 
 async function submit(dispatch: boolean) {
   const item = action.value;
-  if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token))) return;
+  if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token || preview.value.blockers?.length))) return;
   const id = ++revision;
   error.value = "";
   result.value = "";
   busy.value = true;
+  pending.value = dispatch ? "dispatch" : "preview";
+  if (!dispatch) preview.value = undefined;
   try {
     const parameters = inputsFor(item);
     if (!live.value || !props.request) {
@@ -121,7 +125,7 @@ async function submit(dispatch: boolean) {
     }) });
     if (id !== revision) return;
     const body = response.body as { detail?: string; id?: string; state?: string } & NonNullable<typeof preview.value>;
-    if (response.status >= 400) throw new Error(body?.detail || "Action request failed.");
+    if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
       result.value = [body?.id, body?.state].filter(Boolean).join(" · ") || "Action submitted.";
       preview.value = undefined;
@@ -129,9 +133,12 @@ async function submit(dispatch: boolean) {
       preview.value = body;
     }
   } catch (reason) {
-    if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
+    if (id === revision) {
+      if (dispatch) preview.value = undefined;
+      error.value = reason instanceof Error ? reason.message : String(reason);
+    }
   } finally {
-    if (id === revision) busy.value = false;
+    if (id === revision) { busy.value = false; pending.value = null; }
   }
 }
 </script>
@@ -171,18 +178,26 @@ async function submit(dispatch: boolean) {
           </label>
           <div class="report-filters">
             <button type="submit" :disabled="busy">Preview action</button>
-            <button type="button" :disabled="!live || busy || !preview?.confirm_token" @click="submit(true)">Dispatch action</button>
+            <button type="button" :disabled="!live || busy || !preview?.confirm_token || Boolean(preview?.blockers?.length)" @click="submit(true)">Dispatch action</button>
           </div>
           <p v-if="!live" class="sub">Preview only. Action dispatch requires a running portal.</p>
+          <p v-else-if="preview?.blockers?.length" class="sub">Resolve the blockers below before dispatching.</p>
+          <p v-else-if="preview && !preview.confirm_token" class="sub">This preview cannot be dispatched. Request a new preview or contact your portal operator.</p>
+          <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : "Submitting action…" }}</p>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>
         <p v-if="result" role="status">{{ result }}</p>
         <div v-if="preview" aria-live="polite">
           <h3>Dispatch preview</h3>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
-          <ul v-if="preview.blockers?.length || preview.warnings?.length">
-            <li v-for="(line, index) in [...(preview.blockers ?? []), ...(preview.warnings ?? [])]" :key="index">{{ line }}</li>
-          </ul>
+          <template v-if="preview.blockers?.length">
+            <h4>Blockers</h4>
+            <ul><li v-for="(line, index) in preview.blockers" :key="index">{{ line }}</li></ul>
+          </template>
+          <template v-if="preview.warnings?.length">
+            <h4>Warnings</h4>
+            <ul><li v-for="(line, index) in preview.warnings" :key="index">{{ line }}</li></ul>
+          </template>
           <pre v-if="preview.effects != null">{{ show(preview.effects) }}</pre>
           <p v-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
         </div>
