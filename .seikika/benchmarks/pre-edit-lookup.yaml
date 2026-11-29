@@ -7,9 +7,9 @@ records:
     hypotheses: [scope-discovery, repair-quality]
     rival: Use the existing CLI, generated skill and local repository files.
     repos:
-      - seikika/seikika@ac0522c9
-      - seikika/seikika@a5d9f656
-      - seikika/seikika@a41a4021
+    - seikika/seikika@ac0522c9
+    - seikika/seikika@a5d9f656
+    - seikika/seikika@a41a4021
     status: complete
     ran: 2026-11-29
     outcome: >-

@@ -128,6 +128,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:pre-edit-lookup": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:ratchet-replay": {
         "sound-method": [
           "9a88adff"
@@ -624,6 +629,11 @@
           "a1817f31"
         ]
       },
+      "example:experiments/pre-edit-lookup/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:experiments/writing-assessments/authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -877,6 +887,14 @@
       "skill:plugins/seikika-operator/skills/skills-compile": {
         "has-evals": [
           "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/skills-preflight": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
         ]
       },
       "skill:plugins/seikika-operator/skills/test": {
@@ -3693,6 +3711,12 @@
       "benchmark:pin-repair-ab": {
         "level": "gold"
       },
+      "benchmark:pre-edit-lookup": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:ratchet-replay": {
         "failing": {
           "sound-method": 1
@@ -5520,6 +5544,9 @@
       "doc:experiments/pin-repair-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/pre-edit-lookup/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/rebellion-ab/README.md": {
         "level": "silver"
       },
@@ -5674,6 +5701,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/skills-compile/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/skills-preflight/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/test/SKILL.md": {
@@ -5911,6 +5941,12 @@
       },
       "example:experiments/pin-repair-ab/README.md": {
         "level": "gold"
+      },
+      "example:experiments/pre-edit-lookup/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/rebellion-ab/README.md": {
         "level": "gold"
@@ -6573,6 +6609,13 @@
       "skill:plugins/seikika-operator/skills/skills-compile": {
         "failing": {
           "has-evals": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/skills-preflight": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
         },
         "level": "silver"
       },
@@ -13143,6 +13186,9 @@
       "command:skills-compile": {
         "level": "silver"
       },
+      "command:skills-preflight": {
+        "level": "silver"
+      },
       "command:test": {
         "level": "silver"
       },
@@ -13497,6 +13543,9 @@
         "level": "skipped"
       },
       "command:skills-compile": {
+        "level": "skipped"
+      },
+      "command:skills-preflight": {
         "level": "skipped"
       },
       "command:test": {

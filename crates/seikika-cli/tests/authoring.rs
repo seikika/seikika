@@ -85,3 +85,39 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     let error = compile(root, &install, 2);
     assert!(String::from_utf8_lossy(&error.stderr).contains("missing guide heading"));
 }
+
+/// seikika skills preflight must work before the file or a connector binary exists.
+#[test]
+fn preflight_identifies_a_prospective_page_and_its_review_scope() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let path = "npm/site/src/content/docs/operators/proposed-preflight-test.md";
+    assert!(!root.join(path).exists());
+    let run = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .current_dir(root)
+        .env("SEIKIKA_CONNECTORS_DIR", "/no-installed-connectors")
+        .args(["skills", "preflight", path, "--portal", PORTAL])
+        .output()
+        .unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+    assert_eq!(plan["existing"], false);
+    assert!(plan["snapshot"].is_null());
+    assert!(
+        plan["scorecards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|card| card["name"] == "maintainer-site" && card["state"] == "applies")
+    );
+    assert!(
+        plan["rubrics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|rubric| rubric["name"] == "writing-quality" && rubric["state"] == "outside")
+    );
+}

@@ -174,7 +174,7 @@ impl Lookup<'_> {
                 _ => "pending",
             };
             rows.campaigns.push(json!({"name":c.name,"kind":subject.kind,"entity":id,"state":state,
-                "status":progress.map(|p|&p.status),"track":c.track,"targetPercent":c.target_percent(),
+                "status":progress.map(|p|p.status.clone()).unwrap_or_else(||seikika_derive::campaign_status(c, &seikika_derive::utc_ymd_today())),"track":c.track,"targetPercent":c.target_percent(),
                 "targets":c.includes,"ci":"goal; blocking requires a configured CI gate"}));
         }
     }
@@ -397,8 +397,7 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
         // A prospective lookup needs policy and declared paths only. Avoid running consumer tools.
         let source = seikika_model::load::load(&options.portal).map_err(|e| e.to_string())?;
         let m = crate::portal::manifest_from(&source)?;
-        let d = report::derive_live(&m, &Default::default());
-        (m, d)
+        (m, Derived::default())
     };
     let portal = shell_arg(&options.portal.to_string_lossy());
     let skip = if options.skip.is_empty() {
