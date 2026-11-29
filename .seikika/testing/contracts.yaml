@@ -68,10 +68,7 @@
   - crates/seikika-cli/src/server.rs
   - crates/seikika-authz/src/authn.rs
   - image/Dockerfile
-  tests:
-  - crates/seikika-cli/src/server.rs
-  - crates/seikika-api/tests/authz.rs
-  - crates/seikika-api/tests/mcp.rs
+  tests: [crates/seikika-cli/src/server.rs, crates/seikika-api/tests/api.rs]
   ci: .github/workflows/ci.yml
 
 - id: product-security-connector-isolation
