@@ -70,7 +70,12 @@ watch([selectedId, selectedCase], () => {
 let lastSignature = "";
 let lastCommand: Record<string, unknown> = {};
 async function submit() {
-  if (busy.value || !assignment.value || !action.value || !reason.value.trim()) return;
+  if (busy.value || !assignment.value || !action.value) return;
+  if (!reason.value.trim()) {
+    failed.value = true;
+    message.value = "Enter a reason for this decision.";
+    return;
+  }
   const binding = assignment.value.binding;
   const fields = {
     assignment: binding.id, revision: current.value?.assignment.revision ?? binding.revision, action: action.value,
@@ -91,7 +96,10 @@ async function submit() {
     if (response.status !== 200) {
       failed.value = true;
       message.value = response.body?.detail ?? "Could not record the decision.";
-      if (response.status === 409) reload();
+      if (response.status === 409) {
+        message.value += " Review the current case state and history before submitting again.";
+        reload();
+      }
       return;
     }
     selectedCase.value = response.body.caseId;

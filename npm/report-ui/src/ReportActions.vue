@@ -111,6 +111,8 @@ async function submit(dispatch: boolean) {
   busy.value = true;
   pending.value = dispatch ? "dispatch" : "preview";
   if (!dispatch) preview.value = undefined;
+  let requestSent = false;
+  let responseStatus: number | undefined;
   try {
     const parameters = inputsFor(item);
     if (!live.value || !props.request) {
@@ -119,11 +121,13 @@ async function submit(dispatch: boolean) {
       return;
     }
     const uri = "/v1/actions/" + encodeURIComponent(item.name) + (dispatch ? "/runs" : "/previews");
+    requestSent = true;
     const response = await props.request(uri, { method: "POST", body: JSON.stringify({
       entity: item.target || target.value || null, inputs: parameters,
       ...(dispatch ? { confirm_token: preview.value?.confirm_token } : {}),
     }) });
     if (id !== revision) return;
+    responseStatus = response.status;
     const body = response.body as { detail?: string; id?: string; state?: string } & NonNullable<typeof preview.value>;
     if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
@@ -135,7 +139,9 @@ async function submit(dispatch: boolean) {
   } catch (reason) {
     if (id === revision) {
       if (dispatch) preview.value = undefined;
-      error.value = reason instanceof Error ? reason.message : String(reason);
+      const detail = reason instanceof Error ? reason.message : String(reason);
+      const uncertain = dispatch && requestSent && (responseStatus == null || responseStatus === 0 || responseStatus >= 500);
+      error.value = uncertain ? detail + " The action may have been submitted. Check its status before trying again." : detail;
     }
   } finally {
     if (id === revision) { busy.value = false; pending.value = null; }
