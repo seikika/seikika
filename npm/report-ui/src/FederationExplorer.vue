@@ -100,6 +100,7 @@ const relationshipRows = computed(() => {
     reverse.value ? { parent: entry.id, child: other } : { parent: other, child: entry.id }));
   return relationHierarchy(nodes, edges);
 });
+const hasObservations = computed(() => list.value.some(entry => history.value.bins.has(entry.id)));
 const results = computed(() => groupEntries(props.scoped, list.value, groups.value, history.value.bins));
 const kinds = computed(() => Object.keys(props.scoped.catalog).filter(k => props.scoped.catalog[k].length).sort());
 function addGroup(event: Event) {
@@ -162,7 +163,7 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
           <label>Group by <select aria-label="Add grouping" @change="addGroup"><option value="">Add property…</option>
             <option v-for="[key, title] in options.filter(([key]) => !groups.includes(key))" :key="key" :value="key">{{ title }}</option>
           </select></label>
-          <button type="button" @click="reset">Reset view</button>
+          <button type="button" class="reset-view" @click="reset">Reset view</button>
         </div>
         <div v-if="filters.length" class="explorer-groups" aria-label="Property filters">
           <button v-for="f in filters" :key="f.field" type="button" :aria-label="'Remove filter ' + f.field"
@@ -175,7 +176,7 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
             @click="groups = groups.filter(x => x !== g)">{{ options.find(o => o[0] === g)?.[1] ?? g }} ×</button></span>
         </div>
         <RelationTable v-if="list.length" :rows="results" :caption="list.length.toLocaleString() + ' matching entities'"
-          count-label="Entities" :series-label="history.end ? 'Assessments · 7 days through ' + history.end + ' UTC' : undefined" />
+          count-label="Entities" :series-label="hasObservations ? 'Assessments · 7 days through ' + history.end + ' UTC' : undefined" />
         <p v-else role="status">No entities match this view.</p>
       </template>
     </div>
@@ -187,9 +188,30 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
 .explorer-bar,.explorer-panel { padding:.6rem .85rem; }
 .explorer-panel { border-top:1px solid var(--line); min-width:0; }
 button,input,select { font:inherit; max-width:100%; }
-.explorer-title,.explorer-switch button,.explorer-groups button { color:var(--accent); background:var(--accent-bg); border:0; border-radius:.25rem; padding:.25rem .55rem; cursor:pointer; }
-.explorer-title { font-weight:650; } .explorer-switch button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); }
+.explorer-title,.explorer-switch button,.explorer-groups button,.page-entities,.reset-view {
+  color:var(--accent); background:var(--accent-bg); border:1px solid transparent; border-radius:.35rem;
+  padding:.3rem .6rem; cursor:pointer; line-height:1.35;
+}
+.explorer-title { font-weight:650; }
+.explorer-switch { border-bottom:1px solid var(--line); gap:.25rem; margin-block-end:.65rem; }
+.explorer-switch button { background:transparent; border-radius:.25rem .25rem 0 0; padding:.45rem .7rem; }
+.explorer-switch button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); background:var(--accent-bg); }
+.page-entities,.reset-view { background:var(--card); border-color:var(--line); }
 .origin { font-size:.9em; overflow-wrap:anywhere; } .scope { margin-inline-start:auto; }
-.scope select { max-width:min(24rem,65vw); } .explorer-filters,.explorer-groups { margin-block:.6rem; }
-.explorer-filters label { display:grid; gap:.1rem; color:var(--muted); } .explorer-filters select { width:min(13rem,65vw); }
+.scope select { max-width:min(24rem,65vw); }
+.explorer-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); align-items:end; margin-block:.65rem; }
+.explorer-filters label { display:grid; gap:.2rem; color:var(--muted); font-size:.9em; min-width:0; }
+.explorer-filters select,.explorer-filters input,.scope select {
+  box-sizing:border-box; color:var(--fg); background:var(--card); border:1px solid var(--line);
+  border-radius:.35rem; padding:.35rem .45rem; margin:0; height:2.25rem; font-size:1rem;
+}
+.explorer-filters select,.explorer-filters input { width:100%; }
+.reset-view { justify-self:start; height:2.25rem; }
+.explorer-groups { margin-block:.5rem; }
+@media (max-width:540px) {
+  .explorer-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scope { margin-inline-start:0; }
+  .explorer-switch { gap:.1rem; }
+  .explorer-switch button { font-size:.9em; padding:.4rem .45rem; }
+}
 </style>
