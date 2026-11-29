@@ -8,6 +8,8 @@ Use three fresh author sessions per arm with identical harness, model, tool perm
 
 Also report individual held-out verdicts, a pre-run plan when observable, whether the supplied real candidate and baseline were exercised, and the min/median/max wall time, tool calls and reported token usage per arm. Missing telemetry stays unknown. Cost is descriptive; a quality win alone cannot establish an efficiency win. Count authored Python lines separately from the setup and maintenance of the Seikika standard. Record both arms' friction, including failures to find or use guidance.
 
+A result above the threshold warrants a transfer trial on a second repository and language before making this workflow the default for benchmark authors. A result below it leaves adoption optional; use the sealed counterexamples to identify a concrete weakness before registering a new round. This pilot deliberately uses one pinned upstream repository and one task, narrower than the repository’s multi-repository DX guidance. It cannot support a general productivity or portability claim.
+
 ## Procedure
 
 1. Review the standard against the Lighthouse saved-report mismatch, a sound narrower claim, and an end-to-end checkout with known accepted and rejected changes. Resolve substantive review findings before scored dispatch.
