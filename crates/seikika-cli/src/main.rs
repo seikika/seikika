@@ -57,6 +57,9 @@ enum Command {
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
     Validate {
+        /// Validate every explicitly declared local component and its fixtures.
+        #[arg(long)]
+        tree: bool,
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
@@ -732,7 +735,7 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => fail(e),
         },
-        Command::Validate { path, format } => validate(&path, format),
+        Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
             path, base, format, ..
@@ -952,7 +955,10 @@ fn derive(path: &std::path::Path, out: Option<&std::path::Path>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn validate(path: &std::path::Path, format: Format) -> ExitCode {
+fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
+    if tree {
+        return report::tree::validate(path, format);
+    }
     let report = match seikika_model::validate_portal(path) {
         Ok(r) => r,
         Err(e) => {

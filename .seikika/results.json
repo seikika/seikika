@@ -5209,6 +5209,9 @@
       "doc:docs/decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5237,6 +5240,9 @@
         "level": "silver"
       },
       "doc:docs/design/compiled-skill-rollout.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/component-portals.md": {
         "level": "silver"
       },
       "doc:docs/design/connector-control.md": {
@@ -5504,6 +5510,9 @@
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/nested-monorepo/README.md": {
         "level": "silver"
       },
       "doc:examples/openfga-portal/README.md": {
@@ -5824,6 +5833,9 @@
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/nested-monorepo/README.md": {
         "level": "gold"
       },
       "example:examples/openfga-portal/README.md": {

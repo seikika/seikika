@@ -153,6 +153,8 @@ export interface ReportData {
   federationStatus?: { code: string; detail: string; pending: boolean };
   actions?: ReportAction[];
   children?: ReportChild[];
+  /** Deep publications use one-based node indices. Parent zero denotes this report. */
+  sourceTree?: (ReportChild & { parent: number })[];
   catalogAliases?: CatalogAlias[];
   entities?: Record<string, ReportEntity>;
   assessmentKinds?: string[];

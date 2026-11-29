@@ -10,6 +10,11 @@ portal:
   owner: group:maintainers
   seikika: "0.1"
 
+# Proposal calibration uses its own evidence collector and rules.
+federation:
+  components:
+    benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
+
 policies:
   # Logs and reviews whose past entries are never rewritten (AGENTS.md), so wording rules
   # introduced later don't apply to them.

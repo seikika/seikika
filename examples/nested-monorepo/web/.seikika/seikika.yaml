@@ -1,0 +1,5 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: app, owner: group:platform, seikika: "0.1"}
+include:
+  - package: ../../../../packages/file-size
+    with: {files: [src/*.ts], limit: 2}

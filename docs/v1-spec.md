@@ -423,6 +423,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika token create --user U` | Create a personal access token (printed once) |
 | `seikika get|query|search|graph|owner|explain|score|refresh|actions` | Read commands, each calling the MCP tool of the same purpose (`-o md|json|yaml`) |
 | `seikika mcp` | Stdio MCP server bridging to a portal's `/mcp` (for agent harnesses) |
+| `seikika validate <portal> --tree` / `seikika report <portal> --tree` | Validate the declared local component manifests and fixtures, or build their offline publication bottom-up. Outputs snapshot JSON, HTML or a web directory. See [component portals](./design/component-portals.md). |
 | `seikika run [<action>] [--entity ID] [-i k=v] [--confirm TOKEN \| --yes] [--verify ID] [--runs] [--wait] [--approve\|--reject ID] [--url URL]` | Actions: list, preview, run, approve and verify in a checkout (a parent's holds approvals), or with `--url` on a served portal (federated-actions §6.4) |
 | `seikika connector refresh|resync|test` | Connector operations and the conformance kit |
 | `seikika login` | OIDC device flow or PAT |

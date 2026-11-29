@@ -17,6 +17,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod publications;
+mod source_tree;
+use source_tree::child_report;
 pub mod rebellion;
 mod rebellion_metrics;
 pub use publications::ReportPublications;
@@ -318,6 +320,29 @@ pub fn snapshot_with_publications(
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
 ) -> Value {
+    compose_snapshot(m, d, starts, audience, publications, Vec::new())
+}
+
+/// Compose an offline report from the current evaluation and its reviewed local components.
+/// Descendant actions are stripped at the publication boundary.
+pub fn component_snapshot(
+    m: &Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    publications: &ReportPublications,
+    components: Vec<Value>,
+) -> Value {
+    compose_snapshot(m, d, starts, None, publications, components)
+}
+
+fn compose_snapshot(
+    m: &Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    audience: Option<&Audience<'_>>,
+    publications: &ReportPublications,
+    components: Vec<Value>,
+) -> Value {
     let filtered = audience.map(|a| restrict(m, d, a));
     let collection = d;
     let d = filtered.as_ref().unwrap_or(d);
@@ -356,6 +381,11 @@ pub fn snapshot_with_publications(
         .collect();
     let mut children = children(m, collection, audience);
     publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
+    for mut component in components {
+        remove_child_actions(&mut component["report"]);
+        children.retain(|child| child["key"] != component["key"]);
+        children.push(component);
+    }
     let catalog_aliases = visible_aliases(m, &catalog, &children);
     let mut report = json!({
         "portal": m.portal.title.as_deref().unwrap_or(&m.portal.name),
@@ -366,7 +396,6 @@ pub fn snapshot_with_publications(
         "entityOverview": public_entity_overviews(m, d),
         "entities": entity_details(m, d, collection, audience),
         "actions": if audience.is_some_and(|a| a.guest) { Vec::new() } else { actions(m, collection, d, audience) },
-        "children": children,
         "catalogAliases": catalog_aliases,
         "kinds": kind_defs(m),
         "kindGroups": kind_groups,
@@ -380,7 +409,9 @@ pub fn snapshot_with_publications(
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
     });
+    report["children"] = Value::Array(children);
     add_decisions(&mut report, m, d, audience, publications);
+    source_tree::compact(&mut report);
     report
 }
 
@@ -462,19 +493,6 @@ fn visible_aliases<'a>(
                 })
         })
         .collect()
-}
-
-fn child_report<'a>(children: &'a [Value], path: &[String]) -> Option<&'a Value> {
-    let (key, rest) = path.split_first()?;
-    let child = children
-        .iter()
-        .find(|child| child["key"].as_str() == Some(key))?;
-    let report = child.get("report")?;
-    if rest.is_empty() {
-        Some(report)
-    } else {
-        child_report(report["children"].as_array()?, rest)
-    }
 }
 
 /// Collect public fields needed on catalog rows and entity page headers.
@@ -827,13 +845,21 @@ fn public_child_field<'a>(
 }
 
 fn remove_child_actions(report: &mut Value) {
-    if let Some(report) = report.as_object_mut() {
+    let mut pending = vec![report];
+    while let Some(value) = pending.pop() {
+        let Some(report) = value.as_object_mut() else {
+            continue;
+        };
         report.remove("actions");
-        if let Some(children) = report.get_mut("children").and_then(Value::as_array_mut) {
-            for child in children {
-                if let Some(nested) = child.get_mut("report") {
-                    remove_child_actions(nested);
-                }
+        for (name, rows) in report {
+            if matches!(name.as_str(), "children" | "sourceTree")
+                && let Some(children) = rows.as_array_mut()
+            {
+                pending.extend(
+                    children
+                        .iter_mut()
+                        .filter_map(|child| child.get_mut("report")),
+                );
             }
         }
     }

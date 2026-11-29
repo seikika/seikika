@@ -16,7 +16,7 @@ class GitLabTest(unittest.TestCase):
             {
                 "id": i,
                 "name": str(i),
-                "path_with_namespace": f"acme/eng/{i}",
+                "path_with_namespace": f"acme/eng/payments/runtime/{i}",
                 "web_url": f"/{i}",
             }
             for i in range(101)
@@ -26,6 +26,7 @@ class GitLabTest(unittest.TestCase):
         self.assertEqual(len(result), 101)
         self.assertEqual(result["gitlab:project/100"]["default_branch"], None)
         self.assertEqual(result["gitlab:project/0"]["archived"], False)
+        self.assertEqual(result["gitlab:project/0"]["namespace"], "acme/eng/payments/runtime")
         prefix = "/groups/acme%2Feng/projects?include_subgroups=true&archived=false&per_page=100&page="
         self.assertEqual(
             [call.args[0] for call in self.source.get.call_args_list],
