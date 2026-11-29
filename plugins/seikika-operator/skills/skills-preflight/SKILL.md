@@ -6,7 +6,7 @@ description: Discover local standards before creating or editing a file. Use whe
 # Find the obligations for a change
 
 1. Work at the checkout root. Choose the portal CI evaluates. For an existing subject you can pass its catalog ID with `--entity` instead of a path.
-2. Run the lookup for each affected file, including files you plan to create.
+2. Look up paths whose assignments you need to resolve, including proposed files. Follow the operator’s policy for changes with known scope.
 
 ```sh
 seikika skills preflight npm/site/src/content/docs/operators/assessments.md --portal .seikika
