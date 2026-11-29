@@ -93,6 +93,11 @@
           "dcc0d7a5"
         ]
       },
+      "benchmark:benchmark-repair": {
+        "sound-method": [
+          "f1308c38"
+        ]
+      },
       "benchmark:box-ab": {
         "sound-method": [
           "9a88adff"
@@ -3680,6 +3685,12 @@
       "benchmark:benchmark-authoring": {
         "level": "gold"
       },
+      "benchmark:benchmark-repair": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:box-ab": {
         "failing": {
           "sound-method": 1
@@ -5922,6 +5933,9 @@
           "cites-the-design": 1
         },
         "level": "silver"
+      },
+      "example:experiments/benchmark-authoring/calibration-pilot/README.md": {
+        "level": "gold"
       },
       "example:experiments/benchmark-authoring/calibration/README.md": {
         "failing": {

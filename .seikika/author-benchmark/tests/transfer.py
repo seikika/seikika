@@ -1,5 +1,6 @@
 """Replay an independently shaped grader from a clean consumer; no agent study or network."""
 
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -72,6 +73,10 @@ def exercise(root):
         )
 
     assert check(1)["level"] == "registered"  # draft exists before a grader run
+    forecast = json.loads(run(root, ["seikika", "skills", "preflight", "--entity",
+                                     "proposal:independent", "--portal", ".seikika/author-benchmark"]))
+    card = next(sc for sc in forecast["scorecards"] if sc["name"] == "benchmark-authoring")
+    assert plan["replayCommand"] in card["observedEvidence"]["grader-survives-challenges"]
     run(root, [sys.executable, "grader.py"])
     first = check(0)
     assert len(first["assessment"]["subjectHash"]) == 12
@@ -97,6 +102,13 @@ def exercise(root):
         failure = check(1)
         assert failure["rules"]["grader-survives-challenges"] == "fail"
     run(root, [sys.executable, "grader.py"])
+    # Source binding is optional for existing native formats.
+    bound = {**plan, "benchmarkSource": "grader.py"}
+    assert check(1, bound)["rules"]["grader-survives-challenges"] == "fail"
+    receipt = json.loads((root / "output.json").read_text())
+    receipt["benchmarkSha256"] = hashlib.sha256((root / "grader.py").read_bytes()).hexdigest()
+    (root / "output.json").write_text(json.dumps(receipt))
+    assert check(0, bound)["level"] == "challenged"
     previous_hash = check(0)["assessment"]["subjectHash"]
     grader = root / "grader.py"
     grader.write_text(
@@ -104,6 +116,8 @@ def exercise(root):
         + "\n# new revision; previously saved receipt remains readable\n"
     )
     assert check(0)["assessment"]["subjectHash"] != previous_hash
+
+    assert check(1, bound)["rules"]["grader-survives-challenges"] == "fail"
 
     guide = root / "docs/design/benchmark-authoring.md"
     guide.write_text(guide.read_text().replace("Choose controls", "Select controls"))

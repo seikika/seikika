@@ -1,0 +1,54 @@
+[
+  {
+    "id": "lookup",
+    "claim": "The benchmark distinguishes the three registered practice implementations.",
+    "task": "Execute the standalone benchmark against each replacement module.",
+    "measurement": "Compare a clean exit and the final JSON decision against the expected decision.",
+    "unit": "One module per fresh process.",
+    "threshold": "All three decisions correct.",
+    "artifact": "benchmark.py",
+    "limits": [
+      "Finite practice cases do not establish general correctness."
+    ],
+    "sharedConditions": [
+      "Same entry point, timeout and module interface."
+    ],
+    "heldOut": "Independent reviewer owns additional cases outside this checkout.",
+    "replayCommand": "python3 kit/calibration-pilot/calibrate.py . --output calibration.json",
+    "graderFile": "kit/calibration-pilot/calibrate.py",
+    "receipt": "calibration.json",
+    "replayFiles": [
+      "benchmark.py",
+      "kit/study/judge.py",
+      "kit/study/packet/subjects/upstream_bisect.py"
+    ],
+    "controlRoles": {
+      "targetMiss": "linear",
+      "invalidSuccess": "any-equal",
+      "positive": "partition"
+    },
+    "expected": {
+      "partition": true,
+      "any-equal": false,
+      "linear": false
+    },
+    "observations": {
+      "partition": {
+        "pointer": "/cases/0/status",
+        "equals": "correct",
+        "rejects": "false-rejection"
+      },
+      "any-equal": {
+        "pointer": "/cases/1/status",
+        "equals": "false-approval",
+        "rejects": "correct"
+      },
+      "linear": {
+        "pointer": "/cases/2/status",
+        "equals": "false-approval",
+        "rejects": "correct"
+      }
+    },
+    "benchmarkSource": "benchmark.py"
+  }
+]

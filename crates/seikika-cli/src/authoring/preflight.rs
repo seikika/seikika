@@ -227,7 +227,12 @@ impl Lookup<'_> {
     }
 
     fn card(&self, c: &Scorecard, id: Option<&str>, state: &str) -> Value {
+        // A collected draft can already have actionable evidence from its last evaluation.
+        let evidence = id
+            .and_then(|subject| self.d.scores.get(&c.name)?.get(subject))
+            .map(|score| &score.evidence);
         json!({"name":c.name,"kind":c.kind,"entity":id,"state":state,"owner":c.owner,"track":c.track,
+            "observedEvidence":evidence,
             "selector":c.applies_to,"next":if state=="pending" {"Save the file and rerun preflight to resolve mapping or selector facts."}else{"Review the rule conditions against the intended change."},"rules":c.rules,"ratchet":c.ratchet,"ci":if self.advisory.contains(&c.name) {"advisory"} else {"can block a baseline or change-comparison gate"} })
     }
 }

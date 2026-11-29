@@ -51,6 +51,7 @@ jobs:
           python3 -B .seikika/author-benchmark/tests/transfer.py
           python3 experiments/benchmark-authoring/calibration/run.py --output "$RUNNER_TEMP/benchmark-calibration.json"
           python3 experiments/benchmark-authoring/study/judge.py --self-test
+          python3 -B experiments/benchmark-authoring/calibration-pilot/replay.py --check
           cd experiments/benchmark-authoring/study
           python3 summarize.py runs adjudication.json > "$RUNNER_TEMP/authoring-summary.json"
           cmp summary.json "$RUNNER_TEMP/authoring-summary.json"

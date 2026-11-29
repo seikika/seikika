@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:d8728e9e4a35b1d13d0f02917aa87446a19a5a8a961301b89d8462bb085dfcd9`.
+Portal: `.seikika/author-benchmark/seikika.yaml`. Scorecard: `benchmark-authoring`. Source digest: `sha256:b1c83291d8971b6169354bcb465951b3d71f9ccc09025eeef6c85cb4a5d2bd5a`.
 
 Entity kind `BenchmarkProposal`. Scorecard owner `group:maintainers`.
 Track `evidence`.
@@ -76,6 +76,8 @@ Complete the following guide checks separately. A passing score covers the autom
 4. Save the proposed design. Find the runnable `seikika skills check` command at the top of the installed skill. From the checkout root, replace its example entity with `proposal:` followed by the actual `id` in your proposal file. Run it and inspect `level`, `findings` and `manualReview`. Exit 1 at designed or registered identifies unfinished checks, including a missing native receipt before calibration. Correct the named finding and rerun the same command; the advisory verdict is separate.
 
 ## Challenge the grader
+
+For an existing proposal, use `seikika skills preflight --entity proposal:ID --portal .seikika/author-benchmark/seikika.yaml` to find its applicable checks and review criteria. For a draft with a failing grader check, the scorecard’s `observedEvidence` includes its registered replay command. You can also read `replayCommand` in the proposal. Run that command on the first runnable draft and after each repair. In the [lookup repair packet](https://github.com/seikika/seikika/tree/main/experiments/benchmark-authoring/calibration-pilot), the same Python command works from either author workflow. The native receipt lists each expected and observed decision, including false approvals and unavailable decisions.
 
 Before expanding the workload, exercise the public entry point with a distinct invalid substitute. For example, if the contract is `python check.py INPUT` with a JSON decision on the final stdout line, actually run `python check.py controls/valid.json` and `python check.py controls/truncated.json`. Save each exit code and unedited stdout. Decode the last line as a consumer would: require the declared acceptance for the valid input and the declared rejection for the truncated input. An earlier diagnostic, missing final line, malformed JSON or wrong verdict leaves the contract unverified. Record what happened before adding more cases.
 

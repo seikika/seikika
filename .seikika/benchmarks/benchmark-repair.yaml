@@ -1,0 +1,29 @@
+records:
+  - id: benchmark-repair
+    title: Repair a benchmark using public controls
+    question: Can each author repair a false approval and pass unseen substitutions?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [repair-quality]
+    rival: Standalone Python calibration with the identical controls.
+    repos: [seikika/seikika@bc420e77]
+    status: complete
+    ran: 2026-11-29
+    outcome: Both repairs passed both original and all six independent decisions.
+    changed:
+    - >-
+      Offer the public check directly and through the optional authoring
+      skill.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/benchmark-authoring/calibration-pilot/PROTOCOL.md
+    results: experiments/benchmark-authoring/calibration-pilot/results.json
+    protocol: 2
+    prompts: experiments/benchmark-authoring/calibration-pilot/prepare.py
+    runsPerArm: 1
+    measure: Both original decisions and every independent case correct.
+    designer: Pilot coordinator
+    adjudicator: Independent case designer and adjudicator
+    frozenAt: d8cf394f
+    fitAudit: Same starting benchmark and public controls. Separated by instruction.
+    spread: One observed repair per arm. No population inference.
