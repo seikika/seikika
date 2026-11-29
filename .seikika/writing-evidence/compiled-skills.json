@@ -1,7 +1,7 @@
 {
   "page": "npm/site/src/content/docs/operators/compiled-skills.md",
-  "reviewedSource": "4e74489473af3772c917f5e1d2868c3bf19a12c9",
-  "pageGitBlob": "4a8d1e0e9b669ec625fc1449b927b5f0cc6a657b",
+  "reviewedSource": "8157861c39d9f1e57a23fdd1b53d79c1fb8e267c",
+  "pageGitBlob": "d2310490f21b0978160b2f07b1f4f60088f85fb1",
   "environment": "Linux, Bash, source Seikika 0.2.1, workspace connector",
   "checks": [
     {
@@ -12,6 +12,11 @@
     {
       "command": "Chromium at 375 x 812 on the built /operators/compiled-skills/ page, Tab through main content and activate Copy with Enter",
       "result": "Viewport and scroll width both 375px; reached six distinct main links and activated a copy button."
+    },
+    {
+      "command": "python3 experiments/pre-edit-lookup/replay.py --binary target/debug/seikika --out /tmp/pre-edit-results.json",
+      "exit": 0,
+      "result": "Historical page, package and schema assignments matched the saved reports. Controlled replays covered prospective and overlapping assignments, pending writing scope and two different CI outcomes."
     }
   ],
   "limits": [

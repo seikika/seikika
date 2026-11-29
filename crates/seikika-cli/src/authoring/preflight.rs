@@ -262,25 +262,7 @@ fn lookup_path(
         let rel = rel
             .to_string_lossy()
             .replace(std::path::MAIN_SEPARATOR, "/");
-        // Match actual connector identity, including custom maps and renamed entities.
-        for (id, e) in &lookup.d.entities {
-            if e.records.iter().any(|(source, record, ext)| {
-                source == &c.name
-                    && (ext == &format!("{record}:{rel}")
-                        || (e.provenance.get("path") == Some(&format!("connector:{}", c.name))
-                            && e.fields.get("path").and_then(Value::as_str) == Some(&rel)))
-            }) {
-                lookup.subject(
-                    rows,
-                    Subject {
-                        kind: &e.kind,
-                        id: Some(id.clone()),
-                        observed: Some(e),
-                        known_fields: Value::Null,
-                    },
-                );
-            }
-        }
+        observed_subjects(lookup, rows, &c.name, &rel);
         for &(key, record) in PATH_RECORDS {
             if !c.records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
                 continue;
@@ -292,23 +274,50 @@ fn lookup_path(
             if excluded || existing {
                 continue;
             }
-            let mut facts = json!({"path":rel});
-            if record == "site-page" {
-                let inputs = cfg["pageReview"]
-                    .as_str()
-                    .map(|file| seikika_connect::page_review::PageReview::load(&root, file))
-                    .transpose()?
-                    .and_then(|review| review.inputs(&rel));
-                // A listed page can still become a draft. Leave that boolean unknown until save.
-                if inputs.is_none() {
-                    facts["writingApplicable"] = json!(false);
-                }
-                facts["writingInputs"] = json!(inputs.unwrap_or_default());
-            }
+            let facts = path_facts(record, &rel, &root, &cfg)?;
             planned_subjects(lookup, rows, &c.name, record, &facts);
         }
     }
     Ok(())
+}
+
+fn observed_subjects(lookup: &Lookup<'_>, rows: &mut Rows, connector: &str, rel: &str) {
+    // Match actual connector identity, including custom maps and renamed entities.
+    for (id, e) in &lookup.d.entities {
+        if e.records.iter().any(|(source, record, ext)| {
+            source == connector
+                && (ext == &format!("{record}:{rel}")
+                    || (e.provenance.get("path") == Some(&format!("connector:{connector}"))
+                        && e.fields.get("path").and_then(Value::as_str) == Some(rel)))
+        }) {
+            lookup.subject(
+                rows,
+                Subject {
+                    kind: &e.kind,
+                    id: Some(id.clone()),
+                    observed: Some(e),
+                    known_fields: Value::Null,
+                },
+            );
+        }
+    }
+}
+
+fn path_facts(record: &str, rel: &str, root: &Path, cfg: &Value) -> Result<Value, String> {
+    let mut facts = json!({"path":rel});
+    if record == "site-page" {
+        let inputs = cfg["pageReview"]
+            .as_str()
+            .map(|file| seikika_connect::page_review::PageReview::load(root, file))
+            .transpose()?
+            .and_then(|review| review.inputs(rel));
+        // A listed page can still become a draft. Leave that boolean unknown until save.
+        if inputs.is_none() {
+            facts["writingApplicable"] = json!(false);
+        }
+        facts["writingInputs"] = json!(inputs.unwrap_or_default());
+    }
+    Ok(facts)
 }
 
 fn planned_subjects(
