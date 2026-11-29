@@ -65,13 +65,15 @@ body { margin: 0; }
 .portal-decisions :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
+  min-height: 44px;
   padding: .5rem;
   color: var(--fg);
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--muted);
   border-radius: 4px;
   font: inherit;
 }
+.portal-decisions button { min-height: 44px; padding-inline: .75rem; font: inherit; }
 .portal-decisions textarea { min-height: 5rem; resize: vertical; }
 .portal-failure { color: var(--fail); }
 }
