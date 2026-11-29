@@ -1,0 +1,28 @@
+records:
+  - id: benchmark-authoring
+    title: Author and run a lookup benchmark from scratch or with a compiled standard
+    question: >-
+      Does the Seikika authoring workflow help an agent produce a runnable
+      benchmark that makes correct adoption decisions on unseen implementations?
+    layers: [maintainer]
+    stages: [maintainer/design, maintainer/test]
+    hypotheses: [benchmark-authoring-qualification]
+    rival: A fresh agent writing its own criteria, workload and Python benchmark from scratch.
+    repos: [python/cpython@0fb18b02c8ad56299d6a2910be0bab8ad601ef24]
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/benchmark-authoring/study/PROTOCOL.md
+    results: ''
+    protocol: 2
+    prompts: experiments/benchmark-authoring/study/packet/TASK.md
+    runsPerArm: 3
+    measure: >-
+      Count benchmark authors with independently observed execution and all
+      held-out decisions correct. Report authored glue, tool calls, elapsed
+      time and runtime-reported tokens separately.
+    designer: Codex study coordinator
+    adjudicator: Independent judge with anonymous submissions and withheld arm mapping.
