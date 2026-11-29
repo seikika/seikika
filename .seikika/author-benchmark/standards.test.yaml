@@ -1,0 +1,28 @@
+name: benchmark-authoring
+assert:
+  - name: reference exercises all checks
+    expect: score('benchmark-authoring', 'proposal:reference').level == 'challenged'
+  - name: no-task exercises explicit-task
+    expect: >-
+      score('benchmark-authoring', 'proposal:no-task').rules['explicit-task']
+      == 'fail'
+  - name: no-unit exercises defined-measurement
+    expect: >-
+      score('benchmark-authoring',
+      'proposal:no-unit').rules['defined-measurement'] == 'fail'
+  - name: no-access exercises comparison-declared
+    expect: >-
+      score('benchmark-authoring',
+      'proposal:no-access').rules['comparison-declared'] == 'fail'
+  - name: missing-control exercises controls-registered
+    expect: >-
+      score('benchmark-authoring',
+      'proposal:missing-control').rules['controls-registered'] == 'fail'
+  - name: no-replay exercises replay-declared
+    expect: >-
+      score('benchmark-authoring',
+      'proposal:no-replay').rules['replay-declared'] == 'fail'
+  - name: false-positive exercises grader-survives-challenges
+    expect: >-
+      score('benchmark-authoring',
+      'proposal:false-positive').rules['grader-survives-challenges'] == 'fail'
