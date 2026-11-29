@@ -60,10 +60,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare with the published scorecard")
     args = parser.parse_args()
-    result = replay()
+    serialized = json.dumps(replay(), indent=2) + "\n"
     if args.check:
-        if result != json.loads((HERE / "results.json").read_text()):
+        if serialized != (HERE / "results.json").read_text():
             sys.exit("Published repair scorecard differs from replay")
         print("Verified both repair submissions and their published decisions.")
     else:
-        print(json.dumps(result, indent=2))
+        print(serialized, end="")
