@@ -218,6 +218,7 @@ fn meta_hearing_routes_without_a_manifest_and_preserves_both_pins() {
         let case = success(root, &args);
         assert_eq!(case, success(root, &args));
         let id = case["caseId"].as_str().unwrap();
+        assert_eq!(case["gate"], "notApplicable");
         let draft = success(
             root,
             &[

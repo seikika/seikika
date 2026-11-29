@@ -54,7 +54,9 @@ fn read_state(row: &Value) -> Option<(Binding, Heads)> {
     }
     let mut heads = BTreeMap::new();
     for case in row.cases {
-        if case.case_id.trim().is_empty()
+        if (case.gate == seikika_model::rebellion::Gate::NotApplicable)
+            != binding.meta_standard.is_some()
+            || case.case_id.trim().is_empty()
             || case.head.trim().is_empty()
             || heads.insert(case.case_id.clone(), case).is_some()
         {
@@ -293,6 +295,7 @@ mod tests {
         let row = &mut observation["assignments"][0];
         row.as_object_mut().unwrap().remove("scorecard");
         row.as_object_mut().unwrap().remove("rule");
+        row["cases"][0]["gate"] = json!("notApplicable");
         row["revision"] = json!("a".repeat(40));
         row["metaStandard"] = json!({"stewardRole":"operator","subjectRevision":"b".repeat(40)});
         let measured = rollup(Some(&observation), &[], 100).unwrap();

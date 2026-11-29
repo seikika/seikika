@@ -304,6 +304,7 @@ pub enum Stance {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Gate {
+    NotApplicable,
     Enforcing,
     Held,
 }
@@ -572,7 +573,11 @@ impl Record {
             assignment: self.assignment.clone(),
             head: String::new(),
             stance: Stance::Challenged,
-            gate: Gate::Enforcing,
+            gate: if self.assignment.meta_standard.is_some() {
+                Gate::NotApplicable
+            } else {
+                Gate::Enforcing
+            },
             review: Review::Open,
             ever_rejected: false,
             created_at: first.recorded_at,

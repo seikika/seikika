@@ -2,6 +2,7 @@
 use super::{Binding, Error, required};
 use serde::{Deserialize, Serialize};
 
+/// Which issuer can revise the governing requirement. Principals receive authority from the charter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StewardRole {
@@ -29,6 +30,7 @@ fn immutable(pin: &str) -> bool {
 }
 
 impl Binding {
+    /// Immutable version of the affected definition or adoption decision, for meta hearings.
     pub fn subject_revision(&self) -> Option<&str> {
         self.meta_standard
             .as_ref()

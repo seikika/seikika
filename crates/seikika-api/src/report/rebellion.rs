@@ -219,7 +219,13 @@ fn public_case(case: &Case, held: bool) -> PublicCase {
         case_id: case.case_id.clone(),
         head: case.head.clone(),
         stance: case.stance,
-        gate: if held { Gate::Held } else { Gate::Enforcing },
+        gate: if case.assignment.meta_standard.is_some() {
+            Gate::NotApplicable
+        } else if held {
+            Gate::Held
+        } else {
+            Gate::Enforcing
+        },
         review: case.review,
         updated_at: case.updated_at,
         hold_until: case.hold_until,

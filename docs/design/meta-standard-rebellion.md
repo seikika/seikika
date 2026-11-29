@@ -1,6 +1,8 @@
 # Who hears a challenge to the standard for standards?
 
-## Research findings
+*Status: Implemented and rehearsed against the local CLI and served decision transports.*
+
+## Sources
 
 Seikika issue #211 challenged a pinned passage in AGENTS.md that required per-file preflight. Its author accepted the discovery goal, proposed an equivalent-evidence route and described a missing-subject control. The author had to assemble the hearing manually because the prose had no scorecard or rule name. This is evidence of an intake gap. Whether mandatory preflight improves routine edits remains a question for the hearing. [Challenge, evidence and proposed experiment](https://github.com/seikika/seikika/issues/211)
 
