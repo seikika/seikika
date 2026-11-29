@@ -1,6 +1,6 @@
 {
   "page": "npm/site/src/content/docs/operators/compiled-skills.md",
-  "reviewedSource": "7f2372b3472304603bd48485addeb9e10d919b09",
+  "reviewedSource": "3a07978b170488bc17e630265e4b475ec1d8179f",
   "pageGitBlob": "d2310490f21b0978160b2f07b1f4f60088f85fb1",
   "environment": "Linux, Bash, source Seikika 0.2.1, workspace connector",
   "checks": [
@@ -11,7 +11,8 @@
     },
     {
       "command": "Chromium at 375 x 812 on the built /operators/compiled-skills/ page, Tab through main content and activate Copy with Enter",
-      "result": "Viewport and scroll width both 375px; reached six distinct main links and activated a copy button."
+      "result": "Viewport and scroll width both 375px; reached six distinct main links and activated a copy button.",
+      "reviewedSource": "7f2372b3472304603bd48485addeb9e10d919b09"
     },
     {
       "command": "python3 experiments/pre-edit-lookup/replay.py --binary target/debug/seikika --out /tmp/pre-edit-results.json",
