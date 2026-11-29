@@ -170,3 +170,33 @@ fn refuses_repeated_manifests_missing_children_and_directory_escapes() {
         assert!(!result.status.success());
     }
 }
+
+#[test]
+fn a_component_cannot_replace_a_discovered_portal() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("root.json");
+    let mut root = manifest(json!({"web":{"directory":".","portal":"web.json"}}));
+    root["federation"]["portals"] = json!("Portal");
+    root["connectors"] =
+        json!([{"name":"inventory","runtime":"remote","package":"inventory","records":["portal"]}]);
+    root["kinds"] = json!([{"name":"Portal","identityFrom":["connector:inventory"],"sources":{"default":["connector:inventory"]},
+        "fields":{"key":{"type":"string"},"report":{"type":"object"}},
+        "map":[{"from":"inventory/portal","id":"'portal:' + record.key","set":"record"}]}]);
+    write(&path, &root);
+    root.as_object_mut().unwrap().remove("federation");
+    write(&dir.path().join("web.json"), &root);
+    let fixtures = dir.path().join("fixtures");
+    std::fs::create_dir(&fixtures).unwrap();
+    write(
+        &fixtures.join("inventory.ndjson"),
+        &json!({"type":"record","kind":"portal","externalId":"inventory:web",
+        "data":{"key":"web","report":{"portal":"Published storefront","catalog":{},"scorecards":{},"scores":{}}}}),
+    );
+    let result = run(&path, "report", &["--tree", "--fixtures"]);
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&result.stderr)
+            .contains("local component \"web\" conflicts with a published child")
+    );
+}

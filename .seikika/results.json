@@ -5252,6 +5252,9 @@
       "doc:docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -6379,6 +6382,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/local-code-review.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/meta-scoring.md": {
@@ -9075,6 +9081,12 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:reference-derivation": {

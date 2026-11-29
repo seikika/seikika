@@ -27,6 +27,19 @@ export function scopeReport(data: CatalogReport, scope: string): CatalogReport {
   const items = <T>(values?: Record<string, T>) => Object.fromEntries(Object.entries(values ?? {}).filter(([id]) =>
     sources.has(data.itemSources?.[id] ?? data.entitySources?.[id]?.source ?? "local")));
   const visible = new Set(Object.values(catalog).flat());
+  const entitySources = { ...data.entitySources };
+  const entityOverview = { ...data.entityOverview };
+  const entities = { ...data.entities };
+  for (const id of visible) {
+    if (sources.has(entitySources[id]?.source)) continue;
+    const observations = data.entityObservations?.[id] ?? [];
+    const observed = observations.find(row => row.source === scope) ?? observations.find(row => sources.has(row.source));
+    if (!observed) continue;
+    entitySources[id] = { source: observed.source, original: observed.original };
+    entityOverview[id] = observed.overview ?? {};
+    if (observed.detail) entities[id] = observed.detail;
+    else delete entities[id];
+  }
   const scorecards = items(data.scorecards);
   const scores: CatalogReport["scores"] = {};
   const tracks = items(data.tracks);
@@ -37,7 +50,7 @@ export function scopeReport(data: CatalogReport, scope: string): CatalogReport {
     scores[name] = rows;
     if (card.track && data.tracks?.[card.track]) tracks[card.track] = data.tracks[card.track];
   }
-  return { ...data, catalog, scorecards, tracks, campaigns: items(data.campaigns),
+  return { ...data, catalog, entitySources, entityOverview, entities, scorecards, tracks, campaigns: items(data.campaigns),
     scores, comparisons: items(data.comparisons), rubrics: items(data.rubrics),
     metaDetails: Object.fromEntries(Object.entries(data.metaDetails).filter(([id]) => included(id))),
     assessmentIds: data.assessmentIds?.filter(included), actions: data.actions?.filter(action => sources.has(action.source ?? "local")),
@@ -84,6 +97,30 @@ export function groupValue(data: CatalogReport, entry: ExplorerEntry, dimension:
   return value == null || value === "" || typeof value === "object" ? "Unassigned" : String(value);
 }
 
+/** Grouping and property filters use the same stable key independently of the display name. */
+export function groupKey(data: CatalogReport, entry: ExplorerEntry, dimension: string) {
+  if (dimension === "source") return entry.source;
+  if (dimension.startsWith("relation:")) return JSON.stringify([...new Set(entry.relations[dimension.slice(9)] ?? [])].sort());
+  return groupValue(data, entry, dimension);
+}
+
+export function filterChoices(data: CatalogReport, entries: ExplorerEntry[], dimension: string) {
+  const names = new Map<string, string>();
+  for (const entry of entries) names.set(groupKey(data, entry, dimension), groupValue(data, entry, dimension));
+  const counts = new Map<string, number>();
+  for (const name of names.values()) counts.set(name, (counts.get(name) ?? 0) + 1);
+  function context(key: string) {
+    if (dimension === "source") {
+      if (key.startsWith("child:")) return (JSON.parse(key.slice(6)) as string[]).join(" › ");
+      return key;
+    }
+    if (dimension.startsWith("relation:")) return (JSON.parse(key) as string[]).join(", ");
+    return key;
+  }
+  return Array.from(names, ([key, name]) => ({ key, label: counts.get(name)! > 1 ? name + " · " + context(key) : name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 const day = 86400000;
 /** Count dated assessment records in seven UTC days ending on the newest visible observation. */
 export function reviewHistory(data: CatalogReport) {
@@ -107,9 +144,7 @@ export function groupEntries(data: CatalogReport, entries: ExplorerEntry[], grou
     const bin = bins.get(entry.id);
     for (const key of groups) {
       const value = groupValue(data, entry, key);
-      const identity = key === "source" ? entry.source : key.startsWith("relation:")
-        ? JSON.stringify([...new Set(entry.relations[key.slice(9)] ?? [])].sort()) : value;
-      path.push([key, identity]);
+      path.push([key, groupKey(data, entry, key)]);
       const id = JSON.stringify(path);
       let row = index.get(id);
       if (!row) {

@@ -41,8 +41,10 @@ executable CI coverage and a current review for each
 | Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. |
 
 CI runs the CLI and API tests in [ci.yml](../../.github/workflows/ci.yml).
-The authorization and confinement job requires OpenFGA and Landlock so missing
-prerequisites fail the job. The historical Backstage comparison retains its
+The authorization and confinement tests require OpenFGA and Landlock. The
+[CLI smoke test](../../scripts/security-smoke.py) uses libseccomp to simulate
+unavailable Landlock and checks the resulting refusals and readiness reports.
+The historical Backstage comparison retains its
 pinned evidence. Current campaign progress comes from the contracts and their reviews.
 
 ## Sources

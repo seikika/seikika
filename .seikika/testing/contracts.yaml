@@ -68,7 +68,11 @@
   - crates/seikika-cli/src/server.rs
   - crates/seikika-authz/src/authn.rs
   - image/Dockerfile
-  tests: [crates/seikika-cli/src/server.rs, crates/seikika-api/tests/api.rs]
+  tests:
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-api/tests/api.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
   ci: .github/workflows/ci.yml
 
 - id: product-security-connector-isolation
@@ -83,5 +87,9 @@
   - crates/seikika-api/src/connectors.rs
   - crates/seikika-api/src/confine.rs
   - crates/seikika-cli/src/install.rs
-  tests: [crates/seikika-api/src/confine.rs, crates/seikika-cli/src/install.rs]
+  tests:
+  - crates/seikika-api/src/confine.rs
+  - crates/seikika-cli/src/install.rs
+  - scripts/security-smoke.py
+  fixtures: [examples/reference-portal/authz/model.fga]
   ci: .github/workflows/ci.yml

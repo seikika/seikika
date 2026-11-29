@@ -127,6 +127,9 @@ The full loop, check pyramid and measured timings are in
 - **Branching** (D01M8BGV74Y3HZ8FGVER94F2JXG). Start from current `main`, open a focused PR, and wait for the applicable
   checks before merging. Keep commits scoped and update the branch when changes to its base
   invalidate its checks.
+- **Before each commit**, stage the intended hunks and run Open Code Review on the staged candidate.
+  Inspect the findings, review again after restaging, and record the matching Git trailer.
+  Follow the [local commit review workflow](packages/local-code-review/README.md).
 - **DX Benchmarks:** follow [dx-benchmarks.md](./docs/design/dx-benchmarks.md) §4:
   - pre-register the bar before the run, and pick the strongest rival arm;
   - run on open-source forks at pinned commits;

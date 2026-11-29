@@ -64,15 +64,22 @@ const scope = ref("");
 const storageKey = computed(() => "seikika.explore.v1:" + JSON.stringify([
   location.pathname, props.data.portalName ?? props.data.portal, props.data.viewer ?? props.data.viewerMethod ?? "offline",
 ]));
+let remembered = { key: "", value: "" };
 function setScope(value: string) {
+  remembered = { key: storageKey.value, value };
   scope.value = value;
   try { localStorage.setItem(storageKey.value + ".scope", value); } catch { /* Memory remains available. */ }
 }
 const requested = computed(() => parseHash(hash.value, props.extraViews));
-watch([federation, storageKey, () => requested.value.query?.scope], ([full, key, explicit]) => {
+watch([federation, storageKey, () => requested.value.query?.scope, () => props.pending], ([full, key, explicit]) => {
   let value = explicit;
   if (value === undefined) {
-    try { value = localStorage.getItem(key + ".scope") ?? ""; } catch { value = scope.value; }
+    try { value = localStorage.getItem(key + ".scope") ?? ""; } catch { value = remembered.key === key ? remembered.value : ""; }
+  }
+  if (value && !Object.hasOwn(full.sources ?? {}, value) && (props.pending || full.federationStatus?.pending)) {
+    remembered = { key, value };
+    scope.value = "";
+    return;
   }
   setScope(value && Object.hasOwn(full.sources ?? {}, value) ? value : "");
 }, { immediate: true });

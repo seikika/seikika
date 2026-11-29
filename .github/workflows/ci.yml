@@ -117,6 +117,8 @@ jobs:
         # A missing binary or a kernel without Landlock fails these tests here instead of skipping them (tests-pass).
         env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}
         run: cargo test --locked -p seikika-authz -p seikika-api
+      - name: Exercise product security through the CLI
+        run: python3 scripts/security-smoke.py target/debug/seikika
       - name: seikika validate, test and derive on the reference portal
         run: |
           target/debug/seikika validate examples/reference-portal
@@ -136,6 +138,7 @@ jobs:
             target/debug/seikika test "$t"
           done
           # Packages test themselves, in their own portal with their own parameters (D89)
+          python3 packages/local-code-review/tests/test_review.py
           for t in packages/*/tests; do
             target/debug/seikika validate "$t"
             target/debug/seikika test "$t"
