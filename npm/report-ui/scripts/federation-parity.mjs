@@ -44,6 +44,35 @@ try {
   const { actions, children, ...publicSource } = source;
   assert.deepEqual(published.report, { ...publicSource, children });
   const parent = aggregateReport(snapshot);
+  const monorepo = join(scratch, "component-report");
+  run("report", "examples/nested-monorepo/.seikika", "--tree", "-o", "web", "--out", monorepo);
+  const components = aggregateReport(await read(join(monorepo, "report.json")));
+  assert.equal(components.scores["@payments/runtime/file-size"]["@payments/runtime/file-size:src/lib.rs"].level, "within-limit");
+  assert.equal(components.scores["@web/file-size"]["@web/file-size:src/app.ts"].level, "none");
+  const meta = components.scores["@payments/runtime/meta-rule"]["@payments/runtime/rule:app/file-size/within-limit"];
+  assert.equal(meta.level, "gold");
+  assert.equal(meta.rules["pins-both-outcomes"], "pass");
+  assert.equal(components.scorecards["@web/meta-rule"], undefined);
+  // Every intermediate portal can declare aliases in its own namespace.
+  const small = (id, children = [], catalogAliases = []) => ({
+    portal: id, catalog: { Repository: [id] }, scorecards: {}, scores: {}, children, catalogAliases,
+  });
+  let deep = small("leaf");
+  const path = Array(24).fill("subgroup");
+  for (const key of path) deep = small("group", [{ key, report: deep }]);
+  const rule = (source, from, to) => ({ source, kind: "Repository", from, to });
+  deep.catalogAliases = [rule(path, "leaf", "group")];
+  const nested = aggregateReport(small("root", [{ key: "division", report: deep }],
+    [rule(["division"], "group", "root")]));
+  const leafSource = 'child:' + JSON.stringify(["division", ...path]);
+  assert(nested.entityObservations.root.some(row => row.source === leafSource && row.original === "leaf"));
+  assert.equal(nested.entityRedirects["@" + ["division", ...path, "leaf"].join("/")], "root");
+
+  const table = path.map((_, i) => ({ parent: i, key: "subgroup", report: small(i === path.length - 1 ? "leaf" : "group") }));
+  const indexed = aggregateReport({ ...small("root"), sourceTree: table,
+    catalogAliases: [rule(path, "leaf", "root")] });
+  assert.equal(indexed.entityRedirects["@" + [...path, "leaf"].join("/")], "root");
+
   const local = aggregateReport(source);
   assert.equal(parent.sources[key].title, "Seikika for Seikika");
   assert.equal(parent.sources[key].error, undefined);

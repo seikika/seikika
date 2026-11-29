@@ -1,0 +1,32 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: acme, owner: group:platform, seikika: "0.1"}
+federation:
+  components: {payments: {directory: services/payments}, web: {directory: web}}
+connectors:
+  - name: gitlab
+    package: builtin:gitlab
+    runtime: remote
+    config: {group: acme}
+    records: [group, project]
+kinds:
+  - name: Group
+    identityFrom: [connector:gitlab]
+    fields: {path: {type: string}}
+    sources: {default: [connector:gitlab]}
+    relations: {parent: {to: Group, many: false}}
+    map:
+    - from: gitlab/group
+      id: "'group:' + record.slug"
+      set: "{'path': record.slug}"
+      relations:
+        parent: "has(record.parent) ? ['group:' + record.parent] : []"
+  - name: Project
+    identityFrom: [connector:gitlab]
+    fields: {path: {type: string}}
+    sources: {default: [connector:gitlab]}
+    relations: {namespace: {to: Group, many: false}}
+    map:
+    - from: gitlab/project
+      id: "'project:' + string(record.id)"
+      set: "{'path': record.path}"
+      relations: {namespace: "['group:' + record.namespace]"}

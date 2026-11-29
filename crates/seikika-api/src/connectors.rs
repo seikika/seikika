@@ -249,8 +249,13 @@ pub fn binary_for(package: &str) -> String {
         )
         .chain(path);
     for d in dirs {
-        if d.join(&file).is_file() {
-            return d.join(&file).display().to_string();
+        let candidate = d.join(&file);
+        if candidate.is_file() {
+            // The selected connector may start in a component's working directory.
+            return std::path::absolute(&candidate)
+                .unwrap_or(candidate)
+                .display()
+                .to_string();
         }
     }
     file

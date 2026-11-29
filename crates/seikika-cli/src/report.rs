@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod connector;
+pub(crate) mod tree;
 use connector::resync;
 
 #[derive(clap::Args)]
@@ -30,6 +31,10 @@ pub struct Options {
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
     pub path: PathBuf,
+    /// Evaluate trusted local component portals and compose their offline publication.
+    /// Outputs snapshot JSON (default), html or web. Run ratchets at their owning portal.
+    #[arg(long, conflicts_with_all = ["baseline", "against", "accept", "update", "ci", "verdict", "fail_on_unknown", "all"])]
+    pub tree: bool,
     /// Use the portal's fixtures instead of running its connectors.
     #[arg(long)]
     pub fixtures: bool,
@@ -113,6 +118,7 @@ fn inputs(
     skip: &[String],
     root: &std::path::Path,
     m: &seikika_model::Manifest,
+    cwd: Option<&std::path::Path>,
 ) -> Result<seikika_store::MemStore, EvaluationError> {
     if fixtures {
         return seikika_store::load_fixtures(root).map_err(|e| EvaluationError::at("fixtures", e));
@@ -138,7 +144,7 @@ fn inputs(
                         &c.name,
                         c.config.as_ref().unwrap_or(&Value::Null),
                     );
-                    resync(&c.name, &program, &config, &c.records)
+                    resync(&c.name, &program, &config, &c.records, cwd)
                 });
                 (&c.name, handle)
             })
@@ -1128,7 +1134,7 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
             &c.name,
             c.config.as_ref().unwrap_or(&Value::Null),
         );
-        resync(&c.name, &program, &config, &c.records)
+        resync(&c.name, &program, &config, &c.records, None)
     };
     match run() {
         Ok(records) => {
@@ -1241,7 +1247,7 @@ pub(crate) fn live_inputs(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
-    let store = inputs(fixtures, skip, &src.root, &manifest)?;
+    let store = inputs(fixtures, skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
 }
 
@@ -1845,6 +1851,9 @@ fn save_verdict(o: &Options, doc: &Value) {
 }
 
 fn execute(o: &Options) -> Result<ExitCode, String> {
+    if o.tree {
+        return tree::report(o);
+    }
     let (root, m, d) = live(&o.path, o.fixtures, &o.skip)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
@@ -1988,7 +1997,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_connector_that_exits_without_completing_fails_the_report() {
-        let error = resync("broken", "true", &json!({}), &["repo".into()]).unwrap_err();
+        let error = resync("broken", "true", &json!({}), &["repo".into()], None).unwrap_err();
         assert!(error.contains("connector broken: expected connector registration"));
     }
 
