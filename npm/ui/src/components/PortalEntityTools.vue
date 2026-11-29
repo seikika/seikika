@@ -33,7 +33,7 @@ async function refresh() {
   try {
     const request = await api(entityPath.value + "/refresh", { method: "POST", signal });
     if (request.status !== 202) throw new Error(request.body?.detail ?? "HTTP " + request.status);
-    let snapshot: string | null = null;
+    const snapshots = new Set<string>();
     let awaitingSnapshot = false;
     for (const id of request.body.commands as string[]) {
       let command;
@@ -46,14 +46,18 @@ async function refresh() {
       if (["pending", "acked"].includes(command?.body?.status)) {
         throw new Error("Refresh is still in progress. Check operations for its status.");
       }
-      if (command?.body?.status !== "succeeded") throw new Error("Refresh " + (command?.body?.status ?? "failed") + ". Check operations for details.");
+      if (command?.body?.status === "partial") {
+        emit("refreshed");
+        throw new Error("Refresh returned partial results. Some data may be missing; try again or ask your portal operator.");
+      }
+      if (command?.body?.status !== "succeeded") throw new Error("Refresh " + (command?.body?.status ?? "failed") + ". Try again or ask your portal operator.");
       if (!command.body.snapshot) awaitingSnapshot = true;
-      snapshot = command.body.snapshot ?? snapshot;
+      else snapshots.add(String(command.body.snapshot));
     }
     if (signal.aborted) return;
     emit("refreshed");
     message.value = awaitingSnapshot ? "Refresh completed, but the updated snapshot is not available yet. Update the portal data shortly."
-      : snapshot ? "Refreshed at snapshot " + snapshot : "Refresh completed.";
+      : snapshots.size === 1 ? "Refreshed at snapshot " + [...snapshots][0] : "Refresh completed. Portal data is updating.";
   } catch (error) {
     if (!signal.aborted) {
       failed.value = true;
