@@ -683,6 +683,22 @@ Scorecard `maintainer-standard-package` over `StandardPackage` entities, owned b
 |---|---|---|---|---|---|
 | `public-guide` | bronze | measured | `entity.publicGuide != ''` | Operators need to find the package's expected inputs, configuration and results before adding checks to a portal. [Standards package directory decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md) | Publish a titled and described guide at `npm/site/src/content/docs/packages/<directory-name>.md`. The package directory and sidebar pick it up automatically. |
 
+## Storybook review readiness
+
+Checks whether a review plan names its audience, purpose, evidence and limits. The separate review rubric judges whether the actual stories are useful.
+
+**Why:** A buildable catalog alone does not tell a designer what task to review or which state is missing. Declarations are necessary but not proof of quality.
+
+See [Storybook design review standard](https://github.com/seikika/seikika/blob/main/docs/design/storybook-review.md).
+
+Scorecard `maintainer-storybook-review` over `StorybookReview` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `scope-declared` | ready | measured | `entity.audience.matches('[^[:space:]]') && entity.purpose.matches('[^[:space:]]')` | A reviewer needs context before judging a screen. | Name the intended reviewer and the decisions or tasks the map supports. |
+| `evidence-resolves` | ready | measured | `entity.guide != '' && entity.map != '' && entity.checker != '' && entity.stories.size() > 0 && entity.missingPaths.size() == 0` | Reviewers must be able to find the guide and reproduce the declared evidence. | Link the review guide, map, story sources and executable link check in the checkout. |
+| `limits-declared` | ready | measured | `entity.limitations.matches('[^[:space:]]')` | A passing mechanical check must not be mistaken for user research or accessibility certification. | State what fixtures and automated checks do not establish. |
+
 ## Correctness testing evidence
 
 Links from important behaviors to their specifications, tests and CI.

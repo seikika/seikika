@@ -378,10 +378,22 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   font: inherit;
 }
 .report-catalog-filter button { min-height: 2rem; }
+.report-action-fields { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .report-field { margin-block-end: .85rem; max-width: 42rem; }
 .report-field :is(input, select, textarea) { width: 100%; min-width: 0; }
-.report-field input[type="checkbox"] { width: 1.25rem; height: 1.25rem; }
-.report-actions button, .report-filters :is(input, select) { min-height: 2rem; }
+.report-actions .report-field :is(input:not([type="checkbox"]), select, textarea) {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .5rem;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+.report-field input[type="checkbox"] { width: 1.5rem; height: 1.5rem; }
+.report-actions button { min-height: 44px; padding-inline: .75rem; font: inherit; }
+.report-filters :is(input, select) { min-height: 2rem; }
 .report-actions pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .federated-catalog-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 1rem; padding: .65rem 0; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
 .federated-catalog-row small { display: block; }

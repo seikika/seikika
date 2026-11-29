@@ -56,6 +56,22 @@
   fixtures: [npm/report-ui/stories/portal.stories.ts]
   ci: .github/workflows/ci.yml
 
+- id: storybook-review-map
+  title: Storybook design review navigation
+  contract: >-
+    A reader can find task-oriented stories in the built Storybook. The
+    check rejects missing story links, incomplete scenario context and
+    missing declared states.
+  specification: docs/design/storybook-review.md
+  implementation:
+  - npm/report-ui/scripts/review-map.mjs
+  - npm/report-ui/stories/review-board.stories.ts
+  tests:
+  - npm/report-ui/scripts/review-map.test.mjs
+  - npm/report-ui/scripts/probe.mjs
+  fixtures: [npm/report-ui/stories/review-map.json]
+  ci: .github/workflows/ci.yml
+
 - id: product-security-deployment-defaults
   title: Listener and authentication defaults
   contract: >-

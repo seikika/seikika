@@ -1,0 +1,130 @@
+# Declared review readiness, not a claim that a design is usable.
+kinds:
+  - name: StorybookReview
+    title: Storybook review plan
+    description: >-
+      A declared audience, review task, evidence and limitations for a
+      Storybook.
+    identityFrom: [connector:workspace]
+    fields:
+      title: {type: string, description: Name of the review plan.}
+      hash:
+        type: string
+        description: Version of the declaration and listed review evidence.
+      audience: {type: string, description: Readers the review is for.}
+      purpose:
+        type: string
+        description: The decisions or tasks the review supports.
+      guide: {type: string, description: Review criteria and sources.}
+      map: {type: string, description: Declared journeys and linked stories.}
+      checker:
+        type: string
+        description: Executable check of the built story index.
+      limitations:
+        type: string
+        description: What the evidence does not establish.
+      stories:
+        type: list
+        items: string
+        description: Story and review map sources included in the review version.
+      missingPaths:
+        type: list
+        items: string
+        description: Declared evidence files absent from the checkout.
+    sources: {default: [connector:workspace]}
+    map:
+    - from: workspace/storybook-review
+      id: "'storybook-review:' + record.id"
+      set: >-
+        {'title': record.title, 'hash': record.hash, 'audience': record.audience, 'purpose': record.purpose,
+         'guide': record.guide, 'map': record.map, 'checker': record.checker,
+         'limitations': record.limitations, 'stories': record.stories, 'missingPaths': record.missingPaths}
+
+scorecards:
+  - name: maintainer-storybook-review
+    title: Storybook review readiness
+    kind: StorybookReview
+    owner: group:maintainers
+    track: maintainer
+    description: >-
+      Checks whether a review plan names its audience, purpose, evidence and
+      limits. The separate review rubric judges whether the actual stories are
+      useful.
+    rationale: >-
+      A buildable catalog alone does not tell a designer what task to review
+      or which state is missing. Declarations are necessary but not proof of
+      quality.
+    links:
+    - title: Storybook design review standard
+      url: https://github.com/seikika/seikika/blob/main/docs/design/storybook-review.md
+    levels: [ready]
+    rules:
+    - name: scope-declared
+      level: ready
+      check: >-
+        entity.audience.matches('[^[:space:]]') &&
+        entity.purpose.matches('[^[:space:]]')
+      evidence: "[entity.audience, entity.purpose]"
+      fix: Name the intended reviewer and the decisions or tasks the map supports.
+      rationale: A reviewer needs context before judging a screen.
+    - name: evidence-resolves
+      level: ready
+      check: >-
+        entity.guide != '' && entity.map != '' && entity.checker != '' &&
+        entity.stories.size() > 0 && entity.missingPaths.size() == 0
+      evidence: >-
+        entity.missingPaths + (entity.guide == '' ? ['no review guide'] : []) +
+        (entity.map == '' ? ['no scenario map'] : []) + (entity.checker == '' ?
+        ['no link checker'] : []) + (entity.stories.size() == 0 ? ['no story
+        sources'] : [])
+      fix: >-
+        Link the review guide, map, story sources and executable link check in
+        the checkout.
+      rationale: >-
+        Reviewers must be able to find the guide and reproduce the declared
+        evidence.
+    - name: limits-declared
+      level: ready
+      check: entity.limitations.matches('[^[:space:]]')
+      evidence: "[entity.limitations]"
+      fix: State what fixtures and automated checks do not establish.
+      rationale: >-
+        A passing mechanical check must not be mistaken for user research or
+        accessibility certification.
+    facets: {summary: public, details: public}
+
+rubrics:
+  - name: storybook-review-quality
+    kind: StorybookReview
+    description: >-
+      Independent review of the rendered Storybook and its design-review
+      context.
+    criteria:
+    - name: reader-navigation
+      question: >-
+        Can a designer find the relevant journey, state and interactive story
+        without knowing fixture names?
+      guidance: >-
+        Cite the starting point and the navigation used; fail when a reader must
+        guess.
+    - name: task-and-state-coverage
+      question: >-
+        Do representative journeys show the meaningful states and transitions,
+        including access and failure?
+      guidance: >-
+        Compare the map to the product; name missing states and do not count a
+        label as proof.
+    - name: responsive-and-accessible
+      question: >-
+        Can the reviewer inspect relevant viewports, keyboard behavior and
+        accessibility evidence?
+      guidance: >-
+        Cite the rendered examples and manual checks; automated axe results
+        alone are not a verdict.
+    - name: evidence-honesty
+      question: >-
+        Are fixture boundaries, simulated behavior and known gaps visible
+        without implying user validation?
+      guidance: >-
+        Cite the review map and identify any unsupported claim or missing
+        limitation.

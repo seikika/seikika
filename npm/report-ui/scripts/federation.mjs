@@ -70,6 +70,7 @@ actions:
       properties:
         notes: {type: string, title: Reviewer notes}
         team: {type: string, title: Review team, enumFrom: "['release', 'security']"}
+        notify: {type: boolean, title: Notify team}
     executor: {type: command, run: "printf 'Done'"}
     unverified: true
 ${scope}`;
@@ -188,6 +189,47 @@ try {
     await page.getByRole("heading", { name: "Dispatch preview" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), isLive);
     assert.equal(writes.length, isLive ? 1 : 0);
+    if (isLive) {
+      const payloads = [];
+      await page.route("**/v1/actions/*/previews", async route => {
+        payloads.push(route.request().postDataJSON());
+        if (payloads.length === 3) await new Promise(resolve => setTimeout(resolve, 500));
+        const response = payloads.length === 1
+          ? { confirm_token: "blocked", blockers: ["Resolve ownership"], warnings: ["Check access"], executor_preview: false, approval: { required: true, approvers: ["group:security"] } }
+          : payloads.length < 4 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
+        await route.fulfill({ status: payloads.length === 4 ? 503 : 200, json: response });
+      });
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByRole("heading", { name: "Blockers" }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
+      assert.equal(await page.getByRole("heading", { name: "Warnings" }).count(), 1);
+      await page.getByText("The executor did not provide a preview of its effects.").waitFor();
+      await page.getByText("Approval required", { exact: true }).waitFor();
+      await page.getByText("Approvers: group:security", { exact: true }).waitFor();
+      assert.equal(Object.hasOwn(payloads[0].inputs, "notify"), false);
+      await page.getByLabel("Notify team").selectOption("false");
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Ready", { exact: true }).waitFor();
+      assert.equal(payloads[1].inputs.notify, false);
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), true);
+      await page.route("**/v1/actions/*/runs", route => route.fulfill({ status: 202, json: { id: "run-example", state: "awaiting_approval", pending_approvers: ["group:security"] } }));
+      await page.route("**/v1/runs/run-example", route => route.fulfill({ json: { id: "run-example", state: "failed", error: "Executor could not connect" } }));
+      await page.getByRole("button", { name: "Dispatch action" }).click();
+      await page.getByText("Run run-example · Status: awaiting_approval").waitFor();
+      await page.getByText("Awaiting approval from group:security.").waitFor();
+      await page.getByRole("button", { name: "Check run status" }).click();
+      await page.getByText("Run run-example · Status: failed").waitFor();
+      await page.getByText("Run detail: Executor could not connect").waitFor();
+      await page.getByLabel("Reviewer notes", { exact: false }).fill("A new review.");
+      await page.getByText("Run run-example · Status: failed").waitFor();
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByText("Preparing preview…").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Check run status" }).isDisabled(), true);
+      await page.getByText("Ready", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Preview action" }).click();
+      await page.getByRole("alert").getByText("Preview unavailable").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isEnabled(), false);
+    }
     assert.deepEqual(errors, []);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.close();

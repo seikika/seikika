@@ -101,6 +101,7 @@ kindGroups:
       Whether Seikika delivers: the SDLC layers and stages, DX Benchmarks, the
       products compared, and runtime observability.
     kinds:
+    - StorybookReview
     - SdlcLayer
     - SdlcStage
     - Benchmark
@@ -228,6 +229,10 @@ connectors:
           paths: [specification, implementation, tests, fixtures, ci]
           hashPaths: [specification, implementation, tests, fixtures, ci]
           ci: [tests]
+        - kind: storybook-review
+          globs: [.seikika/storybook/*.yaml]
+          paths: [guide, map, checker, stories]
+          hashPaths: [guide, map, checker, stories]
         # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
         - {kind: product, globs: [.seikika/comparisons/*.yaml]}
     records:
@@ -253,6 +258,7 @@ connectors:
     - benchmark
     - product
     - testing-contract
+    - storybook-review
     refresh:
       crate: [external_ids]
       doc: [external_ids]
@@ -276,6 +282,7 @@ connectors:
       benchmark: [external_ids]
       product: [external_ids]
       testing-contract: [external_ids]
+      storybook-review: [external_ids]
     freshness:
       crate: 5m
       doc: 5m
@@ -299,6 +306,7 @@ connectors:
       benchmark: 5m
       product: 5m
       testing-contract: 5m
+      storybook-review: 5m
   - name: runner
     package: builtin:runner # executes things; slow, so it's refreshed per entity
     runtime: in-image

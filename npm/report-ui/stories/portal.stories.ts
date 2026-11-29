@@ -1,4 +1,5 @@
 import { h, provide } from "vue";
+import { userEvent, within } from "storybook/test";
 import PortalApp from "../../ui/src/components/PortalApp.vue";
 import type { PortalApi } from "../../ui/src/api";
 import { portalApi } from "../../ui/src/requests";
@@ -34,38 +35,61 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200) {
-  const request: PortalApi = async (path, init) => {
-    const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
-    const url = new URL(path, "https://portal.example.com");
-    if (url.pathname === "/v1/views/report") return json(data, status);
-    if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
-    if (url.pathname === "/v1/views/home") {
-      if (url.searchParams.has("public_catalog")) {
-        const report = data as ReportData | null;
-        return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean } = {}) {
+  const makeRequest = (): PortalApi => {
+    let opsAttempts = 0;
+    return async (path, init) => {
+      const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
+      const url = new URL(path, "https://portal.example.com");
+      if (url.pathname === "/v1/views/report") return json(data, status);
+      if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
+      if (url.pathname === "/v1/views/home") {
+        if (url.searchParams.has("public_catalog")) {
+          const report = data as ReportData | null;
+          return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
+        }
+        return json({ owned: [{ id, levels: { readiness: "silver" }, failing: [] }] });
       }
-      return json({ owned: [{ id, levels: { readiness: "silver" }, failing: [] }] });
-    }
-    if (url.pathname === "/v1/views/ops") return json({
-      snapshot, input_version: 3, recompute_ms: 12,
-      connectors: [{ name: "git", runtime: "stdio", registered: true, last_read: { service: "2026-11-25" } }],
-      pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
-    });
-    if (url.pathname.startsWith("/v1/views/entity/")) return json({
-      actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
-      freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
-    });
-    if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
-    if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
-    if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
-    if (url.pathname === "/v1/snapshot") return json({ snapshot });
-    return json(null, 404);
+      if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
+      if (url.pathname === "/v1/views/ops" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
+      if (url.pathname === "/v1/views/ops" && options.connectorFailed) return json({
+        snapshot, input_version: 3, recompute_ms: 12,
+        connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null } }],
+        pending_commands: [], unverified_ownership: [], orphans: [],
+        diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
+      });
+      if (url.pathname === "/v1/views/ops") return json({
+        snapshot, input_version: 3, recompute_ms: 12,
+        connectors: [{ name: "git", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { service: "2026-11-25T12:00:00Z" } }],
+        pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
+      });
+      if (url.pathname.startsWith("/v1/views/entity/")) return json({
+        actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
+        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
+      });
+      if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
+      if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
+      if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
+      if (url.pathname === "/v1/actions/request-review/previews" && options.previewFails) return json({ detail: "The preview service is unavailable. Try again." }, 503);
+      if (url.pathname === "/v1/actions/request-review/previews") return json({
+        effects: ["A review request will be sent to the payments team."],
+        approval: { required: true, approvers: ["group:payments"] }, executor_preview: true, confirm_token: "demo-token",
+      });
+      if (url.pathname === "/v1/actions/request-review/runs") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
+      if (url.pathname === "/v1/runs/run%3Ademo") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] });
+      if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
+      if (url.pathname === "/v1/rebellion") return json({
+        assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
+          issuer: "group:platform", revision: "demo-1" }, actions: ["challenge"] }], cases: [],
+      });
+      if (url.pathname === "/v1/snapshot") return json({ snapshot });
+      return json(null, 404);
+    };
   };
   return {
     render: () => ({
       setup() {
-        provide(portalApi, request);
+        provide(portalApi, makeRequest());
         return () => h(PortalApp, { initialRoute: route });
       },
     }),
@@ -94,6 +118,57 @@ export const MetaScorecard = story("catalog/Scorecard", {
 });
 export const Campaign = story("campaign/production");
 export const Operations = story("operations");
+// The fixture is local: preview and dispatch demonstrate the UI without starting a real run.
+const actionReport = {
+  ...report,
+  actions: [{ name: "request-review", description: "Ask the owning team to review this service.",
+    kind: "Service", entities: [id], executor: "command", inputs: {
+      properties: { reason: { type: "string", title: "Reason", description: "What should the team review?" } },
+      required: ["reason"],
+    } }],
+};
+export const RequestReview = story("actions", actionReport);
+export const ActionPreview = {
+  ...RequestReview,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByText("Approval required");
+  },
+};
+export const ActionAwaitingApproval = {
+  ...RequestReview,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByText("Approval required");
+    await userEvent.click(canvas.getByRole("button", { name: "Dispatch action" }));
+    await canvas.findByText(/Awaiting approval from group:payments/);
+  },
+};
+export const ActionPreviewError = {
+  ...story("actions", actionReport, 200, { previewFails: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByRole("alert");
+  },
+};
+export const OperationsForbidden = story("operations", report, 200, { opsForbidden: true });
+export const ConnectorUnavailable = story("operations", report, 200, { connectorFailed: true });
+export const OperationsUnavailable = story("operations", report, 200, { opsUnavailable: true });
+export const OperationsRecovered = {
+  ...story("operations", report, 200, { opsUnavailable: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Retry" }));
+    await canvas.findByText("No diagnostics to show.");
+  },
+};
+export const StandardDecisions = story("standard-decisions");
 export const Assessments = story("assessments", assessments);
 export const AssessmentRun = story("assessment/" + encodeURIComponent("assessment:crate-design/crate:seikika-expr"), assessments);
 export const AssessmentRubric = story("rubric/" + encodeURIComponent("rubric:seikika/assessment-quality"), assessments);

@@ -10,11 +10,11 @@ const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
-const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === props.snapshot ? detail.value.body : null);
+const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
 const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
   .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
   .filter(score => score.level?.redacted));
-const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === props.snapshot
+const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
 
 watch(() => props.snapshot, () => { reload(); reloadExplanation(); });
@@ -34,14 +34,30 @@ async function refresh() {
     const request = await api(entityPath.value + "/refresh", { method: "POST", signal });
     if (request.status !== 202) throw new Error(request.body?.detail ?? "HTTP " + request.status);
     let snapshot: string | null = null;
+    let awaitingSnapshot = false;
     for (const id of request.body.commands as string[]) {
-      const command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
-      if (command.body?.status !== "succeeded") throw new Error("Refresh " + (command.body?.status ?? "failed"));
-      snapshot = command.body.snapshot ?? snapshot;
+      let command;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
+        if (command.status !== 200) throw new Error(command.body?.detail ?? "Could not check refresh status.");
+        if (!["pending", "acked"].includes(command.body?.status)) break;
+        message.value = "Refresh is still in progress…";
+      }
+      if (["pending", "acked"].includes(command?.body?.status)) {
+        throw new Error("Refresh is still in progress. Check operations for its status.");
+      }
+      if (command?.body?.status === "partial") {
+        emit("refreshed");
+        throw new Error("Refresh returned partial results. Some data may be missing; try again or ask your portal operator.");
+      }
+      if (command?.body?.status !== "succeeded") throw new Error("Refresh " + (command?.body?.status ?? "failed") + ". Try again or ask your portal operator.");
+      if (!command.body.snapshot) awaitingSnapshot = true;
+      else snapshot = String(command.body.snapshot);
     }
     if (signal.aborted) return;
     emit("refreshed");
-    message.value = snapshot ? "Refreshed at snapshot " + snapshot : "Refreshed";
+    message.value = awaitingSnapshot ? "Refresh completed, but the updated snapshot is not available yet. Update the portal data shortly."
+      : snapshot ? "Refreshed at snapshot " + snapshot : "Refresh completed. Portal data is updating.";
   } catch (error) {
     if (!signal.aborted) {
       failed.value = true;

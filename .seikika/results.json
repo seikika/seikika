@@ -2607,6 +2607,16 @@
       }
     },
     "meta-rubric": {
+      "rubric:seikika/storybook-review-quality": {
+        "discriminates": [
+          "e4209cbb"
+        ],
+        "guided": [
+          "09338c55",
+          "b2d36adf",
+          "c593304c"
+        ]
+      },
       "rubric:seikika/testing-contract-quality": {
         "discriminates": [
           "91bfac6e",
@@ -5465,6 +5475,9 @@
       "doc:docs/design/standard-rebellion.md": {
         "level": "silver"
       },
+      "doc:docs/design/storybook-review.md": {
+        "level": "silver"
+      },
       "doc:docs/design/supply-chain-standards.md": {
         "level": "silver"
       },
@@ -6812,6 +6825,11 @@
       }
     },
     "maintainer-standard-package": {},
+    "maintainer-storybook-review": {
+      "storybook-review:portal": {
+        "level": "ready"
+      }
+    },
     "maintainer-supply-chain": {
       "repo:seikika/seikika": {
         "level": "gold"
@@ -6834,6 +6852,9 @@
         "level": "silver"
       },
       "testing-contract:scorecard-ratchet": {
+        "level": "silver"
+      },
+      "testing-contract:storybook-review-map": {
         "level": "silver"
       }
     },
@@ -9087,6 +9108,9 @@
         "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:user/test": {
+        "level": "gold"
+      },
+      "assessment:storybook-review-quality/storybook-review:portal": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:action-lifecycle": {
@@ -11470,6 +11494,36 @@
       "field:seikika/StandardPackage.version": {
         "level": "gold"
       },
+      "field:seikika/StorybookReview.audience": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.checker": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.guide": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.hash": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.limitations": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.map": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.missingPaths": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.purpose": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.stories": {
+        "level": "gold"
+      },
+      "field:seikika/StorybookReview.title": {
+        "level": "gold"
+      },
       "field:seikika/TestingContract.ci": {
         "level": "gold"
       },
@@ -11818,6 +11872,9 @@
       "kind:seikika/StandardPackage": {
         "level": "gold"
       },
+      "kind:seikika/StorybookReview": {
+        "level": "gold"
+      },
       "kind:seikika/TestingContract": {
         "level": "gold"
       },
@@ -11843,6 +11900,13 @@
       },
       "rubric:seikika/sdlc-stage-quality": {
         "level": "gold"
+      },
+      "rubric:seikika/storybook-review-quality": {
+        "failing": {
+          "discriminates": 1,
+          "guided": 3
+        },
+        "level": "bronze"
       },
       "rubric:seikika/testing-contract-quality": {
         "failing": {
@@ -12465,6 +12529,15 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-standard-package/public-guide": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-storybook-review/evidence-resolves": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-storybook-review/limits-declared": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-storybook-review/scope-declared": {
         "level": "gold"
       },
       "rule:seikika/maintainer-supply-chain/code-scanning-pinned": {
@@ -13110,6 +13183,9 @@
         "level": "silver"
       },
       "scorecard:seikika/maintainer-standard-package": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-storybook-review": {
         "level": "gold"
       },
       "scorecard:seikika/maintainer-supply-chain": {

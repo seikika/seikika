@@ -57,7 +57,7 @@ const items = computed(() => {
     id,
     label: data.entitySources?.[id]?.original ?? id,
     fields: data.entityOverview?.[id] ?? {},
-  })).filter(({ label, fields }) => [label, fields.title, fields.displayName, fields.name]
+  })).filter(({ id, label, fields }) => [id, label, fields.title, fields.displayName, fields.name]
     .some(value => typeof value === "string" && value.toLowerCase().includes(term))).slice(0, 50);
 });
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
@@ -74,8 +74,11 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     <PortalStatus v-if="!guestSearch && result?.status !== 200" :result="result"
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
-      <p v-if="!items.length" class="sub">No entities match.</p>
-      <table v-else class="portal-table">
+      <p v-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
+      <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? " shown; there may be more matches, so refine your search" : "" }}.</p>
+      <p v-if="items.length" class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
+      <div v-if="items.length" class="portal-table-wrap" role="region" aria-label="Search results" tabindex="0">
+      <table class="portal-table">
         <thead><tr><th>Entity</th><th v-if="projected?.sources">Source</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
         <tbody>
           <tr v-for="entity in items" :key="entity.id">
@@ -89,26 +92,35 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
           </tr>
         </tbody>
       </table>
+      </div>
     </SectionCard>
     <template v-else>
       <SectionCard title="Connectors" heading="h3">
+        <p v-if="!body.connectors.length" class="sub">No connectors are registered.</p>
+        <template v-else>
+        <p class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
+        <div class="portal-table-wrap" role="region" aria-label="Connectors" tabindex="0">
         <table class="portal-table">
           <thead><tr><th>Connector</th><th>Runtime</th><th>Registered</th><th>Last full read</th></tr></thead>
           <tbody>
             <tr v-for="connector in body.connectors" :key="connector.name">
-              <td>{{ connector.name }}</td><td>{{ connector.runtime }}</td><td>{{ connector.registered ?? 'no' }}</td>
-              <td><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · {{ time ?? 'never' }}</div></td>
+              <td>{{ connector.name }}</td><td>{{ connector.runtime }}</td><td>{{ connector.registered ?? 'Not registered' }}</td>
+              <td><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · {{ time ?? 'never' }}</div></td>
             </tr>
           </tbody>
         </table>
+        </div>
+        </template>
       </SectionCard>
       <SectionCard :title="'Pending commands (' + body.pending_commands.length + ')'" heading="h3">
         <ul v-if="body.pending_commands.length">
           <li v-for="command in body.pending_commands" :key="command.id">{{ command.id }} · {{ command.command }} {{ command.kind ?? command.kinds?.join(', ') }} via {{ command.connector }} ({{ command.status }})</li>
         </ul>
+        <p v-else class="sub">No commands are pending.</p>
       </SectionCard>
       <SectionCard title="Diagnostics" heading="h3">
-        <ul>
+        <p v-if="!body.unverified_ownership.length && !body.orphans.length && !body.diagnostics.length" class="sub">No diagnostics to show.</p>
+        <ul v-else>
           <li v-for="id in body.unverified_ownership" :key="id">Unverified ownership claim · <a :href="entityLink(id)">{{ id }}</a></li>
           <li v-for="id in body.orphans" :key="id">Orphan (no identity source) · <code>{{ id }}</code></li>
           <li v-for="(diagnostic, index) in body.diagnostics" :key="index">{{ diagnostic.code }} · {{ diagnostic.location }} — {{ diagnostic.message }}</li>

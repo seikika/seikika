@@ -1924,3 +1924,21 @@ assert:
       'benchmark:demo-placeholders').rules['closes-the-loop'] == 'fail' &&
       score('maintainer-benchmark',
       'benchmark:demo-placeholders').rules['sound-method'] == 'fail'
+  - name: a review map with documented audience, evidence and limits passes
+    expect: >-
+      score('maintainer-storybook-review', 'storybook-review:good').level ==
+      'ready' && score('maintainer-storybook-review',
+      'storybook-review:good').rules['scope-declared'] == 'pass' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['evidence-resolves'] == 'pass' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['limits-declared'] == 'pass'
+  - name: a review map missing context and evidence fails
+    expect: >-
+      score('maintainer-storybook-review', 'storybook-review:bad').level ==
+      'none' && score('maintainer-storybook-review',
+      'storybook-review:bad').rules['scope-declared'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:bad').rules['evidence-resolves'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:bad').rules['limits-declared'] == 'fail'

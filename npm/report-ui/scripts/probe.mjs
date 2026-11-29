@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { reviewMapProblems } from "./review-map.mjs";
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -21,6 +22,22 @@ const dir = resolve(argv.find((a, i) => !a.startsWith("--") && !(i && argv[i - 1
 const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
 const contracts = {
+  "start-here--review-map": async (page) => {
+    const links = page.getByRole("link", { name: /^Open interactive story:/ });
+    const labels = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
+    assert.ok(labels.length > 0, "The review map offers story links");
+    assert.equal(new Set(labels).size, labels.length, "Scenario links have distinct accessible names");
+    await links.first().click();
+    await page.waitForURL(url => url.searchParams.get("path") === "/story/hosted-portal--home");
+  },
+  "hosted-portal--operations-unavailable": async (page) => {
+    await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.getByText("No diagnostics to show.").waitFor();
+    await page.reload();
+    await page.getByText("Operations unavailable", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Retry" }).waitFor();
+  },
   "pages-relationships--team-ownership": async page => {
     const nav = page.getByRole("navigation", { name: "Federation explorer" });
     const scope = nav.getByRole("combobox", { name: "Federation scope" });
@@ -263,7 +280,7 @@ const server = createServer((req, res) => {
     res.writeHead(204).end();
     return;
   }
-  const path = join(dir, decodeURIComponent(pathname));
+  const path = join(dir, pathname === "/" ? "index.html" : decodeURIComponent(pathname));
   if (!path.startsWith(dir) || !existsSync(path) || statSync(path).isDirectory()) {
     res.writeHead(404).end();
     return;
@@ -274,6 +291,9 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = "http://127.0.0.1:" + server.address().port;
 
 const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
+const reviewMap = JSON.parse(readFileSync(new URL("../stories/review-map.json", import.meta.url), "utf8"));
+const reviewProblems = reviewMapProblems(reviewMap, index);
+if (reviewProblems.length) { server.close(); throw new Error(reviewProblems.join("\n")); }
 const stories = Object.values(index.entries).filter((e) => e.type === "story"
   && (!filter || e.id.includes(filter)) && (!contractsOnly || Object.hasOwn(contracts, e.id)));
 const missingContracts = Object.keys(contracts).filter(id => (!filter || id.includes(filter))
@@ -303,7 +323,7 @@ async function check(page, story, view) {
     const root = document.querySelector("#storybook-root");
     if (!root || !root.firstElementChild) return false;
     const report = root.querySelector("#report-body");
-    return !report || !!report.querySelector(".view")?.firstElementChild;
+    return !report || !!report.querySelector(".view, .report-actions, .portal-decisions")?.firstElementChild;
   }, null, { timeout: 15000 });
   await page.waitForTimeout(100);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

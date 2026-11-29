@@ -68,8 +68,14 @@ const filterCatalog: CatalogFilter = async (kind, expression, snapshot, signal) 
   return ids;
 };
 
+function syncSearchRoute() {
+  const [route, params] = location.hash.slice(1).split("?", 2);
+  if (route === "search") query.value = new URLSearchParams(params).get("q") ?? "";
+}
 let poll: ReturnType<typeof setInterval>;
 onMounted(() => {
+  syncSearchRoute();
+  window.addEventListener("hashchange", syncSearchRoute);
   poll = setInterval(async () => {
     const displayed = report.value;
     if (guest.value || !displayed?.snapshot) return;
@@ -77,7 +83,10 @@ onMounted(() => {
     if (displayed === report.value && next?.snapshot) newer.value = next.snapshot !== String(displayed.snapshot);
   }, 10_000);
 });
-onUnmounted(() => clearInterval(poll));
+onUnmounted(() => {
+  clearInterval(poll);
+  window.removeEventListener("hashchange", syncSearchRoute);
+});
 </script>
 
 <template>
@@ -87,6 +96,7 @@ onUnmounted(() => clearInterval(poll));
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
+          <button type="submit" :disabled="!query.trim()">Search</button>
         </form>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
@@ -116,7 +126,7 @@ onUnmounted(() => clearInterval(poll));
         :snapshot="snapshot" @refreshed="reload" />
     </template>
     <template #overview="{ data, summary }">
-      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" />
+      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" @update="update" />
     </template>
   </ReportApp>
 </template>
