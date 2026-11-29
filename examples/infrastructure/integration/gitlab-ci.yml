@@ -1,0 +1,24 @@
+workflow: {rules: [{if: '$CI_PIPELINE_SOURCE == "api"'}]}
+variables: {GIT_STRATEGY: empty}
+infrastructure:
+  script:
+    - |
+      set -eu
+      registry="$CI_API_V4_URL/projects/POLICY_PROJECT/packages/generic"
+      curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        "$registry/gate/POLICY_DIGEST/policy.tar" --output policy.tar
+      echo 'POLICY_DIGEST  policy.tar' | sha256sum --check
+      tar -xf policy.tar
+      for file in inventory receipts; do
+        curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          "$registry/observations-$CI_PROJECT_ID/$CI_COMMIT_SHA/$file.json" --output "$file.json"
+      done
+    - >-
+      python3 -c "import json, os; assert [s['revision'] for s in
+      json.load(open('inventory.json'))] == [os.environ['CI_COMMIT_SHA']]"
+    - seikika validate .seikika
+    - seikika report .seikika -o web --out public
+    - >-
+      seikika report .seikika --baseline .seikika/floor.json --ci
+      --fail-on-unknown --verdict verdict.json
+  artifacts: {when: always, paths: [public, verdict.json]}

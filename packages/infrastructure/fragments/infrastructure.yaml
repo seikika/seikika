@@ -1,0 +1,169 @@
+connectors:
+  - name: infrastructure
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: stack-observations
+          command: ${param:command}
+          parse: ndjson
+          kinds: [stack]
+    records: [stack]
+    refresh: {stack: [external_ids]}
+    freshness: {stack: 5m}
+kinds:
+  - name: InfrastructureStack
+    description: An independently managed infrastructure target in one environment.
+    identityFrom: [connector:infrastructure]
+    fields:
+      title: {type: string}
+      description: {type: string}
+      links: {type: list, items: object}
+      owner: {type: string}
+      environment: {type: string}
+      framework: {type: string}
+      target: {type: string}
+      revision: {type: string}
+      policyRevision: {type: string}
+      observedAt: {type: string}
+      detail: {type: string}
+      durable: {type: boolean}
+      controls: {type: object}
+    sources: {default: [connector:infrastructure]}
+    map:
+    - from: infrastructure/stack
+      id: "'stack:' + record.id"
+      set: >-
+        {'title': record.title, 'owner': record.owner, 'environment':
+        record.environment, 'framework': record.framework, 'target':
+        record.target, 'revision': record.revision, 'observedAt':
+        record.observedAt, 'detail': record.detail, 'durable': record.durable,
+        'policyRevision': has(record.policyRevision) ? record.policyRevision :
+        '', 'description': has(record.description) ? record.description :
+        record.detail, 'links': has(record.links) ? record.links : [],
+        'controls': has(record.controls) ? record.controls : null}
+scorecards:
+  - name: infrastructure
+    title: Infrastructure change and operation
+    kind: InfrastructureStack
+    owner: ${param:owner}
+    description: >-
+      Release, preview, resource policy and live drift evidence for each
+      stack.
+    rationale: Separate what was reviewed from what was observed on the target.
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: '${param:minimum}'}
+    rules:
+    - name: accountability
+      title: Identified stack and owner
+      level: bronze
+      check: >-
+        entity.owner != '' && entity.target != '' && entity.environment != '' &&
+        entity.revision != ''
+      evidence: '[entity.target, entity.revision]'
+      rationale: >-
+        A finding needs a target, a source revision and someone who can resolve
+        it.
+      fix: >-
+        Register the operational owner, environment, target and immutable source
+        revision.
+    - name: release-evidence
+      title: Release control observed
+      level: bronze
+      check: >-
+        has(entity.controls) && entity.controls != null &&
+        has(entity.controls.release) && has(entity.controls.release.passed)
+      evidence: '[entity.detail]'
+      rationale: A first level requires a current release observation for this target.
+      fix: >-
+        Supply the release observation for the enrolled revision and
+        environment.
+    - name: change-evidence
+      title: Preview and policy coverage
+      level: silver
+      check: >-
+        has(entity.controls) && entity.controls != null && entity.policyRevision
+        != '' && has(entity.controls.preview) &&
+        has(entity.controls.preview.passed) && has(entity.controls.policy) &&
+        has(entity.controls.policy.passed)
+      evidence: '[entity.detail]'
+      rationale: >-
+        The review level requires evidence from both the change preview and the
+        applicable policy.
+      fix: Attach the missing target-aware preview or resource policy observation.
+    - name: release
+      title: Controlled release
+      level: bronze
+      check: entity.controls.release.passed
+      evidence: >-
+        has(entity.controls.release.findings) ? entity.controls.release.findings
+        : [entity.controls.release.detail]
+      rationale: >-
+        Identify the release boundary that restricts writes to the deployed
+        revision.
+      fix: >-
+        Restrict writes to the release ref or supply an equivalent
+        signed-promotion decision.
+    - name: preview
+      title: Reviewable change
+      level: silver
+      check: entity.controls.preview.passed
+      evidence: >-
+        has(entity.controls.preview.findings) ? entity.controls.preview.findings
+        : [entity.controls.preview.detail]
+      rationale: >-
+        Show the resource changes proposed against the target before applying
+        them.
+      fix: >-
+        Capture the native plan, change set, server dry run or equivalent change
+        review.
+    - name: policy
+      title: Resource policy
+      level: silver
+      check: entity.controls.policy.passed
+      evidence: >-
+        has(entity.controls.policy.findings) ? entity.controls.policy.findings :
+        [entity.controls.policy.detail]
+      rationale: >-
+        Evaluate the operator-selected resource policy against the proposed or
+        admitted resources.
+      fix: >-
+        Run the applicable policy on this candidate and correct each cited
+        resource.
+    - name: drift
+      title: Observed configuration
+      level: gold
+      check: entity.controls.drift.passed
+      evidence: >-
+        has(entity.controls.drift.findings) ? entity.controls.drift.findings :
+        [entity.controls.drift.detail]
+      rationale: >-
+        Compare the managed properties of the deployed resource with desired
+        state.
+      fix: Read the resource from the target and reconcile the listed differences.
+  - name: infrastructure-recovery
+    title: Durable infrastructure recovery
+    kind: InfrastructureStack
+    owner: ${param:owner}
+    appliesTo: entity.durable
+    description: A restore exercise for targets with a data retention commitment.
+    rationale: >-
+      Configuration convergence alone cannot establish that data can be
+      recovered.
+    ratchet: {newEntitiesAtLeast: verified}
+    levels: [verified]
+    rules:
+    - name: recovery
+      title: Tested recovery
+      level: verified
+      check: entity.controls.recovery.passed
+      evidence: >-
+        has(entity.controls.recovery.findings) ?
+        entity.controls.recovery.findings : [entity.controls.recovery.detail]
+      rationale: >-
+        Recover a disposable sample and verify its contents under the declared
+        durability commitment.
+      fix: >-
+        Exercise recovery using the configured protection and verify the
+        restored content.

@@ -11,6 +11,7 @@
     {"name": "precedence names a source no rule provides", "set": {"/kinds/2/sources/fields/tier": ["git:docs", "native"]}, "code": "xref.source-provided", "python": true},
     {"name": "sources for an undeclared field", "set": {"/kinds/2/sources/fields/owner": ["native"]}, "code": "xref.sources-field", "python": true},
     {"name": "scorecard on unknown kind", "set": {"/scorecards/0/kind": "Service"}, "code": "xref.kind", "python": true},
+    {"name": "new entity floor at undeclared level", "set": {"/scorecards/0/ratchet": {"newEntitiesAtLeast": "g0ld"}}, "code": "xref.level", "python": false},
     {"name": "rule at undeclared level", "set": {"/scorecards/0/rules/0/level": "gold"}, "code": "xref.level", "python": true},
     {"name": "action on unknown kind", "set": {"/actions/0/kind": "Service"}, "code": "xref.kind", "python": true},
     {"name": "context lookup on unknown kind", "set": {"/actions/0/context/installation/kind": "Installation"}, "code": "xref.kind", "python": true},
