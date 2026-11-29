@@ -67,6 +67,8 @@ Shell script checks use [the shell standards package](./packages/shell/README.md
 
 Use the standards authoring workflow for every internal build session. Before editing, identify the scorecard, track, active campaign targets and assessment criteria that apply to your change. Use an installed task skill when one matches. For each existing or proposed file, run `seikika skills preflight PATH --portal .seikika` from the checkout root. Check the returned rules, campaign targets, rubric and CI action. Re-run pending assignments after saving the file or changing policy. Record the checks you actually ran and any ambiguous scope, missing evidence or misleading guidance in your normal PR handoff. Use concrete findings to propose revisions to the standard or the workflow. [File-size trial and examples](experiments/file-size-authoring/README.md)
 
+For a change to our standards, run preflight on the owning YAML fragment under `.seikika/standards/`. Read the assignments for the scorecard and each rule you plan to change. For an included new path, review the pending checks and repeat after the first save. [Meta-scoring walkthrough](npm/site/src/content/docs/packages/meta-scoring.md)
+
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 
 When maintaining Seikika's npm manifests, use the [package skill](.agents/skills/edit-seikika-package/SKILL.md). For contracts in `crates/seikika-model/schema/`, use the [JSON Schema skill](.agents/skills/edit-seikika-schema/SKILL.md). Record the result from the relevant consumer as well as the scorecard.

@@ -67,6 +67,8 @@ jobs:
         run: >-
           python3 experiments/pre-edit-lookup/replay.py --binary
           target/debug/seikika --out /tmp/pre-edit-lookup.json
+      - name: Check standards preflight before and after saving a rule
+        run: python3 experiments/pre-edit-lookup/meta_source.py
       - name: Rehearse standard adoption and rejection with the built CLI
         run: python3 experiments/rebellion-ab/smoke.py
       - name: Organization federation standards

@@ -23,6 +23,22 @@ include:
       owner: group:platform
 ```
 
+## Find the checks before editing a standard
+
+From the Seikika checkout root, look up the YAML file that owns the change. This example uses `jq` to show just the assignments for one rule in the public site standard.
+
+```sh
+seikika skills preflight .seikika/standards/site.yaml --portal .seikika |
+  jq --arg id 'rule:seikika/maintainer-site/titled' '{
+    scorecards: [.scorecards[] | select(.entity == $id) | .name],
+    rubrics: [.rubrics[] | select(.entity == $id) | .name]
+  }'
+```
+
+The rule is scored by `meta-rule` and `review-rule`, with an editorial brief under `rule-quality`. Its parent scorecard has its own checks and the `scorecard-quality` rubric. Read the full matching row for the rules, owner, track and brief command. Use `standardSource.definitions` to find the entity IDs and the location of each definition in the source file.
+
+In your portal, pass the root manifest or a local fragment named by its file includes. For a proposed fragment covered by an include glob, preflight lists the possible checks as pending. Save the definitions and rerun to find their assignments. Fixtures, assessment files and unrelated YAML receive no assignments through this mechanism. It recognizes the meta package’s literal `seikika describe portal` runner job for the selected portal.
+
 ## Verify a standard
 
 Run `seikika validate .seikika`, `seikika test .seikika` and `seikika report .seikika -o failures`

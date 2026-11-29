@@ -7,6 +7,8 @@ metadata:
 
 # Add a scorecard
 
+From the checkout root, run `seikika skills preflight PATH --portal .seikika` on the owning YAML file before editing. Use the consumer's portal path. Read the checks for both the scorecard and its rules, including any review rubrics and campaign targets. For a new definition, inspect `standardSource.possibleNewDefinitions` and rerun after saving to resolve its catalog ID.
+
 1. **Write the fixture tests first.** For every rule, add at least one passing and one failing entity
    under `tests/fixtures/`. Add `skip` and `unknown` cases where the rule uses `applies_if` or
    `stale_after`.

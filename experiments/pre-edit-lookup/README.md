@@ -37,3 +37,5 @@ python3 experiments/pre-edit-lookup/replay.py --binary target/debug/seikika --ou
 ```
 
 For a fresh author session, run `agent_trial.py prepare DIRECTORY --binary BINARY`. Supply only the directory and the instruction to complete TASK.md. Use the CLI from `a41a4021` for the baseline and the candidate for the intervention. After the handoff run `agent_trial.py collect DIRECTORY --binary BINARY --out RECEIPT.json`. The role instructions restrict the writer to its checkout; these runs did not use separate OS-level filesystems. Readers could inspect source and manifest files. Use fresh writers per treatment and inspect the saved plans before drawing conclusions.
+
+Run `python3 experiments/pre-edit-lookup/meta_source.py` with the built CLI, workspace and runner binaries in `target/debug`. It vendors the meta-scoring package in a temporary consumer, forecasts an included future file, saves a rule without a fixture assertion and verifies the reported assignments and failing `tested` check. It also checks unrelated YAML and a skipped meta catalog.
