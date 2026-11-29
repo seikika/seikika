@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkConnectorGuides } from "./connector-guides.mjs";
 import { chromium } from "playwright";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -125,14 +126,8 @@ try {
   await page.goto(docsOrigin);
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://seikika.com/");
   await page.getByRole("main").getByRole("link", { name: "Browse connectors", exact: true }).click();
-  await page.getByRole("heading", { name: "Connector directory", exact: true }).waitFor();
-  const guideLinks = 'a[href^="/connectors/"]:not([href="/connectors/"])';
-  const directoryGuides = await page.locator(".sl-markdown-content").locator(guideLinks)
-    .evaluateAll(links => links.map(link => link.pathname).sort());
-  const sidebarGuides = await page.locator("#starlight__sidebar").locator(guideLinks)
-    .evaluateAll(links => links.map(link => link.pathname).filter(path => /^\/connectors\/[^/]+\/$/.test(path)).sort());
-  assert(directoryGuides.length > 0, "The connector directory lists published guides.");
-  assert.deepEqual(directoryGuides, sidebarGuides, "The directory lists the same connector landing pages as the sidebar.");
+  await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
+  await checkConnectorGuides(page, docsOrigin, root);
   await page.goto(docsOrigin);
   await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
   await page.getByRole("heading", { name: "Standards package directory", exact: true }).waitFor();

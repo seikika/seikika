@@ -1,11 +1,25 @@
 ---
-title: SCIM connector
-description: Receive user and group changes from an identity provider over SCIM 2.0.
+title: SCIM connector configuration
+description: Settings, defaults, permissions and operating limits for the SCIM connector.
 sidebar:
-  order: 7
+  label: Configuration
+  order: 2
 ---
 
-Use the System for Cross-domain Identity Management (SCIM) connector to receive user and group changes from an identity provider. Your portal can use those records to represent teams and grant or revoke access when group membership changes. [Authentication and authorization](/operators/access/)
+Configure the remote provisioning service and the portal separately. These settings describe the 0.2 source track. [Connector overview](/connectors/scim/) · [Worked example](/connectors/scim/example/)
+
+## Settings
+
+| Setting | Default or requirement | How to use it |
+| --- | --- | --- |
+| `--seikika` | Required URL | Portal base URL reachable from the provisioning process. |
+| `--listen` | `127.0.0.1:9100` | Listener address and port. Give the provider an HTTPS proxy URL ending in `/scim/v2`. |
+| `--connector` | `idp` | Must match the manifest connector name and the name in the portal’s token map. |
+| `SEIKIKA_SCIM_TOKEN` | Unset disables the write-token check | Provider-to-connector bearer token. The proxy must protect reads as well. |
+| `SEIKIKA_CONNECTOR_TOKEN` | Unset | Connector-to-portal ingest token. Set to the secret registered under the connector name. |
+| `SEIKIKA_CONNECTOR_TOKENS` | Portal setting | Register the ingest credential as `idp=<ingest-token>` on the portal. |
+
+Configure the binary and the two ends of the provisioning connection. The manifest selects `runtime: remote` and declares `user` and `group`. The SCIM connector has no manifest-specific `config` keys.
 
 ## Set up provisioning
 
@@ -45,6 +59,8 @@ Expose the connector to your identity provider through an HTTPS proxy that enfor
 | `user` | Login, display name, and email |
 | `group` | Slug, display name, member logins, and optional parent and GitHub team |
 
+A User record carries the login, name and first email address. A provider sending only `active: false` does not remove group membership. Test the group update or resource delete your provider actually sends.
+
 SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable. The current connector expects complete user or group objects for updates. Check that your provider can send them, especially if it uses SCIM PatchOp operations. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. [Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
 
 ## Troubleshoot provisioning
@@ -52,3 +68,5 @@ SCIM is push-only. The provider sends changes and deletes, so resync and refresh
 - If the provider gets `401`, check the bearer token it sends against `SEIKIKA_SCIM_TOKEN`.
 - If the provider gets `502`, check the connector's reachability to the portal, its connector name, and the ingest token on both processes.
 - If a group arrives without members, check that its member IDs refer to users the current connector process has received.
+
+[Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-scim/src) · [Portal manifest](/operators/manifest/)

@@ -14,3 +14,7 @@ SEIKIKA_OPENFGA_BIN="$PWD/target/debug/openfga" scripts/service-catalog-acceptan
 ```
 
 The kit needs Docker, Python 3, Node, curl and jq. Set `SEIKIKA_BIN_DIR` to use another build and `SEIKIKA_CHROMIUM` to use an installed Chromium executable. It uses an isolated temporary state directory, dynamic loopback ports, and synthetic telemetry. It removes the emulators and Grafana container on exit. No platform credentials are needed.
+
+## Replay the service page
+
+From the Seikika checkout, run `seikika report examples/service-catalog --fixtures -o html --out service-report.html` and open the file. Under Service, choose Seikika demo. The fixture preserves the kit’s Worker deployment IDs, traffic split and illustrative metric observations. The service page checks the observation timestamp against the reader’s clock. The [connector walkthroughs](../../npm/site/src/content/docs/connectors/index.mdx) show the same report at fixture time.

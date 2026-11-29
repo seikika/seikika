@@ -1,11 +1,26 @@
 ---
-title: Git files connector
-description: Import Backstage catalog YAML or check for selected files in repositories.
+title: Git files connector configuration
+description: Settings, defaults, permissions and operating limits for the Git files connector.
 sidebar:
-  order: 4
+  label: Configuration
+  order: 2
 ---
 
-Use Git files to read catalog descriptors such as `catalog-info.yaml`. It can also record whether selected paths exist. Choose a local directory for a dry run or GitHub for live reads. To read repository settings and code owners, use the [GitHub connector](/connectors/github/).
+Use these settings in the connector’s `config` object in `seikika.yaml`. These settings describe the 0.2 source track. [Connector overview](/connectors/git-files/) · [Worked example](/connectors/git-files/example/)
+
+## Settings
+
+| Setting | Default or requirement | How to use it |
+| --- | --- | --- |
+| `org` | Required string | GitHub organization login. Also supplies the organization in local external IDs. |
+| `root` | Omitted | Local mode. Set to the directory containing one subdirectory per repository. Omit for GitHub reads. |
+| `paths` | `[catalog-info.yaml]` | Exact descriptor paths relative to each repository root. |
+| `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
+| `files` | `[]` | In split mode, emit `file` for each listed path found. Declare that kind as well. |
+| `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | GitHub REST API root when reading remote files. |
+| `token` | `GITHUB_TOKEN`, if set | Secret reference for repository listing and file reads in remote mode. |
+
+The two modes produce different IDs. A descriptor record uses `git:<org>/<repo>/<path>`. In split mode a descriptor adds `#<kind>:<name>`. Declare and map the kinds for the selected mode.
 
 ## Read a local catalog file
 
@@ -58,3 +73,5 @@ The connector can read a full snapshot and refresh records by external ID. In sp
 - For a local read, check that each descriptor is under `<root>/<repo>/<path>` and the connector can read it. Use an absolute `root` when a deployment starts the connector from a different working directory.
 - For a GitHub read, check the credential's repository access and look for the exact path on the default branch.
 - If a split record is missing, check the document's `kind` and `metadata.name`. Check that the portal declares the record kind and maps it to an entity.
+
+[Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-git-files/src) · [Portal manifest](/operators/manifest/)
