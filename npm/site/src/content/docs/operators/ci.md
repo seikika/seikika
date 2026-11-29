@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI and workspace connector](/start/install/), and the starter manifest, tests, and fixtures from the [quickstart](/start/quickstart/#1-create-a-practice-repository).
+Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, the [Seikika CLI and workspace connector](/start/install/), and the manifest, tests, and fixtures from the [repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter). Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
 
 ## Record your starting point
 

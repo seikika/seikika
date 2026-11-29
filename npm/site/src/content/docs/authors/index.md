@@ -7,6 +7,8 @@ sidebar:
 
 Package a standard so another portal can reuse the same rules and tests. As a package author, you publish the configuration and its fixtures. An operator chooses where to apply it.
 
+Prove the rule on real software before sharing it. Include a case that passes, a failure someone can repair, and enough evidence for another team to judge whether the rule fits. [Project charter](/philosophy/)
+
 ## Start from an existing package
 
 Use [the file-size package](/packages/file-size/) for a numeric rule or [the SARIF package](/packages/sarif/) to use findings from an existing tool. Browse all options in the [standards package directory](/packages/). To author a new data source, follow [Write a connector](/authors/connectors/).

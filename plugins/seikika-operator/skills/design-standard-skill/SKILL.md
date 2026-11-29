@@ -5,6 +5,8 @@ description: Helps portal operators and standard package authors decide when edi
 
 # Design and test a skill for a standard
 
+Give consumers evidence of when the standard helps and where it can fail. A versioned package should let another team reproduce both cases with its own tools. [Project charter](https://seikika.com/philosophy/)
+
 1. Ask for the recent finding, challenge or adoption failure. Identify the editing task, accountable owner, configured scorecard and intended consumer outcome. Inspect the portal with `seikika describe portal PATH` and the current report. If evidence exists only in a remote environment, identify who can obtain it before promising working-tree verification.
 2. Have the author choose a stable level-two heading in an owner-reviewed guide that consumers can read. Include a permitted case, a near miss and a consumer check that distinguishes them. Run the package's fixtures from the package checkout. If the near miss exposes a defective standard, record the evidence and route it to its owner.
 3. From a disposable consumer checkout, configure the local portal and bind the scorecard to the guide. Give the JSON recipe a unique skill `name`, a task-specific `description`, the checkout-relative `portal` and `guide` paths, the local `scorecard` name, exact `sections` and a real `exampleEntity`. Package parameters and aliases come from this consumer. Review the compiled text before installing it.

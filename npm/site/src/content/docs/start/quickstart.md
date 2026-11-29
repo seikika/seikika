@@ -1,13 +1,25 @@
 ---
 title: Quickstart
-description: Create a portal, browse connectors and standards packages, and catch a broken link.
+description: Audit one existing standard, then use a practice portal to catch and repair a broken link.
 sidebar:
   order: 1
 ---
 
-Run `seikika init` to create a portal and browse the available connectors and standards packages.
-For the practice exercise, put a CLI with `init` and the matching Workspace connector on `PATH` in
-the same terminal. If your release predates `init`, use the [source build](/start/install/#build-from-source).
+Start in a repository you already work on. You can do the first step with read access and the tools the team already uses. The [project charter](/philosophy/) explains why adoption starts with an audit. If you already have an expectation to try, [start the practice exercise](#1-create-a-portal).
+
+## Audit your repository
+
+Your first result can fit in a review comment. Record one expectation, why it matters, the evidence you have today, who owns it, and what calls for a check or for judgment.
+
+1. Pick one recent change. Read the code, its review, and the checks that ran. Find a requirement people relied on, including one they checked by hand.
+2. Write down who depends on it, what could go wrong, and where it applies. Look for a change that satisfied it and one that failed. If the evidence is missing, record what you would need to decide.
+3. Ask the team whether the standard protects the intended outcome and whether they meet it today. Choose one next change and a way to tell whether it helped.
+
+For example, a file rename might lead the team to record this finding.
+
+> New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
+
+The exercise below uses a disposable repository to practice that link check. Put a CLI with `init` and the matching Workspace connector on `PATH` in the same terminal. If your release predates `init`, use the [source build](/start/install/#build-from-source).
 
 ## 1. Create a portal
 

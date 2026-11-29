@@ -1,6 +1,7 @@
 # Seikika — Architecture & Delivery Plan
 
-> An open-source, agent-first internal developer portal (IDP) framework. The core is written in Rust,
+> The [project charter](../npm/site/src/content/docs/philosophy/index.md) sets the purpose for this architecture.
+> Seikika is an open-source, agent-first internal developer portal (IDP) framework. Its core is written in Rust,
 > it is configured entirely in code, and it is deployed by you.
 > Companion document: [research.md](./research.md) (landscape, competitor analysis, validation).
 
@@ -23,7 +24,7 @@ the same truth through a fast, mostly read-only UI.
 
 ### Charter goals (added 2026-11-20, D33–D35)
 
-These three goals constrain every other design choice. Where an older section of this plan conflicts
+These three architecture goals constrain how we deliver on the project charter. Where an older section of this plan conflicts
 with them, they win, and [decisions.md](./decisions/README.md) records the change.
 
 - **G1. Simple deployment.** The default deployment is **one container image plus Postgres**, runnable
@@ -1168,6 +1169,10 @@ conflict (DBSP, embedded c-archive, Python SDK, GraphQL).
 **Decided (2026-11-24):** self-service actions are federated: declared where the effect is owned,
 offered up as data, run down through runners the parent allows, approved once at the parent with a
 signed grant, verified by the child (D01M86BY3YQX3SA1W99QXF1QA1H; lifts D64).
+
+**Decided (2026-11-29):** the [project charter](../npm/site/src/content/docs/philosophy/index.md)
+sets the purpose for work at both the repository and portal levels. G1–G3 continue to constrain the design.
+[Decision D01M8JMB1CRVCQSXZSPS1X4NJZJ](decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md)
 
 **Still open:** see [questions.md](./questions.md) for the current list (Q3–Q8, Q10–Q13). Items 1 and 4
 below are updated there (Q2 resolved by D42; Q4 is now behind the `Durable` contract).

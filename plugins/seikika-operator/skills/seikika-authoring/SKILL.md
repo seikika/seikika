@@ -1,12 +1,14 @@
 ---
 name: seikika-authoring
-description: The core workflow for changing a Seikika internal developer portal repo (kinds, connectors, scorecards, actions, permissions, views). Use whenever editing a repo that contains seikika.yaml or seikika.lock, or when asked to add or change anything in a Seikika portal.
+description: Guides operators changing a Seikika portal so its checks, evidence and actions serve the software teams using them. Use when editing kinds, connectors, scorecards, actions, permissions or views in a repo with seikika.yaml or seikika.lock.
 compatibility: Requires the seikika CLI pinned in the portal repo's seikika.lock. Pre-release skeleton; commands describe the planned CLI.
 metadata:
   status: pre-release
 ---
 
 # Seikika authoring loop
+
+For a new standard or gate, identify the practice it protects, inspect the team's baseline, and choose the next improvement with its owners. [Project charter](https://seikika.com/philosophy/)
 
 Work test-first. Pass the portal repo root as `workspace` to every `seikika-dev` MCP tool.
 
