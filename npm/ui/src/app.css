@@ -37,9 +37,12 @@ body { margin: 0; }
   text-decoration: none;
 }
 .portal-tools .portal-sign-in:hover { text-decoration: underline; }
+.portal-table-hint { display: none; }
+.portal-table-wrap { overflow-x: auto; max-width: 100%; }
 .portal-table { width: 100%; border-collapse: collapse; }
 @media (max-width: 600px) {
-  .portal-table { display: block; overflow-x: auto; }
+  .portal-table-hint { display: block; }
+  .portal-table { min-width: 36rem; }
 }
 .portal-table :is(th, td) {
   padding: 6px 8px;
@@ -48,6 +51,7 @@ body { margin: 0; }
   vertical-align: top;
   overflow-wrap: anywhere;
 }
+.portal-table th { white-space: nowrap; overflow-wrap: normal; }
 .portal-entity-tools { margin-block: 12px 18px; }
 .portal-entity-tools summary { cursor: pointer; }
 .portal-problem {

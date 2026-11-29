@@ -17,7 +17,10 @@ watch(() => props.snapshot, reload);
 <template>
   <SectionCard v-if="owned" title="Your teams’ entities">
     <p v-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
-    <table v-else class="portal-table">
+    <template v-else>
+    <p class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
+    <div class="portal-table-wrap" role="region" aria-label="Your teams’ entities" tabindex="0">
+    <table class="portal-table">
       <thead><tr><th>Entity</th><th>Levels</th><th>Failing rules</th></tr></thead>
       <tbody>
         <tr v-for="entity in owned" :key="entity.id">
@@ -29,5 +32,7 @@ watch(() => props.snapshot, reload);
         </tr>
       </tbody>
     </table>
+    </div>
+    </template>
   </SectionCard>
 </template>

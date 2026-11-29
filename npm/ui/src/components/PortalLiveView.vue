@@ -55,7 +55,9 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length" class="sub">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
       <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? " shown; there may be more matches, so refine your search" : "" }}.</p>
-      <table v-if="items.length" class="portal-table">
+      <p v-if="items.length" class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
+      <div v-if="items.length" class="portal-table-wrap" role="region" aria-label="Search results" tabindex="0">
+      <table class="portal-table">
         <thead><tr><th>Entity</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
         <tbody>
           <tr v-for="entity in items" :key="entity.id">
@@ -68,11 +70,15 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
           </tr>
         </tbody>
       </table>
+      </div>
     </SectionCard>
     <template v-else>
       <SectionCard title="Connectors" heading="h3">
         <p v-if="!body.connectors.length" class="sub">No connectors are registered.</p>
-        <table v-else class="portal-table">
+        <template v-else>
+        <p class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
+        <div class="portal-table-wrap" role="region" aria-label="Connectors" tabindex="0">
+        <table class="portal-table">
           <thead><tr><th>Connector</th><th>Runtime</th><th>Registered</th><th>Last full read</th></tr></thead>
           <tbody>
             <tr v-for="connector in body.connectors" :key="connector.name">
@@ -81,6 +87,8 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
             </tr>
           </tbody>
         </table>
+        </div>
+        </template>
       </SectionCard>
       <SectionCard :title="'Pending commands (' + body.pending_commands.length + ')'" heading="h3">
         <ul v-if="body.pending_commands.length">
