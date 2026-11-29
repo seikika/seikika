@@ -8,7 +8,7 @@
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/ui-kit" },
   "publishConfig": { "access": "public" },
   "files": ["src"],
-  "exports": { "./components/*.vue": "./src/*.vue", "./theme.css": "./src/theme.css", "./entity": "./src/entity.ts" },
+  "exports": { "./components/*.vue": "./src/*.vue", "./theme.css": "./src/theme.css", "./entity": "./src/entity.ts", "./relations": "./src/relations.ts", "./hierarchy": "./src/hierarchy.ts" },
   "scripts": { "check": "vue-tsc --noEmit" },
   "peerDependencies": { "vue": "^3.5.0" },
   "devDependencies": { "typescript": "5.9.3", "vue": "^3.5.0", "vue-tsc": "^3.0.0" }

@@ -37,6 +37,20 @@ try {
   const { aggregateReport, entitySourceKeys } = await vite.ssrLoadModule("/npm/report-ui/src/lib/federation.ts");
   const { assessmentIndex } = await vite.ssrLoadModule("/npm/report-ui/src/lib/assessments.ts");
   const { campaignStanding } = await vite.ssrLoadModule("/npm/report-ui/src/lib/campaigns.ts");
+  const { relationHierarchy } = await vite.ssrLoadModule("/npm/ui-kit/src/hierarchy.ts");
+  const nodes = ["core", "payments", "web", "shared", "isolated"].map(id => ({ id, label: "Team", href: "#" + id }));
+  const graph = relationHierarchy(nodes, [
+    { parent: "core", child: "payments" }, { parent: "core", child: "web" },
+    { parent: "payments", child: "shared" }, { parent: "web", child: "shared" },
+    { parent: "shared", child: "core" }, { parent: "isolated", child: "hidden" },
+  ]);
+  const pending = [...graph], visits = [];
+  while (pending.length) {
+    const row = pending.pop(); visits.push(row); pending.push(...(row.children ?? []));
+  }
+  assert.equal(visits.filter(row => row.context === "Reference").length, 2);
+  assert.equal(new Set(visits.map(row => row.key)).size, visits.length);
+  assert.deepEqual(new Set(visits.map(row => row.href)), new Set(["#core", "#payments", "#shared", "#web"]));
   const source = await read(publication);
   const snapshot = await read(join(output, "report.json"));
   const published = snapshot.children.find(child => child.key === "seikika/seikika");

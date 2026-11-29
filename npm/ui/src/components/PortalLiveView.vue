@@ -8,7 +8,7 @@ import type { Json, PortalApi } from "../api";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean }>();
+const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean }>();
 const search = computed(() => props.mode === "search");
 const guestSearch = computed(() => search.value ? props.guestReport : undefined);
 const api = usePortalApi();
@@ -30,7 +30,12 @@ const body = computed(() => result.value?.body);
 const guest = computed(() => Boolean(guestSearch.value) || body.value?.viewer?.method === "guest");
 const items = computed(() => {
   const data = guestSearch.value;
-  if (!data) return body.value?.items ?? [];
+  if (!data) {
+    const live = body.value?.items ?? [];
+    if (!props.scoped) return live;
+    const visible = new Set(Object.values(props.projected?.catalog ?? {}).flat());
+    return live.filter((item: { id: string }) => visible.has(item.id));
+  }
   const term = props.query.trim().toLowerCase();
   return Object.values(data.catalog).flat().map(id => ({
     id,
@@ -55,10 +60,11 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length" class="sub">No entities match.</p>
       <table v-else class="portal-table">
-        <thead><tr><th>Entity</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
+        <thead><tr><th>Entity</th><th v-if="projected?.sources">Source</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
         <tbody>
           <tr v-for="entity in items" :key="entity.id">
             <td><a :href="entityLink(entity.id)">{{ entity.label ?? entity.id }}</a></td>
+            <td v-if="projected?.sources">{{ projected.sources[projected.entitySources?.[entity.id]?.source ?? 'local']?.title }}</td>
             <td><DataValue :value="entity.fields.title ?? entity.fields.displayName" /></td>
             <td v-if="!guest">
               <DataValue :value="entity.fields.ownership?.owner ?? entity.fields.owner" :entity-href="entityLink" />
