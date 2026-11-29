@@ -31,7 +31,8 @@ watch([action, () => props.entity], () => {
   target.value = props.entity ?? action.value?.entities[0] ?? "";
   inputs.value = Object.assign(Object.create(null), Object.fromEntries(properties.value.map(([name, item]) => {
     const value = item.default;
-    return [name, item.type === "boolean" && !item.enum?.length ? value === true : value == null
+    const optionalBoolean = item.type === "boolean" && value == null && !action.value?.inputs?.required?.includes(name);
+    return [name, optionalBoolean ? "" : item.type === "boolean" && !item.enum?.length ? value === true : value == null
       ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)];
   })));
 }, { immediate: true });
@@ -71,7 +72,8 @@ function value(input: ActionInput, raw: string | boolean) {
     return n;
   }
   if (input.type === "array" || input.type === "object") {
-    const parsed = JSON.parse(String(raw));
+    let parsed: unknown;
+    try { parsed = JSON.parse(String(raw)); } catch { throw new Error("Enter valid JSON for " + (input.title ?? "this field") + "."); }
     if (input.type === "array" ? !Array.isArray(parsed) : !parsed || Array.isArray(parsed) || typeof parsed !== "object") {
       throw new Error("Enter a JSON " + input.type + ".");
     }
@@ -175,6 +177,9 @@ async function submit(dispatch: boolean) {
             <select v-if="options(name, input)" v-model="inputs[name]">
               <option value="">Select a value</option>
               <option v-for="option in options(name, input)" :key="String(option)" :value="String(option)">{{ option }}</option>
+            </select>
+            <select v-else-if="input.type === 'boolean' && input.default == null && !action.inputs?.required?.includes(name)" v-model="inputs[name]">
+              <option value="">Not specified</option><option value="true">Yes</option><option value="false">No</option>
             </select>
             <input v-else-if="input.type === 'boolean'" v-model="inputs[name]" type="checkbox" />
             <textarea v-else-if="input.type === 'array' || input.type === 'object'" v-model="inputs[name] as string"
