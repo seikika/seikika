@@ -20,7 +20,8 @@ const approval = computed(() => {
   return value as { required: boolean; approvers?: unknown[] };
 });
 const result = ref("");
-const run = ref<{ id: string; state: string }>();
+interface RunStatus { id: string; state: string; error?: string; pending_approvers?: string[] }
+const run = ref<RunStatus>();
 const error = ref("");
 const busy = ref(false);
 const pending = ref<"preview" | "dispatch" | null>(null);
@@ -137,10 +138,10 @@ async function submit(dispatch: boolean) {
     }) });
     if (id !== revision) return;
     responseStatus = response.status;
-    const body = response.body as { detail?: string; id?: string; state?: string } & NonNullable<typeof preview.value>;
+    const body = response.body as { detail?: string; id?: string; state?: string; error?: string; pending_approvers?: string[] } & NonNullable<typeof preview.value>;
     if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
-      run.value = body?.id ? { id: body.id, state: body.state ?? "unknown" } : undefined;
+      run.value = body?.id ? { id: body.id, state: body.state ?? "unknown", error: body.error, pending_approvers: body.pending_approvers } : undefined;
       result.value = "Action submitted.";
       preview.value = undefined;
     } else {
@@ -167,9 +168,9 @@ async function checkRun() {
   try {
     const response = await props.request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
     if (id !== revision) return;
-    const body = response.body as { state?: string; detail?: string } | null;
+    const body = response.body as { state?: string; detail?: string; error?: string; pending_approvers?: string[] } | null;
     if (response.status !== 200 || !body?.state) throw new Error(body?.detail ?? "Could not check the run status.");
-    run.value = { id: runId, state: body.state };
+    run.value = { id: runId, state: body.state, error: body.error, pending_approvers: body.pending_approvers };
   } catch (reason) {
     if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
   } finally {
@@ -229,6 +230,8 @@ async function checkRun() {
         <div v-if="result || run" role="status">
           <p v-if="result">{{ result }}</p>
           <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
+          <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
+          <p v-if="run?.error">Run detail: {{ run.error }}</p>
         </div>
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ busy ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" aria-live="polite">
