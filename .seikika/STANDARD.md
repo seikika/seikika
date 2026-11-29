@@ -488,6 +488,22 @@ Scorecard `maintainer-plugin` over `Plugin` entities, owned by group:maintainers
 | `paths-stay-inside` | gold | measured | `entity.pathEscapes.size() == 0` | A `..` path reaches files the package does not contain, so it breaks once installed elsewhere and can run or read whatever sits beside the install. | Drop the .. segments in the listed command, working directory or argument. Plugin paths stay inside their declared root. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | plugin.json and mcp.json are published with the package, so a credential in either reaches every install. It sits at bronze so such a package cannot pass the ratchet. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the credential in the evidence from plugin.json or mcp.json. |
 
+## Product security test coverage
+
+Executable CI coverage for the product security contracts.
+
+**Why:** Listener defaults and connector isolation depend on how the product is launched. A contract with no runnable CI evidence cannot guard them.
+
+See [Product security requirements](https://github.com/seikika/seikika/blob/main/docs/design/security-operations.md#product-security).
+
+Scorecard `maintainer-product-security` over `TestingContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.id.startsWith('testing-contract:product-security-')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `checks-in-ci` | verified | measured | `entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.notInCi == []` | CI must discover and run the checks to catch a regression before merge. | Restore missing paths in .seikika/testing/contracts.yaml and run the listed checks in .github/workflows/ci.yml. |
+
 ## Supply-chain security settings
 
 The repository files that turn on GitHub Advanced Security and dependency updates, beside what OpenSSF Scorecard carries (D85, D01M82E93XAPNE0WFXEPJZ59WG4).
@@ -1076,7 +1092,8 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Close the open review findings** (`close-review-findings`): Act on every open rule-quality and scorecard-quality finding: fix the standard, or answer the finding in a new, independent assessment (docs/design/meta-standards-review.md).
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews for the rules and scorecards maintained by Seikika.
 - **Verify assessment evidence** (`review-assessment-evidence`): Cite the evidence behind assessments and independently review their findings.
-- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and the report action reach gold on maintainer-ci-security: each zizmor finding fixed, or ignored inline with its reason, so maintainer-ci-security no longer holds the repository level down. release.yml stays gold through its waivers (D98).
+- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
+- **Review deployment defaults and connector isolation** (`product-security-evidence`): Keep executable CI checks and current reviews for safe listener and authentication defaults and for connector credential isolation.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.

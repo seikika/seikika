@@ -28,6 +28,14 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: Decision ids encode as ULIDs (D01M7XKEXQH4HG5371629M50E2G)
         run: python3 scripts/decision-id.py --self-test
+      - name: Flag generated release changes for security waiver review
+        if: ${{ github.event_name == 'pull_request' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA" HEAD -- dist-workspace.toml .github/workflows/release.yml)
+          if test -n "$changed"; then
+            echo '::notice file=.seikika/waivers.yaml::Review release workflow security waivers against the changed cargo-dist configuration or template.'
+          fi
       - name: Portable changeset applicator fixtures
         run: python3 scripts/test-apply-changesets.py
       - name: Assessment planner, result validation and admission fixtures

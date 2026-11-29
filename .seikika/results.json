@@ -45,6 +45,12 @@
       "short": 0,
       "start": null
     },
+    "product-security-evidence": {
+      "inScope": 2,
+      "recorded": "2026-11-29",
+      "short": 2,
+      "start": "2026-11-29"
+    },
     "reduce-module-coupling": {
       "inScope": 23,
       "measure": 0,
@@ -3812,6 +3818,9 @@
       }
     },
     "maintainer-ci-reliability": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -3955,6 +3964,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/security-monitoring.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/version-packages.yml": {
         "level": "bronze",
         "unknown": [
@@ -3979,6 +3998,9 @@
       }
     },
     "maintainer-ci-security": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "gold"
       },
@@ -4026,6 +4048,9 @@
       "workflow:.github/workflows/scale-slo.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/security-monitoring.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/version-packages.yml": {
         "level": "gold"
       },
@@ -4043,6 +4068,9 @@
       }
     },
     "maintainer-ci-speed": {
+      "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -4131,6 +4159,12 @@
         ]
       },
       "workflow:.github/workflows/scale-slo.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/security-monitoring.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -5215,6 +5249,9 @@
       "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5399,6 +5436,9 @@
         "level": "silver"
       },
       "doc:docs/design/secret-vault.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/security-operations.md": {
         "level": "silver"
       },
       "doc:docs/design/seikika-and-tools.md": {
@@ -6148,6 +6188,7 @@
         "level": "gold"
       }
     },
+    "maintainer-product-security": {},
     "maintainer-python": {},
     "maintainer-repo": {
       "repo:seikika/seikika": {
@@ -6763,6 +6804,12 @@
         "level": "silver"
       },
       "testing-contract:module-coupling": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-connector-isolation": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-deployment-defaults": {
         "level": "silver"
       },
       "testing-contract:reference-derivation": {
@@ -12273,6 +12320,9 @@
       "rule:seikika/maintainer-plugin/stdio-command": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-product-security/checks-in-ci": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-python/no-findings": {
         "failing": {
           "pins-both-outcomes": 1
@@ -12998,6 +13048,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-product-security": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-python": {
         "level": "gold"
