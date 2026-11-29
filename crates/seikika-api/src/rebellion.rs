@@ -190,11 +190,14 @@ fn case_view(
             .assignment(&binding.id)
             .is_some_and(|assignment| assignment.binding == *binding);
     let mut value = json!(case);
-    value["effectiveGate"] = json!(current.then(|| if holds.contains_key(&key) {
-        rebellion::Gate::Held
-    } else {
-        rebellion::Gate::Enforcing
-    }));
+    value["effectiveGate"] =
+        json!(
+            (current && binding.meta_standard.is_none()).then(|| if holds.contains_key(&key) {
+                rebellion::Gate::Held
+            } else {
+                rebellion::Gate::Enforcing
+            })
+        );
     value
 }
 
@@ -219,7 +222,11 @@ pub(crate) async fn list(
                 .iter()
                 .filter(|action| a.permits(&caller.subject, **action))
                 .collect();
-            json!({"binding":a.binding,"actions":actions})
+            let mut row = json!({"binding":a.binding,"actions":actions});
+            if a.binding.meta_standard.is_some() && delegated(a, &caller.subject) {
+                row["hearingRoute"] = json!(a.hearing_route);
+            }
+            row
         })
         .collect();
     let bindings: HashMap<_, _> = visible

@@ -258,7 +258,9 @@ impl Record {
         if cmd.previous.is_some() {
             return Err(Error::Conflict("unknown predecessor for new case".into()));
         }
-        if assignment.binding.revision != cmd.revision {
+        if assignment.binding.revision != cmd.revision
+            || assignment.binding.subject_revision() != cmd.subject_revision.as_deref()
+        {
             return Err(Error::Conflict("assignment revision changed".into()));
         }
         Ok(Self {

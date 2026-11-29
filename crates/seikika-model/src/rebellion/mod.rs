@@ -1,5 +1,7 @@
 //! Versioned standard dissent. An assignment's charter grants authority at the portal
 //! that owns the gate. Cases record the intent and evidence independently of evaluation.
+mod meta;
+pub use meta::{MetaStandard, StewardRole};
 mod storage;
 
 use crate::manifest::{Rule, Scorecard};
@@ -45,8 +47,12 @@ pub struct Binding {
     pub standard: String,
     pub revision: String,
     pub scope: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub scorecard: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub rule: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta_standard: Option<MetaStandard>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule_digest: Option<String>,
 }
@@ -58,6 +64,8 @@ impl Binding {
             && self.issuer == other.issuer
             && self.standard == other.standard
             && self.scope == other.scope
+            && self.meta_standard.as_ref().map(|m| m.steward_role)
+                == other.meta_standard.as_ref().map(|m| m.steward_role)
             && self.scorecard == other.scorecard
             && self.rule == other.rule
     }
@@ -82,6 +90,9 @@ pub struct Assignment {
     /// Routing details may identify private repositories. Only the binding is publishable.
     #[serde(default)]
     pub provenance: Vec<String>,
+    /// Private issuer-selected contact point used only for a local handoff draft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hearing_route: Option<String>,
     #[serde(default)]
     pub publish: bool,
     #[serde(default)]
@@ -97,7 +108,9 @@ impl Assignment {
         match action {
             Action::Challenge => contains(&self.filers) || contains(&self.delegates),
             Action::Reject | Action::Withdraw | Action::Verify => contains(&self.delegates),
-            Action::Hold | Action::Restore => contains(&self.gate_owners),
+            Action::Hold | Action::Restore => {
+                self.binding.meta_standard.is_none() && contains(&self.gate_owners)
+            }
             Action::Acknowledge
             | Action::Uphold
             | Action::Correct
@@ -137,10 +150,15 @@ impl Policy {
                 ("standard", &b.standard),
                 ("revision", &b.revision),
                 ("scope", &b.scope),
-                ("scorecard", &b.scorecard),
-                ("rule", &b.rule),
             ] {
                 required(label, field)?;
+            }
+            b.validate_target()?;
+            if b.meta_standard.is_some() {
+                required(
+                    "hearingRoute",
+                    assignment.hearing_route.as_deref().unwrap_or_default(),
+                )?;
             }
             if !ids.insert(&b.id) {
                 return Err(Error::Invalid(format!("duplicate assignment {}", b.id)));
@@ -209,6 +227,8 @@ pub struct Command {
     pub assignment: String,
     pub revision: String,
     pub case_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject_revision: Option<String>,
     pub event_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous: Option<String>,
@@ -407,6 +427,7 @@ impl Case {
             || cmd.case_id != self.case_id
             || cmd.assignment != self.assignment.id
             || cmd.revision != self.assignment.revision
+            || cmd.subject_revision.as_deref() != self.assignment.subject_revision()
         {
             return Err(Error::Conflict("broken rebellion event lineage".into()));
         }

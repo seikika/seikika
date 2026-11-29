@@ -744,6 +744,11 @@
           "positional": false
         },
         {
+          "name": "subject_revision",
+          "long": "subject-revision",
+          "positional": false
+        },
+        {
           "name": "case_id",
           "long": "case-id",
           "positional": false
@@ -803,6 +808,11 @@
         {
           "name": "revision",
           "long": "revision",
+          "positional": false
+        },
+        {
+          "name": "subject_revision",
+          "long": "subject-revision",
           "positional": false
         },
         {
@@ -890,6 +900,16 @@
           "name": "case",
           "long": null,
           "positional": true
+        },
+        {
+          "name": "handoff",
+          "long": "handoff",
+          "positional": false
+        },
+        {
+          "name": "public_summary",
+          "long": "public-summary",
+          "positional": false
         }
       ],
       "usage": "seikika rebellion show [OPTIONS] <CASE>"
@@ -1821,6 +1841,10 @@
             "description": "Exact immutable assignment revision.",
             "type": "string"
           },
+          "subjectRevision": {
+            "description": "For meta-standard cases, copy the assessed subject revision from the binding on every event.",
+            "type": "string"
+          },
           "until": {
             "description": "Future Unix timestamp in seconds required for a hold.",
             "type": "integer"
@@ -1989,7 +2013,7 @@
     },
     {
       "name": "standard_decisions",
-      "description": "List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a superseded binding).",
+      "description": "List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a hearing-only or superseded binding).",
       "cliCommands": [],
       "inputSchema": {
         "properties": {},

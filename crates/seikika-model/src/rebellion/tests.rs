@@ -56,6 +56,7 @@ fn cmd(action: Action, id: &str, previous: Option<&str>) -> Command {
         assignment: "policy".into(),
         revision: "a1".into(),
         case_id: "C1".into(),
+        subject_revision: None,
         event_id: id.into(),
         previous: previous.map(str::to_string),
         action,

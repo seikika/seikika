@@ -340,7 +340,7 @@ Errors use RFC 9457 problem details with `code`, and for authorization failures 
 | `get_run` | `run` | State and timeline |
 | `list_runs` | `id?`, `state?` | Runs the caller may see. There is no approval tool: approvals need an interactive sign-in (D57) |
 | `standard_decisions` | none | Visible standard assignments, the authenticated principal's delegated actions and case summaries with separate stance, gate and review states |
-| `record_standard_decision` | `assignment`, `revision`, `caseId`, `eventId`, `action`, `reason`, `previous?`, `category?`, `evidence?`, `until?` | Appends a delegated decision and returns the updated case. Supply the current head for a subsequent event. Retry with the same event ID and body. A hold requires a future expiry in Unix seconds. |
+| `record_standard_decision` | `assignment`, `revision`, `subjectRevision?`, `caseId`, `eventId`, `action`, `reason`, `previous?`, `category?`, `evidence?`, `until?` | Appends a delegated decision and returns the updated case. Supply the current head for a subsequent event. Retry with the same event ID and body. A hold requires a future expiry in Unix seconds. |
 | `standard_decision_history` | `caseId` | Attributed events visible to the caller. Adopter delegates and case participants can read ruling reasons. Private evidence is available to the event author and appointed reviewers. |
 | promoted tools | per `mcp.promote` | Same as preview + run, specialised |
 

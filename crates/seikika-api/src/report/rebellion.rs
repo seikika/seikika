@@ -102,6 +102,7 @@ impl LocalDecisions {
                             &b.id,
                             &case.assignment.revision,
                             &case.assignment.rule_digest,
+                            case.assignment.subject_revision(),
                         ))
                         .or_default()
                         .push(case);

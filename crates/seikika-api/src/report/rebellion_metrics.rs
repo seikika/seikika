@@ -39,10 +39,7 @@ fn field<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
 fn read_state(row: &Value) -> Option<(Binding, Heads)> {
     let row: PublicAssignment = PublicAssignment::deserialize(row).ok()?;
     let binding = row.binding;
-    if [&binding.scorecard, &binding.scope, &binding.rule]
-        .iter()
-        .any(|value| value.trim().is_empty())
-    {
+    if binding.scope.trim().is_empty() || binding.validate_target().is_err() {
         return None;
     }
     if let Some(digest) = &binding.rule_digest {
@@ -285,6 +282,27 @@ mod tests {
         json!({"format":"seikika-rebellion/v1","adopter":"team","asOf":time,"assignments":[{
             "id":"deployment","scope":"service:one","issuer":"package:x","standard":"approval","revision":"v1","scorecard":"release","rule":"protected","cases":cases
         }]})
+    }
+
+    #[test]
+    fn meta_hearings_count_without_an_executable_rule_and_require_both_pins() {
+        let mut observation = publication(
+            100,
+            json!([{"caseId":"C","head":"E","stance":"rejected","openedAt":90}]),
+        );
+        let row = &mut observation["assignments"][0];
+        row.as_object_mut().unwrap().remove("scorecard");
+        row.as_object_mut().unwrap().remove("rule");
+        row["revision"] = json!("a".repeat(40));
+        row["metaStandard"] = json!({"stewardRole":"operator","subjectRevision":"b".repeat(40)});
+        let measured = rollup(Some(&observation), &[], 100).unwrap();
+        assert_eq!(measured["observedAssignments"], 1);
+        assert_eq!(measured["activeRejections"], 1);
+        observation["assignments"][0]["metaStandard"]["subjectRevision"] = json!("latest");
+        assert_eq!(
+            rollup(Some(&observation), &[], 100).unwrap()["observedAssignments"],
+            0
+        );
     }
 
     #[test]
