@@ -19,7 +19,16 @@ export const ReviewMap = {
           h("p", "Open a scenario and resize the browser or open the canvas in a separate tab. Check keyboard focus, content, and what happens next. These examples use controlled fixtures; they are not evidence of real user testing."),
         ]),
       ]),
-      ...sections.map(section => h("section", { class: "review-section", "aria-label": section.title }, [
+      h("nav", { class: "review-journeys", "aria-label": "Review journeys" }, [
+        h("h2", "Choose a journey"),
+        h("ul", sections.map((section, index) => h("li", [
+          h("a", { href: `#review-journey-${index + 1}` }, [
+            h("span", section.title),
+            h("span", { class: "review-journey-count" }, `${section.scenarios.length} ${section.scenarios.length === 1 ? "scenario" : "scenarios"}`),
+          ]),
+        ]))),
+      ]),
+      ...sections.map((section, index) => h("section", { id: `review-journey-${index + 1}`, tabindex: "-1", class: "review-section", "aria-label": section.title }, [
         h("div", { class: "review-heading" }, [h("h2", section.title), h("p", section.purpose)]),
         h("div", { class: "review-grid" }, section.scenarios.map(item => h("article", { class: "review-card" }, [
           item.state === "preview" || item.state === "pending" || item.state === "recovery" || item.state === "error"

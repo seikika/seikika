@@ -598,3 +598,7 @@ An internal inspection of the action form found that a previous run remained vis
 ## Entity detail availability
 
 An internal inspection found that failed or snapshot-mismatched connector-detail and ownership-explanation requests were silently hidden on an otherwise visible entity. The entity now distinguishes restricted access, sign-in, retryable failures and snapshot mismatch, without hiding available sibling information. Simulated restricted ownership, unavailable connector details with retry, and a mismatched snapshot passed 12 Storybook views across desktop and mobile in light and dark. These fixtures do not replace reader research or a live authorization test.
+
+## Storybook journey navigation
+
+An internal review of the expanded Storybook map found that its later journeys required scrolling through many scenario cards. Added a journey index with scenario counts and links to focusable sections. The review-map browser contract exercises keyboard navigation to the assessment journey across desktop and mobile in light and dark; automated checks do not establish discoverability for representative readers.
