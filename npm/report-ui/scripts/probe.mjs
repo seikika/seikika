@@ -23,6 +23,12 @@ const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
 const contracts = {
   "start-here--review-map": async (page) => {
+    const journeys = page.getByRole("navigation", { name: "Review journeys" });
+    const assessment = journeys.getByRole("link", { name: /Examine an assessment/ });
+    await assessment.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "review-journey-4");
+    await page.getByRole("heading", { name: "Examine an assessment" }).waitFor();
     const links = page.getByRole("link", { name: /^Open interactive story:/ });
     const labels = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
     assert.ok(labels.length > 0, "The review map offers story links");
