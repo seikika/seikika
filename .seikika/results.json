@@ -3625,6 +3625,9 @@
       "action:actions/checkout": {
         "level": "bronze"
       },
+      "action:actions/create-github-app-token": {
+        "level": "bronze"
+      },
       "action:actions/deploy-pages": {
         "level": "bronze"
       },
@@ -3831,6 +3834,9 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "skipped"
       },
+      "workflow:.github/actions/merged-release/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -4011,6 +4017,9 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/merged-release/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "gold"
       },
@@ -4079,6 +4088,9 @@
     },
     "maintainer-ci-speed": {
       "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/merged-release/action.yml": {
         "level": "skipped"
       },
       "workflow:.github/workflows/ci.yml": {
@@ -5278,6 +5290,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
