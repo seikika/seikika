@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/review-testing/risks-addressed
+rubric: rule-quality
+subjectHash: a54603ebfec7
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      reviewGaps in .seikika/standards/testing.yaml is empty when no review
+      exists, so the individual risks-addressed rule can pass without risk
+      review; the lower bronze rule prevents a silver score.
+    suggestion: >-
+      Require a fresh review in this rule or make the prerequisite explicit in
+      its name and evidence.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The absent-review branch of reviewGaps returns an empty list in
+      .seikika/standards/testing.yaml, satisfying the rule without any
+      assessment.
+    suggestion: Require reviewState to be fresh before reporting risks addressed.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/testing.yaml asks the reader to resolve
+      cited gaps and reassess; a fresh review with no failing, unsure or
+      uncited criteria empties reviewGaps.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/correctness-testing.md separates freshness from review
+      findings, and .seikika/standards/testing.yaml requires the bronze review
+      before silver.
+summary: >-
+  The verdict distinguishes structural evidence from actual test execution
+  and reviewed coverage.

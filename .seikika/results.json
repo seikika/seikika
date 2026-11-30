@@ -8169,6 +8169,9 @@
       "assessment:crate-design/crate:seikika-connect": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-connector-cloudflare": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-connector-git-files": {
         "level": "gold"
       },
@@ -8176,6 +8179,9 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-gitlab": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-grafana": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-runner": {
@@ -8376,6 +8382,9 @@
       "assessment:rule-quality/rule:seikika/maintainer-connector/no-hardcoded-secrets": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-connector/public-guide": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids": {
         "level": "gold"
       },
@@ -8463,6 +8472,18 @@
       "assessment:rule-quality/rule:seikika/maintainer-example/says-how-to-check": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/acyclic": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/deployment-independent": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/deployment-links": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/public-entrypoints": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-observability/assessed-monitor": {
         "level": "gold"
       },
@@ -8541,6 +8562,9 @@
       "assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-product-security/checks-in-ci": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-python/no-findings": {
         "level": "gold"
       },
@@ -8572,6 +8596,21 @@
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/maintainer-schema/wired-in": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/documented-items": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/has-entry-point": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/reference-complete": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-shell/shellcheck-clean": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-shell/shfmt-clean": {
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/maintainer-site/described": {
@@ -8631,6 +8670,18 @@
       "assessment:rule-quality/rule:seikika/maintainer-skill/within-body-budget": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-standard-package/public-guide": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/evidence-resolves": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/limits-declared": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/scope-declared": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned": {
         "level": "gold"
       },
@@ -8638,6 +8689,12 @@
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/maintainer-supply-chain/workflows-have-owners": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-testing/ci-discovers-tests": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-testing/evidence-resolves": {
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/meta-assessment/assessor-named": {
@@ -8827,6 +8884,12 @@
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/review-sdlc-stage/passes-review": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/review-testing/current-review": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/review-testing/risks-addressed": {
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {
@@ -9081,6 +9144,9 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-example": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-module-coupling": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-observability": {
         "level": "gold"
       },
@@ -9093,6 +9159,9 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-plugin": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-product-security": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-python": {
         "level": "gold"
       },
@@ -9102,13 +9171,28 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-schema": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-sdk-docs": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-shell": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-standard-package": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-storybook-review": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-testing": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-assessment": {
@@ -9148,6 +9232,9 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/review-sdlc-stage": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/review-testing": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/sdlc-layer": {
@@ -9289,6 +9376,9 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:storybook-review-map": {
         "level": "gold"
       },
       "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {

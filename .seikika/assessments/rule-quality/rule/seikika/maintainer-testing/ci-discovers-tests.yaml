@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-testing/ci-discovers-tests
+rubric: rule-quality
+subjectHash: 65ae26765565
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/data.rs treats any cargo test
+      text as discovery for every Rust file, and accepts paths anywhere in run
+      or uses text; this does not prove a particular test runs.
+    suggestion: >-
+      Describe the rule as heuristic discovery or require execution reports
+      scoped to the declared tests.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      A cargo test command for a different crate makes any crates/*.rs test
+      path count as discovered in
+      crates/seikika-connector-workspace/src/data.rs.
+    suggestion: >-
+      Bind test paths to the invoked package and verify execution with test
+      reports.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/testing.yaml asks to wire the listed test
+      paths into CI, which supplies the text used by the discovery scan.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/correctness-testing.md distinguishes linked evidence from CI
+      discovery; .seikika/standards/testing.yaml assigns discovery silver.
+summary: >-
+  The verdict distinguishes structural evidence from actual test execution
+  and reviewed coverage.

@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:storybook-review-map
+rubric: testing-contract-quality
+subjectHash: cc9fa1649df1
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: fail
+    reason: >-
+      npm/report-ui/scripts/review-map.test.mjs checks missing story links, a
+      missing state, duplicate IDs and a missing journey purpose, but does not
+      exercise an incomplete scenario's label, context or state. Those fields
+      are explicitly rejected by npm/report-ui/scripts/review-map.mjs and are
+      part of the declared contract.
+    suggestion: >-
+      Add negative tests for each required scenario field, including a missing
+      context note.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      npm/report-ui/scripts/review-map.test.mjs expects no problems for the
+      complete fixture and matches specific diagnostics for broken links,
+      state coverage, duplicate IDs and missing purpose.
+      npm/report-ui/scripts/probe.mjs also checks the built index and follows
+      a keyboard-accessible review link to a story.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml installs locked dependencies and Chromium,
+      builds Storybook, runs review-map.test.mjs with node --test and runs the
+      Storybook probe; probe.mjs exits nonzero for failed views or invalid
+      review-map links. The current CI changes affect release preflight and
+      concurrency, not these Storybook steps.
+summary: >-
+  The existing checks verify built links and key failure cases, but do not
+  directly test rejection of incomplete scenario fields.

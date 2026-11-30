@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/limits-declared
+rubric: rule-quality
+subjectHash: 0372d259c6cf
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The limits-declared check in .seikika/standards/storybook.yaml only
+      checks for one non-whitespace character; it can pass without stating a
+      limitation.
+    suggestion: >-
+      Review the content of limitations or narrow the rule to nonblank-field
+      presence.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      Any non-space character satisfies the check in
+      .seikika/standards/storybook.yaml without identifying a real limitation.
+    suggestion: >-
+      Add an editorial criterion that judges whether the stated limits are
+      meaningful.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/storybook.yaml asks for what fixtures and
+      automated checks cannot establish, which populates limitations.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md explains that ready is a declaration
+      check rather than a usability or accessibility verdict.
+summary: >-
+  Presence checks establish a useful baseline but cannot establish the
+  full meaning of the fix.

@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-shell
+rubric: scorecard-quality
+subjectHash: d386ae5e0e15
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      packages/shell/fragments/shell.yaml checks ShellCheck findings and shfmt
+      formatting for maintainers of shell sources.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The shell scorecard in packages/shell/fragments/shell.yaml has one clean
+      level and no bronze-to-gold ladder.
+    suggestion: State how the one-level gate is meant to satisfy the ladder criterion.
+  - criterion: no-obvious-gap
+    verdict: pass
+    reason: >-
+      docs/decisions/D01M8DJJTZ4JPBHYDS7VN9TV21J.md assigns ShellCheck and
+      shfmt to the scorecard and Bats behavior tests to a separate direct CI
+      step.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      packages/shell/check-shell.py emits the standalone lint and formatting
+      commands, and packages/shell/tests/standards.test.yaml checks the
+      evidence; the tools were unavailable locally for an actual repair.
+    suggestion: >-
+      Run the emitted commands on a failing shell source and confirm that the
+      score rises.
+summary: >-
+  The review records the scorecard scope, level structure, coverage and
+  actionable evidence.
