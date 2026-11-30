@@ -16,9 +16,12 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
+    "@seikika/astro-report": "workspace:^",
     "astro": "^7.4.13",
     "sharp": "^0.35.5",
-    "@seikika/astro-report": "workspace:^",
     "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
   }
 }

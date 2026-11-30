@@ -1,6 +1,9 @@
 ---
 title: Infrastructure change and recovery
 description: Use Seikika to review infrastructure changes, compare live configuration, and gate releases on observed evidence.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use the infrastructure package when you own a portal for cloud resources, Kubernetes workloads or managed hosts. It scores each stack in each environment. You can use the same scorecard for Terraform and Pulumi while keeping the native preview from each tool.

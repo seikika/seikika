@@ -15,7 +15,10 @@ export default defineConfig({
     starlight({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',
-      components: { Search: './src/components/SiteSearch.astro' },
+      components: {
+        MarkdownContent: './src/components/GuideContent.astro',
+        Search: './src/components/SiteSearch.astro',
+      },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/seikika/seikika' },
       ],
@@ -50,7 +53,7 @@ export default defineConfig({
           ],
         },
         { label: 'Connectors', items: [{ autogenerate: { directory: 'connectors', collapsed: true } }] },
-        { label: 'Packages', items: [{ autogenerate: { directory: 'packages' } }] },
+        { label: 'Packages', items: [{ autogenerate: { directory: 'packages', collapsed: true } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Compare', items: [{ autogenerate: { directory: 'compare' } }] },
         { label: 'Demo', items: [{ autogenerate: { directory: 'demo' } }] },

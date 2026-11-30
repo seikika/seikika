@@ -1,0 +1,173 @@
+// Each pair names a reader's decision and the evidence available to make it.
+import type { ComponentProps } from 'astro/types';
+import type { Icon } from '@astrojs/starlight/components';
+
+type Use = [decision: string, evidence: string];
+interface Profile {
+  group: typeof groups[number];
+  icon: ComponentProps<typeof Icon>['name'];
+  uses: [Use, Use, ...Use[]];
+  inputs: string;
+  output: string;
+  boundary: string;
+  links: [string, string][];
+}
+
+export const groups = ['Code health', 'Delivery and review', 'Service operations', 'Developer tooling'] as const;
+
+export const profiles: Record<string, Profile> = {
+  'file-size': {
+    group: 'Code health', icon: 'document',
+    uses: [
+      ['Stop oversized files from growing', 'A pull-request reviewer compares a changed file’s excess lines with the saved baseline to decide whether the change can land.'],
+      ['Plan a refactor across the repository', 'A maintainer uses the campaign’s count of outstanding files and excess lines to choose where splitting a module will make the largest difference.'],
+    ],
+    inputs: 'Workspace file globs, exclusions and a line limit',
+    output: 'Per-file line counts and a campaign measuring excess lines',
+    boundary: 'A generated file can remain visible with a documented exemption. An excluded path is never measured.',
+    links: [['Git', 'https://git-scm.com/']],
+  },
+  'pattern-count': {
+    group: 'Code health', icon: 'magnifier',
+    uses: [
+      ['Retire a deprecated call', 'A migration owner uses match locations to direct developers to the remaining call sites and track the count down to zero.'],
+      ['Keep an API behind its approved helper', 'A reviewer exempts the helper implementation and checks new matches in callers before accepting direct access.'],
+    ],
+    inputs: 'Workspace file globs, a regular expression and optional exemptions',
+    output: 'Line numbers per file and a campaign counting matches',
+    boundary: 'Matches are textual. For a rule that depends on syntax or code structure, use the Semgrep package.',
+    links: [['Rust regex syntax', 'https://docs.rs/regex/latest/regex/#syntax'], ['Semgrep package', '/packages/semgrep/']],
+  },
+  sarif: {
+    group: 'Code health', icon: 'list-format',
+    uses: [
+      ['Route an active finding to its author', 'A developer follows the SARIF rule ID, file and line to the code that needs repair and can rerun the configured tool.'],
+      ['Choose how suppressions affect the gate', 'A standards owner inspects suppressed results and decides whether the baseline should count them with countSuppressed.'],
+    ],
+    inputs: 'Runner, a pinned scanner command and SARIF 2.1.0 output',
+    output: 'Per-file findings, suppression state and a findings campaign',
+    boundary: 'The scanner supplies the findings. Set the file scope explicitly when you need evidence for clean files.',
+    links: [['SARIF 2.1.0', 'https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html'], ['Semgrep package', '/packages/semgrep/']],
+  },
+  semgrep: {
+    group: 'Code health', icon: 'code-branch',
+    uses: [
+      ['Enforce a code-level convention', 'A maintainer supplies a Semgrep ruleset and uses the reported file, rule and line to request a specific change.'],
+      ['Review inline exceptions', 'A reviewer inspects results marked suppressed before accepting a nosemgrep annotation. The package includes them in the findings count.'],
+    ],
+    inputs: 'Runner, Semgrep, a ruleset and a scan target',
+    output: 'File-level findings and a campaign that includes suppressions',
+    boundary: 'A file can disappear when Semgrep emits no results for it. The generic SARIF package has a separate suppression policy.',
+    links: [['Semgrep', 'https://semgrep.dev/docs/'], ['SARIF package', '/packages/sarif/']],
+  },
+  shell: {
+    group: 'Code health', icon: 'seti:shell',
+    uses: [
+      ['Fix a shell bug flagged in review', 'A script author uses the ShellCheck code and line number to locate a risky construct.'],
+      ['Apply the repository’s formatting policy', 'A maintainer follows the shfmt command from a formatting failure even when ShellCheck passes.'],
+    ],
+    inputs: 'Runner, Python, ShellCheck and shfmt against selected scripts',
+    output: 'Independent lint and formatting results for each script',
+    boundary: 'Behavior requires a separate test. The setup guide shows how to run Bats in CI.',
+    links: [['ShellCheck', 'https://www.shellcheck.net/'], ['shfmt', 'https://github.com/mvdan/sh'], ['Bats', 'https://bats-core.readthedocs.io/']],
+  },
+  'github-actions': {
+    group: 'Delivery and review', icon: 'github',
+    uses: [
+      ['Pin a third-party action', 'A workflow owner traces a tag reference to the workflow that uses it and decides where to pin a commit.'],
+      ['Investigate a failing pipeline', 'A CI maintainer compares a branch’s recent failure rate and consecutive failures before choosing which run history to investigate.'],
+    ],
+    inputs: 'Workflow files, zizmor, actionlint and optional GitHub run history',
+    output: 'Workflow security, action pinning, reliability and speed scorecards',
+    boundary: 'Local file checks work without run history. Reliability needs the GitHub connector and permission to read Actions runs.',
+    links: [['GitHub Actions', 'https://docs.github.com/en/actions']],
+  },
+  'local-code-review': {
+    group: 'Delivery and review', icon: 'approve-check-circle',
+    uses: [
+      ['Review the exact staged change', 'A developer creates a detached candidate, inspects the findings and records an attestation for the accepted diff.'],
+      ['Audit a committed review', 'A maintainer compares the commit trailer with its first-parent and result trees to decide whether the final change needs another review.'],
+    ],
+    inputs: 'Git, the Python review helper and Open Code Review for the review step',
+    output: 'A commit score showing whether the review trailer matches the committed diff',
+    boundary: 'The trailer attests to a review of those trees. Checking it cannot establish the quality of the reviewer’s findings.',
+    links: [['Open Code Review', 'https://github.com/alibaba/open-code-review']],
+  },
+  'openssf-scorecard': {
+    group: 'Delivery and review', icon: 'padlock',
+    uses: [
+      ['Choose a supply-chain improvement', 'A repository owner follows the reason and details behind a low upstream score to the dependency or workflow that needs work.'],
+      ['Challenge an unsupported gate', 'A policy owner inspects an inconclusive check before requiring it in CI. The report preserves an unknown result when local evidence is insufficient.'],
+    ],
+    inputs: 'Runner, a Git checkout and a pinned OpenSSF Scorecard binary',
+    output: 'Per-check scores, upstream explanations and a campaign tracking points short of ten',
+    boundary: 'Local mode can only measure what the tracked checkout exposes. Some upstream checks need live repository data.',
+    links: [['OpenSSF Scorecard', 'https://scorecard.dev/']],
+  },
+  infrastructure: {
+    group: 'Service operations', icon: 'server',
+    uses: [
+      ['Decide whether a stack can advance', 'A release reviewer checks that the observed preview and resource policy apply to the enrolled target and source revision.'],
+      ['Identify a recovery evidence gap', 'A service owner checks the recovery scorecard for durable infrastructure and schedules a drill when the recovery receipt is missing or stale.'],
+    ],
+    inputs: 'Runner, target inventory and versioned observations from native infrastructure tools',
+    output: 'Per-stack release controls and a recovery scorecard for durable targets',
+    boundary: 'A missing receipt leaves controls unknown. Enforcing the decision needs a protected CI job and baseline.',
+    links: [['Open Policy Agent', 'https://www.openpolicyagent.org/docs']],
+  },
+  'service-catalog': {
+    group: 'Service operations', icon: 'database',
+    uses: [
+      ['Find a service’s owner and runbook', 'An engineer follows the declared service identity to its accountable team, repository and operational links.'],
+      ['Check evidence for one environment', 'An on-call engineer matches the runtime identity before using a Worker schedule, traffic split or Grafana sample to investigate the service.'],
+    ],
+    inputs: 'Checked-in service and environment declarations, with optional Cloudflare and Grafana observations',
+    output: 'Linked Service and ServiceEnvironment entities in the catalog',
+    boundary: 'Inventory establishes identity. A provider observation cannot create a declared environment or overwrite its Worker name.',
+    links: [['Cloudflare Workers', 'https://developers.cloudflare.com/workers/'], ['Grafana', 'https://grafana.com/docs/grafana/latest/']],
+  },
+  sre: {
+    group: 'Service operations', icon: 'heart',
+    uses: [
+      ['Review production readiness', 'A release owner checks journey, paging, recovery and incident-response evidence before accepting a service for production.'],
+      ['Triage a burning service objective', 'An on-call engineer reads the separately observed burn rate and timestamp to decide whether to investigate current health.'],
+    ],
+    inputs: 'Runner, a readiness adapter and an optional read-only health adapter',
+    output: 'A readiness score for a service journey and separate health observations',
+    boundary: 'A passing readiness check can coexist with a burning service objective. Read the health observation’s timestamp.',
+    links: [['Prometheus', 'https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/']],
+  },
+  'pnpm-expo': {
+    group: 'Developer tooling', icon: 'pnpm',
+    uses: [
+      ['Make workspace installs repeatable', 'A maintainer checks the package manager pin, root lockfile and frozen CI install before accepting a toolchain change.'],
+      ['Resolve competing Expo build settings', 'A mobile developer inspects the paths recorded for conflicting EAS configurations before choosing the canonical app configuration.'],
+    ],
+    inputs: 'Workspace connector with jsWorkspace and selected expoApps paths',
+    output: 'Separate pnpm workspace and Expo application scorecards',
+    boundary: 'The package inspects CI wiring for Expo Doctor. Run Expo Doctor in the application’s CI to test the app.',
+    links: [['Expo Application Services', 'https://docs.expo.dev/eas/'], ['pnpm', 'https://pnpm.io/']],
+  },
+  storybook: {
+    group: 'Developer tooling', icon: 'storybook',
+    uses: [
+      ['Find projects missing a usable Storybook setup', 'A design-system maintainer checks project configuration and whether the project has stories before requesting coverage.'],
+      ['Require accessibility checks in CI', 'A release owner checks the accessibility addon, failure policy and test wiring before depending on the project’s CI signal.'],
+    ],
+    inputs: 'Workspace connector with Storybook project globs and CI workflow files',
+    output: 'A configuration, story coverage and CI scorecard for each Storybook project',
+    boundary: 'These checks inspect project wiring. A passing configuration does not certify the accessibility of rendered components.',
+    links: [['Storybook', 'https://storybook.js.org/docs']],
+  },
+  'meta-scoring': {
+    group: 'Developer tooling', icon: 'puzzle',
+    uses: [
+      ['Find an untested standard', 'A package author inspects fixture coverage of a rule before other teams adopt it as a gate.'],
+      ['Decide which reviews need repeating', 'A standards steward checks whether a recorded assessment still matches the current definition and rubric before trusting its verdict.'],
+    ],
+    inputs: 'Portal definitions, fixture assertions and review assessments from Workspace and Runner',
+    output: 'Scorecards for definitions, fixture coverage and review freshness',
+    boundary: 'Fixture coverage and a current review establish different things. Claims about adoption still need evidence from consumers.',
+    links: [['Seikika assessments', '/operators/assessments/']],
+  },
+};

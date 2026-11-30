@@ -1,0 +1,50 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { getCollection } from 'astro:content';
+import { groups, profiles } from '../data/package-profiles';
+import { standardPackage } from '../lib/standard-packages';
+
+const pages = await getCollection('docs', entry => /^packages\/[a-z0-9-]+$/.test(entry.id) && !entry.data.draft && !entry.data.sidebar.hidden);
+const entries = pages.map(page => {
+  const slug = page.id.split('/')[1];
+  return { title: page.data.title, slug, ...standardPackage(slug) };
+}).sort((a,b) => a.title.localeCompare(b.title, 'en'));
+if (entries.length !== Object.keys(profiles).length) throw new Error('Every first-party package needs a published guide.');
+const anchor = (group: string) => group.toLowerCase().replaceAll(' ', '-');
+---
+<nav class="group-nav" aria-label="Browse packages by task">
+  {groups.map(group => <a href={'#' + anchor(group)}>{group}</a>)}
+</nav>
+{groups.map((group, index) => (
+  <section class={'collection tone-' + index} aria-labelledby={anchor(group)}>
+    <h2 id={anchor(group)}>{group}</h2>
+    <ul class="cards">
+      {entries.filter(p => p.profile.group === group).map(({title, slug, manifest, profile}) => (
+        <li><a class="package-card" href={`/packages/${slug}/`}>
+          <div class="identity"><span class="mark"><Icon name={profile.icon} size="1.55rem" /></span><span class="version" aria-label={'Manifest version ' + manifest.version}>v{manifest.version}</span></div>
+          <h3>{title}</h3>
+          <ul aria-label="Use cases">{profile.uses.map(([name]) => <li>{name}</li>)}</ul>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+))}
+<style>
+  .group-nav { display: flex; flex-wrap: wrap; gap: .5rem .75rem; border-block: 1px solid var(--sl-color-gray-5); padding: .85rem 0; }
+  .group-nav a { font-size: .9rem; margin: 0; }
+  .collection { --ink: #255f58; --tint: #d6f5e8; margin-block: 2.3rem; }
+  .tone-1 { --ink: #4e4287; --tint: #e9e3fd; }
+  .tone-2 { --ink: #854016; --tint: #ffe8cd; }
+  .tone-3 { --ink: #25547d; --tint: #dceffb; }
+  .collection h2 { font-size: 1.38rem; }
+  .cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+  .cards > li, .identity > *, .package-card > * { margin: 0; }
+  .package-card { display: grid; align-content: start; gap: .65rem; height: 100%; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; padding: 1rem 1.15rem 1.2rem; text-decoration: none; background: var(--sl-color-gray-7, var(--sl-color-black)); }
+  .package-card:hover, .package-card:focus-visible { border-color: var(--sl-color-text-accent); }
+  .package-card:hover h3, .package-card:focus-visible h3 { text-decoration: underline; }
+  .identity { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+  .mark { background: var(--tint); color: var(--ink); width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: .5rem; }
+  .version { color: var(--sl-color-gray-2); font: .79rem var(--sl-font-mono); }
+  .package-card h3 { color: var(--sl-color-white); font-size: 1.16rem; }
+  .package-card ul { padding-inline-start: 1.1rem; list-style: disc; font-size: .93rem; line-height: 1.45; color: var(--sl-color-text); }
+</style>

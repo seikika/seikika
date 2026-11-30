@@ -280,6 +280,8 @@ on a conflict, take upstream's copy and rerun `--update`.
 
 ## 6. Cataloguing what we publish
 
+The [marketplace publishing standard](package-field-guides.md) governs the public operator guides for these packages.
+
 What Seikika publishes, or will publish:
 - crates;
 - the `actions/report` action;

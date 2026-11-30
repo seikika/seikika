@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { globSync } from "node:fs";
 import { createServer } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
 import { chromium } from "playwright";
 
@@ -131,15 +131,7 @@ try {
   await page.goto(docsOrigin);
   await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
   await page.getByRole("heading", { name: "Standards package directory", exact: true }).waitFor();
-  const packageGuides = await page.locator(".sl-markdown-content .sl-link-card a")
-    .evaluateAll(links => links.map(link => link.pathname).sort());
-  const packageRoutes = globSync("packages/*/seikika-package.yaml", { cwd: root })
-    .map(path => `/packages/${basename(dirname(path))}/`).sort();
-  assert(packageRoutes.length > 0, "There are first-party standards packages.");
-  assert.deepEqual(packageGuides, packageRoutes, "Every package manifest has a public directory entry.");
-  const sidebarPackages = await page.locator('#starlight__sidebar a[href^="/packages/"]')
-    .evaluateAll(links => links.map(link => link.pathname).filter(path => /^\/packages\/[^/]+\/$/.test(path)).sort());
-  assert.deepEqual(sidebarPackages, packageRoutes, "Every package guide is reachable from the sidebar.");
+  await checkPackageGuides(page, docsOrigin, root);
 
   await page.goto(docsOrigin);
   await page.getByRole("main").getByRole("link", { name: "Browse Reference", exact: true }).click();

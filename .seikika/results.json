@@ -4692,6 +4692,9 @@
       "doc:docs/audits/package-directory.md": {
         "level": "silver"
       },
+      "doc:docs/audits/package-product-marketing.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/public-docs-2026-11-26.md": {
         "level": "silver"
       },
@@ -5274,6 +5277,9 @@
       "doc:docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5413,6 +5419,9 @@
         "level": "silver"
       },
       "doc:docs/design/package-author-sdlc.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/package-field-guides.md": {
         "level": "silver"
       },
       "doc:docs/design/package-standards.md": {
@@ -6460,7 +6469,19 @@
       "site-page:npm/site/src/content/docs/packages/file-size.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/file-size/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/file-size/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/github-actions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/github-actions/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/github-actions/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/index.mdx": {
@@ -6469,37 +6490,109 @@
       "site-page:npm/site/src/content/docs/packages/infrastructure.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/infrastructure/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/infrastructure/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/local-code-review.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/local-code-review/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/local-code-review/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/meta-scoring.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/meta-scoring/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/meta-scoring/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/openssf-scorecard.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/openssf-scorecard/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/openssf-scorecard/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/pattern-count.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/pattern-count/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/pattern-count/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/pnpm-expo.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/pnpm-expo/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/pnpm-expo/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/sarif.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/sarif/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/sarif/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/semgrep.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/semgrep/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/semgrep/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/service-catalog.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/service-catalog/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/service-catalog/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/shell.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/shell/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/shell/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/sre.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/sre/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/sre/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/storybook.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/storybook/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/storybook/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/philosophy/agent-trials.md": {

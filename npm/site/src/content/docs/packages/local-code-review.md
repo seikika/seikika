@@ -1,6 +1,9 @@
 ---
 title: Local Open Code Review
 description: Review staged changes before committing and check that the Git commit carries a matching review attestation.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use this standard when maintainers should run Open Code Review locally before committing. It checks the commit's first-parent diff against the maintainer's recorded review. The scorecard names the commit that passed or failed.
