@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-module-coupling
+rubric: scorecard-quality
+subjectHash: 8bcef077853b
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      All four rules in .seikika/standards/module-coupling.yaml concern
+      dependency and deployment coupling for maintainers, as described in
+      docs/design/module-coupling.md.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard has only the clean level in
+      .seikika/standards/module-coupling.yaml; its fixture distinguishes clean
+      and none, but there is no multi-level ladder to evaluate.
+    suggestion: >-
+      Document why one level is appropriate for the campaign and the intended
+      tradeoff.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      docs/design/module-coupling.md explicitly leaves runtime I/O, generated
+      imports and computed strings for review, while
+      .seikika/standards/module-coupling.yaml can report clean without
+      checking them.
+    suggestion: >-
+      Add or link evidence for runtime and computed coupling where production
+      uses it.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The public-entrypoints and deployment-independent fixes in
+      .seikika/standards/module-coupling.yaml do not address Vite aliases or
+      misplaced Rust members reported by scripts/check-coupling.mjs.
+    suggestion: >-
+      Give fixes for each reported finding category and exercise them on a
+      fixture.
+summary: >-
+  Reviewed the scorecard rules, fixture outcomes and the owning policy;
+  open limits are recorded per criterion.

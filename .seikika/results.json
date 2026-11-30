@@ -9143,6 +9143,9 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-example": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-module-coupling": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-observability": {
         "level": "gold"
       },
@@ -9153,6 +9156,9 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-plugin": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-product-security": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-python": {
@@ -9171,6 +9177,9 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-testing": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-assessment": {
@@ -9210,6 +9219,9 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/review-sdlc-stage": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/review-testing": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/sdlc-layer": {

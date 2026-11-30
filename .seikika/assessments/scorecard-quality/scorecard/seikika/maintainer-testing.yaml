@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-testing
+rubric: scorecard-quality
+subjectHash: b2dce39c9145
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      Both rules in .seikika/standards/testing.yaml cover locating
+      correctness-test evidence and CI discovery for the maintainer audience
+      described in docs/design/correctness-testing.md.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      The fixture in .seikika/tests/standards.test.yaml distinguishes missing
+      evidence, bronze references and silver discovery;
+      .seikika/standards/testing.yaml requires the bronze rule before silver.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      docs/design/correctness-testing.md says CI discovery is heuristic;
+      crates/seikika-connector-workspace/src/data.rs treats any Rust file as
+      discovered when any workflow contains cargo test, so suite execution is
+      not established.
+    suggestion: >-
+      Add suite-specific execution evidence or make the scope and limitations
+      explicit to the reader.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/testing.yaml identify missing paths and
+      CI wiring, but I did not modify and rerun a failing contract to
+      establish that they suffice.
+    suggestion: Exercise a failing contract end to end and refine fixes where needed.
+summary: >-
+  Reviewed the scorecard rules, fixture outcomes and the owning policy;
+  open limits are recorded per criterion.

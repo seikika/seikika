@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-product-security
+rubric: scorecard-quality
+subjectHash: eb80f8656f2f
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/product-security.yaml scopes the scorecard to
+      product-security testing contracts for the maintainer track and its
+      single rule concerns CI evidence.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard defines only verified, not a ladder, in
+      .seikika/standards/product-security.yaml; the fixture tests verified and
+      none.
+    suggestion: Document the single-level design and what verified establishes.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      docs/design/security-operations.md requires executable CI coverage, but
+      the notInCi heuristic in crates/seikika-connector-workspace/src/data.rs
+      can count a filtered or disabled cargo test as discovery.
+    suggestion: >-
+      Add evidence that the intended security cases actually run under the
+      required dependencies.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The checks-in-ci fix in .seikika/standards/product-security.yaml does
+      not explain how to fill empty tests or ci fields even though those
+      fields can fail the rule.
+    suggestion: Name the test and workflow declarations to add for empty-field findings.
+summary: >-
+  Reviewed the scorecard rules, fixture outcomes and the owning policy;
+  open limits are recorded per criterion.

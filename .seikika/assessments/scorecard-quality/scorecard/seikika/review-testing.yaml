@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/review-testing
+rubric: scorecard-quality
+subjectHash: bc9316435614
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      Both rules in .seikika/standards/testing.yaml address freshness and
+      findings of correctness-testing reviews for maintainers.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      The fixture in .seikika/tests/standards.test.yaml distinguishes missing
+      or stale reviews, current reviews with gaps and current reviews without
+      gaps; .seikika/standards/testing.yaml places these at bronze and silver.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The review-testing scorecard in .seikika/standards/testing.yaml checks
+      current review and recorded gaps but does not require an independent
+      reviewer or verify the quality of cited reasons.
+    suggestion: >-
+      Add independent review of the judgment or explicitly state that this is
+      a self-declared advisory review.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/testing.yaml say to reassess and close
+      cited gaps, but I did not complete a failing testing contract and verify
+      a level increase.
+    suggestion: >-
+      Run a review repair on a failing contract and document the needed
+      evidence and commands.
+summary: >-
+  Reviewed the scorecard rules, fixture outcomes and the owning policy;
+  open limits are recorded per criterion.
