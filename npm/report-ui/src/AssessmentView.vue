@@ -85,7 +85,7 @@ const questions = computed(() => new Map(rubric.value?.definition.criteria.map(c
 const coverage = computed(() => rubric.value && writingCoverage(props.data, rubric.value.id));
 const links = computed(() => uniqueLinks(rubric.value?.definition.links ?? []));
 const evidenceLinks = computed(() => uniqueLinks([
-  ...links.value, ...results.value.flatMap(result =>
+  ...results.value.flatMap(result =>
     [...result.reason.matchAll(/https?:\/\/[^\s`<>"']+/g)].map(([url]) => ({ url: url.replace(/[.,);\]]+$/, "") }))),
 ]));
 const paths = computed(() => [...new Set([run.value?.path, ...(run.value?.citations ?? [])].filter(Boolean))]);
@@ -261,7 +261,7 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
           <a v-if="review" :href="view('assessment', review.id)">Read the recorded review</a>
         </div>
       </div>
-      <details v-if="run.summary" class="assessment-summary">
+      <details v-if="run.summary" class="assessment-summary" :open="run.verdict === 'fail'">
         <summary>{{ run.assessor ? 'Summary by ' + run.assessor : 'Assessment summary' }}</summary>
         <p>{{ run.summary }}</p>
       </details>
@@ -283,14 +283,23 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
           </ul>
         </SectionCard>
         <aside>
+          <SectionCard title="Assessment record and citations" heading="h3">
+            <p v-if="!paths.length && !evidenceLinks.length" class="assessment-muted">No record path, citations, or links were published for this assessment.</p>
+            <template v-else>
+              <p class="assessment-muted">Paths refer to the recorded snapshot; links come from criterion explanations.</p>
+              <ul class="assessment-list assessment-doc-links">
+                <li v-for="link in evidenceLinks" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
+                <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
+              </ul>
+            </template>
+          </SectionCard>
+          <SectionCard v-if="links.length" title="Rubric guidance" heading="h3">
+            <ul class="assessment-list assessment-doc-links">
+              <li v-for="link in links" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
+            </ul>
+          </SectionCard>
           <SectionCard title="Assessment quality scorecards" heading="h3">
             <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
-          </SectionCard>
-          <SectionCard v-if="paths.length || evidenceLinks.length" title="Sources" heading="h3">
-            <ul class="assessment-list assessment-doc-links">
-              <li v-for="link in evidenceLinks" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
-              <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
-            </ul>
           </SectionCard>
         </aside>
       </div>
