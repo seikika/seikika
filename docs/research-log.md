@@ -616,3 +616,15 @@ An internal inspection found that failed or snapshot-mismatched connector-detail
 ## Storybook journey navigation
 
 An internal review of the expanded Storybook map found that its later journeys required scrolling through many scenario cards. Added a journey index with scenario counts and links to focusable sections. The review-map browser contract exercises keyboard navigation to the assessment journey across desktop and mobile in light and dark; automated checks do not establish discoverability for representative readers.
+
+## Operator skill examples and evaluation cases (2026-11-30)
+
+The five skills targeted by `skill-silver` now include concrete commands and three task-specific
+assessment cases apiece. From this checkout, the reference portal validated, its 23 Seikika
+assertions and OpenFGA tests passed, `fga model test` passed 3 tests, 16 checks and 3 list-object
+cases, and a local plan against the unchanged manifest reported no changes. The `has-tests` rule
+brief also returned its rubric and facts. OpenFGA had to be on `PATH` and local process networking
+had to be available. The vendored Agent Plugins 1.0.0 schemas accepted the plugin and MCP manifests,
+and all 49 operator skills passed `skills-ref validate` from agentskills commit
+`83021e2be457a9b6679148719c1f6074f0ad975e`. The 15 evaluation cases are authored fixtures, not
+results of paired agent runs; their effectiveness and routing accuracy remain unmeasured.

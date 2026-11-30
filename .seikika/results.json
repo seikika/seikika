@@ -669,14 +669,13 @@
     "maintainer-repo": {
       "repo:seikika/seikika": {
         "constituents-at-least-gold": [
-          "009fcc7b",
           "0801db87",
           "2f6e6c1d",
+          "6865d2f2",
           "7a96357c",
           "f2a012ac"
         ],
         "constituents-at-least-silver": [
-          "009fcc7b",
           "0801db87",
           "2f6e6c1d",
           "7a96357c"
@@ -714,25 +713,6 @@
           "6997dad5"
         ]
       },
-      "skill:plugins/seikika-operator/skills/add-permission": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "has-example": [
-          "b2c4b1d2"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/add-scorecard": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "has-example": [
-          "b2c4b1d2"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
       "skill:plugins/seikika-operator/skills/assess-brief": {
         "has-evals": [
           "6997dad5"
@@ -741,14 +721,6 @@
       "skill:plugins/seikika-operator/skills/assess-check": {
         "has-evals": [
           "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/assess-entity": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "has-example": [
-          "b2c4b1d2"
         ]
       },
       "skill:plugins/seikika-operator/skills/assess-submit": {
@@ -869,14 +841,6 @@
           "6997dad5"
         ]
       },
-      "skill:plugins/seikika-operator/skills/review-plan": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "has-example": [
-          "b2c4b1d2"
-        ]
-      },
       "skill:plugins/seikika-operator/skills/run": {
         "has-evals": [
           "6997dad5"
@@ -895,14 +859,6 @@
       "skill:plugins/seikika-operator/skills/search": {
         "has-evals": [
           "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/seikika-authoring": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "has-example": [
-          "b2c4b1d2"
         ]
       },
       "skill:plugins/seikika-operator/skills/serve": {
@@ -6244,7 +6200,7 @@
       "repo:seikika/seikika": {
         "failing": {
           "constituents-at-least-gold": 5,
-          "constituents-at-least-silver": 4
+          "constituents-at-least-silver": 3
         },
         "level": "bronze"
       }
@@ -6698,19 +6654,10 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/add-permission": {
-        "failing": {
-          "has-evals": 1,
-          "has-example": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/add-scorecard": {
-        "failing": {
-          "has-evals": 1,
-          "has-example": 1,
-          "states-boundaries": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/assess-brief": {
         "failing": {
@@ -6725,11 +6672,7 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/assess-entity": {
-        "failing": {
-          "has-evals": 1,
-          "has-example": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/assess-submit": {
         "failing": {
@@ -6880,11 +6823,7 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/review-plan": {
-        "failing": {
-          "has-evals": 1,
-          "has-example": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/run": {
         "failing": {
@@ -6911,11 +6850,7 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/seikika-authoring": {
-        "failing": {
-          "has-evals": 1,
-          "has-example": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/serve": {
         "failing": {
