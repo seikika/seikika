@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-testing/evidence-resolves
+rubric: rule-quality
+subjectHash: 74ff5cdbec6d
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The rule in .seikika/standards/testing.yaml checks nonempty declared
+      behavior, specification, implementation, tests and CI, plus the
+      connector missingPaths list; the scorecard is explicitly about links,
+      not test strength.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      Nonempty placeholder behavior text and existing unrelated paths can
+      satisfy the structural check; docs/design/correctness-testing.md
+      reserves test quality for advisory review.
+    suggestion: >-
+      Require a meaningful contract and verify that linked paths correspond to
+      it, or state the structural limit in the rule.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence expression in .seikika/standards/testing.yaml names empty
+      required fields and missing paths; declaring the listed fields and
+      restoring those paths addresses each condition.
+  - criterion: threshold-justified
+    verdict: unsure
+    reason: >-
+      docs/design/correctness-testing.md motivates findable specifications and
+      tests, but does not explain assigning this rule to bronze.
+    suggestion: Document why resolving evidence is a bronze requirement.
+summary: >-
+  Reviewed the testing scorecard, connector discovery, fixture
+  expectations and correctness testing guide.

@@ -8651,6 +8651,12 @@
       "assessment:rule-quality/rule:seikika/maintainer-supply-chain/workflows-have-owners": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-testing/ci-discovers-tests": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-testing/evidence-resolves": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/meta-assessment/assessor-named": {
         "level": "gold"
       },
@@ -8838,6 +8844,12 @@
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/review-sdlc-stage/passes-review": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/review-testing/current-review": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/review-testing/risks-addressed": {
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/sdlc-layer/every-stage-built": {

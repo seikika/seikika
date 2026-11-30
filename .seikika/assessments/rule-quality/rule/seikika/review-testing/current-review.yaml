@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/review-testing/current-review
+rubric: rule-quality
+subjectHash: ffed6e6a1ccc
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The reviewState expression in .seikika/standards/testing.yaml compares
+      subject hashes and rubric validity and currency; current-review requires
+      fresh, with older rubric-less assessments allowed by that policy.
+  - criterion: hard-to-game
+    verdict: unsure
+    reason: >-
+      The computed state in .seikika/standards/testing.yaml selects the first
+      inbound assessment; I did not establish ordering or behavior if multiple
+      reviews exist for one contract.
+    suggestion: >-
+      Document or test deterministic selection when multiple assessments
+      exist.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The rule reports reviewState and tells the maintainer to brief and
+      reassess; a valid assessment for the current subject and rubric makes
+      that state fresh under .seikika/standards/testing.yaml.
+  - criterion: threshold-justified
+    verdict: unsure
+    reason: >-
+      docs/design/correctness-testing.md explains stale evidence and advisory
+      review, but does not state why current-review is at bronze.
+    suggestion: Document the level choice for current reviews.
+summary: >-
+  Reviewed the testing scorecard, connector discovery, fixture
+  expectations and correctness testing guide.
