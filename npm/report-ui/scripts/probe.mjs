@@ -37,6 +37,22 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  "hosted-portal--entity-details-different-snapshot": async (page) => {
+    await page.getByText("Connector freshness and action access is not available for the displayed snapshot. Update the portal data and try again.").waitFor();
+    await page.getByRole("button", { name: "Update portal data for details" }).waitFor();
+    assert.equal(await page.getByText("Connector freshness and action access", { exact: true }).count(), 0);
+  },
+  "hosted-portal--entity-details-unavailable": async (page) => {
+    await page.getByText("Connector freshness and action access could not be loaded.").waitFor();
+    await page.getByRole("button", { name: "Retry connector details" }).click();
+    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Connector freshness and action access could not be loaded.").count(), 0);
+  },
+  "hosted-portal--entity-ownership-restricted": async (page) => {
+    await page.getByText("Ownership explanation is restricted for your account. Contact your portal operator if you need access.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
+    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+  },
   "hosted-portal--action-dispatch-uncertain": async (page) => {
     await page.getByLabel("Reason").fill("Review before launch");
     await page.getByRole("button", { name: "Preview action" }).click();

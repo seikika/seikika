@@ -38,6 +38,18 @@
         "name": "Retry a changing search",
         "note": "Scoped search \u00b7 snapshot changed during pagination",
         "state": "error"
+      },
+      {
+        "id": "hosted-portal--entity-details-unavailable",
+        "name": "Retry unavailable entity details",
+        "note": "Entity \u00b7 connector details unavailable and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--entity-ownership-restricted",
+        "name": "Understand restricted ownership",
+        "note": "Entity \u00b7 ownership explanation restricted",
+        "state": "restricted"
       }
     ]
   },
