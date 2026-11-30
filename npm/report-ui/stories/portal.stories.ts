@@ -35,13 +35,17 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
+    let reportAttempts = 0;
     return async (path, init) => {
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
-      if (url.pathname === "/v1/views/report") return json(data, status);
+      if (url.pathname === "/v1/views/report") {
+        if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
+        return json(data, status);
+      }
       if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
       if (url.pathname === "/v1/views/home") {
         if (url.searchParams.has("public_catalog")) {
@@ -50,6 +54,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         }
         return json({ owned: [{ id, levels: { readiness: "silver" }, failing: [] }] });
       }
+      if (url.pathname === "/v1/views/ops" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
       if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
       if (url.pathname === "/v1/views/ops" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
       if (url.pathname === "/v1/views/ops" && options.connectorFailed) return json({
@@ -157,6 +162,8 @@ export const ActionPreviewError = {
     await canvas.findByRole("alert");
   },
 };
+export const SessionExpired = story("operations", report, 200, { opsUnauthenticated: true });
+export const ConnectionLost = story("overview", report, 200, { reportConnectionLost: true });
 export const OperationsForbidden = story("operations", report, 200, { opsForbidden: true });
 export const ConnectorUnavailable = story("operations", report, 200, { connectorFailed: true });
 export const OperationsUnavailable = story("operations", report, 200, { opsUnavailable: true });
