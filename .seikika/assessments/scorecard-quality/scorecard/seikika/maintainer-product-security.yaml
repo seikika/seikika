@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-product-security
+rubric: scorecard-quality
+subjectHash: eb80f8656f2f
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The single check in .seikika/standards/product-security.yaml concerns CI
+      evidence for product-security testing contracts.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard has one verified level, so
+      .seikika/standards/product-security.yaml provides no staged ladder to
+      compare.
+    suggestion: Record whether a single verification gate is intended for this concern.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The scorecard claims executable CI coverage, but
+      crates/seikika-connector-workspace/src/data.rs uses text-based notInCi
+      heuristics; it does not verify that the specified cases ran.
+    suggestion: >-
+      Add execution evidence for the listed security tests or narrow the
+      scorecard claim.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fix in .seikika/standards/product-security.yaml names the contract
+      and workflow, but no failing product-security entity was raised during
+      this review.
+    suggestion: Try the fix against a failing fixture or entity and record the result.
+summary: >-
+  The review records the scorecard scope, level structure, coverage and
+  actionable evidence.

@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-sdk-docs
+rubric: scorecard-quality
+subjectHash: c8c96b1e0d64
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The three rules in .seikika/standards/sdk-docs.yaml address discoverable
+      SDK entry points, item comments and package references for consumers.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      Entry point, documented items and reference coverage are assigned
+      bronze, silver and gold in .seikika/standards/sdk-docs.yaml;
+      .seikika/tests/standards.test.yaml exercises each level.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs checks nonblank comments and selected reference
+      markers but cannot establish correct behavior, failure modes and
+      examples required by docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md.
+    suggestion: Add an evidence-backed review of public API behavior and examples.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs can emit missing export targets and a missing
+      docs.rs link, but the reference-complete fix in
+      .seikika/standards/sdk-docs.yaml mentions only diagnostics and missing
+      README content.
+    suggestion: >-
+      Extend the fix to cover broken export targets and the Cargo
+      documentation URL.
+summary: >-
+  The review records the scorecard scope, level structure, coverage and
+  actionable evidence.

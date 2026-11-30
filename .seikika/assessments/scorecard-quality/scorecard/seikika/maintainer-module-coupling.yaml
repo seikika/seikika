@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-module-coupling
+rubric: scorecard-quality
+subjectHash: 8bcef077853b
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The four rules in .seikika/standards/module-coupling.yaml cover
+      dependency boundaries and reusable module coupling for maintainers, as
+      described in docs/design/module-coupling.md.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard in .seikika/standards/module-coupling.yaml has a single
+      clean level rather than staged bronze and gold levels; there is no lower
+      tier to compare.
+    suggestion: >-
+      Decide whether a one-level gate is the intended application of the
+      ladder criterion and document the decision.
+  - criterion: no-obvious-gap
+    verdict: unsure
+    reason: >-
+      docs/design/module-coupling.md names deferred server/browser boundaries
+      and computed imports; the present static rules cannot establish those
+      restrictions.
+    suggestion: >-
+      Determine which deferred boundaries are necessary for the scorecard's
+      stated concern and add evidence or record the accepted scope.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The public-entrypoints fix in .seikika/standards/module-coupling.yaml
+      does not explain the Vite alias or unresolved alias findings emitted by
+      scripts/check-coupling.mjs; deployment-independent also omits misplaced
+      Rust member fixes.
+    suggestion: Extend both fixes to cover each finding emitted by the checker.
+summary: >-
+  The scorecard has a coherent static boundary concern, with unresolved
+  scope and fix coverage.

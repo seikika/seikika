@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/evidence-resolves
+rubric: rule-quality
+subjectHash: b0f0d96ef2aa
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The rule in .seikika/standards/storybook.yaml checks nonempty fields and
+      missingPaths; it does not prove that the declared link checker is
+      executable as the fix promises.
+    suggestion: >-
+      Check executable behavior or narrow the fix to path presence and leave
+      execution to a separate check.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      Any existing file can occupy the checker path because
+      .seikika/standards/storybook.yaml checks missingPaths rather than
+      running it.
+    suggestion: >-
+      Run the declared checker against a controlled build and require its
+      result.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/storybook.yaml names the guide, map,
+      checker and story paths; supplying existing paths satisfies the declared
+      checks.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md says ready means declarations and
+      evidence paths are present and quality is reviewed separately.
+summary: >-
+  Presence checks establish a useful baseline but cannot establish the
+  full meaning of the fix.

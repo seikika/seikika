@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-storybook-review
+rubric: scorecard-quality
+subjectHash: 7d79e0a6b76e
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The rules in .seikika/standards/storybook.yaml cover declaration of
+      audience, purpose, evidence and limitations for a Storybook design
+      review.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard has a single ready level in
+      .seikika/standards/storybook.yaml; it has no staged ladder.
+    suggestion: >-
+      Clarify whether the one-level readiness gate is sufficient for this
+      scorecard.
+  - criterion: no-obvious-gap
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md explicitly limits ready to declaration
+      and path presence and assigns actual task, state and accessibility
+      judgment to a separate review rubric.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/storybook.yaml identify the missing
+      declaration fields and paths, but this review did not repair and rescore
+      a failing entity.
+    suggestion: >-
+      Exercise the fixes on the failing storybook-review fixture and record
+      the result.
+summary: >-
+  The review records the scorecard scope, level structure, coverage and
+  actionable evidence.

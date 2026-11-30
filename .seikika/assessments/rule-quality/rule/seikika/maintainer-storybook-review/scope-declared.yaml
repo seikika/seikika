@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/scope-declared
+rubric: rule-quality
+subjectHash: 87a7a1a1d540
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The check in .seikika/standards/storybook.yaml only requires
+      non-whitespace audience and purpose; arbitrary text can pass without
+      naming a reviewer or task.
+    suggestion: >-
+      Add semantic review or strengthen the rule wording so its result only
+      claims that both fields are nonblank.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      A single non-space character in each field satisfies scope-declared in
+      .seikika/standards/storybook.yaml.
+    suggestion: >-
+      Require a human review of meaningful audience and purpose, or clearly
+      label the check as presence only.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/storybook.yaml asks for an intended
+      reviewer and task, which supplies both nonblank fields.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md describes the ready score as declaration
+      and path presence, with quality assessed separately; ready is the sole
+      level.
+summary: >-
+  Presence checks establish a useful baseline but cannot establish the
+  full meaning of the fix.

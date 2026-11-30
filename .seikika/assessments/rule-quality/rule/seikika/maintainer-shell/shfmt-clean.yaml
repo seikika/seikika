@@ -1,0 +1,34 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-shell/shfmt-clean
+rubric: rule-quality
+subjectHash: 94eae89a669a
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      packages/shell/check-shell.py uses shfmt -i 2 -ci and reports whether
+      formatting matches; packages/shell/fragments/shell.yaml checks the
+      formatted flag.
+  - criterion: hard-to-game
+    verdict: pass
+    reason: >-
+      The format rule in packages/shell/fragments/shell.yaml checks the
+      formatter result directly; its formatCommand writes the prescribed
+      output rather than accepting an arbitrary marker.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      packages/shell/check-shell.py constructs the formatCommand using shfmt
+      -i 2 -ci -w, matching the fix in packages/shell/fragments/shell.yaml.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      packages/shell/README.md specifies two spaces and indented case arms;
+      packages/shell/fragments/shell.yaml assigns formatting to its single
+      clean level.
+summary: >-
+  The rules carry shell tool results; ShellCheck suppression quality needs
+  separate review.

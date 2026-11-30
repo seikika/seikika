@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/review-testing
+rubric: scorecard-quality
+subjectHash: bc9316435614
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      .seikika/standards/testing.yaml uses review freshness and gaps to report
+      a judgment on correctness tests for maintainers.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      .seikika/standards/testing.yaml makes a current review bronze and
+      cleared review gaps silver; .seikika/tests/standards.test.yaml includes
+      stale and uncertain review cases.
+  - criterion: no-obvious-gap
+    verdict: unsure
+    reason: >-
+      reviewState in .seikika/standards/testing.yaml accepts an assessment
+      with no rubricHash, so a rubric revision can leave a legacy review
+      fresh; the guide calls for current evidence.
+    suggestion: >-
+      Decide whether unversioned legacy reviews should remain fresh and
+      require rubric hashes if not.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/testing.yaml direct users to reassess
+      and close findings, but this review did not repair and rescore a failing
+      entity.
+    suggestion: >-
+      Reassess a selected stale or uncertain contract and verify the resulting
+      level.
+summary: >-
+  The review records the scorecard scope, level structure, coverage and
+  actionable evidence.

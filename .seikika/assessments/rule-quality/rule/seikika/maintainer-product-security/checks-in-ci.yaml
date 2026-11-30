@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-product-security/checks-in-ci
+rubric: rule-quality
+subjectHash: b7a5c9b2874c
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The verified rule in .seikika/standards/product-security.yaml uses
+      notInCi, but crates/seikika-connector-workspace/src/data.rs uses
+      text-based heuristics and cannot show that the tests executed or guarded
+      the product.
+    suggestion: >-
+      Require a test execution report for the declared security cases, or
+      label this result as discovery evidence.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The Rust shortcut in crates/seikika-connector-workspace/src/data.rs
+      treats any cargo test invocation as evidence for every Rust test path,
+      including tests in another crate.
+    suggestion: >-
+      Match package and test invocations and check that declared cases
+      actually ran.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The fix in .seikika/standards/product-security.yaml names both the
+      contract declaration and CI workflow and asks to restore paths and run
+      the listed checks.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      The single verified level is explained by
+      .seikika/standards/product-security.yaml as requiring CI evidence for
+      the named product security contracts; no numeric threshold is used.
+summary: >-
+  The verdict distinguishes structural evidence from actual test execution
+  and reviewed coverage.
