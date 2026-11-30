@@ -32,3 +32,17 @@ The charter names the destination and delegates authenticated principals. The ag
 Meta hearings have no executable gate of their own. Where a temporary local hold is needed, bind the actual rule digest and exact entity in an ordinary assignment and use its delegated gate owner and expiry. This also works when the governing requirement is prose. An issue filed outside Seikika is a request for a hearing until a steward registers it in the authorized ledger.
 
 Evaluate routing accuracy by issuer, time to acknowledgement, time to disposition and verified successor adoption. Compare an original counterexample with an independently selected valid control. Report missing and stale adopters separately when interpreting federation totals. No delivery receipt or downstream adoption follows from creating a draft.
+
+## Run a hearing from challenge to adopter verification
+
+| Step | Who acts | Evidence to leave for the next person |
+| --- | --- | --- |
+| State the disputed claim | Filer | Pin the governing text and the affected practice separately. Name the decision someone made with that evidence, its consequence, and a credible case in which the existing rule works. |
+| Reproduce the consequence | Adopter or reviewer | Run the actual consumer on one valid case and one counterexample. Keep the original report, exact command, revisions and exit statuses. Where a standard promises coverage, obtain the expected identities from another source. |
+| Hear the narrow question | Authorized steward | Record retain, narrow, revise or retire and the reason. Name the successor revision or the evidence that would reopen the case. Route local adoption policy to its operator. Ask the upstream issuer separately for a change to a shared default. |
+| Verify at the origin | Independent adopter | Try the original counterexample and a valid control against the successor. Record what the user can now decide, the effective local gate and any residual failure. Link the verification before closing the hearing. |
+| Test transfer | A second operator | Use that team's own scope, authority and existing CI on one real change. Capture the native result, Seikika result, any additional steps and the operator's retain or remove decision. Leave transfer open until that operator responds. |
+
+**A closed hearing.** In #211 a contributor challenged universal per-file preflight while supporting policy discovery. The steward narrowed the requirement. A different adopter checked a routine two-file edit without preflight, an over-limit negative control, and a new path with overlapping obligations. The adopter recorded the results before the steward closed the case. The cost comparison and missing-subject defect each kept their own issue. [Ruling](https://github.com/seikika/seikika/issues/211#issuecomment-7258975751) · [Adopter verification](https://github.com/seikika/seikika/issues/211#issuecomment-7265825653) · [Closure](https://github.com/seikika/seikika/issues/211#issuecomment-7265841940)
+
+**An open hearing.** In the fleet example, losing a project and transferring it out of scope produce the same two observed projects. A separately approved inventory lets the operator distinguish those decisions. Use the replay and its raw evidence to decide whether this check belongs in the adopting team's CI. The steward still owns any change to the framework's default gate. [Fleet replay and operator handoff](../../experiments/gitlab-fleet-ci/coverage/README.md) · [Issue #214](https://github.com/seikika/seikika/issues/214)

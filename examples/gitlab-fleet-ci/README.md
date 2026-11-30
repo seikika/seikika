@@ -22,3 +22,9 @@ report. Set `EXAMPLE_REPORT_OUT` to keep its final static report.
 [Agent handoff protocol and result](../../experiments/gitlab-fleet-ci/README.md)
 
 [How Seikika reads GitLab](../../docs/design/forges.md)
+
+To decide whether **every expected project** has current evidence, run the
+[opt-in coverage check](../../experiments/gitlab-fleet-ci/coverage/README.md).
+It compares this report with a roster supplied by the operator's provisioning or
+reviewed Git policy. The walkthrough includes a native CI comparison and the case
+where dropping a project silently improves the apparent fleet result.
