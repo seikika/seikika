@@ -30,6 +30,13 @@ const contracts = {
     await links.first().click();
     await page.waitForURL(url => url.searchParams.get("path") === "/story/hosted-portal--home");
   },
+  "start-here--assessment-at-two-widths": async (page) => {
+    for (const title of ["Wide viewport assessment", "Narrow viewport · up to 390px assessment"]) {
+      const frame = page.frameLocator(`iframe[title="${title}"]`);
+      await frame.getByRole("heading", { name: "Criterion results" }).waitFor();
+      await frame.getByText("Suggested change").first().waitFor();
+    }
+  },
   "hosted-portal--operations-unavailable": async (page) => {
     await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).click();
@@ -197,6 +204,20 @@ const contracts = {
     await page.getByRole("searchbox", { name: "Search runs" }).fill("this-does-not-match");
     await page.getByRole("button", { name: "Clear filters" }).click();
     assert.equal(await page.getByRole("combobox", { name: "Rubric" }).inputValue(), "");
+  },
+  "pages-assessments--failed-review": async (page) => {
+    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    const failed = page.locator(".assessment-criteria details").filter({ has: page.locator('[data-verdict="fail"]') }).first();
+    assert.equal(await failed.getAttribute("open"), "");
+    await failed.getByText("Suggested change").waitFor();
+    await page.getByRole("heading", { name: "Sources" }).waitFor();
+    await page.getByRole("link", { name: "Open reviewed assessment" }).click();
+    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+  },
+  "pages-assessments--missing-run": async (page) => {
+    await page.getByRole("heading", { name: "Assessment page not found" }).waitFor();
+    await page.getByRole("link", { name: "Browse assessment runs" }).click();
+    await page.getByRole("region", { name: "Recent runs" }).waitFor();
   },
   "pages-assessments--timed-run": async (page) => {
     const first = page.locator(".assessment-runs li").first();

@@ -36,7 +36,29 @@ export const ReviewMap = {
       ])),
       h("aside", { class: "review-gap" }, [
         h("h2", "Review coverage is still growing"),
-        h("p", "Real approval decisions and side-by-side small-screen comparisons need dedicated review stories. The Storybook probe checks rendered stories; it cannot establish that the experience works for real people."),
+        h("p", "Real approval decisions and representative reader research remain open. The Storybook probe cannot establish that the experience works for real people."),
+        h("a", { href: "./?path=/story/start-here--assessment-at-two-widths", target: "_top" }, "Compare an assessment at two widths →"),
+      ]),
+    ]),
+  }),
+};
+
+// Each frame runs the real story independently; its viewport is the frame width, not a device emulator.
+export const AssessmentAtTwoWidths = {
+  render: () => ({
+    setup: () => () => h("main", { class: "review-board" }, [
+      h("header", { class: "review-intro" }, [
+        h("p", { class: "review-eyebrow" }, "Seikika · design review"),
+        h("h1", "Compare an assessment"),
+        h("p", "Explore the same failed review at a wide and narrow viewport. Each frame is interactive and has independent navigation."),
+        h("p", "On a narrow screen the frames stack, and the wide frame is constrained by the available space. Use the browser’s responsive tools for exact device dimensions."),
+      ]),
+      h("div", { class: "review-comparison" }, [
+        ...[{ title: "Wide viewport", cls: "review-wide" }, { title: "Narrow viewport · up to 390px", cls: "review-narrow" }].map(frame =>
+          h("section", { class: frame.cls }, [
+            h("h2", frame.title),
+            h("iframe", { title: frame.title + " assessment", src: "./iframe.html?id=pages-assessments--failed-review&viewMode=story" }),
+          ])),
       ]),
     ]),
   }),

@@ -18,6 +18,7 @@ const timed = {
 
 export const RecentRuns = page(data, "assessments");
 export const Overview = page(data, "overview");
+export const FailedReview = page(data, "assessment/" + encodeURIComponent("assessment:assessment-quality/assessment:crate-design/crate:seikika-authz"));
 export const RunDetail = page(data, "assessment/" + encodeURIComponent(id));
 export const ReviewDetail = page(data, "assessment/" + encodeURIComponent("assessment:assessment-quality/" + id));
 export const TimedRun = page(timed, "assessments");

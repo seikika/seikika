@@ -296,6 +296,9 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
       </div>
     </template>
 
-    <PageHeader v-else title="Assessment page not found" description="This link has no match in the current snapshot." heading="h2" />
+    <template v-else>
+      <PageHeader title="Assessment page not found" description="This link has no match in the current snapshot." heading="h2" />
+      <p><a :href="view('assessments')">Browse assessment runs</a></p>
+    </template>
   </section>
 </template>
