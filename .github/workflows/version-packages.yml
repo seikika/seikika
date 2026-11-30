@@ -8,7 +8,7 @@ on:
   pull_request: {types: [closed], branches: [main]}
   workflow_dispatch:
 
-# Top-level read-only; write scoped to the version job (OpenSSF Token-Permissions).
+# The writer checks out main with a read-only token. Its App grants PR writes.
 permissions: {contents: read}
 
 # A close event has its own PR number even when its ref resolves to main.
@@ -19,17 +19,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  request-refresh:
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.merged
+      && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref ==
+      'changeset-release/version-packages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {actions: write}
+    steps:
+      - name: Request a candidate from main
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: >-
+          gh workflow run version-packages.yml --repo "$GITHUB_REPOSITORY" --ref
+          main
+
   version:
     if: >-
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
-      || (github.event_name == 'pull_request' &&
-      !github.event.pull_request.merged &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref ==
-      'changeset-release/version-packages')
+      (github.event_name == 'push' || github.event_name ==
+      'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions: {contents: write, pull-requests: write}
+    environment: version-packages
     steps:
       # The token is not left in .git/config (zizmor artipacked); the push step below gets it
       # from GH_TOKEN through gh's credential helper, for that step only.
@@ -38,9 +50,8 @@ jobs:
 
       - uses: ./.github/actions/setup-release-tools # zizmor: ignore[self-repository] actionlint rejects $/
 
-      - name: Use the repository release PR app when configured
+      - name: Mint the release PR App token
         id: app
-        if: vars.VERSION_PACKAGES_APP_CLIENT_ID != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.VERSION_PACKAGES_APP_CLIENT_ID }}
@@ -50,5 +61,5 @@ jobs:
 
       - name: Prepare Version Packages PR
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: bash scripts/version-packages.sh

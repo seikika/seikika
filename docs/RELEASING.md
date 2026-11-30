@@ -31,16 +31,37 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 | Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
 | Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
-**Repository setup.** The candidate writer needs contents and pull-request write
-access. If GitHub denies the built-in token permission to open PRs, repository owners
-can install a repository-scoped GitHub App with those two permissions, set the Actions
-variable `VERSION_PACKAGES_APP_CLIENT_ID`, and store its private key in the Actions
-secret `VERSION_PACKAGES_APP_PRIVATE_KEY`. The workflow mints a short-lived installation
-token for the candidate PR only. With the built-in token, enable automated PR creation
-under Actions settings if organization policy permits it. GitHub may ask a writer to
-approve CI runs for PR updates made with that token. The App route allows normal PR CI
-to start automatically. Existing npm/crates trusted publishers and main-only environments
-must already be configured. [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
+### Protect the release PR App credential
+
+Before merging this workflow, a repository admin should configure the following in
+**Settings → Environments**. GitHub can automatically create an environment named by a
+workflow, so create it and set its protection rules before supplying the key.
+
+1. Create the environment `version-packages`. Under **Deployment branches and tags**,
+   choose **Selected branches and tags** and add one **Branch** rule for the exact name
+   `main`. Any workflow running on an allowed ref can request this environment. Require
+   review for changes to main, especially changes under `.github/workflows/`.
+2. Install the GitHub App on this repository with **Contents** and **Pull requests**
+   set to **Read and write**. In the `version-packages` environment, add the environment
+   variable `VERSION_PACKAGES_APP_CLIENT_ID` and the environment secret
+   `VERSION_PACKAGES_APP_PRIVATE_KEY` (the full PEM). Keep the private key exclusively
+   in this environment. If migrating an existing repository or organization secret,
+   remove this repository's access to the broader copy and retire the old App key after
+   verifying its replacement and any other installations that use it.
+3. For automatic PR updates, leave **Required reviewers** off here. Merging the
+   generated PR is the release approval. Enabling environment reviewers adds an approval
+   before each candidate-writer job can access the key, including runs with an empty queue.
+
+After the change reaches main, run **Actions → Version Packages → Run workflow** on
+`main` with pending changesets. Verify the App opens or updates the PR and normal PR CI
+starts. Leave the PR open during this check. Closing the reserved PR without merging
+requests a new main-branch run. Only the main writer references the environment and
+uses the short-lived installation token. A missing App credential fails the writer.
+
+The npm and crates.io publishers keep their existing OIDC trust and separate,
+main-only `npm-publish` and `crates-io-publish` environments.
+[GitHub environment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+· [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
 
 **Retry.** Rerun the failed jobs on their original run after fixing the cause. The
 publishers compare an existing version with the archive approved for that release.
