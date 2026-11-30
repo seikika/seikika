@@ -1,37 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: a94b7625b9b6
+subjectHash: 2a6bbcf50c25
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares the reference fixture
-      in forward and exact reverse order only. A defect specific to a
-      different interleaving could violate the contract in
-      .seikika/testing/contracts.yaml while both orders pass.
-    suggestion: >-
-      Exercise additional permutations and interleavings, including
-      overlapping entity records.
+      crates/seikika-derive/tests/reference.rs now checks the 29 reference
+      records across 29 rotated interleavings in addition to forward and
+      reverse, as well as the byte-exact reference and plan edits.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      output_does_not_depend_on_arrival_order in
-      crates/seikika-derive/tests/reference.rs compares two snapshots and
-      their empty plan, but a wrong order-sensitive implementation that
-      happens to agree for forward and reverse input can pass.
-    suggestion: >-
-      Use a generated or enumerated set of meaningful reorderings and compare
-      complete outputs against an independent expected state.
+      crates/seikika-derive/tests/reference.rs checks each complete output
+      against the reference-derived state, whose five files are checked
+      against the reference fixtures, and requires an empty plan. A control
+      omitting a record failed on rotation 0.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked and the Python
-      reference model checks; crates/seikika-derive/tests/reference.rs uses
-      the checked-in reference portal fixtures.
+      .github/workflows/ci.yml runs cargo test --locked and checks the Python
+      reference model; all five reference integration tests passed locally.
 summary: >-
-  Reassessed the reference derivation contract; the current
-  order-invariance test checks only two input histories.
+  Reassessed the reference derivation contract after adding deterministic
+  interleaved arrival histories; same-key overwrites are excluded by the
+  test precondition.

@@ -1,28 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: "343784050138"
+subjectHash: 731fef316f09
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-29
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-api/src/confine.rs exercises a real Landlock domain
-      against a same-user fixture process. scripts/security-smoke.py exercises
-      both confinement settings through serve when Landlock setup is
-      unavailable.
+      crates/seikika-api/src/confine.rs tests sibling /proc environment and
+      memory, while its Landlock rules deliberately retain existing file
+      access. The broader peer-credential claim in
+      .seikika/testing/contracts.yaml does not test credentials stored in a
+      same-user readable file.
+    suggestion: >-
+      Clarify the credential boundary and test any shared-file credential
+      exposure or constrain file access.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-api/src/confine.rs pairs the denial assertions with an
-      unconfined same-user control. scripts/security-smoke.py asserts the
-      exact refused and unconfined counters from /readyz for each setting.
+      The sibling test in crates/seikika-api/src/confine.rs checks /proc
+      opens, and scripts/security-smoke.py checks fallback counters. Both can
+      pass while a peer credential in an accessible file remains readable.
+    suggestion: >-
+      Add a same-user file credential canary or explicitly limit the contract
+      to process memory and environment.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK for the
-      real-kernel test. scripts/security-smoke.py fails if it cannot install
-      its fixture seccomp filter, so CI exercises both fallback settings
-      deterministically.
+      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK for the Linux
+      test and runs scripts/security-smoke.py; the latter fails when its
+      seccomp fixture cannot be installed.
+summary: >-
+  Reassessed connector isolation evidence; current tests establish
+  process-memory isolation and fallback status, not all possible peer
+  credential storage.

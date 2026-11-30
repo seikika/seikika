@@ -84,6 +84,61 @@ fn output_does_not_depend_on_arrival_order() {
 }
 
 #[test]
+fn reference_outputs_survive_interleaved_record_arrival() {
+    let (m, snap) = reference();
+    let expected = FullRecompute.recompute(&m, &snap);
+    let (batches, native) = seikika_store::read_fixtures(&portal()).unwrap();
+    let mut records = Vec::new();
+    let mut keys = std::collections::BTreeSet::new();
+    for (connector, batch) in &batches {
+        for record in batch {
+            assert_eq!(record["type"], "record");
+            let key = (
+                connector,
+                record["kind"].as_str().expect("record kind"),
+                record["externalId"].as_str().expect("record ID"),
+            );
+            assert!(
+                keys.insert(key),
+                "fixture must not overwrite the same record"
+            );
+            records.push((connector, record));
+        }
+    }
+    assert!(records.len() > 2);
+
+    // Alternate from opposite ends to interleave connectors, then rotate each
+    // order. Every run ingests each unique record once, so only arrival changes.
+    let interleaved: Vec<_> = (0..records.len())
+        .map(|i| {
+            if i % 2 == 0 {
+                i / 2
+            } else {
+                records.len() - 1 - i / 2
+            }
+        })
+        .collect();
+    for offset in 0..records.len() {
+        let mut store = seikika_store::MemStore::new();
+        for i in 0..records.len() {
+            let (connector, record) = records[interleaved[(i + offset) % records.len()]];
+            store.ingest(connector, std::slice::from_ref(record));
+        }
+        store.put_native(native.clone());
+        let actual = FullRecompute.recompute(&m, &store.snapshot());
+        assert_eq!(
+            actual.reference_files(),
+            expected.reference_files(),
+            "rotation {offset}"
+        );
+        assert!(
+            plan::diff(&m, &expected, &m, &actual).is_empty(),
+            "rotation {offset}"
+        );
+    }
+}
+
+#[test]
 fn plan_lists_field_level_tuple_and_option_changes() {
     let (old_m, snap) = reference();
     let mut doc = serde_json::to_value(&old_m).unwrap();
