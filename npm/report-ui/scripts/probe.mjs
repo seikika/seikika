@@ -37,6 +37,24 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  "hosted-portal--session-expired": async (page) => {
+    const alert = page.getByRole("alert");
+    await alert.getByText("Authentication required").waitFor();
+    assert.equal(await alert.getByRole("link", { name: "Sign in to continue" }).getAttribute("href"), "/report");
+    assert.equal(await alert.getByRole("button", { name: "Retry" }).count(), 0);
+    assert.doesNotMatch(await alert.innerText(), /\?as=/);
+  },
+  "hosted-portal--connection-lost": async (page) => {
+    await page.getByText("Unable to connect", { exact: true }).waitFor();
+    const retry = page.getByRole("button", { name: "Retry" });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "Acme portal" }).waitFor();
+  },
+  "hosted-portal--operations-forbidden": async (page) => {
+    await page.getByText("Your account does not have access to this view. Contact your portal operator if you need access.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Retry" }).count(), 0);
+  },
   "hosted-portal--operations-unavailable": async (page) => {
     await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).click();

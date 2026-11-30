@@ -582,3 +582,7 @@ Ran the Cloudflare connector conformance kit against the local Workers API emula
 ## Assessment evidence hierarchy
 
 An internal task-based inspection of the report's failed-review story found that rubric documentation was mixed with record paths and links extracted from criterion explanations under a single “Sources” heading; a record with no references showed no corresponding section. The report now distinguishes rubric guidance from assessment record and citations, identifies missing references, and opens a failed assessment's recorded summary. The assessment stories exercised 44 desktop and mobile views in light and dark, including a synthetic no-references snapshot. This is internal fixture evidence, not a representative-reader study.
+
+## Portal access and recovery
+
+An internal review of the live portal's shared error state found that an authentication failure showed a development-only identity query parameter, while an expired session inside a signed-in view did not offer a sign-in link in the error. The 401 state now offers the portal's existing `/report` sign-in route and operator guidance; denied access keeps its distinct message and no retry. Simulated expired-session and lost-connection stories join the review map. The hosted-portal interaction probe passed 40 desktop and mobile views in light and dark, including keyboard retry, 401 and 403. The fixtures do not exercise a real identity provider, and no representative-reader study was conducted.

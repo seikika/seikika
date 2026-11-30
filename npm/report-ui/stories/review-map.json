@@ -112,6 +112,18 @@
         "state": "unauthenticated"
       },
       {
+        "id": "hosted-portal--session-expired",
+        "name": "Sign in after a session expires",
+        "note": "Signed-in portal \u00b7 authentication required in operations",
+        "state": "unauthenticated"
+      },
+      {
+        "id": "hosted-portal--connection-lost",
+        "name": "Recover a lost connection",
+        "note": "Portal \u00b7 failed request and retry",
+        "state": "error"
+      },
+      {
         "id": "hosted-portal--loading",
         "name": "Portal unavailable",
         "note": "Service unavailable \u00b7 retry",
