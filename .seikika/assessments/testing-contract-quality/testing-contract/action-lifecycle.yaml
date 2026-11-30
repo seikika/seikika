@@ -1,30 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 0b37c991f481
+subjectHash: f17678cff1a5
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/m5-acceptance.sh drove an approved change all the way to the
-      child repository, observed it after a restart, and separately refused a
-      requester and a non-member approval. It also exercises a denied push and
-      a forged approval grant.
+      scripts/m5-acceptance.sh exercises approvals, repeat approvals and
+      rejection. After the checkout rejection it inspects CODE_OF_CONDUCT.md
+      for one forbidden string. A rejected action advancing main with another
+      file remains uncovered.
+    suggestion: >-
+      Capture the target branch tip before the rejected request and compare it
+      after rejection.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      The child origin and the API supply independent observations.
-      scripts/m5-acceptance.sh checks the unchanged main ref for a refused
-      write, the landed file on success, and the observed run state after
-      restarting the server.
+      scripts/m5-acceptance.sh checks the run state and the child's file after
+      rejection, but neither assertion detects an unrelated commit on the
+      target branch. The contract explicitly requires the branch to remain
+      untouched.
+    suggestion: >-
+      Assert equality of the two remote main commit IDs. Verify the assertion
+      catches an unexpected commit that leaves CODE_OF_CONDUCT.md unchanged.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml builds the CLI and runs
-      scripts/m5-acceptance.sh using local Git repositories. On this candidate
-      the script passed with its default tracing filter. An inherited
-      error-only RUST_LOG suppressed the public approval-key message and
-      tripped step 7, so reproducing the run requires clearing that override.
+      .github/workflows/ci.yml builds the CLI with the locked Rust
+      dependencies and runs scripts/m5-acceptance.sh in the acceptance job.
+      The script sets up local repositories and exits on failed assertions;
+      the GitHub job records the M5 step separately.
+summary: ''

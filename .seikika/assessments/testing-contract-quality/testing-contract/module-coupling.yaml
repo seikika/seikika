@@ -1,40 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 73bd900affed
+subjectHash: f79d814d0608
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs distinguishes crate and npm cycles and
-      forbidden imports. GuestReport and GuestReportWithoutScorecards in
-      npm/report-ui/stories/portal.stories.ts give the navigation contract one
-      nonempty scorecard identity and an empty control. A fixed readiness
-      destination whenever any scorecard exists would still pass.
+      scripts/check-coupling.test.mjs exercises crate and npm cycles and
+      forbidden dependencies. In npm/report-ui/stories/portal.stories.ts the
+      two guest fixtures exercise readiness and an empty list. A component
+      that always passes the readiness slug to the route builder still passes
+      both guest fixtures.
     suggestion: >-
-      Add another guest portal with one different scorecard name, slug and
-      title. Assert that it links to that scorecard and that readiness is
-      absent.
+      Add a populated guest fixture whose only scorecard has a different slug
+      and title.
   - criterion: meaningful-oracles
     verdict: fail
     reason: >-
-      npm/report-ui/scripts/probe.mjs asserts that the public link disappears
-      for the empty cohort and finds readiness for the populated cohort. The
-      444 successful views cannot distinguish a data-derived route from a
-      default readiness link shown whenever the list is nonempty. The coupling
-      mutations in scripts/check-coupling.test.mjs do distinguish the
-      forbidden graph edges.
+      npm/report-ui/scripts/probe.mjs checks the absence of Public scorecards
+      navigation in the empty story and the readiness href and title only in
+      the populated story. scripts/check-coupling.mjs rejects a literal
+      readiness href, but passing a constant readiness slug to a route builder
+      escapes both tests.
     suggestion: >-
-      Exercise two distinct populated scorecard lists. Assert the route and
-      accessible label from the second list, and check that substituting the
-      first route makes the assertion fail.
+      Check both the href and accessible title against the second populated
+      fixture, then verify substituting readiness fails.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the coupling gate, the mutation test and
-      Storybook in its frontend job. On this checkout node
-      scripts/check-coupling.test.mjs passed and
-      npm/report-ui/scripts/probe.mjs reported 444 successful story views.
+      .github/workflows/ci.yml runs the coupling mutation test, Storybook
+      build and browser probe in the ui job. Running node
+      scripts/check-coupling.test.mjs on the candidate also executed the
+      clean, forbidden and cyclic dependency cases.
+summary: ''

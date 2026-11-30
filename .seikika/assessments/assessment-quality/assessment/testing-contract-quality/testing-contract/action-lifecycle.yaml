@@ -1,37 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:action-lifecycle
 rubric: assessment-quality
-subjectHash: 962123d135d7
+subjectHash: df28151baac9
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release evidence reviewer
   model: GPT-6
 at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh checks the target ref, content, run status and
-      restart behavior. Its negative cases cover an unauthorized approver, a
-      forged grant and a rejected push, matching the cited primary reasons.
+      In scripts/m5-acceptance.sh the checkout denial checks the run state and
+      tests main:CODE_OF_CONDUCT.md for one address. Neither check reads the
+      branch revision. The separate accepted run asserts the resulting file
+      and approval history.
   - criterion: complete
     verdict: pass
     reason: >-
-      The declared contract in .seikika/testing/contracts.yaml covers approved
-      public-CLI execution and refused writes. scripts/m5-acceptance.sh
-      verifies both the remote file on success and preservation of the ref on
-      refusal, including an independent Git observation.
+      The corrected assessment distinguishes a verified positive path from the
+      rejection gap. The contract in .seikika/testing/contracts.yaml promises
+      no change to the branch, which is stronger than omission of one text
+      edit.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The recorded successful execution of scripts/m5-acceptance.sh reaches
-      the final group-approval case. I also checked the earlier failure at its
-      approval-key lookup and the corresponding successful run with default
-      tracing, so the logging prerequisite in the assessment is reproducible.
+      I reach the same two failures from scripts/m5-acceptance.sh. A commit
+      changing an unrelated tracked file would satisfy the existing string
+      check while changing main. The acceptance job in
+      .github/workflows/ci.yml runs the script directly.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary has no failing criterion requiring a proposal. Its specific
-      instruction about clearing an inherited error-only logging override
-      addresses the observed step-7 failure in scripts/m5-acceptance.sh.
+      Comparing the target origin’s main commit before and after rejection in
+      scripts/m5-acceptance.sh would test the promised invariant. A control
+      commit changing only a different file would demonstrate the new
+      assertion detects this case.

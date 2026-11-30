@@ -1,40 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults
 rubric: assessment-quality
-subjectHash: 9cd8febc0935
+subjectHash: 533b1cedea47
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release evidence reviewer
   model: GPT-6
 at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/security-smoke.py requires a rejection for off-loopback dev
-      operation without acknowledgment and checks both token modes. It
-      inspects the exact auth setting, 401s for anonymous requests and the
-      smoke identity for an authenticated request.
+      scripts/security-smoke.py checks both anonymous endpoints for HTTP 401
+      and expects the authenticated request to identify user:smoke. The
+      refusal case checks an exit code of 2 and the named off-loopback opt-in.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/server.rs includes the listener and explicit
-      override cases, while scripts/security-smoke.py covers protected REST
-      and MCP behavior through a real server. Together they cover the
-      listener/authentication outcomes declared in
-      .seikika/testing/contracts.yaml.
+      I found assertions for the address selected through PORT, token
+      authentication, and refusal of an unacknowledged development
+      configuration in scripts/security-smoke.py. The compiled-CLI smoke is an
+      explicit step in .github/workflows/ci.yml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The three recorded success lines match the cases in
-      scripts/security-smoke.py. Its success and failure assertions use fixed
-      local inputs and controlled server processes; .github/workflows/ci.yml
-      provisions OpenFGA and runs the same command.
+      The acceptance conditions in scripts/security-smoke.py are independently
+      distinguishable. A valid-token request returning the wrong user or an
+      anonymous MCP response returning success would fail even if the server
+      started normally.
   - criterion: actionable
     verdict: pass
     reason: >-
-      No corrective suggestion is due on the three passes.
-      scripts/security-smoke.py provides both anonymous rejection and
-      valid-token acceptance, so its oracle would catch an implementation that
-      simply denied every request.
+      There is no failing primary verdict requiring a suggestion. The startup
+      refusal and authenticated identity already have direct assertions in
+      scripts/security-smoke.py.

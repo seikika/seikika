@@ -1,38 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-gitlab
 rubric: crate-design
-subjectHash: 88bed0c982fe
+subjectHash: fde2a2e163d7
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [cursor-assessor-19]
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-connector-gitlab/src/main.rs defines a source for group
-      membership and projects. Both record kinds are derived from the
-      configured GitLab group and membership policy.
+      The crate README and crate docs in
+      crates/seikika-connector-gitlab/src/main.rs describe GitLab group and
+      project inventory. The optional ciLint mode enriches the same project
+      record with diagnostics and the audited revision.
   - criterion: small-contract
     verdict: pass
     reason: >-
-      Its Source implementation and run_stdio in
-      crates/seikika-connector-gitlab/src/main.rs expose two record kinds and
-      refresh commands. The binary keeps its API response structs and client
-      private.
+      The stdio Source in crates/seikika-connector-gitlab/src/main.rs
+      advertises group and project and implements scoped refresh.
+      examples/gitlab-fleet-ci/seikika.yaml consumes project facts. The GitLab
+      HTTP client and response handling stay inside the binary.
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      The configured GitLab URL, token and access level are read inside
-      crates/seikika-connector-gitlab/src/main.rs. Contract consumers exchange
-      Seikika records and need no GitLab client type.
+      crates/seikika-connector-gitlab/src/main.rs accepts url, apiUrl and
+      group through connector configuration. It returns Seikika records
+      through run_stdio, so the catalog and scoring code do not import reqwest
+      or GitLab response types.
   - criterion: tests-match-risk
-    verdict: pass
+    verdict: unsure
     reason: >-
-      crates/seikika-connector-gitlab/src/main.rs tests subgroup member
-      filtering and immediate project namespace. scripts/gitlab-acceptance.sh
-      also verifies actual GitLab approval membership, including removal and
-      re-addition of the approver.
+      crates/seikika-connector-gitlab/src/main.rs tests pinned lint, failed
+      provider reads and access levels.
+      examples/gitlab-fleet-ci/acceptance-gitlab.py verifies three in-group
+      outcomes. Neither directly checks a scoped refresh by ID for an archived
+      project or a project outside the configured group.
+    suggestion: >-
+      Set ciLint to true and exercise scoped project refresh with an archived
+      in-group ID and an active out-of-group ID. Assert both are reported as
+      not found and neither emits a record.
+summary: ''

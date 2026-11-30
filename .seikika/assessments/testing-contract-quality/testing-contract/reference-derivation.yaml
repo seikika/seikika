@@ -1,29 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 2795bd9e5544
+subjectHash: 9102898d231f
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs covers a complete recompute,
-      reordered records, equivalent inputs and field-level plan differences.
-      The release candidate passed all four integration tests including
-      hand-written expectations.
+      crates/seikika-derive/tests/reference.rs exercises the full reference
+      recompute, hand-written assertions, shuffled input order, and a plan
+      containing changed fields for tuples and options.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares emitted bytes to the
-      reference portal files and separately checks the plan for tuple and
-      option changes. Running examples/reference-portal/tools/reference.py
-      --check also produced zero failed assertions.
+      crates/seikika-derive/tests/reference.rs compares generated output bytes
+      to the tracked reference results and checks changed fields
+      independently. examples/reference-portal/tools/reference.py --check
+      reproduced the tracked outputs on the candidate.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked and independently
-      checks the Python reference model. I ran the Rust reference test against
-      the candidate lockfile and the Python oracle against the tracked
-      fixtures, without an external service.
+      .github/workflows/ci.yml runs the locked Rust tests and the reference
+      portal check. Both crates/seikika-derive/tests/reference.rs and
+      examples/reference-portal/tools/reference.py consume versioned local
+      fixtures.
+summary: ''

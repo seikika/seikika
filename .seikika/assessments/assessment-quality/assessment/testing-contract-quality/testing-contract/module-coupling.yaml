@@ -1,40 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:module-coupling
 rubric: assessment-quality
-subjectHash: 15d91d910f18
+subjectHash: 4d91f445f6c8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release evidence reviewer
   model: GPT-6
 at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reran scripts/check-coupling.mjs and scripts/check-coupling.test.mjs.
-      The former reported 23 modules, 40 edges and zero findings, and the
-      mutation suite passed. npm/report-ui/stories/portal.stories.ts supplies
-      one populated guest scorecard and one empty control.
+      The empty guest fixture in npm/report-ui/scripts/probe.mjs checks that
+      the Public scorecards navigation link is absent. The populated fixture
+      opens that link, finds the readiness href and checks its visible
+      Production readiness title. Only the populated fixture exercises a card
+      destination.
   - criterion: complete
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs checks readiness in the populated case
-      and no scorecard link in the empty case. A constant readiness link
-      conditional on a nonempty list satisfies both, so the two negative
-      verdicts capture a real gap in .seikika/testing/contracts.yaml.
+      The assessment identifies the missed routing case as well as real cycle
+      and forbidden-import assertions in scripts/check-coupling.test.mjs. The
+      ui job in .github/workflows/ci.yml explicitly runs the coupling checks
+      and built Storybook probe.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The exact cycles and forbidden imports in
-      scripts/check-coupling.test.mjs have assertions. Inspecting the guest
-      fixtures alongside their link checks in npm/report-ui/scripts/probe.mjs
-      reproduces the counterexample without relying on the green story count.
+      scripts/check-coupling.mjs scans for literal scorecard hrefs. Passing a
+      constant readiness slug through the route builder avoids the literal and
+      gives both guest fixtures their expected observations. This supports
+      both failing criteria. The independent run of
+      scripts/check-coupling.test.mjs passed.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested second nonempty guest fixture in
-      npm/report-ui/stories/portal.stories.ts would make a fixed readiness
-      route observable. Asserting its label and route in
-      npm/report-ui/scripts/probe.mjs would make that incorrect implementation
-      fail.
+      A second nonempty card with another slug and accessible title would
+      force the two implementations to diverge. The suggested checks fit the
+      existing guest callbacks in npm/report-ui/scripts/probe.mjs.
