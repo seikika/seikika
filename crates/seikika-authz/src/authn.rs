@@ -59,6 +59,25 @@ pub struct AuthConfig {
 }
 
 impl AuthConfig {
+    /// Check the trust configuration before accepting shared JWT credentials.
+    pub fn validate(&self) -> Result<(), String> {
+        if matches!(
+            self.mode,
+            Mode::Oidc | Mode::IapGoogle | Mode::CloudflareAccess
+        ) {
+            for (setting, value) in [
+                ("SEIKIKA_ISSUER", self.issuer.as_deref()),
+                ("SEIKIKA_AUDIENCE", self.audience.as_deref()),
+                ("SEIKIKA_JWKS_URL", self.jwks.as_deref()),
+            ] {
+                if value.is_none_or(|s| s.trim().is_empty()) {
+                    return Err(format!("{setting} is required for {:?}", self.mode));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Defaults per mode, overridable with SEIKIKA_JWKS_URL, SEIKIKA_ISSUER, SEIKIKA_AUDIENCE,
     /// SEIKIKA_SUBJECT_CLAIM and SEIKIKA_PATS.
     pub fn from_env(mode: Mode) -> AuthConfig {
@@ -207,17 +226,35 @@ impl Authenticator {
         };
         let key = DecodingKey::from_jwk(jwk).map_err(|e| format!("bad JWK: {e}"))?;
         let mut v = Validation::new(header.alg);
-        match &self.config.audience {
-            Some(aud) => v.set_audience(&[aud]),
-            None => v.validate_aud = false,
-        }
-        if let Some(iss) = &self.config.issuer {
-            v.set_issuer(&[iss]);
-        }
+        let issuer = self
+            .config
+            .issuer
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or("missing trusted issuer")?;
+        let audience = self
+            .config
+            .audience
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or("missing expected audience")?;
+        v.set_issuer(&[issuer]);
+        v.set_audience(&[audience]);
+        v.set_required_spec_claims(&["exp", "iss", "aud"]);
         let data = decode::<Value>(token, &key, &v).map_err(|e| format!("JWT rejected: {e}"))?;
+        if self.config.mode == Mode::Oidc
+            && self.config.subject_claim == "email"
+            && data
+                .claims
+                .get("email_verified")
+                .is_some_and(|verified| verified != &Value::Bool(true))
+        {
+            return Err("OIDC provider marked email unverified".into());
+        }
         data.claims
             .get(&self.config.subject_claim)
             .and_then(Value::as_str)
+            .filter(|v| !v.is_empty() && v.trim() == *v)
             .map(str::to_owned)
             .ok_or_else(|| format!("JWT has no `{}` claim", self.config.subject_claim))
     }

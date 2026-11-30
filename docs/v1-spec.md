@@ -155,7 +155,7 @@ prose and the model disagree, fix one of them in the same commit.
 ### 6.1 Snapshots
 
 - Inputs: raw records (latest per connector + record kind + external id), deletions, native values.
-- Every committed ingest batch or native write increments an **input version** (a Postgres sequence).
+- Every committed ingest batch or native write obtains an **input version** from a Postgres sequence while holding a transaction lock through commit. Aborted transactions may leave gaps. Stop older writers before upgrading a shared database to this protocol.
 - The derive loop takes a `REPEATABLE READ` snapshot, recomputes everything, and swaps the result in
   memory atomically. Recompute is debounced (default 500 ms after the last change, at most 5 s
   behind under continuous change).

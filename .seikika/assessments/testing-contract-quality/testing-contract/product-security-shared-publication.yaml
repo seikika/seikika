@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-shared-publication
+rubric: testing-contract-quality
+subjectHash: 36f9e6ca2ef0
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex publication contract assessor, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      crates/seikika-store/tests/publication.rs overlaps independent writers,
+      checks publication rollback and cycles policy A to B to A.
+      scripts/m3-acceptance.sh covers concurrent startup, membership
+      revocation, model-only rollouts, and restoring the store binding from a
+      legacy tuple view.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/m3-acceptance.sh checks the durable store identifier and
+      incumbent access after refusing a rename. After a forced transaction
+      failure both replicas must enforce the withdrawn grant at the new
+      watermark without more input. crates/seikika-api/tests/authz.rs parks a
+      protected request across publication, expects 503, and verifies the same
+      caller succeeds on a fresh request.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      The M2 and M3 jobs in .github/workflows/ci.yml invoke
+      scripts/m2-acceptance.sh and scripts/m3-acceptance.sh against PostgreSQL
+      and OpenFGA. CI requires the OpenFGA binary for the Rust API tests. The
+      writer test observes a real blocked lock, and the in-flight read test
+      parks the handler explicitly.
+summary: >-
+  I contributed to publication and bootstrap code and the in-flight read
+  oracle. A separate reviewer wrote and ran the two-replica database
+  acceptance cases.

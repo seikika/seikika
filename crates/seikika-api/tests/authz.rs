@@ -17,6 +17,13 @@ async fn start() -> Option<String> {
 }
 
 async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Option<String> {
+    start_with_state(root, edit).await.map(|(url, _)| url)
+}
+
+async fn start_with_state(
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+) -> Option<(String, Arc<seikika_api::AppState>)> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -65,7 +72,7 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state, listener));
+    tokio::spawn(seikika_api::serve(state.clone(), listener));
     let c = reqwest::Client::new();
     for _ in 0..100 {
         if c.get(format!("{url}/readyz"))
@@ -74,7 +81,7 @@ async fn start_with(root: Option<PathBuf>, edit: impl FnOnce(&mut Value)) -> Opt
             .map(|r| r.status().is_success())
             .unwrap_or(false)
         {
-            return Some(url);
+            return Some((url, state));
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -89,6 +96,47 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
         .await
         .unwrap();
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+}
+
+#[tokio::test]
+async fn protected_read_straddling_publication_is_discarded() {
+    use std::task::{Context, Waker};
+    use tower::ServiceExt;
+
+    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+        return;
+    };
+    let request = axum::http::Request::builder()
+        .uri("/v1/me")
+        .header("x-seikika-user", "reader")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let mut read = Box::pin(seikika_api::routes::router(state.clone()).oneshot(request));
+    // On this single-thread runtime, the uncached OpenFGA check yields inside the
+    // handler. Park the request until a new publication has completely replaced it.
+    assert!(
+        read.as_mut()
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_pending()
+    );
+    let before = state.snapshot().unwrap();
+    let version = state.store.ingest("publication-test", &[]).await.unwrap();
+    state.changed.notify_one();
+    let after = state
+        .wait_for(version, Duration::from_secs(10))
+        .await
+        .unwrap();
+    assert_ne!(before.snapshot_id, after.snapshot_id);
+    let response = read.await.unwrap();
+    assert_eq!(response.status(), 503);
+    let bytes = axum::body::to_bytes(response.into_body(), 8192)
+        .await
+        .unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["code"], "snapshot-not-ready");
+    let (status, me) = get(&format!("{url}/v1/me"), "reader").await;
+    assert_eq!(status, 200);
+    assert_eq!(me["user"], "user:reader");
 }
 
 #[tokio::test]
@@ -489,4 +537,93 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
         delegated["rebellion"]["historicalAssignments"]
     );
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
+async fn email_identity_requires_one_exact_catalog_mapping() {
+    let Some(url) = start().await else { return };
+    let me = format!("{url}/v1/me");
+    let (status, caller) = get(&me, "alice@acme.example").await;
+    assert_eq!(status, 200);
+    assert_eq!(caller["user"], "user:alice");
+    assert_eq!(get(&me, "nobody@unmapped.example").await.0, 403);
+    let duplicate = json!({"type":"record","kind":"user","externalId":"idp:user/alias","data":{"login":"alias","name":"Alias","email":"alice@acme.example"}});
+    let response = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(&vec![duplicate])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 202);
+    let version = response.json::<Value>().await.unwrap()["input_version"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(
+        get(
+            &format!("{me}?min_snapshot={version}"),
+            "alice@acme.example"
+        )
+        .await
+        .0,
+        403
+    );
+}
+
+#[tokio::test]
+async fn signed_login_claim_and_email_use_distinct_namespaces() {
+    use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+    use seikika_authz::authn::{AuthConfig, Authenticator, Mode};
+    let keys = Path::new(env!("CARGO_MANIFEST_DIR")).join("../seikika-authz/tests/fixtures");
+    let mut signer = Header::new(Algorithm::RS256);
+    signer.kid = Some("test-rsa".into());
+    let key =
+        EncodingKey::from_rsa_pem(&std::fs::read(keys.join("test-rsa.pem")).unwrap()).unwrap();
+    for unrestricted in [false, true] {
+        let src = seikika_model::load::load(&portal()).unwrap();
+        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        let config = seikika_api::Config {
+            auth_mode: "oidc".into(),
+            allow_unrestricted: unrestricted,
+            debounce: Duration::from_millis(1),
+            ..Default::default()
+        };
+        let authn = Authenticator::new(
+            AuthConfig {
+                mode: Mode::Oidc,
+                jwks: Some(format!("file://{}", keys.join("test-jwks.json").display())),
+                issuer: Some("https://issuer.example".into()),
+                audience: Some("portal".into()),
+                subject_claim: "sub".into(),
+                static_pats: Default::default(),
+            },
+            None,
+        );
+        let state = seikika_api::app_state_with(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(
+                seikika_store::load_fixtures(&portal()).unwrap(),
+            ))),
+            None,
+            config,
+            authn,
+            None,
+        );
+        let task = tokio::spawn(state.clone().run_snapshot_loop());
+        state.wait_for(0, Duration::from_secs(5)).await.unwrap();
+        for login in ["alice", "alice@acme.example"] {
+            let claims = json!({"sub":login, "iss":"https://issuer.example", "aud":"portal", "exp":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()+300});
+            let jwt = encode(&signer, &claims, &key).unwrap();
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert("authorization", format!("Bearer {jwt}").parse().unwrap());
+            let caller = state.caller(&headers).await;
+            match (unrestricted, login) {
+                (false, _) => assert_eq!(caller.err().unwrap().status(), 503),
+                (true, "alice") => assert_eq!(caller.unwrap().user, "user:alice"),
+                _ => assert_eq!(caller.err().unwrap().status(), 403),
+            }
+        }
+        task.abort();
+    }
 }

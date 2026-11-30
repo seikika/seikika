@@ -1,29 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: fddd43d147bf
+subjectHash: 1b9bc2f04f4e
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex publication contract assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/server.rs separates explicit listen configuration
-      from PORT-based serving. On this release tree scripts/security-smoke.py
-      rejected an unacknowledged off-loopback development configuration and
-      exercised token authentication in both connector modes.
+      scripts/security-smoke.py starts the compiled CLI under PORT, exercises
+      both connector modes, and checks model-free shared startup with and
+      without operator consent. crates/seikika-authz/tests/authn.rs exercises
+      JWT issuer, audience and email verification. The API suite covers
+      ambiguous, absent and successful catalog mappings.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      scripts/security-smoke.py inspects the reported bind address and
-      authentication mode, expects HTTP 401 for anonymous REST and MCP, then
-      requires HTTP 200 and the exact smoke identity for a valid token. A
-      server that simply denied every request would fail.
+      scripts/security-smoke.py checks the bind address, refusal reason,
+      anonymous REST and MCP 401 responses, and the exact PAT identity. The
+      API mapping case expects user:alice before introducing a duplicate email
+      and 403 after publishing that input. Signed-token tests distinguish
+      verified email from a login claim.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml provisions OpenFGA and runs
-      scripts/security-smoke.py against the compiled CLI. I repeated the smoke
-      with the pinned OpenFGA binary and obtained three passing cases from
-      temporary local servers.
+      The Rust job in .github/workflows/ci.yml provisions OpenFGA and requires
+      it for the authz and API suites. The workflow also invokes
+      scripts/security-smoke.py on the compiled binary. JWT tests use
+      checked-in local signing keys and JWKS fixtures.
+summary: >-
+  The tests cover listener defaults, explicit unrestricted startup, token
+  trust, and catalog identity resolution at their public boundaries.

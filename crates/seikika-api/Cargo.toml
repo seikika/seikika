@@ -29,6 +29,7 @@ tracing.workspace = true
 
 
 [dev-dependencies]
+jsonwebtoken.workspace = true
 opentelemetry.workspace = true
 opentelemetry_sdk.workspace = true
 reqwest.workspace = true

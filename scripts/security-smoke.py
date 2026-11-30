@@ -156,6 +156,16 @@ def main(binary):
         for mode in ("required", "best-effort"):
             check_port_mode(command, env, directory, mode, token)
 
+        del manifest["authz"]
+        (directory / "seikika.yaml").write_text(json.dumps(manifest), encoding="utf-8")
+        no_model = {**env, "SEIKIKA_OPENFGA_BIN": str(directory / "absent")}
+        refused = subprocess.run(command, env={**no_model, "PORT": str(free_port())},
+                                 capture_output=True, text=True, timeout=20)
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_UNRESTRICTED" in refused.stderr, refused.stderr
+        check_port_mode(command, {**no_model, "SEIKIKA_ALLOW_UNRESTRICTED": "1"},
+                        directory, "best-effort", token)
+        print("PASS model-free shared serving requires explicit unrestricted access")
+
 
 if __name__ == "__main__":
     main(sys.argv[1])

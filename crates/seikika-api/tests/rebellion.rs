@@ -84,6 +84,11 @@ async fn authenticated_decisions_are_scoped_private_and_replayable_over_both_tra
             ..Default::default()
         },
     );
+    tokio::spawn(state.clone().run_snapshot_loop());
+    state
+        .wait_for(0, std::time::Duration::from_secs(10))
+        .await
+        .expect("first publication");
     let router = seikika_api::routes::router(state);
     let (status, _) = request(&router, "/v1/rebellion", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);

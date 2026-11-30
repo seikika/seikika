@@ -42,6 +42,11 @@ fn sha(parts: &[&str]) -> String {
     hex(&h.finalize())
 }
 
+/// One durable action record per confirmation, including file-backed admission.
+pub fn confirmation_run_id(token: &str) -> String {
+    format!("run_{}", sha(&["confirmation", token]))
+}
+
 /// A run, approval or worktree id: `<prefix>_<time><counter>` in base 36.
 pub fn new_id(prefix: &str) -> String {
     static N: AtomicU64 = AtomicU64::new(0);

@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-action-admission
+rubric: testing-contract-quality
+subjectHash: 6ac500666f03
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex action durability assessor, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      scripts/action-durability-acceptance.py exercises duplicate
+      confirmations and final approvals through two REST replicas. It restarts
+      a peer during dispatch, then stops the owner after a marker has been
+      written and checks recovery. Publishing during preparation blocks both
+      admission and final approval in file and PostgreSQL modes. In
+      crates/seikika-store/tests/publication.rs a disconnected guard and a
+      policy rollback to the same snapshot ID still prevent an approval made
+      under the old permission generation from committing.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/action-durability-acceptance.py observed the rejected admission
+      leave zero run rows, zero spent tokens and no marker. Retrying that
+      token concurrently produced one accepted response, one conflict, one
+      durable run and its matching marker. Recovery recorded an unknown effect
+      and a repeated confirmation produced no second marker. The guard-loss
+      test checked the pending database record after the stale write was
+      refused and accepted a write under the current generation.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      The M2 acceptance step in .github/workflows/ci.yml provisions PostgreSQL
+      16. scripts/m2-acceptance.sh creates separate databases for the Rust
+      publication tests and the two-replica Python test. I ran both against a
+      freshly built CLI and fresh databases. The admission, changed-reviewer
+      and guard-loss assertions each failed on their corresponding earlier
+      implementation.
+summary: >-
+  The observed cases cover the commit decision and conservative recovery.
+  The marker stands in for an external executor. Provider-specific
+  delivery and an operating-system power loss were outside these tests. I
+  authored the acceptance harness and later contributed the revision-fence
+  changes.

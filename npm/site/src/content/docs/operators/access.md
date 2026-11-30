@@ -8,7 +8,7 @@ sidebar:
 Authentication identifies the caller. Authorization decides what that caller can see and do. Configure both before you expose a portal to a team.
 
 :::caution
-Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave the off-loopback override unset on shared deployments. A portal without an active authorization model treats authenticated callers as administrators.
+Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave the off-loopback override unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
 :::
 
 ## Choose an authentication mode
@@ -23,7 +23,9 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN` and `SEIKIKA_AUDIENCE` |
 
-The default subject claim is `email`. Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
+The default subject claim is `email`. Exactly one catalog User must have that email. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A custom login claim must identify an existing catalog User. Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
+
+Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.
 
 ## Configure permissions
 
@@ -42,3 +44,13 @@ seikika token create --user alice --label "Alice portal access" --database-url "
 The command prints the token once. Postgres stores its hash. Give the token to the named user through your secret distribution process. The [HTTP API reference](/users/api/) shows how to use it.
 
 Keep [connector secrets](/operators/secrets/) separate from user credentials. For vulnerability reporting, follow the [security policy](https://github.com/seikika/seikika/security/policy).
+
+## Roll out a shared policy on Postgres
+
+When deploying a changed manifest or OpenFGA model, authorize the new deployment to replace the policy currently serving the portal. From the active portal's `GET /v1/snapshot` response, copy the `manifest_hash` value. For a protected portal this digest covers the manifest and the parsed contents of its referenced OpenFGA model. A change to the model can change the digest even when its file name stays the same.
+
+Set `SEIKIKA_REPLACES_POLICY` to the copied value on the new deployment and start its replicas. The first publisher installs the new permission revision and its tuples together. Check that the new deployment passes `/readyz`, that `GET /v1/snapshot` returns the expected new digest, and that a permitted and a denied operation give the expected results. Then retire the old replicas and remove the predecessor setting from your deployment configuration. A replica with a mismatched predecessor stays unready for protected reads.
+
+An empty database has no predecessor. Replicas using the already active policy can also start without the setting. During the first upgrade from a release without a publication head, stop old publishers before starting the new release so only the new publisher writes the tuple set. To roll back a later policy change, repeat the procedure with the older manifest and model, using the digest from the **currently active** deployment as the predecessor.
+
+The database records the portal name and OpenFGA store on first startup. Retain that portal name when upgrading. To serve a renamed portal, provision a separate database.

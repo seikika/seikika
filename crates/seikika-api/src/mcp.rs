@@ -214,6 +214,9 @@ async fn changes_since(
     let (Some(before), Some(after)) = (before, state.snapshot()) else {
         return Value::Null;
     };
+    let Ok(_guard) = state.guard_permissions(&after).await else {
+        return Value::Null;
+    };
     let b = &before.derived.entities;
     let a = &after.derived.entities;
     let mut changed: Vec<&str> = a
@@ -223,31 +226,52 @@ async fn changes_since(
         .chain(b.keys().filter(|k| !a.contains_key(*k)).map(String::as_str))
         .collect();
     changed.sort_unstable();
-    let fields: Vec<&String> = match (b.get(id), a.get(id)) {
-        (Some(o), Some(n)) => n
-            .fields
-            .keys()
-            .chain(o.fields.keys())
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .filter(|f| o.fields.get(*f) != n.fields.get(*f))
-            .collect(),
-        _ => vec![],
+    let Ok(caller) = state.caller(h).await else {
+        return Value::Null;
     };
-    let visible: Vec<&str> = match state.caller(h).await {
-        Ok(caller) => match state.visibility(&caller, &changed).await {
-            Ok(vis) => changed
-                .iter()
-                .zip(vis)
-                .filter(|(_, v)| v.view)
-                .map(|(e, _)| *e)
-                .collect(),
-            Err(_) => vec![],
-        },
-        Err(_) => vec![],
+    let Ok(visibility) = state.visibility(&caller, &changed).await else {
+        return Value::Null;
     };
+    let mut visible = Vec::new();
+    let mut fields = Vec::new();
+    for (entity, access) in changed.into_iter().zip(visibility) {
+        if !access.view {
+            continue;
+        }
+        if let (Some(old), Some(new)) = (b.get(entity), a.get(entity)) {
+            let Some(kind) = state.manifest.kinds.iter().find(|k| k.name == new.kind) else {
+                continue;
+            };
+            let changes = visible_changes(&old.fields, &new.fields, |field| {
+                access.allows_facet(
+                    caller.admin,
+                    kind.fields.get(field).and_then(|f| f.facet.as_deref()),
+                )
+            });
+            if changes.is_empty() {
+                continue;
+            }
+            if entity == id {
+                fields = changes;
+            }
+        }
+        visible.push(entity);
+    }
     json!({"from": before.snapshot_id, "to": after.snapshot_id, "fields": fields,
            "count": visible.len(), "entities": visible.iter().take(50).collect::<Vec<_>>()})
+}
+
+fn visible_changes<'a>(
+    old: &'a serde_json::Map<String, Value>,
+    new: &'a serde_json::Map<String, Value>,
+    readable: impl Fn(&str) -> bool,
+) -> Vec<&'a String> {
+    old.keys()
+        .chain(new.keys())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .filter(|name| readable(name) && old.get(*name) != new.get(*name))
+        .collect()
 }
 
 /// With `SEIKIKA_MCP_TRACE=<file>`, append one line per `tools/call` (`{"tool", "error"}`), so a
@@ -1110,4 +1134,26 @@ pub async fn handle(
         Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": e}),
     };
     axum::Json(body).into_response()
+}
+
+#[cfg(test)]
+mod refresh_diff_tests {
+    use super::*;
+
+    #[test]
+    fn private_field_changes_do_not_contribute_to_the_refresh_summary() {
+        let original = json!({"name": "Ana", "email": "old"});
+        for (next, expected) in [
+            (json!({"name":"Ana","email":"new"}), vec![]),
+            (json!({"name":"Ann","email":"new"}), vec!["name"]),
+            (json!({"name":"Ana"}), vec![]),
+        ] {
+            let fields = visible_changes(
+                original.as_object().unwrap(),
+                next.as_object().unwrap(),
+                |name| name == "name",
+            );
+            assert_eq!(fields, expected);
+        }
+    }
 }

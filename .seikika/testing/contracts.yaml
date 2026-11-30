@@ -78,7 +78,9 @@
     A bare CLI serve binds loopback. A container using PORT can listen on
     all interfaces and defaults to token authentication; development
     authentication off loopback requires an explicit acknowledgement.
-    Protected REST and MCP routes reject unauthenticated clients.
+    Protected REST and MCP routes reject unauthenticated clients. Shared JWT
+    modes bind issuer and audience. External identities require one catalog
+    mapping and unrestricted shared access requires explicit opt-in.
   specification: docs/design/security-operations.md#product-security
   implementation:
   - crates/seikika-cli/src/server.rs
@@ -87,6 +89,8 @@
   tests:
   - crates/seikika-cli/src/server.rs
   - crates/seikika-api/tests/api.rs
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-authz/tests/authn.rs
   - scripts/security-smoke.py
   fixtures: [examples/reference-portal/authz/model.fga]
   ci: .github/workflows/ci.yml
@@ -108,4 +112,42 @@
   - crates/seikika-cli/src/install.rs
   - scripts/security-smoke.py
   fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-shared-publication
+  title: Shared catalog and authorization publication
+  contract: >-
+    A published watermark covers every preceding committed input. Readers on
+    separate replicas may serve a matching catalog and permission generation
+    or refuse the request while publication recovers.
+  specification: docs/design/security-operations.md#shared-portal-review
+  implementation:
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/migrations/0004_publication_head.sql
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-authz/src/openfga.rs
+  - crates/seikika-api/src/state.rs
+  - crates/seikika-api/src/routes.rs
+  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-store/tests/publication.rs
+  tests: [scripts/m2-acceptance.sh, scripts/m3-acceptance.sh]
+  fixtures: [examples/reference-portal/authz/model.fga]
+  ci: .github/workflows/ci.yml
+
+- id: product-security-action-admission
+  title: Durable action admission and recovery
+  contract: >-
+    A confirmation spends its token and records one run before dispatch.
+    Failed persistence prevents dispatch. Restarting a second worker
+    preserves live runs and recovery records uncertainty without replaying
+    an effect.
+  specification: docs/design/security-operations.md#shared-portal-review
+  implementation:
+  - crates/seikika-api/src/actions.rs
+  - crates/seikika-api/src/actions/storage.rs
+  - crates/seikika-store/src/pg.rs
+  - crates/seikika-store/tests/publication.rs
+  - scripts/action-durability-acceptance.py
+  tests: [scripts/m2-acceptance.sh, scripts/m5-acceptance.sh]
+  fixtures: [examples/reference-portal/seikika.yaml]
   ci: .github/workflows/ci.yml

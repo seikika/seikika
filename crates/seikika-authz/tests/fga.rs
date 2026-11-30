@@ -73,3 +73,43 @@ async fn reference_fga_tests_pass_through_the_authorizer() {
     assert!(r.ok(), "{:#?}", r.failures);
     assert_eq!((r.tests, r.checks, r.list_objects), (3, 16, 3));
 }
+
+#[tokio::test]
+async fn retrying_tuple_publication_converges_after_partial_progress() {
+    if !openfga_available() {
+        assert!(std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none());
+        return;
+    }
+    let model = fga_dsl::to_json(
+        "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define reader: [user]\n",
+    )
+    .unwrap();
+    let engine = seikika_authz::OpenFga::start(seikika_authz::Datastore::Memory, "retry", model)
+        .await
+        .unwrap();
+    let tuples: Vec<_> = (0..102)
+        .map(|i| {
+            (
+                "user:alice".to_owned(),
+                "reader".to_owned(),
+                format!("doc:{i}"),
+            )
+        })
+        .collect();
+    engine.write_tuples(&tuples[..100], &[]).await.unwrap();
+    engine.write_tuples(&tuples, &[]).await.unwrap();
+    assert!(
+        engine
+            .check("user:alice", "reader", "doc:101")
+            .await
+            .unwrap()
+    );
+    engine.write_tuples(&[], &tuples[..100]).await.unwrap();
+    engine.write_tuples(&[], &tuples).await.unwrap();
+    assert!(
+        !engine
+            .check("user:alice", "reader", "doc:101")
+            .await
+            .unwrap()
+    );
+}

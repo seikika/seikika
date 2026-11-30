@@ -2545,6 +2545,7 @@ name = "seikika-api"
 version = "0.2.1"
 dependencies = [
  "axum",
+ "jsonwebtoken",
  "landlock",
  "opentelemetry",
  "opentelemetry_sdk",
@@ -2796,6 +2797,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

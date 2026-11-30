@@ -97,6 +97,9 @@ SEIKIKA_CONNECTOR_CONFIG_OVERRIDES=$(jq -nc \
   --argjson cf "$cloudflare_config" --argjson gf "$grafana_config" --arg gh "$emulator_url" \
   '{cloudflare:$cf,grafana:$gf,github:{apiUrl:$gh}}')
 export SEIKIKA_AUTH_MODE=cloudflare-access SEIKIKA_CF_TEAM_DOMAIN=https://test.invalid SEIKIKA_AUDIENCE=service-catalog-test
+# This model-free fixture serves an explicitly public guest catalog on loopback.
+# Its simulated Cloudflare issuer has no authenticated test clients.
+export SEIKIKA_ALLOW_UNRESTRICTED=1
 export SEIKIKA_PUBLIC_REPOSITORIES=seikika/seikika
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 portal="http://127.0.0.1:$port"

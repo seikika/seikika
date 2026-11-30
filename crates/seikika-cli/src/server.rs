@@ -89,13 +89,24 @@ async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
         }
         Err(env::VarError::NotUnicode(_)) => None,
     };
-    // The publisher pins one session while ordinary reads and writes acquire another.
+    // Confirmation can hold both a run lease and a publication guard.
     let cap = cap
         .filter(|n| n.get() >= 2)
         .ok_or_else(|| format!("{MAX_CONNECTIONS} must be an integer of at least 2"))?;
     seikika_store::PgStore::connect_with_max_connections(url, cap)
         .await
         .map_err(|e| e.to_string())
+}
+
+fn validate_model_policy(
+    mode: &Mode,
+    has_model: bool,
+    allow_unrestricted: bool,
+) -> Result<(), String> {
+    if *mode != Mode::Dev && !has_model && !allow_unrestricted {
+        return Err("shared authentication requires a manifest authorization model; set SEIKIKA_ALLOW_UNRESTRICTED=1 only to grant every authenticated caller administrator access".into());
+    }
+    Ok(())
 }
 
 /// Start OpenFGA for the portal's model: on Postgres with the tuple view, else in memory.
@@ -126,14 +137,35 @@ async fn start_authz(
         }
         None => seikika_authz::Datastore::Memory,
     };
-    let fga = seikika_authz::OpenFga::start(
+    // Store discovery followed by creation is not atomic in OpenFGA. Serialize it
+    // with installation of the view, which must name the same store on every replica.
+    let (bootstrap, bound_store) = match pg {
+        Some(pg) => {
+            let mut tx = pg.authz_bootstrap().await.map_err(|e| e.to_string())?;
+            let saved = seikika_store::PgStore::authz_store(&mut tx, &manifest.portal.name)
+                .await
+                .map_err(|e| e.to_string())?;
+            let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
+            if saved.is_some() && existing.is_some() && saved != existing {
+                return Err("OpenFGA store binding disagrees with the installed tuple view".into());
+            }
+            (Some(tx), saved.or(existing))
+        }
+        None => (None, None),
+    };
+    let fga = seikika_authz::OpenFga::start_bound(
         datastore,
         &format!("seikika-{}", manifest.portal.name),
         model,
+        bound_store.as_deref(),
     )
     .await?;
-    if let Some(pg) = pg {
-        seikika_authz::openfga::install_tuple_view(&pg.pool, &fga.store).await?;
+    if let Some(mut tx) = bootstrap {
+        seikika_authz::openfga::install_tuple_view_on(&mut tx, &fga.store).await?;
+        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &fga.store)
+            .await
+            .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
     }
     Ok(Some(Arc::new(fga)))
 }
@@ -151,6 +183,8 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
     }
     let mut c = seikika_api::Config {
         auth_mode: mode,
+        allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
+        replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
         ..Default::default()
     };
@@ -326,12 +360,21 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
                 return ExitCode::from(2);
             }
         };
+        let auth_config = AuthConfig::from_env(auth_mode.clone());
+        if let Err(e) = auth_config.validate().and_then(|()| validate_model_policy(
+            &auth_mode, manifest.authz.is_some(), config.allow_unrestricted,
+        )) {
+            eprintln!("error: authorization configuration: {e}");
+            return ExitCode::from(2);
+        }
         let authn = Authenticator::new(
-            AuthConfig::from_env(auth_mode.clone()),
+            auth_config,
             pg.clone().map(|p| Box::new(PgPats(p)) as Box<dyn PatLookup>),
         );
         let openfga_available = std::process::Command::new(seikika_authz::openfga::binary()).arg("version").output().is_ok();
-        let authz = if openfga_available {
+        let authz = if manifest.authz.is_none() {
+            None
+        } else if openfga_available {
             match start_authz(&src.root, &manifest, pg.as_ref(), database_url_for_fga.as_deref()).await {
                 Ok(a) => a,
                 Err(e) => {
@@ -636,5 +679,24 @@ mod tests {
             auth_mode("127.0.0.1:8080", None, false).as_deref(),
             Ok("dev")
         );
+    }
+}
+
+#[cfg(test)]
+mod shared_policy_tests {
+    use super::*;
+    #[test]
+    fn unrestricted_shared_portal_requires_explicit_operator_choice() {
+        for mode in [
+            Mode::Token,
+            Mode::IapGoogle,
+            Mode::Oidc,
+            Mode::CloudflareAccess,
+        ] {
+            assert!(validate_model_policy(&mode, false, false).is_err());
+            assert!(validate_model_policy(&mode, true, false).is_ok());
+            assert!(validate_model_policy(&mode, false, true).is_ok());
+        }
+        assert!(validate_model_policy(&Mode::Dev, false, false).is_ok());
     }
 }
