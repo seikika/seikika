@@ -4,8 +4,8 @@ description: Score private projects before any team installs Seikika, share a st
 tool: GitLab CI Lint
 fixtureReport: true
 evidence:
-  label: GitLab acceptance workflow history
-  url: https://github.com/seikika/seikika/actions/workflows/ci.yml
+  label: Passing GitLab CE acceptance run
+  url: https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693
 ---
 
 A group administrator wants to know which teams can run a pipeline. The platform team puts one standard in its portal. GitLab lists the active projects the operator can read, including projects in nested subgroups. For each default branch, Seikika records the commit SHA and asks GitLab to validate its CI configuration. A project needs no Seikika files to appear in the report.
@@ -21,7 +21,7 @@ On November 30, 2026, the acceptance run created three private projects on GitLa
 | Group report after commit | Pass | Pass | Unknown |
 | Served portal after commit | Pass | Pass | Unknown |
 
-GitLab’s diagnostic identified the invalid script type. The repaired project kept the same project ID and acquired a new commit SHA. The CI workflow runs this scenario in its `gitlab-acceptance` job. Its `gitlab-example-reports` artifact contains the initial scores, the proposal alongside the central verdict, and the final static and served reports. [Inspect the recorded revisions and rule results](https://github.com/seikika/seikika/blob/main/examples/gitlab-fleet-ci/verified.json)
+GitLab’s diagnostic identified the invalid script type. The repaired project kept the same project ID and acquired a new commit SHA. The CI workflow runs this scenario in its `gitlab-acceptance` job. Its `gitlab-example-reports` artifact contains the initial scores, the proposal alongside the central verdict, and the final static and served reports. [Passing acceptance run](https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693) · [Download that run’s reports](https://github.com/seikika/seikika/actions/runs/46451450755/artifacts/15395230123) · [Inspect the recorded revisions and rule results](https://github.com/seikika/seikika/blob/main/examples/gitlab-fleet-ci/verified.json)
 
 ## Try the report on your laptop
 
