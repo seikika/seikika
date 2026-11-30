@@ -3,9 +3,12 @@ title: This repository, scored
 description: The Seikika catalog and scorecard report, published as an Astro integration.
 ---
 
-[Browse the report](/report/) to see every derived entity, scorecard results, evidence, and fixes. [Browse Storybook](/storybook/) for the report and hosted portal stories.
+This is the snapshot Seikika publishes from its own repository. You can inspect the same checks maintainers use when reviewing a docs change.
 
+## Inspect a page’s result
 
-For the public GitHub fleet, see the [organization scorecards](/demo/organization/).
+1. [Open the public docs scorecard](/report/#scorecard/maintainer-site). Find the rules for local link targets and sidebar reachability.
+2. Choose a documentation page in the catalog. Compare its level with the individual rules it passed and any evidence a failing rule names.
+3. Decide what still needs a reader. A page can earn gold for its structure while a command on it produces the wrong result. The [writing guide](/maintainers/writing/#make-examples-verifiable) explains how to check that claim.
 
-To publish your own snapshot, follow [Generate and host a static report](/operators/publish/).
+[Browse the report](/report/) to inspect other scorecards. Use the [organization scorecards](/demo/organization/) to compare sources across repositories, or [Storybook](/storybook/) to explore example interface states. To share the same kind of snapshot for your own project, follow [Generate and host a static report](/operators/publish/).

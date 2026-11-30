@@ -2,7 +2,7 @@
 
 This directory holds **Changesets-compatible** release-intent files for Seikika.
 The format matches [Changesets](https://changesets.dev/) (YAML frontmatter + summary),
-but versions are applied by `scripts/apply-changesets.py`, not `@changesets/cli`.
+and the TypeScript planner uses the published Changesets SDKs.
 
 cargo-dist (`.github/workflows/release.yml`) remains the binary publisher. Do not replace it.
 
@@ -51,10 +51,12 @@ New packages under `packages/<name>/seikika-package.yaml` and new Actions under
 `packages/**/seikika-package.yaml`, so Seikika-for-Seikika discovery and the ratchet stay
 clean.
 
-Inspect the resolved set:
+Install the pinned dependencies with Node 24, then inspect the resolved set.
 
 ```bash
-python3 scripts/apply-changesets.py --list-registry
+corepack enable pnpm
+pnpm --filter seikika-release-tools install --frozen-lockfile --ignore-scripts
+node scripts/release/apply.ts --list-registry
 ```
 
 ## Lockstep policy (default)
@@ -67,7 +69,7 @@ For the mixed example above, Cargo, package YAML and the Action tag take the
 minor bump. The Astro integration takes a patch from its own current version.
 Multiple changesets for one package use its highest requested bump. An npm-only
 changeset can ship independently. Name the public package whose consumers need the
-change. The first summary line appears in each affected changelog.
+change. The summary appears in each affected changelog.
 
 Use stable `major`, `minor` or `patch` entries. See the [release planner and
 dependency rules](../docs/RELEASING.md#npm-release-planning) for internal ranges,
@@ -76,7 +78,7 @@ supported lockfiles, private apps and differences from upstream Changesets.
 ## Workflow
 
 1. Contributors merge feature PRs **with** `.changeset/*.md` files (versions on `main` stay unchanged).
-2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages** PR that runs `scripts/apply-changesets.py`.
+2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages** PR that runs `node scripts/release/apply.ts`.
 3. Keep the PR open to collect more changes. Merge it when the versions and changelog are ready to release.
 4. After green CI on the merged SHA, the protected publishers release the changed npm packages and/or crates.
    A portable release also runs the image rehearsal and registry smoke, tags the merge and builds the binaries and image.
@@ -85,8 +87,8 @@ supported lockfiles, private apps and differences from upstream Changesets.
 Local apply (dry-run first):
 
 ```bash
-python3 scripts/apply-changesets.py --dry-run
-python3 scripts/apply-changesets.py
+node scripts/release/apply.ts --dry-run
+node scripts/release/apply.ts
 ```
 
 Self-test (also run in CI):

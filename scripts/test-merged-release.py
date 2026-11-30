@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -116,7 +115,7 @@ esac
     def gate(self, lane, ok=True):
         self.output.write_text("")
         result = subprocess.run(
-            [sys.executable, "-B", SCRIPTS / "merged-release.py", lane],
+            ["node", SCRIPTS / "release/merged.ts", lane],
             cwd=self.root,
             env=self.env,
             text=True,
@@ -172,6 +171,31 @@ esac
             self.gate("portable"),
             {"selected": "portable", "publish": "true", "tag": ""},
         )
+
+    def test_preflight_uses_sdk_changeset_filenames(self):
+        for name, expected in [
+            ("agents.md", "true"),
+            ("réglage.md", "true"),
+            ("AGENTS.md", "false"),
+            ("readme.md", "false"),
+        ]:
+            with self.subTest(name=name):
+                self.manifests()
+                path = self.root / ".changeset" / name
+                path.write_text('---\n"seikika": patch\n---\n\nIntent\n')
+                self.commit("Fixture base")
+                base = self.git("rev-parse", "HEAD")
+                path.unlink()
+                self.manifests(cargo="0.3.0")
+                self.commit("Version packages")
+                self.event.write_text(json.dumps({"before": base}))
+                output = subprocess.check_output(
+                    ["node", SCRIPTS / "release/merged.ts", "portable-preflight"],
+                    env=self.env,
+                    cwd=self.root,
+                    text=True,
+                )
+                self.assertEqual(output.strip(), expected)
 
     def test_downgrade(self):
         self.merge(ui="0.1.1")

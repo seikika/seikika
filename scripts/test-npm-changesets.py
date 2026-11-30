@@ -3,13 +3,10 @@
 
 import json
 import os
-import runpy
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -78,15 +75,15 @@ class ReleaseTest(unittest.TestCase):
     def cli(self, *args, success=True):
         result = subprocess.run(
             [
-                sys.executable,
-                "-B",
-                SCRIPTS / "apply-changesets.py",
+                "node",
+                SCRIPTS / "release/apply.ts",
                 "--root",
                 self.root,
                 *args,
             ],
             text=True,
             capture_output=True,
+            timeout=15,
         )
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result
@@ -184,12 +181,12 @@ assert.equal(fromAdapter('@fixture/core'), '0.3.0');
             },
         )
 
-    def test_peer_break_escalates_named_dependent(self):
+    def test_upstream_peer_range_keeps_explicit_minor(self):
         self.pkg("adapter", "1.0.0", peerDependencies={"@fixture/core": "~0.2.3"})
         self.npm(self.root, "install", "--package-lock-only")
         self.intent("break", '"@fixture/core": major\n"@fixture/adapter": minor')
         plan = self.parity()
-        self.assertIn("adapter -> 2.0.0", plan)
+        self.assertIn("adapter -> 1.1.0", plan)
         self.assertEqual(
             load(self.root / "modules/adapter/package.json")["peerDependencies"][
                 "@fixture/core"
@@ -197,6 +194,63 @@ assert.equal(fromAdapter('@fixture/core'), '0.3.0');
             "~1.0.0",
         )
         self.npm(self.root, "ci")
+
+    def test_upstream_dev_dependency_edit_without_release(self):
+        self.pkg("adapter", "1.0.0", devDependencies={"@fixture/core": "0.2.3"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("fix", '"@fixture/core": patch')
+        self.parity()
+        adapter = load(self.root / "modules/adapter/package.json")
+        self.assertEqual(adapter["version"], "1.0.0")
+        self.assertEqual(adapter["devDependencies"]["@fixture/core"], "0.2.4")
+        self.assertFalse((self.root / "modules/adapter/CHANGELOG.md").exists())
+        self.npm(self.root, "ci")
+
+    def test_upstream_compound_and_released_dependent(self):
+        self.pkg("adapter", "1.0.0", dependencies={"@fixture/core": "^0.2.0 || ^1.0.0"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("breaking", '"@fixture/core": major')
+        self.assertNotIn("adapter ->", self.parity())
+        self.npm(self.root, "ci")
+        self.pkg("adapter", "1.0.0", dependencies={"@fixture/core": "^1.0.0"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("together", '"@fixture/core": patch\n"@fixture/adapter": patch')
+        self.parity()
+        self.assertEqual(
+            load(self.root / "modules/adapter/package.json")["dependencies"][
+                "@fixture/core"
+            ],
+            "^1.0.1",
+        )
+        self.npm(self.root, "ci")
+
+    def test_sdk_group_rules_and_validation(self):
+        self.intent("group", '"@fixture/core": patch')
+        path = self.changes / "config.json"
+        cfg = load(path)
+        first = ["@fixture/core", "@fixture/adapter"]
+        second = ["@fixture/adapter", "@fixture/app"]
+        for options, error in [
+            ({"fixed": [first, second]}, "multiple groups"),
+            ({"fixed": [first], "linked": [second]}, "both fixed and linked"),
+            ({"updateInternalDependencies": "pizza"}, "updateInternalDependencies"),
+        ]:
+            write_json(path, {**cfg, **options})
+            self.rejected(error)
+        write_json(path, {**cfg, "fixed": [first]})
+        self.parity()
+        self.assertEqual(
+            load(self.root / "modules/core/package.json")["version"], "1.0.1"
+        )
+        self.assertEqual(
+            load(self.root / "modules/adapter/package.json")["version"], "1.0.1"
+        )
+        self.intent("linked", '"@fixture/core": minor')
+        write_json(path, {**cfg, "linked": [["@fixture/core", "@fixture/app"]]})
+        self.parity()
+        self.assertEqual(
+            load(self.root / "modules/core/package.json")["version"], "3.2.0"
+        )
 
     def test_invalid_plan_preserves_inputs(self):
         self.intent("mixed", '"seikika": major\n"@fixture/core": minor')
@@ -254,34 +308,17 @@ assert.equal(fromAdapter('@fixture/core'), '0.3.0');
         self.assertIn("version = '0.3.1' # shared version", cargo.read_text())
         self.assertIn('version = "5.4.3"', cargo.read_text())
 
-    def test_failed_consumption_rolls_back_generated_files(self):
-        self.intent("first", '"@fixture/core": minor')
-        self.intent("last", '"seikika": patch')
-        original = snapshot(self.root)
-        replace = os.replace
-
-        def fail_last(src, dst):
-            if src == self.changes / "last.md":
-                raise PermissionError("injected late consume failure")
-            replace(src, dst)
-
-        apply = runpy.run_path(str(SCRIPTS / "apply-changesets.py"))["apply"]
-        with (
-            patch("os.replace", side_effect=fail_last),
-            self.assertRaises(PermissionError),
-        ):
-            apply(self.root)
-        self.assertEqual(snapshot(self.root), original)
-        self.assertIn("core -> 0.3.0", self.parity())
-
     def test_bad_frontmatter_and_unregistered_names(self):
         for line, error in [
             ('"@fixture/core": patch\n"missing": patch', "unknown package"),
-            ('"@fixture/core": patch\ngarbage', "invalid changeset entry"),
-            ('"@fixture/core": patch\n"@fixture/core": minor', "duplicate"),
-            ('"@fixture/core": feature', "unknown bump"),
-            ('"seikika: minor', "invalid changeset scalar"),
-            ("seikika: minor'", "invalid changeset scalar"),
+            ('"@fixture/core": patch\ngarbage', "invalid YAML"),
+            (
+                '"@fixture/core": patch\n"@fixture/core": minor',
+                "Map keys must be unique",
+            ),
+            ('"@fixture/core": feature', "Invalid change type"),
+            ('"seikika: minor', "Could not parse changeset"),
+            ("seikika: minor'", "Could not parse changeset"),
         ]:
             self.intent("bad", line)
             self.rejected(error)

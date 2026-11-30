@@ -22,3 +22,7 @@ OpsLevel provides a hosted software catalog, quality checks, and campaigns. Seik
 Evaluate OpsLevel when you want a managed catalog and your team uses its checks. Evaluate Seikika when your team wants to share standards as packages and run the same check from a checkout and CI. If you use both, decide which system owns each check and what results you want to share.
 
 See [OpsLevel checks](https://docs.opslevel.com/docs/getting-started-with-checks), [OpsLevel campaigns](https://docs.opslevel.com/docs/getting-started-with-campaigns), and [Seikika scorecards](/concepts/scorecards/).
+
+## Pilot a single campaign
+
+Choose one requirement and two services with known results. Ask a service owner to find the unmet check in each system and identify the next repair. Then ask the standards owner where they would review a threshold change. Those answers distinguish the needs of the service team from the needs of the team running the campaign.

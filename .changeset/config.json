@@ -1,5 +1,4 @@
 {
-  "$schema": "./config.schema.json",
   "baseBranch": "main",
   "changelog": "CHANGELOG.md",
   "commit": false,
@@ -7,7 +6,7 @@
   "updateInternalDependencies": "patch",
   "fixed": [["seikika", "actions/report"]],
   "ignore": [],
-  "___comment": "Portable registry (Option B). Explicit registry entries plus includes globs; @changesets/cli is not required.",
+  "___comment": "The Changesets SDK plans npm releases and the portable group from this registry.",
   "includes": [
     {
       "kind": "npm",

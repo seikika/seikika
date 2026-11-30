@@ -4,10 +4,11 @@ A version tag releases every distable binary (D90). Nothing is built by hand.
 
 ## Continuous release (Changesets-compatible)
 
-Seikika uses **portable Changesets** (Option B): contributors add `.changeset/*.md`
-files; `scripts/apply-changesets.py` bumps Cargo, `CHANGELOG.md`, and package YAML
-under **lockstep** (versions match the git tag). It also plans independent releases for
-registered public npm packages. Python 3.11+ runs the planner with its standard library.
+Contributors add release intent in `.changeset/*.md`. Node 24 runs
+`scripts/release/apply.ts` directly. The published Changesets reader, release planner
+and applicator calculate npm versions, dependent releases and changelogs. Seikika
+projects its portable names onto one private package for planning, then applies that
+version to Cargo and the package YAML. The two npm packages have independent versions.
 
 The registry in `.changeset/config.json` lists special cases (`seikika`, plugins) and
 **`includes` globs** for `packages/*/seikika-package.yaml` and `actions/*/action.yml`,
@@ -55,15 +56,18 @@ workflow. For a changed source tree, use a new changeset and review the next PR.
 Maintainer-run apply (without the Version PR):
 
 ```bash
-python3 scripts/apply-changesets.py --list-registry
-python3 scripts/apply-changesets.py --dry-run
-python3 scripts/apply-changesets.py
+corepack enable pnpm
+pnpm --filter seikika-release-tools install --frozen-lockfile --ignore-scripts
+node scripts/release/apply.ts --list-registry
+node scripts/release/apply.ts --dry-run
+node scripts/release/apply.ts
 ```
 
 Run the fixtures, the offline npm pack/install suite, and the scratch Git workflow rehearsal
 with Python, Node/npm, Cargo and Git:
 
 ```bash
+pnpm --filter seikika-release-tools check
 python3 scripts/test-apply-changesets.py
 python3 scripts/test-npm-changesets.py
 python3 scripts/test-version-packages.py
@@ -102,19 +106,22 @@ Register every public dependent that should get an automatic release.
 | Public npm name | Apply its highest requested bump to its own stable `X.Y.Z` and add a section to its adjacent `CHANGELOG.md`. |
 | Portable name | Apply the highest portable bump to Cargo and all package YAML. Actions ship on the tag and plugin entries keep their existing portable behavior. |
 | Both names | Plan both sets of edits before consuming any intent. An npm major alone cannot raise the Cargo version. |
-| Internal npm range | Support exact, caret and tilde stable versions. Keep a compatible range. For an incompatible range, update its lower bound and patch the dependent, propagating through the registered graph. An incompatible peer requires a major. An explicit higher bump wins. |
+| Internal npm range | Changesets evaluates npm semver ranges, including unions. An out-of-range runtime, optional or peer dependency triggers a dependent patch unless it already has a release. A dev-only update can rewrite the range without bumping the dependent. When both packages release, the SDK can advance a compatible lower bound too. Authors should request a major explicitly for breaking peer contracts. |
 | npm lockfile | Support linked workspaces and standalone manifests in root `package-lock.json` v3, or a lockless npm project. Review workspace versions and ranges, then run `npm ci` when locked. An unregistered locked importer whose range would break must be aligned before release planning. |
 | pnpm lockfile | Use workspace links with `workspace:*`, `workspace:^` or `workspace:~` between registered packages. pnpm resolves these at pack time. Linked importer paths and specifiers stay valid in the lock. Check with a frozen install and inspect the packed manifests. |
 
 Changeset frontmatter, independent maximum bumps, dependent releases and the
 separation of versioning from publishing follow the [upstream release
 model](https://github.com/changesets/changesets/blob/e7b07117723c9c24568a48a35638aa582958315e/docs/guide/technical-decisions.md).
-The portable CLI reads a flat name-to-bump map and uses the first summary line.
-Its explicit registry, one portable lockstep group, and conservative patch for
-out-of-range dev dependencies are local policy. Full YAML, npm aliases or compound
-ranges for internal dependencies, arbitrary upstream config, prereleases, snapshot
-versions and yarn lockfile updates are outside this contract. For a new public
-package, opt into planning and separately update the publish allowlist and trust
+The SDK renders multiline summaries and dependency notes. Changesets in a single file
+may name several portable aliases. Their highest bump determines that file's changelog
+heading. The local config supports exact registered npm names in fixed or linked groups.
+Use a single planner per checkout and stable patch, minor or major intents. Prereleases,
+snapshots, skipped/private npm packages, npm aliases, relative workspace protocols and
+custom changelog scripts are outside the supported contract. Source archives and fixtures
+can run without Git history, so changelogs do not require commit links. The legacy
+`python3 scripts/apply-changesets.py` entry point delegates to the same Node command.
+For a new public package, opt into planning and separately update the publish allowlist and trust
 configuration described under [Public frontend packages](#public-frontend-packages).
 
 

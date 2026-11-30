@@ -11,6 +11,8 @@ Use an **assessment** when a standard needs judgment, such as whether a rule's t
 
 Open **Assessments** in the served portal or report. **Recent runs** lists the latest published result for each subject and rubric, with the recorded date and time when available. Open a result to read the criterion verdicts, evidence, assessment quality scorecards and any recorded review.
 
+When reviewing a verdict, distinguish the record and citations supplied by the assessor from the links that explain the rubric. If the record gives no reference for a claim, ask for the source before relying on it.
+
 **Rubrics** lists the questions and guidance for assessing each kind. A rubric can include `links:` with a `title` and `url` for each supporting document.
 
 ## Get a brief

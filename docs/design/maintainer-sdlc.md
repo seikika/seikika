@@ -206,7 +206,9 @@ maintained shell scripts. CI also runs the Bats suite. See the
 
 ## Releasing (D90)
 
-Maintainers approve the versions in the rolling Version Packages PR (D01M8N848MN5YH2V3HP6WZP08N3).
+The TypeScript release adapter delegates version planning, npm dependency propagation and
+changelog generation to the Changesets SDK (D01M8NNYKJCWHW1N18TD6501SAF). Node 24 runs
+the source in the same environment as the existing pnpm build. Maintainers approve the versions in the rolling Version Packages PR (D01M8N848MN5YH2V3HP6WZP08N3).
 
 1. Add changesets on feature branches. Review the accumulated package versions and changelogs.
 2. Merge Version Packages to release its changed lanes after green main CI. The portable

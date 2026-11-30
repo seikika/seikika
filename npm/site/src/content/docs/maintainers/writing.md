@@ -59,6 +59,23 @@ Use **portal** for a configured catalog, **repo portal** for the local reporting
 
 Start with the outcome or answer. Use descriptive link text and add links where readers need a prerequisite or a next step. Keep one canonical procedure per task. Preserve existing routes and heading links when moving content. Use root-relative links such as `/start/quickstart/` within the site.
 
+## Show when a capability is useful
+
+An engineer arriving from search should be able to tell whether the page fits their situation, what they can verify, and what decision follows. Choose the form that fits the question.
+
+| Reader’s job | What to publish | How to review it |
+|---|---|---|
+| Choose a starting point | Name the situation, the outcome, and the cost of entry. Put distinct routes side by side when the choice changes what a reader must install or operate. | Follow each route from the landing page. Can someone distinguish a local check, a saved snapshot and a permissioned live read? |
+| Learn or complete a task | State the starting state, role and prerequisites. Pair the decisive step with its expected result and the next action if it differs. Label a worked example and name its fixture or environment. | Run the changed steps from that starting point. Check the named field, exit status or visible result and one relevant failure. |
+| Look up an interface | Lead with the operation or field, the version it describes, and where to get the contract for the caller’s installation. Link a how-to for setup. | Compare the entry with the implementation, generated help, schema or shipped package at the stated revision. |
+| Understand or challenge a claim | Trace a concrete input to an observable result. Identify limits, competing explanations or who has authority to act. | Check the deciding fact in a fixture, implementation, study or decision record. Attribute research results to the population and conditions studied. |
+| Compare alternatives | State the team’s existing alternative, the difference that could change its choice, and a small evaluation using the same input. Link primary evidence for both products. | Separate measured comparisons from proposed pilots. Explain when keeping the existing tool serves the team. |
+| Explore a demo | Say whether the reader is looking at live data, a published snapshot or a fixture. Give a specific place to look, what to inspect and how to interpret an empty or incomplete result. | Open the named view with the stated permissions. For changing data, check the field or source the reader can inspect rather than promising a particular current score. |
+
+Use a table for a lookup, an ordered diagram for a transformation, and a screenshot when the reader needs to recognize part of the interface. Put the deciding fact in text and identify where the visual came from. Preserve working examples and deep links when revising a page that already answers its reader’s question.
+
+The [connector publishing standard](https://github.com/seikika/seikika/blob/main/docs/design/connector-field-guides.md) and [package publishing standard](https://github.com/seikika/seikika/blob/main/docs/design/package-field-guides.md) extend these criteria for listings. Both require at least two supported uses. A single-purpose procedure can finish when the reader has verified its one outcome.
+
 ## Publish reference pages
 
 Add a lookup for an interface to [Reference](/reference/) and link it from the guide that introduces the task. Organize the reference by the interface a reader calls. Use stable heading links for individual operations, commands, or tools. State the version or source revision and say where to find the contract for a running portal or installed package.

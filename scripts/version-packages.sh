@@ -10,7 +10,7 @@ if [[ -n $(git status --porcelain) ]]; then
   echo "Version Packages requires a clean checkout" >&2
   exit 1
 fi
-python3 -B scripts/apply-changesets.py
+node scripts/release/apply.ts
 if [[ -z $(git status --porcelain) ]]; then
   exit 0
 fi

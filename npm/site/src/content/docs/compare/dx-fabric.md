@@ -25,3 +25,7 @@ DX is an engineering intelligence platform. DX Fabric includes a catalog, SQL sc
 If you use both, decide which system owns each catalog field and standard. Evaluate a connector against the specific data you need to share. DX Fabric's SQL examples are particularly relevant when a rule spans several catalog entities.
 
 See [DX Fabric](https://docs.getdx.com/fabric/overview/), [DX Scorecards](https://docs.getdx.com/scorecards/overview/), and [Seikika scorecards](/concepts/scorecards/). Seikika's [developer experience benchmarks](/concepts/dx-benchmarks/) are a research program run in this repository.
+
+## Choose where a check belongs
+
+Take a question your team asks in DX Fabric. Write down which entities and joins the answer needs. If the intended decision is whether a single repository change can merge, try that check against a local baseline. If the answer depends on fleet-wide SQL or survey data, evaluate it where that data already lives.

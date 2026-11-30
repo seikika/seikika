@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import threading
@@ -212,7 +211,7 @@ class PublicationIntegrity(unittest.TestCase):
             REAL_CURL=real_curl,
             PATH=str(self.work) + os.pathsep + self.env["PATH"],
         )
-        command = [sys.executable, ROOT / "scripts/check-crate-index.py"]
+        command = ["node", ROOT / "scripts/release/crate-index.ts"]
         self.command([*command, "plan"])
         fields = dict(
             line.split("=", 1) for line in self.output.read_text().splitlines()

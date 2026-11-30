@@ -15,6 +15,8 @@ Each rule declares a check and can explain why the rule matters, what evidence t
 | Skipped | The scorecard does not apply to this entity under its conditions. |
 | Waived | A recorded decision accepts this specific failure. The report still shows its evidence. |
 
+For a concrete case, compare a script that fails ShellCheck with one that fails formatting. The package reports these rules separately so the developer can choose between editing a risky declaration and applying the formatter. [See the two fixture results](/packages/shell/example/)
+
 Use a [campaign](/operators/standards/) to track a goal over existing scorecards. Use an [assessment](/operators/assessments/) when a criterion needs judgment from a person or agent.
 
 ## The ratchet

@@ -10,7 +10,8 @@ outputs:
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/setup-release-tools # zizmor: ignore[self-repository] actionlint rejects $/
     - id: gate
       shell: bash
       env: {RELEASE_LANE: "${{ inputs.lane }}", GH_TOKEN: "${{ github.token }}"}
-      run: python3 -B scripts/merged-release.py "$RELEASE_LANE"
+      run: node scripts/release/merged.ts "$RELEASE_LANE"

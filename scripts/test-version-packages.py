@@ -47,9 +47,15 @@ esac
         self.git(self.work, "init", "--bare", "-b", "main", self.remote)
         self.git(self.seed, "init", "-b", "main")
         self.git(self.seed, "remote", "add", "origin", self.remote)
-        for file in ["version-packages.sh", "apply-changesets.py", "changeset_npm.py"]:
-            (self.seed / "scripts").mkdir(exist_ok=True)
-            shutil.copy(SCRIPTS / file, self.seed / "scripts" / file)
+        scripts = self.seed / "scripts"
+        scripts.mkdir()
+        shutil.copy(SCRIPTS / "version-packages.sh", scripts)
+        shutil.copytree(
+            SCRIPTS / "release",
+            scripts / "release",
+            ignore=shutil.ignore_patterns("node_modules"),
+        )
+        (self.seed / ".gitignore").write_text("node_modules\n")
         (self.seed / "Cargo.toml").write_text(
             '[workspace]\nmembers=["lib"]\nresolver="2"\n[workspace.package]\nversion = "1.2.3"\n'
         )
@@ -102,6 +108,9 @@ esac
     def checkout(self, name):
         cwd = self.work / name
         self.git(self.work, "clone", "--no-local", self.remote, cwd)
+        (cwd / "scripts/release/node_modules").symlink_to(
+            SCRIPTS / "release/node_modules", target_is_directory=True
+        )
         return cwd
 
     def workflow(self, checkout, mode="new", ok=True):

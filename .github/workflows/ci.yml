@@ -38,6 +38,7 @@ jobs:
           fi
       - name: Portable and npm release planning and workflow rehearsals
         run: |
+          pnpm --filter seikika-release-tools check
           python3 scripts/test-apply-changesets.py
           python3 scripts/test-npm-changesets.py
           python3 scripts/test-version-packages.py
@@ -186,7 +187,7 @@ jobs:
           args=()
           release_preflight=false
           if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_HEAD_REF" == changeset-release/version-packages ]]; then
-            release_preflight=$(python3 -B scripts/merged-release.py portable-preflight)
+            release_preflight=$(node scripts/release/merged.ts portable-preflight)
           fi
           if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" || "$release_preflight" == true ]]; then
             args+=(--require-fresh)

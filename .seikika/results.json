@@ -3837,6 +3837,9 @@
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "skipped"
       },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -4020,6 +4023,9 @@
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "gold"
       },
@@ -4091,6 +4097,9 @@
         "level": "skipped"
       },
       "workflow:.github/actions/merged-release/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
         "level": "skipped"
       },
       "workflow:.github/workflows/ci.yml": {
@@ -4695,6 +4704,9 @@
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
+      "doc:docs/audits/general-docs-publishing.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
@@ -5293,6 +5305,12 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -6238,6 +6256,9 @@
         "level": "gold"
       },
       "package-json:scripts/playwright-ci/package.json": {
+        "level": "gold"
+      },
+      "package-json:scripts/release/package.json": {
         "level": "gold"
       },
       "package-json:sites/good-standard-bad-standard/package.json": {

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import shutil
 import subprocess
 import sys
@@ -14,14 +13,6 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent / "apply-changesets.py"
 FIXTURES = Path(__file__).resolve().parent / "testdata" / "apply-changesets"
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-
-def load_applicator():
-    spec = importlib.util.spec_from_file_location("apply_changesets", SCRIPT)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def run_apply(work: Path, *extra: str) -> subprocess.CompletedProcess[str]:
@@ -163,10 +154,10 @@ def test_fixtures_not_under_packages_glob() -> None:
 
 def test_live_repo_includes_resolve() -> None:
     """Live .changeset/config.json includes expand real packages/actions."""
-    mod = load_applicator()
-    config = mod.load_config(REPO_ROOT)
-    assert "includes" in config
-    registry = mod.resolve_registry(REPO_ROOT, config)
+    registry = {}
+    for row in run_apply(REPO_ROOT, "--list-registry").stdout.splitlines():
+        name, kind, path, _ = row.split("\t")
+        registry[name] = {"kind": kind, "path": path}
     assert registry["seikika"]["kind"] == "cargo-workspace"
     assert "github-actions" in registry
     assert "file-size" in registry
