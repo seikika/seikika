@@ -194,6 +194,12 @@
         "name": "Recover from a missing assessment",
         "note": "Assessment \u00b7 stale or invalid link",
         "state": "empty"
+      },
+      {
+        "id": "pages-assessments--no-evidence-references",
+        "name": "No assessment references",
+        "note": "Assessment \u00b7 references unavailable in this snapshot",
+        "state": "empty"
       }
     ]
   }

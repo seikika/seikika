@@ -210,9 +210,15 @@ const contracts = {
     const failed = page.locator(".assessment-criteria details").filter({ has: page.locator('[data-verdict="fail"]') }).first();
     assert.equal(await failed.getAttribute("open"), "");
     await failed.getByText("Suggested change").waitFor();
-    await page.getByRole("heading", { name: "Sources" }).waitFor();
+    await page.getByRole("heading", { name: "Assessment record and citations" }).waitFor();
+    assert.equal(await page.locator(".assessment-summary").getAttribute("open"), "");
+    await page.getByText("Paths refer to the recorded snapshot; links come from criterion explanations.").waitFor();
     await page.getByRole("link", { name: "Open reviewed assessment" }).click();
     await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+  },
+  "pages-assessments--no-evidence-references": async (page) => {
+    await page.getByText("No record path, citations, or links were published for this assessment.").waitFor();
+    await page.getByRole("heading", { name: "Rubric guidance" }).waitFor();
   },
   "pages-assessments--missing-run": async (page) => {
     await page.getByRole("heading", { name: "Assessment page not found" }).waitFor();
