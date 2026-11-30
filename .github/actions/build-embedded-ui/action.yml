@@ -11,3 +11,4 @@ runs:
         corepack enable pnpm
         pnpm install --frozen-lockfile
         pnpm build
+        bash scripts/check-embedded-assets.sh
