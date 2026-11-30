@@ -144,6 +144,7 @@ jobs:
             target/debug/seikika test "$t"
           done
           # Packages test themselves, in their own portal with their own parameters (D89)
+          node packages/pnpm-expo/tests/app-scope.mjs
           python3 packages/local-code-review/tests/test_review.py
           for t in packages/*/tests; do
             target/debug/seikika validate "$t"

@@ -4,6 +4,7 @@ import Snippet from "../components/Snippet.astro";
 import cases from "../../public/compatibility/v1/cases.json";
 import key from "../../public/compatibility/v1/expected.json";
 import review from "../../public/compatibility/v1/review.json";
+import expoRuns from "../../../../packages/pnpm-expo/tests/app-scope.json";
 import criteria from "../../scoring/rubric.json";
 
 const origin = Astro.site?.origin ?? Astro.url.origin;
@@ -137,6 +138,72 @@ const changed = decisions.filter((c) => c.expected !== initial[c.id]).length;
         </details>
       ))}
     </section>
+    <section id="expo-scope">
+      <h2>Worked exercise: which Expo apps will the portal score?</h2>
+      <p>
+        A release engineer wants to apply the Expo scorecard to the mobile app
+        while leaving the tablet app outside the rollout. Their configurations are
+        <code>apps/mobile/app.json</code> and <code>apps/tablet/app.json</code>. The historical package
+        manifest gives <code>expoAppGlobs</code> a default of <code>apps/*/app.json</code>
+        and describes it as “Glob for Expo app configs (passed through to the
+        consumer's workspace connector).”
+        <a href="https://github.com/seikika/seikika/blob/009e61ace0bb3678860f8e86bb2a73d2c15fe911/packages/pnpm-expo/seikika-package.yaml">Original manifest</a>
+      </p>
+      <p>
+        The engineer changes only the package parameter to <code>apps/mobile/app.json</code>.
+        Before opening the observations, predict which apps will appear in the scorecard.
+        Record whether the manifest alone makes the pass-through claim
+        <strong>verified</strong>, <strong>contrary</strong> or <strong>unknown</strong>,
+        and what evidence would change your answer.
+      </p>
+      <details>
+        <summary>Inspect the consumer runs</summary>
+        <p>
+          Each run uses the same two files and a fresh Seikika report. The
+          Workspace connector reads the files on disk. The last column lists
+          the IDs under the report’s <code>expo-app</code> scorecard.
+        </p>
+        <div class="scope-results" role="region" aria-label="Expo app scope observations" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Run</th><th scope="col">Package <code>expoAppGlobs</code></th><th scope="col">Workspace <code>expoApps</code> glob</th><th scope="col">Scored entities</th></tr></thead>
+            <tbody>
+              {expoRuns.map((run, i) => <tr>
+                <th scope="row">{i + 1}</th><td><code>{run.packageGlob}</code></td>
+                <td><code>{run.connectorGlob}</code></td>
+                <td>{run.entities.map(id => <div><code>{id}</code></div>)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Which pair of runs tests the package claim? Which pair tells the engineer
+          where to set the scope? Record your revised judgment before reading the interpretation.
+        </p>
+      </details>
+      <details>
+        <summary>Compare your judgments and replay the case</summary>
+        <p>
+          <strong>Manifest alone: unknown.</strong> The description states an
+          obligation, but supplies no observation of the consumer selecting apps.
+          <strong>After runs 1 and 2: contrary.</strong> The tablet remains in
+          scope when the package parameter alone selects mobile.
+          <strong>Runs 2 and 3 verify a narrower claim.</strong> Changing the
+          connector’s glob changes which app reaches the scorecard. The engineer
+          can set <code>config.expoApps</code> on Workspace and check the reported IDs.
+          Run 4 restores the broad package value and still scores only mobile.
+          A green rule on the mobile app alone would say nothing about an
+          unintended tablet entry.
+        </p>
+        <p>
+          From the root of a Seikika checkout containing this exercise, use Node 24
+          and a matching CLI and Workspace connector in <code>target/debug</code>.
+          The replay creates two temporary app configs and checks all four reports offline.
+          <a href="https://github.com/seikika/seikika/blob/main/packages/pnpm-expo/tests/app-scope.mjs">Inspect the replay</a>
+          {" · "}<a href="https://seikika.com/packages/pnpm-expo/reference/">Corrected parameter reference</a>
+        </p>
+        <Snippet text="node packages/pnpm-expo/tests/app-scope.mjs" />
+      </details>
+    </section>
     <section id="limits">
       <h2>What remains open</h2>
       <p>
@@ -152,6 +219,9 @@ const changed = decisions.filter((c) => c.expected !== initial[c.id]).length;
   </div>
 </Layout>
 <style>
+  .scope-results { max-width: 100%; overflow-x: auto; }
+  .scope-results table { border-collapse: collapse; }
+  .scope-results th, .scope-results td { padding: .5rem; border-bottom: 1px solid #b6c2a9; text-align: left; vertical-align: top; }
   .kit h1 {
     max-width: 14ch;
   }
