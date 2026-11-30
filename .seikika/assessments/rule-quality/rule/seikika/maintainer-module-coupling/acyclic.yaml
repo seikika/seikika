@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-module-coupling/acyclic
+rubric: rule-quality
+subjectHash: db02d1e406e2
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The check in .seikika/standards/module-coupling.yaml requires an empty
+      cycles list; scripts/check-coupling.mjs finds a return path for every
+      declared or literal internal edge, as scoped in
+      docs/design/module-coupling.md.
+  - criterion: hard-to-game
+    verdict: unsure
+    reason: >-
+      The checker only gathers the graph described in
+      docs/design/module-coupling.md; computed imports and arbitrary runtime
+      I/O are outside its scan, so an unscanned dependency could hide a cycle.
+    suggestion: >-
+      Add a behavioral or static check for computed dependency mechanisms used
+      in production, or make this limit explicit in the rule.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence is a path of cyclic edges from scripts/check-coupling.mjs;
+      moving a shared contract to a dependency both sides can use breaks that
+      reported cycle.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8G3N60EYX74TAZMR7M28H97 requires blocking new cycles; the clean
+      level requires zero recorded cycles rather than a numeric budget.
+summary: >-
+  Reviewed the rule, checker, fixture tests and coupling policy; see
+  criterion evidence and limits above.

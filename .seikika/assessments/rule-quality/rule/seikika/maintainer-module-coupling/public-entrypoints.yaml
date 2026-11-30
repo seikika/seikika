@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-module-coupling/public-entrypoints
+rubric: rule-quality
+subjectHash: fe24b802d571
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The entrypoints list in scripts/check-coupling.mjs detects undeclared
+      runtime workspace dependencies, private exports and filesystem bypasses;
+      .seikika/standards/module-coupling.yaml fails on any listed finding.
+  - criterion: hard-to-game
+    verdict: unsure
+    reason: >-
+      docs/design/module-coupling.md limits the scanner to literal imports and
+      calls for review of computed import rewriting; a dynamic import
+      mechanism can evade its static evidence.
+    suggestion: >-
+      Add coverage for computed production imports or state that the rule
+      covers literal imports.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      scripts/check-coupling.mjs also reports unresolved path aliases and
+      inline Vite aliases as entrypoint findings; declaring a workspace
+      dependency and importing an export alone does not resolve those cases.
+    suggestion: >-
+      Add instructions to resolve tsconfig aliases and remove inline Vite
+      aliases.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8G3N60EYX74TAZMR7M28H97 requires public exports; the clean level
+      requires zero recorded entrypoint findings.
+summary: >-
+  Reviewed the rule, checker, fixture tests and coupling policy; see
+  criterion evidence and limits above.

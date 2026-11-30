@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-module-coupling/deployment-independent
+rubric: rule-quality
+subjectHash: e339f21ddd56
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The rule name and rationale in .seikika/standards/module-coupling.yaml
+      promise deployment independence, while scripts/check-coupling.mjs checks
+      specific paths and literal imports; docs/design/module-coupling.md
+      explicitly excludes runtime I/O and computed strings.
+    suggestion: >-
+      Scope the rule name and rationale to the detected boundaries or add
+      evidence for the unscanned mechanisms.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      scripts/check-coupling.mjs detects literal source imports and includes,
+      so computed paths or runtime file reads can bypass the check while
+      retaining the same coupling.
+    suggestion: >-
+      Cover production runtime and computed imports or add an independent
+      behavioral check linked to this rule.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      The boundaries list also includes Rust members outside crates/ and
+      file-linked dependencies (scripts/check-coupling.mjs); passing
+      deployment data through an API does not fix those findings.
+    suggestion: >-
+      Give fixes for workspace placement and named dependencies as well as
+      deployment data imports.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8G3N60EYX74TAZMR7M28H97 requires these boundaries; the clean level
+      has zero recorded boundary findings.
+summary: >-
+  Reviewed the rule, checker, fixture tests and coupling policy; see
+  criterion evidence and limits above.

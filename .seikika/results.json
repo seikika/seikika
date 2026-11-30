@@ -8462,6 +8462,18 @@
       "assessment:rule-quality/rule:seikika/maintainer-example/says-how-to-check": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/acyclic": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/deployment-independent": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/deployment-links": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-module-coupling/public-entrypoints": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-observability/assessed-monitor": {
         "level": "gold"
       },

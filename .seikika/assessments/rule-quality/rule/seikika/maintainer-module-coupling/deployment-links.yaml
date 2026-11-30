@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-module-coupling/deployment-links
+rubric: rule-quality
+subjectHash: 06cd4a084e0c
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      scripts/check-coupling.mjs matches two Seikika demo URL shapes and
+      concrete scorecard anchors, but the rule in
+      .seikika/standards/module-coupling.yaml says navigation must use
+      destinations available on the current deployment. Other hard-coded URLs
+      can pass.
+    suggestion: >-
+      Narrow the claim to the known patterns or test destination availability
+      and other deployment-specific links.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The regular expression in scripts/check-coupling.mjs can be bypassed
+      with a different host or a computed string while keeping the same
+      deployment-specific link.
+    suggestion: >-
+      Supplement the known-pattern scan with alternate-deployment behavior
+      tests or broader link evidence.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      For a reported literal link, the evidence includes its source file and
+      matched text (scripts/check-coupling.mjs); building from portal data and
+      omitting unavailable destinations removes that literal.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8G3N60EYX74TAZMR7M28H97 specifies blocking known deployment link
+      patterns; clean requires zero recorded matches.
+summary: >-
+  Reviewed the rule, checker, fixture tests and coupling policy; see
+  criterion evidence and limits above.
