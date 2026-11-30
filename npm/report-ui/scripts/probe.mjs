@@ -37,6 +37,20 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  "hosted-portal--action-dispatch-uncertain": async (page) => {
+    await page.getByLabel("Reason").fill("Review before launch");
+    await page.getByRole("button", { name: "Preview action" }).click();
+    await page.getByText("Approval required", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByText("Awaiting approval from group:payments.").waitFor();
+    await page.getByRole("button", { name: "Preview action" }).click();
+    await page.getByText("Approval required", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Dispatch action" }).click();
+    await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
+    assert.equal(await page.getByText("run:demo", { exact: true }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Check run status" }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Dispatch action" }).isDisabled(), true);
+  },
   "hosted-portal--scoped-search-changed": async (page) => {
     await page.getByText("Search results changed", { exact: true }).waitFor();
     await page.getByText("The catalog changed while results were loading. Retry the search for a consistent snapshot.").waitFor();

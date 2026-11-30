@@ -98,6 +98,12 @@
         "name": "Raise a standard concern",
         "note": "Standard decisions \u00b7 case and privacy context",
         "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-dispatch-uncertain",
+        "name": "Handle an unconfirmed submission",
+        "note": "Action \u00b7 submission outcome unknown",
+        "state": "error"
       }
     ]
   },
