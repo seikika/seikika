@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-standard-package/public-guide
+rubric: rule-quality
+subjectHash: cbe461bfaeb2
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The scorecard in .seikika/standards/standard-packages.yaml promises a
+      published operator guide, while site.rs checks local frontmatter and
+      sidebar discovery without testing deployment or guide content.
+    suggestion: >-
+      Describe the result as local guide discovery or verify the published
+      page.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/site.rs accepts a page with title
+      and description but no useful body, although D01M8CRS50G5086P5DCFQN636BA
+      asks for purpose, configuration and verification.
+    suggestion: Review the guide body against the package and test its instructions.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      The fix in .seikika/standards/standard-packages.yaml names only a guide
+      page; site.rs also requires a published, visible packages/index.mdx, so
+      adding the page alone can leave the rule failing.
+    suggestion: Include restoring the package directory and sidebar in the fix.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8CRS50G5086P5DCFQN636BA explicitly assigns the public guide
+      requirement to bronze.
+summary: >-
+  Reviewed guide discovery, the scorecard, its fixtures and the owning
+  decision.

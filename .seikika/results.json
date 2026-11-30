@@ -8375,6 +8375,9 @@
       "assessment:rule-quality/rule:seikika/maintainer-connector/no-hardcoded-secrets": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-connector/public-guide": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-connector/reports-missing-ids": {
         "level": "gold"
       },
@@ -8649,6 +8652,9 @@
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/maintainer-skill/within-body-budget": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-standard-package/public-guide": {
         "level": "gold"
       },
       "assessment:rule-quality/rule:seikika/maintainer-storybook-review/evidence-resolves": {

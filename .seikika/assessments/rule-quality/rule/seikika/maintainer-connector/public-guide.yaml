@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-connector/public-guide
+rubric: rule-quality
+subjectHash: 1e5f8884f00e
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      D01M8CHMD6TH2AXRWT9E49G4V6V explicitly defines this as discovery:
+      site.rs requires titled, described, visible directory and guide pages at
+      the expected route.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-workspace/src/site.rs accepts title and
+      description without inspecting the guide body, so a placeholder can pass
+      without explaining configuration or verification as
+      D01M8CHMD6TH2AXRWT9E49G4V6V requests.
+    suggestion: Use the editorial review to assess the guide body and its example.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      The fix in .seikika/standards/connectors.yaml addresses the guide page,
+      but site.rs also requires the connector directory index to be published
+      and visible; fixing only the guide does not fix a missing index.
+    suggestion: >-
+      Tell the author to restore the directory index and sidebar configuration
+      when needed.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: D01M8CHMD6TH2AXRWT9E49G4V6V assigns public connector guides to bronze.
+summary: >-
+  Reviewed guide discovery, the scorecard, its fixtures and the owning
+  decision.
