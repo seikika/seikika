@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-sdk-docs/documented-items
+rubric: rule-quality
+subjectHash: df4e1b5e9dd9
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs checks rustdoc missing_docs diagnostics and whether
+      npm declarations have a nonempty JSDoc comment, not whether comments
+      convey caller-facing details promised by the rule fix.
+    suggestion: >-
+      Describe this as comment presence or assess the semantics against
+      implementation and tests.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      A nonempty but meaningless JSDoc comment passes describe() in
+      scripts/sdk-docs.mjs, while the SDK documentation guide asks for inputs,
+      defaults and failures.
+    suggestion: Review comments for usefulness, including semantics and examples.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence lists undocumented items and the fix directs the author to
+      add comments to each named declaration; scripts/sdk-docs.mjs then no
+      longer lists those with nonempty comments.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8CK6XW8PR5AXSA1FQEZ5YD8 requires public SDK comments and gold for
+      new SDKs; .seikika/standards/sdk-docs.yaml puts comment coverage at
+      silver.
+summary: >-
+  Reviewed the SDK scorecard, collector, fixture expectations, decision
+  and consumer documentation guide.

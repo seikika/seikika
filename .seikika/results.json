@@ -8585,6 +8585,15 @@
       "assessment:rule-quality/rule:seikika/maintainer-schema/wired-in": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/documented-items": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/has-entry-point": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/reference-complete": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-site/described": {
         "level": "gold"
       },

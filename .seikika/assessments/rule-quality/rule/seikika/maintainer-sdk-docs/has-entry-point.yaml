@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-sdk-docs/has-entry-point
+rubric: rule-quality
+subjectHash: f95c99f13710
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs unconditionally supplies seikika_connect as the
+      Rust entry point rather than reading the Cargo library target; for npm
+      it counts resolved export targets but does not demonstrate a consumer
+      import.
+    suggestion: Derive the Rust library target and verify published consumer imports.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The Rust record in scripts/sdk-docs.mjs hardcodes an entry point, and an
+      npm export pointing at an existing inappropriate file can count without
+      working for a consumer.
+    suggestion: >-
+      Inspect the Cargo target and exercise the packed package through a
+      consumer import.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence in .seikika/standards/sdk-docs.yaml names the manifest with
+      no entry point; providing a resolvable npm export supplies a counted
+      point in scripts/sdk-docs.mjs. The existing Rust SDK record is hardcoded
+      and cannot fail this rule.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8CK6XW8PR5AXSA1FQEZ5YD8 requires discoverable public SDK references
+      and gold for new SDKs; an entry point is the bronze prerequisite in
+      .seikika/standards/sdk-docs.yaml.
+summary: >-
+  Reviewed the SDK scorecard, collector, fixture expectations, decision
+  and consumer documentation guide.
