@@ -594,3 +594,7 @@ An internal review of federated search found that a changing snapshot and a repe
 ## Unconfirmed action submission
 
 An internal inspection of the action form found that a previous run remained visible if a later dispatch had an uncertain outcome, making that run easy to mistake for the new request. It also advised checking the new run's status without having a run ID. A new dispatch now clears the old run before it is sent; an uncertain result advises checking with the portal operator before retrying. A simulated successful run followed by an unconfirmed submission passed four Storybook views across desktop and mobile in light and dark. The example does not execute a real action or establish the outcome of a lost response.
+
+## Entity detail availability
+
+An internal inspection found that failed or snapshot-mismatched connector-detail and ownership-explanation requests were silently hidden on an otherwise visible entity. The entity now distinguishes restricted access, sign-in, retryable failures and snapshot mismatch, without hiding available sibling information. Simulated restricted ownership, unavailable connector details with retry, and a mismatched snapshot passed 12 Storybook views across desktop and mobile in light and dark. These fixtures do not replace reader research or a live authorization test.

@@ -36,11 +36,12 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
     let dispatchAttempts = 0;
+    let detailAttempts = 0;
     return async (path, init) => {
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
@@ -70,12 +71,14 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         connectors: [{ name: "git", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { service: "2026-11-25T12:00:00Z" } }],
         pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
       });
+      if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
       if (url.pathname.startsWith("/v1/views/entity/")) return json({
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
         freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
-      });
+      }, 200, options.detailSnapshotMismatch ? "demo-2" : snapshot);
       if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
       if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
+      if (url.pathname.endsWith("/explain") && options.ownershipRestricted) return json({ detail: "Restricted" }, 403);
       if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
       if (url.pathname === "/v1/actions/request-review/previews" && options.previewFails) return json({ detail: "The preview service is unavailable. Try again." }, 503);
       if (url.pathname === "/v1/actions/request-review/previews") return json({
@@ -112,6 +115,9 @@ export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
 export const SearchEmpty = story("search?q=missing");
 export const Entity = story(entityRoute);
+export const EntityDetailsDifferentSnapshot = story(entityRoute, report, 200, { detailSnapshotMismatch: true });
+export const EntityDetailsUnavailable = story(entityRoute, report, 200, { detailUnavailable: true });
+export const EntityOwnershipRestricted = story(entityRoute, report, 200, { ownershipRestricted: true });
 export const EntityWithoutScore = story(entityRoute, { ...report, scores: {} });
 export const EntityRestricted = story(entityRoute, {
   ...report,

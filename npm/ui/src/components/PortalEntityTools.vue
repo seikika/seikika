@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
+import type { ApiResult } from "../api";
 
 const props = defineProps<{ id: string; snapshot?: string | number | null }>();
 const emit = defineEmits<{ refreshed: [] }>();
@@ -16,6 +17,17 @@ const restricted = computed(() => Object.entries(current.value?.scorecards ?? {}
   .filter(score => score.level?.redacted));
 const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
+
+function availability(result: ApiResult | null, label: string) {
+  if (!result) return null;
+  if (result.status === 200 && result.snapshot === String(props.snapshot)) return null;
+  if (result.status === 200) return { text: label + " is not available for the displayed snapshot. Update the portal data and try again.", action: "update" };
+  if (result.status === 401) return { text: label + " requires sign-in.", action: "sign-in" };
+  if (result.status === 403) return { text: label + " is restricted for your account. Contact your portal operator if you need access.", action: "none" };
+  return { text: label + " could not be loaded.", action: "retry" };
+}
+const detailProblem = computed(() => availability(detail.value, "Connector freshness and action access"));
+const ownershipProblem = computed(() => availability(explanation.value, "Ownership explanation"));
 
 watch(() => props.snapshot, () => { reload(); reloadExplanation(); });
 
@@ -77,6 +89,18 @@ onUnmounted(() => refreshController?.abort());
       <button type="button" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
+    <div v-if="ownershipProblem" class="sub">
+      <p role="status">{{ ownershipProblem.text }}</p>
+      <a v-if="ownershipProblem.action === 'sign-in'" href="/report">Sign in to view ownership</a>
+      <button v-else-if="ownershipProblem.action === 'retry'" type="button" @click="reloadExplanation">Retry ownership explanation</button>
+      <button v-else-if="ownershipProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for ownership</button>
+    </div>
+    <div v-if="detailProblem" class="sub">
+      <p role="status">{{ detailProblem.text }}</p>
+      <a v-if="detailProblem.action === 'sign-in'" href="/report">Sign in to view details</a>
+      <button v-else-if="detailProblem.action === 'retry'" type="button" @click="reload">Retry connector details</button>
+      <button v-else-if="detailProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for details</button>
+    </div>
     <p v-if="ownership" class="sub">
       <strong>Ownership · {{ ownership.status }}</strong> {{ ownership.explanation }}
       <em v-if="ownership.fix">{{ ownership.fix }}</em>
@@ -88,12 +112,12 @@ onUnmounted(() => refreshController?.abort());
     </ul>
     <details v-if="current?.actions?.length || current?.freshness?.length">
       <summary>Connector freshness and action access</summary>
-      <SectionCard v-if="current.freshness.length" title="Freshness" heading="h3">
+      <SectionCard v-if="current.freshness?.length" title="Freshness" heading="h3">
         <ul>
           <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ?? 'never read by a connector' }}</li>
         </ul>
       </SectionCard>
-      <SectionCard v-if="current.actions.length" title="Action access" heading="h3">
+      <SectionCard v-if="current.actions?.length" title="Action access" heading="h3">
         <ul>
           <li v-for="action in current.actions" :key="action.name">
             <strong>{{ action.name }}</strong> {{ action.description }}
