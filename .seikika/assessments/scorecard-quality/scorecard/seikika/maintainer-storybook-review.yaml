@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-storybook-review
+rubric: scorecard-quality
+subjectHash: 7d79e0a6b76e
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      All three rules in .seikika/standards/storybook.yaml concern the
+      declarations and evidence paths needed for a maintainer design review,
+      as scoped in docs/design/storybook-review.md.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard in .seikika/standards/storybook.yaml has one ready level
+      and .seikika/tests/standards.test.yaml tests ready and none; it has no
+      graded ladder.
+    suggestion: >-
+      Explain why ready is a single-level declaration check and link the
+      separate quality review.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      The scope and limitations checks in .seikika/standards/storybook.yaml
+      accept a single non-whitespace character and the path collector in
+      crates/seikika-connector-workspace/src/data.rs does not execute the
+      checker.
+    suggestion: >-
+      Add evidence of meaningful declarations and a successful link-check
+      execution.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The fixes in .seikika/standards/storybook.yaml name the declaration
+      fields and files, but I did not repair and rerun a failing review
+      declaration.
+    suggestion: >-
+      Exercise a failing declaration end to end and verify the fixes raise it
+      to ready.
+summary: >-
+  Reviewed scorecard rules, fixtures and the owning guide or decision;
+  open limits are recorded per criterion.

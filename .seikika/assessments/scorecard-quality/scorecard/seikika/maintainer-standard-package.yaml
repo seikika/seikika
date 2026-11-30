@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-standard-package
+rubric: scorecard-quality
+subjectHash: e1dae6217ef2
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The single public-guide rule in
+      .seikika/standards/standard-packages.yaml addresses adoption guide
+      discovery for first-party package maintainers and operators.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      The scorecard has only bronze in
+      .seikika/standards/standard-packages.yaml;
+      .seikika/tests/standards.test.yaml distinguishes bronze and none but
+      there is no higher level.
+    suggestion: >-
+      Document the single-level scope and the relationship to editorial
+      review.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      D01M8CRS50G5086P5DCFQN636BA expects purpose, prerequisites,
+      configuration and verification, but site.rs only checks titled and
+      described discoverable pages.
+    suggestion: >-
+      Link a content review or executable adoption example to the guide
+      evidence.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The fix in .seikika/standards/standard-packages.yaml names a guide page,
+      but crates/seikika-connector-workspace/src/site.rs also requires a
+      visible package directory index.
+    suggestion: >-
+      Include directory and sidebar repair in the fix and test a missing-index
+      case.
+summary: >-
+  Reviewed scorecard rules, fixtures and the owning guide or decision;
+  open limits are recorded per criterion.

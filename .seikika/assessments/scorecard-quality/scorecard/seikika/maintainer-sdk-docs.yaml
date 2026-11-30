@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-sdk-docs
+rubric: scorecard-quality
+subjectHash: c8c96b1e0d64
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The three rules in .seikika/standards/sdk-docs.yaml all concern public
+      SDK documentation for maintainers and consumers, as
+      D01M8CK6XW8PR5AXSA1FQEZ5YD8 describes.
+  - criterion: levels-are-a-ladder
+    verdict: pass
+    reason: >-
+      The bronze entry point, silver comments and gold reference checks in
+      .seikika/standards/sdk-docs.yaml form successive requirements;
+      .seikika/tests/standards.test.yaml has fixtures at each level.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      scripts/sdk-docs.mjs checks comment presence and selected reference
+      strings but does not establish usable examples, importability or
+      accurate explanations required by
+      npm/site/src/content/docs/maintainers/sdk-docs.md.
+    suggestion: Add consumer checks and an editorial review linked to this scorecard.
+  - criterion: actionable
+    verdict: fail
+    reason: >-
+      The reference-complete fix in .seikika/standards/sdk-docs.yaml omits the
+      missing docs.rs URL and runtime export target findings that
+      scripts/sdk-docs.mjs can emit.
+    suggestion: >-
+      Name fixes for every recorded reference gap and exercise them on a
+      fixture.
+summary: >-
+  Reviewed scorecard rules, fixtures and the owning guide or decision;
+  open limits are recorded per criterion.

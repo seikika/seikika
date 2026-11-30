@@ -9170,10 +9170,22 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-schema": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-sdk-docs": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-shell": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-standard-package": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-storybook-review": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain": {

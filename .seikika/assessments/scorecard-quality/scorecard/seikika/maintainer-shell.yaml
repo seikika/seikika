@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-shell
+rubric: scorecard-quality
+subjectHash: d386ae5e0e15
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: one-concern
+    verdict: pass
+    reason: >-
+      The rules in packages/shell/fragments/shell.yaml both cover maintained
+      shell source quality for the maintainer SDLC, using lint and formatting
+      policy in D01M8DJJTZ4JPBHYDS7VN9TV21J.
+  - criterion: levels-are-a-ladder
+    verdict: unsure
+    reason: >-
+      packages/shell/fragments/shell.yaml declares one clean level, with clean
+      and failing fixtures in packages/shell/tests/standards.test.yaml; there
+      is no graded ladder.
+    suggestion: Document the single-level gate and why it fits this policy.
+  - criterion: no-obvious-gap
+    verdict: fail
+    reason: >-
+      packages/shell/README.md requires narrowly justified suppressions and
+      Bats tests, but packages/shell/fragments/shell.yaml checks only
+      ShellCheck findings and formatting.
+    suggestion: >-
+      Link or score suppression review and behavior test evidence for the
+      maintained scripts.
+  - criterion: actionable
+    verdict: unsure
+    reason: >-
+      The scorecard provides lint and format commands in
+      packages/shell/check-shell.py and fixture evidence in
+      packages/shell/tests/standards.test.yaml, but I did not fix a failing
+      source and rerun its score.
+    suggestion: Exercise both fixes against failing scripts and record their results.
+summary: >-
+  Reviewed scorecard rules, fixtures and the owning guide or decision;
+  open limits are recorded per criterion.
