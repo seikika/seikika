@@ -6091,6 +6091,9 @@
       "example:experiments/gitlab-fleet-ci/README.md": {
         "level": "gold"
       },
+      "example:experiments/gitlab-fleet-ci/coverage/README.md": {
+        "level": "gold"
+      },
       "example:experiments/graphify-ab/README.md": {
         "level": "gold"
       },
