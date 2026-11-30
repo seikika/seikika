@@ -56,7 +56,14 @@ mv portal.md moved-portal.md
 seikika report .seikika --baseline .seikika/results.json --ci
 ```
 
-The command exits with status 1. Look for the `docs` scorecard and the `links-resolve` rule for `README.md`. The report names `portal.md` in the evidence.
+The command exits with status 1. In the report, the first line identifies the README and its scorecard. The next line names the path that broke.
+
+```text
+✗ worse   doc:README.md · docs
+    links-resolve: + portal.md
+```
+
+A reviewer now has two ways to clear the finding. Restore the file the link points to, or update the link to its new name. The next step tries the first repair.
 
 ## 4. Fix the link and verify the result
 

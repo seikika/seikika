@@ -124,7 +124,7 @@ npx astro build
 npx astro preview
 ```
 
-Open `/standards/` under the preview URL and check that you can browse the report. Stop the preview with **Ctrl+C** when finished. Deploy Astro's `dist/` directory. If the host serves your project under a path such as `/my-project/`, configure Astro's `base` and check the report at `/my-project/standards/`. See [the integration options](https://github.com/seikika/seikika/tree/main/report-ui) for a custom layout and route aliases. [Deploy Astro to GitHub Pages](https://docs.astro.build/en/guides/deploy/github/)
+Open `/standards/` under the preview URL and check that you can browse the report. Stop the preview with **Ctrl+C** when finished. Deploy Astro's `dist/` directory. If the host serves your project under a path such as `/my-project/`, configure Astro's `base` and check the report at `/my-project/standards/`. See [the integration options](https://github.com/seikika/seikika/tree/main/npm/report-ui) for a custom layout and route aliases. [Deploy Astro to GitHub Pages](https://docs.astro.build/en/guides/deploy/github/)
 
 ## Troubleshoot a published report
 

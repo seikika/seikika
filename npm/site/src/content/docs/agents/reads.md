@@ -25,6 +25,8 @@ For a token-based portal, load `SEIKIKA_TOKEN` into the subprocess environment a
 
 Ask your client to list tools. It should show names such as `get`, `owner_of`, `scorecard_status`, and `explain`. Look up their input fields and CLI equivalents in the [MCP tool reference](/reference/mcp/).
 
+For example, a developer asks why `checkout-web` falls short of silver. Discover the tools first so the agent can distinguish a visible score from the evidence this caller may inspect.
+
 Call `scorecard_status` with the following arguments on the fixture portal:
 
 ```json

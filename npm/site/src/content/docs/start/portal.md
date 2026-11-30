@@ -5,6 +5,8 @@ sidebar:
   order: 5
 ---
 
+Use the hosted demo to browse public repositories. Use the local fixture to investigate a disputed ownership claim and find out why a repository falls short of its next scorecard level.
+
 ## Try the hosted demo
 
 [Open the hosted demo](https://demo.seikika.com/) and select **Catalog** to browse public repositories, workflows, and standards. Open **Public scorecards** for the scorecard definitions and rule evidence when the portal publishes them. **Operations** requires an approved Cloudflare account and portal admin access.
@@ -56,5 +58,9 @@ seikika explain repository:checkout-web --rule ownership/branch-protected \
 ```
 
 The explanation shows `defaultBranchProtected: false`. Branch protection is a silver rule in this portal. The failed rule keeps the repository at bronze.
+
+The same fixture in the report shows the rule, its evidence, and the suggested repair. [Reproduce the report](/connectors/github/example/)
+
+![The checkout-web branch protection rule fails because its default branch is unprotected.](/connectors/screens/github.png)
 
 Press **Ctrl+C** in the first terminal to stop the portal. Continue with the [HTTP API reference](/users/api/), [MCP guide](/agents/reads/), or [deployment guide](/operators/deploy/).

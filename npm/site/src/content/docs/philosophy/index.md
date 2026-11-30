@@ -5,6 +5,8 @@ description: Why Seikika exists and how teams discover, test, share, challenge, 
 
 Seikika exists to help people and agents make good software. That requires good standards, engineered with the same care as the software they govern. The command-line interface (CLI) lets a team examine evidence in one repository. A catalog and a shared developer portal let other teams find that evidence, understand what it means, and decide which standards to adopt.
 
+For an example where teams reached different conclusions about the same requirement, follow the [two-team release policy hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence). To evaluate a practice in your own project, start with the audit below.
+
 ## Start by auditing one repository
 
 Before installing anything, ask what standards the team already follows. Look at the software, the checks people run, recent code reviews, and the evidence behind a release decision. Why does each standard matter? What makes it a good standard for this software? Are we meeting it? What should change, and how?

@@ -11,6 +11,8 @@ Start with the standards your team already uses. Choose a baseline and an achiev
 
 ## Choose where to start
 
+For a first rollout, choose the deliverable your team needs. A CI gate gives a reviewer an exit status on a change. A static report gives readers a shareable snapshot. A served portal adds fresh reads and caller-specific permissions.
+
 | Goal | Guide |
 |---|---|
 | Create a portal and choose its connectors and packages | [Quickstart](/start/quickstart/) |

@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkPublicGuides } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
 import { chromium } from "playwright";
@@ -132,6 +133,7 @@ try {
   await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
   await page.getByRole("heading", { name: "Standards package directory", exact: true }).waitFor();
   await checkPackageGuides(page, docsOrigin, root);
+  await checkPublicGuides(page, docsOrigin, root);
 
   await page.goto(docsOrigin);
   await page.getByRole("main").getByRole("link", { name: "Browse Reference", exact: true }).click();

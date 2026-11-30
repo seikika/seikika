@@ -16,4 +16,6 @@ Use these comparisons to decide what to evaluate for your team. Start with the t
 | Supply chain checks, linters, and formatters | [OpenSSF Scorecard](/compare/openssf-scorecard/), [Linters and formatters](/compare/linters-and-formatters/) |
 | Engineering intelligence and catalog context | [DX Fabric](/compare/dx-fabric/) |
 
+For a pilot, pick one repository and one decision your team already makes. Give both approaches the same input and record what a reviewer can see, who maintains the configuration, and whether the result changes the decision. The individual comparisons suggest a starting case.
+
 For measured product claims, see [Developer experience benchmarks](/concepts/dx-benchmarks/). For projects that influenced Seikika, see [Acknowledgments](/compare/acknowledgments/).
