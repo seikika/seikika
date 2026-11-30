@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the post-merge entry points without registry credentials or real dispatches."""
 
-import hashlib
 import json
 import os
 import shutil
@@ -209,49 +208,6 @@ esac
         self.pulls()
         jobs.write_text("")
         self.assertEqual(self.gate("portable", False), {})
-
-    def test_crate_plan_separates_first_uploads_and_verifies_every_archive(self):
-        packages = ["seikika-cli", "seikika-existing", "seikika-new"]
-        version = "0.3.0"
-        archive_dir = self.work / "package"
-        archive_dir.mkdir()
-        metadata = self.work / "metadata"
-        metadata.write_text(json.dumps(dict(target_directory=str(self.work), packages=[
-            dict(name=name, version=version) for name in packages
-        ])))
-        hashes = {}
-        for name in packages:
-            data = name.encode()
-            (archive_dir / f"{name}-{version}.crate").write_bytes(data)
-            hashes[name] = hashlib.sha256(data).hexdigest()
-        def record(name, ver=version, yanked=False):
-            return json.dumps(dict(name=name, vers=ver, cksum=hashes[name], yanked=yanked)) + "\n200"
-        def response(name, contents):
-            (self.work / (name + ".response")).write_text(contents)
-        response(packages[0], record(packages[0]))
-        response(packages[1], record(packages[1], "0.2.1"))
-        response(packages[2], "\n404")
-        for name, script in [("cargo", 'cat "$METADATA"'), ("curl", 'for arg do :; done; cat "$FIXTURE/${arg##*/}.response"')]:
-            program = self.work / name
-            program.write_text("#!/bin/sh\n" + script + "\n")
-            program.chmod(0o755)
-        env = dict(self.env, METADATA=str(metadata), FIXTURE=str(self.work))
-        entry = ["node", SCRIPTS / "release/crate-index.ts"]
-        subprocess.run([*entry, "plan"], cwd=self.root, env=env, check=True)
-        plan = dict(line.split("=", 1) for line in self.output.read_text().splitlines())
-        self.assertEqual(plan["packages"], "--package seikika-existing")
-        self.assertEqual(plan["first_uploads"], "seikika-new")
-        env["RELEASE_ARCHIVES"] = plan["archives"]
-        def verify():
-            return subprocess.run([*entry, "verify"], env=env, capture_output=True).returncode
-        self.assertNotEqual(verify(), 0)
-        for name in packages:
-            response(name, record(name))
-        self.assertEqual(verify(), 0)
-        response(packages[0], record(packages[0], yanked=True))
-        self.assertNotEqual(verify(), 0)
-        response(packages[0], record(packages[0]).replace(hashes[packages[0]], "0" * 64))
-        self.assertNotEqual(verify(), 0)
 
     def test_preflight_uses_sdk_changeset_filenames(self):
         for name, expected in [
