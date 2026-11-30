@@ -24,3 +24,7 @@ Port provides a hosted developer portal with a catalog, configurable blueprints,
 Evaluate Port if your team wants a managed catalog and editor. Evaluate Seikika if you want to run the same local checks and CI gate from a repository. Ask which system should own each field if you run both. Export and map the data you need through a connector. A ready-made migration importer remains outside the available workflow.
 
 Seikika's connector design drew on Ocean's separation of configuration, synchronization, and mapping. See [Port scorecards](https://docs.port.io/governance/standards-and-compliance/manage-scorecards/), [Ocean's integration guide](https://ocean.port.io/developing-an-integration/), and [Write a connector](/authors/connectors/).
+
+## Trace one ownership change
+
+Choose a service whose owner recently changed. Starting at its source, trace how the change reaches a Port blueprint and how a Seikika manifest would map the same fact. Have the responsible team identify the authoritative field and the evidence it would use when the two owners disagree. [Ownership fixture](/connectors/git-files/example/)

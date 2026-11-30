@@ -6,6 +6,6 @@
   "scorecard": "maintainer-site",
   "rubric": "writing-quality",
   "guide": "npm/site/src/content/docs/maintainers/writing.md",
-  "sections": ["Make examples verifiable", "Write for accessibility", "Review a change"],
+  "sections": ["Show when a capability is useful", "Make examples verifiable", "Write for accessibility", "Review a change"],
   "exampleEntity": "site-page:npm/site/src/content/docs/operators/standards.md"
 }

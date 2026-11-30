@@ -36,6 +36,8 @@ seikika explain repository:checkout-web --rule ownership/branch-protected
 
 ## Build on the results
 
+In the fixture above, Bob can see that an unprotected default branch keeps `checkout-web` at bronze. Take that finding to the repository owner. If another caller receives redacted evidence, ask an authorized reviewer to inspect the rule before recommending a change. [See the fixture result](/connectors/github/example/)
+
 A script can compare a level against your team's minimum and fail a build if the level is too low. Define how the script handles `unknown`, skipped, and redacted results. Use your portal's real level names. The fixture catalog uses levels such as `bronze` and `silver`.
 
 The catalog changes as connectors report new facts and operators update the manifest. Record the snapshot ID if you need to know which catalog version answered a request. Use `min_snapshot` on HTTP endpoints that accept it when your read needs to see a particular update. See the [HTTP API reference](/users/api/#snapshots-and-errors) for response and retry details.

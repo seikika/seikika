@@ -4683,6 +4683,9 @@
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
+      "doc:docs/audits/general-docs-publishing.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
@@ -5278,6 +5281,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {

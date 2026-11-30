@@ -15,6 +15,7 @@ export default defineConfig({
     starlight({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',
+      customCss: ['./src/styles/reader-tasks.css'],
       components: {
         MarkdownContent: './src/components/GuideContent.astro',
         Search: './src/components/SiteSearch.astro',

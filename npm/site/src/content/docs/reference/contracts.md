@@ -20,8 +20,8 @@ Use the [portal manifest reference](/operators/manifest/) for an overview of fie
 
 | Interface | What you can look up | Reference |
 |---|---|---|
-| `builtin:workspace` | File globs, record kinds, and fields emitted from a checkout. | [Workspace connector reference](https://github.com/seikika/seikika/blob/main/docs/reference/workspace-connector.md) |
-| `builtin:runner` | Job configuration, result parsers, and record shapes. | [Runner connector reference](https://github.com/seikika/seikika/blob/main/docs/reference/runner-connector.md) |
+| `builtin:workspace` | File globs, record kinds, and fields emitted from a checkout. | [Workspace connector reference](/connectors/workspace/reference/) |
+| `builtin:runner` | Job configuration, result parsers, and record shapes. | [Runner connector reference](/connectors/runner/reference/) |
 | Other first-party connectors | Configuration keys and record kinds for each connector. | [Connector directory](/connectors/) |
 | Standards packages | Parameters and scorecards for each package. | [Standards package directory](/packages/) |
 

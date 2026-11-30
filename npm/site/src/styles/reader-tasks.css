@@ -1,0 +1,22 @@
+/* Keep the evidence in reading order when the panels stack on a small screen. */
+.sl-markdown-content .task-choices,
+.sl-markdown-content .record-path {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .85rem;
+  padding: 0;
+  list-style: none;
+}
+.sl-markdown-content .task-choices > li,
+.sl-markdown-content .record-path > li {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-block-start: .25rem solid var(--sl-color-text-accent);
+  border-radius: .4rem;
+}
+.task-choices strong, .record-path strong { display: block; margin-block-end: .4rem; }
+.task-choices a { display: inline-block; margin-block-start: .75rem; }
+.sl-markdown-content .record-path { counter-reset: stage; }
+.record-path > li { counter-increment: stage; }
+.record-path strong::before { content: counter(stage) ". "; }
