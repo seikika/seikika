@@ -8168,6 +8168,9 @@
       "assessment:crate-design/crate:seikika-connect": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-connector-cloudflare": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-connector-git-files": {
         "level": "gold"
       },
@@ -8175,6 +8178,9 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-gitlab": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-grafana": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-runner": {
