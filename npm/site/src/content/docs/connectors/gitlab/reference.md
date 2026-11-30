@@ -17,6 +17,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 | `apiUrl` | Instance URL plus `/api/v4` | Override the API root when a proxy exposes it elsewhere. |
 | `token` | `GITLAB_TOKEN`, if set | Supply a secret reference to a token with `read_api` and visibility of the group. |
 | `minAccess` | `30` (Developer) | Minimum numeric access level for a direct member to appear in the group’s members list. |
+| `ciLint` | `false` | Set to `true` to check each active, group-owned project's CI configuration at its default branch commit, including projects in subgroups. |
 
 ## Connect a group
 
@@ -54,6 +55,8 @@ Look for a `group` record with an ID such as `gitlab:group/acme`. Check the `mem
 | `project` | Numeric ID, full project path, namespace, name, default branch, archive status and web URL |
 
 The members list includes active direct members at Developer access or higher by default. The access map also preserves the numeric levels of active direct members below the threshold. Set `config.minAccess` to a different GitLab numeric access level if your portal needs it. To represent inherited membership, map the parent relationship in your portal. The connector can resync both kinds and refresh by external ID. [GitLab group member API](https://docs.gitlab.com/api/group_members/) · [Group mapping in a working portal](https://github.com/seikika/seikika/blob/main/examples/federated-actions/gitlab-org/seikika.yaml)
+
+With `ciLint` enabled, each project also has `ciLint.revision`, a nullable Boolean `ciLint.valid` and a `ciLint.diagnostics` list. A branch or lint read failure leaves the verdict null. Use the recorded diagnostic to distinguish missing access and API failures from an invalid configuration. [Operator examples](/examples/) · [CI Lint API](https://docs.gitlab.com/api/lint/)
 
 ## Troubleshoot a read
 

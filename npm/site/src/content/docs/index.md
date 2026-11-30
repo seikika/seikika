@@ -8,6 +8,7 @@ Seikika helps a team decide whether a change meets its engineering standards. In
 ## Start with one task
 
 <ul class="task-choices">
+<li><strong>Audit CI across an organization</strong>Start with a group inventory, share a local report, and trace a failing project through remediation.<br><a href="/examples/">Explore the operator examples</a></li>
 <li><strong>Review a change in one repository</strong>Rename a file in a practice checkout. See which link breaks, why continuous integration (CI) would block the change, and what clears the finding.<br><a href="/start/quickstart/">Try the repository quickstart</a></li>
 <li><strong>Find who owns a repository</strong>Inspect a catalog where the service descriptor and Git’s CODEOWNERS file name different teams. See what the portal can verify before assigning work.<br><a href="/start/portal/">Explore a portal</a></li>
 </ul>
