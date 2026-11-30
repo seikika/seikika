@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
 """Apply Changesets-compatible files to Seikika native manifests (Option B).
 
-Reads pending ``.changeset/*.md``, bumps Cargo workspace version, root
-CHANGELOG.md, and discovered ``packages/*/seikika-package.yaml`` under
-lockstep policy. Dynamic ``includes`` globs in ``.changeset/config.json``
-expand the registry so new packages/actions are picked up without listing
-each name. Does not publish or tag — after apply, tag ``vX.Y.Z`` so
-cargo-dist runs.
-
-Stdlib only (tomllib + json + regex line edits).
+Plans portable lockstep and independent npm manifest versions from
+.changeset/*.md. Use --dry-run to validate the same edits without writing.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import shutil
 import sys
+import tempfile
 import tomllib
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-BUMP_RANK = {"patch": 1, "minor": 2, "major": 3}
+from changeset_npm import RANK as BUMP_RANK, bump_semver, plan_npm, read_manifest
+
 SKIP_NAMES = {"readme.md", "config.json", "config.schema.json"}
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.S)
-VERSION_LINE_RE = re.compile(r'^(\s*version\s*=\s*")([^"]+)("\s*)$', re.M)
-CARGO_PIN_RE = re.compile(
-    r'^(\s*seikika-[\w-]+\s*=\s*\{[^}\n]*\bpath\s*=\s*"crates/[^"\n]+"'
-    r'[^}\n]*\bversion\s*=\s*"=)([^"\n]+)(")',
-    re.M,
+WORKSPACE_PACKAGE_RE = re.compile(
+    r"^\[workspace\.package\][^\n]*\n(?P<body>.*?)(?=^[ \t]*\[|\Z)", re.M | re.S
 )
-YAML_VERSION_RE = re.compile(r"^(\s*version:\s*)(\S+)(\s*)$", re.M)
+VERSION_LINE_RE = re.compile(
+    r"""^([ \t]*version[ \t]*=[ \t]*)(["'])([^"'\n]+)\2([ \t]*(?:#[^\n]*)?)$""", re.M
+)
+WORKSPACE_DEPS_RE = re.compile(
+    r"^\[workspace\.dependencies\][^\n]*\n(?P<body>.*?)(?=^[ \t]*\[|\Z)", re.M | re.S
+)
+YAML_VERSION_RE = re.compile(r"^(version:[ \t]*)(\S+)(\s*)$", re.M)
 YAML_NAME_RE = re.compile(r"^name:\s*[\"']?([^\"'#\s]+)[\"']?\s*(?:#.*)?$")
-SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
 
 def repo_root() -> Path:
@@ -57,6 +57,14 @@ def list_changeset_files(changeset_dir: Path) -> list[Path]:
     return out
 
 
+def scalar(value: str) -> str:
+    token = value.strip()
+    match = re.fullmatch(r"""(["'])([^\s"']+)\1|([^\s"']+)""", token)
+    if not match:
+        raise ValueError(f"invalid changeset scalar {token!r}")
+    return match[2] or match[3]
+
+
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     m = FRONTMATTER_RE.match(text)
     if not m:
@@ -67,30 +75,20 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
         if not line or line.startswith("#"):
             continue
         if ":" not in line:
-            continue
+            raise ValueError(f"invalid changeset entry {line!r}")
         key, val = line.split(":", 1)
-        key = key.strip().strip("\"'")
-        val = val.strip().strip("\"'")
+        key = scalar(key)
+        val = scalar(val)
         if val not in BUMP_RANK:
             raise ValueError(f"unknown bump {val!r} for {key!r}")
+        if key in bumps:
+            raise ValueError(f"duplicate changeset entry {key!r}")
         bumps[key] = val
     return bumps, m.group(2).strip()
 
 
 def max_bump(bumps: list[str]) -> str:
     return max(bumps, key=lambda b: BUMP_RANK[b])
-
-
-def bump_semver(version: str, kind: str) -> str:
-    m = SEMVER_RE.match(version)
-    if not m:
-        raise ValueError(f"not semver: {version!r}")
-    major, minor, patch = (int(x) for x in m.groups())
-    if kind == "major":
-        return f"{major + 1}.0.0"
-    if kind == "minor":
-        return f"{major}.{minor + 1}.0"
-    return f"{major}.{minor}.{patch + 1}"
 
 
 def read_cargo_workspace_version(cargo_toml: Path) -> str:
@@ -101,29 +99,52 @@ def read_cargo_workspace_version(cargo_toml: Path) -> str:
     return ver
 
 
-def write_cargo_workspace_version(cargo_toml: Path, new_version: str) -> None:
+def cargo_workspace_edit(cargo_toml: Path, new_version: str) -> str:
     text = cargo_toml.read_text(encoding="utf-8")
-    # Only rewrite the first version = "..." under [workspace.package]
-    parts = text.split("[workspace.package]", 1)
-    if len(parts) != 2:
+    section = WORKSPACE_PACKAGE_RE.search(text)
+    if not section:
         raise ValueError("missing [workspace.package]")
-    head, rest = parts
-    m = VERSION_LINE_RE.search(rest)
-    if not m:
-        raise ValueError("no version line in [workspace.package]")
-    rest2 = VERSION_LINE_RE.sub(rf"\g<1>{new_version}\g<3>", rest, count=1)
-    rest2 = CARGO_PIN_RE.sub(rf"\g<1>{new_version}\g<3>", rest2)
-    cargo_toml.write_text(head + "[workspace.package]" + rest2, encoding="utf-8")
+    body, count = VERSION_LINE_RE.subn(
+        lambda m: m[1] + m[2] + new_version + m[2] + m[4], section["body"], count=1
+    )
+    if not count:
+        raise ValueError("no editable version line in [workspace.package]")
+    edited = text[: section.start("body")] + body + text[section.end("body") :]
+    deps = tomllib.loads(text)["workspace"].get("dependencies", {})
+    pins = {
+        name
+        for name, dep in deps.items()
+        if isinstance(dep, dict)
+        and dep.get("package", name).startswith("seikika-")
+        and dep.get("path", "").startswith("crates/")
+        and dep.get("version", "").startswith("=")
+    }
+    section = WORKSPACE_DEPS_RE.search(edited)
+    if pins and section:
+        body = section["body"]
+        for name in pins:
+            pattern = rf"""^([ \t]*{re.escape(name)}[ \t]*=[ \t]*\{{[^}}\n]*?\bversion[ \t]*=[ \t]*)(["'])=[^"'\n]+\2"""
+            body = re.sub(
+                pattern,
+                lambda m: m[1] + m[2] + "=" + new_version + m[2],
+                body,
+                flags=re.M,
+            )
+        edited = edited[: section.start("body")] + body + edited[section.end("body") :]
+    workspace = tomllib.loads(edited)["workspace"]
+    if workspace["package"]["version"] != new_version:
+        raise ValueError("Cargo workspace version did not match the release plan")
+    for name in pins:
+        if workspace["dependencies"][name]["version"] != "=" + new_version:
+            raise ValueError(f"cannot update Cargo workspace dependency pin {name!r}")
+    return edited
 
 
-def write_yaml_version(path: Path, new_version: str) -> None:
+def yaml_edit(path: Path, new_version: str) -> str:
     text = path.read_text(encoding="utf-8")
     if not YAML_VERSION_RE.search(text):
         raise ValueError(f"no version: in {path}")
-    path.write_text(
-        YAML_VERSION_RE.sub(rf"\g<1>{new_version}\g<3>", text, count=1),
-        encoding="utf-8",
-    )
+    return YAML_VERSION_RE.sub(rf"\g<1>{new_version}\g<3>", text, count=1)
 
 
 def read_yaml_name(path: Path) -> str:
@@ -132,7 +153,7 @@ def read_yaml_name(path: Path) -> str:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        m = YAML_NAME_RE.match(stripped)
+        m = YAML_NAME_RE.match(line)
         if m:
             return m.group(1)
     raise ValueError(f"no name: in {path}")
@@ -154,6 +175,8 @@ def logical_name_for_include(root: Path, kind: str, path: Path) -> str:
         name = read_yaml_name(path)
         # Prefer YAML name; dirname should match for live packages.
         return name
+    if kind == "npm":
+        return read_manifest(path)["name"]
     if kind == "action":
         rel = path.parent.resolve().relative_to(root.resolve())
         return str(rel).replace("\\", "/")
@@ -181,12 +204,10 @@ def resolve_registry(root: Path, config: dict[str, Any]) -> dict[str, dict[str, 
         kind = spec.get("kind")
         globs = spec.get("globs")
         if not kind or not isinstance(globs, list) or not globs:
+            raise ValueError(f"includes[{idx}] requires kind and non-empty globs list")
+        if kind not in {"seikika-package", "action", "npm"}:
             raise ValueError(
-                f"includes[{idx}] requires kind and non-empty globs list"
-            )
-        if kind not in {"seikika-package", "action"}:
-            raise ValueError(
-                f"includes[{idx}]: kind must be seikika-package or action, got {kind!r}"
+                f"includes[{idx}]: kind must be npm, seikika-package or action, got {kind!r}"
             )
         for path in expand_globs(root, [str(g) for g in globs]):
             try:
@@ -218,123 +239,153 @@ def resolve_registry(root: Path, config: dict[str, Any]) -> dict[str, dict[str, 
                     existing["kind"] = kind
                 continue
             registry[name] = entry
+    for name, entry in registry.items():
+        if entry.get("kind") not in {
+            "npm",
+            "seikika-package",
+            "cargo-workspace",
+            "plugin",
+            "action",
+        }:
+            raise ValueError(f"{name}: unknown registry kind {entry.get('kind')!r}")
+        path = (root / entry["path"]).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError(f"{name}: expected a file in the checkout: {path}")
+        entry["path"] = path.relative_to(root).as_posix()
     return registry
 
 
-def package_paths_to_version(
-    root: Path, registry: dict[str, dict[str, Any]]
-) -> list[Path]:
-    """Paths of seikika-package manifests to bump under lockstep."""
-    paths: list[Path] = []
-    for meta in registry.values():
-        if meta.get("kind") != "seikika-package":
-            continue
-        rel = meta.get("path")
-        if not rel:
-            continue
-        paths.append(root / rel)
-    return paths
-
-
-def update_changelog(path: Path, new_version: str, entries: list[str]) -> None:
+def changelog_edit(path: Path, new_version: str, entries: list[str]) -> str:
     today = date.today().isoformat()
     text = path.read_text(encoding="utf-8") if path.exists() else "# Changelog\n\n"
     bullets = "\n".join(f"- {e}" for e in entries) if entries else "- Release."
     section = f"## {new_version} — {today}\n\n{bullets}\n\n"
-    marker = "## Unreleased"
-    if marker in text:
-        idx = text.index(marker)
-        # Find end of Unreleased heading line
-        nl = text.find("\n", idx)
-        after = text[nl + 1 :] if nl != -1 else ""
-        # Skip blank lines and keep existing Unreleased body out (consumed)
-        # Insert new section after Unreleased header, clearing prior Unreleased body
-        # until next ## heading
-        rest = after
-        next_h = re.search(r"^## ", rest, re.M)
-        if next_h:
-            rest = rest[next_h.start() :]
-        else:
-            rest = ""
-        text = text[: nl + 1] + "\n" + section + rest
-    else:
-        # Insert after title
-        if text.startswith("#"):
-            nl = text.find("\n")
-            text = text[: nl + 1] + "\n## Unreleased\n\n" + section + text[nl + 1 :]
-        else:
-            text = "# Changelog\n\n## Unreleased\n\n" + section + text
-    path.write_text(text, encoding="utf-8")
+    heading = re.search(r"^## Unreleased[ \t]*$", text, re.M)
+    if heading:
+        return (
+            text[: heading.end()]
+            + "\n\n"
+            + section.rstrip()
+            + "\n"
+            + text[heading.end() :]
+        )
+    if text.startswith("# "):
+        title, _, rest = text.partition("\n")
+        return title + "\n\n## Unreleased\n\n" + section + rest.lstrip("\n")
+    return "# Changelog\n\n## Unreleased\n\n" + section + text
 
 
-def collect_pending(
-    root: Path, registry: dict[str, dict[str, Any]]
-) -> tuple[str, list[str], list[Path]]:
-    """Return (bump_kind, summaries, files) aggregating all pending changesets."""
-    files = list_changeset_files(root / ".changeset")
-    if not files:
-        raise SystemExit("no pending changesets")
-    kinds: list[str] = []
-    summaries: list[str] = []
-    for path in files:
-        bumps, body = parse_frontmatter(path.read_text(encoding="utf-8"))
-        if not bumps:
-            raise ValueError(f"{path.name}: empty frontmatter")
-        unknown = sorted(set(bumps) - set(registry))
-        if unknown:
-            raise ValueError(
-                f"{path.name}: unknown package(s) {unknown}; "
-                f"known: {sorted(registry)}"
-            )
-        kinds.extend(bumps.values())
-        if body:
-            # one summary line per changeset file
-            first = body.strip().splitlines()[0].strip()
-            summaries.append(first)
-    return max_bump(kinds), summaries, files
+def commit_edits(root: Path, edits: dict[Path, str], consumed: list[Path]) -> None:
+    """Prepare replacements on the checkout filesystem and undo a failed installation."""
+    with tempfile.TemporaryDirectory(prefix=".release-", dir=root) as tmp:
+        stage = Path(tmp)
+        replacements = {}
+        for index, (target, content) in enumerate(edits.items()):
+            prepared = stage / f"new-{index}"
+            prepared.write_text(content, encoding="utf-8")
+            if target.exists():
+                shutil.copymode(target, prepared)
+            replacements[target] = prepared
+
+        installed = []
+        try:
+            for index, target in enumerate([*edits, *consumed]):
+                backup = None
+                if target in consumed or target.exists():
+                    backup = stage / f"old-{index}"
+                    os.replace(target, backup)
+                installed.append((target, backup))
+                if target in replacements:
+                    os.replace(replacements[target], target)
+        except BaseException:
+            for target, backup in reversed(installed):
+                if backup is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    os.replace(backup, target)
+            raise
 
 
-def apply(root: Path, *, dry_run: bool = False) -> str:
+def apply(root: Path, *, dry_run: bool = False) -> None:
     config = load_config(root)
     registry = resolve_registry(root, config)
-    if "seikika" not in registry:
-        raise ValueError("registry must define seikika (cargo-workspace)")
-    bump_kind, summaries, files = collect_pending(root, registry)
-    cargo_meta = registry["seikika"]
-    cargo_path = root / cargo_meta["path"]
-    old = read_cargo_workspace_version(cargo_path)
-    new = bump_semver(old, bump_kind)
-    changelog = root / config.get("changelog", "CHANGELOG.md")
+    files = list_changeset_files(root / ".changeset")
+    if not files:
+        print("No pending changesets")
+        return
 
-    package_paths = package_paths_to_version(root, registry)
-
-    if dry_run:
-        print(f"would bump {old} -> {new} ({bump_kind})")
-        print(f"would update {changelog}")
-        for p in package_paths:
-            print(f"would update {p}")
-        print(f"would remove {len(files)} changeset(s)")
-        return new
-
-    write_cargo_workspace_version(cargo_path, new)
-    update_changelog(changelog, new, summaries)
-    for p in package_paths:
-        if p.exists():
-            write_yaml_version(p, new)
+    requested = {}
+    notes: dict[str, list[str]] = {}
+    portable_notes = []
     for path in files:
-        path.unlink()
-    print(f"applied {old} -> {new}; removed {len(files)} changeset(s)")
-    print(
-        f"next: git commit, merge Version PR if any, then: "
-        f"git tag v{new} && git push origin v{new}"
-    )
-    return new
+        try:
+            bumps, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+            if not bumps:
+                raise ValueError("empty frontmatter")
+            unknown = sorted(set(bumps) - set(registry))
+            if unknown:
+                raise ValueError(
+                    f"unknown package(s) {unknown}; known: {sorted(registry)}"
+                )
+        except ValueError as exc:
+            raise ValueError(f"{path.name}: {exc}") from exc
+        summary = body.splitlines()[:1]
+        for name, kind in bumps.items():
+            requested[name] = max_bump([requested.get(name, "patch"), kind])
+            notes.setdefault(name, []).extend(summary)
+        if any(registry[name]["kind"] != "npm" for name in bumps):
+            portable_notes.extend(summary)
+
+    edits, releases = plan_npm(root, registry, requested)
+    portable = [
+        kind for name, kind in requested.items() if registry[name]["kind"] != "npm"
+    ]
+    for name, version in sorted(releases.items()):
+        path = (root / registry[name]["path"]).with_name("CHANGELOG.md")
+        edits[path] = changelog_edit(
+            path, version, notes.get(name) or ["Update internal dependencies."]
+        )
+        print(f"{name} -> {version}")
+    if portable:
+        if registry.get("seikika", {}).get("kind") != "cargo-workspace":
+            raise ValueError("portable changes require seikika (cargo-workspace)")
+        cargo = root / registry["seikika"]["path"]
+        old = read_cargo_workspace_version(cargo)
+        new = bump_semver(old, max_bump(portable))
+        edits[cargo] = cargo_workspace_edit(cargo, new)
+        changelog = root / config.get("changelog", "CHANGELOG.md")
+        if changelog in edits:
+            raise ValueError(f"portable and npm changelogs overlap: {changelog}")
+        edits[changelog] = changelog_edit(changelog, new, portable_notes)
+        for entry in registry.values():
+            if entry["kind"] == "seikika-package":
+                path = root / entry["path"]
+                edits[path] = yaml_edit(path, new)
+        print(f"seikika {old} -> {new}")
+    inputs = {root / ".changeset" / "config.json", *files}
+    for path in edits:
+        if (
+            not path.resolve().is_relative_to(root)
+            or path.is_symlink()
+            or path.resolve() in inputs
+            or not path.parent.is_dir()
+            or (path.exists() and not path.is_file())
+        ):
+            raise ValueError(f"invalid release output path: {path}")
+        print(f"update {path.relative_to(root)}")
+    for path in files:
+        print(f"remove {path.relative_to(root)}")
+    if not dry_run:
+        commit_edits(root, edits, files)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--root", type=Path, default=None, help="repo root (default: parent of scripts/)"
+        "--root",
+        type=Path,
+        default=None,
+        help="repo root (default: parent of scripts/)",
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
@@ -349,7 +400,9 @@ def main(argv: list[str] | None = None) -> int:
         registry = resolve_registry(root, config)
         for name in sorted(registry):
             meta = registry[name]
-            print(f"{name}\t{meta.get('kind')}\t{meta.get('path')}\t{meta.get('source')}")
+            print(
+                f"{name}\t{meta.get('kind')}\t{meta.get('path')}\t{meta.get('source')}"
+            )
         return 0
     apply(root, dry_run=args.dry_run)
     return 0

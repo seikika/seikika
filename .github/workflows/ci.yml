@@ -36,8 +36,11 @@ jobs:
           if test -n "$changed"; then
             echo '::notice file=.seikika/waivers.yaml::Review release workflow security waivers against the changed cargo-dist configuration or template.'
           fi
-      - name: Portable changeset applicator fixtures
-        run: python3 scripts/test-apply-changesets.py
+      - name: Portable and npm release planning and workflow rehearsals
+        run: |
+          python3 scripts/test-apply-changesets.py
+          python3 scripts/test-npm-changesets.py
+          python3 scripts/test-version-packages.py
       - name: Assessment planner, result validation and admission fixtures
         run: python3 scripts/test-assessment-pr.py
       - name: Standard rebellion simulation oracles and workload measurements

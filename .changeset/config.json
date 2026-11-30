@@ -10,6 +10,11 @@
   "___comment": "Portable registry (Option B). Explicit registry entries plus includes globs; @changesets/cli is not required.",
   "includes": [
     {
+      "kind": "npm",
+      "globs": ["npm/ui-kit/package.json", "npm/report-ui/package.json"],
+      "description": "Public npm manifests; versions are independent of the Cargo tag."
+    },
+    {
       "kind": "seikika-package",
       "globs": ["packages/*/seikika-package.yaml"],
       "description": "Logical changeset name = YAML name: (usually packages/<name>/)"

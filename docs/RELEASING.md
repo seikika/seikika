@@ -6,7 +6,8 @@ A version tag releases every distable binary (D90). Nothing is built by hand.
 
 Seikika uses **portable Changesets** (Option B): contributors add `.changeset/*.md`
 files; `scripts/apply-changesets.py` bumps Cargo, `CHANGELOG.md`, and package YAML
-under **lockstep** (versions match the git tag). `@changesets/cli` is not required.
+under **lockstep** (versions match the git tag). It also plans independent releases for
+registered public npm packages. Python 3.11+ runs the planner with its standard library.
 
 The registry in `.changeset/config.json` lists special cases (`seikika`, plugins) and
 **`includes` globs** for `packages/*/seikika-package.yaml` and `actions/*/action.yml`,
@@ -18,7 +19,7 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages**
    PR that runs the applicator and deletes consumed changesets.
 3. Merge the Version Packages PR when ready.
-4. Run the [assessment preflight](#assessment-preflight), then tag and push (human step for now):
+4. For a portable release, run the [assessment preflight](#assessment-preflight), then tag and push (human step for now):
 
    ```bash
    VERSION=$(python3 -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text())["workspace"]["package"]["version"])')
@@ -37,11 +38,61 @@ python3 scripts/apply-changesets.py --dry-run
 python3 scripts/apply-changesets.py
 ```
 
-Fixture check (fixtures live under `pkg-fixture/`, not `packages/**`):
+Run the fixtures, the offline npm pack/install suite, and the scratch Git workflow rehearsal
+with Python, Node/npm, Cargo and Git:
 
 ```bash
 python3 scripts/test-apply-changesets.py
+python3 scripts/test-npm-changesets.py
+python3 scripts/test-version-packages.py
 ```
+
+Run the applicator in a clean checkout. Preview and apply validate the same proposed
+writes and removals. Apply stages replacements and restores the original files on an
+ordinary write or removal failure. Use one planner per checkout. After a hard process
+interruption, discard the disposable checkout and regenerate from the same base.
+Empty queues succeed without generating a release. After a
+manual portable bump, run `cargo update --workspace` and review `Cargo.lock` too.
+The workflow does that step when `Cargo.toml` changes.
+
+The workflow regenerates the reserved `changeset-release/version-packages` branch
+from the checked-out main commit. It checks the remote base and pushes with an
+explicit lease. If main advanced or the lease fails, rerun from current main. A
+branch push and a PR creation are separate operations. If PR creation is denied,
+look up the candidate SHA, compare it against current main and have a maintainer
+open the PR from that branch or retry the workflow. A retry can reuse a candidate
+with the same parent and tree. A successful run with an empty queue leaves any old
+branch alone. The release owner can inspect it before deciding its disposition.
+
+### npm release planning
+
+The `npm` include lists the two public manifests consumed by the publish workflow.
+In another checkout use `{"kind":"npm","globs":["modules/*/package.json"]}` for a
+directory of public workspaces, or register an individual `npm` manifest by name and
+path. Keep private apps outside these globs. The same CLI accepts `--root PATH` for
+an npm-only repository with a `.changeset/config.json` and no Cargo registry entry.
+Register every public dependent that should get an automatic release.
+
+| Release input | Candidate behavior |
+|---|---|
+| Public npm name | Apply its highest requested bump to its own stable `X.Y.Z` and add a section to its adjacent `CHANGELOG.md`. |
+| Portable name | Apply the highest portable bump to Cargo and all package YAML. Actions ship on the tag and plugin entries keep their existing portable behavior. |
+| Both names | Plan both sets of edits before consuming any intent. An npm major alone cannot raise the Cargo version. |
+| Internal npm range | Support exact, caret and tilde stable versions. Keep a compatible range. For an incompatible range, update its lower bound and patch the dependent, propagating through the registered graph. An incompatible peer requires a major. An explicit higher bump wins. |
+| npm lockfile | Support linked workspaces and standalone manifests in root `package-lock.json` v3, or a lockless npm project. Review workspace versions and ranges, then run `npm ci` when locked. An unregistered locked importer whose range would break must be aligned before release planning. |
+| pnpm lockfile | Use workspace links with `workspace:*`, `workspace:^` or `workspace:~` between registered packages. pnpm resolves these at pack time. Linked importer paths and specifiers stay valid in the lock. Check with a frozen install and inspect the packed manifests. |
+
+Changeset frontmatter, independent maximum bumps, dependent releases and the
+separation of versioning from publishing follow the [upstream release
+model](https://github.com/changesets/changesets/blob/e7b07117723c9c24568a48a35638aa582958315e/docs/guide/technical-decisions.md).
+The portable CLI reads a flat name-to-bump map and uses the first summary line.
+Its explicit registry, one portable lockstep group, and conservative patch for
+out-of-range dev dependencies are local policy. Full YAML, npm aliases or compound
+ranges for internal dependencies, arbitrary upstream config, prereleases, snapshot
+versions and yarn lockfile updates are outside this contract. For a new public
+package, opt into planning and separately update the publish allowlist and trust
+configuration described under [Public frontend packages](#public-frontend-packages).
+
 
 ## Cut a release (manual / after Version PR)
 
