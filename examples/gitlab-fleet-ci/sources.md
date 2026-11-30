@@ -8,7 +8,7 @@ that change appears on the default branch.
 
 | Source | What it establishes | Consequence for this audit |
 | --- | --- | --- |
-| Local workspace | The bytes a developer is editing, including uncommitted changes | Send the proposed root file to GitLab for linting in project context. A local edit to an included file needs a committed ref for the complete tree. |
+| Local workspace | The bytes a developer is editing, including uncommitted changes | Send the proposed root file to GitLab for linting in project context. The preview resolves includes from the remote default branch. To validate a complete candidate tree, commit it and call GitLab’s existing-configuration lint endpoint at its SHA. |
 | Group projects and CI Lint APIs | Visible, active projects and GitLab’s own interpretation of the CI configuration at each SHA | The administrator needs one credential. One branch lookup and one lint request per nonempty project supply the score. The server can resolve project-local includes. |
 | Repository files or Git blobs | The bytes at a known path and revision | A good fit for an offline scanner that understands those inputs. Seikika’s GitHub example enumerates trees and reads pinned workflow blobs for zizmor. Additional rule inputs, such as local actions and runner labels, can change an actionlint result. |
 | Partial clone and sparse checkout | A local Git tree and a selected working set | Appropriate for tools that need sibling files or Git metadata. The operator still maintains a checkout or temporary tree per revision and must decide which paths the tool needs. |
@@ -17,7 +17,8 @@ that change appears on the default branch.
 The GitLab source checks up to four projects concurrently. A rate-limited request with a numeric
 `Retry-After` of at most 60 seconds gets one retry. Persistent errors produce an unknown for
 that project. An inventory error fails the snapshot. The default CLI resync budget is 900 seconds
-(`SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS` overrides it). Measure coverage, elapsed time and
+(`SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS` overrides it). The served portal has a fixed
+600-second deadline per full resync. Measure coverage, elapsed time and
 rate limits on the tenant before selecting a refresh schedule. The acceptance scenario
 exercises a group and subgroup. It does not measure thousand-project throughput.
 

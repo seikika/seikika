@@ -21,11 +21,11 @@ On November 30, 2026, the acceptance run created three private projects on GitLa
 | Group report after commit | Pass | Pass | Unknown |
 | Served portal after commit | Pass | Pass | Unknown |
 
-GitLab’s diagnostic identified the invalid script type. The repaired project kept the same project ID and acquired a new commit SHA. The CI workflow runs this scenario in its `gitlab-acceptance` job. Its `gitlab-example-reports` artifact contains the initial scores, the proposal alongside the central verdict, and the final static and served reports. [Passing acceptance run](https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693) · [Download that run’s reports](https://github.com/seikika/seikika/actions/runs/46451450755/artifacts/15395230123) · [Inspect the recorded revisions and rule results](https://github.com/seikika/seikika/blob/main/examples/gitlab-fleet-ci/verified.json)
+GitLab’s diagnostic identified the invalid script type. The repaired project kept the same project ID and acquired a new commit SHA. The CI workflow runs this scenario in its `gitlab-acceptance` job. Its `gitlab-example-reports` artifact contains the initial scores, the proposal alongside the central verdict, and the final static and served reports. [Passing acceptance run](https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693) · [Download that run’s reports](https://github.com/seikika/seikika/actions/runs/46451450755/artifacts/15395230123) · [Inspect the separate local GitLab CE run’s revisions and rule results](https://github.com/seikika/seikika/blob/main/examples/gitlab-fleet-ci/verified.json)
 
 ## Try the report on your laptop
 
-From a [source checkout with the CLI built](/start/install/), run these commands at the repository root. The replay uses three example projects and needs no GitLab account.
+From a [source checkout with the CLI built](https://seikika.com/start/install/), run these commands at the repository root. The replay uses three example projects and needs no GitLab account.
 
 ```sh
 export PATH="$PWD/target/debug:$PATH"
@@ -65,7 +65,7 @@ From a project working copy, pass its numeric GitLab project ID, edited root CI 
 python3 /path/to/seikika/examples/gitlab-fleet-ci/preview.py 102 .gitlab-ci.yml --out /tmp/proposed-ci
 ```
 
-For this write-method API, use a project or personal access token with the `api` scope and permission to create pipelines. The preview sends your edited file to that project’s CI Lint endpoint. GitLab resolves includes against the remote project, so a local change to an included file needs a committed ref for a full audit. The preview scores the result with the operator’s `standard.yaml`. The preview exits zero when the project meets the shared campaign target. The group’s score still describes the recorded commit until the team merges and the operator audits again. Teams can adopt this preview independently, including in repository CI.
+For this write-method API, use a project or personal access token with the `api` scope and permission to create pipelines. The preview sends your edited file to that project’s CI Lint endpoint. GitLab resolves local includes from the remote default branch. To check changes spanning several files, commit the candidate tree to a branch and use `GET /projects/:id/ci/lint?content_ref=<commit-sha>`. The preview scores the result with the operator’s `standard.yaml`. The preview exits zero when the project meets the shared campaign target. The group’s score still describes the recorded commit until the team merges and the operator audits again. Teams can adopt this preview independently, including in repository CI.
 
 ### Compare the proposal with the group score
 
@@ -83,7 +83,7 @@ Open the project in the catalog to compare the committed revision with the propo
 
 ## Serve the same standard
 
-Run `seikika serve "$example" --listen 127.0.0.1:8080` with the connector installed and the same group settings. Open [the local report](http://127.0.0.1:8080/report/?as=operator). For an organization deployment, configure storage, authentication and reader permissions before exposing the portal. [Deploy and operate a portal](/operators/deploy/)
+Run `seikika serve "$example" --listen 127.0.0.1:8080` with the connector installed and the same group settings. Open [the local report](http://127.0.0.1:8080/report/?as=operator). If the initial inventory read fails, the freshness timer has no successful read to refresh. Check the connector error, rerun the local group report to confirm access, then restart the portal to request a fresh inventory. For an organization deployment, configure storage, authentication and reader permissions before exposing the portal. [Deploy and operate a portal](https://seikika.com/operators/deploy/)
 
 The group listing establishes the project inventory. A branch read pins each lint request to the commit under review. GitLab resolves the pipeline configuration, so the operator avoids cloning every repository. Static lint checks pipeline definition validity. Job execution, runner availability, security findings and unpinned external includes need other evidence. For GitHub Actions, the [GitHub organization example](https://github.com/seikika/seikika/tree/main/examples/github-org-federation) reads immutable workflow blobs and uses zizmor offline. [GitLab Groups API](https://docs.gitlab.com/api/groups/#list-projects) · [GitLab CI Lint API](https://docs.gitlab.com/api/lint/)
 

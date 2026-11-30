@@ -12,7 +12,7 @@ An organization administrator can inventory workflows before individual reposito
 
 ## Trace a finding
 
-Open the fixture scorecards and select **zizmor workflow audit**. A clean workflow reaches gold. A workflow with a low-severity finding reaches silver. An incomplete audit leaves the rule unknown. Follow a finding to its workflow path and line, then compare the next snapshot after the owner fixes it. The organization's published snapshot is a separate view built from public repositories. [Browse the public organization](/demo/organization/)
+Open the fixture scorecards and select **zizmor workflow audit**. A clean workflow reaches gold. A workflow with a low-severity finding reaches silver. An incomplete audit leaves the rule unknown. Inspect the workflow path and line recorded in the fixture. To open a real pinned file, use the source link in the organization’s published snapshot. Compare a later snapshot after the owner fixes the finding. [Browse the public organization](https://seikika.com/demo/organization/)
 
 ## Verify the fixture
 

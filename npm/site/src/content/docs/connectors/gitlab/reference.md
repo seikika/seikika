@@ -17,7 +17,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 | `apiUrl` | Instance URL plus `/api/v4` | Override the API root when a proxy exposes it elsewhere. |
 | `token` | `GITLAB_TOKEN`, if set | Supply a secret reference to a token with `read_api` and visibility of the group. |
 | `minAccess` | `30` (Developer) | Minimum numeric access level for a direct member to appear in the group’s members list. |
-| `ciLint` | `false` | Set to `true` to check each active, group-owned project's CI configuration at its default branch commit, including projects in subgroups. |
+| `ciLint` | `false` | Requires an explicit `url` or `apiUrl` and an authenticated token. Enable it to check each active, group-owned project's CI configuration at its default branch commit, including projects in subgroups. |
 
 ## Connect a group
 

@@ -9,8 +9,11 @@ export async function getStaticPaths() {
 }
 
 export const GET: APIRoute = ({ params }) => {
-  const html = execFileSync(resolveSeikika(), [
-    'report', `examples/${params.example}`, '--fixtures', '-o', 'html',
-  ], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const cli = resolveSeikika();
+  const portal = `examples/${params.example}`;
+  const options = { cwd: REPO_ROOT, encoding: 'utf8' as const, maxBuffer: 32 * 1024 * 1024 };
+  execFileSync(cli, ['validate', portal], options);
+  execFileSync(cli, ['test', portal], options);
+  const html = execFileSync(cli, ['report', portal, '--fixtures', '-o', 'html'], options);
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 };

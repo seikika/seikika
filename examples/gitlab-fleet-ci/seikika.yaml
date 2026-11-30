@@ -14,7 +14,7 @@ connectors:
       url: ${env:GITLAB_URL}
       token: ${env:GITLAB_TOKEN}
       ciLint: true
-    records: [group, project]
-    refresh: {group: [external_ids], project: [external_ids]}
-    freshness: {group: 1h, project: 1h}
+    records: [project]
+    refresh: {project: [external_ids]}
+    freshness: {project: 1h}
 tests: [standard.test.yaml]

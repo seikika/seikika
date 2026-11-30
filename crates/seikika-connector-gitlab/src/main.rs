@@ -51,20 +51,33 @@ fn is_commit_sha(value: &str) -> bool {
 impl GitLab {
     fn from_config(cfg: &Value, env_token: Option<String>) -> Result<GitLab, String> {
         let s = |k: &str| cfg.get(k).and_then(Value::as_str).map(str::to_owned);
-        let url = s("url").unwrap_or_else(|| "https://gitlab.com".into());
+        let ci_lint = match cfg.get("ciLint") {
+            None => false,
+            Some(value) => value.as_bool().ok_or("ciLint must be a boolean")?,
+        };
+        let api = match (s("apiUrl"), s("url")) {
+            (Some(api), _) => api,
+            (_, Some(url)) => format!("{}/api/v4", url.trim_end_matches('/')),
+            _ if ci_lint => return Err("ciLint requires an explicit GitLab url or apiUrl".into()),
+            _ => "https://gitlab.com/api/v4".to_owned(),
+        };
+        let token = s("token")
+            .filter(|value| !value.trim().is_empty())
+            .or(env_token)
+            .filter(|value| !value.trim().is_empty());
+        if ci_lint && token.is_none() {
+            return Err("ciLint requires an authenticated GitLab token".into());
+        }
         Ok(GitLab {
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(30))
                 .build()
                 .map_err(|e| e.to_string())?,
-            api: s("apiUrl").unwrap_or_else(|| format!("{}/api/v4", url.trim_end_matches('/'))),
+            api,
             group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
-            token: s("token").filter(|t| !t.is_empty()).or(env_token),
-            ci_lint: match cfg.get("ciLint") {
-                None => false,
-                Some(value) => value.as_bool().ok_or("ciLint must be a boolean")?,
-            },
+            token,
+            ci_lint,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -392,6 +405,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn audit_requires_a_destination_even_when_a_token_is_available() {
+        let config = json!({"ciLint":true,"group":"acme","token":"synthetic"});
+        assert!(GitLab::from_config(&config, None).is_err());
+    }
+
+    #[test]
+    fn audit_requires_a_token_even_when_the_destination_is_set() {
+        let config = json!({"ciLint":true,"group":"acme","url":"https://gitlab.example"});
+        assert!(GitLab::from_config(&config, None).is_err());
+    }
+
+    #[test]
     fn recognizes_sha1_and_sha256_commit_ids() {
         assert!(is_commit_sha(&"a".repeat(40)));
         assert!(is_commit_sha(&"f".repeat(64)));
@@ -441,7 +466,7 @@ mod tests {
             }
         });
         let config = json!({"group":"acme", "apiUrl":api, "ciLint":true});
-        let source = GitLab::from_config(&config, None).unwrap();
+        let source = GitLab::from_config(&config, Some("synthetic".into())).unwrap();
         let project = json!({"id":7,"default_branch":"main"});
         let record = source.project_record(&project).await;
         server.await.unwrap();

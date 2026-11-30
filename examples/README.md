@@ -18,7 +18,8 @@ evidence:
 
 Describe the reader, starting state, commands, expected observations, one failure, and the
 limits of the evidence. The evidence link is optional. Set `fixtureReport: true` to have the site generate an
-openable scorecard from the example’s manifest and fixtures during each docs build. Label a fixture, local run or CI run
+openable scorecard from the example’s manifest and fixtures during each docs build. The build
+validates the manifest and runs its fixture assertions before publishing the scorecard. Label a fixture, local run or CI run
 precisely. Keep fixtures and acceptance assertions with the example. Build the docs with
 `pnpm docs:build` and open `/examples/<slug>/`. Removing the story removes its directory entry
 and detail route on the next build.
