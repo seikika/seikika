@@ -1,5 +1,5 @@
 ---
-title: Distinguish zero from missing telemetry
+title: Worked example — Distinguish zero from missing telemetry
 description: "A service owner sees a quiet dashboard during a rollout."
 sidebar:
   label: Worked example

@@ -1,5 +1,5 @@
 ---
-title: Trace the owner on a service page
+title: Worked example — Trace the owner on a service page
 description: "The payments team wants to keep its service description beside its code."
 sidebar:
   label: Worked example

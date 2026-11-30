@@ -1,5 +1,5 @@
 ---
-title: Reproduce a Ruff finding from the report
+title: Worked example — Reproduce a Ruff finding from the report
 description: "Two Ruff findings appear in a file, but the developer has already suppressed one in source."
 sidebar:
   label: Worked example

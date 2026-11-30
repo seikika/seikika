@@ -1,9 +1,12 @@
+type UseCase = { title: string; decision: string; evidence: string };
+
 export interface ConnectorProfile {
   name: string;
   family: string;
   runtime: 'in-image' | 'remote';
   headline: string;
   purpose: string;
+  useCases: [UseCase, UseCase, ...UseCase[]];
   technology: [string, string][];
   flow: [string, string, string];
   capabilities: [string, string][];
@@ -20,8 +23,25 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'GitHub',
     family: 'Source control',
     runtime: 'in-image',
-    headline: 'Find the repositories that still need branch protection.',
-    purpose: 'A team can own a service while its default branch still accepts unreviewed changes. Read branch protection and CODEOWNERS together so the person reviewing a repository can see both the gap and who can fix it.',
+    headline: 'Repository governance and app access',
+    purpose: 'Bring repository settings, code ownership, app installations and workflow runs into your portal. Each record can support a different review.',
+    useCases: [
+      {
+        title: 'Prioritize unprotected branches',
+        decision: 'A repository maintainer checks the default branch protection flag alongside CODEOWNERS to decide which team to ask for a review rule.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Review installed apps',
+        decision: 'An organization administrator checks which repositories their token can see for an installation and compares the app with the approved list before requesting removal or an exception.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Investigate an unreliable workflow',
+        decision: 'A CI maintainer checks the failure streak and failed run links for a workflow before deciding which runs to investigate.',
+        evidence: 'packages/github-actions/tests/fixtures/github-actions.ndjson',
+      },
+    ],
     technology: [
       ['GitHub', 'https://github.com/'],
       ['CODEOWNERS', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners'],
@@ -44,8 +64,25 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'Git files',
     family: 'Source control',
     runtime: 'in-image',
-    headline: 'Let teams publish service metadata where they review code.',
-    purpose: 'The payments team already maintains a Backstage descriptor in Git. Read its title, lifecycle and owner claim into the portal, and keep the repository as the place the team edits them.',
+    headline: 'Service descriptors and repository file checks',
+    purpose: 'Read the files that teams maintain in Git. Map a descriptor into the catalog, or check for a required file across repositories.',
+    useCases: [
+      {
+        title: 'Find the team for a service',
+        decision: 'A service owner maps a Backstage descriptor’s owner claim. The reference portal checks that claim against CODEOWNERS before directing a reader to the team.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Find repositories missing a README',
+        decision: 'A maintainer enables split mode and includes README.md in the file check. The repository’s hasReadme field identifies where to add onboarding instructions.',
+        evidence: 'examples/acme-live/seikika.yaml',
+      },
+      {
+        title: 'Discover APIs by system',
+        decision: 'An engineer uses the API descriptor’s system relation and lifecycle to find the interface to evaluate before building a new integration.',
+        evidence: 'examples/acme-live/seikika.yaml',
+      },
+    ],
     technology: [
       ['Git', 'https://git-scm.com/'],
       ['Backstage catalog format', 'https://backstage.io/docs/features/software-catalog/descriptor-format/'],
@@ -68,8 +105,20 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'GitLab',
     family: 'Source control',
     runtime: 'in-image',
-    headline: 'Trace a project through its GitLab namespace.',
-    purpose: 'Several teams can use the same short project name. Keep the numeric project identity and the full group path so an engineer can follow a project to its subgroup even in a deeply nested organization.',
+    headline: 'Project discovery and group membership',
+    purpose: 'Read project paths, subgroup ancestry and direct group members from a GitLab organization.',
+    useCases: [
+      {
+        title: 'Locate a project in a subgroup',
+        decision: 'An engineer follows a project’s namespace and parent groups to find the right project when several groups use the same short name.',
+        evidence: 'examples/nested-monorepo/.seikika/seikika.yaml',
+      },
+      {
+        title: 'Choose an approval group',
+        decision: 'A release operator filters direct members with minAccess, then maps the release group into portal policy to determine who can approve a change.',
+        evidence: 'examples/federated-actions/gitlab-org/seikika.yaml',
+      },
+    ],
     technology: [
       ['GitLab', 'https://about.gitlab.com/'],
       ['Groups API', 'https://docs.gitlab.com/api/groups/'],
@@ -91,8 +140,25 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'Workspace',
     family: 'Repository standards',
     runtime: 'in-image',
-    headline: 'Find a broken runbook link before the next on-call handoff.',
-    purpose: 'A README can pass review even when the runbook it links to has moved. Read the checkout, map broken links to a document and show the missing path on the repository’s docs scorecard.',
+    headline: 'Repository documentation and package inventory',
+    purpose: 'Inspect a checkout to score documentation or discover which packages and dependencies a team maintains.',
+    useCases: [
+      {
+        title: 'Repair a broken runbook link',
+        decision: 'An on-call maintainer looks at the source document and missing relative path to decide which link or file to repair.',
+        evidence: 'examples/repo-portal-starter',
+      },
+      {
+        title: 'Inventory direct Rust dependencies',
+        decision: 'A platform maintainer enables the dependency collector to compare a direct dependency’s declared requirement with its locked versions before planning an upgrade.',
+        evidence: '.seikika/seikika.yaml',
+      },
+      {
+        title: 'Select repositories for a standards rollout',
+        decision: 'An organization operator inventories repositories with the GitHub organization mode and chooses which child portals to bring into the rollout.',
+        evidence: 'examples/github-org-federation/public-connector.yaml',
+      },
+    ],
     technology: [
       ['Git', 'https://git-scm.com/'],
       ['Cargo metadata', 'https://doc.rust-lang.org/cargo/commands/cargo-metadata.html'],
@@ -116,8 +182,20 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'Runner',
     family: 'Repository standards',
     runtime: 'in-image',
-    headline: 'Carry a lint finding from CI to the line that needs a fix.',
-    purpose: 'A failing lint job tells the author that a check failed. Runner can preserve the file, rule, line and command so the author can reproduce one finding from the portal.',
+    headline: 'Lint findings and test results',
+    purpose: 'Run existing tools and turn their output into catalog records. The configured parser determines which questions a reader can answer.',
+    useCases: [
+      {
+        title: 'Triage an active lint finding',
+        decision: 'A developer uses the SARIF file, line, rule and suppression state to choose a finding to fix and reproduce it locally.',
+        evidence: 'packages/sarif/tests',
+      },
+      {
+        title: 'Find a crate with failing tests',
+        decision: 'A maintainer runs the cargo-test parser per workspace member and uses each crate’s test totals to choose which member to rerun.',
+        evidence: '.seikika/seikika.yaml',
+      },
+    ],
     technology: [
       ['SARIF 2.1.0', 'https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html'],
       ['Ruff', 'https://docs.astral.sh/ruff/'],
@@ -139,8 +217,20 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'SCIM',
     family: 'Identity',
     runtime: 'remote',
-    headline: 'Make a team membership change visible in the portal.',
-    purpose: 'When someone rotates off checkout, the identity provider already knows. Receive its next group update and use the resulting membership in the portal’s authorization model.',
+    headline: 'User directory and team access',
+    purpose: 'Receive users and groups from an identity provider. User attributes support directory lookups, while group updates feed the portal’s access policy.',
+    useCases: [
+      {
+        title: 'Find a colleague’s contact details',
+        decision: 'An authorized directory reader looks up a login and uses the provisioned display name and email to contact the right person.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Review access after a team change',
+        decision: 'A team lead checks the group’s member logins and parent after the provider sends an update. The portal policy uses those relationships to decide access.',
+        evidence: 'examples/reference-portal/authz/model.fga',
+      },
+    ],
     technology: [
       ['SCIM 2.0 protocol', 'https://www.rfc-editor.org/rfc/rfc7644'],
       ['SCIM resource schemas', 'https://www.rfc-editor.org/rfc/rfc7643'],
@@ -162,8 +252,20 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'Cloudflare Workers',
     family: 'Service operations',
     runtime: 'in-image',
-    headline: 'See which Worker version is taking production traffic.',
-    purpose: 'A deploy can succeed while most traffic still goes to the previous version. Attach the Worker’s rollout history to the service environment so an on-call engineer can read the split before investigating a release.',
+    headline: 'Worker deployments and scheduled jobs',
+    purpose: 'Read the versions assigned traffic on each Worker. Enable schedule collection to see which jobs Cloudflare is configured to invoke.',
+    useCases: [
+      {
+        title: 'Inspect a gradual rollout',
+        decision: 'An on-call engineer checks the active deployment’s version IDs and assigned percentages before deciding which version to investigate.',
+        evidence: 'examples/service-catalog/fixtures/cloudflare.ndjson',
+      },
+      {
+        title: 'Audit a scheduled Worker',
+        decision: 'A service owner compares the observed UTC cron expressions with the job’s intended cadence. An empty list after a successful read is a reason to check the trigger configuration.',
+        evidence: 'examples/service-catalog/emulator.py',
+      },
+    ],
     technology: [
       ['Cloudflare Workers', 'https://developers.cloudflare.com/workers/'],
       ['Gradual deployments', 'https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/'],
@@ -171,10 +273,11 @@ export const connectors: Record<string, ConnectorProfile> = {
     flow: ['Worker deployments', 'worker-deployments record', 'Production rollout history'],
     capabilities: [
       ['Service catalog', 'Join the observed Worker by name to a declared service environment.'],
+      ['Schedule inventory', 'Read the configured UTC expressions per Worker when schedule collection is enabled.'],
       ['Rollout inspection', 'Read the last five deployments, creation times, version IDs and traffic percentages.'],
     ],
-    kinds: ['worker-deployments'],
-    upstream: 'Cloudflare Workers Deployments API v4',
+    kinds: ['worker-deployments','worker-schedules'],
+    upstream: 'Cloudflare Workers Deployments and Schedules APIs v4',
     sync: 'Full read of configured Workers or refresh one target by ID.',
     story: 'Read an 80/20 production rollout',
     caption: 'At the fixture snapshot, the newer deployment assigns 80% to one version and 20% to the other. The previous deployment assigned 100% to one version.',
@@ -184,8 +287,20 @@ export const connectors: Record<string, ConnectorProfile> = {
     name: 'Grafana',
     family: 'Service operations',
     runtime: 'in-image',
-    headline: 'Read a service metric without losing what a missing series means.',
-    purpose: 'An on-call engineer needs to know whether a collector measured zero or stopped reporting. Put selected instant queries on the service page and keep a link to the dashboard for the investigation.',
+    headline: 'Service metrics and dashboard discovery',
+    purpose: 'Query Prometheus through Grafana and resolve the dashboard attached to a service environment. The data source query and dashboard lookup supply independent evidence.',
+    useCases: [
+      {
+        title: 'Triage a delayed collector',
+        decision: 'An on-call engineer compares the snapshot lag with the sample status and observation time to decide whether to investigate ingestion or a missing series.',
+        evidence: 'examples/service-catalog/fixtures/grafana.ndjson',
+      },
+      {
+        title: 'Check a dashboard handoff',
+        decision: 'A service owner checks whether the declared dashboard UID resolves before putting its link in a handoff. A dashboard lookup returning 404 leaves the link empty even if metric queries succeed.',
+        evidence: 'crates/seikika-connector-grafana/src/main.rs',
+      },
+    ],
     technology: [
       ['Grafana', 'https://grafana.com/oss/grafana/'],
       ['PromQL', 'https://prometheus.io/docs/prometheus/latest/querying/basics/'],

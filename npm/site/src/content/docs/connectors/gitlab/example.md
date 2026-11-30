@@ -1,5 +1,5 @@
 ---
-title: Find the group behind the store project
+title: Worked example — Find the group behind the store project
 description: "An engineer has a GitLab project called store and needs its place in a four-level group hierarchy."
 sidebar:
   label: Worked example

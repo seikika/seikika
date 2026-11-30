@@ -7,12 +7,9 @@ sidebar:
   order: 1
 ---
 
-import ConnectorSpotlight from '../../../components/ConnectorSpotlight.astro';
 import ConnectorDirectory from '../../../components/ConnectorDirectory.astro';
 
-Which version is taking production traffic? Who can approve a change to a repository? Each connector below reads one part of the answer. Your manifest maps its records into the service pages, relationships and scorecards your team uses.
-
-<ConnectorSpotlight />
+Choose a connector by the work your team needs to do. Open its guide to see the source records, supported uses and required configuration.
 
 <ConnectorDirectory />
 
@@ -21,3 +18,7 @@ Which version is taking production traffic? Who can approve a change to a reposi
 Seikika maintains these connectors. The guides cover the 0.2 source track. Build the connector and CLI from the same revision. Each guide lists the upstream interface, record kinds and refresh support. An `in-image` connector runs as a child process. SCIM runs as a separate provisioning service. [Installation](/start/install/#install-a-connector) · [Release availability](/start/versions/)
 
 Declare the record kinds in the manifest and map them to your portal’s entities. Store credentials in secret references. [Portal manifest](/operators/manifest/) · [Connector secrets](/operators/secrets/) · [Write a connector](/authors/connectors/)
+
+## Worked example
+
+During a rollout, an on-call engineer checks which Worker versions share traffic, then opens the service metrics to investigate a delay. Follow either part of the same fixture. [Cloudflare Workers example](/connectors/cloudflare/example/) · [Grafana example](/connectors/grafana/example/)

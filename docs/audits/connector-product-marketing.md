@@ -43,6 +43,27 @@ All eight use the same publication standard. Each row identifies the outcome ins
 
 The outcome test uses the same CLI and offline report bundle a reader gets. The service example’s fixed observations mirror its integration kit. The capture script sets the browser clock to the observation time so the Grafana screenshot shows the values the user saw then. The walkthrough explains how to inspect the historical fields today. Catalog readers can enlarge each screenshot and use the diagram, field labels and captions as text.
 
+## Breadth of use
+
+The first edition led with a rollout on the directory and one screenshot on each overview. That let a demonstration stand in for the connector’s scope. We compared how established catalogs explain their breadth, then checked each candidate use against the source implementation or a consuming manifest.
+
+| Market evidence | Design consequence |
+|---|---|
+| Backstage introduces catalog ownership and discovery as separate user needs. Port documents several scorecard decisions and illustrates each with a particular rule. [Backstage catalog](https://backstage.io/docs/features/software-catalog/) · [Port scorecard use cases](https://docs.port.io/governance/standards-and-compliance/examples/scorecard-use-cases/) | Name the decisions on the directory card. Use the overview for the actor, evidence and next action. A second screenshot of the same task adds no breadth. |
+| Okta describes both user lifecycle and group provisioning. Grafana exposes dashboard lookup separately from data source queries. [Okta SCIM](https://developer.okta.com/docs/concepts/scim/) · [Grafana dashboard API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/dashboard/) | Check the independent operations already present. SCIM can support contact lookup and membership review. Grafana can resolve an environment’s dashboard even when a series returns no data. |
+| Cloudflare separates deploy-time traffic allocation, rollback and scheduled invocations. A previous deployment can inform rollback planning, but both rollout inspection and rollback planning read the same history. Cron Triggers answer a separate operational question and have a script-scoped GET endpoint that accepts a Workers Metadata Read-Only token. [Deployments](https://developers.cloudflare.com/workers/versions-and-deployments/) · [Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) · [Schedules API](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/schedules/methods/get/) | Add schedule inventory as an opt-in record kind with its own snapshot and refresh. Keep the previous deployment payload and default request behavior. Show the UTC schedule and observation time. Actual invocation success requires execution evidence. |
+
+| Connector | Distinct decisions | Supporting evidence |
+|---|---|---|
+| GitHub | Route a branch-protection fix to its owner. Review an app’s installation scope. | [Protection, CODEOWNERS and installation mappings](../../examples/reference-portal/seikika.yaml) |
+| Git files | Identify the team responsible for a catalog component. Find repositories that need onboarding documentation. | [Descriptor authority](../../examples/reference-portal/seikika.yaml) · [README presence mapping](../../examples/acme-live/seikika.yaml) |
+| GitLab | Disambiguate a project by subgroup. Decide who qualifies for a release approval group. | [Project namespace](../../examples/nested-monorepo/.seikika/seikika.yaml) · [Approval tuples](../../examples/federated-actions/gitlab-org/seikika.yaml) |
+| Workspace | Repair a broken relative link. Plan a dependency upgrade against declared and locked versions. | [Document checks](../../examples/repo-portal-starter) · [Dependency collector](../../crates/seikika-connector-workspace/src/main.rs) |
+| Runner | Fix an active SARIF finding. Locate a Cargo member whose tests failed. | [SARIF fixtures](../../packages/sarif/tests) · [Per-crate jobs](../../.seikika/seikika.yaml) |
+| SCIM | Look up a colleague’s provisioned contact details. Review team membership used by access policy. | [User and group fields](../../examples/reference-portal/seikika.yaml) · [Authorization model](../../examples/reference-portal/authz/model.fga) |
+| Grafana | Triage collector lag. Check that the environment’s dashboard handoff resolves. | [Instant query samples](../../examples/service-catalog/fixtures/grafana.ndjson) · [Dashboard lookup and missing UID handling](../../crates/seikika-connector-grafana/src/main.rs) |
+| Cloudflare Workers | Inspect version traffic during a release. Audit a scheduled job’s configured cadence. | [Independent records](../../examples/service-catalog/fixtures/cloudflare.ndjson) · [Schedules API emulator](../../examples/service-catalog/emulator.py) |
+
 ## Sources
 
 - [Publishing standard](../design/connector-field-guides.md)

@@ -1,5 +1,5 @@
 ---
-title: Review who belongs to Checkout
+title: Worked example — Review who belongs to Checkout
 description: "Bob is rotating off the checkout team."
 sidebar:
   label: Worked example

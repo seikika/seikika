@@ -1,5 +1,5 @@
 ---
-title: Review an unprotected default branch
+title: Worked example — Review an unprotected default branch
 description: "The platform operator has an owner for checkout-web, but a service owner also needs to know whether changes to the default branch receive review."
 sidebar:
   label: Worked example

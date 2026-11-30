@@ -1,7 +1,8 @@
-//! Read bounded Cloudflare Workers rollout history through the Seikika stdio SDK.
+//! Read Cloudflare Workers deployment history and Cron Trigger schedules through the Seikika stdio SDK.
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG` carries `accountId`, `token`, optional `apiUrl`, and
 //! `targets` mapping service/environment pairs to Worker scripts.
+//! - `worker-schedules`: configured UTC cron expressions when includeSchedules is enabled.
 //! - `worker-deployments`: five recent rollouts with version IDs and traffic shares.
 
 use reqwest::{Client, Url};
@@ -11,7 +12,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const KIND: &str = "worker-deployments";
+const DEPLOYMENTS: &str = "worker-deployments";
+const SCHEDULES: &str = "worker-schedules";
 const DEPLOYMENTS_PER_WORKER: u8 = 5;
 
 #[derive(Deserialize)]
@@ -22,17 +24,27 @@ struct Config {
     token: Option<String>,
     #[serde(default)]
     targets: BTreeMap<String, String>,
+    #[serde(default)]
+    include_schedules: bool,
 }
 
 #[derive(Deserialize)]
-struct Envelope {
+struct Envelope<T> {
     success: bool,
-    result: Option<History>,
+    result: Option<T>,
 }
 
 #[derive(Deserialize)]
 struct History {
     deployments: Vec<Deployment>,
+}
+
+impl History {
+    fn recent(mut self) -> Vec<Deployment> {
+        // Cloudflare lists the currently serving deployment first.
+        self.deployments.truncate(DEPLOYMENTS_PER_WORKER.into());
+        self.deployments
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -48,6 +60,16 @@ struct Deployment {
 struct Version {
     version_id: String,
     percentage: f64,
+}
+
+#[derive(Deserialize)]
+struct Schedules {
+    schedules: Vec<Trigger>,
+}
+
+#[derive(Deserialize)]
+struct Trigger {
+    cron: String,
 }
 
 struct Cloudflare {
@@ -99,7 +121,7 @@ impl Cloudflare {
         Ok(Self { http, api, config })
     }
 
-    async fn read_worker(&self, worker: &str) -> Result<Value, String> {
+    fn request(&self, worker: &str, resource: &str) -> Result<reqwest::RequestBuilder, String> {
         let account = self
             .config
             .account_id
@@ -110,60 +132,64 @@ impl Cloudflare {
             .token
             .as_deref()
             .filter(|t| !t.is_empty())
-            .ok_or("Cloudflare Workers deployment read token required")?;
+            .ok_or("Cloudflare Workers read token required")?;
         let mut url = self.api.clone();
         url.path_segments_mut()
             .map_err(|_| "invalid Cloudflare API path")?
             .pop_if_empty()
-            .extend([
-                "accounts",
-                account,
-                "workers",
-                "scripts",
-                worker,
-                "deployments",
-            ]);
-        let response = self
-            .http
-            .get(url)
-            .bearer_auth(token)
-            .query(&[("page", 1), ("per_page", DEPLOYMENTS_PER_WORKER)])
-            .send()
-            .await
-            .map_err(|_| "Cloudflare deployment request failed")?;
-        if !response.status().is_success() {
-            return Err(format!(
-                "Cloudflare deployment request returned HTTP {}",
-                response.status().as_u16()
-            ));
-        }
-        let result = response
-            .json::<Envelope>()
-            .await
-            .map_err(|_| "invalid Cloudflare deployment response")?;
-        let history = recent_deployments(result)?;
+            .extend(["accounts", account, "workers", "scripts", worker, resource]);
+        Ok(self.http.get(url).bearer_auth(token))
+    }
+
+    async fn record(&self, kind: &str, target: &str, worker: &str) -> Result<Value, String> {
+        let (field, values) = match kind {
+            DEPLOYMENTS => {
+                let request = self
+                    .request(worker, "deployments")?
+                    .query(&[("page", 1), ("per_page", DEPLOYMENTS_PER_WORKER)]);
+                let history: History = read_result(request, "deployments").await?;
+                ("recent", json!(history.recent()))
+            }
+            SCHEDULES => {
+                let request = self.request(worker, "schedules")?;
+                let result: Schedules = read_result(request, "schedules").await?;
+                let mut expressions: Vec<_> =
+                    result.schedules.into_iter().map(|s| s.cron).collect();
+                expressions.sort();
+                ("cron", json!(expressions))
+            }
+            _ => return Err("unsupported record kind".into()),
+        };
         let observed_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|_| "system time precedes the Unix epoch")?
             .as_secs();
-        Ok(json!({"worker": worker, "observedAt": observed_at, "recent": history}))
-    }
-
-    async fn record(&self, target: &str, worker: &str) -> Result<Value, String> {
-        let mut record = self.read_worker(worker).await?;
-        record["target"] = json!(target);
-        Ok(record)
+        Ok(json!({"target": target, "worker": worker, "observedAt": observed_at, (field): values}))
     }
 }
 
-fn recent_deployments(result: Envelope) -> Result<Vec<Deployment>, String> {
-    let mut history = result
+async fn read_result<T: serde::de::DeserializeOwned>(
+    request: reqwest::RequestBuilder,
+    resource: &str,
+) -> Result<T, String> {
+    let response = request
+        .send()
+        .await
+        .map_err(|_| format!("Cloudflare {resource} request failed"))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "Cloudflare {resource} returned HTTP {}",
+            response.status().as_u16()
+        ));
+    }
+    let envelope: Envelope<T> = response
+        .json()
+        .await
+        .map_err(|_| format!("invalid Cloudflare {resource} response"))?;
+    envelope
         .result
-        .filter(|_| result.success)
-        .ok_or("Cloudflare deployment read was unsuccessful")?;
-    // Cloudflare defines the first entry as the deployment currently serving traffic.
-    history.deployments.truncate(DEPLOYMENTS_PER_WORKER.into());
-    Ok(history.deployments)
+        .filter(|_| envelope.success)
+        .ok_or_else(|| format!("Cloudflare {resource} read was unsuccessful"))
 }
 
 fn valid_slug(value: &str) -> bool {
@@ -181,41 +207,65 @@ impl Source for Cloudflare {
         env!("CARGO_PKG_VERSION")
     }
     fn capabilities(&self) -> Value {
-        json!({"refresh": {(KIND): ["external_ids"]}, "resync": [KIND], "max_concurrency": 1})
+        let mut kinds = vec![DEPLOYMENTS];
+        if self.config.include_schedules {
+            kinds.push(SCHEDULES);
+        }
+        let refresh: BTreeMap<_, _> = kinds.iter().map(|kind| (kind, ["external_ids"])).collect();
+        json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 
     async fn handle(&mut self, command: &Value, out: &mut Out) -> Result<(), String> {
         match command["command"].as_str() {
-            Some("resync")
-                if command["kinds"]
-                    .as_array()
-                    .is_some_and(|kinds| kinds.contains(&json!(KIND))) =>
-            {
-                let mut records = Vec::new();
-                for (target, worker) in &self.config.targets {
-                    records.push((
-                        format!("{KIND}:{target}"),
-                        self.record(target, worker).await?,
-                    ));
+            Some("resync") => {
+                let kinds = command["kinds"].as_array().ok_or("kinds required")?;
+                if kinds.is_empty()
+                    || kinds
+                        .iter()
+                        .any(|k| !matches!(k.as_str(), Some(DEPLOYMENTS | SCHEDULES)))
+                {
+                    return Err("unsupported record kind".into());
                 }
-                for (id, record) in records {
-                    out.record(KIND, &id, record);
+                for kind in [DEPLOYMENTS, SCHEDULES] {
+                    if !kinds.contains(&json!(kind)) {
+                        continue;
+                    }
+                    let mut records = Vec::new();
+                    if kind == DEPLOYMENTS || self.config.include_schedules {
+                        for (target, worker) in &self.config.targets {
+                            records.push((
+                                format!("{kind}:{target}"),
+                                self.record(kind, target, worker).await?,
+                            ));
+                        }
+                    }
+                    for (id, record) in records {
+                        out.record(kind, &id, record);
+                    }
+                    out.snapshot_complete(kind);
                 }
-                out.snapshot_complete(KIND);
             }
-            Some("refresh") if command["kind"] == KIND => {
+            Some("refresh") => {
+                let kind = command["kind"]
+                    .as_str()
+                    .filter(|k| matches!(*k, DEPLOYMENTS | SCHEDULES))
+                    .ok_or("unsupported record kind")?;
                 let ids = command["external_ids"]
                     .as_array()
                     .ok_or("external_ids required")?;
                 for id in ids {
                     let id = id.as_str().ok_or("expected a string external ID")?;
-                    if let Some((target, worker)) = id
-                        .strip_prefix("worker-deployments:")
-                        .and_then(|target| self.config.targets.get_key_value(target))
-                    {
-                        out.record(KIND, id, self.record(target, worker).await?);
+                    let target = id
+                        .split_once(':')
+                        .filter(|(prefix, _)| {
+                            *prefix == kind
+                                && (kind == DEPLOYMENTS || self.config.include_schedules)
+                        })
+                        .and_then(|(_, target)| self.config.targets.get_key_value(target));
+                    if let Some((target, worker)) = target {
+                        out.record(kind, id, self.record(kind, target, worker).await?);
                     } else {
-                        out.not_found(KIND, id);
+                        out.not_found(kind, id);
                     }
                 }
             }
@@ -245,6 +295,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn deployment_only_manifests_keep_their_original_registration() -> Result<(), String> {
+        for (config, expected) in [
+            (json!({}), vec![DEPLOYMENTS]),
+            (
+                json!({"includeSchedules": true}),
+                vec![DEPLOYMENTS, SCHEDULES],
+            ),
+        ] {
+            let source =
+                Cloudflare::new(serde_json::from_value(config).map_err(|e| e.to_string())?)?;
+            let capabilities = source.capabilities();
+            assert_eq!(capabilities["resync"], json!(expected));
+            let refresh = capabilities["refresh"]
+                .as_object()
+                .ok_or("missing refresh")?;
+            assert_eq!(refresh.len(), expected.len());
+            for kind in expected {
+                assert_eq!(refresh[kind], json!(["external_ids"]));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn retains_the_active_deployment_and_bounds_public_history() -> Result<(), String> {
         let upstream = json!({"success": true, "result": {"deployments": (0..7).map(|id| json!({
             "id": id.to_string(),
@@ -253,8 +327,9 @@ mod tests {
             "annotations": {"workers/message": "operator details"},
             "author_email": "author@example.test"
         })).collect::<Vec<_>>()}});
-        let response = serde_json::from_value(upstream).map_err(|error| error.to_string())?;
-        let recent = recent_deployments(response)?;
+        let response: Envelope<History> =
+            serde_json::from_value(upstream).map_err(|error| error.to_string())?;
+        let recent = response.result.ok_or("missing history")?.recent();
         assert_eq!(recent.len(), 5);
         assert_eq!(
             json!(recent[0]),
