@@ -1,6 +1,9 @@
 name: Publish npm packages
 
 on:
+  push:
+    branches: [main]
+    paths: [npm/ui-kit/package.json, npm/report-ui/package.json]
   workflow_dispatch:
     inputs:
       publish:
@@ -10,13 +13,29 @@ on:
 
 permissions: {contents: read}
 
-concurrency: {group: publish-npm, cancel-in-progress: false}
+concurrency: {group: publish-npm, queue: max}
 
 jobs:
-  pack:
+  gate:
     if: >-
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions: {contents: read, actions: read, pull-requests: read}
+    outputs:
+      selected: ${{ steps.release.outputs.selected }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: release
+        uses: ./.github/actions/merged-release # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {lane: npm}
+
+  pack:
+    needs: gate
+    if: needs.gate.outputs.selected != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,8 +59,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: inputs.publish
-    needs: pack
+    if: needs.gate.outputs.publish == 'true'
+    needs: [gate, pack]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-publish
@@ -56,6 +75,7 @@ jobs:
         with: {name: npm-packages, path: npm-packages}
       - name: Publish with npm trusted publishing
         id: upload
+        env: {APPROVED_PACKAGES: "${{ needs.gate.outputs.selected }}"}
         shell: bash
         run: |
           for package in ui astro-report; do
@@ -67,6 +87,11 @@ jobs:
             archive=${archives[0]}
             version=$(tar -xOzf "$archive" package/package.json | jq -er \
               --arg name "@seikika/$package" 'select(.name == $name) | .version')
+            echo "$package-version=$version" >> "$GITHUB_OUTPUT"
+            if [[ " $APPROVED_PACKAGES " != *" $package "* ]]; then
+              echo "@seikika/$package has no approved version change"
+              continue
+            fi
             version_url="https://registry.npmjs.org/@seikika%2f$package/$version"
             status=$(curl --silent --show-error --retry 3 --max-time 20 \
               --output /dev/null --write-out '%{http_code}' "$version_url")
@@ -79,7 +104,6 @@ jobs:
                 ;;
               *) echo "npm returned HTTP $status for @seikika/$package@$version" >&2; exit 1 ;;
             esac
-            echo "$package-version=$version" >> "$GITHUB_OUTPUT"
           done
 
   registry-smoke:

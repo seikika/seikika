@@ -10,6 +10,7 @@ on:
       - image/**
       - mise.toml
       - scripts/stage-image-archives.sh
+  workflow_call:
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:

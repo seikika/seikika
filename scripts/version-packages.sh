@@ -42,11 +42,12 @@ else
 fi
 
 # PR lookup failure is different from a successful empty result.
-number=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+number=$(gh api --method GET 'repos/{owner}/{repo}/pulls' -f base=main -f state=open \
+  -f "head=${GITHUB_REPOSITORY_OWNER}:$branch" --jq '.[0].number // empty')
 if [[ -n "$number" ]]; then
   echo "Updated Version Packages PR #$number"
 elif ! gh pr create --base main --head "$branch" --title "Version Packages" \
-  --body 'Review the generated manifests, changelogs and locks. After merge, follow docs/RELEASING.md for the separate Cargo tag and npm publish steps.'; then
+  --body 'Review the versions, changelogs and lockfiles in this diff. Merging authorizes the changed npm packages and, for a portable version bump, the crates, binary archives and release image. Publishing waits for CI on the merged revision. See docs/RELEASING.md for checks and retry instructions.'; then
   echo "Candidate is on $branch. An authorized maintainer can open its PR against main or retry Version Packages." >&2
   exit 1
 fi

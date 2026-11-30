@@ -77,9 +77,10 @@ supported lockfiles, private apps and differences from upstream Changesets.
 
 1. Contributors merge feature PRs **with** `.changeset/*.md` files (versions on `main` stay unchanged).
 2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages** PR that runs `scripts/apply-changesets.py`.
-3. Merge that PR when ready → versions + `CHANGELOG.md` land on `main`, consumed changesets are deleted.
-4. For a portable release, a maintainer tags `vX.Y.Z` on green `main`. For npm, maintainers use the separate publish dispatch (see `docs/RELEASING.md`).
-5. Existing `release.yml` / `image.yml` build archives, installers, attestations, and the GHCR image.
+3. Keep the PR open to collect more changes. Merge it when the versions and changelog are ready to release.
+4. After green CI on the merged SHA, the protected publishers release the changed npm packages and/or crates.
+   A portable release also runs the image rehearsal and registry smoke, tags the merge and builds the binaries and image.
+   See [Releasing Seikika](../docs/RELEASING.md) for setup and retry instructions.
 
 Local apply (dry-run first):
 

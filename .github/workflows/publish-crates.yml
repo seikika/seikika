@@ -1,6 +1,7 @@
 name: Publish Rust crates
 
 on:
+  push: {branches: [main], paths: [Cargo.toml]}
   workflow_dispatch:
     inputs:
       publish:
@@ -10,13 +11,30 @@ on:
 
 permissions: {contents: read}
 
-concurrency: {group: publish-crates, cancel-in-progress: false}
+concurrency: {group: publish-crates, queue: max}
 
 jobs:
-  package:
+  gate:
     if: >-
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions: {contents: read, actions: read, pull-requests: read}
+    outputs:
+      selected: ${{ steps.release.outputs.selected }}
+      publish: ${{ steps.release.outputs.publish }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: release
+        uses: ./.github/actions/merged-release # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {lane: portable}
+
+  package:
+    needs: gate
+    if: needs.gate.outputs.selected != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -34,7 +52,7 @@ jobs:
           cargo package --workspace --locked --allow-dirty
           python3 scripts/check-crates-release.py sdk target/package
       - name: Preserve the verified embedded assets
-        if: inputs.publish
+        if: needs.gate.outputs.publish == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: embedded-ui
@@ -45,7 +63,7 @@ jobs:
 
       - name: Find unpublished crates
         id: pending
-        if: inputs.publish
+        if: needs.gate.outputs.publish == 'true'
         shell: bash
         run: |
           cargo metadata --no-deps --format-version 1 --locked |
@@ -75,9 +93,18 @@ jobs:
           done < "$RUNNER_TEMP/crates.tsv"
           echo "packages=${pending[*]}" >> "$GITHUB_OUTPUT"
 
+  image-rehearsal:
+    needs: gate
+    if: needs.gate.outputs.tag != ''
+    uses: ./.github/workflows/image-rehearsal.yml # zizmor: ignore[self-repository] actionlint rejects $/
+
   publish:
-    if: inputs.publish && needs.package.outputs.packages != ''
-    needs: package
+    if: >-
+      !cancelled() && needs.gate.outputs.publish == 'true' &&
+      needs.package.result == 'success' && needs.package.outputs.packages !=
+      '' && (needs.gate.outputs.tag == '' || needs.image-rehearsal.result ==
+      'success')
+    needs: [gate, package, image-rehearsal]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: crates-io-publish
@@ -111,9 +138,29 @@ jobs:
 
   registry-smoke:
     if: >-
-      !cancelled() && inputs.publish && needs.package.result == 'success' &&
-      (needs.publish.result == 'success' || needs.publish.result == 'skipped')
-    needs: [package, publish]
+      !cancelled() && needs.gate.outputs.publish == 'true' &&
+      needs.package.result == 'success' && (needs.publish.result == 'success'
+      || (needs.publish.result == 'skipped' && needs.package.outputs.packages
+      == ''))
+    needs: [gate, package, publish]
     uses: ./.github/workflows/crates-registry-smoke.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
       version: ${{ needs.package.outputs.version }}
+
+  release-tag:
+    needs: [gate, image-rehearsal, registry-smoke]
+    if: >-
+      !cancelled() && needs.gate.outputs.tag != '' &&
+      needs.image-rehearsal.result == 'success' && needs.registry-smoke.result
+      == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write, actions: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Tag the reviewed commit and start cargo-dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.gate.outputs.tag }}
+        run: bash scripts/start-dist-release.sh

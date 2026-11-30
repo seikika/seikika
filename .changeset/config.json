@@ -42,7 +42,7 @@
   "policy": {
     "versioning": "lockstep",
     "changesetGuidance": "soft",
-    "tagAfterApply": "human",
+    "tagAfterApply": "after-merged-version-pr-and-crates-smoke",
     "lockstepNote": "On apply, Cargo workspace version and every packages/*/seikika-package.yaml version become the release version (matches git tag vX.Y.Z)."
   }
 }

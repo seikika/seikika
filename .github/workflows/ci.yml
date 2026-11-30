@@ -5,10 +5,10 @@ on:
   push: {branches: [main]}
   pull_request: {types: [opened, synchronize, reopened, labeled, unlabeled]}
 permissions: {contents: read}
-# A new push to a pull request cancels its superseded run. On main, a running
-# workflow can finish, while GitHub can replace a pending run in the same group.
+# PR updates supersede old PR runs. Each main SHA needs its own result because
+# the publishers require green CI for that exact merge.
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
+  group: "${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   rust:
@@ -41,6 +41,7 @@ jobs:
           python3 scripts/test-apply-changesets.py
           python3 scripts/test-npm-changesets.py
           python3 scripts/test-version-packages.py
+          python3 scripts/test-merged-release.py
       - name: Assessment planner, result validation and admission fixtures
         run: python3 scripts/test-assessment-pr.py
       - name: Standard rebellion simulation oracles and workload measurements
@@ -182,7 +183,11 @@ jobs:
           REQUIRE_FRESH_ASSESSMENTS: ${{ contains(github.event.pull_request.labels.*.name, 'require-fresh-assessments') }}
         run: |
           args=()
-          if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" ]]; then
+          release_preflight=false
+          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_HEAD_REF" == changeset-release/version-packages ]]; then
+            release_preflight=$(python3 -B scripts/merged-release.py portable-preflight)
+          fi
+          if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" || "$release_preflight" == true ]]; then
             args+=(--require-fresh)
           fi
           target/debug/seikika assess check .seikika --skip runner,github-actions "${args[@]}"

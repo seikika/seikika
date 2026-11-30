@@ -15,20 +15,38 @@ so new packages/Actions are versioned without editing every name into the config
 Changeset frontmatter still uses logical names: package YAML `name:` for packages,
 `actions/<dirname>` for Actions (see `.changeset/README.md`).
 
-1. Merge feature PRs that include changeset files (soft guidance — see `.changeset/README.md`).
-2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages**
-   PR that runs the applicator and deletes consumed changesets.
-3. Merge the Version Packages PR when ready.
-4. For a portable release, run the [assessment preflight](#assessment-preflight), then tag and push (human step for now):
+1. Merge a feature PR with a changeset. GitHub opens **Version Packages** or updates
+   the existing PR with the accumulated versions, changelogs and lockfiles.
+2. Review the diff and checks. Leave the PR open to collect more changes. **Merge
+   it into main when you want those versions released.** The next changeset starts
+   the next PR. Closing the PR with pending intent schedules regeneration.
+3. The two publishing workflows verify that GitHub associates the pushed SHA with
+   that merged, same-repository PR, and wait for green main CI on the exact SHA.
+   Existing environment protection rules still apply. Follow the matching runs:
 
-   ```bash
-   VERSION=$(python3 -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text())["workspace"]["package"]["version"])')
-   git tag "v$VERSION"
-   git push origin "v$VERSION"
-   ```
+| Versions changed by the reviewed merge | Automatic release |
+|---|---|
+| Public npm manifest | Pack and test both tarballs, upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
+| Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
+| Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
-5. `.github/workflows/release.yml` (cargo-dist) builds archives, installers, attestations,
-   and a GitHub Release. After publication, it builds the GHCR image and checks operator installs with mise.
+**Repository setup.** The candidate writer needs contents and pull-request write
+access. If GitHub denies the built-in token permission to open PRs, repository owners
+can install a repository-scoped GitHub App with those two permissions, set the Actions
+variable `VERSION_PACKAGES_APP_CLIENT_ID`, and store its private key in the Actions
+secret `VERSION_PACKAGES_APP_PRIVATE_KEY`. The workflow mints a short-lived installation
+token for the candidate PR only. With the built-in token, enable automated PR creation
+under Actions settings if organization policy permits it. GitHub may ask a writer to
+approve CI runs for PR updates made with that token. The App route allows normal PR CI
+to start automatically. Existing npm/crates trusted publishers and main-only environments
+must already be configured. [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
+
+**Retry.** Rerun the failed jobs on their original run after fixing the cause. The
+publishers check for previously uploaded versions. The tag step checks the remote
+target, refuses to move an existing tag, and reuses an existing cargo-dist run. If
+cargo-dist itself failed, rerun its failed jobs on the original tag. A dispatch is
+necessary because tag pushes by the built-in Actions token do not start another
+workflow. For a changed source tree, use a new changeset and review the next PR.
 
 Maintainer-run apply (without the Version PR):
 
@@ -45,6 +63,7 @@ with Python, Node/npm, Cargo and Git:
 python3 scripts/test-apply-changesets.py
 python3 scripts/test-npm-changesets.py
 python3 scripts/test-version-packages.py
+python3 scripts/test-merged-release.py
 ```
 
 Run the applicator in a clean checkout. Preview and apply validate the same proposed
@@ -94,7 +113,10 @@ package, opt into planning and separately update the publish allowlist and trust
 configuration described under [Public frontend packages](#public-frontend-packages).
 
 
-## Cut a release (manual / after Version PR)
+## Manual release recovery
+
+Use these steps for an explicitly authorized manual recovery. Check the release and
+publishing runs first to avoid duplicating an in-flight release.
 
 1. `version` in the root `Cargo.toml` (`[workspace.package]`) matches the tag you will push.
    Package YAML `version:` fields match that same version (lockstep).
@@ -120,7 +142,7 @@ configuration described under [Public frontend packages](#public-frontend-packag
    CLI and connectors on Linux x64 and ARM64, then runs the ratchet and builds a static
    repo portal. The scheduled and manual runs use the starter's pinned version.
 
-Before tagging, run the **image rehearsal** workflow against the release commit. It builds
+For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
 arm64 images. It exports an OCI archive on the runner without publishing it. The same
 archive staging script runs in the release workflow.
@@ -205,7 +227,8 @@ cargo publish --workspace --locked --allow-dirty
 After the first publish, register a GitHub Actions trusted publisher for each public crate.
 Use repository owner and name `seikika/seikika`, workflow filename `publish-crates.yml`,
 and environment `crates-io-publish`. In GitHub, restrict that environment to the `main`
-branch. Run **Publish Rust crates** from `main` with `publish=true` to publish with OIDC.
+branch. Version Packages merges publish with OIDC. A maintainer can also dispatch
+**Publish Rust crates** from `main` with `publish=true` for manual recovery.
 The default dispatch verifies the archives and downstream SDK without publishing.
 
 Wait for the publish run's **registry-smoke** jobs to pass before tagging the release.
@@ -246,8 +269,8 @@ The [npm package catalog](../npm/site/src/content/docs/authors/npm.mdx) lists th
 distributed from the PNPM workspace. Their versions live in their package manifests.
 The frontend CI job checks the catalog and packs the same files a registry release ships.
 
-On `main`, run **Publish npm packages** with `publish=true` to release versions listed in
-the two manifests. The workflow checks and packs the workspace with pnpm and tests both
+A Version Packages merge starts **Publish npm packages** for changed manifest versions.
+A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow checks and packs the workspace with pnpm and tests both
 tarballs in a clean Astro project. It publishes the UI before the Astro integration using
 npm Trusted Publishing and skips versions already in the registry. Wait for the
 **registry-smoke** job to pass. It installs the exact versions from npm, checks their

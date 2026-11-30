@@ -28,7 +28,7 @@ class VersionWorkflow(unittest.TestCase):
 echo "$*" >> "$CALLS"
 case "$1 $2" in
   'auth setup-git') exit 0 ;;
-  'pr list') [ "$MODE" != lookup-denied ] || exit 1
+  'api --method') [ "$MODE" != lookup-denied ] || exit 1
              if [ "$MODE" = exists ]; then echo 123; fi ;;
   'pr create') [ "$MODE" != create-denied ] || { echo 'GitHub Actions is not permitted to create pull requests' >&2; exit 1; } ;;
   *) exit 2 ;;
@@ -39,6 +39,7 @@ esac
             **os.environ,
             "PATH": str(self.work) + os.pathsep + os.environ["PATH"],
             "CALLS": str(self.calls),
+            "GITHUB_REPOSITORY_OWNER": "seikika",
             "CARGO_NET_OFFLINE": "true",
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
