@@ -1,35 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 7bb4c020ed1d
+subjectHash: 208f39cdffc8
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs covers crate and npm cycles, direct
-      deployment and private imports, and fixed links. Its Astro fixture also
-      accepts an inherited alias to a local Vue component and rejects an alias
-      to example data, an alias to a sibling package's private source, and an
-      unresolved alias. It checks Astro script bodies and src attributes,
-      ignores markup inside comments, and rejects custom inline Vite alias
-      maps.
+      scripts/check-coupling.test.mjs covers literal demo URLs, private
+      imports and cycles; npm/report-ui/scripts/probe.mjs tests one readiness
+      scorecard and an empty report. Neither directly tests another scorecard
+      ID, so a computed hard-coded readiness destination can pass while guest
+      navigation ignores other portal data.
+    suggestion: >-
+      Add a distinct guest portal scorecard fixture and verify its dynamically
+      supplied ID and label.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs checks the exact cycle paths and
-      blocking exit code. npm/report-ui/scripts/probe.mjs asserts that the
-      link is absent when no public scorecards exist, and checks the current
-      scorecard list contains the readiness route and display name from
-      npm/report-ui/stories/portal.stories.ts.
+      The guest probe in npm/report-ui/scripts/probe.mjs asserts the fixed
+      readiness link and text, so an implementation producing those values
+      independent of the supplied portal data could satisfy that oracle; the
+      static scan in scripts/check-coupling.mjs matches known literal link
+      patterns.
+    suggestion: >-
+      Vary the supplied scorecard ID and label and assert the resulting link
+      follows the changed data.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the offline gate and its mutation tests,
-      builds Storybook, installs Chromium, and probes the guest states.
+      .github/workflows/ci.yml runs node scripts/check-coupling.test.mjs,
+      builds Storybook, installs Chromium and runs pnpm storybook:probe in the
+      UI job.
 summary: >-
-  Maintainer self-review. The mutation tests cover the documented Astro
-  alias mechanism and the guest probes verify navigation against alternate
-  portal data.
+  Reassessed the coupling test contract after changes to the shared
+  browser probe; the single guest scorecard fixture leaves a
+  data-dependence gap.
