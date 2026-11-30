@@ -11,9 +11,12 @@ on:
 # Top-level read-only; write scoped to the version job (OpenSSF Token-Permissions).
 permissions: {contents: read}
 
+# A close event has its own PR number even when its ref resolves to main.
+# Supersede old candidate work without cancelling a publisher or a main run
+# because an unrelated PR closed.
 concurrency:
-  group: "${{ github.workflow }}-${{ (github.event_name != 'pull_request' || github.head_ref == 'changeset-release/version-packages') && 'candidate' || github.run_id }}"
-  cancel-in-progress: false
+  group: "${{ github.workflow }}-${{ github.ref }}-${{ github.event.pull_request.number || 'main' }}"
+  cancel-in-progress: true
 
 jobs:
   version:
