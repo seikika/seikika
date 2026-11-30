@@ -65,6 +65,27 @@ function pushBase(before: string) {
   return before;
 }
 
+function githubRows<T>(path: string, selector: string): T[] {
+  return command("gh", "api", "--paginate", "--jq", selector + " | @json", path)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+function mergedPulls(sha: string) {
+  return githubRows<Pr>(
+    "repos/" + repository + "/commits/" + sha + "/pulls",
+    ".[]",
+  ).filter((pr) => pr.merged_at && pr.merge_commit_sha === sha);
+}
+function versionPackages(pr: Pr) {
+  return (
+    pr.base.ref === "main" &&
+    pr.head.ref === branch &&
+    pr.base.repo?.full_name === repository &&
+    pr.head.repo?.full_name === repository
+  );
+}
+
 async function approvedVersions(base: string, sha: string) {
   if (git("rev-parse", "HEAD") !== sha)
     throw Error("checkout must match the main push SHA");
@@ -73,35 +94,14 @@ async function approvedVersions(base: string, sha: string) {
   let merged: Pr[] = [];
   for (const ms of [0, 5000, 10000]) {
     await delay(ms);
-    const response = command(
-      "gh",
-      "api",
-      "--paginate",
-      "--jq",
-      ".[] | @json",
-      "repos/" + repository + "/commits/" + sha + "/pulls",
-    );
-    merged = response
-      .split("\n")
-      .filter(Boolean)
-      .map((s) => JSON.parse(s))
-      .filter((pr) => pr.merged_at && pr.merge_commit_sha === sha);
+    merged = mergedPulls(sha);
     if (merged.length) break;
   }
   if (!merged.length)
     throw Error(
       "no merged PR found for the commit that consumed changesets; check the SHA and retry",
     );
-  if (
-    !merged.some(
-      (pr) =>
-        pr.base.ref === "main" &&
-        pr.head.ref === branch &&
-        pr.base.repo?.full_name === repository &&
-        pr.head.repo?.full_name === repository,
-    )
-  )
-    return changed;
+  if (!merged.some(versionPackages)) return changed;
   const before = versions(base);
   for (const [name, version] of Object.entries(versions("HEAD"))) {
     if (version === before[name]) continue;
@@ -153,6 +153,41 @@ async function waitForCi(sha: string) {
   throw Error("main CI has not completed for " + sha + "; retry this run");
 }
 
+// A failed main-push run can lend its immutable build inputs and successful
+// image rehearsal only to the same approved, still-current Cargo release.
+async function recoverySource(id: string) {
+  if (!/^[1-9][0-9]*$/.test(id)) throw Error("expected a workflow run ID");
+  const path = "repos/" + repository + "/actions/runs/" + id;
+  const run = JSON.parse(command("gh", "api", path));
+  const sha = run.head_sha;
+  if (
+    run.path !== ".github/workflows/publish-crates.yml" ||
+    run.event !== "push" ||
+    run.head_branch !== "main" ||
+    run.head_repository?.full_name !== repository ||
+    run.status !== "completed" ||
+    run.conclusion !== "failure" ||
+    !/^[a-f0-9]{40}$/.test(sha)
+  )
+    throw Error("expected a failed canonical main-push Rust publication");
+  git("merge-base", "--is-ancestor", sha, "HEAD");
+  const version = cargoVersion(git("show", sha + ":Cargo.toml"));
+  if (version !== cargoVersion(git("show", "HEAD:Cargo.toml")))
+    throw Error("a later Cargo release is already on main");
+  if (!mergedPulls(sha).some(versionPackages))
+    throw Error("recovery requires the exact Version Packages merge");
+  const jobs = githubRows<{ name: string; conclusion: string }>(
+    path + "/jobs?filter=latest&per_page=100",
+    ".jobs[]",
+  );
+  for (const name of ["gate", "package", "image-rehearsal / image rehearsal"]) {
+    if (!jobs.some((job) => job.name === name && job.conclusion === "success"))
+      throw Error("original release did not pass " + name);
+  }
+  await waitForCi(sha);
+  return { sha, version };
+}
+
 async function main() {
   const lane = process.argv[2];
   const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH!, "utf8"));
@@ -174,7 +209,15 @@ async function main() {
   let selected = lane === "npm" ? Object.keys(npm) : ["portable"];
   let tag = "";
   let publish = event.inputs?.publish === "true";
-  if (env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
+  if (
+    env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+    event.inputs?.resume_run
+  ) {
+    if (lane !== "portable") throw Error("expected the portable release lane");
+    const { sha, version } = await recoverySource(event.inputs.resume_run);
+    appendFileSync(env.GITHUB_OUTPUT!, "sha=" + sha + "\n");
+    if (publish) tag = "v" + version;
+  } else if (env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
     const sha = env.GITHUB_SHA!;
     if (env.GITHUB_EVENT_NAME !== "push" || event.after !== sha)
       throw Error("expected a main push at the release SHA");

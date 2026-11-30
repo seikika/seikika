@@ -3782,6 +3782,9 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "skipped"
       },
+      "workflow:.github/actions/crate-release-source/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "skipped"
       },
@@ -3968,6 +3971,9 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/crate-release-source/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "gold"
       },
@@ -4042,6 +4048,9 @@
     },
     "maintainer-ci-speed": {
       "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/crate-release-source/action.yml": {
         "level": "skipped"
       },
       "workflow:.github/actions/merged-release/action.yml": {

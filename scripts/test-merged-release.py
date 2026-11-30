@@ -40,7 +40,10 @@ class MergedRelease(unittest.TestCase):
         gh.write_text("""#!/bin/sh
 echo "$*" >> "$CALLS"
 case "$1 $2" in
-  'api --paginate') cat "$PULLS" ;;
+  'api --paginate') case "$*" in
+    *'/jobs?'*) cat "$JOBS" ;;
+    *) cat "$PULLS" ;; esac ;;
+  'api repos/seikika/seikika/actions/runs/12') cat "$SOURCE_RUN" ;;
   'run list') case "$*" in
     *ci.yml*) printf '[{"status":"completed","conclusion":"%s","url":"ci"}]' "$CI_RESULT" ;;
     *release.yml*) echo "$DIST_RUNS" ;;
@@ -171,6 +174,40 @@ esac
             self.gate("portable"),
             {"selected": "portable", "publish": "true", "tag": ""},
         )
+
+    def test_recover_failed_run_on_original_approved_sha(self):
+        self.merge(cargo="0.3.0")
+        (self.root / "workflow-fix").touch()
+        self.commit("Repair workflow")
+        self.env.update(GITHUB_SHA=self.git("rev-parse", "HEAD"), GITHUB_EVENT_NAME="workflow_dispatch")
+        self.event.write_text(json.dumps({"inputs": {"publish": "true", "resume_run": "12"}}))
+        run = dict(path=".github/workflows/publish-crates.yml", event="push", head_branch="main",
+                   head_repository={"full_name": REPO}, status="completed", conclusion="failure", head_sha=self.sha)
+        meta, jobs = self.work / "run", self.work / "jobs"
+        self.env.update(SOURCE_RUN=str(meta), JOBS=str(jobs))
+        meta.write_text(json.dumps(run))
+        names = ["gate", "package", "image-rehearsal / image rehearsal"]
+        jobs.write_text("".join(json.dumps(dict(name=n, conclusion="success")) + "\n" for n in names))
+        self.assertEqual(self.gate("portable"), dict(selected="portable", publish="true", sha=self.sha, tag="v0.3.0"))
+        self.event.write_text(json.dumps({"inputs": {"publish": "false", "resume_run": "12"}}))
+        self.assertEqual(self.gate("portable"), dict(selected="portable", publish="false", sha=self.sha, tag=""))
+        for key, value in [("event", "pull_request"), ("head_branch", "other"), ("path", "other"),
+                           ("head_repository", {"full_name": "fork/seikika"}), ("head_sha", "main")]:
+            with self.subTest(key=key):
+                meta.write_text(json.dumps({**run, key: value}))
+                self.assertEqual(self.gate("portable", False), {})
+        meta.write_text(json.dumps(run))
+        self.manifests(cargo="0.3.1")
+        self.commit("Later Cargo release")
+        self.assertEqual(self.gate("portable", False), {})
+        self.git("reset", "--hard", "HEAD^")
+        self.pr["head"]["ref"] = "unrelated-pr"
+        self.pulls()
+        self.assertEqual(self.gate("portable", False), {})
+        self.pr["head"]["ref"] = BRANCH
+        self.pulls()
+        jobs.write_text("")
+        self.assertEqual(self.gate("portable", False), {})
 
     def test_preflight_uses_sdk_changeset_filenames(self):
         for name, expected in [

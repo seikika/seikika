@@ -212,13 +212,15 @@ class PublicationIntegrity(unittest.TestCase):
             PATH=str(self.work) + os.pathsep + self.env["PATH"],
         )
         command = ["node", ROOT / "scripts/release/crate-index.ts"]
+        self.registry.records["/se/ik/seikika-cli"] = {
+            "name": "seikika-cli", "vers": "0.9.0", "cksum": "0" * 64, "yanked": False,
+        }
         self.command([*command, "plan"])
         fields = dict(
             line.split("=", 1) for line in self.output.read_text().splitlines()
         )
-        self.assertEqual(
-            fields["packages"], "--package seikika-cli --package seikika-test"
-        )
+        self.assertEqual(fields["packages"], "--package seikika-cli")
+        self.assertEqual(fields["first_uploads"], "seikika-test")
         self.env["RELEASE_ARCHIVES"] = fields["archives"]
         for name, expected in json.loads(fields["archives"]).items():
             path = self.work / f"target/package/{name}-1.0.0.crate"
@@ -233,7 +235,7 @@ class PublicationIntegrity(unittest.TestCase):
             }
         record = self.registry.records.pop("/se/ik/seikika-test")
         self.command([*command, "plan"])
-        self.assertIn("packages=--package seikika-test\n", self.output.read_text())
+        self.assertIn("packages=\nfirst_uploads=seikika-test\n", self.output.read_text())
         self.command([*command, "verify"], success=False)
         self.registry.records["/se/ik/seikika-test"] = record
         self.command([*command, "verify"])

@@ -250,18 +250,35 @@ The packaging command needs `--allow-dirty` because those files are Git-ignored.
 Start from a clean release checkout. Released Rust crates already contain the assets and build
 without frontend tooling.
 
-For new crate names, use an authenticated crates.io account with permission to publish new
-crates. Publish from the verified release commit, then check each version in the registry.
+The protected workflow publishes existing crate names with GitHub OIDC. When the
+plan includes a new name, crates.io requires an owner for its first upload.
+The publish job lists those names and stops before registry smoke tests and tagging.
+Keep the trusted-publishing requirement enabled on existing crates.
+
+To recover a failed release after a workflow fix, dispatch **Publish Rust crates** on
+`main` with `resume_run` set to the original failed main-push run ID. The gate checks
+the merged Version Packages PR, green main CI, successful archive verification and
+image rehearsal, and the current Cargo version. It restores that run’s embedded UI
+artifact and packages its reviewed commit. Run with `publish=false` for a rehearsal,
+or `publish=true` to resume publication and tagging. The original artifact must
+still be available. A plain manual dispatch selects the current main checkout.
+
+For each first upload, check out the original release SHA, download that run’s
+`embedded-ui` artifact into `crates/`, and run the archive and SDK checks above
+using those restored assets (skip the frontend build). Once its exact dependencies
+are in the registry, publish only the new crate with an authorized owner account:
 
 ```bash
-cargo publish --workspace --locked --allow-dirty
+cargo publish --registry crates-io --locked --allow-dirty --package <new-crate-name>
 ```
 
+Then dispatch with the same original `resume_run` and `publish=true`. Published
+versions must match the rebuilt archive checksums. A mismatch stops recovery.
 After the first publish, register a GitHub Actions trusted publisher for each public crate.
 Use repository owner and name `seikika/seikika`, workflow filename `publish-crates.yml`,
 and environment `crates-io-publish`. In GitHub, restrict that environment to the `main`
-branch. Version Packages merges publish with OIDC. A maintainer can also dispatch
-**Publish Rust crates** from `main` with `publish=true` for manual recovery.
+branch. Version Packages merges publish with OIDC. A maintainer can dispatch
+**Publish Rust crates** from `main` with `publish=true` to publish the current checkout.
 The default dispatch verifies the archives and downstream SDK without publishing.
 
 Wait for the publish run's **registry-smoke** jobs to pass before tagging the release.
