@@ -1,35 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 1b9800468f17
+subjectHash: 0abd3b95d9fc
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh now compares origin refs for checkout refusal
-      and rejection, and checks the local README after stale and invalid
-      requests. The forged federated approval in section 7 checks the refusal
-      response but not whether the child checkout or branch changed.
-    suggestion: >-
-      Assert the child checkout and target ref remain unchanged after the
-      forged approval attempt.
+      scripts/m5-acceptance.sh covers approved local and federated changes,
+      rejected pushes, stale or invalid requests, refused approvals and a
+      forged grant; it now checks the child and origin state after the forged
+      attempt.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      The forged grant case in scripts/m5-acceptance.sh checks exit code and
-      an approvals-refused message but does not inspect Git state before the
-      legitimate approval. A wrong write followed by the expected error could
-      pass that oracle.
-    suggestion: Compare the child Git state before and after the forged grant attempt.
+      scripts/m5-acceptance.sh checks origin refs for refused and rejected
+      changes, the local README after refusal, and a clean child checkout, its
+      HEAD and origin ref around the forged grant.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs scripts/m5-acceptance.sh with local
-      fixtures; the final suite passed locally with RUST_LOG=info.
+      .github/workflows/ci.yml runs scripts/m5-acceptance.sh in the acceptance
+      job. The full script passed locally with RUST_LOG=info.
 summary: >-
-  Reassessed the action-lifecycle contract after adding checkout rejection
-  postconditions; the federated forged-grant case still lacks a state
-  oracle.
+  Reassessed the action contract after adding Git-state assertions for a
+  forged federated grant.

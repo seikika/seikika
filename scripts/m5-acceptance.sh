@@ -168,11 +168,18 @@ OUT=$(rest ann POST /v1/actions/set-owners/runs -d "{\"entity\":\"portal:gamma\"
 [ "$(echo "$OUT" | field "['code']")" = token-used ] || fail "a confirm token started a second run: $OUT"
 [ "$(rest ann POST "/v1/runs/$RID/approvals" -d '{}' | field "['code']")" = not-an-approver ] || fail "self-approval accepted"
 [ "$(rest carol POST "/v1/runs/$RID/approvals" -d '{}' | field "['code']")" = not-an-approver ] || fail "an approval by someone not listed was accepted"
+GAMMA_BEFORE_FORGERY=$(git -C "$WORK/gamma" rev-parse HEAD)
+GAMMA_ORIGIN_BEFORE_FORGERY=$(git --git-dir "$WORK/origin-gamma.git" rev-parse refs/heads/main)
+GAMMA_STATUS_BEFORE_FORGERY=$(git -C "$WORK/gamma" status --porcelain=v1 --untracked-files=all)
+[ -z "$GAMMA_STATUS_BEFORE_FORGERY" ] || fail "the child checkout must start clean before the forged grant"
 set +e
 OUT=$(cd "$WORK/gamma" && "$BIN/seikika" run set-owners -i team=@acme/gamma --yes --parent-run org/run_forged --grant 00.00 -o json)
 CODE=$?
 set -e
 [ $CODE = 3 ] && echo "$OUT" | grep -q "approvals were refused" || fail "a forged grant was accepted ($CODE): $OUT"
+[ "$GAMMA_BEFORE_FORGERY" = "$(git -C "$WORK/gamma" rev-parse HEAD)" ] || fail "a forged grant changed the child branch"
+[ "$GAMMA_ORIGIN_BEFORE_FORGERY" = "$(git --git-dir "$WORK/origin-gamma.git" rev-parse refs/heads/main)" ] || fail "a forged grant changed the origin branch"
+[ "$GAMMA_STATUS_BEFORE_FORGERY" = "$(git -C "$WORK/gamma" status --porcelain=v1 --untracked-files=all)" ] || fail "a forged grant changed the child checkout"
 rest bob POST "/v1/runs/$RID/approvals" -d '{"note":"gamma is ours"}' >/dev/null
 for _ in $(seq 60); do
   STATE=$(rest ann GET "/v1/runs/$RID" | field "['state']")
