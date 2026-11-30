@@ -1,5 +1,5 @@
 ---
-title: Read an 80/20 production rollout
+title: Worked example — Read an 80/20 production rollout
 description: "An on-call engineer sees two Worker versions during a release."
 sidebar:
   label: Worked example

@@ -18,6 +18,8 @@ try {
   await page.getByRole("heading", { name: "Seikika demo", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Recent deployments" }).waitFor();
   await page.getByText("Active at last check", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Cron Triggers (UTC)" }).waitFor();
+  await page.getByText("*/30 * * * *", { exact: true }).waitFor();
   await page.getByText("12.5 s", { exact: true }).waitFor();
   await page.getByText("No data", { exact: true }).waitFor();
   await page.getByText("0 records", { exact: true }).waitFor();

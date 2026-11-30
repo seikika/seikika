@@ -92,7 +92,7 @@ A README helps someone arriving through GitHub or a package registry decide whet
 | README | What readers need first |
 |---|---|
 | Repository | What the project does, who it helps, and how to reach a first result. Link to installation, version guidance, contribution, help, and the license. |
-| CLI or connector | The binary name, its job, and how to get a compatible build. For a connector, name the source, required access, and what records or results it produces. Link to setup and verification. |
+| CLI or connector | The binary name, its job, and how to get a compatible build. For a connector, name the source, required access and records. List at least two distinct uses before the labeled worked example. Give a reader decision and supporting evidence for each use. Link to setup and verification. |
 | Library or package | What it provides and who should use it. Identify internal components, support limits, and the entry point for API, configuration, or adoption instructions. |
 | Example or experiment | What it demonstrates, its status, and where to find the fixture, reproduction procedure, or result. Say when credentials or another service are required. |
 

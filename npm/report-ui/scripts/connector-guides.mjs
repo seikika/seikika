@@ -13,10 +13,26 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
   assert(expected.length);
   assert.deepEqual(await routes(page.locator('.sl-markdown-content')), expected);
   assert.deepEqual(await routes(page.locator('#starlight__sidebar')), expected);
+  const directory = page.locator('.sl-markdown-content');
+  const exampleHeading = directory.getByRole('heading', { name: 'Worked example', exact: true });
+  const afterCards = await exampleHeading.evaluate(heading =>
+    [...heading.closest('.sl-markdown-content').querySelectorAll('a .uses')].every(list =>
+      Boolean(list.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  assert(afterCards, 'Show the connector cards before the worked example');
   for (const route of expected) {
-    await page.locator(`.sl-markdown-content a[href="${route}"]`).press('Enter');
+    const card = directory.locator(`a[href="${route}"]`);
+    const cardUses = await card.getByRole('list', { name: 'Use cases' }).getByRole('listitem').allTextContents();
+    assert(new Set(cardUses).size >= 2, `${route} must list distinct uses in the directory`);
+    await card.press('Enter');
     const content = page.locator('.sl-markdown-content');
-    const figure = content.locator('figure img');
+    const uses = content.getByRole('list', { name: 'Use cases' }).getByRole('listitem');
+    assert.deepEqual(await uses.getByRole('heading').allTextContents(), cardUses);
+    assert.equal(await uses.getByRole('link', { name: /supporting source/i }).count(), cardUses.length);
+    const headings = await content.getByRole('heading', { level: 2 }).allTextContents();
+    assert(headings.includes('Use cases') && headings.indexOf('Worked example') > headings.indexOf('Use cases'));
+    const workedExample = content.getByRole('region', { name: 'Worked example' });
+    await workedExample.getByRole('link', { name: 'Follow the worked example' }).waitFor();
+    const figure = workedExample.locator('figure img');
     await figure.scrollIntoViewIfNeeded();
     await figure.evaluate(img => img.decode());
     assert(await figure.getAttribute('alt'));
@@ -29,6 +45,7 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
     assert(await content.locator('table tbody tr').count() > 0);
     await content.locator(`a[href="${route}example/"]`).first().press('Enter');
     assert.equal(new URL(page.url()).pathname, route + 'example/');
+    await page.getByRole('heading', { level: 1, name: /^Worked example/ }).waitFor();
     assert.match(await content.innerText(), /seikika report .* --fixtures/);
     await content.locator(`a[href="${route}"]`).last().press('Enter');
     assert.equal(new URL(page.url()).pathname, route);
