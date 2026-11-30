@@ -1,42 +1,57 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-security
 rubric: assessment-quality
-subjectHash: b025dfe42c73
+subjectHash: 82146a5370a3
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: unsure
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml.
-      .seikika/standards/backstage-comparison.yaml defines the component
-      security rules and experiments/backstage-compare/RESEARCH.md records the
-      original probe set. The review distinguishes those from later product
-      state.
+      The assessment in
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml
+      cites the eight rules and original probes;
+      experiments/backstage-compare/facts.yaml and image/Dockerfile support
+      the two failing facts, but I did not independently replay every original
+      probe.
+    suggestion: >-
+      Replay or inspect the retained original probe evidence for every claim
+      before crediting full support.
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment considers the single tier, omitted affordances and the
-      lack of a direct remedy for the measured extension and interface
-      findings. .seikika/standards/backstage-comparison.yaml has separate
-      rules for those concerns.
+      The assessment in
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml
+      identifies P6 and P7 as omissions, but
+      experiments/backstage-compare/RESEARCH.md also registers P3, sign-in
+      without an IdP, which has no corresponding rule in
+      .seikika/standards/backstage-comparison.yaml.
+    suggestion: >-
+      Evaluate the missing P3 probe along with the other omissions and cite
+      its evidence.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The pinned rounds and their adjudication in
-      experiments/backstage-compare/RESULTS.md and
-      experiments/backstage-compare/ADJUDICATION.md explain the published
-      limits and scoring. experiments/backstage-compare/facts.yaml preserves
-      the result the original assessment evaluates.
+      The assessment in
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml
+      treats the mixture of probes in a single bronze level as a defective
+      ladder; experiments/backstage-compare/ADJUDICATION.md supports their
+      differing difficulty but does not establish a unique tier assignment.
+    suggestion: >-
+      Record an agreed ladder design or distinguish the value judgment from
+      the measured facts.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The proposed improvements target rules and probe coverage declared in
-      .seikika/standards/backstage-comparison.yaml and
-      experiments/backstage-compare/RESEARCH.md, and distinguish changes to
-      evidence from changes to measured behavior.
+      The no-obvious-gap verdict in
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-security.yaml
+      identifies both frontend bundle exposure P6 and configuration P7, but
+      its suggestion covers P7 and extension writes, not P6.
+    suggestion: >-
+      Address the P6 omission in the suggested change or explain why it is
+      deliberately excluded.
 summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+  Independent review of the original comparative-security scorecard
+  assessment; the historic facts remain supported, with omissions and a
+  tier judgment requiring clarification.
