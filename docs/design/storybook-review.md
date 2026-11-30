@@ -22,7 +22,25 @@ Reviewers should try a complete task rather than only inspect a static frame. Ch
 
 The **Start here / Review Map** story groups the portal's existing stories into service discovery, standards progress, access or availability, and assessment evidence. It includes Seikika for Seikika and OpenFGA fixtures, and a simulated action preview and dispatch. These are local fixtures, not production data. Open the linked story to interact with it; the embedded previews are visual orientation, not the interactive test surface.
 
-The map is an initial review set, not a full product inventory. In particular, real approval decisions, side-by-side responsive comparisons and representative research with real readers remain open. Individual stories may cover additional states outside the map. A future review should compare the map against the live product and add or explicitly defer missing journeys.
+The map is an initial review set, not a full product inventory. In particular, real approval decisions and representative research with real readers remain open. The assessment comparison story shows interactive wide and narrow frames; the wide frame is constrained on smaller screens and neither frame emulates device hardware. Individual stories may cover additional states outside the map. A future review should compare the map against the live product and add or explicitly defer missing journeys.
+
+## Journey coverage and next review
+
+This inventory compares the review map with the hosted portal and published report surfaces. “Covered” means a reviewer can open the listed examples, not that every production variation is represented or validated with readers.
+
+| Reader task | Current review coverage | Gap or boundary |
+|---|---|---|
+| Find a service and understand its owner | Home, search, no results, entity and redacted entity | Verify discovery and ownership language with service owners; relationship navigation also has a separate story. |
+| Understand standards and progress | Report overview and scorecard, campaign, independent portal fixture | Review dense or long content with real readers and follow a failure to its source. |
+| Request a review | Inputs, preview, simulated dispatch, pending and preview error | Approval decisions are not represented; the examples do not execute a real approval. |
+| Understand access and availability | Public, sign-in, restricted, unavailable, operator failure and recovery | Examples are controlled states; review actual permission differences with operators. |
+| Investigate an assessment | Runs, detail, recorded review, rubric, failed review, no runs and missing link | Review the complete task with readers; the failed review is a fixture and its cited paths are snapshot evidence. |
+
+### Reader study protocol
+
+Recruit readers who maintain a service or review standards; do not use the implementer as the only participant. Start on the assessment runs page without explaining the interface. Ask each participant to find a failed assessment or review, explain which criterion failed and why, find the recorded evidence, and say what they would do next. Repeat a missing-link or no-runs scenario and, where relevant, a narrow viewport. Ask them to think aloud, but avoid prompting with control names. Record the scenario, viewport, actions, misunderstandings, whether they completed the task unaided, and participant feedback; avoid collecting sensitive data. Separate observations from proposed fixes and check whether a fix resolves the observed problem in a subsequent session.
+
+No representative-reader sessions have been conducted for this iteration. The fixture and automated interactions establish that the task can be exercised, not that readers understand or complete it.
 
 ## Executable evidence and limits
 

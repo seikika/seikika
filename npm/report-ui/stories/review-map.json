@@ -166,6 +166,12 @@
         "state": "populated"
       },
       {
+        "id": "pages-assessments--failed-review",
+        "name": "Investigate a failed review",
+        "note": "Assessment review \u00b7 failed criterion, evidence and suggested change",
+        "state": "populated"
+      },
+      {
         "id": "pages-assessments--review-detail",
         "name": "Read the independent review",
         "note": "Assessment \u00b7 recorded review",
@@ -181,6 +187,12 @@
         "id": "pages-assessments--no-assessments",
         "name": "No assessments yet",
         "note": "Assessments \u00b7 empty state",
+        "state": "empty"
+      },
+      {
+        "id": "pages-assessments--missing-run",
+        "name": "Recover from a missing assessment",
+        "note": "Assessment \u00b7 stale or invalid link",
         "state": "empty"
       }
     ]
