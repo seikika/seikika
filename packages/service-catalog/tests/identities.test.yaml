@@ -8,6 +8,19 @@ assert:
       'checkout-staging' &&
       entity('service-environment:checkout@staging').serviceName == 'checkout'
       && entity('service-environment:checkout@staging').deployments == null &&
-      entity('service-environment:checkout@staging').metrics == null
+      entity('service-environment:checkout@staging').workerSchedules == null
+      && entity('service-environment:checkout@staging').metrics == null
   - name: An unrelated provider observation cannot create an environment
     expect: "'service-environment:undeclared@production' in orphans()"
+  - name: A checked Worker with no triggers has an observed empty schedule
+    expect: >-
+      entity('service-environment:checkout@batch').workerSchedules.cron == []
+      &&
+      entity('service-environment:checkout@batch').workerSchedules.observedAt
+      == 1795700000
+  - name: A missing Grafana dashboard leaves valid metric samples available
+    expect: >-
+      entity('service-environment:checkout@batch').metrics.dashboardUrl ==
+      null &&
+      entity('service-environment:checkout@batch').metrics.metrics[0].value ==
+      3

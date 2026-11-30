@@ -46,4 +46,8 @@ targets:
 
 A `grafana-observation` includes the target, service name, dashboard UID and link, observation time and each metric’s status and value. Empty series produce `no-data`. A query error or multiple samples can produce `unavailable`. Check the query in Grafana and aggregate to a single sample. If only the link is missing, check the dashboard UID and dashboard read access. [Grafana data source API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/) · [Prometheus query basics](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
+## Check the dashboard for a handoff
+
+On the Service page, open the environment and follow **Open Grafana dashboard**. The connector looks up the configured UID before building the link from `publicUrl`. If the lookup returns 404, the link is absent and the metric queries can still succeed. Confirm the UID in the inventory and in Grafana before sending the dashboard to the next on-call engineer. The recipient needs their own Grafana access. [Service catalog test fixture](https://github.com/seikika/seikika/tree/main/packages/service-catalog/tests)
+
 [Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-grafana/src) · [Portal manifest](/operators/manifest/)

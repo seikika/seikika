@@ -19,7 +19,8 @@ const groups = Map.groupBy(guides.sort((a, b) => a.data.title.localeCompare(b.da
         const profile = connectors[slug];
         return <li><a href={`/${guide.id}/`}>
           <img src={`/connectors/marks/${slug}.svg`} alt="" width="40" height="40" />
-          <strong>{profile.name}</strong><span>{profile.headline}</span>
+          <strong>{profile.name}</strong>
+          <ul class="uses" aria-label="Use cases">{profile.useCases.map(use => <li>{use.title}</li>)}</ul>
         </a></li>;
       })}
     </ul>
@@ -28,11 +29,11 @@ const groups = Map.groupBy(guides.sort((a, b) => a.data.title.localeCompare(b.da
 <style>
   section { margin: 1.8rem 0; }
   h2 { font-size: 1.3rem; }
-  ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem), 1fr)); gap: .7rem; list-style: none; padding: 0; margin-top: .65rem; }
+  section > ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem), 1fr)); gap: .7rem; list-style: none; padding: 0; margin-top: .65rem; }
   li { margin: 0; }
   a { display: grid; grid-template-columns: 2.6rem 1fr; gap: .65rem .8rem; align-content: start; align-items: center; height: 100%; border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; padding: 1rem; text-decoration: none; color: var(--sl-color-white); background: var(--sl-color-gray-7, var(--sl-color-black)); }
   a:hover, a:focus-visible { border-color: var(--sl-color-text-accent); }
   a:hover strong { text-decoration: underline; }
   a img { background: white; padding: .3rem; border-radius: .45rem; box-sizing: border-box; }
-  a span { grid-column: 1/-1; margin: 0; color: var(--sl-color-text); font-size: .94rem; }
+  .uses { padding-inline-start: 1.1rem; list-style: disc; grid-column: 1/-1; margin: 0; color: var(--sl-color-text); font-size: .94rem; }
 </style>

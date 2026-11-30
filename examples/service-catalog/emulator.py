@@ -5,7 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 ACCOUNT = "a" * 32
-WORKER = f"/client/v4/accounts/{ACCOUNT}/workers/scripts/seikika/deployments"
+SCRIPT = f"/client/v4/accounts/{ACCOUNT}/workers/scripts"
+WORKER = f"{SCRIPT}/seikika/deployments"
 REPOSITORY = {"id": 42, "name": "seikika", "full_name": "seikika/seikika",
               "default_branch": "main", "archived": False}
 HISTORY = [
@@ -40,6 +41,10 @@ class Emulator(BaseHTTPRequestHandler):
         if url.path.startswith("/client/v4/"):
             if self.headers.get("Authorization") != "Bearer local-cloudflare":
                 self.reply(403, {"success": False})
+            elif url.path == f"{SCRIPT}/no-triggers/schedules" and not query:
+                self.reply(200, {"success": True, "result": {"schedules": []}})
+            elif url.path == f"{SCRIPT}/seikika/schedules" and not query:
+                self.reply(200, {"success": True, "result": {"schedules": [{"cron": "*/30 * * * *"}]}})
             elif url.path == WORKER and query == {"page": ["1"], "per_page": ["5"]}:
                 self.reply(200, {"success": True, "result": {"deployments": HISTORY}})
             elif url.path == WORKER.replace("/seikika/", "/unavailable/"):

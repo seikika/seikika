@@ -1,1 +1,3 @@
 {"type":"record","kind":"worker-deployments","externalId":"worker-deployments:checkout@staging","data":{"target":"checkout@staging","worker":"checkout-production","observedAt":1795700000,"recent":[]}}
+{"type":"record","kind":"worker-schedules","externalId":"worker-schedules:checkout@staging","data":{"target":"checkout@staging","worker":"checkout-production","observedAt":1789041700,"cron":["*/30 * * * *"]}}
+{"type":"record","kind":"worker-schedules","externalId":"worker-schedules:checkout@batch","data":{"target":"checkout@batch","worker":"checkout-jobs","observedAt":1795700000,"cron":[]}}

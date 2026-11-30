@@ -1,6 +1,6 @@
 [package]
 name = "seikika-connector-cloudflare"
-description = "Seikika connector for Cloudflare Workers deployment history."
+description = "Seikika connector for Cloudflare Workers deployment history and Cron Triggers."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -36,6 +36,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
   const fields = props.data.entities?.[edge.from]?.fields;
   if (!fields || typeof fields.environment !== "string") return [];
   const deployments = fields.deployments as (Observation & { recent?: Deployment[] }) | null;
+  const schedules = fields.workerSchedules as (Observation & { cron: string[] }) | null;
   const metrics = fields.metrics as Metrics | null;
   return [{
     ...entityOverview(edge.from, "Service environment", fields),
@@ -43,6 +44,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
     serviceName: fields.serviceName,
     dashboardUid: fields.dashboardUid,
     deployments: Array.isArray(deployments?.recent) ? deployments : null,
+    schedules: Array.isArray(schedules?.cron) ? schedules : null,
     telemetry: Array.isArray(metrics?.metrics) ? metrics : null,
     dashboardHref: safeWebHref(metrics?.dashboardUrl),
   }];
@@ -120,6 +122,17 @@ const repositoryHref = computed(() => {
           </table>
         </div>
       </template>
+    </section>
+    <section v-if="env.schedules">
+      <h4>Cron Triggers (UTC)</h4>
+      <p class="sub">
+        <strong v-if="!freshness(env.schedules, 360)">Stale · </strong>Checked
+        <time :datetime="utc(env.schedules.observedAt * 1000)">{{ utc(env.schedules.observedAt * 1000) }}</time>
+      </p>
+      <ul v-if="env.schedules.cron.length">
+        <li v-for="expression in env.schedules.cron" :key="expression"><code>{{ expression }}</code></li>
+      </ul>
+      <p v-else>Cloudflare returned no configured triggers.</p>
     </section>
     <section v-if="env.serviceName">
       <h4>Grafana metrics</h4>

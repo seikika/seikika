@@ -53,7 +53,7 @@ jq -e '.dashboard.uid == "seikika-runtime"' "$work/dashboard.json" >/dev/null
 python3 seed_metrics.py "$prometheus"
 
 cloudflare_config=$(jq -nc --arg api "$emulator_url/client/v4" '{
-  apiUrl:$api, accountId:("a"*32), token:"local-cloudflare", targets:{"seikika-demo@production":"seikika"}
+  apiUrl:$api, accountId:("a"*32), token:"local-cloudflare", includeSchedules:true, targets:{"seikika-demo@production":"seikika"}
 }')
 grafana_config=$(jq -nc --arg url "$grafana" '{
   url:$url, datasourceUid:"prometheus",
@@ -76,6 +76,21 @@ if "$seikika" connector drive --kinds worker-deployments --config "$failed_confi
   exit 1
 fi
 test ! -s "$work/unavailable.ndjson"
+
+# A successful empty inventory, disabled collection and a failed endpoint are distinct.
+schedules() {
+  "$seikika" connector drive --kinds worker-schedules --config "$1" -- "$bin/seikika-connector-cloudflare"
+}
+empty_config=$(jq -c '.targets["seikika-demo@production"] = "no-triggers"' <<<"$cloudflare_config")
+schedules "$empty_config" | jq -se 'length == 1 and .[0].data.cron == []' >/dev/null
+disabled_config=$(jq -c 'del(.includeSchedules, .token)' <<<"$cloudflare_config")
+schedules "$disabled_config" >"$work/disabled.ndjson"
+test ! -s "$work/disabled.ndjson"
+if schedules "$failed_config" >"$work/failed-schedules.ndjson" 2>"$work/schedules.log"; then
+  echo "A failed schedules read must not replace the previous snapshot" >&2
+  exit 1
+fi
+test ! -s "$work/failed-schedules.ndjson"
 
 export SEIKIKA_CONNECTOR_CONFIG_OVERRIDES
 SEIKIKA_CONNECTOR_CONFIG_OVERRIDES=$(jq -nc \
@@ -102,10 +117,11 @@ jq -e --arg dashboard "$grafana/d/seikika-runtime" '
     $env.worker == "seikika" and $env.serviceName == "seikika-demo" and
     ($env.deployments.recent[0] | .versions[1].percentage == 20 and
       .id == "22222222-2222-4222-8222-222222222222") and
+    $env.workerSchedules.cron == ["*/30 * * * *"] and
     $env.metrics.dashboardUrl == $dashboard and
     ([$env.metrics.metrics[].status] == ["ok","no-data","ok"]) and
     ([$env.metrics.metrics[].value] == [12.5,null,0]) and
-    ($env | has("cloudflareObservation") or has("grafanaObservation") | not))
+    ($env | has("cloudflareObservation") or has("scheduleObservation") or has("grafanaObservation") | not))
 ' "$work/report.json" >/dev/null
 curl -fsS "$portal/v1/entities?kind=Service&q=Seikika%20demo" |
   jq -e '[.items[].id] == ["service:seikika-demo"]' >/dev/null

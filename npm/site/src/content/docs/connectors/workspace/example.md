@@ -1,5 +1,5 @@
 ---
-title: Repair a missing runbook link
+title: Worked example — Repair a missing runbook link
 description: "An on-call engineer follows the README during a handoff and hits a missing runbook."
 sidebar:
   label: Worked example
