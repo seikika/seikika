@@ -1,39 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/review-crate
 rubric: assessment-quality
-subjectHash: 99effead9aa7
+subjectHash: cbfe0885bdc0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/review-crate.yaml.
-      .seikika/standards/crates.yaml applies crate-design and an independent
-      review to a single release-maintainer concern.
-      crates/seikika-connect/src/assessment.rs provides grounded independent
-      review facts.
+      The gold independently-reviewed rule and the fixture distinguishing
+      seikika-derive from seikika-expr support the stated stronger assurance
+      over primary crate-design alone. (.seikika/standards/crates.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/review-crate.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The original distinguishes stale findings, present source assessments
-      and current independent verdicts. .seikika/standards/crates.yaml gates
-      the levels on different pieces of that evidence.
+      The primary overlooks one actionable defect. A fresh passes-review can
+      fail solely on reviewUncited; the fix only says to act on failing
+      criteria when there are no failed verdicts.
+      (.seikika/standards/crates.yaml)
+    suggestion: >-
+      Add the uncited-pass branch to the actionable judgment and ask the fix
+      to direct authors to its missing citation.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      The crate review and grounding fixtures in
-      .seikika/tests/standards.test.yaml make the ladder reproducible with no
-      live assessor. The independent qualifier can be checked in
-      crates/seikika-connect/src/assessment.rs.
+      My actionable verdict differs from the recorded pass. In a fresh review
+      with an uncited pass and no failing criterion, the passes-review fix
+      refers to nonexistent failing suggestions.
+      (.seikika/standards/crates.yaml)
+    suggestion: >-
+      Add the uncited-pass counterexample and revise the actionability verdict
+      or document a concrete existing repair path.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The two brief commands in .seikika/standards/crates.yaml permit locating
-      the exact original and review work. The link and path evidence then
-      distinguish their roles.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      The recommendation for missing secondary evidence is concrete. The
+      uncited-pass repair still needs an instruction that can change the
+      failing predicate.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/review-crate.yaml)
+    suggestion: >-
+      Distinguish missing secondary review from missing evidence on a primary
+      criterion.

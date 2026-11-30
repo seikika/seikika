@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-api
 rubric: assessment-quality
-subjectHash: 381734634aa5
+subjectHash: bc107daefe5c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed .seikika/assessments/crate-design/crate/seikika-api.yaml. The
-      original correctly identified stale forward-looking crate docs.
-      crates/seikika-api/src/lib.rs now describes served snapshots, actions
-      and authentication as current behavior.
-    suggestion: >-
-      Re-evaluate the responsibility boundary with the updated crate docs and
-      current modules.
+      crates/seikika-api/src/state.rs exposes pg as Option<PgStore> in
+      AppState. The CLI imports LocalDecisions from the API's
+      report::rebellion module in crates/seikika-cli/src/report.rs. Both cited
+      boundary failures are visible to a caller.
   - criterion: complete
     verdict: pass
     reason: >-
-      The module list and app_state_with in crates/seikika-api/src/lib.rs make
-      the served surface and its extensibility inspectable. The original
-      specifically questions what offline consumers import.
+      crates/seikika-api/src/connectors.rs tests resync deletions at the
+      threshold. That case and the authorization tests do not exercise
+      interruption between action dispatch and durable recovery. The
+      assessment appropriately leaves the latter open.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-api/src/lib.rs accepts the Store and Authorizer
-      interfaces and a concrete optional PgStore. That is enough to support
-      the claimed asymmetry.
+      The declarations in crates/seikika-api/src/state.rs and the imports in
+      crates/seikika-cli/src/report.rs can be compared without a running
+      database. They reproduce the asserted backend and report dependencies.
   - criterion: actionable
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/api.rs, crates/seikika-api/tests/authz.rs and
-      crates/seikika-api/tests/mcp.rs cover broad served behavior. The
-      original names which ingest guarantees need focused verification.
-summary: >-
-  Read the independently authored assessment and checked its claims
-  against the present code, tests and design.
+      Introducing a storage interface would remove the concrete field in
+      crates/seikika-api/src/state.rs. The proposed interrupted-dispatch test
+      would give the current unsure finding an observable outcome.

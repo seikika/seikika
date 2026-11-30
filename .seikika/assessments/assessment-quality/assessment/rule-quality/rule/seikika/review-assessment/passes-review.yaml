@@ -1,40 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-assessment/passes-review
 rubric: assessment-quality
-subjectHash: 64b510820973
+subjectHash: 89abab5c99eb
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-assessment/passes-review.yaml.
-      packages/meta-scoring/fragments/assessments.yaml requires fresh, cited
-      and grounded review plus the independent verdict.
-      crates/seikika-connect/src/assessment.rs calculates grounding from
-      sources and assessment files.
+      The predicate combines freshness, citations, grounding and
+      reviewVerified. A reviewer different from the primary's author can still
+      change their own secondary verdict while referencing the same primary
+      hash.
+      (.seikika/assessments/rule-quality/rule/seikika/review-assessment/passes-review.yaml,
+      packages/meta-scoring/fragments/assessments.yaml,
+      docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes source relevance, named authorship and
-      semantic correctness. Both
-      packages/meta-scoring/fragments/assessments.yaml and
-      crates/seikika-connect/src/assessment.rs expose the facts rather than
-      judging the semantic claim.
+      The primary captures the distinction between author disjointness and
+      independent checking of a material change to the secondary itself.
+      (packages/meta-scoring/fragments/assessments.yaml,
+      docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The linked-review tests in crates/seikika-connect/src/assessment.rs and
-      the ungrounded fixture in .seikika/tests/standards.test.yaml reproduce
-      the cutoff.
+      The comparison of participant sets and primary subject hashes in
+      crates/seikika-connect/src/assessment.rs explains exactly which
+      integrity properties survive an edit to the secondary's verdict.
+      (packages/meta-scoring/fragments/assessments.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The fix in packages/meta-scoring/fragments/assessments.yaml assigns work
-      to the appropriate assessment or review file according to what the
-      evidence says.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Review of the change to the secondary would address the remaining
+      weakness if the change reviewer is also disjoint from that secondary's
+      author. (packages/meta-scoring/fragments/assessments.yaml)

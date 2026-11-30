@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-crate/tests-pass
 rubric: assessment-quality
-subjectHash: a09f764a62a6
+subjectHash: b265b40c79e4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/tests-pass.yaml.
-      .seikika/standards/crates.yaml consumes test and disabled-test facts.
-      The limited conditions the original names are explicit in
-      is_cfg_disabled in crates/seikika-connector-workspace/src/rust.rs.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/tests-pass.yaml
+      with .seikika/standards/crates.yaml. The predicate requires success,
+      positive passes, no failures, no ignored tests and no reported disabled
+      tests. That supports the primary's deliberately limited interpretation
+      of a passing test run.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original covers observed test success, ignored tests, disabled
-      source and the bronze policy in docs/design/thresholds.md. They are
-      independent conditions.
+      The assessment identifies a remaining regression the five clauses do not
+      catch: losing assertions while the remaining tests pass. Its fix
+      discussion covers zero discovery as well as actual failures. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/tests-pass.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The disabled-test cases in
-      crates/seikika-connector-workspace/src/rust.rs supply the recognized
-      constant expressions. Add alternate constant constructions there to
-      reproduce the unrecognized cases.
+      The CEL conditions can be compared to the per-crate test invocation and
+      disabled-test evidence in the crate scorecard. See
+      .seikika/standards/crates.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The fix proposed in the original can be landed in the source-based check
-      in crates/seikika-connector-workspace/src/rust.rs while keeping the
-      actual runner result in .seikika/standards/crates.yaml.
-summary: >-
-  Reviewed the documentation, site, dependency or crate assessment against
-  the current standard, collector, and retained fixtures.
+      Tracking removed tests and independently asserting required behavior
+      directly addresses the false assurance of a reduced suite. See
+      .seikika/standards/crates.yaml.

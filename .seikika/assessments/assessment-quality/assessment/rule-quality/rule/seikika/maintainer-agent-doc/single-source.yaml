@@ -1,41 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/single-source
 rubric: assessment-quality
-subjectHash: 01d30c4db89d
+subjectHash: 5bf266cea988
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/single-source.yaml.
-      crates/seikika-connector-workspace/src/agentsmd.rs sets pointsAtAgents
-      on a literal mention. .seikika/standards/agent-docs.yaml uses that value
-      to decide if a harness alias is a pointer, which supports the original
-      diagnosis.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/single-source.yaml
+      with .seikika/standards/agent-docs.yaml. agentsmd.rs sets pointsAtAgents
+      using a filename substring. The assessment's divergent alias containing
+      that filename is compatible with the actual collector.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original covers both the low bar for a mention and the separate
-      issue of restated instructions in aliases. The contract is visible in
-      docs/design/agents-md-standards.md.
+      The review checks both successful direct links and the much weaker
+      occurrence condition, then explains how to fix the alias and why bronze
+      requires it. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/single-source.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The alias facts in crates/seikika-connector-workspace/src/agentsmd.rs
-      are independent of whether a sentence positively directs the agent to
-      the canonical file. The current matcher explains the original
-      counterexample.
+      A second reader can locate text.contains in
+      crates/seikika-connector-workspace/src/agentsmd.rs and predict the same
+      result even with additional instructions in the alias. See
+      .seikika/standards/agent-docs.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      An explicit pointer or import predicate and a bound on additional lines
-      would change the fact read by .seikika/standards/agent-docs.yaml. The
-      existing short-alias test in
-      crates/seikika-connector-workspace/src/agentsmd.rs is a natural
-      regression case.
-summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+      Checking a pointer-only alias and testing a conflicting alias would
+      change this rule's single-source result. See
+      .seikika/standards/agent-docs.yaml.

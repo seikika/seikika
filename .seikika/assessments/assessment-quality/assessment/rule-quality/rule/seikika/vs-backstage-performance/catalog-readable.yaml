@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-performance/catalog-readable
 rubric: assessment-quality
-subjectHash: 6047586f141c
+subjectHash: 8aaccb6a3897
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/catalog-readable.yaml.
-      experiments/backstage-compare/measure.py measures the time until the
-      terminal fixture component is readable and checks owner lists before
-      publishing a result. The two events are separate.
+      The timer stops when the last component responds. Verification of the
+      full owner/component digest occurs later, making the distinction from
+      all entities readable at that instant real.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/catalog-readable.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers ingest, view availability and the stronger
-      corpus-equivalence gate. experiments/backstage-compare/RESEARCH.md and
-      experiments/backstage-compare/measure.py define distinct scopes.
+      The primary notices that eventual validation cannot retroactively prove
+      whole-catalog readiness at the sentinel timestamp.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The archived performance runs described in
-      experiments/backstage-compare/README.md give the timing inputs and the
-      recorded owner digest.
+      The order of loaded_s, the RSS sample and the ownership digest is
+      explicit in measure.py. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Profiling ingest and derivation through
-      experiments/backstage-compare/measure.py targets the components of the
-      measured time in .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Timing verified coverage or naming the metric as sentinel readability
+      would resolve the identified mismatch.
+      (.seikika/standards/backstage-comparison.yaml)

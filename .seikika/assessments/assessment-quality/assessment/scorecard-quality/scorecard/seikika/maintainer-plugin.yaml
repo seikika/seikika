@@ -1,41 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-plugin
 rubric: assessment-quality
-subjectHash: 68ced5c8d5ac
+subjectHash: b1d8f75bf02f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-plugin.yaml.
-      The original describes schema-URL-only checking and no cwd gate. The
-      full schema in crates/seikika-model/src/schema.rs and the reader at
-      crates/seikika-connector-workspace/src/plugins.rs now validate the files
-      and check cwd parent segments.
-    suggestion: >-
-      Separate the implemented schema and cwd checks from any remaining
-      semantic restrictions on server URLs and credentials.
+      The ladder has bronze detection of literal secrets and a separate gold
+      no-secret-headers rule beside path containment. The primary's statement
+      that later tiers include credential checks is supported, even though it
+      does not list the earlier scan. See .seikika/standards/plugins.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The review covers package file validity, credential coverage and tier
-      design. .seikika/standards/plugins.yaml still puts the header shape
-      check above a broader credential rule.
+      The primary's larger finding about missing cross-harness runtime
+      evidence is sound; manifest and MCP schema validation do not constitute
+      running the package. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-plugin.yaml
+      and .seikika/standards/plugins.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The workspace tests in crates/seikika-connector-workspace/src/plugins.rs
-      cover schema validity and path checks.
-      .seikika/tests/standards.test.yaml asserts related portal findings.
+      I reach the same scope and progression passes, cross-harness coverage
+      failure and operator-fix pass. The actual ladder includes bronze
+      literal-secret scanning and gold no-secret-headers plus path checks; the
+      primary's broad tier description does not change those verdicts. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-plugin.yaml
+      and .seikika/standards/plugins.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The overlap between header checks and the broader credential rule in
-      .seikika/standards/plugins.yaml can be resolved independently of the
-      corrected schema concerns.
+      A pinned representative plugin launched by a second harness would supply
+      the portability evidence that the assessment identifies as missing. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-plugin.yaml
+      and .seikika/standards/plugins.yaml.
 summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+  Independent reassessment of scorecard-quality on
+  scorecard:seikika/maintainer-plugin.

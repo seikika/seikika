@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/paths-stay-inside
 rubric: assessment-quality
-subjectHash: 9dd2ccfa7b9c
+subjectHash: 4726546c5dee
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/paths-stay-inside.yaml.
-      crates/seikika-connector-workspace/src/plugins.rs checks command and
-      args for parent-directory segments. The design in
-      docs/design/agent-plugins.md discusses portable paths, supporting the
-      distinction from a full containment guarantee.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/paths-stay-inside.yaml
+      with .seikika/standards/plugins.yaml. The workspace plugin collector
+      detects slash-separated parent components. This is a lexical check and
+      does not resolve every command or working directory against the declared
+      root.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original includes arguments, working-directory semantics and the
-      policy reason for gold.
-      crates/seikika-connector-workspace/src/plugins.rs and
-      docs/design/plugin-standards.md each address a different part.
+      The primary assesses both how to remove a reported escape and why
+      clearing that finding is insufficient to prove containment. It
+      distinguishes the command-token rule from the directory field. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/paths-stay-inside.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The focused test in .seikika/tests/standards.test.yaml verifies the
-      listed command and arg evidence. An additional cwd fixture is needed for
-      the proposed expanded policy.
+      Inspecting the escapes function in
+      crates/seikika-connector-workspace/src/plugins.rs shows that its inputs
+      are path strings rather than canonical resolved targets. See
+      .seikika/standards/plugins.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed specific field evidence and reference to the package design
-      could be applied in crates/seikika-connector-workspace/src/plugins.rs
-      and .seikika/standards/plugins.yaml with a separate positive fixture.
-summary: >-
-  Reviewed the CI and plugin assessment against the current package
-  contract, collector, and retained fixtures.
+      Checking the resolved targets and adding boundary fixtures would make
+      the scope match the containment claim. See
+      .seikika/standards/plugins.yaml.

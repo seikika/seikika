@@ -1,37 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-connector
 rubric: assessment-quality
-subjectHash: 9d4213934642
+subjectHash: f4b11d6afafa
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-connector.yaml.
-      .seikika/standards/connectors.yaml ties identity, protocol, tests and CI
-      to shipping first-party connectors. docs/design/connector-control.md
-      explains the shared protocol.
+      The manifests require a public guide, protocol facts, configuration and
+      conformance tests. Those are consistent with an installable
+      independently authored connector. (.seikika/standards/connectors.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-connector.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers protocol shape, actual conformance, and the
-      missing declared credential scope. These are distinct in
-      .seikika/standards/connectors.yaml and docs/design/meta-catalog.md.
+      The selected criteria can all pass when privilege requirements are
+      missing from a guide, which supports the primary finding.
+      (.seikika/standards/connectors.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/tests/standards.test.yaml tests a partial connector against the
-      level rules. Its fixture demonstrates transport and test evidence
-      without requiring a live credential.
+      I independently agree that a guide and conformance test form a
+      meaningful ladder while a connector needing a privileged credential can
+      satisfy the card without declaring the scope. That omission matters to
+      the documented deployment audience. (.seikika/standards/connectors.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Naming a credential scope would close a checkable gap in
-      .seikika/standards/connectors.yaml, while its existing command and
-      protocol fixes still target the listed fixture gaps.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Requiring a concrete least-privilege example or explicit credential-free
+      declaration gives authors a direct repair.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-connector.yaml)

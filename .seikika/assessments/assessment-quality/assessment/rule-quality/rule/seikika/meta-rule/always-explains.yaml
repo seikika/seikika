@@ -1,35 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/always-explains
 rubric: assessment-quality
-subjectHash: 340fcc2f0b3d
+subjectHash: 4c2e1083bb44
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/meta-rule/always-explains.yaml
-      against the cited sources. The current rule checks the presence fact
-      from crates/seikika-cli/src/meta.rs. The rule and separate evidence
-      quality check now live in packages/meta-scoring/fragments/catalog.yaml,
-      and the distinction in the assessment remains accurate.
+      with packages/meta-scoring/fragments/catalog.yaml. The meta-rule checks
+      hasEvidence. A declared constant explanation can set that flag without
+      identifying the offending data, which supports the primary's substantive
+      concern.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment separately addresses presence, trivial evidence, how to
-      satisfy the check, and why silver precedes gold. The lesson on usable
-      evidence is documented in docs/design/scorecards-for-scorecards.md.
+      The review distinguishes declaration and helpful output, considers the
+      actual fix and ties the intermediate tier to immediate evidence access.
+      See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/always-explains.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Compare hasEvidence in crates/seikika-cli/src/meta.rs with the predicate
-      and fallback in packages/meta-scoring/fragments/catalog.yaml.
-      .seikika/tests/standards.test.yaml asserts the missing evidence outcome.
+      An evidence constant yields the same output for two different failures;
+      this directly tests what the presence-only predicate misses. See
+      packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposal identifies specific evidence facts and a cutoff for scope,
-      while preserving simple yes-or-no evidence described in
-      docs/design/thresholds.md.
+      A failing fixture that requires distinct, nonempty evidence for distinct
+      inputs would address the reported weakness. See
+      packages/meta-scoring/fragments/catalog.yaml.

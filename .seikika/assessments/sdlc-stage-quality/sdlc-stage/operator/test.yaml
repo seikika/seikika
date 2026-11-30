@@ -1,58 +1,48 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/test
 rubric: sdlc-stage-quality
-subjectHash: 16badcd9c8c5
-assessor: {kind: agent, name: cursor-assessor-21, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: 1144cdce280a
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-21, Codex]
+at: 2026-11-30
 verdicts:
   - criterion: executable-exit
     verdict: pass
     reason: >-
-      `seikika test` exits 1 when any expectation fails (`seikika --help`). On
-      a scratch copy of examples/repo-portal-starter, I prefixed one
-      expectation with `false &&`: the run printed one FAIL and exited 1. The
-      listed check, .seikika/tests/standards.test.yaml, runs in CI through
-      `seikika test .seikika` (.github/workflows/ci.yml:64).
+      The test command checks fixture expectations against derived scores.
+      Here seikika test examples/repo-portal-starter passed and
+      examples/reference-portal passed its 23 expectations and FGA cases.
   - criterion: agent-can-complete
     verdict: pass
     reason: >-
-      The test-file format is specified in docs/v1-spec.md:547 (`name` plus
-      `assert[] {name, expect}` in CEL with `entity()` and `score()`). The
-      test skill (plugins/seikika-operator/skills/test/SKILL.md) covers
-      expectations and action cases under `runs:`, and
-      .seikika/tests/standards.test.yaml gives many worked examples.
-      Everything runs over local fixtures, with no secret.
+      docs/v1-spec.md and examples/repo-portal-starter show the manifest,
+      fixtures and expectations an agent can edit. The starter completed
+      without a remote service or token.
   - criterion: reuses-artifacts
     verdict: pass
     reason: >-
-      Tests run the released CLI over the portal's committed fixtures. Package
-      tests come with the package (packages/*/tests, run in CI at
-      ci.yml:67-71), so an operator builds and installs nothing extra.
+      Running seikika test on the starter reused the installed CLI and
+      checked-in fixtures. For reference authorization cases I supplied the
+      existing OpenFGA executable as documented by AGENTS.md.
   - criterion: decoupled-from-core
     verdict: pass
     reason: >-
-      Expectations, fixtures and action cases live in the operator's portal
-      (tests/*.test.yaml, fixtures/). The starter
-      (examples/repo-portal-starter) and every package (packages/*/tests, run
-      by .github/workflows/ci.yml:68) test themselves this way, with no change
-      to Seikika's crates.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      The portal's own expectations live in examples/repo-portal-starter. Rule
+      semantics can be checked by editing that portal rather than implementing
+      a new Seikika subcommand.
   - criterion: fast-feedback
-    verdict: fail
+    verdict: pass
     reason: >-
-      .seikika/sdlc/stages/operator.yaml lists seikika test. docs/v1-spec.md
-      gives no measured local time to the stage exit.
-    suggestion: >-
-      Measure and record the fastest local check that demonstrates this stage
-      exit in docs/v1-spec.md.
+      The seikika test run on examples/repo-portal-starter/seikika.yaml took
+      0.078 seconds. With the OpenFGA path set, the reference portal including
+      authorization expectations finished in 0.265 seconds.
   - criterion: beyond-one-reference
     verdict: pass
     reason: >-
-      The starter portal and Seikika self-portal both run through seikika test
-      in .github/workflows/ci.yml.
-summary: >-
-  Operators can pin rule meaning with CEL expectations over fixtures, and
-  a failed expectation exits 1, as I confirmed. The format is specified,
-  the skill is clear and the repository has many worked examples. No gaps
-  found.
+      I ran examples/reference-portal and examples/repo-portal-starter. The
+      reference tests organization data and authorization; the starter
+      exercises repository ownership and standards.

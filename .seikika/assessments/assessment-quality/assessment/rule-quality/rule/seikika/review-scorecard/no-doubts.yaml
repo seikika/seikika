@@ -1,38 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-scorecard/no-doubts
 rubric: assessment-quality
-subjectHash: 0305d139edaa
+subjectHash: 0fd8a06d58de
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-scorecard/no-doubts.yaml.
-      packages/meta-scoring/fragments/catalog.yaml requires a current
-      scorecard assessment with no unsure criterion, which the original
-      identifies correctly.
+      A current scorecard-quality assessment with zero unsure verdicts
+      satisfies no-doubts; the package explicitly handles stale and undecided
+      cases.
+      (.seikika/assessments/rule-quality/rule/seikika/review-scorecard/no-doubts.yaml,
+      packages/meta-scoring/fragments/catalog.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes convincing evidence from the recorded
-      number of doubts. docs/design/thresholds.md states how that affects the
-      gold tier.
+      The assessment catches the possible unsupported removal of doubt while
+      preserving the rule's narrower reported-state meaning.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The lifecycle of the unsure list is visible in the Scorecard fields in
-      packages/meta-scoring/fragments/catalog.yaml. Fixture comparisons in
-      .seikika/tests/standards.test.yaml give reproducible state and evidence
-      cases.
+      The fresh/stale conjunct and the unsure list can each be changed in a
+      small fixture to isolate their effect.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The missing specific edit and rebrief instructions were actionable. The
-      updated fix in packages/meta-scoring/fragments/catalog.yaml supplies
-      both.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Independent evaluation of the source behind changed verdicts addresses
+      the actual uncertainty. (packages/meta-scoring/fragments/catalog.yaml)

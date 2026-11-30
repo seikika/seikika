@@ -1,71 +1,66 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/deploy
 rubric: sdlc-stage-quality
-subjectHash: 559017a54590
-assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: 883a9fe31240
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-22, Codex]
+at: 2026-11-30
 verdicts:
   - criterion: executable-exit
     verdict: fail
     reason: >-
-      scripts/m3-acceptance.sh:49-52 creates a PAT for the person alice and
-      checks /v1/me and a 401 for an unknown token. It never creates a service
-      identity, never scopes access below the subject's own relations, and
-      never calls from CI as an app. The exit criterion ("a service identity
-      with scoped access calls the portal from CI") is not exercised.
+      scripts/m3-acceptance.sh exercises user authorization. seikika token
+      create --help requires --user, and the stage exit in
+      .seikika/sdlc/stages/user.yaml specifically requires a service identity.
     suggestion: >-
-      Once `service:<name>` principals exist, add an m3 step that mints a
-      service token, grants it one relation, and asserts one allowed and one
-      denied read.
+      Exercise a nonhuman principal in CI and assert one allowed and one
+      denied operation.
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
-      `seikika token create` requires the portal's Postgres via --database-url
-      or DATABASE_URL (crates/seikika-cli/src/main.rs:538-548). An app
-      developer therefore needs an operator to mint a token with database
-      access, and the token borrows a person's identity (--user).
+      docs/design/user-sdlc.md distinguishes shipped PATs from planned service
+      identities. An agent cannot create the required principal with the
+      listed user-token command.
     suggestion: >-
-      Let a signed-in user mint a token for a service they own through the API
-      or MCP, without database access.
+      Ship service token provisioning with documented scopes and a revocation
+      example.
   - criterion: reuses-artifacts
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Tokens come from the released binary (`seikika token create`), and apps
-      send them as a bearer (crates/seikika-authz/src/authn.rs:5-6). Nothing
-      is built from source.
+      A deployed app can reuse CLI or HTTP access with a personal token, but
+      .seikika/sdlc/stages/user.yaml provides no running service-principal
+      workflow whose artifact pins I could verify.
+    suggestion: >-
+      Pin the app's client and CLI version in a working service-account CI
+      example.
   - criterion: decoupled-from-core
     verdict: fail
     reason: >-
-      Service identities need a new principal type with its own OpenFGA
-      relations (docs/design/user-sdlc.md:79-80, still "planned" at line 55).
-      OIDC mode takes a single issuer and subject claim per portal
-      (crates/seikika-authz/src/authn.rs:52-55, 93-95), so a CI OIDC token
-      can't be added alongside human sign-in without changes to seikika-authz.
+      docs/design/user-sdlc.md lists service principals and their
+      authorization relations as future work. Provisioning an additional user
+      PAT would not implement the stage contract.
     suggestion: >-
-      Add service principals (and, ideally, accept CI OIDC tokens such as
-      GitHub Actions' as a second issuer that maps to them), so operators
-      grant apps access in the manifest.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      Implement the service identity model and token issuance independent of a
+      human login.
   - criterion: fast-feedback
     verdict: fail
     reason: >-
-      .seikika/sdlc/stages/user.yaml lists seikika token create.
-      docs/design/user-sdlc.md gives no measured local time to the stage exit.
+      No service-principal stage check exists in
+      .seikika/sdlc/stages/user.yaml. A locally minted user PAT exercises a
+      different identity path.
     suggestion: >-
-      Measure and record the fastest local check that demonstrates this stage
-      exit in docs/design/user-sdlc.md.
+      Add a local token and scope test for an actual nonhuman identity and
+      report its duration.
   - criterion: beyond-one-reference
     verdict: fail
     reason: >-
-      .seikika/sdlc/stages/user.yaml lists scripts/m3-acceptance.sh as
-      evidence. The declared checks name no second exercised reference for
-      this stage exit.
+      scripts/m3-acceptance.sh covers the reference users. It supplies no
+      deployment by a scoped service identity on an independent consumer
+      portal.
     suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/user.yaml.
-summary: >-
-  Partial. Apps can authenticate only with a person's PAT, and minting one
-  needs the portal's database URL. Service identities with scoped access
-  are designed in user-sdlc.md but need core work, and nothing tests the
-  exit criterion.
+      Exercise service identities against two portals with different role or
+      capability restrictions.

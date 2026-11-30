@@ -1,40 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-capabilities
 rubric: assessment-quality
-subjectHash: 4e1f8e399e12
+subjectHash: a3b11fac93d1
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-capabilities.yaml.
-      .seikika/standards/backstage-comparison.yaml mixes a community rule with
-      feature checks. experiments/backstage-compare/RESEARCH.md discusses the
-      capability scenarios and project health as separate axes.
+      The twelve functional cases and contributor-count rule occupy the same
+      bronze level. Contributor count measures a different adoption question
+      from rendering a feature. (.seikika/standards/backstage-comparison.yaml
+      and experiments/backstage-compare/RESEARCH.md;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-capabilities.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The source reviews metric scope, gate costs, coverage of named scenarios
-      and remediation. The declaration in
-      .seikika/standards/backstage-comparison.yaml and the brief in
-      experiments/backstage-compare/RESEARCH.md establish those comparisons.
+      The assessor correctly counts the F1 scenarios but its positive coverage
+      judgment omits evidence quality. Features in facts.yaml can be asserted
+      without exercising the F1 task.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Address each arm’s observed scenario or flag manual boolean coverage as
+      a material qualification.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The registered scenarios in experiments/backstage-compare/RESEARCH.md
-      can be checked against named rules in
-      .seikika/standards/backstage-comparison.yaml. Some different feature
-      implementations require separate acceptance proof.
+      The mix of community and capability signals is clear in the rules.
+      Product coverage itself cannot be reproduced by only running the
+      all-true fixture. (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Identify the runnable scenario or explicitly label a feature assertion
+      as manual.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestion to separate facts and improve rule-specific fixes
-      addresses the current aggregate in
-      .seikika/standards/backstage-comparison.yaml; the registered brief in
-      experiments/backstage-compare/README.md remains its baseline.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      Separating contributor count from actionable product changes and
+      collecting acceptance runs would give the reader a more usable result.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-capabilities.yaml)

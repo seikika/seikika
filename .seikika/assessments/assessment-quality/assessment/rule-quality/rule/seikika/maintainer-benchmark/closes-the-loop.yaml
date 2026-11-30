@@ -1,38 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/closes-the-loop
 rubric: assessment-quality
-subjectHash: a5deb9223ea8
+subjectHash: 95ac926bff62
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/closes-the-loop.yaml.
-      The pre-fix changeGaps in .seikika/standards/benchmarks.yaml only
-      checked the size of changed. The placeholder list claim follows from
-      that predicate.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/closes-the-loop.yaml
+      with .seikika/standards/benchmarks.yaml. changeGaps applies to completed
+      or archived benchmarks and examines nonblank changed entries. The
+      assessment distinguishes this recorded claim from evidence of an actual
+      change.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers whether a list exists and whether its entries
-      refer to actual outcomes. docs/design/dx-benchmarks.md distinguishes the
-      evidence and the changes it should produce.
+      It evaluates completion status, a placeholder result, the documented
+      field to populate, and the reason feedback belongs to the finished-work
+      tier. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/closes-the-loop.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The placeholder benchmark in .seikika/fixtures/workspace.ndjson and the
-      corresponding .seikika/tests/standards.test.yaml assertion verify the
-      empty-content case. An arbitrary nonempty claim still requires checking
-      its evidence.
+      The status filter and nonblank test let another reviewer distinguish an
+      unrun benchmark from a completed one with an unsupported changed entry.
+      See .seikika/standards/benchmarks.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Requiring a concrete link or verifiable decision would address the
-      result-to-change gap named in .seikika/standards/benchmarks.yaml. The
-      new test covers the initial empty-content failure.
-summary: >-
-  Reviewed in the benchmark and meta-standards batch using the pre-change
-  collector behavior and the current source evidence.
+      Resolving each change reference supplies evidence that the feedback step
+      affected Seikika. See .seikika/standards/benchmarks.yaml.

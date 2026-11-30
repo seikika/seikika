@@ -1,41 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-connector/refreshable
 rubric: assessment-quality
-subjectHash: 94d1448c0f65
+subjectHash: 862de679f692
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml.
-      The existing fix in packages/meta-scoring/fragments/catalog.yaml now
-      names the refresh scope and the connector conformance check.
-      crates/seikika-cli/src/model.rs requires external_ids rather than
-      accepting any listed map key.
-    suggestion: >-
-      Retest declarations with and without external_ids and keep runtime
-      verification as its own requirement.
+      The parser requires external_ids in the declared scopes and the rule
+      reads that declaration, while observed support belongs to the
+      hub/conformance layer. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes a manifest claim, protocol support and
-      placement at gold. packages/meta-scoring/fragments/catalog.yaml now
-      directs checks at both declaration and conformance.
+      The primary distinguishes declared capability from runtime success and
+      correctly reports that targeted refresh is a stronger operational
+      capability. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The declared modes in crates/seikika-cli/src/model.rs and the fixtures
-      in .seikika/tests/standards.test.yaml reproduce the manifest branch.
-      Runtime verification uses the connector conformance kit.
+      I reproduce the two negative findings for manifest scopes without
+      registered runtime capability, and the two positive findings for the
+      external_ids repair and gold targeting rationale. Observing conformance
+      is a genuinely separate test. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The current guidance in packages/meta-scoring/fragments/catalog.yaml
-      lets authors change the declaration and verify that the implementation
-      supports it.
+      Comparing the manifest with observed registration or a per-kind
+      conformance result would directly improve the claim. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml
+      and crates/seikika-cli/src/model.rs.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-connector/refreshable.

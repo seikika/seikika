@@ -1,43 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/vs-backstage-capabilities/mcp-read
 rubric: rule-quality
-subjectHash: c0057f3d5364
-assessor: {kind: agent, name: cursor-assessor-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 42a13befd4a2
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      "Read the catalog over MCP" (backstage-comparison.yaml:158) is the
-      brief's "MCP read tool" scenario (RESEARCH.md:123); both products pass,
-      with 13 and 9 read-only tools (results/r3/surface-seikika.json,
-      facts.yaml:93 and 181), which is the parity the rule reports.
+      The pinned .seikika/comparisons/seikika.yaml records capMcpRead=True,
+      against True in .seikika/comparisons/backstage.yaml. The historical
+      comparison reports a real tools/call in
+      experiments/backstage-compare/results/r3/surface-seikika.json.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      facts.yaml:93 says "14 MCP tools, 13 read-only (surface.py)", but the
-      value is still a typed boolean: surface.py:186-187 measures
-      `mcpReadOnlyTools`, and snapshot.py:29-30 drops it, so editing
-      facts.yaml passes regardless of what the server lists.
+      experiments/backstage-compare/snapshot.py copies capMcpRead from
+      experiments/backstage-compare/facts.yaml. Editing its boolean changes
+      the score without observing either product perform the scenario.
     suggestion: >-
-      Add `mcpReadOnlyTools` to SURFACE in snapshot.py, drop `capMcpRead` from
-      facts.yaml, and check `entity.mcpReadOnlyTools >= 1.0` (or derive
-      `capMcpRead` from it), so the measured count decides.
+      Generate capMcpRead from a runnable comparison scenario and retain the
+      evidence with the pinned versions.
   - criterion: fix-leads-to-pass
-    verdict: fail
+    verdict: pass
     reason: >-
-      "Keep the MCP read tools." names no file or tool; for a regression an
-      agent has to find on its own that they are the readOnlyHint entries of
-      builtin_tools() in crates/seikika-api/src/mcp.rs:20-98.
-    suggestion: >-
-      Name the place: "Keep the read-only tools (search, get, query, graph,
-      owner_of) in builtin_tools() in crates/seikika-api/src/mcp.rs."
+      .seikika/standards/backstage-comparison.yaml now directs the author to
+      exercise the actual scenario, verify its result, and record it in the
+      next comparison. That produces evidence to support updating capMcpRead
+      in experiments/backstage-compare/facts.yaml.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      Boolean, no threshold; "each capability true" is pre-registered
-      (experiments/backstage-compare/README.md:53, ADJUDICATION.md:114).
+      experiments/backstage-compare/README.md states the bar for this factor,
+      and experiments/backstage-compare/ADJUDICATION.md §3 audits the
+      thresholds against the freeze.
+      .seikika/standards/backstage-comparison.yaml encodes entity.capMcpRead.
 summary: >-
-  A correct parity rule whose evidence already cites a measurement the
-  pipeline throws away. Feeding `mcpReadOnlyTools` through snapshot.py and
-  naming mcp.rs in the fix would make it both hard to game and actionable.
+  experiments/backstage-compare/snapshot.py copies capMcpRead from
+  experiments/backstage-compare/facts.yaml. Editing its boolean changes
+  the score without observing either product perform the scenario.

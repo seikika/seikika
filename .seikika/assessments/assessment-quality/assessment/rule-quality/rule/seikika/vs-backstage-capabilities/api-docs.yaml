@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/api-docs
 rubric: assessment-quality
-subjectHash: 97b18eeed175
+subjectHash: e395b9371648
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/api-docs.yaml.
-      .seikika/standards/backstage-comparison.yaml scores displayed API
-      definitions, while experiments/backstage-compare/facts.yaml supplies a
-      manually asserted result. experiments/backstage-compare/RESEARCH.md
-      names the intended capability.
+      The pinned api-docs values and OpenAPI/AsyncAPI scenario agree; the
+      executable snapshot copies the declaration and cannot itself prove
+      rendering.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/api-docs.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the user-visible requirement and lack of a real
-      fixture checking the rendered definition. docs/v1-spec.md describes the
-      integration point separately.
+      The author checks both the read path and what the fix changes. The
+      product UI change alone leaves the benchmark input untouched.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The archived fact and mapping in
-      experiments/backstage-compare/facts.yaml and
-      experiments/backstage-compare/snapshot.py reproduce the score. A
-      rendered API fixture is needed to establish actual behavior.
+      A reviewer can compare capApiDocs in each arm, its declared evidence and
+      the rule with no ambiguity about which scenario is being evaluated.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed explicit API entity and rendered-output check would make
-      the generic advice in .seikika/standards/backstage-comparison.yaml
-      verifiable.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      A rendering probe that verifies a known specification and supplies the
+      next comparison fact would address both adverse criteria.
+      (.seikika/standards/backstage-comparison.yaml)

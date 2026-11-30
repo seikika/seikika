@@ -1,37 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/operator-cli/exercised
 rubric: assessment-quality
-subjectHash: c0ce5142a74f
+subjectHash: 1dd22fbed591
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/operator-cli/exercised.yaml.
-      The capture configuration in .seikika/seikika.yaml is text-based. The
-      rule in .seikika/standards/cli.yaml uses its results as a proxy for
-      actual execution.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/exercised.yaml
+      with .seikika/standards/cli.yaml. exercisedBy records source edges from
+      known test locations. An occurrence in unused code is different from a
+      command the test runner actually exercised.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes CLI invocation, text mentions and an
-      actionable test. The current explanatory sources are
-      .seikika/standards/cli.yaml and .seikika/standards/docs.yaml.
+      The primary checks the recognized paths, declaration versus execution
+      and whether the command's result is asserted in CI. See
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/exercised.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The command capture pattern in .seikika/seikika.yaml and fixture in
-      .seikika/tests/standards.test.yaml let a reader check the difference
-      between presence and execution.
+      The collector's relation and the derived list in the CLI standard permit
+      inspection of a textual reference with no execution result. See
+      .seikika/standards/cli.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed distinction between executing a test and seeing a command
-      name addresses the gap in .seikika/standards/cli.yaml; the remedy should
-      verify the actual invocation.
-summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+      Record the observed invocation and make a broken command fail its
+      regression test. Both checks address the claimed testing outcome. See
+      .seikika/standards/cli.yaml.

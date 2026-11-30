@@ -1,56 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-observability/otlp-export-tested
 rubric: rule-quality
-subjectHash: 4125d8fd23f0
-assessor: {kind: agent, name: cursor-assessor-09, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 9cbf8ed44dea
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      "Tested" should mean a trace really reaches a pinned otelcol-contrib
-      (.seikika/standards/observability.yaml:204-207). That proof exists: the
-      ci.yml `otel-testbed` job runs experiments/otel-testbed/scripts/score.sh
-      (.github/workflows/ci.yml:114-127). But the rule checks only that
-      experiments/otel-testbed/README.md exists. The repository's own passing
-      fixture shows the gap: demo-focused reaches gold with `otlpTestbed:
-      docs/design/observability.md` (.seikika/fixtures/workspace.ndjson:81).
+      missingOtlpTestbed and notInCi establish that the script exists and CI
+      references it. Neither field records whether a collector actually
+      received a trace. See .seikika/standards/observability.yaml
+      (otlp-export-tested).
     suggestion: >-
-      Point `otlpTestbed` at experiments/otel-testbed/scripts/score.sh and
-      declare it under the observability data source's `ci:` fields
-      (.seikika/seikika.yaml:175-185;
-      crates/seikika-connector-workspace/src/data.rs:150-200), so the rule
-      fails when no workflow runs it. Then fix the fixture to use a real
-      testbed path.
+      Require the testbed's successful export assertion from CI for the
+      candidate.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      Writing a README in experiments/otel-testbed/, or declaring any existing
-      file, earns gold. Deleting the `otel-testbed` job from ci.yml would
-      leave the rule green. A gold rule this cheap is as easy as any bronze
-      one on the card.
-    suggestion: >-
-      Gate on CI executing score.sh (`notInCi` empty), or ingest the testbed's
-      rubric result (experiments/otel-testbed/rubric.yaml) as a runner record
-      and check that it passed.
+      Replacing the referenced scoring script with one that exits successfully
+      leaves the same path and CI command. See
+      .seikika/standards/observability.yaml (otlp-export-tested).
+    suggestion: Validate a collector receipt and a negative case with export disabled.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence names the missing testbed path (demo-partial's
-      `experiments/otel-testbed/README.md`,
-      .seikika/fixtures/workspace.ndjson:82), and the fix names the directory,
-      the collector and the scoring script. Creating them passes.
+      Supplying the collector test at the declared experiments/otel-testbed
+      path and invoking it in a workflow run step meets both conditions. See
+      .seikika/standards/observability.yaml (otlp-export-tested).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no threshold. Gold fits docs/design/thresholds.md §1's
-      principle that "gold asks for what lower levels don't already imply":
-      unit tests at bronze and silver can pass while nothing reaches a
-      collector (observability.yaml:204-207). docs/design/observability.md:33,
-      39-40 makes the testbed a CI requirement and the gold rule.
+      docs/design/observability.md calls the pinned collector testbed the
+      end-to-end check. The scorecard assigns this costlier cross-process
+      proof to gold. See .seikika/standards/observability.yaml
+      (otlp-export-tested).
 summary: >-
-  The right gold ask, an exported trace proven against a pinned collector,
-  and the repository really does run it in CI, but the rule checks only
-  that a README exists. The repository's own gold fixture passes it with a
-  design doc as the "testbed". Checking that CI runs score.sh would close
-  the gap with the connector's existing `ci:` option.
+  On the candidate's fixtures the rule returned 2 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

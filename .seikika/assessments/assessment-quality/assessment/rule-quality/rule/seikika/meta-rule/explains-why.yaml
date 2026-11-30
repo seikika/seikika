@@ -1,40 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/explains-why
 rubric: assessment-quality
-subjectHash: 46c0356b76e6
+subjectHash: d1058c4e6033
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-why.yaml.
-      The generic explanation flag is derived from text presence in
-      crates/seikika-cli/src/model.rs. The rule and its separate link
-      resolution behavior are visible in
-      packages/meta-scoring/fragments/catalog.yaml.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-why.yaml
+      with packages/meta-scoring/fragments/catalog.yaml. The explained boolean
+      records the presence of a rationale. A restatement of the check need not
+      explain any risk or cost, supporting both findings.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers placeholders and the policy links versus the
-      mechanical presence flag in
-      packages/meta-scoring/fragments/catalog.yaml.
+      The primary treats stating a reason, distinguishing a meaningful reason
+      and adding the actual rationale field as different questions. It
+      connects explanation to initial rule admission. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-why.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The paired rule examples in .seikika/tests/standards.test.yaml pin
-      rationale present and absent. crates/seikika-cli/src/meta.rs derives the
-      flag from each rule’s own rationale, while D01M868BY0KJNEYE9WBFZYEYFYH
-      describes inherited links as a display fallback. A present placeholder
-      is therefore reproducibly accepted by the flag.
+      A placeholder and a concrete failure example can both produce the same
+      explained value, so the limitation is independently observable. See
+      packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed explicit link condition and substantive rationale check
-      would make the policy observable in
+      An independent check against a real failure or risk distinguishes a
+      useful rationale from a present but empty explanation. See
       packages/meta-scoring/fragments/catalog.yaml.
-summary: >-
-  Reviewed in the benchmark and meta-standards batch using the pre-change
-  collector behavior and the current source evidence.

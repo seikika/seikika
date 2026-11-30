@@ -1,58 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:acme/github-app-hygiene
 rubric: scorecard-quality
-subjectHash: 2d84b325fb8f
-assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 55972be40167
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+contributors: [cursor-assessor-18]
+at: 2026-11-30
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      One concern for security: which GitHub Apps can act on a repository
-      (examples/reference-portal/seikika.yaml:230-237, owner
-      `group:security`). Permission drift is kept in the separate
-      `app-approval` card on the GitHubApp kind, so this card's level means
-      one thing.
+      The security team uses one repository-level signal to find installations
+      outside its approved apps list. The companion app-level card covers
+      changed permissions. (examples/reference-portal/seikika.yaml)
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      Bronze is the only level, and the rationale argues for it: any install
-      outside the list is a finding
-      (examples/reference-portal/seikika.yaml:235-237). Bronze is reachable
-      (platform-infra passes, checkout-web fails,
-      examples/reference-portal/tests/apps.test.yaml).
+      A repository either has an unapproved installation or it does not. The
+      single bronze level discriminates this in
+      examples/reference-portal/tests/apps.test.yaml.
+      (examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/apps.test.yaml)
   - criterion: no-obvious-gap
     verdict: fail
     reason: >-
-      The design's `github-app-hygiene` has four rules: only approved apps,
-      installation permissions match the snapshot, no grants past expiry, and
-      no unused installations (docs/examples/approved-github-apps.md:89-91).
-      Only the first exists here, and the second moved to app-approval. The
-      policy's per-app `eligible` condition
-      (examples/reference-portal/seikika.yaml:26, :32) is evaluated nowhere
-      (`rg eligible` finds only the manifest and one test fixture), so an
-      approved app on an ineligible, e.g. deprecated, repository is never
-      flagged.
+      An approved installation on an ineligible repository can pass
+      only-approved-apps because the check compares slugs alone.
+      docs/examples/approved-github-apps.md also describes grant expiry.
+      (examples/reference-portal/seikika.yaml)
     suggestion: >-
-      Add a bronze rule `installed-apps-eligible` that evaluates each
-      installed app's `eligible` condition for the repository. Record
-      `no-expired-grants` and `no-unused-installations` as planned rules, or
-      drop them from the design.
+      Compare installations with per-app eligibility and expiry and include a
+      disallowed repository fixture.
   - criterion: actionable
     verdict: fail
     reason: >-
-      The only rule's fix names a `request-new-app` action the manifest
-      doesn't define (examples/reference-portal/seikika.yaml:248 against the
-      actions at :304-364), and there is no evidence naming the unapproved
-      app. An agent can still raise checkout-web by working out
-      `installedApps` minus the policy keys and running `remove-app`, but the
-      scorecard doesn't tell it to.
-    suggestion: >-
-      Add evidence listing the unapproved apps, and point the fix at the
-      `remove-app` action and at a security request for the policy.
-summary: >-
-  A well-scoped security card with a clear single level, but it is a
-  quarter of what its design specifies. Eligibility, expiry and unused
-  installations are missing, and the policy's `eligible` conditions are
-  never evaluated. The one rule's fix points at an action that doesn't
-  exist.
+      The fix mentions request-new-app, while the reference portal defines no
+      action with that name and the failed check emits no app identifier.
+      (examples/reference-portal/seikika.yaml)
+    suggestion: Emit the unapproved slugs and name a real removal or approval route.

@@ -1,44 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-speed/fast-feedback
 rubric: assessment-quality
-subjectHash: 4f27a71fe6a9
+subjectHash: eeb95cd40c56
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
+      The implementation aggregates durations from completed runs on a
+      configured branch, whereas the stated developer feedback goal also
+      includes queue and PR time. See
       .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/fast-feedback.yaml
-      against the cited sources.
-      packages/github-actions/fragments/github-actions.yaml now displays the
-      exact p90 and the configurable limit in seconds, as verified by
-      .seikika/tests/standards.test.yaml. It no longer recommends moving work
-      off pull requests to improve a default-branch measurement.
-    suggestion: >-
-      Update the remediation evidence and reassess any remaining evidence
-      needed to identify slow jobs.
+      and packages/github-actions/fragments/github-actions.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/runs.rs still calculates elapsed
-      completed-run time from timestamps, and
-      packages/github-actions/fragments/github-actions.yaml reads the scored
-      branch’s p90. The assessment’s queue and workflow-scope findings are
-      distinct from the corrected evidence display.
+      It accounts for branch selection, missing queue delay, cancelled/rerun
+      interpretation and the chosen 15-minute threshold. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/fast-feedback.yaml
+      and packages/github-actions/fragments/github-actions.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/runs.rs and
-      packages/github-actions/fragments/github-actions.yaml specify the
-      measured run population and percentile.
-      .seikika/tests/standards.test.yaml pins a p90 that exceeds the limit
-      without truncating its reported elapsed time.
+      I agree with the intent and gameability failures and the fix and tier
+      passes. Completed-run p90 omits queue time and moving required work off
+      the observed branch can improve it; the 15-minute cutoff has an explicit
+      local rationale. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/fast-feedback.yaml
+      and packages/github-actions/fragments/github-actions.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The precision and remediation findings were addressed in
-      packages/github-actions/fragments/github-actions.yaml. Changing the
-      metric to pull-request response time would be a separate decision with
-      different sampling requirements.
+      Renaming the metric or measuring trigger-to-verdict on equivalent
+      required PR jobs addresses the measured mismatch. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/fast-feedback.yaml
+      and packages/github-actions/fragments/github-actions.yaml.
+summary: >-
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-ci-speed/fast-feedback.

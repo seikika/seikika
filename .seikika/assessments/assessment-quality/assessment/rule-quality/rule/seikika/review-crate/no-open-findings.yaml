@@ -1,38 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-crate/no-open-findings
 rubric: assessment-quality
-subjectHash: fca3a270b107
+subjectHash: b4d8f629602e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-crate/no-open-findings.yaml.
-      .seikika/standards/crates.yaml keeps failing criteria from the original
-      assessment visible when it becomes stale, which matches the original
-      claim.
+      The crate bronze rule retains stale failed criteria and directs the
+      owner to the assessment; the primary describes that behavior accurately.
+      (.seikika/assessments/rule-quality/rule/seikika/review-crate/no-open-findings.yaml,
+      .seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers stale results, replacement, historical warnings
-      and the documented judgment policy in
-      docs/design/scorecards-for-scorecards.md.
+      It handles the cheap relabeling route and distinguishes the actual
+      crate-design verdict from an independent review required elsewhere at
+      gold. (.seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The findings fixture in .seikika/tests/standards.test.yaml and
-      assessment record identity in crates/seikika-connect/src/assessment.rs
-      reproduce the distinction between a preserved stale result and a
-      replacement.
+      The list comparison explains exactly why a recorded fail blocks the
+      level even if its assessment version is old.
+      (.seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The evidence in .seikika/standards/crates.yaml identifies each judgment
-      to address. Its suggested independent dispute is actionable but
-      currently a policy step.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Requiring someone else to review the underlying repair before clearing
+      that specific failure is a relevant change.
+      (.seikika/standards/crates.yaml)

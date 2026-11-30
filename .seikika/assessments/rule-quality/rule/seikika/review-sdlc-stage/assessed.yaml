@@ -1,63 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/review-sdlc-stage/assessed
 rubric: rule-quality
-subjectHash: 58731f333662
-assessor: {kind: agent, name: cursor-assessor-05, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 2d2f5b464f22
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      A stage's hash is the hash of its YAML entry alone
-      (crates/seikika-connector-workspace/src/data.rs:250). The
-      sdlc-stage-quality rubric, however, judges what the entry points at:
-      "its docs and checks", and "try its commands"
-      (.seikika/standards/sdlc.yaml:396-399). Its `executable-exit` criterion
-      asks whether the `checks:` would fail (sdlc.yaml:401-405). For
-      operator/validate, that check is scripts/validate-parity.py
-      (.seikika/sdlc/stages/operator.yaml:41). Rewriting that script so it no
-      longer compares anything leaves the review `fresh`. The rationale scopes
-      freshness to "the current declaration" (sdlc.yaml:359-362), so silver
-      says less than the rubric that defines the review.
+      .seikika/standards/sdlc.yaml defines the hash as the stage declaration's
+      content. A cited check script can change while the declaration is
+      byte-identical and its stage review still scores current.
     suggestion: >-
-      Fold into the stage hash the content of each `checks:` path that exists,
-      and of each `commands:` script that resolves to a file in the
-      repository, since those are what executable-exit and agent-can-complete
-      judge. Leave the shared design docs out (one edit to docs/design/sdlc.md
-      would stale five operator stages), and say so in the rationale.
+      Include the content digests of referenced checks in stage review
+      freshness or explicitly scope this rule to declaration freshness.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      Silver accepts any schema-valid file with a verdict for each of the four
-      criteria and reasons of at least 10 characters
-      (crates/seikika-model/schema/assessment.schema.json:32-36,
-      crates/seikika-api/src/assess.rs:157-166). The rubric asks the assessor
-      to try the stage's commands, but nothing records whether anyone did.
-      Four `pass` verdicts saying "Commands look right." reach silver for
-      operator/plan, whose `checks:` list is empty
-      (.seikika/sdlc/stages/operator.yaml:65).
+      The file named by the brief supplies the subject and rubric hashes. In
+      .seikika/standards/sdlc.yaml fresh compares recorded versions, so
+      carrying an old judgment to the new versions without examining the
+      changed subject can pass this predicate.
     suggestion: >-
-      Have silver require that the review cites the stage's own sources. Use
-      the connector's `cited` list
-      (crates/seikika-connect/src/assessment.rs:220-228) and require at least
-      one path from the stage's `checks:` or `docs:`, or its stage file.
+      Require an independent review of the recorded evidence for refreshed
+      verdicts.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The fix gives the brief command with the stage id shape
-      `sdlc-stage:<layer>/<stage>` and the check (sdlc.yaml:355-358). The
-      brief's subjectHash makes the review fresh. The fixture shows fresh and
-      stale apart: demo-done/plan passes and demo-gap/release (stale) fails
-      (.seikika/tests/standards.test.yaml:1081-1085).
+      The fix in .seikika/standards/sdlc.yaml specifies the brief, writing the
+      assessment and running assess check. The brief supplies the
+      sdlc-stage-quality subject and rubric versions needed for a fresh file.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      No number. Silver for a current review is the review-* row, which lists
-      sdlc-stage (docs/design/thresholds.md:55), and change C1 in
-      docs/design/meta-standards-review.md:136. The card is advisory
-      (sdlc.yaml:330), per D79.
+      docs/design/thresholds.md §3 assigns current review to silver and clean
+      cited evidence to gold; docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
+      places open findings first. The silver predicate in
+      .seikika/standards/sdlc.yaml implements that ladder.
 summary: >-
-  Fails. "Current" here means the YAML declaration is unchanged, but the
-  review judges the checks and commands that declaration points at, so a
-  rewritten check script leaves an old verdict fresh. Silver also accepts
-  a review that cites nothing from the stage.
+  .seikika/standards/sdlc.yaml defines the hash as the stage declaration's
+  content. A cited check script can change while the declaration is
+  byte-identical and its stage review still scores current.

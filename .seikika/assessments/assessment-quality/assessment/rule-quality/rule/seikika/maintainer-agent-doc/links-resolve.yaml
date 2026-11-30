@@ -1,45 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/links-resolve
 rubric: assessment-quality
-subjectHash: ee346f1fc434
+subjectHash: 61122f441038
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/links-resolve.yaml.
-      The original correctly flags directory and fenced-link behavior, but
-      claims inline backticks hide a broken link. The pre-fix
-      crates/seikika-connector-workspace/src/agentsmd.rs at b9a38a0f matches
-      raw link text inside backticks.
-    suggestion: >-
-      Correct the inline-code claim and show the rendered and literal-link
-      cases separately. Ask an independent reviewer to verify the revised
-      assessment.
+      agentsmd.rs uses the shared links_in results. Its tests distinguish a
+      directory reference and an inert code example. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/links-resolve.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The comparison with the common document matcher identifies the decisive
-      difference for links, directories, and examples. The shared matcher now
-      used by crates/seikika-connector-workspace/src/agentsmd.rs is in
-      crates/seikika-connector-workspace/src/main.rs.
+      The primary accurately scopes the rule to resolving local destinations.
+      It does not claim semantic relevance or remote availability. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/links-resolve.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The controlled regression in
-      crates/seikika-connector-workspace/src/agentsmd.rs combines a used
-      reference definition, an existing directory and a literal fenced link.
-      Its expectations are observable and reproducible.
+      I agree with the four passes for relative-link existence. The directory
+      and fenced-example tests bound the claim, restoring a broken target
+      changes the result, and bronze reflects basic navigability. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/links-resolve.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original recommends using the common document checker. The
-      implementation in crates/seikika-connector-workspace/src/agentsmd.rs
-      does that and the regression test checks the behavior it was supposed to
-      change.
+      All primary verdicts pass for the local-link existence claim. The
+      restoration/removal guidance is sufficient for that claim. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/links-resolve.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
 summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-agent-doc/links-resolve.

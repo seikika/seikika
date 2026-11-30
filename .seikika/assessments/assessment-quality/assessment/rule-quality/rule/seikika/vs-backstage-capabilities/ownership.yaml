@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/ownership
 rubric: assessment-quality
-subjectHash: 4925fd726f3e
+subjectHash: 22f0ba3d4613
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/ownership.yaml.
-      .seikika/standards/backstage-comparison.yaml requires showing an owner
-      through groups and experiments/backstage-compare/facts.yaml cites the
-      command and MCP surface. The original correctly detects the unmeasured
-      part of the value.
+      Both records report ownership support. The research scenario concerns
+      user-visible ownership and facts.yaml names the corresponding lookup.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/ownership.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment separates the tool definition, the relation and a known
-      owner query, as described in experiments/backstage-compare/RESEARCH.md
-      and crates/seikika-api/src/mcp.rs.
+      The two failure verdicts distinguish the working lookup from the
+      manually maintained declaration and the missing refresh procedure.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The input fixture in experiments/backstage-compare/portal and the fact
-      mapping in experiments/backstage-compare/snapshot.py can be used to
-      reproduce the claim at the appropriate levels.
+      A known entity-to-owner lookup gives another assessor a concrete way to
+      verify what the recorded flag claims.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Querying the known group ownership relation through the named interface
-      would directly establish the missing evidence under
-      .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Using that known-owner case when generating the comparison would address
+      the gaming and fix limitations.
+      (.seikika/standards/backstage-comparison.yaml)

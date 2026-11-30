@@ -1,40 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-site/links-resolve
 rubric: assessment-quality
-subjectHash: c9066a40bb94
+subjectHash: 440cb1838b2a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/links-resolve.yaml.
-      crates/seikika-connector-workspace/src/site.rs treats root-relative link
-      slugs and source-relative files differently.
-      docs/design/site-standards.md explains why the hosted base prefix
-      matters.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/links-resolve.yaml
+      with .seikika/standards/site.yaml. The site collector checks local
+      destinations and drops fragments while deriving Markdown paths. An
+      existing page with an absent heading is therefore a meaningful
+      counterexample for a reader.
   - criterion: complete
     verdict: pass
     reason: >-
-      The review addresses expected content routes, source-file paths and
-      target evidence. crates/seikika-connector-workspace/src/site.rs includes
-      separate helpers for these cases.
+      The review considers anchors, assets, relatedness of the replacement and
+      why basic navigation is bronze. It covers both mechanical existence and
+      the reader's destination. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/links-resolve.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The site path tests in crates/seikika-connector-workspace/src/site.rs
-      reproduce the base-prefixed case and nearby file lookup.
-      .seikika/standards/site.yaml consumes both through the same finding
-      list.
+      The local_markdown_paths and site_link_exists functions in
+      crates/seikika-connector-workspace/src/site.rs make the fragment case
+      independently reproducible. See .seikika/standards/site.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed check against actual served routes targets the remaining
-      difference in crates/seikika-connector-workspace/src/site.rs. The
-      existing evidence in .seikika/standards/site.yaml still directs a
-      reviewer to the suspect target.
-summary: >-
-  Reviewed the documentation, site, dependency or crate assessment against
-  the current standard, collector, and retained fixtures.
+      Checking published anchors and a representative navigation task would
+      address broken sections and semantically incorrect replacements. See
+      .seikika/standards/site.yaml.

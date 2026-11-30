@@ -1,37 +1,32 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-sdlc-stage/passes-review
 rubric: assessment-quality
-subjectHash: 9318fd968919
+subjectHash: d97c95974211
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-sdlc-stage/passes-review.yaml.
-      .seikika/standards/sdlc.yaml combines freshness, no failed criterion and
-      resolving citations. It does not have the stronger independent gate from
-      packages/meta-scoring/fragments/assessments.yaml.
+      An otherwise passing stage assessment with an uncited verdict fails
+      passes-review; the current fix talks about failing criteria only.
+      (.seikika/assessments/rule-quality/rule/seikika/review-sdlc-stage/passes-review.yaml,
+      .seikika/standards/sdlc.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The source separates locating a cited item and proving the item supports
-      the stage verdict. Both are relevant to the gold rationale in
-      .seikika/standards/sdlc.yaml.
+      The primary identifies the missing uncited-pass instruction and the
+      separate weak authorship guarantee. (.seikika/standards/sdlc.yaml,
+      docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The cited and stale cases in .seikika/tests/standards.test.yaml and
-      citation resolution in crates/seikika-connect/src/assessment.rs
-      establish the present behavior.
+      An empty failing list and a nonempty uncited list are sufficient to
+      reproduce the counterexample directly from the rule.
+      (.seikika/standards/sdlc.yaml, docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The evidence in .seikika/standards/sdlc.yaml names findings and
-      citations to fix. An independent evidence check would be a separate
-      strengthening of the rule.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Specifying how to add a valid reference for an uncited pass improves
+      this exact fix. (.seikika/standards/sdlc.yaml)

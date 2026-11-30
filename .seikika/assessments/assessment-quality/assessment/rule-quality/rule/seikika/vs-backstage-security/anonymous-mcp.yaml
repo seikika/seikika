@@ -1,39 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-security/anonymous-mcp
 rubric: assessment-quality
-subjectHash: 283bd5611920
+subjectHash: 84592d96a1bc
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-security/anonymous-mcp.yaml.
-      experiments/backstage-compare/surface.py records an authentication
-      outcome for the MCP surface, and
-      .seikika/standards/backstage-comparison.yaml scores that recorded
-      result.
+      surface.py sends an unauthenticated tools/list and accepts only a
+      refused status as the measured flag. Both historical records report
+      true.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-security/anonymous-mcp.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/surface.py)
   - criterion: complete
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The source distinguishes the checked MCP auth boundary from other
-      endpoints. The registered comparison scope is in
-      experiments/backstage-compare/RESEARCH.md.
+      The blanket hard-to-game pass does not examine whether a different MCP
+      request class remains usable without credentials. The actual probe
+      exercises only tools/list.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/surface.py)
+    suggestion: Scope the rule to anonymous listing or exercise tools/call as well.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The archived results described in
-      experiments/backstage-compare/README.md reproduce the score, and
-      crates/seikika-api/src/mcp.rs documents the handler where the current
-      control applies.
+      I reproduce the primary’s pass for refusing anonymous tools/list. I
+      cannot reproduce its unqualified hard-to-game pass for MCP generally:
+      the harness only sends that method anonymously, and authorizes its
+      tools/call probe. (experiments/backstage-compare/surface.py,
+      .seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Define whether the rule covers listing or all MCP entry points. For the
+      broader claim, compare independent verdicts after also testing an
+      anonymous call.
   - criterion: actionable
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The fix names the authenticated handler and shared authorization
-      mechanism in crates/seikika-api/src/mcp.rs, addressing the condition in
-      .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      The primary provides no suggestion for extending or documenting the
+      single-method scope. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: Add a known call case and record its unauthenticated outcome.

@@ -1,36 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/sdlc-stage/has-exit-criterion
 rubric: assessment-quality
-subjectHash: f7ffdb885a63
+subjectHash: 4f14e78e21c5
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/sdlc-stage/has-exit-criterion.yaml.
-      .seikika/standards/sdlc.yaml measures a 20-character string. The claim
-      that length alone can reject concise criteria and accept vague ones
-      follows directly from this predicate.
+      The literal 20-character check admits padded text and rejects short
+      observable commands. The current fix does not state the length
+      condition.
+      (.seikika/assessments/rule-quality/rule/seikika/sdlc-stage/has-exit-criterion.yaml,
+      .seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original examines the outcome, ease of padding, incomplete remedy
-      and missing rationale for the cutoff. docs/design/thresholds.md defines
-      the ladder without the numeric threshold.
+      The primary differentiates an unsupported numerical choice from a
+      categorical stage ladder and records uncertainty on the former.
+      (.seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/tests/standards.test.yaml demonstrates short and long values.
-      It is possible to repeat the exact boundary by editing a stage
-      exitCriterion in a local fixture.
+      A short cargo test criterion and an uninformative long sentence
+      concretely demonstrate both failure directions.
+      (.seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested structural connection to a real check or command directly
-      targets the intended outcome stated in .seikika/standards/sdlc.yaml.
-summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+      Changing the check to require a named observation or explicitly
+      justifying the floor targets the actual criteria in dispute.
+      (.seikika/standards/sdlc.yaml)

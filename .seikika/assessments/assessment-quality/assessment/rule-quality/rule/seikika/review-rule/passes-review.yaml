@@ -1,40 +1,53 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-rule/passes-review
 rubric: assessment-quality
-subjectHash: c194a4bccfef
+subjectHash: 9217719ca23f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
+    verdict: pass
+    reason: >-
+      The current gold predicate combines a fresh primary, no failures,
+      resolving citations and a verified independent review. These are
+      separate observable gates. See
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/passes-review.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
+  - criterion: complete
     verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-rule/passes-review.yaml.
-      The original describes a rule that accepts any resolvable citation.
-      packages/meta-scoring/fragments/catalog.yaml now also requires a
-      versioned assessment and a passing independent review.
+      The hard-to-game reason says an independent assessor must verify
+      relevance; that is the very protection already required. It gives no
+      concrete route by which the existing control accepts unsuitable
+      evidence. See
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/passes-review.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
     suggestion: >-
-      Repeat the check with a cited but unreviewed assessment, then with a
-      grounded independent review.
-  - criterion: complete
-    verdict: pass
-    reason: >-
-      The assessment considers failure, citation and remediation as separate
-      branches. packages/meta-scoring/fragments/catalog.yaml has widened the
-      last branch to include independent evidence.
+      Supply an actual counterexample to verified independence or mark the
+      remaining risk uncertain.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The reviewed cases in .seikika/tests/standards.test.yaml and
-      crates/seikika-connect/src/assessment.rs establish the boundary between
-      citation alone and a qualifying review.
+      I agree with intent, fix and gold placement but cannot independently
+      substantiate the hard-to-game failure. A required independent reviewer
+      is already responsible for testing relevance, and no accepted deficient
+      review is shown. See
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/passes-review.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
+    suggestion: >-
+      Provide a concrete false positive despite reviewVerified, or state this
+      as an unresolved residual risk.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The instructions now in packages/meta-scoring/fragments/catalog.yaml
-      distinguish editing the original, fixing citations and obtaining a new
-      independent review.
+      Repeating instructions already in the independent review rubric does not
+      change the recorded rule outcome. See
+      .seikika/assessments/rule-quality/rule/seikika/review-rule/passes-review.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
+    suggestion: >-
+      Explain how the rule should distinguish a falsely verified review and
+      demonstrate the distinction.
 summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/review-rule/passes-review.

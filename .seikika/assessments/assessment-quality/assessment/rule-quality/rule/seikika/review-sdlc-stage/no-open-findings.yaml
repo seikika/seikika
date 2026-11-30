@@ -1,37 +1,32 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-sdlc-stage/no-open-findings
 rubric: assessment-quality
-subjectHash: f7353d98efaf
+subjectHash: 82b5337f63a0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-sdlc-stage/no-open-findings.yaml.
-      .seikika/standards/sdlc.yaml retains failed criteria from stale stage
-      assessments, so the documented bronze policy in
-      docs/design/thresholds.md applies.
+      Open stage findings are counted even if stale, with their previous
+      status retained as evidence. This agrees with the primary's reading.
+      (.seikika/assessments/rule-quality/rule/seikika/review-sdlc-stage/no-open-findings.yaml,
+      .seikika/standards/sdlc.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes keeping a stale record from independently
-      deciding whether an older finding was wrong.
-      docs/design/scorecards-for-scorecards.md explains that policy.
+      The primary covers both stale failures and unaudited criterion
+      relabeling, neither of which is implied by the nominal review date.
+      (.seikika/standards/sdlc.yaml, docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The stage review fixtures in .seikika/tests/standards.test.yaml and
-      assessment identity function in crates/seikika-connect/src/assessment.rs
-      give reproducible inputs for the distinction.
+      A nonempty failing list blocks bronze irrespective of the stage's
+      declared status. (.seikika/standards/sdlc.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The guidance in .seikika/standards/sdlc.yaml identifies where to fix a
-      finding or record a different assessment. Independent adjudication needs
-      reviewer assignment.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Checking the evidence and the assessor history before removing a stage
+      finding addresses its gaming example. (.seikika/standards/sdlc.yaml)

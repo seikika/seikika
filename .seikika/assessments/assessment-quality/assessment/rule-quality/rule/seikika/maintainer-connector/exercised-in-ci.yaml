@@ -1,42 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/exercised-in-ci
 rubric: assessment-quality
-subjectHash: ce53f21a6a60
+subjectHash: 53fbdf47f801
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml.
-      The original identifies a real problem with scans of scripts that CI may
-      never reach. Its comment-only example is described as a current finding
-      even though crates/seikika-connector-workspace/src/connectors.rs already
-      filters comment-only lines at 481d7fed.
-    suggestion: >-
-      Separate the historical comment result from the active issue. Cite a
-      non-comment script that is genuinely unreachable from CI.
+      ci_mentions scans workflow/script text and excludes comments. That gives
+      positive evidence of a command but no call graph from a running job. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers both a mention without a test and a script
-      without a workflow caller. .seikika/standards/connectors.yaml describes
-      the required execution evidence.
+      An orphan script is a concrete counterexample. The primary explains why
+      the gold claim is stronger than finding a source mention. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The source path predicate in
-      crates/seikika-connector-workspace/src/connectors.rs determines which
-      scripts are scanned. The existing comment regression covers the first
-      case and a script with no caller exercises the second.
+      I agree that an unused script can yield a positive conformance mention
+      and therefore reproducibly fails both assurance criteria. The documented
+      command and rationale justify the fix and tier passes. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Following declared run steps and recording a conformance outcome would
-      supply the execution evidence described by
-      .seikika/standards/connectors.yaml.
+      Tracking actual conformance executions or tracing reachable executable
+      steps and adding the paired fixture would change the current negatives.
+      See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/exercised-in-ci.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
 summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-connector/exercised-in-ci.

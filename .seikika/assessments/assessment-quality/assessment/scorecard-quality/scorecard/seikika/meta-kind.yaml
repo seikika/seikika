@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/meta-kind
 rubric: assessment-quality
-subjectHash: 35794be59a07
+subjectHash: 1f88eb112f40
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-kind.yaml.
-      packages/meta-scoring/fragments/catalog.yaml requires a kind to appear
-      in fixtures and a test to use it. A fixture of one source record cannot
-      establish that every mapping for the kind is active.
+      The four source rules include fixture presence and testing at bronze,
+      description at silver, and described fields at gold.
+      (packages/meta-scoring/fragments/catalog.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-kind.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers test reach, documentation and individual
-      mapping coverage. docs/design/scorecards-for-scorecards.md treats these
-      as different questions.
+      The primary correctly distinguishes coverage of a kind from coverage of
+      every mapping that supplies it. A working mapping can mask an unused
+      declaration. (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The exercises in .seikika/tests/standards.test.yaml provide observable
-      pass and fail cases. The distinct mapping declarations in
-      .seikika/standards/crates.yaml show how one kind can receive more than
-      one record type.
+      I reach the same four judgments: one working mapping can supply a kind's
+      entire fixture population, leaving another advertised mapping untested
+      despite good field descriptions and clear repair steps.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding coverage per mapping where
-      packages/meta-scoring/fragments/catalog.yaml currently measures at kind
-      level is a direct way to close the gap.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      A fixture per advertised mapping, with the missing mapping named,
+      directly addresses the failed coverage criterion.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/meta-kind.yaml)

@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/otlp-export-tested
 rubric: assessment-quality
-subjectHash: 5fc3d0fa8e85
+subjectHash: 5d6e9b5ef0e7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otlp-export-tested.yaml
-      against the cited sources. The historical path-only check is the issue
-      addressed during this review. The live workflow invokes the collector
-      scoring script in .github/workflows/ci.yml, and
-      .seikika/standards/observability.yaml now requires CI invocation
-      evidence.
+      with .seikika/standards/observability.yaml. The observability rule
+      observes a testbed path and a CI reference. Neither records whether a
+      collector received the export asserted by the testbed.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes testbed existence, CI execution and the
-      actual export proof. The required behavior and placement are detailed in
-      docs/design/observability.md.
+      The review distinguishes script registration, workflow invocation and
+      proof of delivery, then checks how the fix fills the first two
+      requirements. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otlp-export-tested.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fixture test in .seikika/tests/standards.test.yaml now contrasts a
-      CI-invoked script with a script that exists but has no matching
-      workflow. crates/seikika-connector-workspace/src/data.rs provides the
-      workflow check.
+      Comparing missingOtlpTestbed and notInCi to the actual collector receipt
+      makes the boundary independently checkable. See
+      .seikika/standards/observability.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested ci slot and script reference were implemented in
-      .seikika/seikika.yaml and .seikika/observability/runtime.yaml. The rule
-      still measures workflow wiring rather than the latest execution result.
+      A positive delivery assertion and a negative export-disabled control
+      would make the missing observable behavior material to the result. See
+      .seikika/standards/observability.yaml.

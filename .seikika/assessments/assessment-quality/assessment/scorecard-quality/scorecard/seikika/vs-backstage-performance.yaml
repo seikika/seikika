@@ -1,40 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-performance
 rubric: assessment-quality
-subjectHash: 058a7df09cea
+subjectHash: 510d1f0f08fe
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml.
-      .seikika/standards/backstage-comparison.yaml scores readiness,
-      ingestion, reads and recovery using one tier.
-      experiments/backstage-compare/README.md states the corpus, repeat
-      conditions and scope.
+      The seven performance predicates cover readiness, reads and recovery.
+      RESEARCH.md F4/F5 also asks for full-text search and propagation of an
+      ownership change. (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The review addresses the cost to reach the threshold and whether
-      eventual freshness and search have independent measurements, as
-      described in experiments/backstage-compare/RESEARCH.md.
+      The primary identifies omitted workloads correctly, but the existing
+      catalog-readiness timing stops at the final component and only later
+      checks full ownership coverage. Its statement that timing and returned
+      data can both be verified deserves that qualification.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Distinguish the timed sentinel from the subsequent equivalence gate in
+      the actionable/coverage findings.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The exercise and published artifacts in experiments/backstage-compare
-      and the fact mapping in .seikika/comparisons/seikika.yaml make the
-      narrower benchmark replayable.
+      I agree that F4/F5 workloads are absent, but a single bronze experiment
+      threshold is not necessarily a defective maturity ladder. The rubric and
+      freeze do not settle the preferred grouping.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Cite the consumer decision that requires separate progression for
+      latency, throughput and recovery.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The profiling and implementation guidance in
-      .seikika/standards/backstage-comparison.yaml identifies where to improve
-      latency, and the proposed additional experiments in
-      experiments/backstage-compare/RESEARCH.md would measure separate
-      behavior.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      Separate change-to-visible and search runs are sufficient to test those
+      omissions; recording a timed full coverage check would additionally
+      address the sentinel limitation.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-performance.yaml)

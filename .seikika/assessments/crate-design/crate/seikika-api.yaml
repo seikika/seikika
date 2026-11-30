@@ -1,48 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: ee41d41404ee
-assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 7b6cb9fc04cc
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-19, Codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The crate introduction in crates/seikika-api/src/lib.rs now matches the
-      served portal: HTTP, MCP, browser UI, snapshots and action runs.
+      crates/seikika-api/src/lib.rs describes the REST, MCP and browser host.
+      crates/seikika-api/src/state.rs publishes its snapshots and the actions
+      module serves its runs, matching docs/v1-spec.md §4.
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-api/src/lib.rs declares many public modules, including
-      assessment and report helpers used by the offline CLI. The exported
-      surface extends beyond the server entry points.
+      crates/seikika-cli/src/report.rs imports seikika_api::report::rebellion
+      and several report helpers. The server facade in
+      crates/seikika-api/src/lib.rs is insufficient for its actual clients.
     suggestion: >-
-      Expose a deliberate hosted API surface and move offline helpers behind a
-      smaller shared interface.
+      Move shared offline report operations behind a documented facade and
+      make internal route modules private.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-api/src/state.rs stores both a Store trait object and an
-      optional concrete PgStore. crates/seikika-api/src/actions.rs accepts
-      PgStore for the run persistence worker.
+      AppState in crates/seikika-api/src/state.rs names an optional concrete
+      PgStore alongside its store interface. The host state must change to
+      replace that durable backend.
     suggestion: >-
-      Put action run persistence behind a Seikika-owned interface if it needs
-      to follow the configured storage default.
+      Expose publishing and durable run operations through a storage interface
+      accepted by AppState.
   - criterion: tests-match-risk
     verdict: unsure
     reason: >-
-      The normal ingest path now has a 90% boundary test in
-      crates/seikika-api/src/connectors.rs, and
-      crates/seikika-api/tests/api.rs rejects undeclared kinds.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md
-      records the boundary. These do not establish full coverage of connector
-      token handling or durable run recovery.
+      crates/seikika-api/tests/authz.rs covers hidden-facet filtering and
+      snapshot-bound decisions, and src/connectors.rs tests the resync
+      deletion threshold. I could not establish equivalent fault coverage for
+      every action persistence and restart transition in src/actions.rs.
     suggestion: >-
-      Add focused connector bearer token and persisted-run recovery cases
-      alongside the current integration tests.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+      Add a test that interrupts persistence between dispatch and restart and
+      checks the recovered run and approval state.

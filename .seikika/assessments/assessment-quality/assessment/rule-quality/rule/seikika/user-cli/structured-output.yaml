@@ -1,35 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-cli/structured-output
 rubric: assessment-quality
-subjectHash: 6975bcf7e94e
+subjectHash: dab271eb48a3
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/user-cli/structured-output.yaml.
-      crates/seikika-cli/src/main.rs still recognizes the option names without
-      checking accepted JSON values. The original correctly identifies the gap
-      between the proxy and the rule in .seikika/standards/cli.yaml.
+      structured-output allows MCP or the derived output-format flag, which
+      does not inspect bytes emitted by a real command invocation.
+      (.seikika/assessments/rule-quality/rule/seikika/user-cli/structured-output.yaml,
+      .seikika/standards/cli.yaml, .seikika/tests/standards.test.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes a declared option and successful
-      serialization. .seikika/standards/cli.yaml shows which is measured.
+      The primary distinguishes exposing the flag from actually serializing
+      valid JSON; the special-case exemption for the MCP bridge does not
+      invalidate its counterexample. (.seikika/standards/cli.yaml,
+      .seikika/tests/standards.test.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The CLI argument metadata in crates/seikika-cli/src/main.rs and existing
-      fixtures in .seikika/tests/standards.test.yaml make the structural
-      signal reproducible.
+      An otherwise inert output flag is sufficient for the metadata path but
+      produces no parseable payload in a consumer.
+      (.seikika/standards/cli.yaml, .seikika/tests/standards.test.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The commands named in .seikika/standards/cli.yaml specify the intended
-      JSON output. A runtime output test would verify more than declaration.
-summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+      Running each supported read and parsing its result verifies the exact
+      property that is currently proxied. (.seikika/standards/cli.yaml)

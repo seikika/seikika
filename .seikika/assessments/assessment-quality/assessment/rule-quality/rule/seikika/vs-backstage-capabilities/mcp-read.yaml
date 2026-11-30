@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/mcp-read
 rubric: assessment-quality
-subjectHash: 4fda2a0ccd11
+subjectHash: a9e1b1ae5fac
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/mcp-read.yaml.
-      experiments/backstage-compare/facts.yaml cites reported read-only tool
-      counts, while experiments/backstage-compare/snapshot.py imports the
-      hand-set outcome. A catalog read is a stronger observation than a count.
+      The round-three surface artifact records an actual MCP read. The updated
+      rule explicitly asks the maintainer to exercise the read before
+      recording a result.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/mcp-read.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment separates an advertised read tool, an exercised catalog
-      read and edit locations. crates/seikika-api/src/mcp.rs and
-      .seikika/standards/backstage-comparison.yaml contain the current
-      contract and the benchmark rule.
+      The author recognizes both the real historical evidence and the
+      remaining ability to change capMcpRead manually in later snapshots.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      experiments/backstage-compare/surface.py exposes both list and read
-      probes. The historical value in experiments/backstage-compare/facts.yaml
-      can be confirmed independently of the newly added remediation guidance.
+      An authenticated tools/call with a known entity, plus the pinned surface
+      result and YAML declaration, permits independent verification.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The repair in .seikika/standards/backstage-comparison.yaml names
-      crates/seikika-api/src/mcp.rs and the read check. Tying the next result
-      to the actual probe would address the remaining evidence issue.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Deriving capMcpRead from that test result would eliminate the remaining
+      manual shortcut. (.seikika/standards/backstage-comparison.yaml)

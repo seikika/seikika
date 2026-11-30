@@ -1,41 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/mcp-declared
 rubric: assessment-quality
-subjectHash: 786812e25ad0
+subjectHash: a2d6b3a67ba1
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml.
-      The current crates/seikika-connector-workspace/src/plugins.rs validates
-      the document with the bundled schema in
-      crates/seikika-model/src/schema.rs. The URL-only result in the
-      assessment no longer follows.
-    suggestion: >-
-      Verify missing and malformed server declarations against the current
-      schema, keeping the portability assessment separate.
+      The MCP file is validated, but requiring a document and permitting an
+      empty mcpServers map are different from checking that declared tools are
+      portable. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers presence, schema conformance and unportable
-      vendor-only configuration. .seikika/standards/plugins.yaml and
-      docs/design/plugin-standards.md describe that distinction.
+      Both a skills-only package and a package with a vendor-only server are
+      examined; the required-file fix and historical tier are separately
+      checked. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The dynamic plugin fixtures in
-      crates/seikika-connector-workspace/src/plugins.rs and the scored one in
-      .seikika/tests/standards.test.yaml can demonstrate missing and invalid
-      MCP manifests.
+      I reproduce the intent and gameability failures with a valid empty
+      server map, and the passes for the supported MCP file remedy and the
+      documented silver progression. A skills-only package makes the scope
+      distinction concrete. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original instruction to add the valid root file matches the two
-      preconditions in .seikika/standards/plugins.yaml.
+      Making the requirement conditional on advertised tools and
+      cross-checking their portable declarations would change both identified
+      failures. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/mcp-declared.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
 summary: >-
-  Reviewed the CI and plugin assessment against the current package
-  contract, collector, and retained fixtures.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-plugin/mcp-declared.

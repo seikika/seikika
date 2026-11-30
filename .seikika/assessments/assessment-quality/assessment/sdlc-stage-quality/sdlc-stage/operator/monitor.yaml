@@ -1,41 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:operator/monitor
 rubric: assessment-quality
-subjectHash: 01a55ca94bfe
+subjectHash: abd6ed83e56b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      The operator assessment says monitoring requires a source build. A
-      checksum-verified published v0.2.1 CLI served the expected Prometheus
-      metrics, as recorded in
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md.
-    suggestion: >-
-      Revise the original stage assessment to distinguish released Prometheus
-      support from OTLP and multiple-portal evidence.
+      The documented replay checks the released Prometheus endpoint; the
+      distinct score.sh script runs a collector testbed. The primary correctly
+      resists treating these as proof of release OTLP export. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/monitor.yaml
+      and experiments/otel-testbed/scripts/score.sh.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/sdlc/stages/operator.yaml defines multiple monitor outputs and
-      a missing operator pack, and docs/design/observability.md explains the
-      separate telemetry configuration.
+      It identifies released-artifact coverage, a second exercised portal and
+      timing as separate evidence gaps without impugning the working current
+      producer. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/monitor.yaml
+      and .seikika/sdlc/stages/operator.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The release metadata, checksum and two named metric observations are
-      recorded in
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-17/reproductions.md.
-      The result can be reproduced over loopback with the released CLI and the
-      reference fixtures.
+      I agree with the original uncertainties about complete
+      released-transport checks and timing, the two applicability passes and
+      the missing second-portal failure. A released Prometheus observation and
+      a source-built collector run answer different questions. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/monitor.yaml
+      and .seikika/sdlc/stages/operator.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Exercising a second portal using
-      experiments/otel-testbed/scripts/score.sh would directly address the
-      single-reference finding in .seikika/sdlc/stages/operator.yaml.
+      Running both released transports, measuring their readiness and
+      exercising another portal would resolve the listed unsure and fail
+      judgments. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/monitor.yaml
+      and .seikika/sdlc/stages/operator.yaml.
 summary: >-
-  Independently checked the stage assessment against the current
-  declarations, docs and executable checks.
+  Independent reassessment of sdlc-stage-quality on
+  sdlc-stage:operator/monitor.

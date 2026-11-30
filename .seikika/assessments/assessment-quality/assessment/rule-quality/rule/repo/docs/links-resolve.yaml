@@ -1,41 +1,51 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:repo/docs/links-resolve
 rubric: assessment-quality
-subjectHash: 18031c7f3def
+subjectHash: 032106a4477e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
+    verdict: pass
+    reason: >-
+      Local link discovery now resolves used references and ordinary Markdown
+      heading fragments, and the unit tests include a missing heading. See
+      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml and
+      examples/repo-portal-starter/seikika.yaml.
+  - criterion: complete
     verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml. The
-      claim that reference links and heading fragments are never checked is
-      out of date. crates/seikika-connector-workspace/src/main.rs checks used
-      definitions and ordinary Markdown heading anchors.
+      The hard-to-game pass overlooks unlinking the offending text. The
+      primary's own fix explicitly allows removal even if the reader still
+      needs that reference. See
+      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml and
+      examples/repo-portal-starter/seikika.yaml.
     suggestion: >-
-      Replace the outdated examples with the current parser tests and identify
-      a remaining unsupported link form.
-  - criterion: complete
-    verdict: pass
-    reason: >-
-      The original covers link detection, external links, the repair and the
-      zero-issue boundary. examples/repo-portal-starter/seikika.yaml defines
-      those scorecard boundaries.
+      Bound the pass to syntactic resolution or record a failing
+      replace-or-remove example.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      The used reference definitions and heading fragment tests in
-      crates/seikika-connector-workspace/src/main.rs supply working and
-      failing instances.
+      I differ on hard-to-game. Removing a necessary reference clears
+      brokenLinks as effectively as restoring its destination, so a clean
+      result alone does not establish that a reader can follow the original
+      instruction. See
+      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml and
+      examples/repo-portal-starter/seikika.yaml.
+    suggestion: >-
+      Distinguish deletion of an obsolete link from deletion of a required
+      reference and justify the verdict on both cases.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      examples/repo-portal-starter/seikika.yaml tells the reader to fix or
-      remove the unresolved target, and
-      examples/repo-portal-starter/tests/standards.test.yaml identifies the
-      subject with the broken path.
+      There is no corrective recommendation for the overly broad hard-to-game
+      pass. See
+      .seikika/assessments/rule-quality/rule/repo/docs/links-resolve.yaml and
+      examples/repo-portal-starter/seikika.yaml.
+    suggestion: >-
+      Add a targeted recommendation for preserving necessary destinations when
+      removing broken links.
 summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+  Independent reassessment of rule-quality on
+  rule:repo/docs/links-resolve.

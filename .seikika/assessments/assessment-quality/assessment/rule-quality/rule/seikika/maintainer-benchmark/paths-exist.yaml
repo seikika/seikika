@@ -1,42 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/paths-exist
 rubric: assessment-quality
-subjectHash: ca4dd5ca27da
+subjectHash: 5e02498f0629
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml.
-      The missing-path extractor in
-      crates/seikika-connector-workspace/src/data.rs filters blank fields and
-      checks existence. The prior fixture and
-      .seikika/standards/benchmarks.yaml make the path-presence gap concrete.
+      The nonblank readme and missingPaths checks confirm the structural claim
+      and the general-purpose-file limitation. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The review subject covers empty fields, unrelated existing paths and
-      prompts beyond README and result records. The declared workspace paths
-      in .seikika/seikika.yaml show all those fields.
+      The primary distinguishes empty/missing locations from the much stronger
+      claim that a registration contains a real outcome bar. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fixture with a blank README in .seikika/fixtures/workspace.ndjson
-      and the new .seikika/tests/standards.test.yaml expectation isolate the
-      missing declaration and keep existing-path checks separate.
+      I also pass the path existence claim, fix and bronze level and fail
+      gameability. A generic existing README yields exactly the distinction
+      between path presence and actual preregistration. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: actionable
     verdict: fail
     reason: >-
-      The repair guidance in .seikika/standards/benchmarks.yaml now includes
-      the prompts path supplied in .seikika/seikika.yaml. The original
-      proposed naming helper relies on name, which benchmark records use id to
-      identify.
+      A separate registration check can improve the program without changing
+      this rule's hard-to-game result. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/paths-exist.yaml
+      and .seikika/standards/benchmarks.yaml.
     suggestion: >-
-      Use the benchmark ID for any additional naming check, and retest
-      legitimate shared registration files.
+      Connect the validated benchmark identity directly with the resolved
+      artifact before revising the verdict.
 summary: >-
-  Reviewed in the benchmark and meta-standards batch using the pre-change
-  collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-benchmark/paths-exist.

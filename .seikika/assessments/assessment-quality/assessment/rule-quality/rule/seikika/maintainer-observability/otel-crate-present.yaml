@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/otel-crate-present
 rubric: assessment-quality
-subjectHash: 4a28f6f9138f
+subjectHash: 2d3a86f7bb7d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otel-crate-present.yaml.
-      .seikika/standards/observability.yaml reads missingCrate, which is
-      derived from declared path existence. The telemetry crate dependency
-      declarations are separate in crates/seikika-telemetry/Cargo.toml.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otel-crate-present.yaml
+      with .seikika/standards/observability.yaml. missingCrate reflects the
+      configured path's absence. It does not query Cargo workspace membership
+      or check for the OpenTelemetry dependencies named in the fix.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original compares evidence of a crate path with evidence of exporter
-      ownership, including the empty-value branch in
-      crates/seikika-connector-workspace/src/data.rs.
+      The review checks the weak path condition, how to create a legitimate
+      crate and why a real producer matters for the bronze contract. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/otel-crate-present.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The unsafe and focused fixtures in .seikika/tests/standards.test.yaml
-      demonstrate the path distinction.
-      crates/seikika-connector-workspace/src/data.rs shows why an empty value
-      lacks useful evidence.
+      The missingCrate expression can be compared to Cargo metadata: only the
+      latter identifies an actual workspace package and its dependency graph.
+      See .seikika/standards/observability.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed check of the actual crate record and its dependency
-      declarations addresses the limitation in
+      Validating workspace identity and dependencies using Cargo metadata
+      directly addresses the demonstrated presence-only gap. See
       .seikika/standards/observability.yaml.
-summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.

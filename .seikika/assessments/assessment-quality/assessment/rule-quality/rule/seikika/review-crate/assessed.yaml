@@ -1,41 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-crate/assessed
 rubric: assessment-quality
-subjectHash: a867c8750120
+subjectHash: 7bb96e9120cc
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml.
-      The original reasons about the older hash coverage.
-      crates/seikika-connector-workspace/src/rust.rs now includes the crate
-      source and test trees and Cargo.toml, and .seikika/standards/crates.yaml
-      checks rubric validity as well as the subject.
-    suggestion: >-
-      Reassess the current hash roots and separate the remaining
-      content-quality gap from stale evidence.
+      The assessment clearly separates source hash freshness, evidence
+      citations and independent verification. Its specific non-Rust dependency
+      example exposes the source hash boundary. See
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml
+      and .seikika/standards/crates.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers what changes the source hash and what a
-      schema-valid file proves. Both are necessary to assess the silver rule
-      in .seikika/standards/crates.yaml.
+      An embedded migration can change behavior without a source-file hash
+      change. This counterexample is directly relevant to trusting the
+      asserted current crate version. See
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml
+      and .seikika/standards/crates.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The hash implementation in
-      crates/seikika-connector-workspace/src/rust.rs and the freshness cases
-      in .seikika/tests/standards.test.yaml establish the current boundary.
+      I agree with the version-scope and gameability failures because an input
+      embedded outside the hashed Rust paths can materially change the crate
+      without changing the hash. The rebrief procedure and silver placement
+      remain justified. See
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml
+      and .seikika/standards/crates.yaml.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The brief and validation in .seikika/standards/crates.yaml directly
-      address subject and rubric staleness, while evidentiary quality still
-      calls for a deeper review.
+      Advising the reader to consult higher criteria does not make this gate
+      detect the untracked change or shallow review. See
+      .seikika/assessments/rule-quality/rule/seikika/review-crate/assessed.yaml
+      and .seikika/standards/crates.yaml.
+    suggestion: >-
+      Tie the underlying version to declared embedded inputs and keep the
+      silver claim limited to what it can verify.
 summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/review-crate/assessed.

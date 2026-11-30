@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain
 rubric: assessment-quality
-subjectHash: f2c006806aa7
+subjectHash: 6657da99cf9e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-supply-chain.yaml.
-      .seikika/standards/repository.yaml consumes static workflow and
-      Dependabot evidence. crates/seikika-connector-workspace/src/repo.rs
-      scopes that evidence to repository declarations, not live alert results.
+      The collector uses workflows.iter().any for a pinned code scanning ref
+      in crates/seikika-connector-workspace/src/repo.rs; the card exposes only
+      a boolean and generic evidence. (.seikika/standards/repository.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-supply-chain.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers three ecosystems, permissions and the ability to
-      promote a repository. docs/design/thresholds.md explains how protection
-      and polish differ by tier.
+      The finding about one pinned use hiding another unpinned use and the
+      separate Dependabot directory coverage gap both follow from the inputs.
+      (.seikika/standards/repository.yaml)
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The synthetic repository in .seikika/tests/standards.test.yaml
-      reproduces missing ecosystems and ownership evidence.
-      crates/seikika-connector-workspace/src/repo.rs identifies the precise
-      policy scope.
+      I agree with the two coverage/repair failures: a mixed pinned and
+      unpinned scan can satisfy the boolean and directories can be uncovered.
+      Whether that makes the whole ladder fail depends on assuming relative
+      implementation cost outweighs exposure reduction.
+      (.seikika/standards/repository.yaml)
+    suggestion: >-
+      Use measured remediation effort or a documented severity ordering to
+      substantiate the levels verdict.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested complete ecosystem inventory and clearer workflow evidence
-      address the gaps named by .seikika/standards/repository.yaml without
-      conflating them with advisory scanning.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Requiring every relevant scanning ref and listing its path would make
+      the boolean finding actionable.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-supply-chain.yaml)

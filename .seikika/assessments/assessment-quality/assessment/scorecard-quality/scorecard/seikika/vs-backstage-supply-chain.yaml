@@ -1,40 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-supply-chain
 rubric: assessment-quality
-subjectHash: fe2016cb9680
+subjectHash: c421e4dd45ad
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-supply-chain.yaml.
-      .seikika/standards/backstage-comparison.yaml scopes the comparison to
-      packaging, advisories and provenance.
-      experiments/backstage-compare/footprint.py shows which artifacts were
-      observed.
+      Counts, known/high advisories and provenance are separate fields. F8
+      also proposes per-check OpenSSF data. The known-vulnerabilities fix
+      names Cargo.lock although the experiment scans multiple sources.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-supply-chain.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The review considers the metric denominator, scope of the affected
-      ecosystems, and constraints on remediation.
-      experiments/backstage-compare/RESEARCH.md lists additional tool evidence
-      independently of the comparison outcome.
+      The primary associates the current pnpm workspace with an older frozen
+      experiment. footprint.py used the then-current UI package-lock and
+      OpenFGA for the measured round; those, not the new workspace, are the
+      other inputs needed to explain its advisory count.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Separate historical measurement coverage from the lockfiles required by
+      the next round.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The published footprint and scanner evidence described in
-      experiments/backstage-compare/README.md can reproduce the archived
-      totals. A present-day result needs a separately pinned scanner snapshot.
+      The omission of other dependency inputs can be reproduced in
+      footprint.py but the historical and present input paths need to be
+      distinguished. (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Name the frozen round and its lockfile before comparing the current
+      workspace.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Covering dependency ecosystems consistently in
-      experiments/backstage-compare/footprint.py and showing exact advisory
-      and artifact evidence would close the gaps identified in
-      .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Reporting advisory IDs and scanning all inputs is actionable as long as
+      the remediation uses the same revision and inventory that generated the
+      count.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-supply-chain.yaml)

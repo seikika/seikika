@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-assessment
 rubric: scorecard-quality
-subjectHash: 93ac8903ce51
+subjectHash: b509b38422d7
 rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex}
-at: 2026-11-27
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+contributors: [codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/assessments.yaml measures the evidence
-      that another reviewer checked an authored assessment. Reviews written
-      against assessment-quality are excluded at the card boundary.
+      Maintainers judge whether a primary assessment stands up to another
+      assessor's examination. The selector excludes the meta-review itself,
+      bounding the recursion.
+      (packages/meta-scoring/fragments/assessments.yaml)
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/assessments.yaml puts open findings
-      below bronze, absence of a fresh assessment at bronze, and uncertainty
-      or failure to verify a review at silver.
-      .seikika/tests/standards.test.yaml exercises distinct stale,
-      self-reviewed and grounded cases.
+      Open findings block bronze; a current review by someone outside the
+      author set is needed for silver; grounded cited findings and resolution
+      of doubts distinguish gold.
+      (packages/meta-scoring/fragments/assessments.yaml,
+      .seikika/tests/standards.test.yaml)
   - criterion: no-obvious-gap
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/assessments.yaml and
-      crates/seikika-connect/src/assessment.rs require a fresh subject hash,
-      the current assessment-quality rubric, named independent attribution, a
-      citation in each reason and at least one shared repository file. The
-      connector recognizes HTTP(S) citations by shape, and reviewer
-      attribution is declared in the file.
+      The independent review is linked to the actual assessment and
+      contributor identities. Within the stated scope this covers freshness,
+      findings, source grounding and doubts; it cannot prove who controls a
+      declared agent name. (packages/meta-scoring/fragments/assessments.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/assessments.yaml directs authors to
-      obtain a review and tells them whether to address a finding or improve
-      the review's citations. .seikika/tests/standards.test.yaml pins evidence
-      for a review with no shared source.
+      The self-review fixture and the silver fix point the maintainer to the
+      actual brief and the independent reviewer assignment. Gold identifies
+      missing citations or unresolved criteria.
+      (packages/meta-scoring/fragments/assessments.yaml)

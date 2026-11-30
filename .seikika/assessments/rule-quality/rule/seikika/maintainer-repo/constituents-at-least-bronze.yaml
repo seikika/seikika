@@ -1,67 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-repo/constituents-at-least-bronze
 rubric: rule-quality
-subjectHash: 14f515f5fc47
-assessor: {kind: agent, name: cursor-assessor-13, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: afe97290ccc1
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      `cards` holds only the watched scorecards that have a counted entity and
-      a rule that isn't unknown (crates/seikika-derive/src/lib.rs:930-934,
-      1183-1188). A name in `watch` or `policy.repoRollup` that matches no
-      scorecard drops out without a trace, and `cards.all(...)` over the
-      remaining list still passes. Nothing checks those names: no code reads
-      `repoRollup` apart from the report JSON (crates/seikika-cli/src/
-      report.rs:1391). I tested this on a scratch copy of portal/. With
-      repo:acme/unsafe watching `maintainer-supply-chian` instead of
-      `maintainer-supply-chain`, the repository scored gold and the standards
-      test at .seikika/tests/standards.test.yaml:782-792 failed. If a
-      constituent is renamed, the rule keeps saying "every counted scorecard
-      reaches bronze" while one of them is no longer counted. Every card's
-      ladder has a rung 1, so the rank comparison itself is sound here.
+      The aggregate checks every returned rank, but constituent_summaries in
+      crates/seikika-derive/src/lib.rs can omit a declared card without rows.
+      An empty selected list passes all, so the repository can claim bronze
+      without constituent evidence. See .seikika/standards/repository.yaml
+      (constituents-at-least-bronze).
     suggestion: >-
-      Bind the number of watched names next to `cards` (or emit a placeholder
-      entry with rank 0 and level `unscored` for a watched name with no
-      summary), and add `cards.size() == entity.watch.size()` to the check,
-      with the missing names in the evidence. Have `seikika validate` reject a
-      `repoRollup` entry that names no scorecard.
+      Require a nonempty evaluated set and represent watched cards with
+      missing observations explicitly.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      When a constituent drops to none, the cheapest way back to bronze is to
-      delete its name from `policy.repoRollup`. That is one line in
-      .seikika/seikika.yaml:30-43, needs no decision, and the ratchet reads it
-      as an improvement, since the repository level rises. D86
-      (D01M7WMSMS50000000000000000) says the constituents are declared there,
-      but nothing guards the list. A misspelt name, as tested above, has the
-      same effect. Today the live repository passes, with every constituent at
-      least bronze (.seikika/results.json).
-    suggestion: >-
-      Record the constituents in the baseline and have the ratchet treat a
-      removal from `repoRollup` as a regression unless it is accepted with
-      `--accept`, or require a waiver-style decision id beside each exclusion.
+      A watchOverride can select a passing subset instead of the declared
+      policy list. Without review of that policy change, a weak area vanishes
+      from the aggregate. See .seikika/standards/repository.yaml
+      (constituents-at-least-bronze).
+    suggestion: Compare effective watch membership with an approved policy baseline.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence is `<card> is <level>` for each constituent below rank 1
-      (.seikika/standards/repository.yaml:159). The fix says to raise each of
-      them to bronze (repository.yaml:160-162). Every card in the rollup has a
-      bronze rung, including the one-level maintainer-action-deps
-      (packages/github-actions/fragments/github-actions.yaml:552). So raising
-      the named card with its own fixes makes this rule pass, as the acme/
-      unsafe fixture shows when its supply-chain card reaches bronze.
+      The unknown-constituent fixture in .seikika/tests/standards.test.yaml
+      names the unresolved entry. Correcting it and raising each listed
+      constituent addresses rank zero. See .seikika/standards/repository.yaml
+      (constituents-at-least-bronze).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      D86 (D01M7WMSMS50000000000000000) and docs/design/repo-level.md:13-24
-      define the repository's level as its lowest constituent, so bronze means
-      every counted card has reached its own bronze rung. The level is the
-      definition itself, not a tuned number.
+      docs/design/repo-level.md defines bronze as the minimum declared
+      constituent rank of one and explains why averaging would conceal a weak
+      area. See .seikika/standards/repository.yaml
+      (constituents-at-least-bronze).
 summary: >-
-  A sound floor with one hole. Bronze is meaningful for every constituent
-  and its fix works. But a watched card that is renamed, misspelt or
-  unscored drops out of `cards` without a trace, and I reproduced a
-  fixture repository going from none to gold that way. Deleting a lagging
-  card from `repoRollup` is an unguarded one-line way to pass.
+  On the candidate's fixtures the rule returned 2 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail.

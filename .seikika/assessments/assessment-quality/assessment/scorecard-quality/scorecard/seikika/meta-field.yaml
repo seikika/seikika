@@ -1,38 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/meta-field
 rubric: assessment-quality
-subjectHash: 88c7c2cc4ac2
+subjectHash: 262fed0a165b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml.
-      packages/meta-scoring/fragments/catalog.yaml scores observed fixture
-      values, descriptions, declared shapes and expression readability. These
-      do not test type conformance for every value.
+      The card checks fixture population, field description, shape and
+      readability. These are distinct from observing that its declared and
+      runtime types agree. (packages/meta-scoring/fragments/catalog.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers both what the descriptor declares and whether
-      record values actually honor it.
-      docs/design/scorecards-for-scorecards.md and
-      packages/meta-scoring/fragments/catalog.yaml describe the former.
+      The cited design explicitly lists further type checks as unfinished. A
+      declared scalar with an incompatible observed fixture is a suitable
+      counterexample. (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The types and fixture coverage in .seikika/tests/standards.test.yaml
-      provide reproducible inputs. crates/seikika-derive/src/lib.rs exposes
-      the separate derivation diagnostic mechanism.
+      I agree that the populated/described/shaped ladder is meaningful and
+      actionable but misses declared-versus-observed type mismatches. A
+      populated fixture with the wrong shape distinguishes these judgments
+      without a preference about wording.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The recommended type validation can attach disagreement evidence to a
-      value and its declaration in
-      packages/meta-scoring/fragments/catalog.yaml.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      Adding a type-mismatch fixture and comparing the concrete values to the
+      shape would close the specific gap.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml)

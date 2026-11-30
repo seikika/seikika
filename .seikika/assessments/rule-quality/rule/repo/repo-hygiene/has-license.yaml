@@ -1,52 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:repo/repo-hygiene/has-license
 rubric: rule-quality
-subjectHash: 459be139df7a
-assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 205c7218c8a4
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      `license` is the first root or .github/ file whose lowercased name
-      starts with `license` or `copying`
-      (crates/seikika-connector-workspace/src/repo.rs:55-65). A LICENCE file
-      (the British spelling this rule's own rationale uses,
-      examples/repo-portal-starter/seikika.yaml:149) fails, though GitHub
-      recognises it as a licence. An empty LICENSE or a LICENSE-notes.txt
-      passes, though it grants nothing.
+      licenseHasContent only checks trimmed nonempty text in
+      crates/seikika-connector-workspace/src/repo.rs. A note unrelated to
+      rights satisfies the check while giving users no terms. See
+      examples/repo-portal-starter/seikika.yaml (has-license).
     suggestion: >-
-      Accept the `licence` prefix too. Have the connector record a detected
-      SPDX id (e.g. from askalono or a licensee-style match) and check
-      `has(entity.licenseId)`, with the file name as evidence.
+      Recognize license text or an explicit internal-use declaration and
+      include an unrelated-text negative fixture.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `touch LICENSE` is the cheapest pass. Choosing a licence is a legal
-      decision, and an empty file skips it while the rule turns green
-      (repo.rs:65 reads only names).
+      A one-character LICENSE passes the connector's nonempty condition. See
+      examples/repo-portal-starter/seikika.yaml (has-license).
     suggestion: >-
-      Require a recognised licence text (an SPDX id from the connector) or at
-      least a non-empty file.
+      Reject placeholder and unrelated content in a fixture before treating
+      the file as readable terms.
   - criterion: fix-leads-to-pass
-    verdict: fail
+    verdict: pass
     reason: >-
-      The fix offers "a note in the README if the code is internal-only"
-      (examples/repo-portal-starter/seikika.yaml:145-146). The check reads
-      only file names (repo.rs:65), so following that branch leaves the rule
-      failing, and the repository can't reach silver.
-    suggestion: >-
-      Drop the README alternative from the fix, or make it pass: e.g. a
-      `licenseNote` fact when the README has a "License" heading, and check
-      `has(entity.license) || entity.licenseNote`.
+      The fix's LICENSE, LICENCE and COPYING paths match the root license
+      discovery and the instruction to put terms there ensures nonempty
+      content. See examples/repo-portal-starter/seikika.yaml (has-license).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no number. Silver is set by the scorecard rationale
-      (examples/repo-portal-starter/seikika.yaml:79-81), the rule's rationale
-      on default copyright (:148-150) and its GitHub link (:151-153).
+      The starter repository README documents this as a silver reuse condition
+      after the bronze ownership and orientation basics. See
+      examples/repo-portal-starter/seikika.yaml (has-license).
 summary: >-
-  The right concern, but a file-name check: an empty LICENSE passes, a
-  LICENCE file fails, and the fix's README-note alternative can never
-  pass. Detecting the licence (an SPDX id) would close all three gaps, and
-  the fix should offer only what the check accepts.
+  On the candidate's fixtures the rule returned 2 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail.

@@ -1,40 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-site/reachable
 rubric: assessment-quality
-subjectHash: cbfd428fa089
+subjectHash: c79835eda03e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/reachable.yaml.
-      crates/seikika-connector-workspace/src/site.rs now filters comment-only
-      configuration lines before matching autogenerate directories and
-      explicit slugs. The original concern about arbitrary config strings
-      remains.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/reachable.yaml
+      with .seikika/standards/site.yaml. in_sidebar scans configuration for a
+      quoted slug and also rejects hidden pages. The primary's assessment of
+      sidebar.hidden identifies a concrete missing precondition in the fix.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers sidebar visibility, draft status and detector
-      limits. docs/design/site-standards.md explains why they are tied to
-      silver.
+      The primary checks recognition, a slug in an unrelated configuration
+      value, a hidden page and the remedy. It covers the distinction between
+      registering a slug and seeing it in navigation. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-site/reachable.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      A scratch site-page resync marked a real sidebar slug reachable, ignored
-      a comment-only entry, and treated the same slug in an unrelated
-      customLabel property as reachable. The inputs and outputs are recorded
-      in
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md.
+      The in_sidebar conditions in
+      crates/seikika-connector-workspace/src/site.rs permit a direct test with
+      an unchanged slug and a flipped hidden flag. See
+      .seikika/standards/site.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested sidebar-aware scan applies to in_sidebar in
-      crates/seikika-connector-workspace/src/site.rs, with the draft guard and
-      existing evidence still supplied by .seikika/standards/site.yaml.
-summary: >-
-  Reviewed the documentation, site, dependency or crate assessment against
-  the current standard, collector, and retained fixtures.
+      A resolved-sidebar assertion and a fix that identifies the hidden flag
+      directly repair the two failure modes. See .seikika/standards/site.yaml.

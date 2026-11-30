@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/docs
 rubric: assessment-quality
-subjectHash: af8e7b18133c
+subjectHash: 063ff5684955
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs.yaml.
-      .seikika/standards/backstage-comparison.yaml sets a component-specific
-      rendering condition and experiments/backstage-compare/facts.yaml
-      supplies a manual result. experiments/backstage-compare/RESEARCH.md
-      names the documented page scenario.
+      capDocs is false for Seikika and true for Backstage in the measured
+      snapshot. Rendering a component's documentation is the registered
+      scenario, while the rule reads a declaration.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original evaluates rendered pages, their serving mechanism and the
-      absence of an actual page-open probe. These are distinct from the design
-      direction in docs/design/seikika-and-tools.md.
+      The author catches the risk of toggling the docs claim without rendering
+      a component's site and the missing evidence-refresh instruction.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The recorded value can be reproduced through
-      experiments/backstage-compare/snapshot.py. A fixture page and rendered
-      response are needed for a real capability repro.
+      The snapshot inputs and the component-docs scenario distinguish this
+      rule from the separate full-text-search rule.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Naming a doc artifact and checking the served page would make the
-      remediation in .seikika/standards/backstage-comparison.yaml actionable
-      without changing the charter in docs/design/seikika-and-tools.md.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Rendering and then opening a known component document would provide the
+      direct evidence needed by the suggested comparison change.
+      (.seikika/standards/backstage-comparison.yaml)

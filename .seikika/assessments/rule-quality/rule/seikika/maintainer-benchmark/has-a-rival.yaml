@@ -1,51 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-benchmark/has-a-rival
 rubric: rule-quality
-subjectHash: d0c9d7f8c6f3
-assessor: {kind: agent, name: cursor-assessor-08, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: cbe6122cb79b
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
-    verdict: pass
+    verdict: fail
     reason: >-
-      rivalGaps is set only when `rival` is empty (benchmarks.yaml:159-165).
-      The fix asks for a named arm without Seikika (benchmarks.yaml:286-289).
-      Whether it is the *strongest* alternative (dx-benchmarks.md:66, step 3
-      at :119-121) is a judgement left to review. The one live failure,
-      s4s-fresh-agent (rival '', .seikika/benchmarks/s4s-fresh-agent.yaml), is
-      a dogfood run that really had no rival arm, so the rule fires where the
-      intent is missing.
+      rivalGaps accepts any nonblank rival, including one unfit for the task.
+      The rationale requires the alternative a capable team would choose. See
+      .seikika/standards/benchmarks.yaml (has-a-rival).
+    suggestion: >-
+      Resolve an actual rival arm and compare its capability against the task
+      during claim-fit review.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      Any non-empty string passes: rivalGaps is set only when `entity.rival ==
-      ''` (.seikika/standards/benchmarks.yaml:159-164), and the rule checks
-      just its size (:284). For the one failing entry, whose honest answer is
-      "there was no rival", `rival: none` or `rival: n/a` would make it pass
-      silver without changing the benchmark. A rival named in the catalog
-      doesn't have to appear among the arms in the pre-registered README
-      either.
+      A single arbitrary name clears rivalGaps without a runnable comparison.
+      See .seikika/standards/benchmarks.yaml (has-a-rival).
     suggestion: >-
-      Treat `none`, `n/a`, `-` and `tbd` (case-insensitive) as empty in
-      rivalGaps. Better, add a `rivalNotInReadme` fact: the readme names no
-      word of the rival, using the same file read as `not_naming`
-      (crates/seikika-connector-workspace/src/data.rs:220-233).
+      Require the rival's pinned implementation or an executable arm
+      definition.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence ("no rival arm: name the strongest alternative a team would
-      use", benchmarks.yaml:164-165) and the fix's list of acceptable rival
-      kinds lead to filling `rival`, which clears the gap (both outcomes
-      pinned at .seikika/tests/standards.test.yaml:1171 and :1236).
+      Naming the comparison arm as instructed supplies the nonblank value
+      checked by rivalGaps. See .seikika/standards/benchmarks.yaml
+      (has-a-rival).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no number. Silver is where dx-benchmarks.md §6 puts "It names a
-      rival arm" (docs/design/dx-benchmarks.md:225). L1 and L4
-      (dx-benchmarks.md:89-91) show why a declared but unpitted benchmark sits
-      below one with a rival.
+      docs/design/dx-benchmarks.md sections 4 and 6 require a rival before
+      running a benchmark, making silver registration appropriate. See
+      .seikika/standards/benchmarks.yaml (has-a-rival).
 summary: >-
-  Right concern, right level and a clear fix. It is a presence check, and
-  a placeholder like `none` would pass it on the one live entry that
-  genuinely lacks a rival. Rejecting placeholders, or asking the README to
-  name the rival, closes that.
+  On the candidate's fixtures the rule returned 5 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

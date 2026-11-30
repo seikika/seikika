@@ -1,39 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/build
 rubric: assessment-quality
-subjectHash: f8d745d93852
+subjectHash: 3c8a9929638a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml.
-      The rust and UI jobs in .github/workflows/ci.yml build from a frozen
-      PNPM install and the pinned Rust toolchain.
-      docs/design/maintainer-sdlc.md retains separate warm rebuild timings.
+      .github/actions/build-embedded-ui/action.yml installs and builds the UI,
+      and .github/workflows/ci.yml runs cargo build --locked in rust and
+      acceptance jobs. The pinned inputs and repeated work are both visible.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes third-party artifacts from duplicate
-      Seikika compilation and tag-build platform coverage.
-      .github/workflows/ci.yml and dist-workspace.toml are the right sources
-      for those boundaries.
+      The matrix in .github/workflows/image-rehearsal.yml supplies a second
+      Linux architecture. docs/design/maintainer-sdlc.md states warm
+      incremental timings and the primary properly limits its speed claim to
+      that case.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml identifies checkout and build order. The two
-      timings in docs/design/maintainer-sdlc.md are warm rebuilds and support
-      the quick-feedback claim for the changes measured.
+      The multiple uses of build-embedded-ui in .github/workflows/ci.yml and
+      the two target triples in .github/workflows/image-rehearsal.yml
+      reproduce the reuse failure and second-platform pass independently.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed job artifact reuse targets the repeated builds in
-      .github/workflows/ci.yml. Rehearsing one more target before tagging
-      addresses the independent platform finding in
-      .seikika/sdlc/stages/maintainer.yaml.
-summary: >-
-  Independently checked the stage assessment against the current
-  declarations, docs and executable checks.
+      Publishing a compatible artifact from the first builder would remove the
+      duplicate work identified in .github/workflows/ci.yml. Documenting cases
+      that need independent builds would identify the remaining exceptions.

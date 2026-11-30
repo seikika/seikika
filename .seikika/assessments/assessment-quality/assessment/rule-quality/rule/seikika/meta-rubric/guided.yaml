@@ -1,40 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rubric/guided
 rubric: assessment-quality
-subjectHash: 67fe090abfd7
+subjectHash: 318822c078a7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml.
-      The cited generic example is rejected by the guidance regression in
-      crates/seikika-cli/src/model.rs. The heuristic still cannot judge
-      whether text is specific to the criterion in every case.
-    suggestion: >-
-      Replace the rejected example with a substantive current fixture or
-      narrow the remaining claim to semantic quality.
+      The lexical guidance detector uses a minimum length and recognizes
+      outcome and conditional vocabulary. Its own focused fixture does not
+      claim semantic understanding. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes structural guidance and a real
-      criterion-specific boundary.
-      packages/meta-scoring/fragments/catalog.yaml states the expected
-      outcome.
+      Generic text can meet all lexical conditions without teaching a
+      boundary. The primary includes that shortfall and cites the chosen
+      threshold. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The positive and negative unit cases in crates/seikika-cli/src/model.rs
-      reproduce the word and outcome tests. docs/design/thresholds.md records
-      threshold policy.
+      I independently reach the same presence pass, gameability failure and
+      two operational passes. The ten-word, outcome-and-condition structure
+      eliminates obvious filler but still admits generic instructions. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      Adding concrete pass and fail conditions to the named rubric criterion
-      follows the remedy in packages/meta-scoring/fragments/catalog.yaml.
+      Merely documenting the lexical floor leaves the gameability verdict
+      unchanged. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/guided.yaml
+      and crates/seikika-cli/src/model.rs.
+    suggestion: >-
+      Link substantive calibration or good/bad boundary examples directly to
+      the claimed guided outcome.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-rubric/guided.

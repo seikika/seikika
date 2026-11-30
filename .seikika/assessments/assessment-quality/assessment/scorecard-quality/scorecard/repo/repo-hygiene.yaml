@@ -1,38 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:repo/repo-hygiene
 rubric: assessment-quality
-subjectHash: 992664a00405
+subjectHash: 05c25e8bc3a4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/repo/repo-hygiene.yaml.
-      examples/repo-portal-starter/seikika.yaml includes ownership, metadata
-      and licensing rules. Its silver-level rule declarations make the
-      distinction from bronze verifiable.
+      The bronze README/CODEOWNERS pair and silver licence, catch-all and team
+      checks support the claimed heterogeneous ladder.
+      (examples/repo-portal-starter/seikika.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/repo/repo-hygiene.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The assessment considers all live layers and a missing contribution
-      guide without claiming every repo must share one license.
-      examples/repo-portal-starter/seikika.yaml describes the intended agent
-      onboarding scope.
+      The repository description explicitly includes legal reuse; splitting
+      away the licence solely because it differs from ownership is a judgment
+      about how broad the starter checklist should be.
+      (examples/repo-portal-starter/seikika.yaml)
+    suggestion: >-
+      State the intended newcomer decision and name a concrete repository
+      where the present silver label misleads.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The starter fixtures in examples/repo-portal-starter and the rule
-      evidence in examples/repo-portal-starter/seikika.yaml provide
-      reproducible inputs for a repository that is missing team ownership.
+      The rules and fixtures reproduce the prerequisites, but they do not
+      decide whether contribution guidance is an essential missing standard
+      for this particular starter. (examples/repo-portal-starter/seikika.yaml)
+    suggestion: Cite a stated contributor need or onboarding failure.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The missing root artifact and each git ownership edit named by
-      examples/repo-portal-starter/seikika.yaml can be acted on without
-      changing the portal package.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      Separating the legal signal changes the ladder actually scored; a
+      documented place to find working tests addresses the proposed
+      contributor gap.
+      (.seikika/assessments/scorecard-quality/scorecard/repo/repo-hygiene.yaml)

@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:acme/ownership/has-tier
 rubric: assessment-quality
-subjectHash: 2fe43f74a0ae
+subjectHash: b21f6fb23e4b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/acme/ownership/has-tier.yaml.
-      examples/reference-portal/seikika.yaml checks for a derived tier. The
-      approval action uses the tier, and the original distinguishes simple
-      presence from the correctness of a declaration.
+      I compared
+      .seikika/assessments/rule-quality/rule/acme/ownership/has-tier.yaml with
+      examples/reference-portal/seikika.yaml. The reference manifest accepts
+      tier from catalog-info or native input, bounds it to four values and
+      reads it for approval. That supports the distinction between existence
+      and truth of a classification.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers completeness, policy consequences and missing
-      failing fixtures. examples/reference-portal/tests/ownership.test.yaml
-      covers precedence but does not assert a missing tier.
+      The four criteria separately cover classification presence, misleading
+      values, how to record a tier, and silver's role in approval decisions.
+      See .seikika/assessments/rule-quality/rule/acme/ownership/has-tier.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The suite in examples/reference-portal/tests/ownership.test.yaml tests
-      the native fallback. The rule in examples/reference-portal/seikika.yaml
-      can be inspected directly for the absence condition.
+      A reviewer can follow spec.tier through source priority to the policy
+      which treats 0 and 1 differently. See
+      examples/reference-portal/seikika.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested missing-tier fixture addresses the test gap.
-      examples/reference-portal/seikika.yaml names catalog-info.yaml or the
-      platform-owned source to repair a missing value.
-summary: >-
-  Read the independently authored assessment and checked its claims
-  against the present code, tests and design.
+      Requiring evidence or review when criticality changes directly addresses
+      an unsupported classification. See
+      examples/reference-portal/seikika.yaml.

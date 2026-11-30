@@ -1,60 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:acme/ownership
 rubric: scorecard-quality
-subjectHash: ab70c0565555
-assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 3c5fa0f33802
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+contributors: [cursor-assessor-18]
+at: 2026-11-30
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      All four rules serve the platform team's question "who answers for this
-      repository, and can that answer be trusted"
-      (examples/reference-portal/seikika.yaml:173-178). The tier and the
-      protected branch are there because approvals and the claim depend on
-      them, as the rationale says. has-tier fits least, since it is
-      classification, but the rationale ties it to the same approval
-      decisions.
+      The platform team checks whether a repository has a credible owner.
+      Claim verification, a protected branch and a tier support the use of
+      that ownership for privileged decisions.
+      (examples/reference-portal/seikika.yaml)
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      Bronze (`verified` or `inferred`) is contained in silver's
-      claim-verified (`verified`), and silver adds what makes the claim safe
-      (examples/reference-portal/seikika.yaml:188-227). Both levels are
-      reachable in fixtures: platform-infra and checkout-web are bronze,
-      payments-api is silver, and ledger is none
-      (examples/reference-portal/tests/ownership.test.yaml).
+      An inferred owner qualifies for bronze. Silver requires a verified claim
+      and branch protection; both outcomes occurred in the reference fixture
+      replay. (examples/reference-portal/seikika.yaml,
+      examples/reference-portal/tests/ownership.test.yaml)
   - criterion: no-obvious-gap
     verdict: fail
     reason: >-
-      claim-verified's rationale says the claimed team reviews the claim
-      (examples/reference-portal/seikika.yaml:203-206). That holds only if the
-      default branch requires code-owner review. branch-protected reads the
-      API's `protected` flag
-      (crates/seikika-connector-github/src/main.rs:158-162), which any ruleset
-      sets. No rule checks required code-owner review, which is what D17
-      (D01M7TCJ3280000000000000000) and docs/authorization.md §4.8 depend on.
+      branch-protected checks the default branch flag. That alone does not
+      establish that the owning team must review edits to catalog-info.yaml or
+      CODEOWNERS; docs/authorization.md relies on that trust boundary.
+      (examples/reference-portal/seikika.yaml)
     suggestion: >-
-      Add a silver rule `codeowner-review-required`, from the branch's
-      effective rules (`GET /repos/{o}/{r}/rules/branches/{branch}`,
-      `pull_request.require_code_owner_review`), or fold it into
-      branch-protected.
+      Distinguish required code-owner reviews from general branch protection
+      and exercise both configurations.
   - criterion: actionable
     verdict: fail
     reason: >-
-      None of the four rules has evidence (brief facts: hasEvidence false),
-      and branch-protected's fix names no place (fixNamesPlace false). An
-      agent raising ledger to bronze needs `seikika owner` to see that
-      CODEOWNERS names `@acme/platform` against the `group:payments` claim
-      (docs/research-log.md:59, A2). The failing score alone doesn't say it.
+      The ownership fixture distinguishes inferred and disputed claims, but
+      has-owner and claim-verified supply no evidence of the disagreeing team
+      or file. (examples/reference-portal/seikika.yaml)
     suggestion: >-
-      Add evidence to has-owner and claim-verified (the claim and the
-      CODEOWNERS owners of catalog-info.yaml), and name the repository's
-      Settings > Rules > Rulesets (or `gh api repos/{o}/{r}/rulesets`) in
-      branch-protected's fix.
-summary: >-
-  A well-built ladder grounded in D17, computed by seikika-derive's
-  CODEOWNERS authority and covered by fourteen asserts. Its silver level
-  promises that the claimed team reviews the claim, but nothing checks
-  that code-owner review is required. None of its rules carries evidence,
-  so an agent needs `seikika owner` to see why a claim failed.
+      Return both ownership sources and the matched CODEOWNERS entry alongside
+      the existing fix.

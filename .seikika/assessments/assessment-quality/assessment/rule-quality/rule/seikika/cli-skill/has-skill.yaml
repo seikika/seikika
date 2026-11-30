@@ -1,43 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/cli-skill/has-skill
 rubric: assessment-quality
-subjectHash: 10dd55c7115e
+subjectHash: f6f962b4c048
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml.
-      .seikika/standards/cli.yaml uses inbound document mentions as skill
-      evidence. The mention capture in .seikika/seikika.yaml can associate the
-      command with a skill written for another workflow.
+      The suffix check for SKILL.md and the recorded incidental invocation
+      support the two failures. The rule does not inspect flags or exit
+      behavior. See
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml
+      and .seikika/standards/cli.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original separates the current skills catalog from the weakness in
-      the check. Its concern about accidental cross-references is
-      substantiated by .seikika/standards/cli.yaml.
+      The assessment distinguishes a useful discoverability proxy from an
+      actual procedure and covers both the positive fix and the original
+      bronze decision. See
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml
+      and .seikika/standards/cli.yaml.
   - criterion: reproducible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The coverage predicate in .seikika/standards/cli.yaml counts any skill
-      path. docs/design/cli-skills.md permits genuine shared coverage. The
-      current evidence cannot tell a shared skill from an incidental mention.
-    suggestion: >-
-      Pin one permitted shared skill and one incidental command mention as
-      separate fixtures.
+      I get the same two failures for incidental skill mentions and the same
+      two passes for the literal authoring remedy and bronze decision. My
+      objection to a proposed extra check concerns the remedy, not those four
+      findings. See
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml
+      and .seikika/standards/cli.yaml.
   - criterion: actionable
-    verdict: unsure
+    verdict: fail
     reason: >-
-      The proposed explicit ownership only resolves coverage.
-      .seikika/standards/cli.yaml also asks the skill to document flags and
-      exit behavior.
+      Adding a separate skill-contract check leaves this predicate able to
+      pass on the same incidental mention. See
+      .seikika/assessments/rule-quality/rule/seikika/cli-skill/has-skill.yaml
+      and .seikika/standards/cli.yaml.
     suggestion: >-
-      Give a separate procedure to validate invocation, flags and exit
-      behavior.
+      Recommend making the coverage relation or its evidence part of has-skill
+      itself.
 summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/cli-skill/has-skill.

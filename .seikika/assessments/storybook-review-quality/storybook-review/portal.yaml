@@ -1,44 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: f7af35b735f9
+subjectHash: 58ec6a45429b
 rubricHash: 50e866a9e076e5b58af69dffbc732371e33b48e87adb9322fc7e45f9542c9198
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-29
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: reader-navigation
     verdict: pass
     reason: >-
       In npm/report-ui/stories/review-board.stories.ts the Start here map
-      groups links by reader task and names each destination. In an isolated
-      Storybook build I found 27 distinct accessible names, focused the first
-      link by keyboard, and saw no horizontal overflow at 390 or 1280 px.
+      exposes four journey links with counts. In the built Storybook I used
+      Enter on Examine an assessment and focus moved to review-journey-4 at
+      both 390px and 1280px.
   - criterion: task-and-state-coverage
     verdict: pass
     reason: >-
-      npm/report-ui/stories/portal.stories.ts renders an action preview,
-      awaiting approval, preview error, and operations denial. I also viewed
-      its connector diagnostic and verified that operations recovery resets
-      after navigating away and back. Real approval decisions remain a
-      declared gap in docs/design/storybook-review.md; this is representative
-      coverage, not a complete product inventory.
+      npm/report-ui/scripts/probe.mjs exercised the alternative snapshot,
+      restricted ownership, diagnostic recovery and uncertain dispatch
+      stories. The release build passed 111 stories at four views. The map
+      identifies real approval decisions as an open coverage gap.
   - criterion: responsive-and-accessible
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The map suggests resizing the browser and inspecting focus, and
-      docs/design/storybook-review.md points to the automated multi-viewport
-      probe. I checked map overflow at 390 and 1280 px and focused one link,
-      but did not exercise every journey with a keyboard or a screen reader.
-    suggestion: >-
-      Record manual keyboard and screen-reader findings for representative
-      journeys and make the resulting accessibility evidence easy to find.
+      In the built review map the assessment jump moved focus to the intended
+      section at 390px and 1280px with no document overflow.
+      npm/report-ui/scripts/probe.mjs additionally checks two interactive
+      assessment frames and runs axe. These results establish that a reviewer
+      can inspect those layouts and keyboard behavior.
   - criterion: evidence-honesty
     verdict: pass
     reason: >-
-      npm/report-ui/stories/review-board.stories.ts identifies controlled
-      fixtures and names missing coverage; docs/design/storybook-review.md
-      distinguishes link and axe checks from independent or real-user review.
-summary: >-
-  One independent agent reviewed the rendered map and representative
-  mocked states. This is not a blind panel or user study; approval
-  decisions and manual accessibility evidence need further review.
+      The coverage note in npm/report-ui/stories/review-board.stories.ts
+      identifies real approvals and representative reader research as open.
+      docs/design/storybook-review.md explains what controlled fixtures and
+      mechanical probes establish. The browser observations here concern the
+      review interface.

@@ -1,38 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/meta-rule
 rubric: assessment-quality
-subjectHash: 321c38350d32
+subjectHash: b2bdd3f34e39
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-rule.yaml.
-      The package fragment in packages/meta-scoring/fragments/catalog.yaml now
-      contains the rule-form checks credited to the older file. It covers
-      explanation, fixture outcomes and readable expressions.
+      The rule definitions test both fixture outcomes, explanation and
+      evidence tied to the condition. Their own description reserves validity
+      of intent for a separate agent judgment.
+      (packages/meta-scoring/fragments/catalog.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-rule.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The review relates the levels to documented lessons in
-      docs/design/scorecards-for-scorecards.md and distinguishes static
-      wording checks from actual meaning.
+      The primary respects the boundary between deterministic form and
+      rule-quality. It does not claim that a well-formed check proves the
+      whole standard valid. (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The explanation and rule-coverage assertions in
-      .seikika/tests/standards.test.yaml make the removed-rationale example
-      reproducible against the current package layout.
+      I reach the same four passes within the explicit deterministic scope.
+      The fixture-pinning and evidence requirements raise the declared levels,
+      and the design assigns semantic validity to rule-quality.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Restoring a rationale directly affects the rule in
-      packages/meta-scoring/fragments/catalog.yaml; adding tests for a real
-      pass and fail remains actionable on the fixture path in
-      .seikika/tests/standards.test.yaml.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      All four primary criteria pass. Its repair example adds a missing
+      outcome to the declared fixture, the same evidence the card reads.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/meta-rule.yaml)

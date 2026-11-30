@@ -1,38 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/vs-backstage-extensibility
 rubric: assessment-quality
-subjectHash: 0b3ff84d3d1d
+subjectHash: eea1d21ba3db
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-extensibility.yaml
-      against the cited sources. .seikika/standards/backstage-comparison.yaml
-      has two bronze booleans about extension cost.
-      experiments/backstage-compare/RESEARCH.md:67 specifies extension size,
-      files outside the extension and imported symbols, none of which the card
-      scores.
+      F11 specifies a reference incident integration with size, integration
+      edits and coupling measures. Language support and installation without
+      rebuilding do not evaluate those costs.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-extensibility.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment covers the shared concern, the single level, missing
-      quantitative evidence and the incomplete fixes.
-      experiments/backstage-compare/facts.yaml supplies both booleans
-      directly.
+      The primary identifies a relevant omitted workload, but the passing
+      actionability judgment overlooks that the two comparison facts are
+      manual in facts.yaml; the fixes change implementation without collecting
+      those facts. (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Mention how to verify each target on a measured arm and regenerate its
+      observation.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      experiments/backstage-compare/measure.py:145-163 shows the integration
-      evidence, while experiments/backstage-compare/snapshot.py:79-89 shows
-      that the card reads declared facts instead.
+      The F11 cost omission reproduces, but my actionable verdict differs. A
+      product implementation change does not itself update either manually
+      recorded comparison boolean.
+      (.seikika/standards/backstage-comparison.yaml and
+      experiments/backstage-compare/RESEARCH.md)
+    suggestion: >-
+      Document which observed result to record in facts.yaml and how to
+      regenerate the comparison.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Implementing the proposed reference extension measures would fill part
-      of the gap in experiments/backstage-compare/RESEARCH.md:67. Sourcing the
-      two booleans from the harness and documenting the code and rerun path
-      would address the remediation failure.
+      Implementing the common reference extension and counting extra-core
+      edits would supply the benchmark evidence that is missing.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/vs-backstage-extensibility.yaml)

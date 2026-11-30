@@ -1,41 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/vs-backstage-capabilities/graph
 rubric: rule-quality
-subjectHash: 53543353f36b
-assessor: {kind: agent, name: cursor-assessor-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 405cb8978f67
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      "Show an entity's relations as a graph" is the brief's "relation graph"
-      scenario (RESEARCH.md:114). Seikika serves it at /v1/entities/{id}/graph
-      (crates/seikika-api/src/routes.rs:46), `seikika graph` and the `graph`
-      MCP tool (mcp.rs:39); Backstage through plugin-catalog-graph
-      (facts.yaml:163).
+      The pinned .seikika/comparisons/seikika.yaml records capGraph=True,
+      against True in .seikika/comparisons/backstage.yaml. The benchmark
+      scenario in experiments/backstage-compare/RESEARCH.md requires viewing
+      relations.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `capGraph` is asserted in experiments/backstage-compare/facts.yaml:74
-      and merged by snapshot.py:85; the harness never requests a graph, so a
-      one-line edit passes even if the route were removed.
+      experiments/backstage-compare/snapshot.py copies capGraph from
+      experiments/backstage-compare/facts.yaml. Editing its boolean changes
+      the score without observing either product perform the scenario.
     suggestion: >-
-      In surface.py, request each product's graph for component:c1 (Seikika's
-      /v1/entities/component:c1/graph, Backstage's catalog-graph relations)
-      and set `capGraph` only when it returns the edge to the component's
-      system from gen.py.
+      Generate capGraph from a runnable comparison scenario and retain the
+      evidence with the pinned versions.
   - criterion: fix-leads-to-pass
-    verdict: pass
+    verdict: fail
     reason: >-
-      The fix names the command and the exact route registered at
-      crates/seikika-api/src/routes.rs:46, which is the evidence facts.yaml:74
-      cites, so restoring them restores the fact.
+      .seikika/standards/backstage-comparison.yaml describes a product change
+      but the comparison consumes the hand-coded capGraph value in
+      experiments/backstage-compare/facts.yaml. Implementing the feature alone
+      leaves the score unchanged.
+    suggestion: >-
+      Name the authoring file and the end-to-end scenario and regenerate the
+      versioned snapshots.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      Boolean, no threshold; "each capability true" is the pre-registered bar
-      (experiments/backstage-compare/README.md:53; ADJUDICATION.md:114).
+      experiments/backstage-compare/README.md states the bar for this factor,
+      and experiments/backstage-compare/ADJUDICATION.md §3 audits the
+      thresholds against the freeze.
+      .seikika/standards/backstage-comparison.yaml encodes entity.capGraph.
 summary: >-
-  A clear, correctly scoped capability rule with a fix that names its
-  route. Like its siblings it trusts a facts.yaml boolean where a
-  one-request probe of the graph endpoint would do.
+  experiments/backstage-compare/snapshot.py copies capGraph from
+  experiments/backstage-compare/facts.yaml. Editing its boolean changes
+  the score without observing either product perform the scenario.

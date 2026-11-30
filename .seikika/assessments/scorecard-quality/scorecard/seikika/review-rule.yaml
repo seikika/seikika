@@ -1,37 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-rule
 rubric: scorecard-quality
-subjectHash: 4c32afc9218b
+subjectHash: 4ec0b4826ef7
 rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex}
-at: 2026-11-27
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+contributors: [codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml measures the review status
-      of one rule. All rules draw from the relation to its rule-quality
-      assessment.
+      The portal owner checks confidence in a rule-quality judgment. The
+      underlying rule's static complexity remains a separate concern.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml surfaces unresolved
-      failures before bronze, requires a matching subject and current rubric
-      criteria at silver, and reserves gold for cited and independently
-      reviewed passes. packages/meta-scoring/tests/tests/reviews.yaml
-      exercises the parallel scorecard boundary including empty verdicts.
+      No open findings, a current judgment, and a cited independently verified
+      judgment represent distinct improvements. The fixture records
+      demonstrate all three positive levels.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      packages/meta-scoring/tests/tests/reviews.yaml)
   - criterion: no-obvious-gap
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml compares the subject and
-      rubric versions. crates/seikika-connector-workspace/src/main.rs retains
-      findings from an older rubric and verifies current criterion coverage.
-      crates/seikika-connect/src/assessment.rs qualifies the independent
-      review against the authored assessment.
+      Gold includes reviewVerified as well as no uncited or uncertain
+      criteria. This is consistent with docs/design/meta-standards-review.md
+      on separating a passing self-assessment from verified evidence.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml names the brief command,
-      points to the assessment file and tells maintainers to add resolving
-      citations, address findings and obtain a passing assessment-quality
-      review.
+      The fixture for an unassessed rule yields a brief command. The gold fix
+      directs the assessor to the exact assessment and asks for independent
+      assessment-quality review.
+      (packages/meta-scoring/fragments/catalog.yaml)

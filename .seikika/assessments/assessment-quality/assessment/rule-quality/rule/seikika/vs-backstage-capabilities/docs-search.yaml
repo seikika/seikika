@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/docs-search
 rubric: assessment-quality
-subjectHash: 177f05dcf4ee
+subjectHash: 62243e8934d9
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs-search.yaml.
-      .seikika/standards/backstage-comparison.yaml asks for text inside
-      documentation, while the snapshot in
-      experiments/backstage-compare/facts.yaml has a manual fact and no
-      observed full-text query.
+      capDocsSearch records the historical full-text search result. facts.yaml
+      distinguishes entity name/title searches from searching document
+      content, a material distinction for this rule.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/docs-search.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes showing a document, indexing its content
-      and querying that content. experiments/backstage-compare/RESEARCH.md
-      specifies the comparison scenario.
+      The assessment keeps the product's implementation fix separate from the
+      work needed to produce a new proven comparison result.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The benchmark assembly in experiments/backstage-compare/snapshot.py
-      explains the reproduced value; the listing/search entry points in
-      crates/seikika-api/src/routes.rs let a reviewer see the difference from
-      full-text indexing.
+      A query for a token present only in document body text is a concrete
+      discriminator for the primary's scenario.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      A fixture with a query term appearing only in a document would test the
-      actual missing behavior named in
-      .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Generating the comparison from such a query would address both the
+      editable boolean and incomplete fix guidance.
+      (.seikika/standards/backstage-comparison.yaml)

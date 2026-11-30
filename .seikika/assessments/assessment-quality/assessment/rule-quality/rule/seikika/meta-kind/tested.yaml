@@ -1,40 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-kind/tested
 rubric: assessment-quality
-subjectHash: 60cd483b75d9
+subjectHash: 5cfc54678d24
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-kind/tested.yaml.
-      The original describes raw comment matching.
-      crates/seikika-cli/src/model.rs now bases test coverage on executed
-      passing assertions, with a regression in
+      The expression tests distinguish an executed fixture lookup from text in
+      a failed or skipped branch, matching the primary's account. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-kind/tested.yaml and
       crates/seikika-cli/tests/assess.rs.
-    suggestion: >-
-      Retest the actual passing assertion and comment-only cases before
-      recording the remaining coverage limitation.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes whether a kind shows up in fixtures and
-      whether a test actually uses it. The separate conditions are in
-      packages/meta-scoring/fragments/catalog.yaml.
+      A passing lookup of a low-information property is sufficient for a
+      minimum observation, but cannot cover every field mapping; both claims
+      are explicit. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-kind/tested.yaml and
+      crates/seikika-cli/tests/assess.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The kind coverage test in crates/seikika-cli/tests/assess.rs reproduces
-      lookup, short circuit and failed assertions.
+      I agree that a passing assertion must actually visit a fixture and that
+      a low-information read can still miss the mapping's purpose. The
+      fixture-read remedy and first-use bronze floor support the other passes.
+      See .seikika/assessments/rule-quality/rule/seikika/meta-kind/tested.yaml
+      and crates/seikika-cli/tests/assess.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The remedy in packages/meta-scoring/fragments/catalog.yaml applies to
-      the current test observation rather than relying on mention of an entity
-      ID.
+      A separate mapping test leaves the one-read signal just as easy to
+      satisfy. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-kind/tested.yaml and
+      crates/seikika-cli/tests/assess.rs.
+    suggestion: >-
+      Either name the intended structural floor explicitly or require an
+      assertion on a representative mapped field in this predicate.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-kind/tested.

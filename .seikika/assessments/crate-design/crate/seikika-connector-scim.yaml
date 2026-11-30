@@ -1,66 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: e478f8328fff
-assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: af068d5552c9
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-19]
+at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      One job: a SCIM 2.0 receiver that turns an identity provider's users and
-      groups into `user` and `group` connector records and pushes them, so
-      membership removals reach authorization quickly
-      (crates/seikika-connector-scim/src/main.rs:1-14). That is the `scim` row
-      of docs/v1-spec.md:100 and the "revocation fast path" of
-      docs/v1-spec.md:357. The record shapes are pinned to
-      examples/reference-portal/fixtures/idp.ndjson (main.rs:8-12).
+      crates/seikika-connector-scim/src/main.rs documents remote SCIM user and
+      group provisioning and the resulting revocation records. It declares
+      push-only capabilities for that job.
   - criterion: small-contract
     verdict: pass
     reason: >-
-      A binary with no dependents. Its only Seikika dependency is the
-      connector SDK, used through four documented items: `Out`, `Source`,
-      `push` and `run_remote` (main.rs:24;
-      crates/seikika-connect/src/sdk.rs:137-202). Toward Seikika, its contract
-      is crates/seikika-model/schema/connector-messages.schema.json and the
-      SCIM routes (main.rs:230-236). Nothing reaches into SDK internals.
+      The remote executable accepts documented provider credentials and emits
+      user/group records per crates/seikika-connector-scim/src/main.rs. The
+      SCIM handlers remain private functions.
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      It wraps none of the charter defaults. Its dependencies are axum,
-      serde_json, tokio and seikika-connect
-      (crates/seikika-connector-scim/Cargo.toml:11-15). State is an in-process
-      map (main.rs:28-35), not Postgres.
+      crates/seikika-connector-scim/src/main.rs keeps its HTTP framework,
+      identity mapping and registration internal. Its caller supplies SCIM
+      requests or consumes connector messages.
   - criterion: tests-match-risk
-    verdict: fail
+    verdict: unsure
     reason: >-
-      The riskiest paths are bearer authentication, mapping group members to
-      logins, and the update verbs an IdP uses to remove a member. The first
-      two have direct tests (main.rs:259-301). scripts/m4-acceptance.sh:81-87,
-      run in CI (.github/workflows/ci.yml:177), times a revocation sent by
-      PUT. Three paths have no test: - PATCH is routed to the same
-      full-replace `upsert` as PUT (main.rs:234). A SCIM PatchOp body (RFC
-      7644 §3.5.2,
-      https://datatracker.ietf.org/doc/html/rfc7644#section-3.5.2) has no
-      `displayName` or `members`. Stored as the group, it yields slug "" and
-      an empty member list (main.rs:60-87), so a membership change sent as
-      PATCH writes a broken `idp:group/` record. - `fetch` (GET) never calls
-      `authorized` (main.rs:168-180), so anyone who can reach the port can
-      read provisioned users and groups. The acceptance scripts depend on that
-      unauthenticated GET for their readiness probe
-      (scripts/m4-acceptance.sh:42). - DELETE (main.rs:143-166) and losing
-      state on restart (the maps at main.rs:33-34 aren't persisted, so later
-      group updates drop members the IdP doesn't resend) are untested.
+      src/main.rs in crates/seikika-connector-scim tests bearer-token reads
+      and member translation. scripts/m4-connectors-smoke.sh feeds a remote
+      instance; I did not establish what the provider sees during a downstream
+      push failure after a membership change.
     suggestion: >-
-      Implement PatchOp (add, remove and replace on `members` at least), or
-      answer PATCH with 501 rather than treating it as a replace. Add tests
-      that a member removal sent as PATCH yields the shorter `members` list,
-      that GET without the bearer token is 401 when SEIKIKA_SCIM_TOKEN is set,
-      and that DELETE emits a `delete` message. Then point the readiness probe
-      at an authorized request.
-summary: >-
-  A small, well-scoped push connector that sits on the SDK, matches its
-  spec row and wraps no default. Its tests cover the easy parts (token
-  comparison, record mapping) and a PUT revocation end to end. They miss
-  PATCH, which is mishandled as a full replace, and GET, which skips the
-  bearer check.
+      Exercise a failing Seikika push for a SCIM delete and verify the
+      provider reply and retry outcome.

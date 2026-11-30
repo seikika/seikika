@@ -1,38 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/meta-assessment
 rubric: assessment-quality
-subjectHash: 5f7b3123041d
+subjectHash: 96fb5e563172
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-assessment.yaml
-      against the cited sources. The four rules and cumulative citation checks
-      moved to packages/meta-scoring/fragments/assessments.yaml. The
-      historical count has grown substantially in .seikika/results.json, but
-      gold remains reachable and most assessments reach it.
+      The fixture distinguishes an uncited finding from an uncited passing
+      reason. The four rules progress from attribution and suggestions to
+      citations on all criteria.
+      (packages/meta-scoring/fragments/assessments.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/meta-assessment.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment covers the scope, cumulative citation ladder, missing
-      suggestion-location check and remediation. It compares the suggestion
-      contract to the rule-fix convention in
-      docs/design/scorecards-for-scorecards.md.
+      The primary calls semantic actionability a gap although
+      docs/design/scorecards-for-scorecards.md explicitly assigns that
+      question to independent assessment-quality. That division is existing
+      coverage, not an omitted requirement of the form check.
+      (packages/meta-scoring/fragments/assessments.yaml)
+    suggestion: >-
+      Identify a missing deterministic check, or judge the deliberate division
+      against a concrete unmet operator need.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      The current fixtures in .seikika/tests/standards.test.yaml exercise
-      citation and suggestion outcomes. The nonblank-text check and citation
-      collection can be verified directly in
-      crates/seikika-connect/src/assessment.rs.
+      My verdict for no-obvious-gap differs. Given the explicit division of
+      responsibilities, semantic validity being assigned to assessment-quality
+      does not establish a failure in this deterministic record-shape card.
+      (packages/meta-scoring/fragments/assessments.yaml)
+    suggestion: >-
+      Ground the alleged gap in a missing form guarantee or a design
+      requirement for combined navigation.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The proposed path and command evidence for suggestions names the
-      connector and a negative fixture.
-      packages/meta-scoring/fragments/assessments.yaml already names the
-      reason or suggestion fields for its existing failures.
+      A link to the independent finding could improve navigation, but it
+      cannot make the primary assessment suggestions themselves actionable.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/meta-assessment.yaml)
+    suggestion: >-
+      Separate the discoverability improvement from whether the form card
+      ought to judge a suggestion.

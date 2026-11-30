@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/graph
 rubric: assessment-quality
-subjectHash: 46bf2292b0d1
+subjectHash: cdb526e492cd
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/graph.yaml.
-      .seikika/standards/backstage-comparison.yaml asks for relations and
-      experiments/backstage-compare/facts.yaml asserts the capability from the
-      command and route. That is distinct from an observed product comparison.
+      Both snapshots claim a graph. RESEARCH.md requires viewing
+      relationships, whereas the comparison record is sourced from facts.yaml.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/graph.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The review considers the declared graph surface and the missing runtime
-      example. crates/seikika-api/src/routes.rs and
-      experiments/backstage-compare/RESEARCH.md identify each.
+      The assessment treats an editable boolean and a real relation view as
+      separate pieces of evidence, despite the same outcome in the measured
+      arms. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The router and recorded fact in experiments/backstage-compare/facts.yaml
-      make the stated provenance reproducible without assuming a historical
-      graph probe ran.
+      Checking a known relation in both products would reproduce the scenario
+      and distinguish mere endpoint availability.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Recording the graph of a known fixture through the cited route would
-      directly substantiate the check in
-      .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Obtaining a known edge from the real interface and retaining the result
+      would make the proposed test stronger than toggling capGraph.
+      (.seikika/standards/backstage-comparison.yaml)

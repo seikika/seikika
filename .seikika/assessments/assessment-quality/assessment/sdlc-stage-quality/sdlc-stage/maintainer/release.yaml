@@ -1,43 +1,58 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/release
 rubric: assessment-quality
-subjectHash: f97a83799170
+subjectHash: d6879e7c049a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml.
-      The lack of a standalone image workflow run is insufficient evidence
-      after custom-image in .github/workflows/release.yml began calling
-      .github/workflows/image.yml. docs/RELEASING.md describes the v0.2.1
-      image flow and a local rehearsal.
+      The historical v0.2.1 run establishes an older distribution path. The
+      candidate release guide now authorizes changed lanes by merging Version
+      Packages and checks the exact SHA before tagging. The primary's
+      present-tense account attributes tagging to the maintainer. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
+      and
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md.
     suggestion: >-
-      Check the reusable job under the release run and verify the published
-      versioned image separately from the rehearsal.
+      Distinguish the older tag workflow evidence from the current merge
+      authorization and post-merge tag mechanism.
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment considers release archives, the image, install evidence,
-      and local feedback. These are the distinct obligations listed in
-      .seikika/sdlc/stages/maintainer.yaml.
-  - criterion: reproducible
-    verdict: unsure
-    reason: >-
-      The archived release instructions in docs/RELEASING.md allow a
-      reproducible plan. They cannot reconstruct the old release inventory
-      assertion without the original query and tag evidence.
+      The passing checked-exit judgment relies on the previous release even
+      though the current automatic merge, crate checksum and App-credential
+      path has not been exercised as a production launch. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
+      and
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md.
     suggestion: >-
-      Record release manifests or run links for the exact tag and publish a
-      timed local plan separately.
+      Record which gates were rehearsed, which need environment evidence, and
+      qualify the current exit.
+  - criterion: reproducible
+    verdict: fail
+    reason: >-
+      I agree with the need for human release authorization and the inadequate
+      timing sample, but do not reach the primary's executable-exit pass for
+      today's merge-triggered release. One historical manually tagged run
+      cannot qualify the newly selected and checksum-verified lanes. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
+      and
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md.
+    suggestion: >-
+      Reassess the current release exit from exact-candidate rehearsal
+      evidence and distinguish that evidence from an authorized production
+      run.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed plan timing and tagged image evidence each address a
-      condition in .seikika/sdlc/stages/maintainer.yaml and docs/RELEASING.md.
+      Measuring preparation and end-to-end release separately over multiple
+      releases is directly relevant to the unresolved timing criterion. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
+      and
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-18/reproductions.md.
 summary: >-
-  Independently checked the stage assessment against the current
-  declarations, docs and executable checks.
+  Independent reassessment of sdlc-stage-quality on
+  sdlc-stage:maintainer/release.

@@ -1,45 +1,48 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:maintainer/test
 rubric: assessment-quality
-subjectHash: 5620c9c990f1
+subjectHash: 230f54e0d27c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: unsure
     reason: >-
-      I checked the claims in
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/test.yaml
-      against the cited sources. The original assessment says the local
-      prerequisites call for compiling OpenFGA and contain no measured local
-      test time. docs/design/maintainer-sdlc.md now documents the mise-managed
-      binary pinned in mise.toml and records a measured cargo test time. The
-      current stage command still permits skipping authorization integration
-      tests when run without the documented environment flag.
+      The fixtures reuse a built CLI, but .github/workflows/ci.yml also runs
+      cargo test and locked clippy on the working tree. The primary's reuse
+      pass does not establish what the full test stage must compile.
     suggestion: >-
-      Reassess artifact reuse and fast feedback using the current
-      prerequisites and timing, and distinguish the unguarded stage command
-      from the strict invocation documented for local testing.
+      Separate reuse of the previously built CLI from compilation required by
+      Cargo and identify which artifacts the test job consumes.
   - criterion: complete
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The assessment addresses all six stage criteria, including both
-      reference and package fixtures in .github/workflows/ci.yml. Its coverage
-      of the criteria is complete even though two of its conclusions need
-      refreshing.
+      .seikika/standards/sdlc.yaml asks whether the stage builds or installs
+      anything. .github/workflows/ci.yml has separate test and lint jobs, so a
+      warm fixture invocation alone does not settle reuses-artifacts.
+    suggestion: >-
+      Trace the toolchain, build cache and outputs across the actual jobs,
+      then qualify or revise that judgment.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The stage command can be compared directly with the guarded test step in
-      .github/workflows/ci.yml. crates/seikika-authz/tests/fga.rs documents
-      the missing-binary branch, and docs/design/maintainer-sdlc.md records
-      the local prerequisites and timing.
+      The fixture test reuses an existing CLI, but .github/workflows/ci.yml
+      runs locked clippy and Cargo tests in a separate job with a build cache.
+      Whether the primary’s reuse pass covers the full stage depends on
+      counting incremental source builds as artifact reuse, a distinction its
+      cited timing table in docs/design/maintainer-sdlc.md does not resolve.
+    suggestion: >-
+      Trace the inputs to the lint and test job and apply the artifact-reuse
+      criterion separately to the rebuilt Rust targets and the prebuilt CLI.
   - criterion: actionable
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The proposed environment flag directly addresses the skipped-test
-      finding in crates/seikika-authz/tests/fga.rs. The current
-      docs/design/maintainer-sdlc.md already supplies the strict local command
-      and pinned tool setup, so the remaining step is to align the stage
-      command with it.
+      The all-pass record has no proposed follow-up for the outstanding reuse
+      question in .github/workflows/ci.yml.
+    suggestion: >-
+      Name a check that can demonstrably consume a prior build or explain
+      which rebuild is required to test the changed source.

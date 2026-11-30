@@ -1,43 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-workspace
 rubric: crate-design
-subjectHash: 4402f7b5a3e3
+subjectHash: 3aca2f8327da
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [Codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
       crates/seikika-connector-workspace/src/main.rs still introduces three
-      record kinds even though it exposes many more.
-      crates/seikika-connector-workspace/src/clones.rs also owns federation
-      clone maintenance, beyond the read-only job described in the opening
-      lines.
+      record kinds, yet describes repository, workflow, action and more, and
+      its Source advertises many more. Static checkout inventory is coherent
+      but the introduction misstates its contract.
     suggestion: >-
-      Update the crate documentation and Cargo description to cover declared
-      records and federation clone maintenance.
+      Replace the count with the configurable families of checkout evidence
+      and link each family to its discovery option.
   - criterion: small-contract
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/Cargo.toml builds a binary.
-      docs/reference/workspace-connector.md describes its configuration,
-      including opt-in evidence hashing for declared records.
+      crates/seikika-connector-workspace/src/main.rs exposes connector
+      capabilities and record messages through Source. Its per-domain
+      extraction modules, such as src/npm.rs and src/workflows.rs, are
+      internal to the binary.
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs emits records through the
-      connector protocol. The parser choices in
-      crates/seikika-connector-workspace/Cargo.toml stay behind the binary
-      boundary.
+      The contract in crates/seikika-connector-workspace/src/main.rs is in
+      terms of configured paths and records. Rust syntax analysis and
+      package-file parsing stay inside this connector.
   - criterion: tests-match-risk
-    verdict: fail
+    verdict: unsure
     reason: >-
-      crates/seikika-connector-workspace/src/data.rs checks that linked
-      evidence changes only opt-in hashes.
-      crates/seikika-connector-workspace/src/rust.rs still lacks exact
-      regression assertions for the complexity and documentation metrics that
-      drive downstream scores.
+      crates/seikika-connector-workspace/src/main.rs tests heading fragments,
+      reference links and IDs, and src/agentsmd.rs tests command discovery.
+      Given the breadth of record kinds I could not trace a process-level
+      refresh test covering data deletion across the different producers.
     suggestion: >-
-      Add a small Rust fixture with known complexity, undocumented items and
-      unwraps, and assert the emitted metrics.
+      Add a conformance fixture that edits and removes source files, then
+      checks scoped refresh and missing IDs for multiple configured record
+      kinds.

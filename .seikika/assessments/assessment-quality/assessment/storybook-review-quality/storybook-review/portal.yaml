@@ -1,0 +1,41 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:storybook-review-quality/storybook-review:portal
+rubric: assessment-quality
+subjectHash: 82cd2738e918
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+at: 2026-11-30
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I repeated the rendered keyboard journey at 390px and 1280px, tabbing to
+      the fourth journey without programming focus. Enter landed on
+      review-journey-4 at both widths.
+      npm/report-ui/stories/review-board.stories.ts supplies the four links
+      and the coverage caveat.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The 111 stories and four views passed the probe in
+      npm/report-ui/scripts/probe.mjs. docs/design/storybook-review.md
+      separates simulated approvals, keyboard observations and missing reader
+      studies, which is the distinction the four primary verdicts require.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The journey labels, fourth-section target and absence of horizontal
+      overflow are observable in the built fixture.
+      npm/report-ui/stories/review-board.stories.ts and
+      docs/design/storybook-review.md make the associated limitations
+      independently checkable.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      No primary finding requires a corrective suggestion.
+      docs/design/storybook-review.md and the gap text in
+      npm/report-ui/stories/review-board.stories.ts identify reader research
+      and real approvals as future evidence.

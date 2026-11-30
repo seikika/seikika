@@ -1,52 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/meta-scorecard/fixtures-reach-every-level
 rubric: rule-quality
-subjectHash: b04b8ec025ca
-assessor: {kind: agent, name: cursor-assessor-02, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: c0c0cdd2468c
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
-    verdict: fail
+    verdict: pass
     reason: >-
-      The rationale says a level no fixture reaches may have rules that "never
-      pass together" (.seikika/standards/meta.yaml:682-684). But a fixture is
-      placed at a level when its known rules pass. Unknown rules are ignored
-      unless every rule at that level is unknown
-      (crates/seikika-derive/src/lib.rs:1261-1288). So a fixture entity
-      carrying data for one rule per level reaches gold, and fixtureRealLevels
-      (meta.yaml:43-49, from meta.rs:131-139) counts that rung as exercised
-      although its other rules were never evaluated together.
-    suggestion: >-
-      Have the connector record, per level, whether some fixture entity
-      reached it with every rule at that level decided (pass or waived, no
-      unknown), and compare against that list.
+      fixtureRealLevels is the subset of declared levels reached by fixtures.
+      Equality with the count of declared levels therefore means every
+      declared level occurred. See
+      packages/meta-scoring/fragments/catalog.yaml
+      (fixtures-reach-every-level).
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      Following from the above, the cheapest route to gold is a sparse
-      synthetic record per missing level, carrying only one passing field per
-      level, rather than a realistic entity. Live, 28 of 53 cards fail this
-      rule (.seikika/results.json), so that shortcut is tempting.
+      Special-case fixture IDs in rules or flatten a ladder to make every
+      remaining level attainable while preserving no representative real
+      behavior. See packages/meta-scoring/fragments/catalog.yaml
+      (fixtures-reach-every-level).
     suggestion: >-
-      Same change: count only levels reached with no unknown rule at or below
-      them.
+      Review fixture representativeness and ladder changes, and assert
+      boundary behavior.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence lists each missing level (`no fixture entity reaches
-      silver` for scorecard:seikika/user-cli, .seikika/tests/
-      standards.test.yaml:1306-1308). The fix says to add fixture entities
-      reaching them and names .seikika/fixtures/, where the store loads them
-      (crates/seikika-store/src/lib.rs:215).
+      Adding fixture records that yield each missing level fills the
+      corresponding gaps in fixtureRealLevels. See
+      packages/meta-scoring/fragments/catalog.yaml
+      (fixtures-reach-every-level).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      docs/design/thresholds.md:48 places it at gold: the silver ladder needs
-      only two outcomes, so every level is the further step. The basis is
-      lessons L4 and L12 (docs/design/scorecards-for-scorecards.md:115).
+      docs/design/thresholds.md assigns all-rung coverage to gold because a
+      level never reached by any fixture may be unattainable. See
+      packages/meta-scoring/fragments/catalog.yaml
+      (fixtures-reach-every-level).
 summary: >-
-  The right gold for a scorecard, with a clear fix and both outcomes
-  pinned (.seikika/tests/standards.test.yaml:1292-1308). Because levels
-  are granted over known rules only, a sparse fixture can reach a level
-  without exercising its rules together. Meta-scorecard itself fails it
-  live, two levels short (.seikika/results.json).
+  On the candidate's fixtures the rule returned 2 pass, 5 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

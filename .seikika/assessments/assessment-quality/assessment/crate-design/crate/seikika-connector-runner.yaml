@@ -1,37 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connector-runner
 rubric: assessment-quality
-subjectHash: 5fe9797df28b
+subjectHash: 62a3209a5ca9
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/crate-design/crate/seikika-connector-runner.yaml
-      against the cited sources. crates/seikika-connector-runner/src/main.rs
-      documents configured commands and output formats, defines a private
-      filtering sink and implements tally and tracked export. Its Cargo
-      manifest defines a binary using the connector SDK.
+      crates/seikika-connector-runner/src/main.rs dispatches configured argv,
+      distinguishes parser types and checks run.ok before emitting NDJSON. The
+      child process interface and record boundary support the first three
+      judgments.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes parser tests from the less directly tested
-      refresh, declared-key tally and successful export behaviors in
-      crates/seikika-connector-runner/src/main.rs.
-      crates/seikika-connector-runner/tests/any_repo.rs covers the general
-      repository entry point.
+      crates/seikika-connector-runner/tests/any_repo.rs checks a successful
+      NDJSON job and a failed completion for a required Cargo workspace. Those
+      are different from a targeted refresh with an NDJSON child that fails
+      after writing stdout.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      A second reviewer can trace missing-ID routing, tally and export through
-      crates/seikika-connector-runner/src/main.rs and contrast those paths
-      with the focused parser assertions.
+      The existing command fixtures in
+      crates/seikika-connector-runner/tests/any_repo.rs can be compared
+      directly with run_ndjson in crates/seikika-connector-runner/src/main.rs
+      to locate the untested transition.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested tests for declared-only tallies, unknown per-crate
-      refreshes and successful export each exercise a branch identified in
-      crates/seikika-connector-runner/src/main.rs.
+      A child emitting a record then exiting nonzero would exercise the
+      error-before-parse branch of run_ndjson in
+      crates/seikika-connector-runner/src/main.rs. The suggested completion
+      and record assertions discriminate the outcomes.

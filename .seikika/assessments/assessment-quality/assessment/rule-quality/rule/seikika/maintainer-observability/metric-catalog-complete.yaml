@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/metric-catalog-complete
 rubric: assessment-quality
-subjectHash: f4cfde5e2eed
+subjectHash: afcb56a6ca47
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/metric-catalog-complete.yaml
-      against the cited sources. The portal score remains a path check in
-      .seikika/standards/observability.yaml. The required metric names and
-      deprecated alias in crates/seikika-telemetry/src/catalog.rs match
-      crates/seikika-telemetry/METRIC_CATALOG.md and are now compared by a
-      crate test.
+      with .seikika/standards/observability.yaml. missingCatalog reads the
+      configured catalog's presence. The separate prom_catalog.rs test
+      examines instrument names, and that test's verdict is not an operand of
+      this rule.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers presence, drift, concrete remediation and the
-      SemVer rationale. The declared catalog and scrape test paths are in
-      .seikika/observability/runtime.yaml.
+      The assessment distinguishes an existing file from documented metric
+      coverage and gives a concrete example with no instruments listed. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/metric-catalog-complete.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fixture in .seikika/tests/standards.test.yaml verifies missing
-      catalog evidence. The new comparison in
-      crates/seikika-telemetry/tests/prom_catalog.rs separately detects
-      missing, extra and duplicate metric names.
+      An empty catalog file is present while failing the instrument-name
+      expectation in crates/seikika-telemetry/tests/prom_catalog.rs. See
+      .seikika/standards/observability.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The explicit catalog comparison was implemented in
-      crates/seikika-telemetry/tests/prom_catalog.rs. Reporting that
-      comparison as the scorecard outcome remains open.
+      Using the parity test as candidate evidence would change the outcome for
+      a catalog with missing required names. See
+      .seikika/standards/observability.yaml.

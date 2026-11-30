@@ -1,37 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/sdlc-layer
 rubric: assessment-quality
-subjectHash: a685f6ca9121
+subjectHash: d6401ab079e3
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/sdlc-layer.yaml.
-      .seikika/standards/sdlc.yaml constructs level facts from declarations,
-      missing documented stages and built statuses. The charter stages listed
-      in docs/sdlc.md are a separate policy source.
+      The rules compare stages against inbound declarations, then check
+      missing and built state. Omitting a stage from the authored expected
+      list is not covered by that comparison. (.seikika/standards/sdlc.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/sdlc-layer.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The source distinguishes declared completeness from an invariant for the
-      lifecycle shape and a truly usable implementation.
-      .seikika/standards/sdlc.yaml measures the declared inputs.
+      The primary identifies a gap that survives all current predicates when
+      the corresponding declaration is also omitted.
+      (.seikika/standards/sdlc.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The three layer fixture outcomes in .seikika/tests/standards.test.yaml
-      reproduce the declared ladder without assuming a particular built state
-      in live data.
+      I agree that the declaration/build ladder is coherent and actionable but
+      can omit an expected lifecycle stage from the authored list and its
+      declarations. This is the same missing-coverage counterexample.
+      (.seikika/standards/sdlc.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Applying a per-layer required-stage list and using the current
-      named-stage evidence in .seikika/standards/sdlc.yaml would address the
-      reported gap directly.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      Comparing required names against an agreed lifecycle model and testing
+      an omission directly addresses the finding.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/sdlc-layer.yaml)

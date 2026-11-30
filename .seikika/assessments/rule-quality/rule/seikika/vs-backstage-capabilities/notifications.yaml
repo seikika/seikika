@@ -1,51 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/vs-backstage-capabilities/notifications
 rubric: rule-quality
-subjectHash: a44a78953eb7
-assessor: {kind: agent, name: cursor-assessor-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: d1ebb905a330
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      "Notify users of events" (backstage-comparison.yaml:154) is the brief's
-      "notifications" scenario (RESEARCH.md:121), met by Backstage's
-      plugin-notifications (experiments/backstage-compare/facts.yaml:177) and
-      absent in Seikika (experiments/backstage-compare/facts.yaml:89), whose
-      v1 scope defers notifications to Phase 2 (docs/v1-spec.md:50).
+      The pinned .seikika/comparisons/seikika.yaml records
+      capNotifications=False, against True in
+      .seikika/comparisons/backstage.yaml. The recipient-facing notification
+      scenario comes from experiments/backstage-compare/RESEARCH.md.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `capNotifications` is a hand-set boolean
-      (experiments/backstage-compare/facts.yaml:89) merged by snapshot.py:85;
-      no harness step triggers an event and waits for a notification on either
-      arm.
+      experiments/backstage-compare/snapshot.py copies capNotifications from
+      experiments/backstage-compare/facts.yaml. Editing its boolean changes
+      the score without observing either product perform the scenario.
     suggestion: >-
-      In surface.py, register a webhook receiver, change a component's owner
-      through ingest, and set `capNotifications` only when each product
-      delivers a notification to it.
+      Generate capNotifications from a runnable comparison scenario and retain
+      the evidence with the pinned versions.
   - criterion: fix-leads-to-pass
     verdict: fail
     reason: >-
-      "Through a connector or a webhook" names a channel but no code or config
-      place, and the rule links campaigns.md although owner notifications are
-      designed in docs/design/notifications.md, which campaigns.md:170 itself
-      points to. Connectors push data in through /v1/ingest
-      (docs/design/connector-control.md), so "through a connector" would need
-      an outbound role they don't have today.
+      .seikika/standards/backstage-comparison.yaml describes a product change
+      but the comparison consumes the hand-coded capNotifications value in
+      experiments/backstage-compare/facts.yaml. Implementing the feature alone
+      leaves the score unchanged.
     suggestion: >-
-      Link docs/design/notifications.md and name the first slice, e.g. "Send
-      the webhook channel of docs/design/notifications.md when an owner's
-      score or ownership changes, from the snapshot loop in
-      crates/seikika-api, then update experiments/backstage-compare/facts.yaml
-      and rerun snapshot.py."
+      Name the authoring file and the end-to-end scenario and regenerate the
+      versioned snapshots.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      Boolean, no threshold; "each capability true" is the pre-registered bar
-      (experiments/backstage-compare/README.md:53, ADJUDICATION.md:114).
+      experiments/backstage-compare/README.md states the bar for this factor,
+      and experiments/backstage-compare/ADJUDICATION.md §3 audits the
+      thresholds against the freeze.
+      .seikika/standards/backstage-comparison.yaml encodes
+      entity.capNotifications.
 summary: >-
-  The capability belongs in the comparison and the loss is honest, but the
-  fix is vague and links the wrong design doc:
-  docs/design/notifications.md, not campaigns.md, is where the work is
-  described.
+  experiments/backstage-compare/snapshot.py copies capNotifications from
+  experiments/backstage-compare/facts.yaml. Editing its boolean changes
+  the score without observing either product perform the scenario.

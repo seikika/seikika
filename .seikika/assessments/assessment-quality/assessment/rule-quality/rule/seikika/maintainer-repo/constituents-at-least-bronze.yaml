@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-repo/constituents-at-least-bronze
 rubric: assessment-quality
-subjectHash: fcaba21831fa
+subjectHash: 887e73805b6d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/maintainer-repo/constituents-at-least-bronze.yaml
-      against the cited sources. The old selection in
-      crates/seikika-derive/src/lib.rs omitted unrecognized watched names. The
-      new aggregate path preserves them as failing constituent evidence while
-      keeping declared cards with no counted data outside the minimum.
+      with .seikika/standards/repository.yaml. constituent_summaries in
+      crates/seikika-derive/src/lib.rs skips cards without eligible rows, and
+      CEL all over an empty list passes the bronze rank test. The primary is
+      right to distinguish missing evidence from a low rank.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers rank, constituent selection, removal from the
-      watch list, remediation and the floor defined in
-      docs/design/repo-level.md.
+      The review covers three different cases: unknown constituent names,
+      declared cards without usable observations and changed watch membership.
+      It identifies the minimum rank of one for bronze. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-repo/constituents-at-least-bronze.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The original failure can be reproduced by setting a watched name without
-      a matching scorecard, the scenario now pinned in
-      .seikika/tests/standards.test.yaml. The rank and evidence logic are in
+      The skip branches in constituent_summaries and the all comparison admit
+      a direct empty-cohort counterexample. See
       .seikika/standards/repository.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed unresolved-name evidence was implemented in
-      crates/seikika-derive/src/lib.rs. Guarding removals from
-      policy.repoRollup would require tracking the declared list in the
-      ratchet.
+      Representing missing observations explicitly and reviewing watch-list
+      removals address the two different omissions. See
+      .seikika/standards/repository.yaml.

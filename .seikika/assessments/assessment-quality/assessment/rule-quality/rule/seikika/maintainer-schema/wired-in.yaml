@@ -1,39 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-schema/wired-in
 rubric: assessment-quality
-subjectHash: fcdf70a7520b
+subjectHash: 22b00679b44b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/wired-in.yaml.
-      The historical visitor in
-      crates/seikika-connector-workspace/src/specs.rs at 237fe887 used
-      contains(filename) and allowed a comment reference. The resolver at
-      481d7fed and its tests explain the later change.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/wired-in.yaml
+      with .seikika/standards/schemas.yaml. The schema collector looks for
+      recognized source references and loader calls. A code reference can
+      exist without an actual validation on the consumer's path.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original differentiates configuration mentioning a schema from an
-      actual reference to the correct file. That is the intent of
-      .seikika/standards/schemas.yaml.
+      The primary follows how the reference is recognized, how a dead
+      inclusion can satisfy the condition, and what wiring a real validator
+      entails. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/wired-in.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The current tests in crates/seikika-connector-workspace/src/specs.rs
-      distinguish a real include from a comment and a second file with the
-      same name. The historical scan explains the old result.
+      The Rust include-path visitor in
+      crates/seikika-connector-workspace/src/specs.rs can match the same
+      canonical path independently of whether the enclosing function is
+      invoked. See .seikika/standards/schemas.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The existing path comparison and include parser in
-      crates/seikika-connector-workspace/src/specs.rs address the named
-      false-positive case. The loader is the proposed place to verify the
-      behavior.
-summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+      An invalid-instance control through the owning validator verifies that
+      the referenced schema affects the runtime outcome. See
+      .seikika/standards/schemas.yaml.

@@ -1,43 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 47fe79e7859b
+subjectHash: cfbb6a5c143c
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-29
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The opening and “Hear a challenge to the rule” in
-      npm/site/src/content/docs/operators/standards.md address operators and
-      name the separate steward and adopter responsibilities.
+      The opening in npm/site/src/content/docs/operators/standards.md explains
+      when an operator needs a campaign or a scorecard. The hearing section
+      identifies the steward and adopter by their actions and names the
+      information each needs.
   - criterion: task-completion
+    verdict: fail
+    reason: >-
+      The campaign procedure in
+      npm/site/src/content/docs/operators/standards.md sends the reader to the
+      quickstart. I followed its default seikika init --yes, pasted the
+      campaign, and seikika validate .seikika stopped at xref.scorecard for
+      repo-hygiene.
+    suggestion: >-
+      Use the quickstart's docs scorecard with its bronze level, or link and
+      install the separate repo-portal-starter that supplies repo-hygiene and
+      silver. Rerun validation, report and campaign from the stated starting
+      point.
+  - criterion: example-accuracy
+    verdict: fail
+    reason: >-
+      The quickstart generates a docs scorecard with links-resolve at bronze.
+      The guide says it generated repo-hygiene and requests silver.
+      experiments/writing-skills/replay.py passed its separate steward/adopter
+      correction replay, which does not exercise the campaign snippet.
+    suggestion: >-
+      Update the campaign example and its expected result together and include
+      a receipt that executes it after the current quickstart.
+  - criterion: accessibility
     verdict: pass
     reason: >-
-      Under “Review and verify a remedy” in
-      npm/site/src/content/docs/operators/standards.md the reader substitutes
-      the case ID and reads the latest case.head before each response. The
-      ordered instructions explain what changes on the original case.
-  - criterion: example-accuracy
-    verdict: unsure
-    reason: >-
-      The receipt in .seikika/writing-evidence/standards.json exercises the
-      exact steward and adopter commands. It does not cover the other
-      campaign, waiver and served API examples on this page.
-    suggestion: >-
-      Rehearse the remaining examples from their stated starting points and
-      attach the results.
-  - criterion: accessibility
-    verdict: unsure
-    reason: >-
-      The “Review and verify a remedy” headings in
-      npm/site/src/content/docs/operators/standards.md identify the procedure.
-      The current evidence bundle in .seikika/writing-evidence/standards.json
-      contains no rendered keyboard or viewport check.
-    suggestion: >-
-      Capture a rendered walkthrough identifying viewport, links and keyboard
-      operation before crediting the accessibility criterion.
-summary: >-
-  Remedy procedure verified; the broader execution and rendered evidence
-  are incomplete.
+      The rendered npm/site/src/content/docs/operators/standards.md had four
+      task sections below its title and 20 main-content links. At 390px and
+      1280px Chromium focused Skip to content and reached the main
+      instructions by keyboard. The page had no horizontal overflow.

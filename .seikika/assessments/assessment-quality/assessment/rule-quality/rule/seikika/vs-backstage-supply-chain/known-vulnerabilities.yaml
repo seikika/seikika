@@ -1,40 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-supply-chain/known-vulnerabilities
 rubric: assessment-quality
-subjectHash: 4e5080674fd5
+subjectHash: 3258503d71e8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-supply-chain/known-vulnerabilities.yaml.
-      experiments/backstage-compare/footprint.py scans multiple artifact types
-      and .seikika/standards/backstage-comparison.yaml uses a total count.
-      experiments/backstage-compare/ADJUDICATION.md records that the total
-      threshold was added after earlier rounds.
+      The footprint scanner path can parse no results without distinguishing
+      an unsuccessful scan. The benchmark's inventory extends beyond
+      Cargo.lock, and the frozen table gives a cutoff for high vulnerabilities
+      only.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-supply-chain/known-vulnerabilities.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment addresses scanner configuration, dependency ecosystem
-      coverage and provenance of the threshold. These are separately
-      inspectable in experiments/backstage-compare/footprint.py and
-      experiments/backstage-compare/README.md.
+      The primary distinguishes zero known findings from affirmative scan
+      coverage, identifies other shipped components and separates the
+      unsupported zero-total cutoff from the preregistered severe-advisory
+      bar. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The locked scan inputs and archived summary documented in
-      experiments/backstage-compare/README.md make the historical comparison
-      repeatable.
+      The scanner handling, included inputs and registration table provide
+      independent grounds for all four adverse judgments.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Aligning the suggested commands and locations in
-      .seikika/standards/backstage-comparison.yaml with the scanned artifacts
-      in experiments/backstage-compare/footprint.py would make the advice
-      actionable.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Checking scan success and coverage, naming all affected inputs and
+      justifying a future threshold address four separate defects in this
+      rule. (.seikika/standards/backstage-comparison.yaml)

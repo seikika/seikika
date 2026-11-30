@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:product-security-connector-isolation
+rubric: assessment-quality
+subjectHash: c5b72271d41c
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+at: 2026-11-30
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      crates/seikika-api/src/confine.rs compares a normal sibling-read control
+      to the restricted probe. scripts/security-smoke.py separately verifies
+      readiness counters when required confinement is unavailable and when
+      best-effort fallback is allowed.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The two failure modes and the supported-kernel boundary in
+      .seikika/testing/contracts.yaml each have dedicated assertions.
+      .github/workflows/ci.yml exports SEIKIKA_REQUIRE_LANDLOCK for the kernel
+      test, and the assessment accurately reports the lack of successful local
+      kernel evidence.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      On an unsupported kernel the required test in
+      crates/seikika-api/src/confine.rs must fail instead of skipping. The
+      provided execution did fail at that boundary, while the separate smoke
+      reported a pass for both fallback modes in scripts/security-smoke.py.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      No primary failing verdict needs a repair. The assessment identifies the
+      Linux CI case in .github/workflows/ci.yml as the source of successful
+      enforcement evidence, so its pass cannot be read as a local kernel
+      result.

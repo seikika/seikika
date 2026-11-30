@@ -1,39 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-skill
 rubric: assessment-quality
-subjectHash: bee72af4b557
+subjectHash: 5f03b4d287fb
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-skill.yaml.
-      .seikika/standards/skills.yaml applies the ladder to a skill directory
-      with structure, instructional feedback and evaluation rules.
-      docs/design/skill-standards.md records the deferred description
-      collision check.
+      The skill checks include a gold has-evals condition and multiple static
+      metadata/body tests. docs/design/skill-standards.md distinguishes the
+      existence of cases from running a trial.
+      (.seikika/standards/skills.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-skill.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The review covers skill scope, adjacent descriptions and whether gold
-      criteria supply distinct evidence. The card and
-      docs/design/skill-standards.md name those obligations.
+      The proposed routing confusion case is relevant, but the design
+      explicitly excludes live success trials from this deterministic card. A
+      recommendation to make a trial define gold needs that policy decision.
+      (.seikika/standards/skills.yaml)
+    suggestion: >-
+      Separate a coverage gap from the separate live trial lane, or justify
+      changing the no-trials policy.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The skill fixtures in .seikika/tests/standards.test.yaml and the
-      extractor in crates/seikika-connector-workspace/src/skills.rs isolate
-      command-fence and evaluation evidence. A routing comparison requires
-      actual paired descriptions and an explicit protocol.
+      The prior assessor fails the effective-outcome ladder and routing
+      coverage. The design explicitly leaves live task trials outside this
+      deterministic card; the sources do not settle whether that policy should
+      change. (.seikika/standards/skills.yaml)
+    suggestion: >-
+      Tie the adverse ladder verdict to a gap within the agreed static
+      contract or obtain a design decision for trial-based gold.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed overlap evaluation needs a separate fixture or measured
-      agent study. The current fields in .seikika/standards/skills.yaml could
-      expose a defined result.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Testing confusing pairs directly addresses discriminative routing;
+      making an observed task outcome the defining tier would require a policy
+      change beyond the current card.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-skill.yaml)

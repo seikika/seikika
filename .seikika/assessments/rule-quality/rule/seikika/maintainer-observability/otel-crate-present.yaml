@@ -1,57 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-observability/otel-crate-present
 rubric: rule-quality
-subjectHash: ea2220eeb033
-assessor: {kind: agent, name: cursor-assessor-09, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 4363530dc190
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      The check passes when the declared `crate` path exists
-      (.seikika/standards/observability.yaml:38-42, computed from
-      `missingPaths` in crates/seikika-connector-workspace/src/data.rs:77-93).
-      The fix promises a crate "with opentelemetry dependencies", and the
-      rationale (observability.yaml:123-125) and D01M81ADN8C10EA1Z1VNRY3A5JZ
-      promise the *sole* bootstrap. The check reads neither. Today both hold:
-      crates/seikika-telemetry/Cargo.toml:10-19 has the OTel dependencies, and
-      no other crate's Cargo.toml names opentelemetry. But an empty directory
-      would pass, and so would a second crate setting up its own exporter.
+      missingCrate checks the crate path against missingPaths; it does not
+      inspect Cargo workspace membership or an OpenTelemetry dependency. See
+      .seikika/standards/observability.yaml (otel-crate-present).
     suggestion: >-
-      Check the workspace connector's `crate:seikika-telemetry` record (it
-      exists and lists dependencies) for `opentelemetry_sdk` and
-      `opentelemetry-otlp`. Add a companion check that no other crate depends
-      on them directly, which is the sole-bootstrap part of
-      D01M81ADN8C10EA1Z1VNRY3A5JZ.
+      Check cargo metadata for seikika-telemetry and its declared telemetry
+      dependencies.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      The record names its own evidence
-      (.seikika/observability/runtime.yaml:10). Any existing directory passes,
-      `crate: crates` for one, and `crate: ""` passes too, because `missing()`
-      skips empty paths (data.rs:87), so `"" in missingPaths` is false.
-    suggestion: >-
-      Don't let the checklist choose the path: derive the crate from the
-      workspace's crate records (or fix the expected name in the rule), and
-      treat an empty or absent path as missing.
+      Creating an empty directory at the configured crate path can satisfy the
+      existence check. See .seikika/standards/observability.yaml
+      (otel-crate-present).
+    suggestion: Look up the package in the actual workspace graph.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence is the missing path itself (`missingCrate`, e.g.
-      `crates/missing-telemetry` in the demo-unsafe fixture,
-      .seikika/fixtures/workspace.ndjson:83), and the fix names
-      crates/seikika-telemetry and the workspace. Creating the crate passes.
+      Creating the named real crate with dependencies at the registered path
+      meets the presence requirement. See
+      .seikika/standards/observability.yaml (otel-crate-present).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no threshold. Bronze follows from D01M81ADN8C10EA1Z1VNRY3A5JZ,
-      which makes the crate the one owner of bootstrap and the metric catalog,
-      and from the scorecard rationale that bronze is "the crate and catalog
-      that keep Prometheus and OTLP names from drifting"
-      (observability.yaml:101-102).
+      docs/design/observability.md centralizes telemetry initialization and
+      resource configuration in seikika-telemetry. Bronze reasonably
+      establishes that basic producer. See
+      .seikika/standards/observability.yaml (otel-crate-present).
 summary: >-
-  A justified bronze floor that checks the wrong thing: whether a path
-  exists, rather than whether the crate has the OTel dependencies and is
-  the only one that does. Because the checklist declares its own path, an
-  empty or unrelated directory passes, and the real crate passes only by
-  coincidence.
+  On the candidate's fixtures the rule returned 3 pass, 1 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

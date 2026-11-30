@@ -1,42 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-crate/public-api-documented
 rubric: assessment-quality
-subjectHash: 78ec3193ce3e
+subjectHash: 2a5b1d3e3222
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml.
-      The claim that empty docs count is obsolete because has_doc in
-      crates/seikika-connector-workspace/src/rust.rs checks nonblank
-      documentation. Its public-item approximation still has separate
-      reachability limits.
-    suggestion: >-
-      Retest doc-hidden, empty and exported items independently and record
-      what the current walker actually counts.
+      The AST collector counts recognized declarations rather than resolving
+      all exports, and the threshold document explicitly sets the silver bound
+      at 80 percent. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml
+      and crates/seikika-connector-workspace/src/rust.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original addresses both the population of public items and the
-      threshold. crates/seikika-connector-workspace/src/rust.rs and
-      .seikika/standards/crates.yaml define the two inputs separately.
+      The assessment covers false inclusion from private modules and missing
+      re-export resolution as well as blank or hidden documentation. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml
+      and crates/seikika-connector-workspace/src/rust.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The walker and documentation tests in
-      crates/seikika-connector-workspace/src/rust.rs show which attributes
-      supply documentation. A re-export fixture could pin reachability
-      separately.
+      I agree that a declaration-based numerator can diverge from the exported
+      API and that this affects both intent and gameability. The listed items
+      and chosen 80 percent criterion support the two passes. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml
+      and crates/seikika-connector-workspace/src/rust.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The proposed scope and threshold explanation pertain directly to the
-      sample in crates/seikika-connector-workspace/src/rust.rs and the
-      coverage rule in .seikika/standards/crates.yaml.
+      Merely documenting the scope and adding examples does not make the
+      identified denominator represent the published API. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/public-api-documented.yaml
+      and crates/seikika-connector-workspace/src/rust.rs.
+    suggestion: >-
+      Recommend using externally reachable items, or change the assessed claim
+      to explicitly name recognized declarations.
 summary: >-
-  Reviewed the documentation, site, dependency or crate assessment against
-  the current standard, collector, and retained fixtures.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-crate/public-api-documented.

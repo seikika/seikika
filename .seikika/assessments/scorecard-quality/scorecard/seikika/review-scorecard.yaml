@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-scorecard
 rubric: scorecard-quality
-subjectHash: e773c279ba3f
+subjectHash: 71b3c17d67b1
 rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex}
-at: 2026-11-27
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+contributors: [codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml measures the review status
-      of one scorecard. All rules draw from the relation to its
-      scorecard-quality assessment.
+      This measures the state of a scorecard's substantive review. The
+      schema-level shape of its ladder is handled by meta-scorecard.
+      (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml surfaces unresolved
-      failures before bronze, requires a matching subject and current rubric
-      criteria at silver, and reserves gold for cited and independently
-      reviewed passes. packages/meta-scoring/tests/tests/reviews.yaml
-      exercises the parallel scorecard boundary including empty verdicts.
+      A recorded open finding blocks bronze, silver requires a fresh
+      scorecard-quality record, and gold requires independent verification as
+      well as cited resolved findings.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      packages/meta-scoring/tests/tests/reviews.yaml)
   - criterion: no-obvious-gap
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml compares the subject and
-      rubric versions. crates/seikika-connector-workspace/src/main.rs retains
-      findings from an older rubric and verifies current criterion coverage.
-      crates/seikika-connect/src/assessment.rs qualifies the independent
-      review against the authored assessment.
+      The card checks review freshness, citations, doubts and independent
+      review. Criterion-level semantic disagreement belongs in the underlying
+      scorecard-quality record. (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml names the brief command,
-      points to the assessment file and tells maintainers to add resolving
-      citations, address findings and obtain a passing assessment-quality
-      review.
+      The rules tell the operator to act on the named criterion in the
+      assessment, rebrief the changed scorecard and obtain an independent
+      reviewer. The fixture covers each level.
+      (packages/meta-scoring/fragments/catalog.yaml)
