@@ -8597,6 +8597,12 @@
       "assessment:rule-quality/rule:seikika/maintainer-sdk-docs/reference-complete": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-shell/shellcheck-clean": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-shell/shfmt-clean": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-site/described": {
         "level": "gold"
       },

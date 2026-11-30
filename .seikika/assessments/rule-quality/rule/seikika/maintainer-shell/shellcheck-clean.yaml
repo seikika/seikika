@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-shell/shellcheck-clean
+rubric: rule-quality
+subjectHash: 32505623a18c
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      packages/shell/check-shell.py runs ShellCheck with warning severity,
+      parses its JSON comments and populates findings;
+      packages/shell/fragments/shell.yaml requires the list to be empty.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      ShellCheck supports suppression directives; packages/shell/README.md
+      asks for narrow explained suppressions but the scorecard does not check
+      that a suppression is justified.
+    suggestion: >-
+      Review suppression directives and require a reason or supporting
+      evidence.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence lists each ShellCheck line, code and message, and
+      check-shell.py records the standalone lint command; fixing all reported
+      diagnostics empties the findings list.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8DJJTZ4JPBHYDS7VN9TV21J specifies zero warning and error findings as
+      the shell source gate and a reproducible command.
+summary: >-
+  Reviewed the shell package rules, adapter, fixtures, standalone guide
+  and policy decision.
