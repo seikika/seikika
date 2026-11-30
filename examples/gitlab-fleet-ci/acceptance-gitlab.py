@@ -81,7 +81,7 @@ def main():
     def file(path, content, action="create"):
         return {"action": action, "file_path": path, "content": content}
 
-    commit(
+    clean_revision = commit(
         clean,
         [
             file(".gitlab-ci.yml", "include:\n  - local: ci/jobs.yml\n"),
@@ -121,13 +121,22 @@ def main():
         env["SEIKIKA_STATE_DIR"] = str(temp / "state")
         report = Path(os.environ.get("EXAMPLE_REPORT_OUT", temp / "report")).resolve()
 
-        def snapshot(manifest=HERE):
+        def snapshot(manifest=HERE, destination=None):
+            destination = destination or report
             subprocess.run(
-                [BIN / "seikika", "report", manifest, "-o", "web", "--out", report],
+                [
+                    BIN / "seikika",
+                    "report",
+                    manifest,
+                    "-o",
+                    "web",
+                    "--out",
+                    destination,
+                ],
                 env=env,
                 check=True,
             )
-            return json.loads((report / "report.json").read_text())
+            return json.loads((destination / "report.json").read_text())
 
         def check(snapshot, broken_status):
             scores = snapshot["scores"]["ci-config"]
@@ -205,6 +214,37 @@ federation:
             flush=True,
         )
 
+        # Provisioning owns the roster. The audit token independently enumerates projects.
+        pins = {f"project:{clean}": clean_revision, f"project:{broken}": revision}
+        enrolled = {**pins, f"project:{empty}": None}
+
+        def verify_coverage(folder, label, projects, expected, status):
+            roster = folder / f"{label}-roster.json"
+            roster.write_text(
+                json.dumps({"portal": "gitlab-fleet", "projects": projects})
+            )
+            gate = subprocess.run(
+                [sys.executable, HERE / "coverage.py", roster, folder / "report.json"],
+                capture_output=True,
+                text=True,
+            )
+            if gate.returncode != status:
+                raise RuntimeError(
+                    f"expected coverage exit {status}: {gate.stderr or gate.stdout}"
+                )
+            rows = json.loads(gate.stdout)["subjects"]
+            assert {pid: row["outcome"] for pid, row in rows.items()} == expected
+            (folder / f"{label}-verdict.json").write_text(gate.stdout)
+
+        passes = dict.fromkeys(pins, "pass")
+        verify_coverage(
+            report,
+            "provisioned",
+            enrolled,
+            {**passes, f"project:{empty}": "unknown"},
+            1,
+        )
+
         # Verify served data through the same report endpoint a portal reader uses.
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -235,6 +275,18 @@ federation:
         finally:
             server.terminate()
             server.wait(timeout=20)
+
+        # Archive only the disposable empty project created by this run.
+        gl(f"/projects/{empty}/archive", method="POST")
+        archived = report / "after-archive"
+        snapshot(destination=archived)
+        verify_coverage(
+            archived, "original", enrolled, {**passes, f"project:{empty}": "missing"}, 1
+        )
+        verify_coverage(archived, "successor", pins, passes, 0)
+        print(
+            "The same two-project report blocked on the original roster and passed after retirement."
+        )
 
 
 if __name__ == "__main__":
