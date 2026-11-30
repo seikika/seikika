@@ -42,7 +42,11 @@ to start automatically. Existing npm/crates trusted publishers and main-only env
 must already be configured. [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
 
 **Retry.** Rerun the failed jobs on their original run after fixing the cause. The
-publishers check for previously uploaded versions. The tag step checks the remote
+publishers compare an existing version with the archive approved for that release.
+npm uses the SHA-512 integrity field. Cargo uses the crates.io index SHA-256 checksum
+and rejects yanked versions. The automatic portable release checks every crate checksum
+again before creating the tag. A mismatch stops the run. Inspect the original artifacts
+and registry version before deciding whether to prepare a new version. The tag step checks the remote
 target, refuses to move an existing tag, and reuses an existing cargo-dist run. If
 cargo-dist itself failed, rerun its failed jobs on the original tag. A dispatch is
 necessary because tag pushes by the built-in Actions token do not start another
@@ -64,6 +68,7 @@ python3 scripts/test-apply-changesets.py
 python3 scripts/test-npm-changesets.py
 python3 scripts/test-version-packages.py
 python3 scripts/test-merged-release.py
+python3 scripts/test-publication-integrity.py  # also needs PyYAML, jq, curl, and OpenSSL
 ```
 
 Run the applicator in a clean checkout. Preview and apply validate the same proposed
@@ -144,7 +149,7 @@ publishing runs first to avoid duplicating an in-flight release.
 
 For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
-arm64 images. It exports an OCI archive on the runner without publishing it. The same
+arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. The same
 archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.
@@ -272,7 +277,7 @@ The frontend CI job checks the catalog and packs the same files a registry relea
 A Version Packages merge starts **Publish npm packages** for changed manifest versions.
 A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow checks and packs the workspace with pnpm and tests both
 tarballs in a clean Astro project. It publishes the UI before the Astro integration using
-npm Trusted Publishing and skips versions already in the registry. Wait for the
+npm Trusted Publishing and checks the registry integrity against each selected tarball, including on retries. Wait for the
 **registry-smoke** job to pass. It installs the exact versions from npm, checks their
 signed provenance against this repository's publish workflow, and builds an Astro report
 and a page using the UI exports. Dispatch with `publish=false` to run the tarball checks

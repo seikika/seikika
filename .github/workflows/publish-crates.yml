@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
+      archives: ${{ steps.pending.outputs.archives }}
       packages: ${{ steps.pending.outputs.packages }}
       version: ${{ steps.pending.outputs.version }}
     steps:
@@ -64,34 +65,7 @@ jobs:
       - name: Find unpublished crates
         id: pending
         if: needs.gate.outputs.publish == 'true'
-        shell: bash
-        run: |
-          cargo metadata --no-deps --format-version 1 --locked |
-            jq -r '.packages[] | select(.publish != []) | [.name, .version] | @tsv' > "$RUNNER_TEMP/crates.tsv"
-          version=$(awk -F '\t' '$1 == "seikika-cli" {print $2}' "$RUNNER_TEMP/crates.tsv")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          pending=()
-          while IFS=$'\t' read -r name version; do
-            index="$RUNNER_TEMP/crate-index.jsonl"
-            status=$(curl --silent --show-error --retry 3 --max-time 20 \
-              --output "$index" --write-out '%{http_code}' \
-              "https://index.crates.io/${name:0:2}/${name:2:2}/$name")
-            case "$status" in
-              200)
-                if jq -se --arg version "$version" 'any(.[]; .vers == $version)' "$index"; then
-                  echo "$name@$version is already published"
-                else
-                  result=$?
-                  if [[ "$result" != 1 ]]; then exit "$result"; fi
-                  pending+=(--package "$name")
-                fi
-                ;;
-              404) pending+=(--package "$name") ;;
-              *) echo "crates.io index returned HTTP $status for $name" >&2; exit 1 ;;
-            esac
-          done < "$RUNNER_TEMP/crates.tsv"
-          echo "packages=${pending[*]}" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/check-crate-index.py plan
 
   image-rehearsal:
     needs: gate
@@ -148,7 +122,7 @@ jobs:
       version: ${{ needs.package.outputs.version }}
 
   release-tag:
-    needs: [gate, image-rehearsal, registry-smoke]
+    needs: [gate, package, image-rehearsal, registry-smoke]
     if: >-
       !cancelled() && needs.gate.outputs.tag != '' &&
       needs.image-rehearsal.result == 'success' && needs.registry-smoke.result
@@ -159,6 +133,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
+      - name: Match the published crate checksums before tagging
+        env: {RELEASE_ARCHIVES: "${{ needs.package.outputs.archives }}"}
+        run: python3 scripts/check-crate-index.py verify
       - name: Tag the reviewed commit and start cargo-dist
         env:
           GH_TOKEN: ${{ github.token }}
