@@ -9,8 +9,8 @@ cargo-dist (`.github/workflows/release.yml`) remains the binary publisher. Do no
 ## When to add a changeset
 
 **Soft guidance:** any PR that changes a releasable artifact should add a file here.
-CI does not fail PRs that omit one (Phase 1). Maintainers can add changesets on the
-Version Packages PR if needed.
+CI does not fail PRs that omit one (Phase 1). To add or correct release intent, merge the changeset into main. The next Version
+Packages run regenerates its branch from main and can replace manual edits on that branch.
 
 Releasable paths include:
 
@@ -40,7 +40,7 @@ Short summary for consumers — becomes a changelog bullet.
 | `<package>` (e.g. `pnpm-expo`, `file-size`) | Discovered by `includes` glob `packages/*/seikika-package.yaml`; name = YAML `name:` | that package's `seikika-package.yaml` `version:` |
 | `actions/<dir>` (e.g. `actions/report`) | Discovered by `includes` glob `actions/*/action.yml` | same git tag as `seikika` (lockstep; no separate Action semver file yet) |
 | `@seikika/ui`, `@seikika/astro-report` | Configured `npm` includes read the `name` in each public `package.json` | Each manifest has its own version and adjacent changelog |
-| `seikika-operator` | Explicit `registry` entry | Phase 3 plugin versioning |
+| `seikika-operator` | Explicit `registry` entry | Requests a portable tag bump. The operator plugin manifest keeps its own pre-release version. |
 
 New packages under `packages/<name>/seikika-package.yaml` and new Actions under
 `actions/<name>/action.yml` are picked up automatically — you do **not** need to edit

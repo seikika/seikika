@@ -104,7 +104,7 @@ Register every public dependent that should get an automatic release.
 | Release input | Candidate behavior |
 |---|---|
 | Public npm name | Apply its highest requested bump to its own stable `X.Y.Z` and add a section to its adjacent `CHANGELOG.md`. |
-| Portable name | Apply the highest portable bump to Cargo and all package YAML. Actions ship on the tag and plugin entries keep their existing portable behavior. |
+| Portable name | Apply the highest portable bump to Cargo and all package YAML. The CLI, connectors and Actions ship on that tag. Naming `seikika-operator` also requests a portable release. Its `plugin.json` version is maintained separately. |
 | Both names | Plan both sets of edits before consuming any intent. An npm major alone cannot raise the Cargo version. |
 | Internal npm range | Changesets evaluates npm semver ranges, including unions. An out-of-range runtime, optional or peer dependency triggers a dependent patch unless it already has a release. A dev-only update can rewrite the range without bumping the dependent. When both packages release, the SDK can advance a compatible lower bound too. Authors should request a major explicitly for breaking peer contracts. |
 | npm lockfile | Support linked workspaces and standalone manifests in root `package-lock.json` v3, or a lockless npm project. Review workspace versions and ranges, then run `npm ci` when locked. An unregistered locked importer whose range would break must be aligned before release planning. |
