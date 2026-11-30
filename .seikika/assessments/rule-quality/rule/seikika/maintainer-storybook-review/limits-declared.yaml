@@ -1,0 +1,36 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/limits-declared
+rubric: rule-quality
+subjectHash: 0372d259c6cf
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The rule in .seikika/standards/storybook.yaml checks for a
+      non-whitespace limitations declaration; docs/design/storybook-review.md
+      describes ready as a declaration, with substance left to a separate
+      rubric.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      The regular expression in .seikika/standards/storybook.yaml accepts one
+      non-whitespace character, even if it conveys no limitations.
+    suggestion: Judge the content of limitations against the actual fixtures and checks.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The check and evidence in .seikika/standards/storybook.yaml accept and
+      return a non-whitespace statement of what fixtures and checks cannot
+      establish.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md explicitly includes limitations in the
+      ready declaration and reserves design judgment for the separate review
+      rubric.
+summary: >-
+  Reviewed the Storybook declaration rules, path collector, fixtures and
+  design review guide.

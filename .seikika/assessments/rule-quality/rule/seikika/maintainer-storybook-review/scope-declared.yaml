@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/scope-declared
+rubric: rule-quality
+subjectHash: 87a7a1a1d540
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: pass
+    reason: >-
+      The check in .seikika/standards/storybook.yaml requires non-whitespace
+      audience and purpose; docs/design/storybook-review.md says the score
+      covers declarations rather than usability.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      A single non-whitespace character in each field passes the regex in
+      .seikika/standards/storybook.yaml without identifying a reviewer or a
+      task.
+    suggestion: >-
+      Validate meaningful text or have a reviewer judge the stated audience
+      and purpose.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence returns audience and purpose, and the fix names both
+      required fields; a nonempty reviewer and task satisfy the expressions in
+      .seikika/standards/storybook.yaml.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md defines ready as a declaration and
+      evidence-path result, not a usability verdict; scope is one of the
+      stated declaration requirements.
+summary: >-
+  Reviewed the Storybook declaration rules, path collector, fixtures and
+  design review guide.

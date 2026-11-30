@@ -8642,6 +8642,15 @@
       "assessment:rule-quality/rule:seikika/maintainer-skill/within-body-budget": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/evidence-resolves": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/limits-declared": {
+        "level": "gold"
+      },
+      "assessment:rule-quality/rule:seikika/maintainer-storybook-review/scope-declared": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-supply-chain/code-scanning-pinned": {
         "level": "gold"
       },

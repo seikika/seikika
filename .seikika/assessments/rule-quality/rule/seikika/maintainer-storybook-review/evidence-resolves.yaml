@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-storybook-review/evidence-resolves
+rubric: rule-quality
+subjectHash: b0f0d96ef2aa
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The rule rationale promises reproducible evidence, but missing() in
+      crates/seikika-connector-workspace/src/data.rs checks only path
+      existence and ignores anchors; it does not execute the declared checker
+      or verify it is a link check.
+    suggestion: Limit the claim to existing paths or run and verify the checker.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      Any existing files can populate the guide, map, checker and stories
+      fields; .seikika/seikika.yaml lists those fields as paths and data.rs
+      checks existence rather than their roles.
+    suggestion: >-
+      Verify the checker and story evidence or require an independent review
+      of those files.
+  - criterion: fix-leads-to-pass
+    verdict: pass
+    reason: >-
+      The evidence expression in .seikika/standards/storybook.yaml names each
+      empty field and missing path; linking existing paths for the declared
+      guide, map, checker and stories satisfies those conditions.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      docs/design/storybook-review.md specifies that ready only establishes
+      declared evidence paths and does not establish a usability verdict.
+summary: >-
+  Reviewed the Storybook declaration rules, path collector, fixtures and
+  design review guide.
