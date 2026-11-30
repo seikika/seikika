@@ -361,6 +361,19 @@ jobs:
           approvals, refusals, a hybrid org, the gitlab-pipeline executor, GitLab
           group approvers through the gitlab connector)
         run: scripts/gitlab-acceptance.sh
+      - name: Run example-owned GitLab acceptance scenarios
+        run: |
+          shopt -s nullglob
+          for scenario in examples/*/acceptance-gitlab.py; do
+            example=$(basename "$(dirname "$scenario")")
+            EXAMPLE_REPORT_OUT="$RUNNER_TEMP/example-reports/$example" python3 "$scenario"
+          done
+      - name: Publish the example reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitlab-example-reports
+          path: ${{ runner.temp }}/example-reports
+          if-no-files-found: ignore
       - name: GitLab's logs, when it failed
         if: failure()
         run: >-

@@ -12,6 +12,7 @@
 //!   path, absent at the top), members (usernames of direct members at `minAccess` or above,
 //!   sorted), access (username → access level). GitLab's inheritance runs down: a parent's
 //!   members are also members of its subgroups, so a model that wants that maps `parent`.
+//! - `ciLint: true` adds the pinned CI Lint verdict and diagnostics to each owned active project.
 //! - `project` `gitlab:project/<id>`: numeric id, path (with its namespace), name, default_branch, archived,
 //!   web_url, namespace (the owning group's full path).
 //!
@@ -20,13 +21,17 @@
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
+use std::time::Duration;
+use tokio::task::JoinSet;
 
+#[derive(Clone)]
 struct GitLab {
     http: reqwest::Client,
     api: String,
     group: String,
     token: Option<String>,
     min_access: u64,
+    ci_lint: bool,
 }
 
 /// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
@@ -39,26 +44,71 @@ fn encode(path: &str) -> String {
         .collect()
 }
 
+fn is_commit_sha(value: &str) -> bool {
+    matches!(value.len(), 40 | 64) && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
 impl GitLab {
     fn from_config(cfg: &Value, env_token: Option<String>) -> Result<GitLab, String> {
         let s = |k: &str| cfg.get(k).and_then(Value::as_str).map(str::to_owned);
-        let url = s("url").unwrap_or_else(|| "https://gitlab.com".into());
+        let ci_lint = match cfg.get("ciLint") {
+            None => false,
+            Some(value) => value.as_bool().ok_or("ciLint must be a boolean")?,
+        };
+        let api = match (s("apiUrl"), s("url")) {
+            (Some(api), _) => api,
+            (_, Some(url)) => format!("{}/api/v4", url.trim_end_matches('/')),
+            _ if ci_lint => return Err("ciLint requires an explicit GitLab url or apiUrl".into()),
+            _ => "https://gitlab.com/api/v4".to_owned(),
+        };
+        let token = s("token")
+            .filter(|value| !value.trim().is_empty())
+            .or(env_token)
+            .filter(|value| !value.trim().is_empty());
+        if ci_lint && token.is_none() {
+            return Err("ciLint requires an authenticated GitLab token".into());
+        }
         Ok(GitLab {
-            http: reqwest::Client::new(),
-            api: s("apiUrl").unwrap_or_else(|| format!("{}/api/v4", url.trim_end_matches('/'))),
+            http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_secs(30))
+                .build()
+                .map_err(|e| e.to_string())?,
+            api,
             group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
-            token: s("token").filter(|t| !t.is_empty()).or(env_token),
+            token,
+            ci_lint,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
 
     /// GET a path; `Ok(None)` on 404.
     async fn get(&self, path: &str) -> Result<Option<Value>, String> {
-        let mut req = self.http.get(format!("{}{path}", self.api));
-        if let Some(t) = &self.token {
-            req = req.header("PRIVATE-TOKEN", t);
+        let request = || {
+            let mut req = self.http.get(format!("{}{path}", self.api));
+            if let Some(t) = &self.token {
+                req = req.header("PRIVATE-TOKEN", t);
+            }
+            req
+        };
+        let mut resp = request()
+            .send()
+            .await
+            .map_err(|e| format!("GET {path}: {e}"))?;
+        if resp.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
+            && let Some(seconds) = resp
+                .headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|n| *n <= 60)
+        {
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            resp = request()
+                .send()
+                .await
+                .map_err(|e| format!("GET {path}: {e}"))?;
         }
-        let resp = req.send().await.map_err(|e| format!("GET {path}: {e}"))?;
         match resp.status().as_u16() {
             404 => Ok(None),
             s if (200..300).contains(&s) => resp
@@ -73,13 +123,14 @@ impl GitLab {
     /// GET every page of a list endpoint (`per_page=100`).
     async fn list(&self, path: &str) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
-        for page in 1..=1000 {
+        for page in 1.. {
             let sep = if path.contains('?') { '&' } else { '?' };
-            let Some(Value::Array(items)) = self
+            let items = self
                 .get(&format!("{path}{sep}per_page=100&page={page}"))
                 .await?
-            else {
-                break;
+                .ok_or_else(|| format!("GET {path}: not found"))?;
+            let Value::Array(items) = items else {
+                return Err(format!("GET {path}: expected a list"));
             };
             let n = items.len();
             out.extend(items);
@@ -90,12 +141,106 @@ impl GitLab {
         Ok(out)
     }
 
+    // Keep a project in the denominator even when its branch or lint result cannot be read.
+    async fn project_record(&self, project: &Value) -> Value {
+        let mut data = project_data(project);
+        if self.ci_lint {
+            let mut revision = None;
+            let result = self.lint(project, &mut revision).await;
+            let (valid, diagnostics) = match result {
+                Ok((valid, messages)) => (Some(valid), messages),
+                Err(error) => (None, vec![error]),
+            };
+            data["ciLint"] =
+                json!({"revision": revision, "valid": valid, "diagnostics": diagnostics});
+        }
+        data
+    }
+
+    async fn lint(
+        &self,
+        project: &Value,
+        revision: &mut Option<String>,
+    ) -> Result<(bool, Vec<String>), String> {
+        let id = project["id"].as_u64().ok_or("missing project id")?;
+        let branch = project["default_branch"]
+            .as_str()
+            .ok_or("no default branch")?;
+        let branch = self
+            .get(&format!(
+                "/projects/{id}/repository/branches/{}",
+                encode(branch)
+            ))
+            .await?
+            .ok_or("default branch unavailable")?;
+        let sha = branch["commit"]["id"]
+            .as_str()
+            .filter(|s| is_commit_sha(s))
+            .ok_or("branch has no commit SHA")?;
+        *revision = Some(sha.to_owned());
+        let lint = self
+            .get(&format!("/projects/{id}/ci/lint?content_ref={sha}"))
+            .await?
+            .ok_or("CI configuration or lint endpoint unavailable")?;
+        let valid = lint["valid"].as_bool().ok_or("missing CI lint verdict")?;
+        let mut messages = Vec::new();
+        for key in ["errors", "warnings"] {
+            for item in lint[key]
+                .as_array()
+                .ok_or("malformed CI lint diagnostics")?
+            {
+                messages.push(item.as_str().ok_or("malformed CI lint message")?.to_owned());
+            }
+        }
+        Ok((valid, messages))
+    }
+
     async fn group_record(&self, g: &Value) -> Result<Value, String> {
         let path = g["full_path"].as_str().unwrap_or_default();
         let members = self
             .list(&format!("/groups/{}/members", encode(path)))
             .await?;
         Ok(group_data(g, &members, self.min_access))
+    }
+
+    fn owns_active_project(&self, project: &Value) -> bool {
+        project["archived"] == false
+            && project["path_with_namespace"]
+                .as_str()
+                .is_some_and(|p| p.starts_with(&format!("{}/", self.group)))
+    }
+
+    async fn emit_projects(&self, top: &str, out: &mut Out) -> Result<(), String> {
+        let scope = if self.ci_lint {
+            "&with_shared=false&order_by=id&sort=asc"
+        } else {
+            ""
+        };
+        let projects = self
+            .list(&format!(
+                "/groups/{top}/projects?include_subgroups=true&archived=false{scope}"
+            ))
+            .await?;
+        let mut pending = JoinSet::new();
+        for project in projects {
+            if !self.ci_lint {
+                out.record(
+                    "project",
+                    &format!("gitlab:project/{}", project["id"]),
+                    project_data(&project),
+                );
+                continue;
+            }
+            let source = self.clone();
+            pending.spawn(async move { source.project_record(&project).await });
+            if pending.len() == 4 {
+                emit_next_project(&mut pending, out).await?;
+            }
+        }
+        while !pending.is_empty() {
+            emit_next_project(&mut pending, out).await?;
+        }
+        Ok(())
     }
 
     async fn emit(&self, kind: &str, ids: Option<&[String]>, out: &mut Out) -> Result<(), String> {
@@ -127,25 +272,15 @@ impl GitLab {
                     }
                 }
             }
-            ("project", None) => {
-                for p in self
-                    .list(&format!(
-                        "/groups/{top}/projects?include_subgroups=true&archived=false"
-                    ))
-                    .await?
-                {
-                    out.record(
-                        "project",
-                        &format!("gitlab:project/{}", p["id"]),
-                        project_data(&p),
-                    );
-                }
-            }
+            ("project", None) => self.emit_projects(&top, out).await?,
             ("project", Some(ids)) => {
                 for ext in ids {
                     let id = ext.rsplit('/').next().unwrap_or_default();
                     match self.get(&format!("/projects/{}", encode(id))).await? {
-                        Some(p) => out.record("project", ext, project_data(&p)),
+                        Some(p) if !self.ci_lint || self.owns_active_project(&p) => {
+                            out.record("project", ext, self.project_record(&p).await)
+                        }
+                        Some(_) => out.not_found("project", ext),
                         None => out.not_found("project", ext),
                     }
                 }
@@ -154,6 +289,19 @@ impl GitLab {
         }
         Ok(())
     }
+}
+
+/// Drain one of the bounded set of reads while the remaining requests keep running.
+async fn emit_next_project(pending: &mut JoinSet<Value>, out: &mut Out) -> Result<(), String> {
+    if let Some(result) = pending.join_next().await {
+        let project = result.map_err(|error| format!("project audit interrupted: {error}"))?;
+        out.record(
+            "project",
+            &format!("gitlab:project/{}", project["id"]),
+            project,
+        );
+    }
+    Ok(())
 }
 
 /// A group record from GitLab's group and its direct members.
@@ -255,6 +403,90 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn audit_requires_a_destination_even_when_a_token_is_available() {
+        let config = json!({"ciLint":true,"group":"acme","token":"synthetic"});
+        assert!(GitLab::from_config(&config, None).is_err());
+    }
+
+    #[test]
+    fn audit_requires_a_token_even_when_the_destination_is_set() {
+        let config = json!({"ciLint":true,"group":"acme","url":"https://gitlab.example"});
+        assert!(GitLab::from_config(&config, None).is_err());
+    }
+
+    #[test]
+    fn recognizes_sha1_and_sha256_commit_ids() {
+        assert!(is_commit_sha(&"a".repeat(40)));
+        assert!(is_commit_sha(&"f".repeat(64)));
+        assert!(!is_commit_sha(&"z".repeat(64)));
+        assert!(!is_commit_sha("main"));
+    }
+
+    #[tokio::test]
+    async fn audit_pins_lint_to_the_branch_commit_and_keeps_provider_failures_unknown() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        use tokio::net::TcpListener;
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let api = format!("http://{}", listener.local_addr().unwrap());
+        let requests = [
+            (
+                "/projects/7/repository/branches/main".to_string(),
+                "200 OK",
+                json!({"commit":{"id":sha}}),
+            ),
+            (
+                format!("/projects/7/ci/lint?content_ref={sha}"),
+                "429 Too Many Requests",
+                json!({}),
+            ),
+            (
+                format!("/projects/7/ci/lint?content_ref={sha}"),
+                "403 Forbidden",
+                json!({}),
+            ),
+        ];
+        let server = tokio::spawn(async move {
+            for (path, status, body) in requests {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = String::new();
+                BufReader::new(&mut stream)
+                    .read_line(&mut request)
+                    .await
+                    .unwrap();
+                assert_eq!(request.trim(), format!("GET {path} HTTP/1.1"));
+                let body = body.to_string();
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nConnection: close\r\nRetry-After: 0\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        let config = json!({"group":"acme", "apiUrl":api, "ciLint":true});
+        let source = GitLab::from_config(&config, Some("synthetic".into())).unwrap();
+        let project = json!({"id":7,"default_branch":"main"});
+        let record = source.project_record(&project).await;
+        server.await.unwrap();
+        assert_eq!(record["ciLint"]["revision"], sha);
+        assert!(record["ciLint"]["valid"].is_null());
+        assert!(
+            record["ciLint"]["diagnostics"][0]
+                .as_str()
+                .unwrap()
+                .contains("HTTP 403")
+        );
+        let inventory = GitLab::from_config(&json!({"group":"acme"}), None).unwrap();
+        assert!(
+            inventory
+                .project_record(&project)
+                .await
+                .get("ciLint")
+                .is_none()
+        );
+    }
 
     #[test]
     fn projects_keep_the_immediate_namespace_at_any_depth() {

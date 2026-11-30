@@ -44,6 +44,7 @@ export default defineConfig({
             { label: 'Maintainers', collapsed: true, items: [{ autogenerate: { directory: 'maintainers' } }] },
           ],
         },
+        { label: 'Examples', items: ['examples'] },
         { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
         {
           label: 'Reference',
