@@ -1,40 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 208f39cdffc8
+subjectHash: b6a1e399f372
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      scripts/check-coupling.test.mjs covers literal demo URLs, private
-      imports and cycles; npm/report-ui/scripts/probe.mjs tests one readiness
-      scorecard and an empty report. Neither directly tests another scorecard
-      ID, so a computed hard-coded readiness destination can pass while guest
-      navigation ignores other portal data.
-    suggestion: >-
-      Add a distinct guest portal scorecard fixture and verify its dynamically
-      supplied ID and label.
+      scripts/check-coupling.test.mjs covers Rust and npm cycles, private
+      imports, deployment paths and known fixed links.
+      npm/report-ui/scripts/probe.mjs now checks guest reports with two
+      distinct scorecard IDs and without scorecards.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      The guest probe in npm/report-ui/scripts/probe.mjs asserts the fixed
-      readiness link and text, so an implementation producing those values
-      independent of the supplied portal data could satisfy that oracle; the
-      static scan in scripts/check-coupling.mjs matches known literal link
-      patterns.
-    suggestion: >-
-      Vary the supplied scorecard ID and label and assert the resulting link
-      follows the changed data.
+      scripts/check-coupling.test.mjs asserts exact cycle paths, findings and
+      exit codes. npm/report-ui/scripts/probe.mjs checks readiness and
+      recovery IDs and labels and rejects the old ID on the alternate fixture.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs node scripts/check-coupling.test.mjs,
-      builds Storybook, installs Chromium and runs pnpm storybook:probe in the
-      UI job.
+      .github/workflows/ci.yml runs the coupling checker and tests, builds
+      Storybook, installs Chromium and runs the browser probe; the focused
+      guest probe passed locally in four views.
 summary: >-
-  Reassessed the coupling test contract after changes to the shared
-  browser probe; the single guest scorecard fixture leaves a
-  data-dependence gap.
+  Reassessed the coupling contract after adding a second guest scorecard
+  fixture and checking the alternate navigation.

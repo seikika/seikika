@@ -345,6 +345,14 @@ const contracts = {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
   },
+  "hosted-portal--guest-report-different-scorecard": async (page) => {
+    await page.getByRole("link", { name: "Public scorecards" }).click();
+    await page.waitForURL(url => url.hash === "#scorecards");
+    const recovery = page.locator('#report-body a[href="#scorecard/recovery"]');
+    await recovery.waitFor();
+    assert.match(await recovery.innerText(), /Recovery readiness/);
+    assert.equal(await page.locator('#report-body a[href="#scorecard/readiness"]').count(), 0);
+  },
   "hosted-portal--guest-report": async (page) => {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();

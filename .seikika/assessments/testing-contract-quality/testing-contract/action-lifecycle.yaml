@@ -1,26 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: fe8625577e4a
+subjectHash: 89c920aa8842
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/m5-acceptance.sh exercises a successful approved write, two
-      unauthorized approvers, an explicit rejection, and a push refused by a
-      local origin hook.
+      scripts/m5-acceptance.sh tests approved writes, refusals and a rejected
+      push, but its explicit approval rejection checks only that one proposed
+      string is absent; a different mutation of the target branch would go
+      undetected.
+    suggestion: >-
+      Assert the target branch revision is unchanged after the explicit
+      rejection and other refusals.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/m5-acceptance.sh checks the landed file and verification
-      response for success. A refused push must also leave the origin's main
-      ref at its original commit.
+      scripts/m5-acceptance.sh compares the origin ref for a rejected push,
+      but after explicit rejection it only searches CODE_OF_CONDUCT.md for
+      never@acme.dev. A wrong change elsewhere or an empty commit can pass.
+    suggestion: >-
+      Compare the branch commit before and after explicit rejection, in
+      addition to checking the file.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs scripts/m5-acceptance.sh in its acceptance
-      job. The script creates disposable Git origins and local servers, checks
-      command outcomes, and cleans up on exit.
+      .github/workflows/ci.yml runs scripts/m5-acceptance.sh in the acceptance
+      job, using disposable Git repositories and local services.
+summary: >-
+  Reassessed the action-lifecycle test contract; the explicit rejection
+  oracle does not establish the declared unchanged-branch postcondition.

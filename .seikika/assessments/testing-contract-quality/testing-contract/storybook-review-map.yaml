@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: d9414c69c75f
+subjectHash: e61ffdaa8c02
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex, model: GPT-6}
 at: 2026-11-30
@@ -9,24 +9,22 @@ verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs checks missing fields, missing
-      built stories, duplicate IDs and required states; probe.mjs now compares
-      every rendered scenario link with the declared ID and follows the first
-      link.
+      npm/report-ui/scripts/review-map.test.mjs covers incomplete fields,
+      missing built stories, duplicates and required states; probe.mjs
+      compares every rendered scenario link to the declared ID and follows the
+      first link.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs compares the ordered accessible labels
-      and URL paths with review-map.json and the checker validates IDs against
-      the built index. A deliberately wrong expected path failed the browser
-      probe.
+      npm/report-ui/scripts/probe.mjs compares accessible labels and URL paths
+      with review-map.json, while review-map.mjs checks IDs against the built
+      index; a wrong expected path failed the browser probe.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
       .github/workflows/ci.yml installs Chromium, builds Storybook and runs
-      both review-map.test.mjs and the browser probe; the focused probe passed
+      review-map.test.mjs and the browser probe; the focused map probe passed
       locally in all four views.
 summary: >-
-  Reassessed the modified test contract, checker, rendered navigation and
-  UI workflow; the focused browser probe passed and a wrong-path control
-  failed.
+  Reassessed the map testing contract after changes to the shared guest
+  probe; its navigation checks remain intact.
