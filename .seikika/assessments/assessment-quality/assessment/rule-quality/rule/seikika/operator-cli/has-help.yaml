@@ -1,34 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/operator-cli/has-help
 rubric: assessment-quality
-subjectHash: a1d085f6cf06
+subjectHash: bd0f34808b38
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/operator-cli/has-help.yaml.
-      crates/seikika-cli/src/main.rs emits the command summary from the CLI
-      parser and .seikika/standards/cli.yaml applies a length floor.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/has-help.yaml
+      with .seikika/standards/cli.yaml. The predicate requires an about of at
+      least ten characters while the fix requests a doc comment without
+      stating that minimum. A valid short comment leaves the finding open.
   - criterion: complete
     verdict: pass
     reason: >-
-      The review considers the actual help text, minimal threshold and repair
-      location. The intended level is explained in
-      docs/design/seikika-for-seikika.md.
+      The primary addresses both absent and short help, the distinction
+      between length and explanation, and the chosen threshold's purpose. See
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/has-help.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The command metadata and CLI help in crates/seikika-cli/src/main.rs let
-      a reviewer distinguish a missing summary from a short one.
+      The ten-character comparison and the two evidence branches give a second
+      reviewer concrete boundary cases for the proposed fix. See
+      .seikika/standards/cli.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The rule in .seikika/standards/cli.yaml names the command definition and
-      its summary. Improving that source changes the measured text.
-summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+      Stating the minimum in both branches and requiring a descriptive first
+      line would guide the author past the original failure. See
+      .seikika/standards/cli.yaml.

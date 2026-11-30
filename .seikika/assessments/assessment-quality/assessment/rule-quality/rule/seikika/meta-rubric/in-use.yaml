@@ -1,35 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rubric/in-use
 rubric: assessment-quality
-subjectHash: 1ca735db8e44
+subjectHash: 98016e0ee305
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/meta-rubric/in-use.yaml
-      against the cited sources. crates/seikika-cli/src/model.rs counts valid,
-      unambiguous files on the rubric and screens explicit rubric hashes. The
-      assessment correctly describes file-backed usage and distinguishes
-      assessments pushed to a server.
+      with packages/meta-scoring/fragments/catalog.yaml. The assessment count
+      is a usage signal. A single perfunctory assessment raises it even though
+      the resulting rubric may provide poor guidance.
   - criterion: complete
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml asks whether a rubric has
-      been tried, and the assessment covers counting, documented limits, the
-      brief’s remediation and the bronze threshold.
+      The primary covers first use, assessment quality, creation versus
+      removing an obsolete rubric, and the bronze placement relative to
+      stronger levels. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/in-use.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/model.rs defines the file collection and count,
-      while .seikika/tests/standards.test.yaml demonstrates a rubric with no
-      assessments and one in use.
+      The strictly-positive comparison lets a second reviewer reproduce the
+      first-use result with one recorded assessment. See
+      packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Creating a genuine assessment with the target rubric would change the
-      count in crates/seikika-cli/src/model.rs. The original four verdicts
-      pass and contain no attached repair suggestions.
+      Requiring a reviewed worked example directly tests whether an evaluator
+      could use the rubric successfully. See
+      packages/meta-scoring/fragments/catalog.yaml.

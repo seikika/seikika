@@ -1,39 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-performance/list-throughput
 rubric: assessment-quality
-subjectHash: c3cf8b3b82db
+subjectHash: b968d95f7b18
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/list-throughput.yaml
-      against the cited sources.
-      experiments/backstage-compare/measure.py:168-183 uses an owner-equality
-      filter, and experiments/backstage-compare/ADJUDICATION.md describes the
-      indexed equality case. .seikika/standards/backstage-comparison.yaml
-      frames the rule in terms of scans and sets it at 20/s.
+      The list throughput is weighted by successful statuses for the fixed
+      owner workload. The 3789.8 and 473.6 values agree with the snapshots.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/list-throughput.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: complete
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The assessment checks the mismatch between measured and stated filter
-      shapes, HTTP success counting, a concrete handler and the rationale for
-      the bar. experiments/backstage-compare/README.md:39 records the bar
-      without deriving it.
+      Digest equality is established before the load run. A timed HTTP 200
+      does not alone establish that list bodies retained the expected entities
+      under load. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
+    suggestion: Verify representative timed lists against the precomputed owner sets.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      experiments/backstage-compare/measure.py:123-132 and :168-175 expose the
-      inputs and rate field. The assessment’s uncertainty about the threshold
-      is reproducible from experiments/backstage-compare/README.md:39 and
-      docs/plan.md.
+      I reproduce the throughput calculation. I remain unsure about the
+      primary hard-to-game pass because the owner-set verification precedes
+      load, and successful status codes alone do not establish the contents of
+      the timed lists. (experiments/backstage-compare/measure.py)
+    suggestion: >-
+      Check expected owner/component pairs in representative timed list
+      responses and repeat the verdict comparison.
   - criterion: actionable
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The proposed narrower rationale would match the indexed probe.
-      Documenting the 20/s floor would answer the threshold uncertainty in the
-      assessment and preserve the historical bar in
-      experiments/backstage-compare/README.md.
+      The primary makes no recommendation about the content of timed list
+      responses. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: Add a successful-response content assertion alongside status and RPS.

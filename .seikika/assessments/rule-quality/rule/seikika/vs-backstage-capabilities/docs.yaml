@@ -1,50 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/vs-backstage-capabilities/docs
 rubric: rule-quality
-subjectHash: 2b7b8f9a91ee
-assessor: {kind: agent, name: cursor-assessor-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 9339d0b42291
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      "Read a component's documentation in the portal"
-      (backstage-comparison.yaml:141-143) is the brief's "TechDocs page
-      render" scenario (RESEARCH.md:115), worded so a carried site counts as
-      well as TechDocs; Backstage passes on plugin-techdocs
-      (experiments/backstage-compare/facts.yaml:167) and Seikika fails with
-      "no documentation site per component"
-      (experiments/backstage-compare/facts.yaml:80).
+      The pinned .seikika/comparisons/seikika.yaml records capDocs=False,
+      against True in .seikika/comparisons/backstage.yaml. Reading component
+      documentation matches the TechDocs page scenario in
+      experiments/backstage-compare/RESEARCH.md.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      The fact is `capDocs: {value: false, ...}` on
-      experiments/backstage-compare/facts.yaml:80; one edit flips it, and no
-      harness step opens a component's docs in either product.
+      experiments/backstage-compare/snapshot.py copies capDocs from
+      experiments/backstage-compare/facts.yaml. Editing its boolean changes
+      the score without observing either product perform the scenario.
     suggestion: >-
-      Add a docs page to one gen.py component and have surface.py fetch it
-      through each portal (Backstage's TechDocs route, Seikika's carried-site
-      route), setting `capDocs` from the response.
+      Generate capDocs from a runnable comparison scenario and retain the
+      evidence with the pinned versions.
   - criterion: fix-leads-to-pass
     verdict: fail
     reason: >-
-      "Carry each component's site ... the way the box carries other tools'
-      output" points at a principle (docs/design/seikika-and-tools.md), not a
-      place: it names no connector, record kind, route or UI page, and the UI
-      extension contract that could render a site is still unbuilt
-      (docs/v1-spec.md:68, "Not yet: ... the UI pages").
+      .seikika/standards/backstage-comparison.yaml describes a product change
+      but the comparison consumes the hand-coded capDocs value in
+      experiments/backstage-compare/facts.yaml. Implementing the feature alone
+      leaves the score unchanged.
     suggestion: >-
-      Name the path: e.g. "Ingest each component's built docs directory with
-      the git-files connector, serve it under /v1/entities/{id}/docs in
-      crates/seikika-api/src/routes.rs with a UI link, then rerun
-      experiments/backstage-compare."
+      Name the authoring file and the end-to-end scenario and regenerate the
+      versioned snapshots.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      Boolean, no threshold; pre-registered as "true" in
-      experiments/backstage-compare/README.md:53 and checked in
-      ADJUDICATION.md:114.
+      experiments/backstage-compare/README.md states the bar for this factor,
+      and experiments/backstage-compare/ADJUDICATION.md §3 audits the
+      thresholds against the freeze.
+      .seikika/standards/backstage-comparison.yaml encodes entity.capDocs.
 summary: >-
-  A well-chosen capability that Seikika honestly lacks, but its fix is a
-  design principle rather than a task: it names no code, and the UI path
-  it implies is not built. The fact is an editable boolean.
+  experiments/backstage-compare/snapshot.py copies capDocs from
+  experiments/backstage-compare/facts.yaml. Editing its boolean changes
+  the score without observing either product perform the scenario.

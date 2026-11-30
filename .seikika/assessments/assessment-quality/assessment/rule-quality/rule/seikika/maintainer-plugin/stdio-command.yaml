@@ -1,41 +1,52 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command
 rubric: assessment-quality
-subjectHash: 7655781abe77
+subjectHash: 7e787f41e4a8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
+    verdict: pass
+    reason: >-
+      The scanner checks the executable token and permits separate arguments;
+      the assessment correctly identifies that this does not classify a shell
+      program's behavior. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
+  - criterion: complete
     verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml.
-      The old mcp.json placeholder example reproduced a real defect. The
-      connector now requires a bare executable or a ./ path and the documented
-      fix reflects that.
+      The stated rule concerns token portability rather than a general
+      shell-execution policy. The presence of shell arguments alone does not
+      demonstrate that the token-format rule is gameable. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
     suggestion: >-
-      Refresh the assessment using the positive and negative cases in
-      crates/seikika-connector-workspace/src/plugins.rs and distinguish
-      argument contents from command portability.
-  - criterion: complete
-    verdict: pass
-    reason: >-
-      The original evaluates a single string, path forms and argument
-      behavior. The vendored MCP schema in
-      crates/seikika-model/schema/agent-plugins-1.0.0/mcp.schema.json
-      delegates command resolution to the specification.
+      Tie the negative criterion to an unsupported or nonportable token that
+      still passes, or explicitly scope the criterion to command shape.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      The runtime connector test in
-      crates/seikika-connector-workspace/src/plugins.rs covers both path forms
-      and rejects the formerly accepted placeholder.
+      I would pass the narrow command-token requirement for a valid bare shell
+      executable with separate arguments. The primary fails hard-to-game by
+      testing shell execution policy, which the token-format rule does not
+      claim. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
+    suggestion: >-
+      Show a nonportable executable form that the rule accepts, or revise the
+      judgment to the documented token boundary.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      .seikika/standards/plugins.yaml now names mcp.json, permissible command
-      forms and the location of arguments.
+      Reviewing shell arguments elsewhere leaves this same token predicate
+      intact. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/stdio-command.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
+    suggestion: >-
+      Propose a change to this portability rule or revise the original verdict
+      to its narrower intent.
 summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-plugin/stdio-command.

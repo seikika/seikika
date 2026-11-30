@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/sdlc-layer/nothing-missing
 rubric: assessment-quality
-subjectHash: 804aaa3e6588
+subjectHash: c2a0748f8cff
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/sdlc-layer/nothing-missing.yaml.
-      .seikika/standards/sdlc.yaml checks presence of namedIn and the status.
-      crates/seikika-connector-workspace/src/data.rs checks the declared stage
-      name against document text with a substring comparison.
+      The layer checks stagesMissing, whose computation considers declared
+      status and matching documents. A mention is weaker than substantive
+      instructions.
+      (.seikika/assessments/rule-quality/rule/seikika/sdlc-layer/nothing-missing.yaml,
+      .seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers status, missing files, fallback behavior and
-      false matches on common words. The design describes an advisory semantic
-      check separately in .seikika/standards/sdlc.yaml.
+      The plausible gaming example is narrowly tied to the rule's
+      declared-document dependency. The primary distinguishes it from missing
+      entries. (.seikika/standards/sdlc.yaml,
+      .seikika/tests/standards.test.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-workspace/src/data.rs tests missing and silent
-      files. .seikika/sdlc/stages/package-author.yaml supplies the current
-      examples where statuses and documentation can be evaluated
-      independently.
+      A document naming a stage without describing the process illustrates the
+      gap independently of how the stage is implemented.
+      (.seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed heading or anchor lookup and an explicit empty fallback
-      directly strengthen the evidence in .seikika/standards/sdlc.yaml.
-summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+      Having an independent reviewer evaluate the actual section could
+      distinguish a mere mention from usable coverage if required by the rule.
+      (.seikika/standards/sdlc.yaml)

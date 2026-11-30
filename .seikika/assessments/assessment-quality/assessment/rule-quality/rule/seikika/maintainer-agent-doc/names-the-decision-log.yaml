@@ -1,45 +1,48 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/names-the-decision-log
 rubric: assessment-quality
-subjectHash: fbc085124cf6
+subjectHash: 8c79f61e3752
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml.
-      The original identifies the string match and links the actual repository
-      guidance. The former crates/seikika-connector-workspace/src/agentsmd.rs
-      at b9a38a0f does search for a substring.
+      decision_link walks parsed link events and checks the target; the
+      fixture explicitly rejects prose naming docs/decisions. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
   - criterion: complete
     verdict: fail
     reason: >-
-      The historical pass ignores a missing link when a prose mention exists.
-      .seikika/standards/agent-docs.yaml asks for a link and the new test in
-      crates/seikika-connector-workspace/src/agentsmd.rs demonstrates that
-      exact distinction.
-    suggestion: >-
-      Reassess the old rule against the prose-only case or assess the updated
-      resolving-link behavior at its current rule hash.
+      A path containing a decisions component can resolve to unrelated
+      material. That limits the hard-to-game pass for a link to the
+      authoritative decision log. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
+    suggestion: Add a resolved non-log decisions path and reassess the distinction.
   - criterion: reproducible
-    verdict: unsure
+    verdict: fail
     reason: >-
-      The justification relies on the behavior of the existing AGENTS.md. The
-      prior substring implementation in
-      crates/seikika-connector-workspace/src/agentsmd.rs leads to a different
-      judgment on a repository that mentions the directory without linking it.
+      I would qualify the hard-to-game pass. A resolving link to a decoy
+      decisions path meets the detector even if it cannot take the reader to
+      this project's authoritative log. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
     suggestion: >-
-      State which kind of lookup the verdict is about and cite both a
-      functioning link and a prose-only instruction file.
+      Test the decoy alongside the real log and reassess whether the detector
+      checks authority or only path shape.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The original contains no failing criterion that calls for a corrective
-      suggestion. The required path in its guidance is consistent with
-      docs/design/agents-md-standards.md.
+      No suggestion addresses the distinction between any decisions-named path
+      and the canonical log. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/names-the-decision-log.yaml
+      and crates/seikika-connector-workspace/src/agentsmd.rs.
+    suggestion: >-
+      Recommend comparison with the configured authoritative decision-log
+      location.
 summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-agent-doc/names-the-decision-log.

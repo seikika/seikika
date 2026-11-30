@@ -1,35 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/operator-cli/documented
 rubric: assessment-quality
-subjectHash: b17fb80b3f19
+subjectHash: ac2d5706a0e0
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/operator-cli/documented.yaml
-      against the cited sources. .seikika/standards/cli.yaml derives
-      documentedIn from incoming mentions and tests the number of paths.
-      .seikika/seikika.yaml includes skills and general Markdown in the source
-      globs.
+      with .seikika/standards/cli.yaml. documentedIn is populated from inbound
+      command mentions. A discoverable command name in a page can exist
+      without a reader-facing description.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment checks what a document mention means, the overly broad
-      authoritative-source scope, the expected repair and the bronze rationale
-      in .seikika/standards/cli.yaml.
+      The review accounts for approved documentation locations, an index-only
+      mention, a usable example and the discoverability tier. See
+      .seikika/assessments/rule-quality/rule/seikika/operator-cli/documented.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/seikika.yaml exposes the command capture needed to reproduce
-      when an invocation matches and when piped shorthand only names one
-      command.
+      A reader can inspect the mentionsCommand edge used to populate
+      documentedIn. The edge carries a path and does not evaluate the
+      surrounding prose. See .seikika/standards/cli.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Matching the authoritative documentation paths and adding a real
-      invocation for each affected command would address both findings under
-      .seikika/standards/cli.yaml.
+      An executable usage example or explicit task description would make the
+      claimed operator assistance testable. See .seikika/standards/cli.yaml.

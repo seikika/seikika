@@ -1,40 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-extensibility/any-language
 rubric: assessment-quality
-subjectHash: 2aff7fde0a9e
+subjectHash: 455ea4ca1210
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-extensibility/any-language.yaml.
-      experiments/backstage-compare/facts.yaml asserts language neutrality
-      while experiments/backstage-compare/snapshot.py copies it into the
-      record. The protocol in
-      crates/seikika-model/schema/connector-messages.schema.json defines a
-      language-neutral interface.
+      The behavioral source identifies a language-neutral protocol, but the
+      threshold reason describes a bar for a distinct extensibility factor in
+      the frozen README. ADJUDICATION.md §3.2 says that grouping was added
+      later.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-extensibility/any-language.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
+    suggestion: >-
+      Attribute the boolean to the original capabilities/extension-cost row
+      and identify the later split.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment separates a message specification from working
-      implementations in different languages.
-      experiments/backstage-compare/RESEARCH.md establishes why those are
-      different observations.
+      The primary correctly handles the manual flag and the
+      implementation-only fix. Its account of factor registration needs the
+      narrower distinction in the adjudication.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The Python input path described in
-      experiments/backstage-compare/README.md and the fixture schema in
-      crates/seikika-model/schema/connector-messages.schema.json give concrete
-      cases for checking the limits.
+      I reach the same threshold verdict for the individual any-language
+      predicate: the registered capabilities row includes extension cost and a
+      boolean pass bar. The later split into a separate factor explains my
+      citation finding but does not change that rule-level verdict.
+      (experiments/backstage-compare/README.md,
+      experiments/backstage-compare/ADJUDICATION.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Naming two implementations and running the protocol test would address
-      the measurable gap in .seikika/standards/backstage-comparison.yaml.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Executing a reference extension in another language and recording the
+      outcome would address gaming and the missing comparison refresh.
+      (.seikika/standards/backstage-comparison.yaml)

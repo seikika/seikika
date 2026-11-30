@@ -1,57 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/sdlc-stage/agent-operable
 rubric: rule-quality
-subjectHash: cb9ea2ac766a
-assessor: {kind: agent, name: cursor-assessor-13, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: c704db5f6db1
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      A command resolves when its first word is one of 20 known programs or a
-      path that exists (crates/seikika-connector-workspace/src/data.rs:
-      108-145). The arguments are never looked at. `bash
-      scripts/never-written.sh` and `python3 scripts/gone.py` resolve because
-      `bash` and `python3` are known, yet the rationale names "a script that
-      was never written" as what the rule catches
-      (.seikika/standards/sdlc.yaml:217-219). `make` passes with no Makefile,
-      and `seikika no-such-command` passes too. All live commands do resolve
-      today: no stage uses an interpreter with a missing script.
+      crates/seikika-connector-workspace/src/data.rs resolves the program
+      token after environment assignments. Validating the interpreter alone
+      cannot show that its target script exists or does the work.
     suggestion: >-
-      When the program is an interpreter (`bash`, `python`, `python3`, `node`,
-      `npx`) or `make`, also resolve its first path-like argument, or the
-      Makefile. For `seikika`, check the subcommand against `seikika
-      describe`'s command records.
+      Validate script operands and capture a stage exit artifact from an
+      executed command.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `commands: ["seikika --help"]` or `["git status"]` passes silver for any
-      stage. That is cheaper than finding the command that carries the stage
-      out, and nothing relates the command to the stage's intent or exit
-      criterion (sdlc.yaml:206-207). maintainer/plan, with `commands: []`,
-      fails today (.seikika/sdlc/stages/maintainer.yaml); one such line would
-      lift it.
+      crates/seikika-connector-workspace/src/data.rs accepts a known binary. A
+      harmless help command qualifies without completing a stage.
     suggestion: >-
-      Require at least one listed command to appear in the stage's
-      `exitCriterion` or in a listed check, so the command is the gate rather
-      than any runnable line.
+      Require evidence that executing the listed command satisfies the exit
+      criterion.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence names the stage when `commands:` is empty, or each command
-      that runs no known tool or file (sdlc.yaml:208-211). The fix says to
-      list a command starting with a known tool or an existing script, and to
-      fix or remove each flagged one (sdlc.yaml:212-215). That passes, as with
-      the fixture demo-gap/release (.seikika/tests/standards.test.yaml:
-      1051-1052).
+      .seikika/standards/sdlc.yaml names commands and the unresolved program
+      evidence. An existing executable path or allowed tool clears this
+      syntactic rule.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      No number. docs/design/thresholds.md:57 gives "commands that resolve" as
-      sdlc-stage's silver, the step from declared and documented to runnable
-      by an agent that the scorecard rationale describes (sdlc.yaml:150-154).
+      docs/design/thresholds.md documents the sdlc-stage ladder;
+      .seikika/standards/sdlc.yaml assigns silver to this categorical
+      requirement.
 summary: >-
-  The right silver idea, but "resolves" means only that the first word is
-  a known program, so an interpreter running a script that doesn't exist
-  passes, despite the rationale saying it is caught. Any harmless command
-  such as `seikika --help` is enough. The fix and evidence are clear.
+  crates/seikika-connector-workspace/src/data.rs resolves the program
+  token after environment assignments. Validating the interpreter alone
+  cannot show that its target script exists or does the work.

@@ -1,44 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 20967f286b20
-assessor: {kind: agent, name: cursor-assessor-24, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: af6c1f23ed09
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-24, Codex]
+at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-model/src/lib.rs describes manifest loading, validation
-      and fixture schemas. Its public modules also resolve forge, CI, package,
-      artifact and federation inputs that the introduction does not identify.
+      crates/seikika-model/src/lib.rs introduces manifest loading and
+      validation. Its public artifact, federation, forge and rebellion modules
+      implement contracts beyond that introduction.
     suggestion: >-
-      Describe model normalization and resolution in the crate charter, then
-      decide which resolver boundaries belong with the manifest contract.
+      Update the crate-level contract to describe the shared domain types and
+      move behavior that does not belong with them.
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-model/src/schema.rs publishes APIs that accept or return
-      jsonschema Validator. The Cargo.toml version is 0.63, and the concrete
-      engine appears in the contract.
+      crates/seikika-model/src/schema.rs returns a concrete jsonschema
+      Validator from manifest() and connector_messages().
+      crates/seikika-connect/src/conformance.rs calls that implementation
+      directly.
     suggestion: >-
-      Expose Seikika diagnostics and document validation functions with the
-      Validator held internally.
+      Expose domain-level validation methods that return Seikika diagnostics
+      and hide the concrete validator.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-model/src/schema.rs exposes the schema implementation
-      type alongside public higher-level validation. Swapping that default
-      would affect callers using the lower-level API.
-    suggestion: Keep a Seikika-owned validation result at the external boundary.
+      crates/seikika-connect/src/conformance.rs invokes is_valid on the
+      concrete value returned by crates/seikika-model/src/schema.rs. Replacing
+      jsonschema currently changes that caller-facing API.
+    suggestion: >-
+      Give conformance a connector-message validation operation and make
+      engine-specific access crate-private.
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The embedded schema and fixture validation tests in
-      crates/seikika-model/src/schema.rs and crates/seikika-model/tests cover
-      load failures and cross-reference diagnostics.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+      crates/seikika-model/tests/reference.rs rejects malformed examples and
+      cross-reference cases. src/rebellion/tests.rs also verifies a corrupt
+      lineage or duplicate binding fails closed.

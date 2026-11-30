@@ -1,36 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-docs
 rubric: assessment-quality
-subjectHash: 1e31f99589ff
+subjectHash: c60756fcef6e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-docs.yaml.
-      .seikika/standards/docs.yaml guards the banner and Sources rules by
-      design area. AGENTS.md separately requires a declared box or tool scope
-      for design docs and package READMEs.
+      The silver tests are conditional on the design area. A bronze non-design
+      document can meet them without supplying extra material.
+      (.seikika/standards/docs.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-docs.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment evaluates who the card serves, the effect of design-only
-      requirements, and the missing scope phrase. .seikika/standards/docs.yaml
-      treats each as a separate condition.
+      The bypass example directly challenges the ladder, and the cited
+      maintainer guidance supplies a separate reason to check the box/tool
+      boundary. (.seikika/standards/docs.yaml)
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The docs fixture tests in .seikika/tests/standards.test.yaml show the
-      banner and link outcomes. Prior live population counts are descriptive
-      and the guarded rule itself can still be tested.
+      I agree that the conditional silver predicates bypass non-design pages;
+      the reason for assigning a box/tool-boundary check to every proposed
+      document category is less determinate. (.seikika/standards/docs.yaml)
+    suggestion: >-
+      Name a document inside the card's selector that violates the maintainer
+      requirement and still passes.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed scoped box-or-tool check addresses a concrete requirement
-      in AGENTS.md and can be tested alongside .seikika/standards/docs.yaml.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Scoping the design-specific ladder to design docs and adding a targeted
+      boundary declaration would address actual predicates.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-docs.yaml)

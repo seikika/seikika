@@ -1,40 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/explains-fix
 rubric: assessment-quality
-subjectHash: 176220e8171d
+subjectHash: 3090b0e0a02d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-fix.yaml.
-      The fixed word minimum is supported by
-      packages/meta-scoring/fragments/catalog.yaml and
-      docs/design/thresholds.md. The assessment uses a terse counterexample as
-      if it clears the check while giving fewer words than the minimum.
-    suggestion: >-
-      Correct the example to meet the actual word minimum and record the
-      outcome from the fixture.
+      The rule tests five words and receives a lexical count, so five
+      unhelpful words can satisfy it without giving a usable fix. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-fix.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes text length from actionable remediation and
-      discusses the separate place rule in
-      packages/meta-scoring/fragments/catalog.yaml.
+      The primary treats word count as a chosen structural gate and avoids
+      claiming that separate location evidence makes every fix actionable. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-fix.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The minimum in packages/meta-scoring/fragments/catalog.yaml allows the
-      result to be checked using any exact wording and count, including the
-      corrected counterexample.
+      I agree with both failures for generic five-word instructions and both
+      passes for fixing the count and its documented rationale. Word count is
+      easy to reproduce but the inability to guarantee an actual fix is the
+      material judgment. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-fix.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      Adding a discriminating expected edit would target the actionability gap
-      identified in packages/meta-scoring/fragments/catalog.yaml.
+      A test which merely records that five words pass leaves exactly the same
+      false positive. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rule/explains-fix.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
+    suggestion: >-
+      Recommend a check for a concrete action and target, or limit the
+      assertion to a word-count floor.
 summary: >-
-  Reviewed in the benchmark and meta-standards batch using the pre-change
-  collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-rule/explains-fix.

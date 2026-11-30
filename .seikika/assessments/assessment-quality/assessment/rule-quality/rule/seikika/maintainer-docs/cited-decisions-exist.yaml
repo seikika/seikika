@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-docs/cited-decisions-exist
 rubric: assessment-quality
-subjectHash: a65aa02e1860
+subjectHash: e7b959b51255
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/cited-decisions-exist.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/main.rs extracts the id and
-      legacy fields from decision frontmatter and compares the canonicalized
-      matches against them. .seikika/standards/docs.yaml scores the resulting
-      missing IDs.
+      with .seikika/standards/docs.yaml. The connector compares recognizable
+      decision references with known filenames. It establishes resolution but
+      cannot assess whether the resolved decision supports its neighboring
+      statement.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the ID syntax, existence-only nature of the check,
-      the diagnostic, and the bronze placement documented in
-      docs/design/decision-citations.md.
+      The assessment keeps the rule's literal existence claim separate from
+      citation relevance and explains both permitted ways to fix the missing
+      decision. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/cited-decisions-exist.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The frontmatter parser in crates/seikika-connector-workspace/src/main.rs
-      does not inspect the decision body. The fixture in
-      .seikika/tests/standards.test.yaml demonstrates a missing ID, so the
-      assessment’s boundary is reproducible.
+      A reader can contrast a nonexistent ID and an existing but unrelated ID
+      in crates/seikika-connector-workspace/src/main.rs and the decision
+      directory. See .seikika/standards/docs.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Requiring a substantive decision record, or checking decision record
-      quality separately, would address the documented gap in
-      crates/seikika-connector-workspace/src/main.rs while preserving the
-      resolver.
+      Reviewing replacements against the actual decision text would discover
+      the specific misleading-reference case. See
+      .seikika/standards/docs.yaml.

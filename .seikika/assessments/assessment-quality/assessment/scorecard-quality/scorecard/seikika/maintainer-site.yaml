@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-site
 rubric: assessment-quality
-subjectHash: 364c86188a9a
+subjectHash: f3f9b269f551
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml.
-      The earlier collector at crates/seikika-connector-workspace/src/site.rs
-      matched inline paths and ignored fragments. The card in
-      .seikika/standards/site.yaml uses the result as link evidence alongside
-      navigation and metadata.
+      The source has separate title, description, resolving target, sidebar
+      and unique-title checks. These match the ladder in the primary.
+      (.seikika/standards/site.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The review separates reachable pages from uniqueness and links.
-      docs/design/site-standards.md explains the public documentation scope.
+      A valid file with a removed heading can strand a reader even when
+      file-only link existence passes. The primary could more explicitly
+      distinguish the existing site build validation from this scorecard.
+      (.seikika/standards/site.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The new titled and reference link test in
-      crates/seikika-connector-workspace/src/site.rs reproduces path
-      resolution under the publishing base. Fragment validity remains a
-      separate gap.
+      The deleted-fragment case can be reproduced by leaving the destination
+      document in place and changing its heading.
+      (.seikika/standards/site.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Checking rendered fragments would address the remaining link problem at
-      the collector, while .seikika/standards/site.yaml already points the
-      reader toward the failed target.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Adding anchor checks with a broken-fragment fixture can verify the exact
+      reader-path gap.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-site.yaml)

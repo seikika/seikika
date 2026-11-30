@@ -1,37 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-crate/no-doubts
 rubric: assessment-quality
-subjectHash: 40b2194bf11e
+subjectHash: c78e96251e10
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-crate/no-doubts.yaml.
-      .seikika/standards/crates.yaml checks the original assessment’s unsure
-      criterion list and freshness, with independent review as a separate gold
-      prerequisite.
+      The crate predicate requires a current crate-design assessment and no
+      unsure criteria; it does not inspect the evidence used to turn an unsure
+      into a pass.
+      (.seikika/assessments/rule-quality/rule/seikika/review-crate/no-doubts.yaml,
+      .seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes resolving an evidence gap and clearing an
-      unsure verdict. The level rationale in docs/design/thresholds.md makes
-      that distinction meaningful.
+      The primary covers both the literal no-doubts signal and the difference
+      between an asserted and a resolved doubt.
+      (.seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The current and stale crate fixtures in
-      .seikika/tests/standards.test.yaml exercise the unvalidated and reviewed
-      states.
+      A stale clean and a fresh uncertain crate each fail different conjuncts,
+      reproducing the stated interpretation. (.seikika/standards/crates.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The instructions in .seikika/standards/crates.yaml locate the sources
-      and brief. An independent review of the resulting assessment provides
-      the other gold condition.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Independent scrutiny of the evidence behind a resolution targets the
+      stated weakness. (.seikika/standards/crates.yaml)

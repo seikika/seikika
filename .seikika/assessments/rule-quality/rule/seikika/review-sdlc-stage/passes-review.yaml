@@ -1,57 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/review-sdlc-stage/passes-review
 rubric: rule-quality
-subjectHash: 75d72991906d
-assessor: {kind: agent, name: cursor-assessor-05, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 7d2abbca0cbf
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      The check is "fresh, nothing failing, nothing uncited"
-      (.seikika/standards/sdlc.yaml:365-367). The rationale claims "a reviewer
-      found the stage sound and every reason cites something that resolves"
-      (sdlc.yaml:375-378), and the check measures exactly that, leaving unsure
-      to no-doubts. The fixture pins both outcomes: demo-done/plan passes, and
-      demo-partial/ship's evidence is `reuses-artifacts`
-      (.seikika/tests/standards.test.yaml:1075-1080, 1086-1087).
+      .seikika/standards/sdlc.yaml checks a fresh sdlc-stage-quality record
+      with zero failing and uncited criteria. A current record with an
+      unresolved citation still fails this rule.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      Over the lower levels, the rule adds only "every reason cites something
-      that resolves". `cites` accepts any path that exists or any decision id
-      (crates/seikika-connect/src/assessment.rs:10-45). A stage review whose
-      reasons each mention the stage file .seikika/sdlc/stages/operator.yaml
-      passes, whether or not the assessor tried a command, which the rubric
-      asks for (sdlc.yaml:396-399). docs/design/meta-standards-review.md:113
-      already calls the passes-review rules redundant at gold.
+      The sdlc-stage-quality verdict file is writable by its author.
+      .seikika/standards/sdlc.yaml tests a computed list or state, so changing
+      a verdict at the same subject version can satisfy this rule without
+      resolving the underlying question.
     suggestion: >-
-      Ground the citations in what the criteria judge. For `executable-exit`,
-      require the reason to cite one of the stage's `checks:` paths or a
-      workflow that runs it. For the other criteria, require a `commands:`
-      script or one of the stage's `docs:`. Check this against the `cited`
-      list the connector already builds (assessment.rs:220-228).
+      Require a review by a different assessor of a materially changed verdict
+      and check the cited evidence before accepting closure.
   - criterion: fix-leads-to-pass
-    verdict: pass
+    verdict: fail
     reason: >-
-      The fix says to act on the failing criteria's suggestions in
-      .seikika/assessments/ and re-assess (sdlc.yaml:372-374). The evidence
-      lists the failing criteria and "<criterion> cites nothing that resolves"
-      (sdlc.yaml:369-371). A re-assessment that follows the assess-entity
-      skill's "cite what you read"
-      (plugins/seikika-operator/skills/assess-entity/SKILL.md:20-22) clears
-      both.
+      The fix in .seikika/standards/sdlc.yaml says to act on failing criteria.
+      A current sdlc-stage-quality assessment with no failures and one uncited
+      pass also fails, so there may be no failing criterion or suggestion to
+      follow.
+    suggestion: >-
+      For an uncited criterion, add the exact existing source supporting the
+      verdict and reassess; distinguish that repair from changing the subject.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      No number. Gold for "a current review that passes, cites what resolves"
-      is in docs/design/thresholds.md:55, whose review-* row names sdlc-stage,
-      and change C1 in docs/design/meta-standards-review.md:136. M8 at line
-      167 there proposes dropping this rule, so the level is justified today
-      but under review.
+      docs/design/thresholds.md §3 assigns current review to silver and clean
+      cited evidence to gold; docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
+      places open findings first. The gold predicate in
+      .seikika/standards/sdlc.yaml implements that ladder.
 summary: >-
-  Fails on hard-to-game. The check matches its rationale, but its only
-  addition over silver and bronze is a citation that resolves, and any
-  path counts. A stage reaches gold without anyone having run its
-  commands, which is the thing the sdlc-stage-quality rubric most wants
-  checked.
+  The sdlc-stage-quality verdict file is writable by its author.
+  .seikika/standards/sdlc.yaml tests a computed list or state, so changing
+  a verdict at the same subject version can satisfy this rule without
+  resolving the underlying question.

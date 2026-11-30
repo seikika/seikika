@@ -1,40 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/no-hidden-instructions
 rubric: assessment-quality
-subjectHash: 2945e146f6de
+subjectHash: 7180cf21dee6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/no-hidden-instructions.yaml.
-      The pre-fix crates/seikika-connector-workspace/src/agentsmd.rs scanned
-      invisible characters alone. At b9a38a0f the skills scanner already
-      called the comment detector in
-      crates/seikika-connector-workspace/src/hygiene.rs.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/no-hidden-instructions.yaml
+      with .seikika/standards/agent-docs.yaml. The hiddenChars rule and
+      supporting hygiene implementation cover selected code points and
+      comments. This supports the primary finding that purely visible rendered
+      output is a broader property.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original identifies the renderer distinction and the mismatch
-      between the two consumers of
-      crates/seikika-connector-workspace/src/hygiene.rs. That is the needed
-      context for .seikika/standards/agent-docs.yaml.
+      The review recognizes the emoji exception, benign-comment false
+      positives and unmeasured rendering, then checks that removing a counted
+      item repairs the result. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-agent-doc/no-hidden-instructions.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The connector test in crates/seikika-connector-workspace/src/agentsmd.rs
-      now counts an HTML comment on an instruction file. The test in
-      crates/seikika-connector-workspace/src/hygiene.rs also distinguishes
-      visible code examples from reference notes.
+      The explicit classes and examples in
+      crates/seikika-connector-workspace/src/hygiene.rs make it possible to
+      distinguish parser behavior from the intended reading experience. See
+      .seikika/standards/agent-docs.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding the shared Markdown comment check in
-      crates/seikika-connector-workspace/src/agentsmd.rs is the proposed fix.
-      The new connector test checks its observable hiddenChars result.
-summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+      A negative fixture for innocuous comments and a rendered-output control
+      would let the assessor retest the same distinction. See
+      .seikika/standards/agent-docs.yaml.

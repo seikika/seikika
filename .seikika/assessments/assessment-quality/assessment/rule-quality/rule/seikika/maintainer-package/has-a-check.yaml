@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-package/has-a-check
 rubric: assessment-quality
-subjectHash: 5113b3651f5f
+subjectHash: 832e9b7a8785
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/has-a-check.yaml.
-      The pre-fix crates/seikika-connector-workspace/src/npm.rs at 481d7fed
-      only checked whether the script map contained the key. The original
-      findings about empty and mistyped script slots follow from that code.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/has-a-check.yaml
+      with .seikika/standards/packages.yaml. The four recognized package
+      script keys are counted when nonblank. That count cannot establish that
+      running the command detects anything.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers both a missing runnable value and commands that
-      succeed without checking anything. .seikika/standards/packages.yaml
-      connects the script to a usable test.
+      The primary checks the four names, the trivial successful command
+      counterexample, the actual fix and the package standard's silver
+      placement. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-package/has-a-check.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The empty_check_scripts regression in
-      crates/seikika-connector-workspace/src/npm.rs checks the value presence
-      claim directly. The no-op command case remains a separate semantic
-      issue.
+      The check_scripts function in
+      crates/seikika-connector-workspace/src/npm.rs distinguishes blank and
+      nonblank values rather than inspecting the command's exit behavior. See
+      .seikika/standards/packages.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Looking for a meaningful script value changes the reported count in
-      crates/seikika-connector-workspace/src/npm.rs. Proving the action runs
-      and detects failures would need evidence beyond a static value.
-summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+      Running the script against a deliberately broken package distinguishes
+      real behavioral verification from the inert entry described. See
+      .seikika/standards/packages.yaml.

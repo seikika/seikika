@@ -1,45 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-performance/get-latency
 rubric: assessment-quality
-subjectHash: 125ca51df20e
+subjectHash: 6e4368d8e9cf
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
+      The benchmark uses seeded authorized reads, but the success-rate
+      adjustment is applied to throughput. The p95 value can include
+      unsuccessful responses. See
       .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-latency.yaml
-      against the cited sources.
-      experiments/backstage-compare/measure.py:123-131 takes p95 from oha
-      latencyPercentiles and applies the HTTP 200 fraction only to requests
-      per second. The assessment uses a throughput safeguard as evidence for
-      latency.
-    suggestion: >-
-      Check whether the latency histogram includes non-200 responses and state
-      what guards the p95 rule.
+      and experiments/backstage-compare/measure.py.
   - criterion: complete
     verdict: fail
     reason: >-
-      .seikika/standards/backstage-comparison.yaml checks getP95Ms
-      independently of getRps, so the possibility that fast HTTP errors affect
-      the latency result needed an explicit judgment.
-    suggestion: >-
-      Rejudge hard-to-game using the latency-specific checks and distinguish
-      the scored rule from the clean historical run.
+      The primary accepts measures-intent despite its own evidence that fast
+      unsuccessful replies count toward a latency requirement for reads. See
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-latency.yaml
+      and experiments/backstage-compare/measure.py.
+    suggestion: Reassess intent using a sample dominated by fast failed responses.
   - criterion: reproducible
     verdict: fail
     reason: >-
-      experiments/backstage-compare/measure.py:123-132 exposes separate
-      percentiles, rates and status counts. Following those fields does not
-      reproduce the argument that 200-only throughput protects p95.
+      I would fail measures-intent along with hard-to-game. The same HTTP
+      failures that depress the usefulness of a sample can lower its p95, so a
+      fast result does not establish an authorized successful read was fast.
+      See
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-latency.yaml
+      and experiments/backstage-compare/measure.py.
     suggestion: >-
-      Tie the p95 claim to successful samples or to a gate that rejects a run
-      with failed reads.
+      Recalculate the statistic on successful reads or require a permitted
+      error rate before judging latency.
   - criterion: actionable
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml identifies get_entity and
-      the harness in its fix. The original assessment has no fail or unsure
-      suggestions to evaluate.
+      Conditioning the latency metric on successful reads or adding a required
+      success fraction directly addresses the reported failure. See
+      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-latency.yaml
+      and experiments/backstage-compare/measure.py.
+summary: >-
+  Independent reassessment of rule-quality on
+  rule:seikika/vs-backstage-performance/get-latency.

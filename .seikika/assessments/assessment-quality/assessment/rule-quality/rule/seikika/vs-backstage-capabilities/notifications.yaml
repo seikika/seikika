@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/notifications
 rubric: assessment-quality
-subjectHash: ac39b55322bd
+subjectHash: 3e8638b20aea
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/notifications.yaml.
-      .seikika/standards/backstage-comparison.yaml checks whether a user sees
-      a notification, while experiments/backstage-compare/facts.yaml contains
-      an assertion. docs/design/notifications.md describes the intended
-      delivery path.
+      The pinned recipient-notification result matches the registration.
+      snapshot.py reads capNotifications rather than observing delivery to a
+      recipient.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/notifications.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The review separates an event, its routing and a delivered notification.
-      experiments/backstage-compare/RESEARCH.md identifies the comparison
-      condition.
+      The author identifies that building a webhook and verifying that the
+      intended recipient receives an event are different steps.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      experiments/backstage-compare/snapshot.py reproduces the hand-set fact.
-      Delivering a known event through a fixture sink would make the real
-      behavior reproducible.
+      The two product records and the scenario about a real recipient anchor
+      the judgment to a testable behavior.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding such an event and sink would verify the criterion in
-      .seikika/standards/backstage-comparison.yaml, whose source now points to
-      docs/design/notifications.md.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Waiting for a known recipient to receive an expected event, and
+      recording that result automatically, would repair the evidenced gap.
+      (.seikika/standards/backstage-comparison.yaml)

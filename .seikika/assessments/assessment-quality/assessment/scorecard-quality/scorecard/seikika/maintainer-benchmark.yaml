@@ -1,39 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-benchmark
 rubric: assessment-quality
-subjectHash: 68dc559abb6c
+subjectHash: 336a5dbf5da8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-benchmark.yaml
-      against the cited sources. The scorecard in
-      .seikika/standards/benchmarks.yaml follows registration through results
-      and follow-up. The live baseline in .seikika/results.json still shows
-      two bronze, eleven silver and six gold. The missing index entry in
-      .seikika/README.md was added during this review.
+      The card checks protocol, pinned rival and recorded outcomes;
+      docs/design/dx-benchmarks.md separately discusses task and outcome
+      validity. (.seikika/standards/benchmarks.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-benchmark.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment addresses focus, all levels, omitted evidence and
-      remediation. The difference between the catalog hypothesis and the
-      experiment bar is traceable from .seikika/benchmarks/spec-ab.yaml to
-      experiments/spec-ab/README.md.
+      A recorded, well-formed grader can still reward the wrong outcome. The
+      proposed claim-fit judgment addresses a property structural checks
+      cannot settle. (.seikika/standards/benchmarks.yaml)
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Check the method-registered status guard and evidence in
-      .seikika/standards/benchmarks.yaml, then compare spec-ab with the
-      protocol description in docs/design/dx-benchmarks.md. The fixture tests
-      in .seikika/tests/standards.test.yaml cover a registered case and a
-      missing registration.
+      A reviewer can inspect the sound-method fields but the primary does not
+      identify a concrete candidate benchmark passing them with a faulty
+      grader. (.seikika/standards/benchmarks.yaml)
+    suggestion: >-
+      Point to a concrete adversarial grader or fixture and the exact
+      unchecked path.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed checks specify the fields, sources, and relevant ladder
-      levels. Tying catalog hypotheses to the README bar and a run to
-      docs/research-log.md would address the concrete evidence gaps.
+      A fixture that rewards skipping the task would demonstrate the gap and
+      give the proposed challenge a bounded acceptance case.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-benchmark.yaml)

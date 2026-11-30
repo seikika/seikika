@@ -1,37 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/config-documented
 rubric: assessment-quality
-subjectHash: fa5120674758
+subjectHash: 651937fd53bd
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/config-documented.yaml.
-      crates/seikika-connector-workspace/src/connectors.rs checks for one of
-      three strings in the crate docs. The cited configuration counterexample
-      follows from the current predicate.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/config-documented.yaml
+      with .seikika/standards/connectors.yaml. config_documented in the
+      workspace connector uses an OR over three configuration strings. A
+      single flag satisfies it even for a transport requiring more setup.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes a reference to an option from enough
-      configuration information to run it. That matches the stated concern in
-      .seikika/standards/connectors.yaml.
+      The assessment separates a detectable mention, instructions an operator
+      can follow, and the transport-specific fix. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/config-documented.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The config_documented function in
-      crates/seikika-connector-workspace/src/connectors.rs reads only a string
-      and its result can be checked on the quoted one-line document.
+      crates/seikika-connector-workspace/src/connectors.rs directly shows that
+      a text containing one flag and a fully worked example both pass this
+      check. See .seikika/standards/connectors.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Structuring a documented example and checking it against the connector
-      contract would address the missing operator evidence identified in
-      .seikika/standards/connectors.yaml.
-summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+      Requiring a complete, tested transport-specific example addresses the
+      single-token counterexample. See .seikika/standards/connectors.yaml.

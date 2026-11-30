@@ -1,26 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: fe8625577e4a
+subjectHash: 0b37c991f481
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh exercises a successful approved write, two
-      unauthorized approvers, an explicit rejection, and a push refused by a
-      local origin hook.
+      scripts/m5-acceptance.sh drove an approved change all the way to the
+      child repository, observed it after a restart, and separately refused a
+      requester and a non-member approval. It also exercises a denied push and
+      a forged approval grant.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh checks the landed file and verification
-      response for success. A refused push must also leave the origin's main
-      ref at its original commit.
+      The child origin and the API supply independent observations.
+      scripts/m5-acceptance.sh checks the unchanged main ref for a refused
+      write, the landed file on success, and the observed run state after
+      restarting the server.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs scripts/m5-acceptance.sh in its acceptance
-      job. The script creates disposable Git origins and local servers, checks
-      command outcomes, and cleans up on exit.
+      .github/workflows/ci.yml builds the CLI and runs
+      scripts/m5-acceptance.sh using local Git repositories. On this candidate
+      the script passed with its default tracing filter. An inherited
+      error-only RUST_LOG suppressed the public approval-key message and
+      tripped step 7, so reproducing the run requires clearing that override.

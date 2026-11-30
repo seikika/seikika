@@ -1,40 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connect
 rubric: assessment-quality
-subjectHash: 31bd05bc2fdf
+subjectHash: 380ce766b69e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed .seikika/assessments/crate-design/crate/seikika-connect.yaml.
-      Parts of the original describe absent connector docs and coverage that
-      now exist. crates/seikika-connect/src/lib.rs documents the SDK entry
-      points and crates/seikika-connect/src/hub.rs verifies kind
-      reconciliation and command expiry.
-    suggestion: >-
-      Refresh the assessment with current hub and SDK docs and keep the
-      remaining boundary concerns separate.
+      crates/seikika-connect/src/lib.rs exports assessment, files and
+      page_review alongside the connector SDK.
+      crates/seikika-api/src/assess.rs imports the assessment validation
+      functions directly.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original compares the SDK entry points with the larger hub and
-      helpers. crates/seikika-connect/src/lib.rs and
-      crates/seikika-connect/src/hub.rs show both audiences.
+      crates/seikika-connector-workspace/src/main.rs uses both files and
+      assessment. That evidence supports the two boundary failures while
+      leaving the stdio/remote Source abstraction intact.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/sdk.rs supports both in-image stdio and
-      remote transport behind Source.
-      crates/seikika-connect/src/conformance.rs checks the shared protocol.
+      crates/seikika-connect/src/hub.rs explicitly checks disconnected work
+      and rejects observations for the wrong dispatched ID.
+      crates/seikika-connect/src/sdk.rs takes a Source for both transports.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The relevant expiry, reconciliation and completion cases are exercised
-      in crates/seikika-connect/src/hub.rs. The SDK and kit still need their
-      own failure-path evidence.
-summary: >-
-  Read the independently authored assessment and checked its claims
-  against the present code, tests and design.
+      Separating assessment and page-review exports from the SDK documented in
+      crates/seikika-connect/src/lib.rs would address the two identified
+      failures without changing the wire protocol.

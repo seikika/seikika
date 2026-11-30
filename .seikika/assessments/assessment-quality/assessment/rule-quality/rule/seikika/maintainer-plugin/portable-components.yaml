@@ -1,41 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-plugin/portable-components
 rubric: assessment-quality
-subjectHash: e473c537f1aa
+subjectHash: c8a50a3c4002
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/portable-components.yaml.
-      The original treats every reverse-domain subtree as traversed.
-      crates/seikika-connector-workspace/src/plugins.rs has an explicit
-      exception for such a root directory.
-    suggestion: >-
-      Recheck the portable and client-specific directory fixtures against the
-      current walker and update the old finding.
+      The plugin walker exempts conventional or reverse-domain locations and
+      scans other vendor directories, consistent with the primary's scope. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/portable-components.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers native skill layout, exempt extensions and
-      whether the remediation matches the scanner. Those are the main inputs
-      in crates/seikika-connector-workspace/src/plugins.rs and
-      .seikika/standards/plugins.yaml.
+      The assessment carefully describes layout conformance, with runtime
+      behavior explicitly left to a different proof. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/portable-components.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The test cases in crates/seikika-connector-workspace/src/plugins.rs
-      directly show the accepted and rejected layouts and can recreate the
-      originally alleged mismatch.
+      I agree with the four placement judgments. The walker recognizes
+      portable skills and the documented reverse-domain exception, reports
+      misplacements and supports the bronze convention without claiming a
+      cross-harness runtime test. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/portable-components.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The scope and examples can be clarified in
-      .seikika/standards/plugins.yaml using the extension convention in
-      docs/design/agent-plugins.md.
+      All judgments pass for portable placement. The named directory changes
+      provide a directly actionable remedy for the subject rule. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-plugin/portable-components.yaml
+      and crates/seikika-connector-workspace/src/plugins.rs.
 summary: >-
-  Reviewed the CI and plugin assessment against the current package
-  contract, collector, and retained fixtures.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-plugin/portable-components.

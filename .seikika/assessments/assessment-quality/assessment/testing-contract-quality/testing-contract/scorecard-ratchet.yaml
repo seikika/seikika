@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:scorecard-ratchet
+rubric: assessment-quality
+subjectHash: 534663caaf5e
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+at: 2026-11-30
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/tests/ratchet.rs exercises falling results, skipped
+      coverage, delegated exceptions and private/public reports. The provided
+      binary test output identifies all ten cases, including both tests quoted
+      in the primary.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The baseline-byte assertions, remaining real regressions when another
+      one is held, and exclusion of private IDs from public output in
+      crates/seikika-cli/tests/ratchet.rs cover distinct plausible false
+      passes in the declared gate.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The recorded suite matched all ten cases in
+      crates/seikika-cli/tests/ratchet.rs. .github/workflows/ci.yml runs
+      locked workspace tests, and these cases construct disposable portals
+      instead of depending on a shared published portal.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      No primary finding requires a suggestion. The protected baseline,
+      unknown-rule and output-redaction assertions in
+      crates/seikika-cli/tests/ratchet.rs exercise the cited wrong outcomes
+      directly.

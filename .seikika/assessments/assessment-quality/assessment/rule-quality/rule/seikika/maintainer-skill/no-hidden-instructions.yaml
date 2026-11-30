@@ -1,39 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/no-hidden-instructions
 rubric: assessment-quality
-subjectHash: bbf3c04878b8
+subjectHash: a8d68936c5d8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: pass
+    verdict: unsure
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/no-hidden-instructions.yaml.
-      The historical label filter and raw comment count in
-      crates/seikika-connector-workspace/src/hygiene.rs support the original
-      findings. Its new tests distinguish a visible fence and a
-      renderer-hidden reference note.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/no-hidden-instructions.yaml
+      with .seikika/standards/skills.yaml. The primary cites exclusions for
+      images, fonts and archives. Those exclusions establish the text
+      scanner's scope, but on their own do not show that an agent reads an
+      instruction from an excluded asset.
+    suggestion: >-
+      Use an in-scope example or cite how a supported harness ingests the
+      particular excluded content before claiming a hidden instruction is
+      delivered.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers both hidden content missed and visible examples
-      flagged. Those are the important opposing cases for the skill rule in
-      .seikika/standards/skills.yaml.
+      The primary covers text decoding, supported comment and character forms,
+      the emoji exception and the bronze rationale. Its separate handling of
+      reported text findings is sound. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/no-hidden-instructions.yaml.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The renderer-aware unit tests in
-      crates/seikika-connector-workspace/src/hygiene.rs reproduce both
-      structural cases on ordinary test text.
+      A reviewer can reproduce the hiddenChars count but cannot infer that an
+      instruction in a skipped format reaches the model from the scan
+      declaration alone. See .seikika/standards/skills.yaml.
+    suggestion: >-
+      Provide a controlled consumer observation for the excluded format and
+      identify that consumer in the reason.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original directs changes at the comment detector used by
-      crates/seikika-connector-workspace/src/skills.rs. Parsing Markdown in
-      crates/seikika-connector-workspace/src/hygiene.rs now supplies the
-      evidence for the stated cases.
-summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+      Reviewing additional packaged material that a supported harness actually
+      reads would target the identified exposure, while retaining UTF-8 and
+      comment remedies for current findings. See
+      .seikika/standards/skills.yaml.

@@ -1,56 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-package/has-a-check
 rubric: rule-quality
-subjectHash: 64a4198d4125
-assessor: {kind: agent, name: cursor-assessor-06, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 162fce9546e6
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      `check_scripts` counts which of the keys `test`, `build`, `check` and
-      `typecheck` exist
-      (crates/seikika-connector-workspace/src/npm.rs:140-148), whatever they
-      contain and whether anything runs them. The rationale is that without
-      one "CI has nothing to run" (.seikika/standards/packages.yaml:132-133),
-      but the rule never looks at CI. Live case:
-      scripts/playwright-ci/package.json passes through its `check` script,
-      and no workflow runs it; ci.yml:167-173 only runs `npm ci --prefix`. npm
-      init's default `"test": "echo \"Error: no test specified\" && exit 1"`
-      also counts (a scratch manifest with it reported `checkScripts: 1`).
+      check_scripts in crates/seikika-connector-workspace/src/npm.rs counts
+      four nonblank script names. None has to run a check that can fail. See
+      .seikika/standards/packages.yaml (has-a-check).
     suggestion: >-
-      Count a script only when a workflow runs it for this package (`npm run
-      <name>`, `npm test`, `npm run-script` in a job whose working-directory
-      is the package, as `ci_uses_install` already locates), and skip npm
-      init's placeholder test. Rename the fact `ciCheckScripts`.
+      Run at least one meaningful package check and verify it detects a broken
+      fixture.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `"test": "true"` or `"build": ""` adds a key and passes silver at no
-      cost and with no check behind it, since only key presence is read
-      (npm.rs:145-147).
+      A "test" script consisting of "true" is nonblank and counts just as a
+      real test does. See .seikika/standards/packages.yaml (has-a-check).
     suggestion: >-
-      Requiring that CI runs the script (above) makes a no-op script visible
-      in the workflow; also reject bodies that are empty, `true`, `exit 0` or
-      npm init's placeholder.
+      Test and reject no-op cases and use behavioral evidence for the
+      remaining scripts.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence is the count ('0 check scripts', pinned for the partial
-      fixture at .seikika/tests/standards.test.yaml:541-543), and the fix
-      names the four script names that count. Adding any of them to
-      package.json `scripts` passes.
+      Adding a nonblank command under test, build, check or typecheck directly
+      satisfies the script count. See .seikika/standards/packages.yaml
+      (has-a-check).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      The number is one script (`> 0`) at silver. The source table in
-      docs/design/package-standards.md:34 cites npm's developer guide (keep a
-      smoke test in `scripts.test`,
-      https://docs.npmjs.com/cli/v12/using-npm/developers/) and D76
-      (docs/decisions/D01M7W56B7R0000000000000000.md) places it at silver with
-      the lockfile.
+      docs/design/package-standards.md lists a check runnable by CI at silver
+      alongside reproducible dependency installation. See
+      .seikika/standards/packages.yaml (has-a-check).
 summary: >-
-  The rule counts script names, not checks, and never asks whether CI runs
-  them. A no-op `test` passes, and so does scripts/playwright-ci's
-  `check`, which no workflow runs. Tie the fact to the workflows that
-  already feed `ciUsesInstall`.
+  On the candidate's fixtures the rule returned 1 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

@@ -1,42 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-schema/has-id
 rubric: assessment-quality
-subjectHash: fa546bc7bcbd
+subjectHash: f0733bd5968a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/has-id.yaml.
-      The textual check in .seikika/standards/schemas.yaml and extraction in
-      crates/seikika-connector-workspace/src/specs.rs match the observed
-      placeholder behavior. The stated requirement is an absolute HTTPS
-      identifier.
+      A trimmed identifier starting with https:// can satisfy the rule despite
+      lacking an authority. No cross-document uniqueness test appears in its
+      predicate. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/has-id.yaml
+      and crates/seikika-connector-workspace/src/specs.rs.
   - criterion: complete
-    verdict: fail
+    verdict: pass
     reason: >-
-      The original passes measures-intent while
-      .seikika/standards/schemas.yaml only checks a prefix. That condition
-      alone does not validate the full absolute HTTPS identity described in
-      its own rationale.
-    suggestion: >-
-      Reassess intent against a missing-host case and a valid HTTPS URI, and
-      document the distinction between placeholder policy and validity.
+      The primary covers both malformation and duplicate identity, while
+      preserving the limited fact that the correct replacement passes. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/has-id.yaml
+      and crates/seikika-connector-workspace/src/specs.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The check in .seikika/standards/schemas.yaml is directly observable on a
-      schema with either of the stated identifiers. That reproduces the narrow
-      pass and the broader concern.
+      I agree that an invalid bare HTTPS prefix can clear the predicate and
+      that duplicate IDs can pass; those facts support both failures.
+      Replacing the ID with a valid URI and the bronze base-identity policy
+      support the other two verdicts. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/has-id.yaml
+      and crates/seikika-connector-workspace/src/specs.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested identifier validation would change the recognized result
-      in crates/seikika-connector-workspace/src/specs.rs. The standard can
-      test validity separately from project-specific naming policy.
+      Validating URI structure and checking repeated document IDs directly
+      addresses the specific false positives the primary identifies. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/has-id.yaml
+      and crates/seikika-connector-workspace/src/specs.rs.
 summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-schema/has-id.

@@ -1,47 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-telemetry
 rubric: assessment-quality
-subjectHash: 069724138222
+subjectHash: 607bcd7d70b9
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/crate-design/crate/seikika-telemetry.yaml against
-      the cited sources. crates/seikika-telemetry/src/scrub.rs now truncates
-      at a UTF-8 character boundary and has a regression test. The assessment
-      describes that case as unhandled and untested.
-    suggestion: >-
-      Update the test-risk verdict to reflect the new truncation test and
-      separately check the remaining initialization branches.
+      Public accessors return IntCounter and HistogramVec while init reads and
+      then discards prometheus_on. Both concrete failures cited in the
+      assessment are present. See
+      .seikika/assessments/crate-design/crate/seikika-telemetry.yaml and
+      crates/seikika-telemetry/src/lib.rs.
   - criterion: complete
-    verdict: unsure
+    verdict: pass
     reason: >-
-      .seikika/standards/crates.yaml frames replaceable defaults around the
-      charter’s named defaults. The assessment treats the public Prometheus
-      types in crates/seikika-telemetry/src/catalog.rs as sufficient for that
-      criterion, while they also bear on the small-contract criterion.
-    suggestion: >-
-      Explain which criterion the exposed telemetry types affect and reassess
-      both against the current rubric.
+      The review separates actual collector export and UTF-8 regressions from
+      the unspecified scrape-toggle behavior. Its unsure verdict respects that
+      boundary. See
+      .seikika/assessments/crate-design/crate/seikika-telemetry.yaml and
+      crates/seikika-telemetry/src/lib.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The runtime wiring and scraper test are visible in
-      .github/workflows/ci.yml and
-      crates/seikika-telemetry/tests/prom_catalog.rs.
-      crates/seikika-telemetry/src/scrub.rs documents the changed local
-      behavior.
+      I reach the same one pass, two failures and one unsure.
+      Exporter-specific public return types and the discarded Prometheus
+      option reproduce the contract failures, while tests leave that option's
+      behavior open. See
+      .seikika/assessments/crate-design/crate/seikika-telemetry.yaml and
+      crates/seikika-telemetry/src/lib.rs.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-telemetry/src/resource.rs applies the service-name
-      requirement to an absent gathered value in CI mode. The proposed
-      explicitly empty value does not as written establish that branch
-      independently of other resource configuration.
-    suggestion: >-
-      Use a controlled resource input that cannot supply a service name and
-      assert the missing-name result.
+      Hiding the exporter-specific API and implementing or retiring the
+      reserved option directly address both failed criteria and give the
+      suggested visibility test a behavior to assert. See
+      .seikika/assessments/crate-design/crate/seikika-telemetry.yaml and
+      crates/seikika-telemetry/src/lib.rs.
+summary: Independent reassessment of crate-design on crate:seikika-telemetry.

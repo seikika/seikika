@@ -1,41 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-benchmark/results-recorded
 rubric: assessment-quality
-subjectHash: dc1b98870244
+subjectHash: 6c654cfc2d5f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml.
-      The current card in .seikika/standards/benchmarks.yaml has separate gaps
-      for outcome text and published path. The original assigns specific
-      evidence strings to assertions in .seikika/tests/standards.test.yaml
-      that check different rule results.
-    suggestion: >-
-      Cite the result rule and point to the actual fixture assertions for each
-      evidence string.
+      The completed/archived resultGaps expression requires outcome and
+      results strings. The rule has a distinct not-run branch. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment identifies the two fields and why a result is visible
-      only after a benchmark completes. .seikika/standards/benchmarks.yaml
-      states those conditions explicitly.
+      The conclusion separates a recorded location from a meaningful result
+      against a frozen comparison. Both situations can be shown with one
+      complete fixture. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The positive and negative result assertions in
-      .seikika/tests/standards.test.yaml make the declaration behavior
-      checkable after correcting their references.
+      I agree with the presence, fix and level passes and with the gameability
+      failure. Completed runs need nonblank result fields, but those fields
+      can contain an outcome unrelated to the frozen method. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
+      and .seikika/standards/benchmarks.yaml.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The fix in .seikika/standards/benchmarks.yaml names the required outcome
-      text and publication path. Those are the fields affected by the
-      assessment guidance.
+      Retaining separate artifact checks leaves the present nonblank-text
+      condition gameable. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-benchmark/results-recorded.yaml
+      and .seikika/standards/benchmarks.yaml.
+    suggestion: >-
+      Propose verifying the actual results artifact and its registration in
+      the rule being assessed.
 summary: >-
-  Reviewed in the benchmark and meta-standards batch using the pre-change
-  collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-benchmark/results-recorded.

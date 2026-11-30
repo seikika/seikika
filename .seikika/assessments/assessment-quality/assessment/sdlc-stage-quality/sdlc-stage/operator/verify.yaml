@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:operator/verify
 rubric: assessment-quality
-subjectHash: 27da7d52c07c
+subjectHash: 14920b33f94f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/verify.yaml
-      against the cited sources. The designed exit in
-      .seikika/sdlc/stages/operator.yaml calls a command absent from
-      crates/seikika-cli/src/main.rs. The readiness and health probes cited as
-      partial substitutes are implemented in crates/seikika-cli/src/detach.rs.
+      docs/design/sdlc.md assigns the post-deploy verify command to M6. The
+      current CLI rejected verify as an unrecognized subcommand and
+      .seikika/sdlc/stages/operator.yaml declares no check for it.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the unimplemented exit, artifact reuse in the
-      design, dependency on new CLI surface, and lack of runnable references.
-      docs/design/sdlc.md makes the intended operator probe and MCP comparison
-      explicit.
+      The absence of the command, stage gate and second deployment in
+      .seikika/sdlc/stages/operator.yaml support the failures. The primary
+      does not claim to know the artifact behavior of a command that has yet
+      to ship.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Inspect the operator verify record in .seikika/sdlc/stages/operator.yaml
-      and compare seikika --help with the proposed command in
-      docs/design/sdlc.md. Neither a deployed portal nor credentials is needed
-      to verify this gap.
+      The CLI declaration in crates/seikika-cli/src/main.rs can be compared
+      with the plan verification operation in docs/design/sdlc.md. A readiness
+      probe alone lacks the expected-plan input.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed checklist uses existing endpoints while the full
-      implementation would test the planned tool list on a fixture server.
-      That provides concrete work for the intended exit described in
-      docs/design/sdlc.md.
+      A disposable deployment that intentionally differs from its expected
+      plan would generate the missing evidence required by
+      .seikika/sdlc/stages/operator.yaml. Recording its running release would
+      resolve the separate reuse question.

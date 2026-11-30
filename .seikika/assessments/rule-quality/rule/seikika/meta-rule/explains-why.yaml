@@ -1,49 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/meta-rule/explains-why
 rubric: rule-quality
-subjectHash: ec75c01b73f5
-assessor: {kind: agent, name: cursor-assessor-02, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 32701e8bdef7
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
-    verdict: pass
+    verdict: fail
     reason: >-
-      The check reads `explained`, a non-blank `rationale:`
-      (crates/seikika-cli/src/model.rs:283-285, meta.rs:263), which is the
-      field the fix names (.seikika/standards/meta.yaml:431-433).
-      D01M868BY0KJNEYE9WBFZYEYFYH says explains-why requires rationale and
-      links. A rule without links shows its scorecard's (same decision, point
-      1), so not reading the rule's own `links` is consistent.
+      entity.explained reports presence of a rationale. A string that repeats
+      the check does not state the risk or explain why the rule exists. See
+      packages/meta-scoring/fragments/catalog.yaml (explains-why).
+    suggestion: >-
+      Review rationale content against the claimed risk and a concrete failure
+      example.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `rationale: TODO` passes, because filled() only trims whitespace
-      (model.rs:283-285). Nothing downstream judges the text either: the
-      rule-quality rubric has no criterion on the rationale
-      (meta.yaml:1148-1180). A rationale that restates the fix also passes,
-      which is the case the rationale itself warns about (meta.yaml:434-438).
+      A placeholder rationale can set explained without improving a reader's
+      understanding. See packages/meta-scoring/fragments/catalog.yaml
+      (explains-why).
     suggestion: >-
-      Apply the floor meta-rubric's `guided` uses (model.rs:287-289): at least
-      10 words, and not identical to the fix or description. Or add a
-      rule-quality criterion asking whether the rationale names a risk or
-      cost.
+      Include vacuous-rationale fixtures and retain an independent content
+      criterion.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence names the rule (`rule sprawling/everything has no
-      rationale`, .seikika/tests/standards.test.yaml:253-263), and the fix
-      names the key to add. Any non-blank rationale passes.
+      Supplying a rationale explaining risk or cost supplies the source field
+      that sets explained. See packages/meta-scoring/fragments/catalog.yaml
+      (explains-why).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      D01M868BY0KJNEYE9WBFZYEYFYH places it at bronze on meta-rule. Bronze is
-      the ratchet floor every new rule must meet from its first commit,
-      explained included (docs/design/scorecards-for-scorecards.md:117-119,
-      L10), and the card's rationale repeats it (meta.yaml:398-399).
+      The meta-rule scorecard requires new rules to be tested and explained at
+      bronze. A reviewer needs the purpose before judging a newly introduced
+      gate. See packages/meta-scoring/fragments/catalog.yaml (explains-why).
 summary: >-
-  Well-aimed and well-tested: both outcomes are pinned
-  (.seikika/tests/standards.test.yaml:253-263). Its fix works and its
-  level is decided. It is a presence check on free text, though, and
-  nothing, deterministic or judged, looks at whether the rationale says
-  why. A one-word rationale passes. All 272 live rules pass it
-  (.seikika/results.json).
+  On the candidate's fixtures the rule returned 6 pass, 3 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

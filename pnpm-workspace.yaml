@@ -1,3 +1,3 @@
-packages: [npm/*]
+packages: [npm/*, scripts/release]
 disallowWorkspaceCycles: true
 allowBuilds: {esbuild: true}

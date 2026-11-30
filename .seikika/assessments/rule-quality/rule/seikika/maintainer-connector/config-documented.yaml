@@ -1,54 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/maintainer-connector/config-documented
 rubric: rule-quality
-subjectHash: a2b00969bf79
-assessor: {kind: agent, name: cursor-assessor-10, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 07a22a559428
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      The rationale is that an operator should not have to read the source to
-      wire the connector in (.seikika/standards/connectors.yaml:97-100), but
-      the check is a substring test for `SEIKIKA_CONNECTOR_CONFIG`,
-      `--seikika` or `--listen` anywhere in the crate doc
-      (crates/seikika-connector-workspace/src/connectors.rs:119-123). Naming
-      the variable is not documenting its keys: github's doc lists them
-      (crates/seikika-connector-github/src/main.rs:3), but a doc that names
-      the variable with stale or no keys passes, and scim's real settings
-      (`SEIKIKA_SCIM_TOKEN`, crates/seikika-connector-scim/src/main.rs:6) are
-      not what the check looks for; it passes on the `--listen` mention.
+      config_documented in
+      crates/seikika-connector-workspace/src/connectors.rs accepts any one of
+      three substrings. A mention of --listen alone says nothing about
+      configuring the remote portal. See .seikika/standards/connectors.yaml
+      (config-documented).
     suggestion: >-
-      Require the doc to show the config shape: for an in-image connector, a
-      JSON object after `SEIKIKA_CONNECTOR_CONFIG` whose keys appear in the
-      source's config parsing; for a remote one, a usage line with the flags.
+      Check transport-specific instructions and a complete example against the
+      connector.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      A scratch crate whose only doc line was "Unlike `--seikika` flag ones,
-      it reads nothing." reported configDocumented true when run through
-      target/debug/seikika-connector-workspace. Any sentence containing one of
-      the three tokens, even one that denies it, passes
-      (crates/seikika-connector-workspace/src/connectors.rs:120-124).
-    suggestion: >-
-      Match a usage line (`seikika-connector-<name> --seikika`) or a config
-      object (`SEIKIKA_CONNECTOR_CONFIG`: `{...}`) rather than a bare token.
+      A doc line that simply names SEIKIKA_CONNECTOR_CONFIG clears the check
+      without describing valid input. See .seikika/standards/connectors.yaml
+      (config-documented).
+    suggestion: Test a bare variable mention and require a usable configuration example.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The fix names the crate doc and the exact tokens the check looks for
-      (connectors.yaml:93-96), and the evidence says the crate docs name
-      neither (:92), as pinned for crates/demo/unsafe in
-      .seikika/tests/standards.test.yaml:416-417.
+      The documented environment variable or flags in crate documentation
+      directly satisfy config_documented. See
+      .seikika/standards/connectors.yaml (config-documented).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      A yes/no rule with no number. Bronze follows the "how to configure it"
-      question in docs/design/connector-standards.md:20 and D73
-      (docs/decisions/D01M7W4FRJR0000000000000000.md).
+      The connectors scorecard rationale makes an operator-configurable
+      connector the first usable bronze milestone, before conformance and CI
+      evidence. See .seikika/standards/connectors.yaml (config-documented).
 summary: >-
-  The right bronze question with a token check: any crate doc that
-  mentions `SEIKIKA_CONNECTOR_CONFIG`, `--seikika` or `--listen` passes,
-  including one that says it reads nothing. All six live connectors
-  document real config, so the weakness is latent. Fix and level are fine;
-  the check should look for a config shape or usage line, not a word.
+  On the candidate's fixtures the rule returned 4 pass, 1 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

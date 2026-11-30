@@ -1,39 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-mcp/inputs-described
 rubric: assessment-quality
-subjectHash: 65a612ff7ece
+subjectHash: 33036612f84a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml.
-      The original says an empty description passes.
-      crates/seikika-cli/src/main.rs now trims strings and rejects blank and
-      non-string descriptions, with a regression test.
-    suggestion: >-
-      Re-evaluate the current test and distinguish nonblank text from semantic
-      quality or nested schema coverage.
+      The scanner requires each input description to be a nonblank string and
+      the get/query schemas provide examples of real formats and defaults. See
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml
+      and crates/seikika-cli/src/main.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers coverage of input names and usefulness of content.
-      .seikika/standards/cli.yaml defines the scope as listed properties.
+      Nonblank text can omit constraints, correctly identified as a limit
+      separate from the mechanical presence test. See
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml
+      and crates/seikika-cli/src/main.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The description unit regression in crates/seikika-cli/src/main.rs and
-      fixtures in .seikika/tests/standards.test.yaml let a reader check the
-      precise current behavior.
+      I agree with the presence pass and gameability failure because a
+      nonblank field description can omit formats or defaults. The MCP source
+      and documented silver requirement also support the fix and tier
+      judgments. See
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml
+      and crates/seikika-cli/src/main.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The remedy in .seikika/standards/cli.yaml names the tool schema at
-      crates/seikika-api/src/mcp.rs and the listed properties needing relevant
-      text.
+      Reviewing inputs separately can reveal weak descriptions but leaves the
+      original presence predicate unchanged. See
+      .seikika/assessments/rule-quality/rule/seikika/user-mcp/inputs-described.yaml
+      and crates/seikika-cli/src/main.rs.
+    suggestion: >-
+      Put expected formats or matched fixtures into the input-description
+      check if claiming semantic guidance.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/user-mcp/inputs-described.

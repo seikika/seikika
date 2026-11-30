@@ -1,42 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-connector/closes-snapshots
 rubric: assessment-quality
-subjectHash: cbb9806b0f04
+subjectHash: 76bc9409027b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml.
-      The substring finding in
-      crates/seikika-connector-workspace/src/connectors.rs holds. The original
-      says all six connectors call snapshot_complete, but
-      crates/seikika-connector-scim/src/main.rs is push-only and relies on the
-      exemption.
-    suggestion: >-
-      Correct the live inventory and distinguish push-only connectors from
-      connectors tested for snapshot completion.
+      The AST visitor records a call outside test functions. There is no
+      per-requested-kind runtime guarantee in that source bit. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers incomplete per-kind conversations and the
-      push-only bypass. Those are distinct from substring evidence in
-      .seikika/standards/connectors.yaml.
+      The primary captures the push-only exception and the distinction between
+      a real syntactic call and all resync branches completing. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The per-kind completion assertion in
-      crates/seikika-cli/src/conformance.rs supplies the relevant execution
-      check and crates/seikika-connector-workspace/src/connectors.rs shows the
-      static limitation.
+      I reach the same four judgments. An unreachable but genuine
+      snapshot_complete call makes intent and gameability fail; emitting
+      closure per resync kind and the documented silver placement remain
+      justified. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      Using the conformance result for required kinds would directly replace
-      the substring proxy in .seikika/standards/connectors.yaml.
+      Recording runtime evidence separately leaves this source-only rule
+      passing for an unreachable call. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-connector/closes-snapshots.yaml
+      and crates/seikika-connector-workspace/src/connectors.rs.
+    suggestion: >-
+      Recommend incorporating per-kind conformance into the assessed claim or
+      narrowing that claim.
 summary: >-
-  Reviewed in the connector, package and schema standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-connector/closes-snapshots.

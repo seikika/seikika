@@ -1,39 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-ci-speed
 rubric: assessment-quality
-subjectHash: b69069214f69
+subjectHash: 3934e6b92735
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-speed.yaml.
-      packages/github-actions/fragments/github-actions.yaml scores
-      cancellation and execution latency together for maintainers. The elapsed
-      time in crates/seikika-connector-github/src/runs.rs starts from
-      run_started_at, so queue delay is a separate unanswered question.
+      The duration rule checks entity.runs.p90Seconds against one threshold
+      and reports the measured branch. It does not provide job-level
+      attribution. (packages/github-actions/fragments/github-actions.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-speed.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers both runner waste and time to feedback.
-      docs/design/thresholds.md gives separate rationale for this card and the
-      reliability card.
+      Queue-to-result and consumed runner time differ; the existing two checks
+      do not cover the first for PRs.
+      (packages/github-actions/fragments/github-actions.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/runs.rs exposes the timing input and
-      .seikika/tests/standards.test.yaml checks timing and cancellation
-      records. The exact number of live workflows needs the original baseline,
-      while the rule behavior is reproducible.
+      I reach the same four verdicts. A short run after a long queue
+      distinguishes missing feedback coverage, and one aggregate p90 cannot
+      tell a maintainer which job to optimize.
+      (packages/github-actions/fragments/github-actions.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed queue-inclusive measurement targets the user-visible
-      feedback gap in packages/github-actions/fragments/github-actions.yaml;
-      the active concurrency suggestion still applies to its structural rule.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Collecting queue and stage durations can identify the repair target when
+      the current overall p90 fails.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-ci-speed.yaml)

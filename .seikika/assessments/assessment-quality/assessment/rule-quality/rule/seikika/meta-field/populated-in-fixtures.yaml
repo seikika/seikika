@@ -1,37 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-field/populated-in-fixtures
 rubric: assessment-quality
-subjectHash: 3823d1b1fda7
+subjectHash: 22b4192f99cf
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/meta-field/populated-in-fixtures.yaml
-      against the cited sources. The population collector in
-      crates/seikika-cli/src/model.rs counts derived non-null values,
-      including a fallback. The Rule links default and the presence predicate
-      are still in packages/meta-scoring/fragments/catalog.yaml.
+      with packages/meta-scoring/fragments/catalog.yaml. fixtureWithValue
+      greater than zero records at least one populated derived field. It does
+      not inspect whether the chosen value is representative, which the
+      primary notes separately.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes derived presence, source-key coverage and
-      whether the fix names the real input. It explains the role of the bronze
-      floor in docs/design/scorecards-for-scorecards.md.
+      The primary follows the connector mapping and computed-field routes,
+      examines arbitrary fixture values and explains the single-observation
+      bronze floor. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/populated-in-fixtures.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The source-key renames and fallback examples can be inspected in
-      packages/meta-scoring/fragments/catalog.yaml and compared with the count
-      from crates/seikika-cli/src/model.rs. The portal fixtures exercise zero
-      and positive population.
+      One populated fixture is sufficient under the comparison even if no
+      expected result refers to it. This distinguishes observation from
+      meaningful coverage. See packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggestions identify record provenance and the fixture to update.
-      The current fix in packages/meta-scoring/fragments/catalog.yaml now
-      tells the reader to use mapped source keys and populate computed
-      dependencies.
+      Pinning expected values for the mapped scenario and a missing-input case
+      gives the fixture evidence that a mere count cannot provide. See
+      packages/meta-scoring/fragments/catalog.yaml.

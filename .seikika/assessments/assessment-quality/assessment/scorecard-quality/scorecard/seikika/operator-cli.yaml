@@ -1,43 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/operator-cli
 rubric: assessment-quality
-subjectHash: 4b51eea9e8a8
+subjectHash: f8074f0c1777
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: fail
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml.
-      The layer and missing structured output concerns are visible in
-      .seikika/standards/cli.yaml. The factual claim that exit codes are
-      mentioned in help only for validate and test is contradicted by report
-      and doctor help in crates/seikika-cli/src/main.rs.
+      The operator layer is computed in .seikika/standards/cli.yaml from MCP
+      mapping and the command name. Saying the command metadata itself
+      supplies the layer conflates an input with the derived value. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml
+      and .seikika/standards/cli.yaml.
     suggestion: >-
-      Correct the help inventory and identify the specific operator commands
-      still missing an exit-code explanation.
+      Cite the computed layer expression and identify the underlying MCP
+      metadata separately.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original spans layer scope, structured output, and the test capture
-      behavior. Those are distinct weaknesses in .seikika/standards/cli.yaml
-      and .seikika/seikika.yaml.
+      The checks do collect help, docs, flags and exercise mentions but do not
+      bind executed exit status or output to the command. The primary
+      identifies this substantive limitation. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml
+      and .seikika/standards/cli.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The command declarations in crates/seikika-cli/src/main.rs and the
-      capture in .seikika/seikika.yaml are sufficient to reproduce the
-      reported gap between invoking a binary in a test and counting it as
-      exercised.
+      I agree with the four material judgments: coherent scope and ladder,
+      inadequate exercised exit-code coverage and uncertainty about
+      recognizing actual invocations. Correcting where the operator layer is
+      computed does not change those judgments. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml
+      and .seikika/standards/cli.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Fixing how helper invocations become evidence or naming an accepted test
-      path would address the exercised-rule finding in
-      .seikika/standards/cli.yaml. The source named there can be checked
-      directly.
+      Recording executed commands, expected exit codes and parseable output
+      would make the exercise claim verifiable. See
+      .seikika/assessments/scorecard-quality/scorecard/seikika/operator-cli.yaml
+      and .seikika/standards/cli.yaml.
 summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.
+  Independent reassessment of scorecard-quality on
+  scorecard:seikika/operator-cli.

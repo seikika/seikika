@@ -1,26 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: ffe910bb68e3
+subjectHash: 2795bd9e5544
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs checks reference bytes,
-      reordered input and concrete plan edits. It now asserts that equivalent
-      recomputes yield an empty plan.
+      crates/seikika-derive/tests/reference.rs covers a complete recompute,
+      reordered records, equivalent inputs and field-level plan differences.
+      The release candidate passed all four integration tests including
+      hand-written expectations.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs pins the complete five-file
-      output set and compares bytes against
-      examples/reference-portal/tools/reference.py's fixtures.
+      crates/seikika-derive/tests/reference.rs compares emitted bytes to the
+      reference portal files and separately checks the plan for tuple and
+      option changes. Running examples/reference-portal/tools/reference.py
+      --check also produced zero failed assertions.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the Rust integration suite and
-      independently regenerates and checks the reference model with pinned
-      Python dependencies.
+      .github/workflows/ci.yml runs cargo test --locked and independently
+      checks the Python reference model. I ran the Rust reference test against
+      the candidate lockfile and the Python oracle against the tracked
+      fixtures, without an external service.

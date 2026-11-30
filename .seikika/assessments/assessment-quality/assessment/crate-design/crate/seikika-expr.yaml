@@ -1,36 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-expr
 rubric: assessment-quality
-subjectHash: 2a259585f83f
+subjectHash: 567169accf2a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/crate-design/crate/seikika-expr.yaml against the
-      cited sources. crates/seikika-expr/src/lib.rs describes expression
-      checking and evaluation and tests that outputs are available at the
-      postcondition site. crates/seikika-expr/src/eval.rs keeps engine types
-      behind wrappers, consistent with the assessment.
+      crates/seikika-expr/src/eval.rs stores the CEL Value in a crate-private
+      field and exposes ExprValue and Scope. crates/seikika-derive/src/lib.rs
+      imports these wrappers.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers the crate purpose, caller-facing API, dependency
-      boundary, conversion, lazy lists and caller-specific variable checks.
-      crates/seikika-expr/src/analysis.rs tests the conservative extraction
-      used by list filtering.
+      The wrapper claim and the missing-input risk have different evidence.
+      crates/seikika-expr/src/known.rs tests that partial input cannot become
+      an exemption, and crates/seikika-derive/tests/reference.rs tests
+      expressions in the scoring pipeline.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      A second reviewer can trace site-specific bindings in
-      crates/seikika-expr/src/lib.rs and value conversion tests in
-      crates/seikika-expr/src/eval.rs. The recorded test count is historical.
+      The public signatures in crates/seikika-expr/src/eval.rs do not return
+      the underlying CEL value. The named partial-record test in
+      crates/seikika-expr/src/known.rs checks the outcome cited in the
+      primary.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The additional cross-site tests and CEL conformance work tie to the
-      explicitly named residual gaps in crates/seikika-expr/src/lib.rs and
-      docs/questions.md.
+      No repair is proposed for this all-pass assessment. The adapter boundary
+      in crates/seikika-expr/src/eval.rs and executable negative case in
+      crates/seikika-expr/src/known.rs support that choice.

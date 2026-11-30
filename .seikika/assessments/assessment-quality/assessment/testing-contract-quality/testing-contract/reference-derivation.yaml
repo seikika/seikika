@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:reference-derivation
+rubric: assessment-quality
+subjectHash: 62d27f114717
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+at: 2026-11-30
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      crates/seikika-derive/tests/reference.rs asserts the expected files,
+      reverse-order recomputation, empty no-change plan and a concrete
+      semantic diff. The Rust receipt lists all four test names, and
+      examples/reference-portal/tools/reference.py --check reported zero
+      failed assertions.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      .seikika/testing/contracts.yaml requires deterministic recomputation
+      plus meaningful plan changes. Comparing emitted file contents with
+      tracked expected bytes in crates/seikika-derive/tests/reference.rs
+      addresses an independent surface from the separate plan assertions.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The four named tests and their byte and tuple assertions are visible in
+      crates/seikika-derive/tests/reference.rs. The independent Python oracle
+      uses the committed reference fixtures, and both commands appear in
+      .github/workflows/ci.yml.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      No corrective suggestion is required by the primary. The explicit
+      expected artifacts and reversed input order in
+      crates/seikika-derive/tests/reference.rs justify its positive verdicts.

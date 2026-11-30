@@ -1,37 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:acme/app-approval
 rubric: assessment-quality
-subjectHash: d138b1be8aee
+subjectHash: ba01a32ec51b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/acme/app-approval.yaml.
-      examples/reference-portal/seikika.yaml defines an approval snapshot and
-      one comparison rule for each approved app.
-      docs/examples/approved-github-apps.md presents periodic review as a
-      separate policy.
+      The sole bronze predicate compares permission maps. Review dates and a
+      steward exist alongside that map and the failing rule gives no changed
+      permission in evidence. (examples/reference-portal/seikika.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/acme/app-approval.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment considers snapshot correctness, a missing review date
-      gate and whether failure evidence locates the change. All three are
-      distinct in examples/reference-portal/seikika.yaml.
+      The primary misses a second substantive gap: exact map equality treats
+      removing a permission as a change requiring reapproval, although the
+      stated rationale concerns requesting more access.
+      (examples/reference-portal/seikika.yaml)
+    suggestion: >-
+      Include a narrowed permission case and distinguish reduced access from
+      escalation.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The snapshot entries and rule in examples/reference-portal/seikika.yaml
-      allow checking the comparison without needing access to a live app.
+      I reach the same four verdicts: the single-signal ladder is coherent,
+      while permission-map equality leaves both expiry coverage and the
+      actionable permission diff absent. The additional narrowing-permission
+      example strengthens the existing gap verdict.
+      (examples/reference-portal/seikika.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding evidence for the changed permission and a snapshot location in
-      examples/reference-portal/seikika.yaml would directly address the
-      remediation finding.
-summary: >-
-  Independently checked the scorecard assessment against the current
-  declarations, docs and executable checks.
+      An expiry fixture and a before/after permission diff would make review
+      cadence measurable and give security a usable finding.
+      (.seikika/assessments/scorecard-quality/scorecard/acme/app-approval.yaml)

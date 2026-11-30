@@ -1,39 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-python
 rubric: assessment-quality
-subjectHash: 795d3bb591b2
+subjectHash: 1cb1ca0b4ffb
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-python.yaml.
-      The runner in .seikika/seikika.yaml invokes Ruff with repository
-      settings and the card consumes normalized diagnostics. ruff.toml defines
-      that lint scope.
+      ruff.toml enables PGH004 and RUF100 in addition to default linting. The
+      repository invokes the tool through the SARIF binding; no B or S family
+      is expressly selected. (.seikika/seikika.yaml and
+      packages/sarif/fragments/sarif.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-python.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment considers a one-tool, one-level card and the difference
-      between current lint coverage and optional families. The SARIF design in
-      packages/sarif/fragments/sarif.yaml supports that framing.
+      The stated concern is diagnostics from the configured Ruff tool. The
+      primary treats lack of another lint family as a failing gap without
+      citing a requirement for a Python security guarantee.
+      (.seikika/seikika.yaml and packages/sarif/fragments/sarif.yaml)
+    suggestion: >-
+      Limit the judgment to the configured lint contract or cite a separate
+      requirement for security coverage.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Ruff 0.14.0 produced zero policy findings and 11 findings under the
-      expanded selection at e8bcf527. The recorded inputs and command in
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-15/reproductions.md
-      substantiate the coverage gap and preserve the changed URL diagnostic
-      count.
+      Enabled lint families and diagnostics are reproducible; whether broader
+      security checks belong here remains an unsupported scope preference.
+      (.seikika/seikika.yaml and packages/sarif/fragments/sarif.yaml)
+    suggestion: Identify the maintainer decision this added family supports.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The suggested additions belong in ruff.toml or the documented tool scope
-      in .seikika/seikika.yaml, with suppressed findings justified
-      individually.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      Documenting the scope clarifies interpretation; the suggested targeted
+      test would evaluate a new rule, but does not by itself add it to Ruff
+      coverage.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-python.yaml)
+    suggestion: >-
+      Specify the rule/configuration change and verify detection of the chosen
+      case.

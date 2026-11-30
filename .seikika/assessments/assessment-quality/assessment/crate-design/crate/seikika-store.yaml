@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-store
 rubric: assessment-quality
-subjectHash: 00e154e2720f
+subjectHash: f030fb885b8a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor:
+  kind: agent
+  name: Codex independent release reviewer OCR
+  model: GPT-6
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/crate-design/crate/seikika-store.yaml against the
-      cited sources. The public pool and leader return type are visible in
-      crates/seikika-store/src/pg.rs. The in-memory revision test in
-      crates/seikika-store/src/lib.rs retains the highest revision, while the
-      PostgreSQL write path enforces the next revision. The crate
-      documentation was corrected during this review.
+      crates/seikika-store/src/pg.rs declares a public PgPool, and
+      crates/seikika-api/src/state.rs stores Option<PgStore>. These are direct
+      evidence of cross-crate dependency on the durable implementation.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers scope, callers, driver coupling and tests.
-      crates/seikika-authz/src/openfga.rs and crates/seikika-cli/src/server.rs
-      confirm the cross-crate PostgreSQL coupling, and
-      scripts/m2-acceptance.sh covers part of the backend behavior.
+      crates/seikika-store/src/lib.rs tests an atomic conflict and
+      scripts/m2-acceptance.sh compares snapshots after restart. The primary
+      correctly distinguishes these from concurrent failure during migrations.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      Compare the trait and memory implementation in
-      crates/seikika-store/src/lib.rs with the PostgreSQL implementation in
-      crates/seikika-store/src/pg.rs, and compare the existing in-process
-      tests with scripts/m2-acceptance.sh and scripts/m3-acceptance.sh to
-      verify the coverage claims.
+      The public pool and the migration advisory lock are both visible in
+      crates/seikika-store/src/pg.rs. The restart assertions in
+      scripts/m2-acceptance.sh give a separate check on the scope of the
+      existing coverage.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed opaque leader guard, narrower dependency boundary and
-      shared revision test point to the relevant types and write paths in
-      crates/seikika-store/src/pg.rs and crates/seikika-store/src/lib.rs.
+      Making the pool private would remove the leak in
+      crates/seikika-store/src/pg.rs. The two-session migration retry
+      suggested in the assessment would exercise a different failure than the
+      existing restart case in scripts/m2-acceptance.sh.

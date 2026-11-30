@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Run release entry points against a loopback registry with no public writes."""
+
+import base64
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import threading
+import unittest
+from urllib.parse import unquote
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Registry(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, data):
+        body = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = unquote(self.path)
+        if path not in self.server.records:
+            self.reply(404, {"error": "not found"})
+        else:
+            self.reply(200, self.server.records[path])
+
+    def do_PUT(self):
+        doc = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        name = doc["name"]
+        if name == self.server.interrupt:
+            self.reply(403, {"error": "temporary publication refusal"})
+            return
+        (version,) = doc["versions"]
+        path = f"/{name}/{version}"
+        if path in self.server.records:
+            self.reply(409, {"error": "already published"})
+            return
+        (attachment,) = doc["_attachments"].values()
+        data = base64.b64decode(attachment["data"], validate=True)
+        digest = "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode()
+        self.server.records[path] = {
+            "name": name,
+            "version": version,
+            "dist": {"integrity": digest},
+        }
+        self.server.uploads.append(name)
+        self.reply(201, {"ok": True})
+
+
+class PublicationIntegrity(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.work = Path(directory.name)
+        registry = ThreadingHTTPServer(("127.0.0.1", 0), Registry)
+        self.addCleanup(registry.server_close)
+        threading.Thread(target=registry.serve_forever, daemon=True).start()
+        self.addCleanup(registry.shutdown)
+        self.registry = registry
+        registry.records = {}
+        registry.uploads = []
+        registry.interrupt = None
+        self.url = f"http://127.0.0.1:{registry.server_port}"
+        self.output = self.work / "output"
+        self.env = {
+            **{
+                key: value
+                for key, value in os.environ.items()
+                if not key.lower().startswith("npm_config_")
+            },
+            "RUNNER_TEMP": str(self.work),
+            "GITHUB_OUTPUT": str(self.output),
+            "npm_config_userconfig": str(self.work / "npmrc"),
+            "npm_config_globalconfig": str(self.work / "globalrc"),
+            "npm_config_cache": str(self.work / "cache"),
+        }
+        for key in (
+            "NPM_TOKEN",
+            "NODE_AUTH_TOKEN",
+            "ACTIONS_ID_TOKEN_REQUEST_URL",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+        ):
+            self.env.pop(key, None)
+        (self.work / "npmrc").write_text(
+            f"@seikika:registry={self.url}\n//127.0.0.1:{registry.server_port}/:_authToken=local-test\n"
+        )
+
+    def command(self, args, success=True):
+        self.output.write_text("")
+        result = subprocess.run(
+            args, cwd=self.work, env=self.env, text=True, capture_output=True
+        )
+        self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
+        return result
+
+    def tarball(self, name, content):
+        directory = self.work / "npm-packages"
+        directory.mkdir(exist_ok=True)
+        with tarfile.open(directory / f"seikika-{name}-1.0.0.tgz", "w:gz") as tar:
+            manifest = json.dumps(
+                {"name": f"@seikika/{name}", "version": "1.0.0"}
+            ).encode()
+            for path, data in [
+                ("package/package.json", manifest),
+                ("package/index.js", content),
+            ]:
+                entry = tarfile.TarInfo(path)
+                entry.size = len(data)
+                tar.addfile(entry, io.BytesIO(data))
+
+    def test_npm_partial_upload_retry_and_version_collision(self):
+        workflow = yaml.safe_load(
+            (ROOT / ".github/workflows/publish-npm.yml").read_text()
+        )
+        upload = next(
+            step["run"]
+            for step in workflow["jobs"]["publish"]["steps"]
+            if step.get("id") == "upload"
+        )
+        # Only substitute the origin in the actual workflow. npm and curl are real.
+        self.assertIn("--registry=https://registry.npmjs.org", upload)
+        command = [
+            "bash",
+            "-euo",
+            "pipefail",
+            "-c",
+            upload.replace("https://registry.npmjs.org", self.url),
+        ]
+        self.env["npm_config_registry"] = self.url
+        self.env["APPROVED_PACKAGES"] = "ui astro-report"
+        for name in ("ui", "astro-report"):
+            self.tarball(name, b"module.exports = 1")
+        # A known conflict in the second package must stop the first upload.
+        key = "/@seikika/astro-report/1.0.0"
+        self.registry.records[key] = {
+            "name": "@seikika/astro-report",
+            "version": "1.0.0",
+            "dist": {"integrity": "different"},
+        }
+        self.command(command, success=False)
+        self.assertEqual(self.registry.uploads, [])
+        del self.registry.records[key]
+        self.registry.interrupt = "@seikika/astro-report"
+        self.command(command, success=False)
+        self.assertEqual(self.registry.uploads, ["@seikika/ui"])
+        self.registry.interrupt = None
+        self.command(command)
+        self.command(command)
+        self.assertEqual(
+            self.registry.uploads, ["@seikika/ui", "@seikika/astro-report"]
+        )
+        self.tarball("ui", b"module.exports = 2")
+        result = self.command(command, success=False)
+        self.assertIn("differs from the verified tarball", result.stderr)
+        self.assertEqual(len(self.registry.uploads), 2)
+        self.env["APPROVED_PACKAGES"] = "astro-report"
+        self.command(command)
+
+    def test_crates_partial_index_collision_yank_and_final_verification(self):
+        shutil.copyfile(ROOT / "rust-toolchain.toml", self.work / "rust-toolchain.toml")
+        for package in ("seikika-cli", "seikika-test"):
+            directory = self.work / package
+            (directory / "src").mkdir(parents=True)
+            (directory / "src/lib.rs").touch()
+            (directory / "Cargo.toml").write_text(
+                f'[package]\nname="{package}"\nversion="1.0.0"\nedition="2021"\n'
+            )
+        (self.work / "Cargo.toml").write_text(
+            '[workspace]\nmembers=["seikika-cli","seikika-test"]\nresolver="2"\n'
+        )
+        self.env["CARGO_TARGET_DIR"] = str(self.work / "target")
+        self.command(["cargo", "generate-lockfile", "--offline"])
+        self.command(
+            [
+                "cargo",
+                "package",
+                "--workspace",
+                "--offline",
+                "--locked",
+                "--no-verify",
+                "--allow-dirty",
+            ]
+        )
+        # Route only the canonical sparse index to this server.
+        real_curl = shutil.which("curl")
+        wrapper = self.work / "curl"
+        wrapper.write_text(
+            '#!/usr/bin/env bash\nset -eu\nargs=("$@")\nurl=${args[-1]}\n'
+            '[[ "$url" == https://index.crates.io/* ]]\n'
+            'args[-1]="$LOCAL_INDEX/${url#https://index.crates.io/}"\nexec "$REAL_CURL" "${args[@]}"\n'
+        )
+        wrapper.chmod(0o755)
+        self.env.update(
+            LOCAL_INDEX=self.url,
+            REAL_CURL=real_curl,
+            PATH=str(self.work) + os.pathsep + self.env["PATH"],
+        )
+        command = ["node", ROOT / "scripts/release/crate-index.ts"]
+        self.command([*command, "plan"])
+        fields = dict(
+            line.split("=", 1) for line in self.output.read_text().splitlines()
+        )
+        self.assertEqual(
+            fields["packages"], "--package seikika-cli --package seikika-test"
+        )
+        self.env["RELEASE_ARCHIVES"] = fields["archives"]
+        for name, expected in json.loads(fields["archives"]).items():
+            path = self.work / f"target/package/{name}-1.0.0.crate"
+            self.assertEqual(
+                expected["sha256"], hashlib.sha256(path.read_bytes()).hexdigest()
+            )
+            self.registry.records["/se/ik/" + name] = {
+                "name": name,
+                "vers": "1.0.0",
+                "cksum": expected["sha256"],
+                "yanked": False,
+            }
+        record = self.registry.records.pop("/se/ik/seikika-test")
+        self.command([*command, "plan"])
+        self.assertIn("packages=--package seikika-test\n", self.output.read_text())
+        self.command([*command, "verify"], success=False)
+        self.registry.records["/se/ik/seikika-test"] = record
+        self.command([*command, "verify"])
+        for override in ({"yanked": True}, {"cksum": "f" * 64}):
+            self.registry.records["/se/ik/seikika-test"] = {**record, **override}
+            for mode in ("plan", "verify"):
+                result = self.command([*command, mode], success=False)
+                self.assertIn("yanked or differs", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

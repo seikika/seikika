@@ -965,56 +965,6 @@
         ]
       }
     },
-    "meta-assessment": {
-      "assessment:assessment-quality/assessment:crate-design/crate:seikika-derive": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
-        "cites-everything": [
-          "55caed82"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/adopt": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/build": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/deploy": {
-        "cites-everything": [
-          "ba345f2b"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/discover": {
-        "cites-everything": [
-          "833e4fc9"
-        ],
-        "cites-for-findings": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/test": {
-        "cites-everything": [
-          "833e4fc9"
-        ]
-      },
-      "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
-        "cites-everything": [
-          "39ff95fd"
-        ]
-      }
-    },
     "meta-connector": {
       "connector:acme/git-files": {
         "refreshable": [
@@ -2619,9 +2569,7 @@
       },
       "rubric:seikika/testing-contract-quality": {
         "discriminates": [
-          "91bfac6e",
-          "bec0e3dd",
-          "da2c1930"
+          "bec0e3dd"
         ]
       },
       "rubric:seikika/writing-quality": {
@@ -3625,6 +3573,9 @@
       "action:actions/checkout": {
         "level": "bronze"
       },
+      "action:actions/create-github-app-token": {
+        "level": "bronze"
+      },
       "action:actions/deploy-pages": {
         "level": "bronze"
       },
@@ -3831,6 +3782,12 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "skipped"
       },
+      "workflow:.github/actions/merged-release/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "bronze",
         "unknown": [
@@ -4011,6 +3968,12 @@
       "workflow:.github/actions/build-embedded-ui/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/merged-release/action.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/ci.yml": {
         "level": "gold"
       },
@@ -4079,6 +4042,12 @@
     },
     "maintainer-ci-speed": {
       "workflow:.github/actions/build-embedded-ui/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/merged-release/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/setup-release-tools/action.yml": {
         "level": "skipped"
       },
       "workflow:.github/workflows/ci.yml": {
@@ -5286,7 +5255,13 @@
       "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -6249,6 +6224,9 @@
       "package-json:scripts/playwright-ci/package.json": {
         "level": "gold"
       },
+      "package-json:scripts/release/package.json": {
+        "level": "gold"
+      },
       "package-json:sites/good-standard-bad-standard/package.json": {
         "level": "gold"
       }
@@ -7070,10 +7048,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-derive": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-exec": {
         "level": "gold"
@@ -8114,10 +8089,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/test": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:operator/validate": {
         "level": "gold"
@@ -8126,10 +8098,7 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/adopt": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/author": {
         "level": "gold"
@@ -8141,41 +8110,52 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:package-author/test": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/build": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/deploy": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/discover": {
-        "failing": {
-          "cites-everything": 1,
-          "cites-for-findings": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/monitor": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:sdlc-stage-quality/sdlc-stage:user/test": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:storybook-review-quality/storybook-review:portal": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:action-lifecycle": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:module-coupling": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:reference-derivation": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:writing-quality/site-page:npm/site/src/content/docs/operators/standards.md": {
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-api": {
         "level": "gold"
@@ -9312,10 +9292,7 @@
         "level": "gold"
       },
       "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/standards.md": {
         "level": "gold"
@@ -12090,7 +12067,7 @@
       },
       "rubric:seikika/testing-contract-quality": {
         "failing": {
-          "discriminates": 3
+          "discriminates": 1
         },
         "level": "silver"
       },

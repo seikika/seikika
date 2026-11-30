@@ -1,38 +1,49 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:operator/preview
 rubric: assessment-quality
-subjectHash: bf6e30cad559
+subjectHash: 798bf4732fde
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      The operator preview entry has empty commands and checks, a designed
+      status, and an explicit no-preview-deploys gap. The source document
+      describes a future lifecycle. See
       .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/preview.yaml
-      against the cited sources. The exit and empty checks are still present
-      in .seikika/sdlc/stages/operator.yaml. docs/design/sdlc.md specifies the
-      PR deployment lifecycle, and crates/seikika-cli/src/main.rs has no
-      preview lifecycle subcommand.
+      and .seikika/sdlc/stages/operator.yaml.
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment covers the six stage criteria and distinguishes reusing
-      the image from having a deployable workflow. The image build and release
-      archive verification are visible in image/Dockerfile and
-      .github/workflows/image.yml.
+      The release-grade-artifact pass rests on a design for a stage that
+      currently cannot execute. Artifact pedigree of a proposed preview cannot
+      demonstrate that a real preview used it. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/preview.yaml
+      and .seikika/sdlc/stages/operator.yaml.
+    suggestion: >-
+      Make that criterion unsure until a preview runs from a verified release
+      artifact.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Compare commands and checks in .seikika/sdlc/stages/operator.yaml with
-      seikika --help and the adapters in docs/design/sdlc.md. This reproduces
-      the missing exit and missing exercised references without a deployment
-      account.
+      I reproduce the failures for an unimplemented preview workflow, but
+      cannot reproduce the affirmative released-artifact verdict. The current
+      stage provides no executable preview whose deployed digest can be
+      checked. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/preview.yaml
+      and .seikika/sdlc/stages/operator.yaml.
+    suggestion: >-
+      Mark artifact use uncertain until a real preview receipt identifies its
+      released base digest.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The assessment proposes a compose adapter with a readiness probe and
-      teardown, plus an interim fixture recipe using seikika serve from
-      crates/seikika-cli/src/main.rs. These address the separate lifecycle and
-      local-operability findings.
+      A real preview setup/teardown receipt, scoped credentials, a measured
+      local check and a second portal address the current concrete gaps. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/operator/preview.yaml
+      and .seikika/sdlc/stages/operator.yaml.
+summary: >-
+  Independent reassessment of sdlc-stage-quality on
+  sdlc-stage:operator/preview.

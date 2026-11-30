@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-crate/independently-reviewed
 rubric: assessment-quality
-subjectHash: b1d76ebfafcc
+subjectHash: 4d06b0e709e5
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-crate/independently-reviewed.yaml.
-      .seikika/standards/crates.yaml uses the independent verdict, based on
-      crates/seikika-connect/src/assessment.rs. The original treats a declared
-      author name as weak identity evidence, which remains true for the
-      expanded contributors list.
+      The Crate rule demands a fresh record and a passing linked independent
+      review. crates/seikika-connect/src/assessment.rs verifies recorded
+      author sets, and they are supplied in the assessment files.
+      (.seikika/assessments/rule-quality/rule/seikika/review-crate/independently-reviewed.yaml,
+      .seikika/standards/crates.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original separates a distinct reviewer, current versions and a
-      meaningful citation. Those are distinct conditions in
-      crates/seikika-connect/src/assessment.rs.
+      The useful distinction is between disjoint declared authors and
+      authenticated authors. The primary identifies it and the separate brief
+      required by the fix. (.seikika/standards/crates.yaml,
+      docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The conflict and grounding cases in
-      crates/seikika-connect/src/assessment.rs and the crate fixtures in
-      .seikika/tests/standards.test.yaml allow rechecking each condition.
+      The author-name fields and grounding requirements are inspectable in the
+      schema and the review linker; no inference about a specific person's
+      identity is required. (.seikika/standards/crates.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The fix in .seikika/standards/crates.yaml names the underlying
-      assessment identity and the independent review needed to close the
-      finding.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Binding the reviewer identity to independently verifiable authorship
+      would change the trust assumption behind the finding.
+      (.seikika/standards/crates.yaml)

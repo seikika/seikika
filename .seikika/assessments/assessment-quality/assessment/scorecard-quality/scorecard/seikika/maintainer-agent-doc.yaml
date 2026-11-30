@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-agent-doc
 rubric: assessment-quality
-subjectHash: a3662822aa06
+subjectHash: 44b367f587d8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-agent-doc.yaml
-      against the cited sources. The shared instruction artifact and the
-      canonical-file exceptions match .seikika/standards/agent-docs.yaml. The
-      design table in docs/design/agents-md-standards.md was corrected during
-      this review so the two safety rules match the bronze floor.
+      The checks cover canonical instructions, resolving links, declared
+      commands and recognized CI execution. The canonical-file and command
+      examples support the ladder. (.seikika/standards/agent-docs.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-agent-doc.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers all four criteria and distinguishes defects within
-      existing checks from missing policy. It compares the checks against the
-      adopted agent instruction requirements in
-      docs/design/agents-md-standards.md.
+      The distinction between recognized commands and a working setup is real:
+      both files can name a command whose prerequisite is missing.
+      (.seikika/standards/agent-docs.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The level and alias guards are visible in
-      .seikika/standards/agent-docs.yaml. The partial and focused assertions
-      in .seikika/tests/standards.test.yaml show the repair evidence for the
-      missing command, budget and decision-log checks.
+      I also judge the CI-coverage and command fixes actionable and the
+      clean-setup evidence missing: a command can appear in both files while
+      its prerequisite is absent from the instructions.
+      (.seikika/standards/agent-docs.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The fixes already identify the instruction file and the missing command
-      or link. The worked partial case is traceable through
-      .seikika/tests/standards.test.yaml to the rules in
-      .seikika/standards/agent-docs.yaml.
+      A clean-environment rehearsal of an instruction would supply the
+      observed setup evidence the primary calls for.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-agent-doc.yaml)

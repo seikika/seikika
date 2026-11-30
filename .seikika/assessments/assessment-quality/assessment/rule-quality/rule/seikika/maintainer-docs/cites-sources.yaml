@@ -1,37 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-docs/cites-sources
 rubric: assessment-quality
-subjectHash: 0fa4b7481597
+subjectHash: ee74c20c21d7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
+      I compared
       .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/cites-sources.yaml
-      against the cited sources.
-      crates/seikika-connector-workspace/src/main.rs sets hasSources from a
-      heading match alone, while .seikika/standards/docs.yaml motivates the
-      rule in terms of giving readers primary sources they can consult.
+      with .seikika/standards/docs.yaml. The hasSources boolean and
+      design-area exception check a heading rather than the supporting claims.
+      A heading with no sources is therefore a relevant negative case.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers heading versus content, the actual failure
-      message, the fix and the silver placement in
-      .seikika/standards/docs.yaml.
+      The review covers the design-only scope, an empty section, the
+      documented remediation and the intended silver progression. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-docs/cites-sources.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The hasSources predicate in
-      crates/seikika-connector-workspace/src/main.rs never reads the section
-      contents, and .seikika/tests/standards.test.yaml establishes the
-      missing-heading case.
+      The Markdown check in crates/seikika-connector-workspace/src/main.rs
+      permits a direct comparison of a bare Sources heading with an actual
+      source reference. See .seikika/standards/docs.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A fixture for an empty section and a check for usable entries would
-      address the finding in crates/seikika-connector-workspace/src/main.rs.
-      The assessment claims no guarantee of source quality from that proposed
-      check alone.
+      Require a resolvable source under that heading and inspect whether it
+      supports the factual statement. See .seikika/standards/docs.yaml.

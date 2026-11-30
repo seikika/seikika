@@ -1,36 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/sdlc-stage/status-known
 rubric: assessment-quality
-subjectHash: 04dde219670c
+subjectHash: f1a18713a5d7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/sdlc-stage/status-known.yaml
-      against the cited sources. The four values, evidence text, and file
-      named by the fix match .seikika/standards/sdlc.yaml. Its layer
-      computation treats missing as a literal status and separately checks
-      documentation.
+      The stage vocabulary is exactly the four values listed in both predicate
+      and fix. The unknown-status fixture exercises that boundary.
+      (.seikika/assessments/rule-quality/rule/seikika/sdlc-stage/status-known.yaml,
+      .seikika/standards/sdlc.yaml, .seikika/tests/standards.test.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment evaluates validity, resistance to evasion, remediation
-      and bronze placement. The truth of a valid status is outside the
-      membership test in .seikika/standards/sdlc.yaml.
+      The primary correctly limits intent to whether the status is known.
+      Claiming completion improperly belongs to built and gaps, separate
+      rules. (.seikika/standards/sdlc.yaml,
+      .seikika/tests/standards.test.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The demo-gap and demo-done assertions in
-      .seikika/tests/standards.test.yaml verify the unknown-status evidence
-      and an allowed status. The full membership list is in
-      .seikika/standards/sdlc.yaml.
+      The explicit enumeration directly yields the result for any input,
+      including a misspelled status. (.seikika/standards/sdlc.yaml,
+      .seikika/tests/standards.test.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The existing fix in .seikika/standards/sdlc.yaml names the field and
-      every accepted value. An assessment with four passing criteria needs no
-      corrective suggestion.
+      There are no adverse verdicts. The stated repair chooses one of four
+      accepted values in the named field and is sufficient.
+      (.seikika/standards/sdlc.yaml)

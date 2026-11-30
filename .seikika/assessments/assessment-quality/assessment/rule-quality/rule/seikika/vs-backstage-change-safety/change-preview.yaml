@@ -1,36 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-change-safety/change-preview
 rubric: assessment-quality
-subjectHash: 12f49ad7b369
+subjectHash: 97ed8f04c2df
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-change-safety/change-preview.yaml
-      against the cited sources. crates/seikika-cli/src/main.rs:902-921
-      derives both manifests from the candidate portal fixtures, and
-      experiments/backstage-compare/facts.yaml:43-47 supplies the broader
-      boolean that experiments/backstage-compare/snapshot.py:86 copies.
+      The fixed fact cites a manifest diff; that observation does not verify
+      previews of changes arriving through a live ingest. The primary
+      accurately distinguishes those scopes.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-change-safety/change-preview.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers what local plan actually compares, the ease of
-      editing the scored input, the missing refresh step and the registered
-      boolean in experiments/backstage-compare/README.md:50.
+      The author catches both overly broad change-safety language and the
+      editable snapshot input. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The local plan implementation in crates/seikika-cli/src/main.rs and
-      experiments/backstage-compare/snapshot.py:79-89 show how a manifest
-      result can change independently of the benchmark record.
+      Replaying a manifest edit and a separately ingested edit can distinguish
+      supported preview categories.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The suggested manifest-only scope and a harness assertion on the JSON
-      plan would address the failures.
-      crates/seikika-derive/tests/reference.rs supplies examples of checking
-      concrete plan edits.
+      Splitting preview inputs and verifying each supported class would
+      directly address the scope and reproducibility problems.
+      (.seikika/standards/backstage-comparison.yaml)

@@ -1,49 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/meta-rule/readable
 rubric: rule-quality
-subjectHash: 5447c6c838bc
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-24
+subjectHash: 18dd30a93cb7
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
-    verdict: pass
+    verdict: fail
     reason: >-
-      The count comes from the parsed CEL AST
-      (crates/seikika-cli/src/meta.rs:182-188, via seikika_expr::analysis), so
-      formatting and identifier length don't change it, and the number of
-      nodes is a fair stand-in for how much a reader must hold at once. The
-      check is at
-      https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L484-L490.
+      A 30-node ceiling for a CEL condition bounds size but cannot ensure
+      human-readable naming or equivalent readability at the same size. See
+      packages/meta-scoring/fragments/catalog.yaml (readable).
+    suggestion: >-
+      Describe this as a complexity budget and check readability
+      independently.
   - criterion: hard-to-game
-    verdict: pass
+    verdict: fail
     reason: >-
-      Moving logic into a computed field is the intended fix, and such fields
-      are scored by meta-field's `computed-readable` (at most 60 nodes, no
-      nested loops,
-      https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L800-L813).
-      Splitting a check into two rules or moving logic into the connector is
-      also the right thing.
+      Indirection through a computed field can reduce the check to a single
+      field reference while hiding the original complexity. See
+      packages/meta-scoring/fragments/catalog.yaml (readable).
+    suggestion: >-
+      Review extracted computations with their own complexity and explanation
+      requirements.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The fix names where to move the logic (a computed field or the
-      connector,
-      https://github.com/seikika/seikika/blob/05510a57fafd8707979370858b578b78b935cf0e/portal/standards/meta.yaml#L494-L496),
-      and the evidence gives the node count against 30.
+      Splitting logic into named computations reduces the size of the direct
+      comparison, as the evidence and fix request. See
+      packages/meta-scoring/fragments/catalog.yaml (readable).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      docs/design/thresholds.md:41 states 30 as measured (over 219 rules,
-      median 5, 95th percentile 16, maximum 25) and justifies the move from
-      gold to silver: every rule meets it, so it is a guard, not what makes
-      gold.
+      docs/design/thresholds.md records 219 rules with median five nodes, 95th
+      percentile 16 and maximum 25 for the chosen silver ceiling of 30. See
+      packages/meta-scoring/fragments/catalog.yaml (readable).
 summary: >-
-  Re-assessed after the rule gained a rationale: its check, evidence, fix
-  and level are the same as on main, as is the code the reasons cite, so
-  the verdicts stand; line numbers are updated for the rationale lines
-  inserted above them. The rationale states the why without claiming more
-  than the check sees. The only change since the last assessment is the
-  level, gold to silver, and docs/design/thresholds.md:41 justifies it.
-  The portal tests pin only its fail outcome
-  (.seikika/tests/standards.test.yaml:251-276), which meta-rule's
-  pins-both-outcomes reports separately.
+  On the candidate's fixtures the rule returned 8 pass, 1 fail and 0
+  unknown. Direct rule assertions covered fail.

@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/review-scorecard/assessed
 rubric: assessment-quality
-subjectHash: 03931db387b2
+subjectHash: d3234ea121dd
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/review-scorecard/assessed.yaml.
-      packages/meta-scoring/fragments/catalog.yaml checks freshness against
-      the declared scorecard and assessment rubric. Silver does not verify the
-      content claim itself.
+      The silver predicate reads the current scorecard-quality review state.
+      The corrected example of copying new hashes describes a file that can
+      claim freshness without new judgment.
+      (.seikika/assessments/rule-quality/rule/seikika/review-scorecard/assessed.yaml,
+      packages/meta-scoring/fragments/catalog.yaml, docs/design/thresholds.md)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers the scorecard hash and ability to write a weak
-      but current review. packages/meta-scoring/fragments/catalog.yaml
-      differentiates currency from gold evidence.
+      The analysis separates the version checks from the human work that gives
+      a current assessment meaning.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      docs/design/thresholds.md)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The scorecard cases in .seikika/tests/standards.test.yaml demonstrate
-      which current records satisfy silver. The stricter gate is explicit in
-      packages/meta-scoring/fragments/catalog.yaml.
+      The current manifest predicates on freshness; a freshly written
+      matching-hash record demonstrates why authorship review is separate.
+      (packages/meta-scoring/fragments/catalog.yaml,
+      docs/design/thresholds.md)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Rebriefing and writing the recorded assessment as instructed in
-      packages/meta-scoring/fragments/catalog.yaml changes the version
-      mismatch at which this rule stops.
-summary: >-
-  Independently checked the review-rule assessment against the current
-  declarations, docs and executable checks.
+      Independent review of the rewritten evidence would make the suggested
+      cheap refresh observable. (packages/meta-scoring/fragments/catalog.yaml)

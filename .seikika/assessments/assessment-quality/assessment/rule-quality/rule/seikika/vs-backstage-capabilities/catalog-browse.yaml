@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/catalog-browse
 rubric: assessment-quality
-subjectHash: dc91d6d4ae6e
+subjectHash: 6d27005ed444
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/catalog-browse.yaml.
-      experiments/backstage-compare/facts.yaml and
-      experiments/backstage-compare/snapshot.py show that catalog browse is
-      manually supplied. The scorecard wording in
-      .seikika/standards/backstage-comparison.yaml remains tied to the catalog
-      scenario in experiments/backstage-compare/RESEARCH.md.
+      The catalog browse and filter scenario is named in the research
+      registration, and the two pinned records both report it as present. The
+      generated record depends on an editable declaration.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-capabilities/catalog-browse.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment distinguishes UI browse from serving a filtered listing,
-      which experiments/backstage-compare/measure.py already measures.
+      The assessment recognizes that maintaining query and browse
+      functionality is a different operation from validating and refreshing
+      the comparison's declared boolean.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fact mapping in experiments/backstage-compare/snapshot.py and the
-      catalog reads described in experiments/backstage-compare/README.md can
-      reproduce those separate observations.
+      The catalog-browse predicate, facts and two checked-in snapshots are
+      enough to reproduce the nominal outcomes and inspect the source
+      limitation. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/facts.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding an actual browse check against each declared portal in
-      .seikika/standards/backstage-comparison.yaml addresses the deficit the
-      original identifies.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      A browse/filter rehearsal with a known expected result would replace the
+      unverified input and identify what evidence to regenerate.
+      (.seikika/standards/backstage-comparison.yaml)

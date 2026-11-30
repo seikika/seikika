@@ -1,42 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-ci-speed/cancels-superseded-runs
 rubric: assessment-quality
-subjectHash: 38dcf4938d72
+subjectHash: 85a0ffc7543e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml.
-      crates/seikika-connector-workspace/src/workflows.rs looks for one of
-      several ref expressions and any cancellation expression other than
-      literal false. packages/github-actions/fragments/github-actions.yaml
-      limits the check to pull-request triggers.
+      The workflow analyzer identifies a ref-like part of a group and a
+      cancellation setting without proving two consecutive runs select the
+      same group. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml
+      and crates/seikika-connector-workspace/src/workflows.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment tests the group identity and cancellation predicate
-      separately and explains the speed ladder using
-      docs/design/thresholds.md.
+      The assessment covers unstable per-run keys and conditions that exclude
+      PRs, while preserving the valid positive example and the low-cost
+      rationale. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml
+      and crates/seikika-connector-workspace/src/workflows.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The unit cases in crates/seikika-connector-workspace/src/workflows.rs
-      pin simple groups and booleans. The additional ref and event cases use
-      the same parsed concurrency object.
+      I reach both failures from a group containing a run-specific value
+      alongside the ref, and both passes from the working shared group and
+      documented bronze policy. The negative controls address real ineffective
+      cancellation. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml
+      and crates/seikika-connector-workspace/src/workflows.rs.
   - criterion: actionable
-    verdict: fail
+    verdict: pass
     reason: >-
-      The suggestion to accept an expression when it mentions pull_request can
-      still accept an expression that disables cancellation on that event.
-      packages/github-actions/fragments/github-actions.yaml contains a
-      specific working predicate.
-    suggestion: >-
-      Propose testing the recognized predicate and its negation, or label the
-      rule as a heuristic.
+      Evaluating the group and condition across two representative PR events,
+      with negative controls, addresses the exact gaps in the two failed
+      criteria. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-ci-speed/cancels-superseded-runs.yaml
+      and crates/seikika-connector-workspace/src/workflows.rs.
 summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+  Independent reassessment of rule-quality on
+  rule:seikika/maintainer-ci-speed/cancels-superseded-runs.

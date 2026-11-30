@@ -1,49 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/vs-backstage-capabilities/api-docs
 rubric: rule-quality
-subjectHash: a0cd8c25a823
-assessor: {kind: agent, name: cursor-assessor-15, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 7add257f1475
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      "Render an API's OpenAPI or AsyncAPI definition"
-      (backstage-comparison.yaml:150) is the brief's "OpenAPI render" scenario
-      (RESEARCH.md:118); Backstage meets it with plugin-api-docs
-      (experiments/backstage-compare/facts.yaml:175) and Seikika records "no
-      OpenAPI or AsyncAPI rendering"
-      (experiments/backstage-compare/facts.yaml:87).
+      The pinned .seikika/comparisons/seikika.yaml records capApiDocs=False,
+      against True in .seikika/comparisons/backstage.yaml. The
+      OpenAPI/AsyncAPI rendering scenario is named in
+      experiments/backstage-compare/RESEARCH.md.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      `capApiDocs` is an assertion on
-      experiments/backstage-compare/facts.yaml:87 that snapshot.py:85 merges
-      unchecked; the harness never registers an API entity or asks either
-      product to render one.
+      experiments/backstage-compare/snapshot.py copies capApiDocs from
+      experiments/backstage-compare/facts.yaml. Editing its boolean changes
+      the score without observing either product perform the scenario.
     suggestion: >-
-      Add one API entity with a small OpenAPI document to the gen.py corpus
-      and have surface.py fetch its rendered page on each arm, setting
-      `capApiDocs` only when an operation from the document appears.
+      Generate capApiDocs from a runnable comparison scenario and retain the
+      evidence with the pinned versions.
   - criterion: fix-leads-to-pass
     verdict: fail
     reason: >-
-      The fix relies on the UI extension contract (docs/v1-spec.md §7.6),
-      which M5 lists but has not built (docs/v1-spec.md:68, "Not yet: ... the
-      UI pages"), and it names no source for the definition: no connector or
-      kind field that carries an OpenAPI document to the entity.
+      .seikika/standards/backstage-comparison.yaml describes a product change
+      but the comparison consumes the hand-coded capApiDocs value in
+      experiments/backstage-compare/facts.yaml. Implementing the feature alone
+      leaves the score unchanged.
     suggestion: >-
-      Spell out the chain: "Ingest the definition as a field of the API kind
-      (git-files connector), render it on the entity page through a UI
-      extension once v1-spec §7.6 lands, then update
-      experiments/backstage-compare/facts.yaml and rerun snapshot.py."
+      Name the authoring file and the end-to-end scenario and regenerate the
+      versioned snapshots.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      Boolean, no threshold; the bar "each capability true" is pre-registered
-      (experiments/backstage-compare/README.md:53, ADJUDICATION.md:114).
+      experiments/backstage-compare/README.md states the bar for this factor,
+      and experiments/backstage-compare/ADJUDICATION.md §3 audits the
+      thresholds against the freeze.
+      .seikika/standards/backstage-comparison.yaml encodes entity.capApiDocs.
 summary: >-
-  The scenario is right and the loss is real. The fix rests on an unbuilt
-  UI extension contract and skips where the definition comes from, and the
-  fact is an editable boolean rather than a rendered page the harness can
-  check.
+  experiments/backstage-compare/snapshot.py copies capApiDocs from
+  experiments/backstage-compare/facts.yaml. Editing its boolean changes
+  the score without observing either product perform the scenario.

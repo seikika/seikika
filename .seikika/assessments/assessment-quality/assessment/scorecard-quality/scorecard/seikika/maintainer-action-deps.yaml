@@ -1,42 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-action-deps
 rubric: assessment-quality
-subjectHash: 35bb1759ebde
+subjectHash: 62fe6cceef75
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-action-deps.yaml.
-      packages/github-actions/fragments/github-actions.yaml gives the
-      per-action card a single rule for references. .seikika/seikika.yaml
-      includes it in the repository rollup, so a single-level policy does
-      interact with a multi-level aggregate.
+      The github-actions package inventories uses by ref. A mixed SHA and tag
+      fails the pin check despite including one pinned use.
+      (packages/github-actions/fragments/github-actions.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-action-deps.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment separates the per-action audience, the rollup ceiling and
-      broader source trust. These correspond to the declarations in
-      packages/github-actions/fragments/github-actions.yaml and
-      .seikika/standards/repository.yaml.
+      A pinned, subsequently revoked revision is a valid counterexample to
+      equating immutability with continuing trust. The primary explains the
+      offline scope. (packages/github-actions/fragments/github-actions.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The action pin fixture in .seikika/tests/standards.test.yaml reproduces
-      the pinned and unpinned distinction and the reused pin advice. The level
-      declaration in packages/github-actions/fragments/github-actions.yaml
-      shows the current ceiling without needing old live counts.
+      The all-refs requirement plus named unpinned uses justify the same
+      ladder and actionable passes. The input has no information about newly
+      revoked SHAs, justifying the same coverage failure.
+      (packages/github-actions/fragments/github-actions.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Changing the rollup policy would address the aggregate ceiling, while
-      the current pin guidance in
-      packages/github-actions/fragments/github-actions.yaml remains enough to
-      improve an individual action. The original treats those as separate
-      changes.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      A dated advisory source and comparison against pinned SHAs would address
+      the specific trust gap.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-action-deps.yaml)

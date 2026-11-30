@@ -1,41 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 3a1c0caad447
+subjectHash: 761c451cd4a7
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-29
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The lead of npm/site/src/content/docs/operators/compiled-skills.md
-      identifies the publisher and operator separately. Its decision table
-      gives each reader a reason to act or defer.
+      The lead in npm/site/src/content/docs/operators/compiled-skills.md tells
+      the package author to supply guidance and the operator to choose the
+      local scope. The decision table gives each role concrete conditions for
+      trying a skill.
   - criterion: task-completion
     verdict: pass
     reason: >-
-      Under “Operators bind the local standard” the guide identifies the
-      example files, package path, fresh destination and expected total of
-      five. “Test discovery, behavior and drift” names both failure controls
-      and recovery.
+      The sections on binding and testing in
+      npm/site/src/content/docs/operators/compiled-skills.md identify the
+      files to copy, the local entity and the expected total. Running
+      examples/standard-skill-consumer/verify.py packages/file-size reproduced
+      the size failure, separate arithmetic failure, exemption, absent subject
+      and drift checks.
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The installed consumer rehearsed in
-      .seikika/writing-evidence/compiled-skills.json validates the configured
-      limit, exact CLI exit, skipped exemption JSON, missing-entity diagnostic
-      and behavioral counterexample. The pre-edit replay verified pending page
-      scope, overlapping assignments and the CI outcomes described in
-      npm/site/src/content/docs/operators/compiled-skills.md.
+      examples/standard-skill-consumer/verify.py passed with the workspace
+      connector. It exercised the same two-line limit and result of five used
+      in the guide. .seikika/writing-evidence/compiled-skills.json also
+      records the preflight controls for pending paths and overlapping
+      assignments.
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The headings in npm/site/src/content/docs/operators/compiled-skills.md
-      describe successive tasks and the links name their destinations. The
-      scoped Chromium receipt in
-      .seikika/writing-evidence/compiled-skills.json found no overflow at
-      375px and reached main links and a copy control by keyboard.
-summary: >-
-  Two-role consumer procedure verified with behavioral and rendered
-  controls.
+      The compiled page built from
+      npm/site/src/content/docs/operators/compiled-skills.md had five task
+      headings below its title and 11 main-content links. Chromium reached
+      Skip to content first, then a main-content target by keyboard at both
+      390px and 1280px. Neither viewport overflowed.

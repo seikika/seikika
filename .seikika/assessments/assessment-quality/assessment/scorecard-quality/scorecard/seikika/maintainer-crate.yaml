@@ -1,38 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-crate
 rubric: assessment-quality
-subjectHash: a734392be3b1
+subjectHash: 08d8cdc3fb2f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-crate.yaml.
-      .seikika/standards/crates.yaml lists documentation, testing and source
-      complexity as checks for a safe code change. Cargo.toml defines the
-      workspace lint policy separately.
+      The crate card adds tighter limits and full documentation at gold;
+      aggregate unwrap evidence supplies a count instead of call-site
+      locations. (.seikika/standards/crates.yaml;
+      .seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-crate.yaml)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers the numeric ladder, policy inheritance, and
-      evidence gaps. The check and evidence expressions in
-      .seikika/standards/crates.yaml let those claims be considered
-      independently.
+      The missing workspace lint inheritance check is tangible; a member can
+      use a different lint policy while satisfying a particular clean lint
+      run. (.seikika/standards/crates.yaml)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      .seikika/tests/standards.test.yaml lists file-and-line evidence for the
-      length and complexity cases. The unwrap evidence in
-      .seikika/standards/crates.yaml is directly comparable to that format.
+      I reach the same two passes and failures: a credible crate-quality
+      ladder can omit workspace lint inheritance, and an aggregate unwrap
+      count gives insufficient call-site evidence for the fix.
+      (.seikika/standards/crates.yaml)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Adding source locations for unwrap or expect calls would improve the
-      exact rule named in .seikika/standards/crates.yaml. Lint inheritance
-      needs a distinct Cargo policy check.
-summary: >-
-  Independently checked the maintainer scorecard assessment against the
-  current declarations, docs and executable checks.
+      A member opt-out fixture plus path and line information for counted
+      calls tests precisely the two independent findings.
+      (.seikika/assessments/scorecard-quality/scorecard/seikika/maintainer-crate.yaml)

@@ -1,39 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/has-procedure
 rubric: assessment-quality
-subjectHash: 50872442c1d7
+subjectHash: 091588f134fe
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-procedure.yaml.
-      The original about raw line matching and fenced lists follows from the
-      pre-fix crates/seikika-connector-workspace/src/skills.rs at b9a38a0f.
-      The new test preserves this exact boundary.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-procedure.yaml
+      with .seikika/standards/skills.yaml. numberedSteps counts a rendered
+      ordered list. Its minimum can be met while an essential operation
+      remains unspecified, matching the assessment's counterexample.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original considers actual Markdown structure and the applicability
-      of a fixed bar to a one-command skill. .seikika/standards/skills.yaml
-      applies one threshold to both kinds.
+      The primary checks the literal three-step threshold, followability, the
+      remediation and its place in the sharing standard. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-skill/has-procedure.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fenced-list and separate-list test in
-      crates/seikika-connector-workspace/src/skills.rs makes the structural
-      claim reproducible. The three-item choice is now recorded in
-      docs/design/thresholds.md.
+      The parser in crates/seikika-connector-workspace/src/skills.rs
+      distinguishes ordered list structure. A second reader can compare two
+      equally long lists with different operational content. See
+      .seikika/standards/skills.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed ordered-list check is independently actionable and is now
-      exercised in crates/seikika-connector-workspace/src/skills.rs. The
-      optional shortcut needs separate policy evidence before changing
+      Executing an example procedure and detecting a vacuous step would test
+      the outcome that the structural criterion alone misses. See
       .seikika/standards/skills.yaml.
-summary: >-
-  Reviewed in the agent instruction and skill standards batch using the
-  pre-change collector behavior and the current source evidence.

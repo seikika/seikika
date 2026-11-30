@@ -1,53 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:repo/repo-hygiene/codeowners-catch-all
 rubric: rule-quality
-subjectHash: 178261b17680
-assessor: {kind: agent, name: cursor-assessor-18, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: b18911a1b782
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: measures-intent
     verdict: fail
     reason: >-
-      The check is a literal `r.pattern == '*'`
-      (examples/repo-portal-starter/seikika.yaml:113-115). `parse_codeowners`
-      keeps rules with no owners
-      (crates/seikika-connector-workspace/src/repo.rs:37-51), and in GitHub a
-      bare `*` line clears ownership. So `*` alone passes while no path has an
-      owner. Equivalent catch-alls such as `/**` or `**` fail while meeting
-      the intent. The check also ignores order: GitHub applies the last
-      matching rule, so a trailing `*` overrides every specific rule. The
-      fix's "Start CODEOWNERS with" warns about that, but the check doesn't
-      enforce it.
+      The first rule must have owners, but
+      crates/seikika-connector-workspace/src/repo.rs keeps invalid owner
+      tokens in owners and exposes validOwners separately. A later ownerless
+      rule can also remove coverage. See
+      examples/repo-portal-starter/seikika.yaml (codeowners-catch-all).
     suggestion: >-
-      Check `entity.codeowners.rules.size() > 0 &&
-      entity.codeowners.rules[0].pattern in ['*', '/**', '**'] &&
-      entity.codeowners.rules[0].owners.size() > 0`.
+      Check effective ownership on representative paths and require valid
+      owner syntax.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      A single bare `*` line is the cheapest pass, for both this rule and
-      has-codeowners. owners-are-teams would catch it only when no other rule
-      names an owner, because owners are collected across all rules
-      (repo.rs:77-84).
-    suggestion: >-
-      Require owners on the catch-all, as above, and add a fixture whose
-      CODEOWNERS has a bare `*` line.
+      The parser's test for "* nobody" demonstrates an inexpensive passing
+      first owners array with zero valid owners. See
+      examples/repo-portal-starter/seikika.yaml (codeowners-catch-all).
+    suggestion: Add that case to the starter portal tests and reject it in this rule.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      The evidence lists the CODEOWNERS patterns in order
-      (examples/repo-portal-starter/seikika.yaml:116), and the fix says to
-      start with a `*` rule "so every path has an owner" (:117). Followed as
-      written, with an owner, it passes, and it is also GitHub's recommended
-      placement.
+      Starting with "* @org/team" supplies every checked field.
+      examples/repo-portal-starter/README.md also gives a personal-owner
+      example. See examples/repo-portal-starter/seikika.yaml
+      (codeowners-catch-all).
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      There is no number. Silver is where the scorecard says ownership becomes
-      complete (examples/repo-portal-starter/seikika.yaml:79-81), and the rule
-      rationale (:118-121) explains why a default owner matters.
+      The starter README describes silver as a complete default assignment
+      beyond having an ownership file. Ordering the catch-all before narrower
+      rules supports this progression. See
+      examples/repo-portal-starter/seikika.yaml (codeowners-catch-all).
 summary: >-
-  The fix is right, but the check is weaker than it. A literal `*`
-  anywhere passes, even with no owner or in last place, and `/**` fails.
-  No test asserts this rule (brief: tested false; .seikika/results.json
-  lists it under meta-rule `tested`), so these edges aren't pinned.
+  On the candidate's fixtures the rule returned 2 pass, 2 fail and 0
+  unknown. Direct rule assertions covered fail, pass.

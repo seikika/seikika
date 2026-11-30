@@ -1,35 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/user-mcp/contract-tested
 rubric: assessment-quality
-subjectHash: f0f5879462b7
+subjectHash: c3b7cb776064
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/rule-quality/rule/seikika/user-mcp/contract-tested.yaml
-      against the cited sources. .seikika/standards/cli.yaml distinguishes
-      successful observed calls from the static fallback and
-      .seikika/seikika.yaml configures the capture. The assessment limits the
-      latter to recognition of a tool-call-shaped body.
+      The MCP contract has two paths: observed successful calls when the
+      matching data exists, static source-based reach otherwise. The differing
+      outcomes for errors are covered by the repository fixtures.
+      (.seikika/assessments/rule-quality/rule/seikika/user-mcp/contract-tested.yaml,
+      .seikika/standards/cli.yaml, .seikika/tests/standards.test.yaml)
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment addresses trace evidence, static literals, the scope of
-      CI and the gold requirement. crates/seikika-api/tests/mcp.rs provides
-      the direct call helper and response assertions.
+      The measures-intent pass overlooks its own counterexample: when only
+      static data is available, a source mention can pass without a successful
+      contract test. (.seikika/standards/cli.yaml,
+      .seikika/tests/standards.test.yaml)
+    suggestion: >-
+      Mark the intent conditional or revise it to fail for the fallback and
+      cite both data modes.
   - criterion: reproducible
-    verdict: pass
+    verdict: fail
     reason: >-
-      .seikika/seikika.yaml and .seikika/tests/standards.test.yaml make it
-      possible to check the two scoring modes separately from actual test
-      execution.
+      I do not reproduce the unconditional measures-intent pass. With runner
+      observations absent, contract-tested accepts source reach even if the
+      test never succeeded. The rule itself documents this weaker fallback.
+      (.seikika/standards/cli.yaml, .seikika/tests/standards.test.yaml)
+    suggestion: >-
+      Score intent separately for observed calls and static references, or
+      require a passing observed call for the stronger claim.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Running the relevant contract tests and scoring the resulting trace
-      would address the static reach gap identified in
-      .seikika/standards/cli.yaml.
+      Requiring a successful call with a tool-specific assertion in the
+      runner-backed mode would substantiate the stronger contract claim.
+      (.seikika/standards/cli.yaml)

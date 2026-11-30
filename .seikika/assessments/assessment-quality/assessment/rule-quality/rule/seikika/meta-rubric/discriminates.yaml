@@ -1,40 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rubric/discriminates
 rubric: assessment-quality
-subjectHash: 181efc9eb4b4
+subjectHash: 42aa1df6d612
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/discriminates.yaml.
-      The original says an unsure verdict and stale records can make the
-      criterion discriminating. crates/seikika-cli/src/model.rs now requires
-      both decisive outcomes and filters valid current rubrics.
-    suggestion: >-
-      Re-run the unsure and stale cases against current code, and keep the
-      sample-size rationale question separate.
+      The rubric model counts usable outcomes, including legacy unversioned
+      assessments, and distinguishes unsure from the two decisive outcomes.
+      See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/discriminates.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment considers both verdict diversity and sample size. The
-      present rule in packages/meta-scoring/fragments/catalog.yaml treats them
-      as distinct inputs.
+      The primary recognizes historical usage as real evidence while
+      identifying the absence of the current-subject check. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/discriminates.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The current rubric coverage regressions in
-      crates/seikika-cli/tests/assess.rs reproduce the decisive-data rules
-      independently of historical counts.
+      I agree with the two-outcome diversity test and the gameability failure
+      from historical or legacy observations. The positive authoring
+      instructions and three-sample rationale are consistent with that bounded
+      claim. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/discriminates.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The updated fix in packages/meta-scoring/fragments/catalog.yaml should
-      be assessed against deliberate valid samples rather than adding unsure
-      verdicts.
+      Separately reporting historical coverage and requiring current-version
+      examples for discrimination would address the precise flaw. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-rubric/discriminates.yaml
+      and packages/meta-scoring/fragments/catalog.yaml.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-rubric/discriminates.

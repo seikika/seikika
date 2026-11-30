@@ -4,9 +4,11 @@ A version tag releases every distable binary (D90). Nothing is built by hand.
 
 ## Continuous release (Changesets-compatible)
 
-Seikika uses **portable Changesets** (Option B): contributors add `.changeset/*.md`
-files; `scripts/apply-changesets.py` bumps Cargo, `CHANGELOG.md`, and package YAML
-under **lockstep** (versions match the git tag). `@changesets/cli` is not required.
+Contributors add release intent in `.changeset/*.md`. Node 24 runs
+`scripts/release/apply.ts` directly. The published Changesets reader, release planner
+and applicator calculate npm versions, dependent releases and changelogs. Seikika
+projects its portable names onto one private package for planning, then applies that
+version to Cargo and the package YAML. The two npm packages have independent versions.
 
 The registry in `.changeset/config.json` lists special cases (`seikika`, plugins) and
 **`includes` globs** for `packages/*/seikika-package.yaml` and `actions/*/action.yml`,
@@ -14,36 +16,140 @@ so new packages/Actions are versioned without editing every name into the config
 Changeset frontmatter still uses logical names: package YAML `name:` for packages,
 `actions/<dirname>` for Actions (see `.changeset/README.md`).
 
-1. Merge feature PRs that include changeset files (soft guidance — see `.changeset/README.md`).
-2. On `main`, `.github/workflows/version-packages.yml` opens or updates a **Version Packages**
-   PR that runs the applicator and deletes consumed changesets.
-3. Merge the Version Packages PR when ready.
-4. Run the [assessment preflight](#assessment-preflight), then tag and push (human step for now):
+1. Merge a feature PR with a changeset. GitHub opens **Version Packages** or updates
+   the existing PR with the accumulated versions, changelogs and lockfiles.
+2. Review the diff and checks. Leave the PR open to collect more changes. **Merge
+   it into main when you want those versions released.** The next changeset starts
+   the next PR. Closing the PR with pending intent schedules regeneration.
+3. The two publishing workflows verify that GitHub associates the pushed SHA with
+   that merged, same-repository PR, and wait for green main CI on the exact SHA.
+   Existing environment protection rules still apply. Follow the matching runs:
 
-   ```bash
-   VERSION=$(python3 -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text())["workspace"]["package"]["version"])')
-   git tag "v$VERSION"
-   git push origin "v$VERSION"
-   ```
+| Versions changed by the reviewed merge | Automatic release |
+|---|---|
+| Public npm manifest | Pack and test both tarballs, upload the changed packages in dependency order, then install the exact versions and verify their provenance. |
+| Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
+| Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
-5. `.github/workflows/release.yml` (cargo-dist) builds archives, installers, attestations,
-   and a GitHub Release. After publication, it builds the GHCR image and checks operator installs with mise.
+### Protect the release PR App credential
+
+Before merging this workflow, a repository admin should configure the following in
+**Settings → Environments**. GitHub can automatically create an environment named by a
+workflow, so create it and set its protection rules before supplying the key.
+
+1. Create the environment `version-packages`. Under **Deployment branches and tags**,
+   choose **Selected branches and tags** and add one **Branch** rule for the exact name
+   `main`. Any workflow running on an allowed ref can request this environment. Require
+   review for changes to main, especially changes under `.github/workflows/`.
+2. Install the GitHub App on this repository with **Contents** and **Pull requests**
+   set to **Read and write**. In the `version-packages` environment, add the environment
+   variable `VERSION_PACKAGES_APP_CLIENT_ID` and the environment secret
+   `VERSION_PACKAGES_APP_PRIVATE_KEY` (the full PEM). Keep the private key exclusively
+   in this environment. If migrating an existing repository or organization secret,
+   remove this repository's access to the broader copy and retire the old App key after
+   verifying its replacement and any other installations that use it.
+3. For automatic PR updates, leave **Required reviewers** off here. Merging the
+   generated PR is the release approval. Enabling environment reviewers adds an approval
+   before each candidate-writer job can access the key, including runs with an empty queue.
+
+After the change reaches main, run **Actions → Version Packages → Run workflow** on
+`main` with pending changesets. Verify the App opens or updates the PR and normal PR CI
+starts. Leave the PR open during this check. Closing the reserved PR without merging
+requests a new main-branch run. Only the main writer references the environment and
+uses the short-lived installation token. A missing App credential fails the writer.
+
+The npm and crates.io publishers keep their existing OIDC trust and separate,
+main-only `npm-publish` and `crates-io-publish` environments.
+[GitHub environment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+· [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token)
+
+**Retry.** Rerun the failed jobs on their original run after fixing the cause. The
+publishers compare an existing version with the archive approved for that release.
+npm uses the SHA-512 integrity field. Cargo uses the crates.io index SHA-256 checksum
+and rejects yanked versions. The automatic portable release checks every crate checksum
+again before creating the tag. A mismatch stops the run. Inspect the original artifacts
+and registry version before deciding whether to prepare a new version. The tag step checks the remote
+target, refuses to move an existing tag, and reuses an existing cargo-dist run. If
+cargo-dist itself failed, rerun its failed jobs on the original tag. A dispatch is
+necessary because tag pushes by the built-in Actions token do not start another
+workflow. For a changed source tree, use a new changeset and review the next PR.
 
 Maintainer-run apply (without the Version PR):
 
 ```bash
-python3 scripts/apply-changesets.py --list-registry
-python3 scripts/apply-changesets.py --dry-run
-python3 scripts/apply-changesets.py
+corepack enable pnpm
+pnpm --filter seikika-release-tools install --frozen-lockfile --ignore-scripts
+node scripts/release/apply.ts --list-registry
+node scripts/release/apply.ts --dry-run
+node scripts/release/apply.ts
 ```
 
-Fixture check (fixtures live under `pkg-fixture/`, not `packages/**`):
+Run the fixtures, the offline npm pack/install suite, and the scratch Git workflow rehearsal
+with Python, Node/npm, Cargo and Git:
 
 ```bash
+pnpm --filter seikika-release-tools check
 python3 scripts/test-apply-changesets.py
+python3 scripts/test-npm-changesets.py
+python3 scripts/test-version-packages.py
+python3 scripts/test-merged-release.py
+python3 scripts/test-publication-integrity.py  # also needs PyYAML, jq, curl, and OpenSSL
 ```
 
-## Cut a release (manual / after Version PR)
+Run the applicator in a clean checkout. Preview and apply validate the same proposed
+writes and removals. Apply stages replacements and restores the original files on an
+ordinary write or removal failure. Use one planner per checkout. After a hard process
+interruption, discard the disposable checkout and regenerate from the same base.
+Empty queues succeed without generating a release. After a
+manual portable bump, run `cargo update --workspace` and review `Cargo.lock` too.
+The workflow does that step when `Cargo.toml` changes.
+
+The workflow regenerates the reserved `changeset-release/version-packages` branch
+from the checked-out main commit. It checks the remote base and pushes with an
+explicit lease. If main advanced or the lease fails, rerun from current main. A
+branch push and a PR creation are separate operations. If PR creation is denied,
+look up the candidate SHA, compare it against current main and have a maintainer
+open the PR from that branch or retry the workflow. A retry can reuse a candidate
+with the same parent and tree. A successful run with an empty queue leaves any old
+branch alone. The release owner can inspect it before deciding its disposition.
+
+### npm release planning
+
+The `npm` include lists the two public manifests consumed by the publish workflow.
+In another checkout use `{"kind":"npm","globs":["modules/*/package.json"]}` for a
+directory of public workspaces, or register an individual `npm` manifest by name and
+path. Keep private apps outside these globs. The same CLI accepts `--root PATH` for
+an npm-only repository with a `.changeset/config.json` and no Cargo registry entry.
+Register every public dependent that should get an automatic release.
+
+| Release input | Candidate behavior |
+|---|---|
+| Public npm name | Apply its highest requested bump to its own stable `X.Y.Z` and add a section to its adjacent `CHANGELOG.md`. |
+| Portable name | Apply the highest portable bump to Cargo and all package YAML. The CLI, connectors and Actions ship on that tag. Naming `seikika-operator` also requests a portable release. Its `plugin.json` version is maintained separately. |
+| Both names | Plan both sets of edits before consuming any intent. An npm major alone cannot raise the Cargo version. |
+| Internal npm range | Changesets evaluates npm semver ranges, including unions. An out-of-range runtime, optional or peer dependency triggers a dependent patch unless it already has a release. A dev-only update can rewrite the range without bumping the dependent. When both packages release, the SDK can advance a compatible lower bound too. Authors should request a major explicitly for breaking peer contracts. |
+| npm lockfile | Support linked workspaces and standalone manifests in root `package-lock.json` v3, or a lockless npm project. Review workspace versions and ranges, then run `npm ci` when locked. An unregistered locked importer whose range would break must be aligned before release planning. |
+| pnpm lockfile | Use workspace links with `workspace:*`, `workspace:^` or `workspace:~` between registered packages. pnpm resolves these at pack time. Linked importer paths and specifiers stay valid in the lock. Check with a frozen install and inspect the packed manifests. |
+
+Changeset frontmatter, independent maximum bumps, dependent releases and the
+separation of versioning from publishing follow the [upstream release
+model](https://github.com/changesets/changesets/blob/e7b07117723c9c24568a48a35638aa582958315e/docs/guide/technical-decisions.md).
+The SDK renders multiline summaries and dependency notes. Changesets in a single file
+may name several portable aliases. Their highest bump determines that file's changelog
+heading. The local config supports exact registered npm names in fixed or linked groups.
+Use a single planner per checkout and stable patch, minor or major intents. Prereleases,
+snapshots, skipped/private npm packages, npm aliases, relative workspace protocols and
+custom changelog scripts are outside the supported contract. Source archives and fixtures
+can run without Git history, so changelogs do not require commit links. The legacy
+`python3 scripts/apply-changesets.py` entry point delegates to the same Node command.
+For a new public package, opt into planning and separately update the publish allowlist and trust
+configuration described under [Public frontend packages](#public-frontend-packages).
+
+
+## Manual release recovery
+
+Use these steps for an explicitly authorized manual recovery. Check the release and
+publishing runs first to avoid duplicating an in-flight release.
 
 1. `version` in the root `Cargo.toml` (`[workspace.package]`) matches the tag you will push.
    Package YAML `version:` fields match that same version (lockstep).
@@ -69,9 +175,9 @@ python3 scripts/test-apply-changesets.py
    CLI and connectors on Linux x64 and ARM64, then runs the ratchet and builds a static
    repo portal. The scheduled and manual runs use the starter's pinned version.
 
-Before tagging, run the **image rehearsal** workflow against the release commit. It builds
+For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
-arm64 images. It exports an OCI archive on the runner without publishing it. The same
+arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. The same
 archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.
@@ -154,7 +260,8 @@ cargo publish --workspace --locked --allow-dirty
 After the first publish, register a GitHub Actions trusted publisher for each public crate.
 Use repository owner and name `seikika/seikika`, workflow filename `publish-crates.yml`,
 and environment `crates-io-publish`. In GitHub, restrict that environment to the `main`
-branch. Run **Publish Rust crates** from `main` with `publish=true` to publish with OIDC.
+branch. Version Packages merges publish with OIDC. A maintainer can also dispatch
+**Publish Rust crates** from `main` with `publish=true` for manual recovery.
 The default dispatch verifies the archives and downstream SDK without publishing.
 
 Wait for the publish run's **registry-smoke** jobs to pass before tagging the release.
@@ -195,10 +302,10 @@ The [npm package catalog](../npm/site/src/content/docs/authors/npm.mdx) lists th
 distributed from the PNPM workspace. Their versions live in their package manifests.
 The frontend CI job checks the catalog and packs the same files a registry release ships.
 
-On `main`, run **Publish npm packages** with `publish=true` to release versions listed in
-the two manifests. The workflow checks and packs the workspace with pnpm and tests both
+A Version Packages merge starts **Publish npm packages** for changed manifest versions.
+A manual dispatch from `main` with `publish=true` selects both manifest versions. The workflow checks and packs the workspace with pnpm and tests both
 tarballs in a clean Astro project. It publishes the UI before the Astro integration using
-npm Trusted Publishing and skips versions already in the registry. Wait for the
+npm Trusted Publishing and checks the registry integrity against each selected tarball, including on retries. Wait for the
 **registry-smoke** job to pass. It installs the exact versions from npm, checks their
 signed provenance against this repository's publish workflow, and builds an Astro report
 and a page using the UI exports. Dispatch with `publish=false` to run the tarball checks

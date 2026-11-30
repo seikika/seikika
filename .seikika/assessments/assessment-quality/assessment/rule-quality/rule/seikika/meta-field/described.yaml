@@ -1,40 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-field/described
 rubric: assessment-quality
-subjectHash: fa023af3fc00
+subjectHash: 3262d004b076
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
-    verdict: fail
+    verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml.
-      The earlier claim that TODO or a repeated field name clears this check
-      is stale. crates/seikika-cli/src/model.rs now explicitly rejects both
-      cases.
-    suggestion: >-
-      Retest placeholders and keep a separate example of substantive text that
-      still fails to explain the field.
+      The model's placeholder guard excludes blank, TODO, TBD and repeated
+      field names. The rule uses the resulting description flag. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers definition text, what a useful description
-      explains and the chosen level.
-      packages/meta-scoring/fragments/catalog.yaml makes the intent
-      inspectable.
+      It clearly identifies remaining generic but nonempty prose. The primary
+      does not conflate the lexical check with technical accuracy of
+      documentation. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The description unit test in crates/seikika-cli/src/model.rs and field
-      fixtures in .seikika/tests/standards.test.yaml reproduce the literal
-      placeholder checks.
+      I agree that the detector does reject its explicit placeholders yet
+      still admits other generic descriptions, so the presence pass and
+      gameability failure coexist. The named field fix and documented silver
+      step are also supported. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
+      and crates/seikika-cli/src/model.rs.
   - criterion: actionable
-    verdict: pass
+    verdict: fail
     reason: >-
-      The fix in packages/meta-scoring/fragments/catalog.yaml names the
-      precise field and what the description should convey.
+      Stating the limit and adding an example does not make generic prose fail
+      described. See
+      .seikika/assessments/rule-quality/rule/seikika/meta-field/described.yaml
+      and crates/seikika-cli/src/model.rs.
+    suggestion: >-
+      Recommend a concrete content requirement for the field, such as a
+      checked unit or an independently reviewed usage example.
 summary: >-
-  Independently checked the meta-standard and interface assessment against
-  the current declarations, docs and executable checks.
+  Independent reassessment of rule-quality on
+  rule:seikika/meta-field/described.

@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-performance/ready
 rubric: assessment-quality
-subjectHash: 898a410eba1f
+subjectHash: a30501aac3b4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/ready.yaml.
-      experiments/backstage-compare/measure.py measures clean-start readiness
-      separately from recovery. .seikika/standards/backstage-comparison.yaml
-      currently mentions restart and startup concepts together.
+      Cold readiness and post-kill recovery use distinct code paths. The
+      broader restart language in the rule rationale justifies asking which
+      one the reported number covers.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/ready.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment covers what signal ends the timer, which setup it
-      includes and why the recovery result is a separate rule in
-      .seikika/standards/backstage-comparison.yaml.
+      The primary catches the limit of fresh-database startup evidence while
+      preserving the actual measured cold-start latency.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The readiness measurements described in
-      experiments/backstage-compare/README.md and the timer in
-      experiments/backstage-compare/measure.py establish the configured
-      threshold comparison.
+      measure.py starts the first process fresh and the next with fresh=False,
+      permitting a second reviewer to distinguish those observations.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: actionable
     verdict: pass
     reason: >-
-      Profiling startup is relevant to the measured event even though
-      .seikika/standards/backstage-comparison.yaml could state the scope more
-      precisely.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      Reporting the two conditions separately or explicitly narrowing the cold
+      metric resolves the described concern.
+      (.seikika/standards/backstage-comparison.yaml)

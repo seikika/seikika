@@ -1,39 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-footprint/install-size
 rubric: assessment-quality
-subjectHash: 4f70ddb60969
+subjectHash: 7d7587dbdc1e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/install-size.yaml.
-      experiments/backstage-compare/footprint.py counts selected installed
-      executables and runtime dependencies.
-      .seikika/standards/backstage-comparison.yaml consumes that measurement.
+      The footprint code sums shipped executable/runtime inputs in decimal MB.
+      The saved 121.1 and 709.9 MB results are consistent with that comparison
+      definition.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-footprint/install-size.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: complete
     verdict: pass
     reason: >-
-      The original covers release targets, which files are counted and whether
-      the suggested change affects those files.
-      experiments/backstage-compare/footprint.py defines the actual
-      denominator.
+      The assessment distinguishes installed size from download size. The
+      current fix actually names the measurement, profiling target and
+      rebuild. (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The selected release, archives and filtering are recorded in
-      experiments/backstage-compare/footprint.py and
-      experiments/backstage-compare/README.md, and the archived sample
-      reproduces the calculation.
+      The pinned release artifacts, inclusion boundaries and explicit
+      one-thousand-MB budget make the intended measurement reconstructible.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/footprint.py)
   - criterion: actionable
     verdict: pass
     reason: >-
-      The fix in .seikika/standards/backstage-comparison.yaml now points at
-      reducing measured files. That targets the mismatch identified in the
-      original.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      No failed criterion was recorded; the rule's own remedy can be checked
+      by rebuilding and rerunning the same disk measurement.
+      (.seikika/standards/backstage-comparison.yaml)

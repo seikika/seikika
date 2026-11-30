@@ -1,35 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 7bb4c020ed1d
+subjectHash: 73bd900affed
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs covers crate and npm cycles, direct
-      deployment and private imports, and fixed links. Its Astro fixture also
-      accepts an inherited alias to a local Vue component and rejects an alias
-      to example data, an alias to a sibling package's private source, and an
-      unresolved alias. It checks Astro script bodies and src attributes,
-      ignores markup inside comments, and rejects custom inline Vite alias
-      maps.
+      scripts/check-coupling.test.mjs distinguishes crate and npm cycles and
+      forbidden imports. GuestReport and GuestReportWithoutScorecards in
+      npm/report-ui/stories/portal.stories.ts give the navigation contract one
+      nonempty scorecard identity and an empty control. A fixed readiness
+      destination whenever any scorecard exists would still pass.
+    suggestion: >-
+      Add another guest portal with one different scorecard name, slug and
+      title. Assert that it links to that scorecard and that readiness is
+      absent.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs checks the exact cycle paths and
-      blocking exit code. npm/report-ui/scripts/probe.mjs asserts that the
-      link is absent when no public scorecards exist, and checks the current
-      scorecard list contains the readiness route and display name from
-      npm/report-ui/stories/portal.stories.ts.
+      npm/report-ui/scripts/probe.mjs asserts that the public link disappears
+      for the empty cohort and finds readiness for the populated cohort. The
+      444 successful views cannot distinguish a data-derived route from a
+      default readiness link shown whenever the list is nonempty. The coupling
+      mutations in scripts/check-coupling.test.mjs do distinguish the
+      forbidden graph edges.
+    suggestion: >-
+      Exercise two distinct populated scorecard lists. Assert the route and
+      accessible label from the second list, and check that substituting the
+      first route makes the assertion fail.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the offline gate and its mutation tests,
-      builds Storybook, installs Chromium, and probes the guest states.
-summary: >-
-  Maintainer self-review. The mutation tests cover the documented Astro
-  alias mechanism and the guest probes verify navigation against alternate
-  portal data.
+      .github/workflows/ci.yml runs the coupling gate, the mutation test and
+      Storybook in its frontend job. On this checkout node
+      scripts/check-coupling.test.mjs passed and
+      npm/report-ui/scripts/probe.mjs reported 444 successful story views.

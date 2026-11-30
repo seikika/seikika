@@ -1,39 +1,50 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:user/monitor
 rubric: assessment-quality
-subjectHash: 831f41074e00
+subjectHash: 8c35118560c1
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I checked the claims in
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/monitor.yaml
-      against the cited sources. The stage record in
-      .seikika/sdlc/stages/user.yaml remains designed with no commands or
-      checks. docs/design/user-sdlc.md marks the notice contract as planned.
-      crates/seikika-derive/src/plan.rs reports removals but provides no
-      deprecation timeline.
+      The user monitor stage explicitly lists no operations or checks and
+      identifies the gap in deprecation-policy enforcement. The design
+      describes the intended future notice. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/monitor.yaml and
+      .seikika/sdlc/stages/user.yaml.
   - criterion: complete
-    verdict: pass
+    verdict: fail
     reason: >-
-      The assessment covers all six criteria, including the distinction
-      between planned artifact reuse and a usable notice read surface. The
-      missing public contract is specified in docs/design/user-sdlc.md.
+      The releases criterion passes on a hypothetical consumer reading served
+      notices, although the same assessment establishes that no such notices
+      exist. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/monitor.yaml and
+      .seikika/sdlc/stages/user.yaml.
+    suggestion: >-
+      Record the released-artifact criterion as unverified until an actual
+      released surface emits one.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Compare the user monitor record in .seikika/sdlc/stages/user.yaml with
-      the manifest fields and actions in
-      crates/seikika-model/schema/manifest.schema.json and the notices planned
-      in docs/design/user-sdlc.md. No live portal is needed to reproduce the
-      gap.
+      I agree that deprecation monitoring is unimplemented and lacks an
+      executable check or references, but cannot award the positive
+      released-artifact judgment from a hypothetical consumer of notices that
+      do not yet exist. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/monitor.yaml and
+      .seikika/sdlc/stages/user.yaml.
+    suggestion: >-
+      Assess the release surface with a client observation of a notice from an
+      identified released portal.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The assessment proposes operator-declared metadata, a user-facing notice
-      surface, and API and MCP assertions in crates/seikika-api/tests/mcp.rs.
-      These are traceable to the timeline required by
+      Implementing a tested deprecation signal with dates, a polling read,
+      timed verification and a second consumer reference would address the
+      stated failures. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/monitor.yaml and
       .seikika/sdlc/stages/user.yaml.
+summary: >-
+  Independent reassessment of sdlc-stage-quality on
+  sdlc-stage:user/monitor.

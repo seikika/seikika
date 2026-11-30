@@ -1,6 +1,9 @@
 name: Publish npm packages
 
 on:
+  push:
+    branches: [main]
+    paths: [npm/ui-kit/package.json, npm/report-ui/package.json]
   workflow_dispatch:
     inputs:
       publish:
@@ -10,13 +13,29 @@ on:
 
 permissions: {contents: read}
 
-concurrency: {group: publish-npm, cancel-in-progress: false}
+concurrency: {group: publish-npm, queue: max}
 
 jobs:
-  pack:
+  gate:
     if: >-
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions: {contents: read, actions: read, pull-requests: read}
+    outputs:
+      selected: ${{ steps.release.outputs.selected }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: release
+        uses: ./.github/actions/merged-release # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {lane: npm}
+
+  pack:
+    needs: gate
+    if: needs.gate.outputs.selected != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,8 +59,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: inputs.publish
-    needs: pack
+    if: needs.gate.outputs.publish == 'true'
+    needs: [gate, pack]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-publish
@@ -56,30 +75,53 @@ jobs:
         with: {name: npm-packages, path: npm-packages}
       - name: Publish with npm trusted publishing
         id: upload
+        env: {APPROVED_PACKAGES: "${{ needs.gate.outputs.selected }}"}
         shell: bash
         run: |
+          declare -A archives versions
+          pending=()
+          metadata="$RUNNER_TEMP/npm-version.json"
+
+          match_tarball() {
+            local package=$1 digest
+            digest="sha512-$(openssl dgst -sha512 -binary "${archives[$package]}" | openssl base64 -A)"
+            if ! jq -e --arg digest "$digest" --arg name "@seikika/$package" --arg version "${versions[$package]}" \
+              '.name == $name and .version == $version and .dist.integrity == $digest' "$metadata" >/dev/null; then
+              echo "@seikika/$package@${versions[$package]} registry metadata differs from the verified tarball" >&2
+              return 1
+            fi
+            echo "Matched @seikika/$package@${versions[$package]} to the verified tarball"
+          }
+
+          # Check all selected versions before the first irreversible upload.
           for package in ui astro-report; do
-            archives=("$PWD"/npm-packages/seikika-"$package"-*.tgz)
-            if [[ ${#archives[@]} != 1 || ! -f "${archives[0]}" ]]; then
+            matches=("$PWD"/npm-packages/seikika-"$package"-*.tgz)
+            if [[ ${#matches[@]} != 1 || ! -f "${matches[0]}" ]]; then
               echo "Expected one tarball for @seikika/$package" >&2
               exit 1
             fi
-            archive=${archives[0]}
-            version=$(tar -xOzf "$archive" package/package.json | jq -er \
+            archives[$package]=${matches[0]}
+            version=$(tar -xOzf "${matches[0]}" package/package.json | jq -er \
               --arg name "@seikika/$package" 'select(.name == $name) | .version')
-            version_url="https://registry.npmjs.org/@seikika%2f$package/$version"
+            versions[$package]=$version
+            echo "$package-version=$version" >> "$GITHUB_OUTPUT"
+            if [[ " $APPROVED_PACKAGES " != *" $package "* ]]; then
+              continue
+            fi
             status=$(curl --silent --show-error --retry 3 --max-time 20 \
-              --output /dev/null --write-out '%{http_code}' "$version_url")
+              --output "$metadata" --write-out '%{http_code}' "https://registry.npmjs.org/@seikika%2f$package/$version")
             case "$status" in
-              200) echo "@seikika/$package@$version is already published" ;;
-              404)
-                npm publish "$archive" --registry=https://registry.npmjs.org --access public --ignore-scripts
-                curl --fail --silent --show-error --retry-all-errors --retry 24 --retry-delay 10 \
-                  --retry-max-time 240 --max-time 20 --output /dev/null "$version_url"
-                ;;
+              200) match_tarball "$package" ;;
+              404) pending+=("$package") ;;
               *) echo "npm returned HTTP $status for @seikika/$package@$version" >&2; exit 1 ;;
             esac
-            echo "$package-version=$version" >> "$GITHUB_OUTPUT"
+          done
+          for package in "${pending[@]}"; do
+            npm publish "${archives[$package]}" --registry=https://registry.npmjs.org --access public --ignore-scripts
+            curl --fail --silent --show-error --retry-all-errors --retry 24 --retry-delay 10 \
+              --retry-max-time 240 --max-time 20 --output "$metadata" \
+              "https://registry.npmjs.org/@seikika%2f$package/${versions[$package]}"
+            match_tarball "$package"
           done
 
   registry-smoke:

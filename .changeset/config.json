@@ -1,5 +1,4 @@
 {
-  "$schema": "./config.schema.json",
   "baseBranch": "main",
   "changelog": "CHANGELOG.md",
   "commit": false,
@@ -7,8 +6,13 @@
   "updateInternalDependencies": "patch",
   "fixed": [["seikika", "actions/report"]],
   "ignore": [],
-  "___comment": "Portable registry (Option B). Explicit registry entries plus includes globs; @changesets/cli is not required.",
+  "___comment": "The Changesets SDK plans npm releases and the portable group from this registry.",
   "includes": [
+    {
+      "kind": "npm",
+      "globs": ["npm/ui-kit/package.json", "npm/report-ui/package.json"],
+      "description": "Public npm manifests; versions are independent of the Cargo tag."
+    },
     {
       "kind": "seikika-package",
       "globs": ["packages/*/seikika-package.yaml"],
@@ -37,7 +41,7 @@
   "policy": {
     "versioning": "lockstep",
     "changesetGuidance": "soft",
-    "tagAfterApply": "human",
+    "tagAfterApply": "after-merged-version-pr-and-crates-smoke",
     "lockstepNote": "On apply, Cargo workspace version and every packages/*/seikika-package.yaml version become the release version (matches git tag vX.Y.Z)."
   }
 }

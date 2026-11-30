@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:action-lifecycle
+rubric: assessment-quality
+subjectHash: 962123d135d7
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+at: 2026-11-30
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      scripts/m5-acceptance.sh checks the target ref, content, run status and
+      restart behavior. Its negative cases cover an unauthorized approver, a
+      forged grant and a rejected push, matching the cited primary reasons.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The declared contract in .seikika/testing/contracts.yaml covers approved
+      public-CLI execution and refused writes. scripts/m5-acceptance.sh
+      verifies both the remote file on success and preservation of the ref on
+      refusal, including an independent Git observation.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      The recorded successful execution of scripts/m5-acceptance.sh reaches
+      the final group-approval case. I also checked the earlier failure at its
+      approval-key lookup and the corresponding successful run with default
+      tracing, so the logging prerequisite in the assessment is reproducible.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      The primary has no failing criterion requiring a proposal. Its specific
+      instruction about clearing an inherited error-only logging override
+      addresses the observed step-7 failure in scripts/m5-acceptance.sh.

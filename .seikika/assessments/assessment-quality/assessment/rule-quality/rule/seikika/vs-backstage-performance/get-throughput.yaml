@@ -1,38 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-performance/get-throughput
 rubric: assessment-quality
-subjectHash: a7ec71e9db82
+subjectHash: 8682aa754ccc
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-throughput.yaml.
-      experiments/backstage-compare/measure.py computes successful request
-      throughput for GETs across a bounded fixture spread.
-      .seikika/standards/backstage-comparison.yaml presents it as a benchmark
-      ceiling.
+      The recorded GET rates match both pinned results. The load harness
+      distributes reads and weights requests per second by successful
+      responses.
+      (.seikika/assessments/rule-quality/rule/seikika/vs-backstage-performance/get-throughput.yaml,
+      .seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
   - criterion: complete
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The assessment covers status filtering, fixture spread and the relation
-      to the registered bar in experiments/backstage-compare/README.md.
+      The owner-digest check occurs before load, and a status code alone does
+      not verify that each timed GET returned the expected entity. The
+      hard-to-game pass needs evidence of response correctness under load.
+      (.seikika/standards/backstage-comparison.yaml,
+      experiments/backstage-compare/measure.py)
+    suggestion: Check content for a representative sample of the timed GETs.
   - criterion: reproducible
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The load parameters, read paths and raw timing data in
-      experiments/backstage-compare/measure.py and
-      experiments/backstage-compare/README.md allow replay of the threshold
-      comparison.
+      I reproduce the reported rate but cannot reproduce the unqualified
+      hard-to-game pass. The status-weighted rate and pre-load digest do not
+      show whether the timed GET responses still contained the expected
+      entities. (experiments/backstage-compare/measure.py)
+    suggestion: >-
+      Record a sample of verified responses during the measured interval and
+      reassess hard-to-game on that evidence.
   - criterion: actionable
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The GET handler in crates/seikika-api/src/routes.rs and benchmark in
-      experiments/backstage-compare/measure.py identify both the measured path
-      and how to check a change.
-summary: >-
-  Independently checked the comparison assessment against the current
-  declarations, docs and executable checks.
+      There is no proposed repair for the missing response-correctness
+      evidence behind hard-to-game.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Add a sampled response-identity check during the timed interval before
+      accepting the throughput figure.

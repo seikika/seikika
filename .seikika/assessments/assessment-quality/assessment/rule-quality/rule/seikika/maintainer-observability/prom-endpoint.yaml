@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/prom-endpoint
 rubric: assessment-quality
-subjectHash: 31fe00cb444d
+subjectHash: b5e2527998a2
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I reviewed
-      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/prom-endpoint.yaml.
-      .seikika/standards/observability.yaml measures the named test path. The
-      actual test in crates/seikika-telemetry/tests/prom_catalog.rs calls
-      metrics_text, while crates/seikika-api/src/routes.rs wires the HTTP
-      path.
+      I compared
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/prom-endpoint.yaml
+      with .seikika/standards/observability.yaml. The missingPromTest check
+      depends on a path. The real prom_catalog.rs assertions test catalog
+      names, but this rule has no assertion results or endpoint response among
+      its inputs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The original distinguishes a path, test content, real HTTP response and
-      CI reach. Those are independently observable in
-      crates/seikika-connector-workspace/src/data.rs and the route code.
+      The primary distinguishes the presence of a test file, successful
+      collection of metric text and a successful request to the actual scrape
+      endpoint. See
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-observability/prom-endpoint.yaml.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The focused and unsafe fixtures in .seikika/tests/standards.test.yaml
-      reproduce the path-based decision, and the current catalog test is
-      directly inspectable.
+      A reader can compare missingPromTest with
+      crates/seikika-telemetry/tests/prom_catalog.rs and see which test
+      results the scorecard can consume. See
+      .seikika/standards/observability.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The proposed route assertion addresses the coverage claim in
-      .seikika/standards/observability.yaml. A CI reference helps establish
-      reach and still needs an assertion.
-summary: >-
-  Independently compared the rule assessment with the actual scorecard
-  contract and current reproducible evidence.
+      Checking the named test result and an endpoint response would supply the
+      missing observations identified in the reasons. See
+      .seikika/standards/observability.yaml.

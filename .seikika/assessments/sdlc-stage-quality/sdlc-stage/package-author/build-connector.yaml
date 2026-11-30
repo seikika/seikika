@@ -1,73 +1,54 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/build-connector
 rubric: sdlc-stage-quality
-subjectHash: 780ed2cf3aae
-assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: f27ea7afa321
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-22, Codex]
+at: 2026-11-30
 verdicts:
   - criterion: executable-exit
     verdict: pass
     reason: >-
-      `seikika connector test` drives any executable through the kit in
-      crates/seikika-connect/src/conformance.rs (run at line 72) and exits
-      non-zero on a protocol violation; CI uses it on three connectors
-      (.github/workflows/ci.yml:103-105).
-      crates/seikika-cli/tests/install.rs:92 fails when a released connector
-      archive doesn't match its pin. No CI job builds
-      examples/connector-scaffold, so the scaffold itself is unproven (stage
-      gap).
+      examples/connector-scaffold/README.md specifies conformance and drive.
+      .github/workflows/ci.yml also invokes scripts/check-crates-release.py
+      sdk to compile a standalone scaffold against the packaged SDK archives.
   - criterion: agent-can-complete
     verdict: pass
     reason: >-
-      The author-connector skill
-      (plugins/seikika-operator/skills/author-connector/SKILL.md) and
-      examples/connector-scaffold/README.md give exact steps: copy the
-      scaffold, implement Source, add a portal stub, then run `connector test`
-      and `connector drive`. A non-Rust author has
-      crates/seikika-model/schema/connector-messages.schema.json. No step
-      needs a secret or a person.
+      examples/connector-scaffold/README.md supplies a sample implementation,
+      portal and commands for its standalone Cargo workspace. Its README
+      explains the dependency edit required on copying it out of the monorepo.
   - criterion: reuses-artifacts
     verdict: fail
     reason: >-
-      The scaffold depends on the SDK by path, `seikika-connect = { path =
-      "../../crates/seikika-connect" }`
-      (examples/connector-scaffold/Cargo.toml:13), and the workspace sets
-      `publish = false` (Cargo.toml:11). A Rust author therefore checks out
-      and compiles this repository's SDK from source rather than pinning a
-      released crate.
+      examples/connector-scaffold/Cargo.toml still selects seikika-connect by
+      ../../crates/seikika-connect. scripts/check-crates-release.py
+      substitutes archives for that path during packaging, so the checked-in
+      scaffold itself does not pin the released SDK.
     suggestion: >-
-      Publish seikika-connect to crates.io with each release, and switch the
-      scaffold to a version dependency so authors pin it like any crate.
+      Set a released version as the copied scaffold's default dependency and
+      test the unmodified starter outside this tree.
   - criterion: decoupled-from-core
     verdict: pass
     reason: >-
-      A connector ships as `github:owner/repo@version`, which `seikika
-      install` downloads and pins per platform in seikika.lock
-      (crates/seikika-cli/tests/install.rs:92,
-      docs/design/package-author-sdlc.md §3.2), or runs remotely against
-      /v1/ingest. Neither needs a crate or builtin added here.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      examples/connector-scaffold defines its own workspace and exchanges
+      connector protocol messages. The author can implement a source using the
+      published connector SDK without registering a new core crate.
   - criterion: fast-feedback
-    verdict: fail
+    verdict: pass
     reason: >-
-      .seikika/sdlc/stages/package-author.yaml lists seikika connector test.
-      examples/connector-scaffold/README.md gives no measured local time to
-      the stage exit.
-    suggestion: >-
-      Measure and record the fastest local check that demonstrates this stage
-      exit in examples/connector-scaffold/README.md.
+      The same connector test entry point used by
+      examples/connector-scaffold/README.md completed 11 protocol checks
+      against git-files in 0.104 seconds here. This measures a built
+      executable, excluding compilation.
   - criterion: beyond-one-reference
-    verdict: fail
+    verdict: pass
     reason: >-
-      .seikika/sdlc/stages/package-author.yaml lists crates/seikika-
-      connect/src/conformance.rs as evidence. The declared checks name no
-      second exercised reference for this stage exit.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/package-author.yaml.
-summary: >-
-  An agent can build and prove a connector outside this repository with
-  the released CLI and the conformance kit. The weak point is the SDK: it
-  is consumed by path from this repository's source, unpublished, and
-  nothing in CI builds the scaffold.
+      scripts/m4-acceptance.sh checks GitHub and Git-files executables;
+      scripts/service-catalog-acceptance.sh also runs the Cloudflare and
+      Grafana connectors. The conformance surface is shared across these
+      sources.
