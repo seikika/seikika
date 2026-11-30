@@ -1,6 +1,9 @@
 ---
 title: Shell script standards
 description: Ratchet ShellCheck findings and shfmt formatting and run shell behavior tests with Bats.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 The `shell` package checks each selected shell source for ShellCheck warnings
@@ -9,13 +12,13 @@ Bats runs as a separate CI step and checks script behavior.
 
 ## Configure the package
 
-Choose a Git ref that contains `packages/shell`, and copy
+Use the source revision in the include below. Copy
 `packages/shell/check-shell.py` from that same ref to `tools/check-shell.py` in
 your repository. Use Git pathspecs to select your maintained shell sources.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/shell@<ref>
+  - package: github:seikika/seikika/packages/shell@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
     with:
       command: [python3, tools/check-shell.py, "scripts/*.sh"]
 ```

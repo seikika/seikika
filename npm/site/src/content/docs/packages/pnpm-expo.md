@@ -1,6 +1,9 @@
 ---
 title: pnpm and Expo
 description: Check a pnpm workspace and its Expo apps for reproducible toolchain and build settings.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use `pnpm-expo` to check a monorepo's package manager pin, lockfile, linker, and Expo configuration. It reads workspace files and continuous integration (CI) workflows to check how the project is set up.
@@ -11,7 +14,7 @@ You need Seikika 0.2 and the [Workspace connector](/connectors/workspace/). If y
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/pnpm-expo@5818e032cac3cefec1fe9f6a2a4559bd410174cf
+  - package: github:seikika/seikika/packages/pnpm-expo@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
 connectors:
   - name: workspace
     package: builtin:workspace
@@ -27,4 +30,4 @@ Set `requireHoisted: true` under the include's `with` settings if your repositor
 
 ## Verify the workspace and apps
 
-From the checkout root, run `seikika report .seikika --all`. Look for `pnpm-workspace` on the workspace and `expo-app` on each matching app. If an app is missing, compare its config path with the `expoApps` glob. The package checks whether CI pins Expo Doctor. Run Expo Doctor in your app's CI for the live checks. [Scorecard and parameter reference](https://github.com/seikika/seikika/blob/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/pnpm-expo/README.md) · [Test portal](https://github.com/seikika/seikika/tree/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/pnpm-expo/tests)
+From the checkout root, run `seikika report .seikika --all`. Look for `pnpm-workspace` on the workspace and `expo-app` on each matching app. If an app is missing, compare its config path with the `expoApps` glob. The package checks whether CI pins Expo Doctor. Run Expo Doctor in your app's CI for the live checks. [Parameter reference](/packages/pnpm-expo/reference/) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/pnpm-expo/tests)

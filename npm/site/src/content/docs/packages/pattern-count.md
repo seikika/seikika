@@ -1,6 +1,9 @@
 ---
 title: Pattern count
 description: Record where a regular expression matches files and stop pull requests from adding matches.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use `pattern-count` to find a text pattern, such as a deprecated function name. The package reports each match's line number. Use the [Semgrep package](/packages/semgrep/) when you need to match the structure of code.
@@ -11,7 +14,7 @@ You need Seikika 0.2 and the [Workspace connector](/connectors/workspace/). Add 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/pattern-count@5818e032cac3cefec1fe9f6a2a4559bd410174cf
+  - package: github:seikika/seikika/packages/pattern-count@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
     with:
       files: ["src/**/*.ts"]
       pattern: '\bconsole\.(log|debug)\('
@@ -24,4 +27,4 @@ The package uses Rust regular expression syntax. You can add `exclude` globs for
 
 From the checkout root, run `seikika report .seikika -o failures`. The `pattern-count` scorecard reports failing files with matching line numbers and the fix you set. In a disposable checkout, add one matching line and check that the report lists it. Save a baseline to catch new matches in CI.
 
-If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](https://github.com/seikika/seikika/blob/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/pattern-count/README.md) · [Test portal](https://github.com/seikika/seikika/tree/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/pattern-count/tests)
+If a known match is missing, check the file glob and quote the expression in YAML. Review the pattern on representative code before making it a CI gate. [Parameter reference](/packages/pattern-count/reference/) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/pattern-count/tests)

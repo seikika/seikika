@@ -1,6 +1,9 @@
 ---
 title: File size
 description: Limit the number of lines in selected files and catch new or growing violations in CI.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Use `file-size` to set a line limit for files you want to keep small. For example, check production TypeScript files while excluding tests. The package reports each file's line count, the number of lines over the limit, and a fix.
@@ -11,7 +14,7 @@ You need Seikika 0.2 and the [Workspace connector](/connectors/workspace/). Add 
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/file-size@5818e032cac3cefec1fe9f6a2a4559bd410174cf
+  - package: github:seikika/seikika/packages/file-size@7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf
     with:
       files: ["src/**/*.ts"]
       exclude: ["**/*.test.ts"]
@@ -24,4 +27,4 @@ Use `exempt` to record a reason for a file that should still be measured but can
 
 From the checkout root, run `seikika report .seikika --all` after installation. Look for the `file-size` scorecard and check the line count of one matching file. At the default scorecard name, `file-size-zero` tracks the files and lines over the limit. A saved baseline lets CI flag a new violation or a file that grows further over the limit.
 
-If the scorecard has no files, check the working directory and the `files` and `exclude` patterns. [Parameter reference](https://github.com/seikika/seikika/blob/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/file-size/README.md) · [Test portal](https://github.com/seikika/seikika/tree/5818e032cac3cefec1fe9f6a2a4559bd410174cf/packages/file-size/tests)
+If the scorecard has no files, check the working directory and the `files` and `exclude` patterns. [Parameter reference](/packages/file-size/reference/) · [Test portal](https://github.com/seikika/seikika/tree/7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf/packages/file-size/tests)

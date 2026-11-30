@@ -1,6 +1,9 @@
 ---
 title: Meta scoring
 description: Check whether a portal’s rules, fixtures, kinds, connectors and reviews support its standards.
+sidebar:
+  label: Overview
+  order: 1
 ---
 
 Run the same checks on a portal’s own definitions that it runs on the work it catalogs. The package

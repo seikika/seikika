@@ -1,0 +1,29 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { packageSource, standardPackage } from '../lib/standard-packages';
+const { slug } = Astro.props;
+const { profile, manifest } = standardPackage(slug);
+const base = '/packages/' + slug + '/';
+---
+<section class="fit" aria-label="Package scope">
+  <div class="identity"><Icon name={profile.icon} size="1.6rem" /><span>{profile.group}</span><code>v{manifest.version}</code></div>
+  <dl>
+    <div><dt>What you supply</dt><dd>{profile.inputs}</dd></div>
+    <div><dt>What you get</dt><dd>{profile.output}</dd></div>
+  </dl>
+</section>
+<h2 id="use-cases">Use cases</h2>
+<ul aria-labelledby="use-cases" class="uses">{profile.uses.map(([title, evidence]) => <li><strong>{title}.</strong> {evidence}</li>)}</ul>
+<p>{profile.boundary} {profile.links.map(([title, href], index) => <>{index > 0 && ' · '}<a href={href}>{title}</a></>)}</p>
+<nav aria-label="Package guides"><a href={base + 'reference/'}>Parameter reference</a> · <a href={base + 'example/'}>Worked example</a> · <a href={packageSource(slug)}>Package source</a></nav>
+<style>
+  .fit { padding: 1.25rem 1.45rem; border-radius: .65rem; color: #edf8f4; background: #183e3c; }
+  .identity { display: flex; align-items: center; gap: .7rem; color: #c7eee0; font-weight: 650; }
+  .identity code { margin: 0 0 0 auto; color: #c7eee0; background: transparent; }
+  .fit dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; margin: 1rem 0 0; border-top: 1px solid #46706b; padding-top: 1rem; }
+  .fit dl div, .fit dd { margin: 0; }
+  .fit dt { font-size: .84rem; font-weight: 650; color: #b4ded3; }
+  .uses li + li { margin-top: .55rem; }
+  nav { margin: 1.1rem 0 2rem; }
+  @media(max-width: 36rem) { .fit dl { grid-template-columns: 1fr; } }
+</style>

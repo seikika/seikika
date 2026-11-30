@@ -65,6 +65,10 @@ importers:
       vue:
         specifier: ^3.5.0
         version: 3.5.46(typescript@5.9.3)
+    devDependencies:
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   npm/ui:
     dependencies:
