@@ -12,16 +12,22 @@ fn normalise(path: &str) -> String {
     path.trim_start_matches("./").to_owned()
 }
 
-/// A SARIF artifact URI as a path relative to the checkout: `file://` and the root stripped.
+/// Resolve local SARIF artifact URIs, including percent escapes, against the checkout.
 fn sarif_path(uri: &str, root: &std::path::Path) -> String {
-    let uri = uri.strip_prefix("file://").unwrap_or(uri);
-    let abs = std::fs::canonicalize(root).ok();
-    let rel = abs
-        .as_ref()
-        .and_then(|a| uri.strip_prefix(a.to_string_lossy().as_ref()))
-        .map(|r| r.trim_start_matches('/'))
-        .unwrap_or(uri);
-    normalise(rel)
+    if !uri.is_empty()
+        && let Ok(root) = root.canonicalize()
+        && let Ok(base) = reqwest::Url::from_directory_path(&root)
+        && let Ok(url) = base.join(uri)
+        && let Ok(path) = url.to_file_path()
+        && let Ok(relative) = path.strip_prefix(&root)
+    {
+        return relative
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
+    }
+    normalise(uri.strip_prefix("file://").unwrap_or(uri))
 }
 
 /// SARIF 2.1.0, the standard slot: every run's results by file. A finding has the rule's short
@@ -75,4 +81,21 @@ pub fn by_file(text: &str, root: &std::path::Path) -> Result<BTreeMap<String, Ve
         }
     }
     Ok(by_file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sarif_path;
+
+    #[test]
+    fn artifact_uris_identify_the_covered_file_without_decoding_twice() {
+        let root = std::env::current_dir().unwrap();
+        let encoded = "new%20team/a%2520b.py";
+        let absolute = reqwest::Url::from_directory_path(&root)
+            .unwrap()
+            .join(encoded)
+            .unwrap();
+        assert_eq!(sarif_path(absolute.as_str(), &root), "new team/a%20b.py");
+        assert_eq!(sarif_path(encoded, &root), "new team/a%20b.py");
+    }
 }
