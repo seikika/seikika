@@ -1,6 +1,7 @@
 import { h, provide } from "vue";
 import { userEvent, within } from "storybook/test";
 import PortalApp from "../../ui/src/components/PortalApp.vue";
+import PortalLiveView from "../../ui/src/components/PortalLiveView.vue";
 import type { PortalApi } from "../../ui/src/api";
 import { portalApi } from "../../ui/src/requests";
 import assessments from "../fixtures/s4s-assessments.json";
@@ -198,3 +199,35 @@ export const GuestReport = story("overview", { ...report, viewer: undefined, vie
 export const GuestReportWithoutScorecards = story("overview", {
   ...report, viewer: undefined, viewerMethod: "guest", scorecards: {}, scores: {},
 });
+
+// Two scoped pages disagree on their snapshot; a retry returns a consistent result.
+export const ScopedSearchChanged = {
+  render: () => ({
+    setup() {
+      let firstPages = 0;
+      const request: PortalApi = async (path) => {
+        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
+        if (cursor) return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
+        if (firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
+        return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
+      };
+      provide(portalApi, request);
+      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+    },
+  }),
+};
+
+export const ScopedSearchInvalidCursor = {
+  render: () => ({
+    setup() {
+      let firstPages = 0;
+      const request: PortalApi = async (path) => {
+        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
+        if (cursor || firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
+        return { status: 200, snapshot: "demo-1", body: { items: [entity] } };
+      };
+      provide(portalApi, request);
+      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+    },
+  }),
+};

@@ -5,7 +5,7 @@ import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import type { Json, PortalApi } from "../api";
-import { usePortalApi, usePortalRequest } from "../requests";
+import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean }>();
@@ -31,13 +31,13 @@ const readScopedView: PortalApi = async (path, init) => {
   const snapshot = page.snapshot;
   const cursors = new Set<string>();
   while (page.status === 200 && !init?.signal?.aborted) {
-    if (page.snapshot !== snapshot) throw new Error("The catalog changed during search.");
+    if (page.snapshot !== snapshot) throw new PortalRequestError("Search results changed", "The catalog changed while results were loading. Retry the search for a consistent snapshot.");
     rows.push(...(page.body.items ?? []).filter((item: { id: string }) => ids.has(item.id)));
     const cursor = page.body.next_cursor;
     if (!cursor || rows.length >= 50 || rows.length === ids.size) {
       return { ...page, body: { ...page.body, items: rows.slice(0, 50) } };
     }
-    if (cursors.has(cursor)) throw new Error("The catalog returned a repeated search cursor.");
+    if (cursors.has(cursor)) throw new PortalRequestError("Search could not finish", "The catalog returned an invalid continuation. Retry, or contact your portal operator if the problem persists.");
     cursors.add(cursor);
     page = await readView(path + "&" + new URLSearchParams({ cursor }), init);
   }

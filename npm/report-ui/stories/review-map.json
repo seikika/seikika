@@ -32,6 +32,12 @@
         "name": "Some data is restricted",
         "note": "Entity \u00b7 redaction",
         "state": "restricted"
+      },
+      {
+        "id": "hosted-portal--scoped-search-changed",
+        "name": "Retry a changing search",
+        "note": "Scoped search \u00b7 snapshot changed during pagination",
+        "state": "error"
       }
     ]
   },

@@ -37,6 +37,20 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  "hosted-portal--scoped-search-changed": async (page) => {
+    await page.getByText("Search results changed", { exact: true }).waitFor();
+    await page.getByText("The catalog changed while results were loading. Retry the search for a consistent snapshot.").waitFor();
+    assert.equal(await page.getByText("Unable to connect", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
+  },
+  "hosted-portal--scoped-search-invalid-cursor": async (page) => {
+    await page.getByText("Search could not finish", { exact: true }).waitFor();
+    await page.getByText("The catalog returned an invalid continuation. Retry, or contact your portal operator if the problem persists.").waitFor();
+    assert.equal(await page.getByText("Unable to connect", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
+  },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");
     await alert.getByText("Authentication required").waitFor();

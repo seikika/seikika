@@ -1,6 +1,13 @@
 import { inject, ref, shallowRef, watch, type InjectionKey } from "vue";
 import { portalClient, type ApiResult, type PortalApi } from "./api";
 
+// Only explicitly constructed, reader-facing failures are surfaced by the request hook.
+export class PortalRequestError extends Error {
+  constructor(public title: string, public detail: string) {
+    super(detail);
+  }
+}
+
 export const portalApi: InjectionKey<PortalApi> = Symbol("portal API");
 
 export function usePortalApi() {
@@ -32,9 +39,12 @@ export function usePortalRequest(
         if (options.retryUnavailable && response.status === 503) {
           retry = setTimeout(load, 1_000);
         }
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
-          result.value = { status: 0, body: { title: "Unable to connect", detail: "Retry the request." }, snapshot: null };
+          const body = error instanceof PortalRequestError
+            ? { title: error.title, detail: error.detail }
+            : { title: "Unable to connect", detail: "Retry the request." };
+          result.value = { status: 0, body, snapshot: null };
         }
       }
     }
