@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:storybook-review-map
+rubric: testing-contract-quality
+subjectHash: 6897f7c8d52f
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: fail
+    reason: >-
+      npm/report-ui/scripts/review-map.test.mjs covers missing story, state,
+      duplicate and purpose; npm/report-ui/scripts/probe.mjs tests one journey
+      and the first story link. Other rendered links can point to the wrong
+      destination without a direct navigation assertion.
+    suggestion: >-
+      Exercise every declared story link and verify the destination, plus
+      missing scenario fields.
+  - criterion: meaningful-oracles
+    verdict: fail
+    reason: >-
+      The synthetic index test in npm/report-ui/scripts/review-map.test.mjs
+      checks diagnostics, and probe.mjs checks one destination and unique
+      accessible names; it does not compare every rendered link with its
+      declared ID, so a wrong later link can pass.
+    suggestion: >-
+      Assert each rendered scenario link targets its corresponding built
+      story.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml installs Chromium, builds Storybook, runs node
+      --test on review-map.test.mjs and pnpm storybook:probe in the UI job;
+      failures propagate as step failures.
+summary: >-
+  Reviewed the contract, map checker, synthetic tests, browser probe and
+  UI workflow. The unit test passed locally; the browser probe was not
+  run.

@@ -2619,9 +2619,7 @@
       },
       "rubric:seikika/testing-contract-quality": {
         "discriminates": [
-          "91bfac6e",
-          "bec0e3dd",
-          "da2c1930"
+          "bec0e3dd"
         ]
       },
       "rubric:seikika/writing-quality": {
@@ -9377,6 +9375,9 @@
       "assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
         "level": "gold"
       },
+      "assessment:testing-contract-quality/testing-contract:storybook-review-map": {
+        "level": "gold"
+      },
       "assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
         "failing": {
           "cites-everything": 1
@@ -12156,7 +12157,7 @@
       },
       "rubric:seikika/testing-contract-quality": {
         "failing": {
-          "discriminates": 3
+          "discriminates": 1
         },
         "level": "silver"
       },
