@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-shared-publication
+rubric: testing-contract-quality
+subjectHash: 61d69e6ec3f7
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex publication contract assessor, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      crates/seikika-store/tests/publication.rs exercises competing writers,
+      rollback and A-to-B-to-A model changes. scripts/m3-acceptance.sh checks
+      concurrent bootstrap, store binding, model-only rollout and revocation
+      across two PostgreSQL replicas. crates/seikika-api/tests/authz.rs also
+      covers partial installation of permissions in the memory authorizer.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      crates/seikika-api/tests/authz.rs observes the first chunk's grant,
+      expects HTTP 503 during partial installation, then verifies two retired
+      grants disappear, the corrected grant works, and HTTP 200 resumes. A
+      request parked across publication also gets 503.
+      crates/seikika-authz/tests/fga.rs compares every tuple in a 102-item
+      inventory to the expected set across the 100-item page boundary.
+      crates/seikika-api/tests/authorizer_compatibility.rs records two
+      identical nonempty deltas across a transient failure on a custom
+      authorizer.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      The required OpenFGA job in .github/workflows/ci.yml runs both Rust
+      suites. The workflow also runs scripts/m2-acceptance.sh and
+      scripts/m3-acceptance.sh with PostgreSQL 16. I reran the memory
+      authorizer recovery and paginated inventory tests on the merged tree and
+      both passed.
+summary: >-
+  I contributed to the bootstrap and publication code and the in-flight
+  read test. Other reviewers wrote the memory recovery and two-replica
+  acceptance cases.

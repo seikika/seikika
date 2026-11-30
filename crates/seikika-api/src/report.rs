@@ -1338,6 +1338,7 @@ mod tests {
         };
         state.current.send_replace(Some(Arc::new(crate::Published {
             snapshot_id: "1.fixture".into(),
+            permission_generation: 0,
             derived: Arc::new(derived),
             input_version: 1,
             recompute: Default::default(),
@@ -1435,6 +1436,7 @@ mod tests {
         };
         state.current.send_replace(Some(Arc::new(Published {
             snapshot_id: "2.fixture".into(),
+            permission_generation: 0,
             derived: Arc::new(derived),
             input_version: 2,
             recompute: Default::default(),

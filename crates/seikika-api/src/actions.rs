@@ -4,8 +4,8 @@
 //! run lifecycle are `seikika_exec`'s, the same ones `seikika run` uses in a checkout; this module
 //! adds what a repo portal lacks: authorization, approvals by other people, and a run store.
 
-use crate::routes::problem;
-use crate::state::AppState;
+use crate::routes::{problem, synchronizing};
+use crate::state::{AppState, Published};
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -16,70 +16,34 @@ use seikika_exec::run::{self as lifecycle, Observer, Run};
 use seikika_model::manifest::Expect;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
-/// Runs this instance holds, by id. Every change that depends on a run's current state
-/// (approve, reject, cancel) happens under one lock, and a run that has ended is never
-/// overwritten. Once [`restore`] has run, each change is also written out, in order, to Postgres
-/// or (without a database) to files under the state directory, and read back at the next start.
-/// One instance owns its runs: a second instance on the same database does not see them live.
-#[derive(Debug, Default)]
-pub struct Runs {
-    runs: Mutex<BTreeMap<String, Run>>,
-    /// Confirm tokens already spent, with when they were issued.
-    spent: Mutex<HashMap<String, u64>>,
-    out: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<Persist>>,
+mod storage;
+
+fn unavailable(detail: String) -> Response {
+    tracing::error!(error = %detail, "action storage unavailable");
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "run-store-unavailable",
+        "action storage is unavailable; check the existing run before retrying",
+    )
 }
 
-#[derive(Debug)]
-enum Persist {
-    Run(Box<Run>),
-    Spent(String, u64),
+fn token_used() -> Response {
+    problem(
+        StatusCode::CONFLICT,
+        "token-used",
+        "this confirm token already started a run",
+    )
 }
 
-impl Runs {
-    fn persist(&self, p: Persist) {
-        if let Some(tx) = self.out.get() {
-            let _ = tx.send(p);
-        }
-    }
-    /// Store `r`, unless the stored run has already ended (a cancel wins over a late result).
-    fn save(&self, r: &Run) {
-        let mut m = self.runs.lock().unwrap();
-        if m.get(&r.id).is_some_and(Run::is_terminal) {
-            return;
-        }
-        m.insert(r.id.clone(), r.clone());
-        self.persist(Persist::Run(Box::new(r.clone())));
-    }
-    fn get(&self, id: &str) -> Option<Run> {
-        self.runs.lock().unwrap().get(id).cloned()
-    }
-    fn all(&self) -> Vec<Run> {
-        self.runs.lock().unwrap().values().cloned().collect()
-    }
-    /// Change the stored run in place, atomically: `f` sees the current record.
-    fn update<T>(&self, id: &str, f: impl FnOnce(&mut Run) -> T) -> Option<(T, Run)> {
-        let mut m = self.runs.lock().unwrap();
-        let r = m.get_mut(id)?;
-        let out = f(r);
-        self.persist(Persist::Run(Box::new(r.clone())));
-        Some((out, r.clone()))
-    }
-    /// Spend a confirm token: `false` when it was spent before.
-    fn spend(&self, token: &str) -> bool {
-        let mut m = self.spent.lock().unwrap();
-        let now = lifecycle::now_secs();
-        m.retain(|_, issued| now.saturating_sub(*issued) <= lifecycle::TOKEN_TTL_SECS + 60);
-        let issued = lifecycle::token_issued(token).unwrap_or(now);
-        let fresh = m.insert(token.to_owned(), issued).is_none();
-        if fresh {
-            self.persist(Persist::Spent(token.to_owned(), issued));
-        }
-        fresh
-    }
+fn busy() -> Response {
+    problem(
+        StatusCode::CONFLICT,
+        "run-busy",
+        "another worker owns this run transition",
+    )
 }
 
 /// Where a server without a database keeps its runs: `<state dir>/served/<portal>/runs`
@@ -107,7 +71,14 @@ pub fn served_dir(portal: &str) -> std::path::PathBuf {
 /// A run cut off by a restart while its executor was working: what it did is unknown, so it is
 /// failed with that said, rather than left `running` forever or started again.
 fn interrupted(r: &mut Run) -> bool {
-    if !["previewed", "approved", "dispatched", "running"].contains(&r.state.as_str())
+    if ![
+        "previewed",
+        "confirmed",
+        "approved",
+        "dispatched",
+        "running",
+    ]
+    .contains(&r.state.as_str())
         || (r.state == "dispatched" && seikika_model::executors::detached(&r.executor))
     {
         return false;
@@ -119,102 +90,34 @@ fn interrupted(r: &mut Run) -> bool {
     true
 }
 
-/// Load the runs and spent tokens a previous start wrote, then write every later change out.
-/// Returns how many runs were loaded.
+/// Recover abandoned dispatches under the same lease used for execution.
 pub async fn restore(s: &AppState) -> Result<usize, String> {
-    let dir = runs_dir(&s.manifest.portal.name);
-    let (docs, spent) = stored(s, &dir).await?;
-    let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<Persist>();
-    let mut loaded = 0;
-    {
-        let mut runs = s.runs.runs.lock().unwrap();
-        for d in docs {
-            let Ok(mut r) = serde_json::from_str::<Run>(&d) else {
-                tracing::warn!("skipping a stored run that is not a run record");
-                continue;
-            };
-            if interrupted(&mut r) {
-                let _ = tx.send(Persist::Run(Box::new(r.clone())));
-            }
-            runs.insert(r.id.clone(), r);
-            loaded += 1;
-        }
-        s.runs.spent.lock().unwrap().extend(spent);
-    }
     if s.pg.is_none() {
-        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        tokio::fs::create_dir_all(runs_dir(&s.manifest.portal.name))
+            .await
+            .map_err(|e| e.to_string())?;
     }
-    tokio::spawn(write_out(s.pg.clone(), dir, rx));
-    let _ = s.runs.out.set(tx);
-    Ok(loaded)
+    let runs = storage::records(s, true).await?;
+    for run in &runs {
+        recover_interrupted(s, run).await?;
+    }
+    Ok(runs.len())
 }
 
-type Stored = (Vec<String>, Vec<(String, u64)>);
-
-/// The stored run records and the tokens spent within a token's lifetime.
-async fn stored(s: &AppState, dir: &std::path::Path) -> Result<Stored, String> {
-    let since = lifecycle::now_secs().saturating_sub(lifecycle::TOKEN_TTL_SECS + 60);
-    if let Some(pg) = &s.pg {
-        let docs = pg.runs().await.map_err(|e| e.to_string())?;
-        let spent = pg.spent(since as i64).await.map_err(|e| e.to_string())?;
-        let spent = spent.into_iter().map(|(t, i)| (t, i.max(0) as u64));
-        return Ok((docs, spent.collect()));
+async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
+    if !matches!(
+        run.state.as_str(),
+        "previewed" | "confirmed" | "approved" | "running" | "dispatched"
+    ) {
+        return Ok(());
     }
-    let docs = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
-        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
-        .collect();
-    let spent = std::fs::read_to_string(dir.join("spent-tokens"))
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| {
-            let (t, i) = l.split_once(' ')?;
-            Some((t.to_owned(), i.parse().ok()?))
-        })
-        .filter(|(_, i)| *i >= since)
-        .collect();
-    Ok((docs, spent))
-}
-
-/// The single writer: every run change and spent token, in order, to Postgres or the directory.
-async fn write_out(
-    pg: Option<seikika_store::pg::PgStore>,
-    dir: std::path::PathBuf,
-    mut rx: tokio::sync::mpsc::UnboundedReceiver<Persist>,
-) {
-    while let Some(p) = rx.recv().await {
-        let res = match (&pg, p) {
-            (Some(pg), Persist::Run(r)) => pg
-                .put_run(&r.id, &serde_json::to_string(&r).unwrap_or_default())
-                .await
-                .map_err(|e| e.to_string()),
-            (Some(pg), Persist::Spent(t, i)) => {
-                pg.put_spent(&t, i as i64).await.map_err(|e| e.to_string())
-            }
-            (None, Persist::Run(r)) => {
-                let file = dir.join(format!("{}.json", r.id));
-                let tmp = dir.join(format!(".{}.tmp", r.id));
-                std::fs::write(&tmp, serde_json::to_string_pretty(&r).unwrap_or_default())
-                    .and_then(|()| std::fs::rename(&tmp, &file))
-                    .map_err(|e| format!("{}: {e}", file.display()))
-            }
-            (None, Persist::Spent(t, i)) => {
-                use std::io::Write as _;
-                std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(dir.join("spent-tokens"))
-                    .and_then(|mut f| writeln!(f, "{t} {i}"))
-                    .map_err(|e| e.to_string())
-            }
-        };
-        if let Err(e) = res {
-            tracing::error!(error = %e, "could not store a run");
-        }
+    if let Some(mut lease) = storage::lease(s, &run.id).await?
+        && let Some(mut current) = storage::get(s, &run.id).await?
+        && interrupted(&mut current)
+    {
+        lease.save(&current).await?;
     }
+    Ok(())
 }
 
 /// Set on requests the MCP endpoint makes on a caller's behalf, so a run records `via: mcp`. A
@@ -355,17 +258,12 @@ pub async fn list(
     headers: HeaderMap,
     Query(q): Query<ListQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let (caller, p) = match action_context(&s, &headers, ActionRequest::Read).await {
+        Ok(context) => context,
         Err(r) => return r,
     };
-    fresh_children(&s, &caller.user).await;
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Ok(_guard) = s.guard_permissions(&p).await else {
+        return synchronizing();
     };
     if let Some(id) = &q.entity
         && !p.derived.entities.contains_key(id)
@@ -411,22 +309,69 @@ pub struct RunBody {
     confirm_token: Option<String>,
 }
 
+enum ActionRequest {
+    Read,
+    Run,
+    Approval,
+    Cancel,
+    Verify,
+}
+
+/// Resolve the caller against the same publication used by subsequent action decisions.
+async fn action_context(
+    s: &Arc<AppState>,
+    headers: &HeaderMap,
+    request: ActionRequest,
+) -> Result<(crate::access::Caller, Arc<Published>), Response> {
+    let authenticate = async || {
+        let caller = s.caller(headers).await?;
+        if matches!(
+            request,
+            ActionRequest::Run | ActionRequest::Approval | ActionRequest::Cancel
+        ) && let Some(refusal) = claim_only(s, &caller)
+        {
+            return Err(refusal);
+        }
+        if matches!(request, ActionRequest::Approval) && !interactive(s, &caller) {
+            return Err(problem(
+                StatusCode::FORBIDDEN,
+                "approval-needs-a-person",
+                format!(
+                    "approvals need an interactive sign-in (proxy or OIDC), not a {} credential: approve in the portal's UI",
+                    caller.method
+                ),
+            ));
+        }
+        Ok(caller)
+    };
+    // Authenticate even during startup so invalid credentials receive their usual refusal.
+    let mut snapshot = s.snapshot();
+    let mut caller = authenticate().await?;
+    if matches!(
+        request,
+        ActionRequest::Read | ActionRequest::Run | ActionRequest::Approval
+    ) && s
+        .manifest
+        .federation
+        .as_ref()
+        .is_some_and(|f| !f.children.is_empty())
+    {
+        fresh_children(s, &caller.user).await;
+        snapshot = s.snapshot();
+        caller = authenticate().await?;
+    }
+    Ok((caller, snapshot.ok_or_else(synchronizing)?))
+}
+
 /// Authorize and prepare: the shared step of a preview and a run.
 async fn prepared(
     s: &Arc<AppState>,
+    p: &Arc<Published>,
     user: &str,
     caller: &crate::access::Caller,
     name: &str,
     body: &RunBody,
-) -> Result<(Prepared, String), Response> {
-    fresh_children(s, user).await;
-    let Some(p) = s.snapshot() else {
-        return Err(problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        ));
-    };
+) -> Result<Prepared, Response> {
     let all = federation::offered(&s.manifest, &p.derived);
     let (off, entity) = federation::resolve(&all, &p.derived, name, body.entity.as_deref())
         .map_err(|e| {
@@ -453,7 +398,10 @@ async fn prepared(
         body.inputs.clone(),
         user.to_owned(),
     );
-    let result = tokio::task::spawn_blocking(move || {
+    // A preview may invoke a child executor. Admit that invocation under the
+    // same identity and permission revision, then release the fence while it runs.
+    let guard = s.guard_permissions(p).await.map_err(|_| synchronizing())?;
+    let task = tokio::task::spawn_blocking(move || {
         let program = program();
         prepare(
             &manifest,
@@ -467,14 +415,16 @@ async fn prepared(
                 program: &program,
             },
         )
-    })
-    .await
-    .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()))?;
+    });
+    drop(guard);
+    let result = task
+        .await
+        .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()))?;
     let mut x = result.map_err(refusal)?;
     if let Some(b) = refuses_approvals(s, &x) {
         x.blockers.push(b);
     }
-    Ok((x, p.snapshot_id.clone()))
+    Ok(x)
 }
 
 async fn authorize(
@@ -546,14 +496,18 @@ pub async fn preview(
     Path(name): Path<String>,
     Json(body): Json<RunBody>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
+    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Read).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    match prepared(&s, &caller.user.clone(), &caller, &name, &body).await {
-        Ok((p, snapshot)) => {
+    let result = prepared(&s, &snapshot, &caller.user, &caller, &name, &body).await;
+    let Ok(_guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    match result {
+        Ok(p) => {
             let mut doc = p.doc(&s.manifest.portal.name);
-            doc["snapshot"] = json!(snapshot);
+            doc["snapshot"] = json!(snapshot.snapshot_id);
             doc["requested_by"] = json!(caller.user);
             Json(doc).into_response()
         }
@@ -597,22 +551,37 @@ impl Observer for Served {
 
 /// Execute a confirmed (and approved) run in the background, storing each outcome. `grant`
 /// carries the run's approvals to a child portal.
-fn start(s: &Arc<AppState>, p: Prepared, mut run: Run, grant: Option<String>) {
+fn start(
+    s: &Arc<AppState>,
+    p: Prepared,
+    run: Run,
+    grant: Option<String>,
+    mut lease: storage::RunLease,
+) {
     let s = s.clone();
-    tokio::task::spawn_blocking(move || {
-        let mut ctx = p.context(&run);
-        ctx.grant = grant;
-        let mut obs = Served { s: s.clone() };
-        lifecycle::execute(
-            &mut run,
-            p.exec.as_ref(),
-            &ctx,
-            p.offered.action.expect.as_ref(),
-            &s.manifest.policies,
-            &mut obs,
-            Duration::from_secs(2),
-        );
-        s.runs.save(&run);
+    tokio::spawn(async move {
+        let mut run = run;
+        let result = tokio::task::spawn_blocking(move || {
+            let mut ctx = p.context(&run);
+            ctx.grant = grant;
+            let mut obs = Served { s: s.clone() };
+            lifecycle::execute(
+                &mut run,
+                p.exec.as_ref(),
+                &ctx,
+                p.offered.action.expect.as_ref(),
+                &s.manifest.policies,
+                &mut obs,
+                Duration::from_secs(2),
+            );
+            run
+        })
+        .await;
+        if let Ok(run) = result
+            && let Err(e) = lease.save(&run).await
+        {
+            tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
+        }
     });
 }
 
@@ -625,13 +594,10 @@ pub async fn create_run(
     Path(name): Path<String>,
     Json(body): Json<RunBody>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
+    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Run).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    if let Some(r) = claim_only(&s, &caller) {
-        return r;
-    }
     let Some(token) = body.confirm_token.clone() else {
         return problem(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -639,7 +605,11 @@ pub async fn create_run(
             "preview the action first and pass its confirm_token",
         );
     };
-    let (p, snapshot) = match prepared(&s, &caller.user.clone(), &caller, &name, &body).await {
+    let result = prepared(&s, &snapshot, &caller.user, &caller, &name, &body).await;
+    let Ok(guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    let p = match result {
         Ok(x) => x,
         Err(r) => return r,
     };
@@ -654,20 +624,19 @@ pub async fn create_run(
     if !p.blockers.is_empty() {
         return problem(StatusCode::CONFLICT, "blocked", p.blockers.join("; "));
     }
-    if !s.runs.spend(&token) {
-        return problem(
-            StatusCode::CONFLICT,
-            "token-used",
-            "this confirm token already started a run; preview again to run the action again",
-        );
-    }
+    let run_id = seikika_exec::run::confirmation_run_id(&token);
+    let mut lease = match storage::lease(&s, &run_id).await {
+        Ok(Some(lease)) => lease,
+        Ok(None) => return token_used(),
+        Err(e) => return unavailable(e),
+    };
     let via = via.map_or("api", |v| v.0.0).to_owned();
     let mut run = p.new_run(
-        lifecycle::new_id("run"),
+        run_id,
         &caller.user,
         via,
         &s.manifest.portal.name,
-        &snapshot,
+        &snapshot.snapshot_id,
     );
     if !p.approvers.is_empty() && !p.reviewed {
         run.set(
@@ -678,11 +647,18 @@ pub async fn create_run(
                 run.pending_approvers().join(", ")
             )),
         );
-        s.runs.save(&run);
-        return (StatusCode::ACCEPTED, Json(run_doc(&run))).into_response();
     }
-    s.runs.save(&run);
-    start(&s, p, run.clone(), None);
+    match lease
+        .admit(&token, &run, snapshot.permission_generation, &guard)
+        .await
+    {
+        Ok(true) => {}
+        Ok(false) => return token_used(),
+        Err(e) => return unavailable(e),
+    }
+    if run.state != "awaiting_approval" {
+        start(&s, p, run.clone(), None, lease);
+    }
     (StatusCode::ACCEPTED, Json(run_doc(&run))).into_response()
 }
 
@@ -710,13 +686,14 @@ pub async fn list_runs(
         Ok(c) => c,
         Err(r) => return r,
     };
-    let runs: Vec<Run> = s
-        .runs
-        .all()
-        .into_iter()
-        .filter(|r| q.entity.as_ref().is_none_or(|e| &r.entity == e))
-        .filter(|r| q.state.as_ref().is_none_or(|st| &r.state == st))
-        .collect();
+    let runs: Vec<Run> = match storage::records(&s, false).await {
+        Ok(r) => r,
+        Err(e) => return unavailable(e),
+    }
+    .into_iter()
+    .filter(|r| q.entity.as_ref().is_none_or(|e| &r.entity == e))
+    .filter(|r| q.state.as_ref().is_none_or(|st| &r.state == st))
+    .collect();
     let ids: Vec<&str> = runs.iter().map(|r| r.entity.as_str()).collect();
     let vis = match s.visibility(&caller, &ids).await {
         Ok(v) => v,
@@ -741,7 +718,10 @@ async fn visible_run(
     id: &str,
 ) -> Result<Run, Response> {
     let not_found = || problem(StatusCode::NOT_FOUND, "not-found", format!("no run {id}"));
-    let run = s.runs.get(id).ok_or_else(not_found)?;
+    let run = storage::get(s, id)
+        .await
+        .map_err(unavailable)?
+        .ok_or_else(not_found)?;
     if run.requested_by == caller.user {
         return Ok(run);
     }
@@ -773,8 +753,17 @@ pub async fn get_run(
 #[derive(Deserialize)]
 pub struct ApprovalBody {
     /// `approve` (default) or `reject`.
-    decision: Option<String>,
+    #[serde(default)]
+    decision: ApprovalDecision,
     note: Option<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ApprovalDecision {
+    #[default]
+    Approve,
+    Reject,
 }
 
 /// `POST /v1/runs/{id}/approvals` — approve or reject a run awaiting approval. The approver must
@@ -787,42 +776,48 @@ pub async fn approve(
     Path(id): Path<String>,
     Json(body): Json<ApprovalBody>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
+    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Approval).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    if let Some(r) = claim_only(&s, &caller) {
-        return r;
-    }
-    if !interactive(&s, &caller) {
-        return problem(
-            StatusCode::FORBIDDEN,
-            "approval-needs-a-person",
-            format!(
-                "approvals need an interactive sign-in (proxy or OIDC), not a {} credential: approve in the portal's UI",
-                caller.method
-            ),
-        );
-    }
-    let run = match visible_run(&s, &caller, &id).await {
-        Ok(r) => r,
+    let (mut run, mut lease) = match locked_visible_run(&s, &caller, &id).await {
+        Ok(pair) => pair,
         Err(r) => return r,
     };
     let member = match memberships(&s, &caller, &run).await {
         Ok(m) => m,
         Err(r) => return r,
     };
-    let reject = body.decision.as_deref() == Some("reject");
+    let reject = matches!(body.decision, ApprovalDecision::Reject);
     let note = body.note.as_ref();
-    let decided = s
-        .runs
-        .update(&id, |run| decide(run, reject, &caller.user, &member, note));
-    match decided {
-        None => problem(StatusCode::NOT_FOUND, "not-found", format!("no run {id}")),
-        Some((Err(e), _)) => problem(StatusCode::FORBIDDEN, "not-an-approver", e),
-        Some((Ok(false), run)) => Json(run_doc(&run)).into_response(),
-        Some((Ok(true), run)) => start_approved(&s, &caller, run).await,
+    let decided = decide(&mut run, reject, &caller.user, &member, note);
+    if matches!(decided, Ok(true)) {
+        return start_approved(&s, &snapshot, &caller, run, lease).await;
     }
+    let Ok(guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    if let Err(e) = lease.save_authorized(&run, &snapshot, &guard).await {
+        return unavailable(e);
+    }
+    match decided {
+        Err(e) => problem(StatusCode::FORBIDDEN, "not-an-approver", e),
+        Ok(_) => Json(run_doc(&run)).into_response(),
+    }
+}
+
+async fn locked_visible_run(
+    s: &Arc<AppState>,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<(Run, storage::RunLease), Response> {
+    visible_run(s, caller, id).await?;
+    let lease = storage::lease(s, id)
+        .await
+        .map_err(unavailable)?
+        .ok_or_else(busy)?;
+    let run = visible_run(s, caller, id).await?;
+    Ok((run, lease))
 }
 
 /// Where the portal's forge says who people are (`forges[].identity: true`), a dev server's
@@ -907,8 +902,10 @@ async fn memberships(
 /// Start a run its last approval released, if it is still the run that was approved.
 async fn start_approved(
     s: &Arc<AppState>,
+    snapshot: &Arc<Published>,
     caller: &crate::access::Caller,
     mut run: Run,
+    mut lease: storage::RunLease,
 ) -> Response {
     // Re-prepare against today's facts: an approval does not freeze a stale preview.
     let rb = RunBody {
@@ -918,28 +915,42 @@ async fn start_approved(
     };
     let requester = crate::access::Caller {
         user: run.requested_by.clone(),
+        admin: s.is_admin(&run.requested_by).await,
         ..caller.clone()
     };
-    let p = match prepared(s, &run.requested_by.clone(), &requester, &run.action, &rb).await {
-        Ok((p, _)) => p,
+    let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;
+    let Ok(guard) = s.guard_permissions(snapshot).await else {
+        return synchronizing();
+    };
+    let p = match result {
+        Ok(p) => p,
         Err(r) => {
             run.fail("could not prepare the approved run again");
-            s.runs.save(&run);
+            if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+                return unavailable(e);
+            }
             return r;
         }
     };
     if !p.blockers.is_empty() {
         run.fail(format!("blocked after approval: {}", p.blockers.join("; ")));
-        s.runs.save(&run);
+        if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+            return unavailable(e);
+        }
         return Json(run_doc(&run)).into_response();
     }
     // The approvers approved a definition and its effects; if either changed since, their
     // approval is not for this run.
-    if p.version != run.action_version || p.preview.effects != run.effects {
+    if p.version != run.action_version
+        || p.preview.effects != run.effects
+        || p.approvers != run.approval.approvers
+    {
         run.fail(
-            "preview_stale: the action or its effects changed after it was approved; preview and request it again",
+            "preview_stale: the action, its effects, or its approvers changed after it was approved; preview and request it again",
         );
-        s.runs.save(&run);
+        if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+            return unavailable(e);
+        }
         return Json(run_doc(&run)).into_response();
     }
     let grant = match signing_seed(&s.manifest).map(|seed| p.grant(&run, &seed)) {
@@ -948,13 +959,17 @@ async fn start_approved(
             run.fail(format!(
                 "could not sign the approvals for the child portal: {e}"
             ));
-            s.runs.save(&run);
+            if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+                return unavailable(e);
+            }
             return Json(run_doc(&run)).into_response();
         }
         None => None,
     };
-    s.runs.save(&run);
-    start(s, p, run.clone(), grant);
+    if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+        return unavailable(e);
+    }
+    start(s, p, run.clone(), grant, lease);
     Json(run_doc(&run)).into_response()
 }
 
@@ -965,15 +980,12 @@ pub async fn cancel(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
+    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Cancel).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    if let Some(r) = claim_only(&s, &caller) {
-        return r;
-    }
-    let run = match visible_run(&s, &caller, &id).await {
-        Ok(r) => r,
+    let (mut run, mut lease) = match locked_visible_run(&s, &caller, &id).await {
+        Ok(pair) => pair,
         Err(r) => return r,
     };
     if run.requested_by != caller.user && !caller.admin {
@@ -983,37 +995,48 @@ pub async fn cancel(
             "only the requester can cancel a run",
         );
     }
-    // Cancelling stops Seikika from carrying the run further. A dispatched run's executor is
-    // asked to stop it too, best effort; a pull request it opened is closed where it lives.
-    let said = if run.state == "dispatched" {
-        let s2 = s.clone();
-        tokio::task::spawn_blocking(move || {
-            let exec = executor_of(&s2, &run)?;
-            exec.cancel(&run, &cwd())
-                .map(|r| r.unwrap_or_else(|e| format!("the executor was not stopped: {e}")))
-        })
-        .await
-        .ok()
-        .flatten()
-    } else {
-        None
-    };
-    let cancelled = s.runs.update(&id, |run| {
-        let ok = ["awaiting_approval", "proposed", "dispatched"].contains(&run.state.as_str());
-        if ok {
-            run.set("cancelled", Some(&caller.user), said.clone());
-        }
-        ok
-    });
-    match cancelled {
-        Some((true, run)) => Json(run_doc(&run)).into_response(),
-        Some((false, run)) => problem(
+    if !["awaiting_approval", "proposed", "dispatched"].contains(&run.state.as_str()) {
+        return problem(
             StatusCode::CONFLICT,
             "not-cancellable",
             format!("run {id} is {}", run.state),
-        ),
-        None => problem(StatusCode::NOT_FOUND, "not-found", format!("no run {id}")),
+        );
     }
+    let Ok(guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    let dispatched = (run.state == "dispatched").then(|| run.clone());
+    run.set(
+        "cancelled",
+        Some(&caller.user),
+        dispatched
+            .as_ref()
+            .map(|_| "external cancellation requested; outcome unknown".into()),
+    );
+    if let Err(e) = lease.save_authorized(&run, &snapshot, &guard).await {
+        return unavailable(e);
+    }
+    if let Some(prior) = dispatched {
+        let executor = executor_of(&s, &prior);
+        let task = tokio::task::spawn_blocking(move || {
+            executor?
+                .cancel(&prior, &cwd())
+                .map(|r| r.unwrap_or_else(|e| format!("the executor was not stopped: {e}")))
+        });
+        drop(guard);
+        let note = task.await.ok().flatten();
+        if let Some(note) = note {
+            run.events.last_mut().expect("cancel event").note = Some(note);
+            if let Err(e) = lease.save(&run).await {
+                return unavailable(e);
+            }
+        }
+        let Ok(_guard) = s.guard_permissions(&snapshot).await else {
+            return synchronizing();
+        };
+        return Json(run_doc(&run)).into_response();
+    }
+    Json(run_doc(&run)).into_response()
 }
 
 /// States in which a run waits on the world and is looked at again.
@@ -1067,55 +1090,86 @@ pub async fn verify(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
+    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Verify).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     let run = match visible_run(&s, &caller, &id).await {
-        Ok(r) => r,
+        Ok(run) => run,
         Err(r) => return r,
     };
-    let s2 = s.clone();
-    let run = tokio::task::spawn_blocking(move || {
-        let mut run = run;
-        if recheck_one(&s2, &mut run) {
-            s2.runs.save(&run);
-        }
-        run
-    })
-    .await
-    .unwrap_or_else(|_| s.runs.get(&id).unwrap());
-    Json(run_doc(&run)).into_response()
+    let Ok(guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    // Observation can itself publish new facts. Release the caller's fence
+    // once the same reconciliation used by the background worker is scheduled.
+    let state = s.clone();
+    let task = tokio::spawn(async move { recheck(&state, run).await });
+    drop(guard);
+    let result = task.await.unwrap_or_else(|e| Err(e.to_string()));
+    let Ok(_guard) = s.guard_permissions(&snapshot).await else {
+        return synchronizing();
+    };
+    match result {
+        Ok(run) => Json(run_doc(&run)).into_response(),
+        Err(e) => unavailable(e),
+    }
 }
 
-/// Background: every few seconds, re-check runs waiting on the world.
+async fn recheck(s: &Arc<AppState>, run: Run) -> Result<Run, String> {
+    if !WAITING.contains(&run.state.as_str()) {
+        return Ok(run);
+    }
+    let Some(mut lease) = storage::lease(s, &run.id).await? else {
+        return Ok(run);
+    };
+    let mut current = storage::get(s, &run.id).await?.ok_or("missing run")?;
+    let state = s.clone();
+    let (changed, current) =
+        tokio::task::spawn_blocking(move || (recheck_one(&state, &mut current), current))
+            .await
+            .map_err(|e| e.to_string())?;
+    if changed {
+        lease.save(&current).await?;
+    }
+    Ok(current)
+}
+
+/// Reconcile waiting runs and abandoned workers without automatically replaying effects.
 pub async fn runs_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(10)).await;
-        let waiting: Vec<Run> = s
-            .runs
-            .all()
-            .into_iter()
-            .filter(|r| WAITING.contains(&r.state.as_str()))
-            .collect();
-        if waiting.is_empty() {
-            continue;
-        }
-        let s2 = s.clone();
-        let _ = tokio::task::spawn_blocking(move || {
-            for mut r in waiting {
-                if recheck_one(&s2, &mut r) {
-                    s2.runs.save(&r);
-                }
+        let result = async {
+            for r in storage::records(&s, true).await? {
+                recover_interrupted(&s, &r).await?;
+                recheck(&s, r).await?;
             }
-        })
+            Ok::<(), String>(())
+        }
         .await;
+        if let Err(e) = result {
+            tracing::error!(error=%e,"action reconciliation failed");
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn approval_request_accepts_only_known_decisions() {
+        for body in [
+            json!({}),
+            json!({"decision":"approve"}),
+            json!({"decision":"reject"}),
+        ] {
+            assert!(serde_json::from_value::<ApprovalBody>(body).is_ok());
+        }
+        for decision in [json!("rejcet"), json!(""), Value::Null] {
+            assert!(serde_json::from_value::<ApprovalBody>(json!({"decision":decision})).is_err());
+        }
+    }
 
     #[test]
     fn a_restart_fails_only_runs_whose_executor_it_cut_off() {
@@ -1127,7 +1181,7 @@ mod tests {
                 "outputs": {}}))
             .unwrap()
         };
-        for st in ["previewed", "approved", "running"] {
+        for st in ["previewed", "confirmed", "approved", "running"] {
             let mut r = run(st, "command");
             assert!(interrupted(&mut r));
             assert_eq!(r.state, "failed");

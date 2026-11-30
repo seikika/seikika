@@ -615,16 +615,16 @@ pub async fn refresh_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
+    let snapshot = s.snapshot();
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(p) = snapshot else {
+        return crate::routes::synchronizing();
+    };
+    let Ok(_guard) = s.guard_permissions(&p).await else {
+        return crate::routes::synchronizing();
     };
     let Some(e) = p.derived.entities.get(&id) else {
         return problem(

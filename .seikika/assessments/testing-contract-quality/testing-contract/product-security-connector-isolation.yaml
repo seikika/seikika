@@ -1,30 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 93006136f146
+subjectHash: 05ea88797717
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex connector isolation assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs exercises a child that can open a
-      sibling file without confinement, then repeats the read under Landlock.
-      scripts/security-smoke.py separately simulates missing Landlock and
-      exercises both required and best-effort connector policies.
+      crates/seikika-api/src/confine.rs tests a confined connector against a
+      sibling process and a same-user control. scripts/security-smoke.py
+      simulates unavailable Landlock and starts the compiled CLI in both
+      required and best-effort modes.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs checks the protected read against an
-      unconfined control. scripts/security-smoke.py checks the exact refused
-      and unconfined readiness counts, so exchanging required and best-effort
-      behavior fails the smoke.
+      crates/seikika-api/src/confine.rs requires the control to open the
+      sibling environment and the confined probe to be denied both its
+      environment and memory. scripts/security-smoke.py checks exact refused
+      and unconfined counts for each mode. Both cases passed on the merged CLI
+      build.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK=1 in the API
-      tests and runs scripts/security-smoke.py against the built CLI with
-      pinned OpenFGA. The local smoke passed both readiness cases on this
-      checkout.
-summary: ''
+      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK=1 for the Linux
+      API tests, so missing kernel support fails the job. It also runs
+      scripts/security-smoke.py against the built CLI, where an isolated child
+      simulates an unavailable Landlock syscall.
+summary: >-
+  Local execution confirmed the fallback behavior. The positive kernel
+  enforcement check runs on the Landlock-enabled Linux CI runner.

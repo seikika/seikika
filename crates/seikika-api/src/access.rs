@@ -69,7 +69,24 @@ impl AppState {
                 return Err(problem(StatusCode::UNAUTHORIZED, "invalid-credentials", m));
             }
         };
-        let user = self.user_for(&id.subject);
+        if self.authz.is_none()
+            && !self.config.allow_unrestricted
+            && (self.config.auth_mode != "dev"
+                || self.authn.config.mode != seikika_authz::authn::Mode::Dev)
+        {
+            return Err(problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "missing-authorization-model",
+                "shared access requires an authorization model",
+            ));
+        }
+        let user = self.user_for(&id).ok_or_else(|| {
+            problem(
+                StatusCode::FORBIDDEN,
+                "identity-unmapped",
+                "the authenticated subject needs one matching catalog identity",
+            )
+        })?;
         let admin = self.is_admin(&user).await;
         Ok(Caller {
             user,
@@ -79,19 +96,36 @@ impl AppState {
         })
     }
 
-    fn user_for(&self, subject: &str) -> String {
-        if subject.starts_with("user:") {
-            return subject.to_owned();
+    fn user_for(&self, id: &seikika_authz::authn::Identity) -> Option<String> {
+        let subject = id.subject.as_str();
+        let external = matches!(id.method, "iap" | "oidc");
+        let email = if external {
+            self.authn.config.subject_claim == "email"
+        } else {
+            subject.contains('@')
+        };
+        if email {
+            let snapshot = self.snapshot()?;
+            let mut matches = snapshot.derived.entities.iter().filter(|(_, entity)| {
+                entity.kind == "User"
+                    && entity.fields.get("email").and_then(Value::as_str) == Some(subject)
+            });
+            let (user, _) = matches.next()?;
+            return matches.next().is_none().then(|| user.clone());
         }
-        if subject.contains('@')
-            && let Some(p) = self.snapshot()
-            && let Some((id, _)) = p.derived.entities.iter().find(|(_, e)| {
-                e.kind == "User" && e.fields.get("email").and_then(Value::as_str) == Some(subject)
-            })
-        {
-            return id.clone();
+        let login = if external {
+            subject
+        } else {
+            subject.strip_prefix("user:").unwrap_or(subject)
+        };
+        if login.is_empty() || login.contains(':') || login.trim() != login {
+            return None;
         }
-        format!("user:{}", subject.split('@').next().unwrap_or(subject))
+        let user = format!("user:{login}");
+        if external && self.snapshot()?.derived.entities.get(&user)?.kind != "User" {
+            return None;
+        }
+        Some(user)
     }
 
     /// The OpenFGA object for this portal, `portal:<name>`.
@@ -99,7 +133,7 @@ impl AppState {
         format!("portal:{}", self.manifest.portal.name)
     }
 
-    async fn is_admin(&self, user: &str) -> bool {
+    pub(crate) async fn is_admin(&self, user: &str) -> bool {
         let Some(authz) = &self.authz else {
             return true;
         };
@@ -117,8 +151,10 @@ impl AppState {
         let Some(authz) = &self.authz else {
             return Ok(vec![true; checks.len()]);
         };
-        let p = self.snapshot();
-        let Some(cache) = p.as_ref().and_then(|p| p.decisions.as_ref()) else {
+        let p = self
+            .snapshot()
+            .ok_or("permission publication unavailable")?;
+        let Some(cache) = p.decisions.as_ref() else {
             return authz.batch_check(checks).await;
         };
         let mut out: Vec<Option<bool>> = checks.iter().map(|c| cache.get(c)).collect();

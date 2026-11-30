@@ -4,8 +4,20 @@
 use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
 use serde_json::Value;
 use sqlx::postgres::{PgPool, PgPoolOptions};
-use sqlx::{Postgres, Row, Transaction};
+use sqlx::{ConnectOptions, Postgres, Row, Transaction};
 use std::num::NonZeroU32;
+
+/// States for which a served worker can recover an abandoned run or observe its outcome.
+pub const RECONCILABLE_STATES: &[&str] = &[
+    "previewed",
+    "confirmed",
+    "approved",
+    "running",
+    "proposed",
+    "dispatched",
+    "executor_succeeded",
+    "verifying",
+];
 
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
@@ -13,11 +25,17 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     ("0001_inputs", include_str!("../migrations/0001_inputs.sql")),
     ("0002_tokens", include_str!("../migrations/0002_tokens.sql")),
     ("0003_runs", include_str!("../migrations/0003_runs.sql")),
+    (
+        "0004_publication_head",
+        include_str!("../migrations/0004_publication_head.sql"),
+    ),
 ];
 
 #[derive(Clone)]
+/// PostgreSQL inputs, publication state and served action storage.
 pub struct PgStore {
     pub pool: PgPool,
+    lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
 fn err(e: impl std::fmt::Display) -> StoreError {
@@ -25,6 +43,27 @@ fn err(e: impl std::fmt::Display) -> StoreError {
 }
 
 impl PgStore {
+    /// Reserve bounded capacity for lease sessions independently from ordinary queries.
+    pub fn from_pool(pool: PgPool) -> Self {
+        let capacity = pool.options().get_max_connections() as usize;
+        Self {
+            pool,
+            lease_slots: std::sync::Arc::new(tokio::sync::Semaphore::new(capacity)),
+        }
+    }
+
+    async fn lease_session(
+        &self,
+    ) -> Result<(sqlx::PgConnection, tokio::sync::OwnedSemaphorePermit), StoreError> {
+        let slot = self
+            .lease_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| err("all database lease sessions are busy"))?;
+        let connection = self.pool.connect_options().connect().await.map_err(err)?;
+        Ok((connection, slot))
+    }
+
     /// Connect and apply migrations.
     pub async fn connect(url: &str) -> Result<Self, StoreError> {
         Self::connect_with_max_connections(url, NonZeroU32::new(10).unwrap()).await
@@ -50,7 +89,47 @@ impl PgStore {
             sqlx::raw_sql(*sql).execute(&mut *tx).await.map_err(err)?;
         }
         tx.commit().await.map_err(err)?;
-        Ok(PgStore { pool })
+        Ok(Self::from_pool(pool))
+    }
+
+    async fn write_native(
+        mut tx: Transaction<'_, Postgres>,
+        values: Vec<NativeValue>,
+    ) -> Result<u64, StoreError> {
+        let version = Self::new_version(&mut tx, None, "native").await?;
+        for v in values {
+            let current: Option<i64> = sqlx::query_scalar(
+                "SELECT max(revision) FROM seikika.native_values WHERE entity_id = $1 AND field = $2",
+            )
+            .bind(&v.entity)
+            .bind(&v.field)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(err)?;
+            let next = current.unwrap_or(0) + 1;
+            if v.revision != 0 && v.revision as i64 != next {
+                return Err(StoreError::Conflict(format!(
+                    "{}.{}: expected revision {next}, got {}",
+                    v.entity, v.field, v.revision
+                )));
+            }
+            sqlx::query(
+                "INSERT INTO seikika.native_values (entity_id, field, revision, value, author, reason, version)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            )
+            .bind(&v.entity)
+            .bind(&v.field)
+            .bind(next)
+            .bind(&v.value)
+            .bind(&v.author)
+            .bind(&v.reason)
+            .bind(version)
+            .execute(&mut *tx)
+            .await
+            .map_err(err)?;
+        }
+        tx.commit().await.map_err(err)?;
+        Ok(version as u64)
     }
 
     async fn new_version(
@@ -58,6 +137,12 @@ impl PgStore {
         connector: Option<&str>,
         kind: &str,
     ) -> Result<i64, StoreError> {
+        // PostgreSQL sequences order allocations, not commits. All input writers
+        // acquire this transaction lock before taking a version, including empty batches.
+        sqlx::query("SELECT pg_advisory_xact_lock(7462100002)")
+            .execute(&mut **tx)
+            .await
+            .map_err(err)?;
         sqlx::query_scalar("INSERT INTO seikika.input_versions (connector, kind) VALUES ($1, $2) RETURNING version")
             .bind(connector)
             .bind(kind)
@@ -127,41 +212,7 @@ impl Store for PgStore {
     }
 
     async fn put_native(&self, values: Vec<NativeValue>) -> Result<u64, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
-        let version = Self::new_version(&mut tx, None, "native").await?;
-        for v in values {
-            let current: Option<i64> = sqlx::query_scalar(
-                "SELECT max(revision) FROM seikika.native_values WHERE entity_id = $1 AND field = $2",
-            )
-            .bind(&v.entity)
-            .bind(&v.field)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(err)?;
-            let next = current.unwrap_or(0) + 1;
-            if v.revision != 0 && v.revision as i64 != next {
-                return Err(StoreError::Conflict(format!(
-                    "{}.{}: expected revision {next}, got {}",
-                    v.entity, v.field, v.revision
-                )));
-            }
-            sqlx::query(
-                "INSERT INTO seikika.native_values (entity_id, field, revision, value, author, reason, version)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            )
-            .bind(&v.entity)
-            .bind(&v.field)
-            .bind(next)
-            .bind(&v.value)
-            .bind(&v.author)
-            .bind(&v.reason)
-            .bind(version)
-            .execute(&mut *tx)
-            .await
-            .map_err(err)?;
-        }
-        tx.commit().await.map_err(err)?;
-        Ok(version as u64)
+        Self::write_native(self.pool.begin().await.map_err(err)?, values).await
     }
 
     async fn input_version(&self) -> Result<u64, StoreError> {
@@ -229,87 +280,226 @@ impl Store for PgStore {
 /// A tuple triple: (object, relation, subject).
 pub type Tuple = (String, String, String);
 
+/// Durable identity of one installation of a snapshot's permissions. Reinstalling an
+/// earlier snapshot after a policy change advances the generation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PublicationHead {
+    pub snapshot_id: String,
+    pub generation: i64,
+}
+
+impl PublicationHead {
+    /// Effective policy digest embedded in the snapshot identifier.
+    pub fn policy_hash(&self) -> Option<&str> {
+        self.snapshot_id.split_once('.').map(|(_, hash)| hash)
+    }
+}
+
 /// One snapshot to record, with the tuple delta since the last one (`full` replaces all tuples).
 #[derive(Debug, Clone, Copy)]
 pub struct Publication<'a> {
     pub snapshot_id: &'a str,
     pub input_version: u64,
     pub manifest_hash: &'a str,
+    /// Digest the operator authorizes this deployment to replace.
+    pub replaces_policy: Option<&'a str>,
     pub summary: &'a Value,
     pub added: &'a [Tuple],
     pub removed: &'a [Tuple],
     pub full: bool,
+    pub previous_snapshot: Option<&'a PublicationHead>,
+    pub all: &'a [Tuple],
 }
 
 /// Publishing derived results (only the instance holding the advisory lock calls these).
 impl PgStore {
-    /// Try to become the publisher. Holds a dedicated connection for the lock's lifetime.
-    pub async fn try_lead(
-        &self,
-    ) -> Result<Option<sqlx::pool::PoolConnection<Postgres>>, StoreError> {
-        let mut conn = self.pool.acquire().await.map_err(err)?;
-        let got: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock(7462100001)")
-            .fetch_one(&mut *conn)
-            .await
-            .map_err(err)?;
-        Ok(got.then_some(conn))
+    /// Serialize migrations, store discovery and view installation across OpenFGA replicas.
+    pub async fn authz_bootstrap(&self) -> Result<Transaction<'_, Postgres>, StoreError> {
+        loop {
+            let mut tx = self.pool.begin().await.map_err(err)?;
+            let acquired: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(7462100004)")
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(err)?;
+            if acquired {
+                return Ok(tx);
+            }
+            // A waiting SQL statement would retain its snapshot while the winner
+            // runs OpenFGA migrations. CREATE INDEX CONCURRENTLY waits for that
+            // snapshot to finish, so release it before waiting for the next attempt.
+            tx.rollback().await.map_err(err)?;
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
     }
 
-    /// Record a snapshot and apply a tuple delta in one transaction.
-    pub async fn publish(&self, p: &Publication<'_>) -> Result<(), StoreError> {
-        let Publication {
+    /// Check this database's portal identity under the OpenFGA bootstrap lock.
+    pub async fn authz_store(
+        tx: &mut Transaction<'_, Postgres>,
+        portal: &str,
+    ) -> Result<Option<String>, StoreError> {
+        let binding: Option<(String, String)> = sqlx::query_as(
+            "SELECT portal, store_id FROM seikika.authorization_store WHERE singleton",
+        )
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(err)?;
+        match binding {
+            Some((owner, _)) if owner != portal => Err(StoreError::Conflict(format!(
+                "the database's OpenFGA store is bound to portal {owner}"
+            ))),
+            Some((_, id)) => Ok(Some(id)),
+            None => Ok(None),
+        }
+    }
+
+    /// Establish the immutable binding alongside installation of the tuple view.
+    pub async fn bind_authz_store(
+        tx: &mut Transaction<'_, Postgres>,
+        portal: &str,
+        store: &str,
+    ) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO seikika.authorization_store (singleton, portal, store_id)
+                     VALUES (true,$1,$2) ON CONFLICT DO NOTHING",
+        )
+        .bind(portal)
+        .bind(store)
+        .execute(&mut **tx)
+        .await
+        .map_err(err)?;
+        if Self::authz_store(tx, portal).await?.as_deref() != Some(store) {
+            return Err(StoreError::Conflict(
+                "the database already has a different OpenFGA store".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Identity of the permission publication currently installed in Postgres.
+    pub async fn published_snapshot(&self) -> Result<Option<PublicationHead>, StoreError> {
+        let head: Option<(String, i64)> = sqlx::query_as(
+            "SELECT snapshot_id, generation FROM seikika.publication_head WHERE singleton",
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(head.map(|(snapshot_id, generation)| PublicationHead {
             snapshot_id,
-            input_version,
-            manifest_hash,
-            summary,
-            added,
-            removed,
-            full,
-        } = *p;
+            generation,
+        }))
+    }
+
+    /// Serialize the watermark and tuple update on the same transaction and connection.
+    /// Returns the installed generation, or None if another publication superseded the candidate.
+    pub async fn publish(
+        &self,
+        p: &Publication<'_>,
+    ) -> Result<Option<PublicationHead>, StoreError> {
         let mut tx = self.pool.begin().await.map_err(err)?;
+        sqlx::query("SELECT pg_advisory_xact_lock(7462100001)")
+            .execute(&mut *tx)
+            .await
+            .map_err(err)?;
+        let row: Option<(String, i64, i64, i64)> = sqlx::query_as(
+            "SELECT h.snapshot_id, h.generation, h.policy_since, s.input_version FROM seikika.publication_head h JOIN seikika.snapshots s USING (snapshot_id) WHERE h.singleton"
+        ).fetch_optional(&mut *tx).await.map_err(err)?;
+        let mut generation = 1;
+        let mut same_base = false;
+        let mut policy_since = generation;
+        if let Some((id, installed, installed_since, version)) = row {
+            let head = PublicationHead {
+                snapshot_id: id,
+                generation: installed,
+            };
+            if head.snapshot_id == p.snapshot_id {
+                return Ok(Some(head));
+            }
+            same_base = Some(&head) == p.previous_snapshot;
+            let current_policy = head.policy_hash();
+            let switching = current_policy != Some(p.manifest_hash);
+            // Input writes can advance the head while an upgrade is preparing. Only a
+            // policy activation invalidates that deployment's observed predecessor.
+            let observed_predecessor = p.previous_snapshot.is_some_and(|p| {
+                p.policy_hash() == current_policy
+                    && (installed_since..=installed).contains(&p.generation)
+            });
+            if version > p.input_version as i64
+                || (switching && (current_policy != p.replaces_policy || !observed_predecessor))
+            {
+                return Ok(None);
+            }
+            generation = installed
+                .checked_add(1)
+                .ok_or_else(|| err("publication generation exhausted"))?;
+            policy_since = if switching {
+                generation
+            } else {
+                installed_since
+            };
+        }
+        Self::install_tuples(&mut tx, p, same_base).await?;
+        sqlx::query(
+            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, summary)
+             VALUES ($1, $2, $3, $4) ON CONFLICT (snapshot_id) DO NOTHING",
+        )
+        .bind(p.snapshot_id)
+        .bind(p.input_version as i64)
+        .bind(p.manifest_hash)
+        .bind(p.summary)
+        .execute(&mut *tx)
+        .await
+        .map_err(err)?;
+        sqlx::query(
+            "INSERT INTO seikika.publication_head(singleton, snapshot_id, generation, policy_since) VALUES (true,$1,$2,$3)
+            ON CONFLICT (singleton) DO UPDATE SET snapshot_id = EXCLUDED.snapshot_id, generation = EXCLUDED.generation, policy_since = EXCLUDED.policy_since",
+        )
+        .bind(p.snapshot_id)
+        .bind(generation)
+        .bind(policy_since)
+        .execute(&mut *tx)
+        .await
+        .map_err(err)?;
+        tx.commit().await.map_err(err)?;
+        Ok(Some(PublicationHead {
+            snapshot_id: p.snapshot_id.to_owned(),
+            generation,
+        }))
+    }
+
+    async fn install_tuples(
+        tx: &mut sqlx::PgConnection,
+        p: &Publication<'_>,
+        same_base: bool,
+    ) -> Result<(), StoreError> {
+        let full = !same_base || p.full;
+        let added = if full { p.all } else { p.added };
         if full {
             sqlx::query("DELETE FROM seikika.derived_tuples")
                 .execute(&mut *tx)
                 .await
                 .map_err(err)?;
         }
-        for (o, r, s) in removed {
-            sqlx::query("DELETE FROM seikika.derived_tuples WHERE object = $1 AND relation = $2 AND subject = $3")
-                .bind(o)
-                .bind(r)
-                .bind(s)
-                .execute(&mut *tx)
-                .await
-                .map_err(err)?;
+        let removed = if full { &[][..] } else { p.removed };
+        for (tuples, statement) in [
+            (removed, "DELETE FROM seikika.derived_tuples t USING unnest($1::text[], $2::text[], $3::text[]) AS d(object, relation, subject)
+                   WHERE (t.object,t.relation,t.subject) = (d.object,d.relation,d.subject)"),
+            (added, "INSERT INTO seikika.derived_tuples (object, relation, subject)
+                     SELECT * FROM unnest($1::text[], $2::text[], $3::text[]) ON CONFLICT DO NOTHING"),
+        ] {
+            for chunk in tuples.chunks(1000) {
+                let (objects, (relations, subjects)): (Vec<&str>, (Vec<&str>, Vec<&str>)) = chunk
+                    .iter()
+                    .map(|(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
+                    .unzip();
+                sqlx::query(statement)
+                    .bind(objects)
+                    .bind(relations)
+                    .bind(subjects)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(err)?;
+            }
         }
-        for chunk in added.chunks(1000) {
-            let (os, (rs, ss)): (Vec<&str>, (Vec<&str>, Vec<&str>)) = chunk
-                .iter()
-                .map(|(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
-                .unzip();
-            sqlx::query(
-                "INSERT INTO seikika.derived_tuples (object, relation, subject)
-                 SELECT * FROM unnest($1::text[], $2::text[], $3::text[]) ON CONFLICT DO NOTHING",
-            )
-            .bind(os)
-            .bind(rs)
-            .bind(ss)
-            .execute(&mut *tx)
-            .await
-            .map_err(err)?;
-        }
-        sqlx::query(
-            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, summary)
-             VALUES ($1, $2, $3, $4) ON CONFLICT (snapshot_id) DO NOTHING",
-        )
-        .bind(snapshot_id)
-        .bind(input_version as i64)
-        .bind(manifest_hash)
-        .bind(summary)
-        .execute(&mut *tx)
-        .await
-        .map_err(err)?;
-        tx.commit().await.map_err(err)?;
         Ok(())
     }
 
@@ -365,6 +555,24 @@ impl PgStore {
             .map_err(err)
     }
 
+    /// Read records in one portal. Background reconciliation can omit terminal states.
+    pub async fn portal_runs(
+        &self,
+        portal: &str,
+        unfinished_only: bool,
+    ) -> Result<Vec<String>, StoreError> {
+        sqlx::query_scalar(
+            "SELECT doc::text FROM seikika.runs WHERE doc->>'portal' = $1
+            AND (NOT $2 OR doc->>'state' = ANY($3)) ORDER BY id",
+        )
+        .bind(portal)
+        .bind(unfinished_only)
+        .bind(RECONCILABLE_STATES)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)
+    }
+
     /// Record a spent confirm token.
     pub async fn put_spent(&self, token: &str, issued: i64) -> Result<(), StoreError> {
         sqlx::query("INSERT INTO seikika.spent_tokens (token, issued) VALUES ($1, $2) ON CONFLICT DO NOTHING")
@@ -383,5 +591,166 @@ impl PgStore {
             .fetch_all(&self.pool)
             .await
             .map_err(err)
+    }
+}
+
+/// A dedicated session holds a shared publication lock until the guarded effect completes.
+/// Closing the connection releases the lock, including when the request is cancelled.
+pub struct PublicationGuard {
+    connection: sqlx::PgConnection,
+    _slot: tokio::sync::OwnedSemaphorePermit,
+}
+
+impl PublicationGuard {
+    /// Commit on the same connection that admitted the permission check.
+    pub async fn put_native(&mut self, values: Vec<NativeValue>) -> Result<u64, StoreError> {
+        use sqlx::Connection;
+        PgStore::write_native(self.connection.begin().await.map_err(err)?, values).await
+    }
+}
+
+impl PgStore {
+    /// Acquire a shared fence only if the expected snapshot and generation are current.
+    pub async fn lock_publication(
+        &self,
+        expected: &str,
+        generation: i64,
+    ) -> Result<Option<PublicationGuard>, StoreError> {
+        let (mut connection, slot) = self.lease_session().await?;
+        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock_shared(7462100001)")
+            .fetch_one(&mut connection)
+            .await
+            .map_err(err)?;
+        if !locked {
+            return Ok(None);
+        }
+        let current: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM seikika.publication_head WHERE singleton AND snapshot_id = $1 AND generation = $2)")
+            .bind(expected).bind(generation).fetch_one(&mut connection).await.map_err(err)?;
+        Ok(current.then_some(PublicationGuard {
+            connection,
+            _slot: slot,
+        }))
+    }
+}
+
+/// An exclusive session for transitions of one run. Closing the connection releases
+/// the advisory lock. Writes use this same connection so losing it fences the owner.
+pub struct PgRunLease {
+    connection: sqlx::PgConnection,
+    _slot: tokio::sync::OwnedSemaphorePermit,
+}
+
+impl PgStore {
+    /// Acquire exclusive ownership of a run transition or return None if another worker owns it.
+    pub async fn try_run_lease(&self, id: &str) -> Result<Option<PgRunLease>, StoreError> {
+        let (mut conn, slot) = self.lease_session().await?;
+        let locked: bool =
+            sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtextextended($1,7462100003))")
+                .bind(id)
+                .fetch_one(&mut conn)
+                .await
+                .map_err(err)?;
+        Ok(locked.then_some(PgRunLease {
+            connection: conn,
+            _slot: slot,
+        }))
+    }
+
+    /// Read the persisted document for one run in the requested portal.
+    pub async fn run_doc(&self, id: &str, portal: &str) -> Result<Option<String>, StoreError> {
+        sqlx::query_scalar("SELECT doc::text FROM seikika.runs WHERE id=$1 AND doc->>'portal'=$2")
+            .bind(id)
+            .bind(portal)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(err)
+    }
+}
+
+/// Lock and verify the expected permission publication on the same transaction as a write.
+pub(crate) async fn require_publication(
+    tx: &mut Transaction<'_, Postgres>,
+    snapshot: &str,
+    generation: i64,
+) -> Result<(), StoreError> {
+    let head: Option<(String, i64)> = sqlx::query_as(
+        "SELECT snapshot_id,generation FROM seikika.publication_head WHERE singleton FOR SHARE",
+    )
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(err)?;
+    if head.is_some_and(|(id, current)| id == snapshot && current == generation) {
+        Ok(())
+    } else {
+        Err(StoreError::Conflict("permission snapshot changed".into()))
+    }
+}
+
+impl PgRunLease {
+    /// Spend the token and insert its first audit record in one transaction.
+    pub async fn admit(
+        &mut self,
+        token: &str,
+        issued: i64,
+        id: &str,
+        doc: &str,
+        snapshot: &str,
+        generation: i64,
+    ) -> Result<bool, StoreError> {
+        use sqlx::Connection;
+        let mut tx = self.connection.begin().await.map_err(err)?;
+        require_publication(&mut tx, snapshot, generation).await?;
+        let claimed = sqlx::query("INSERT INTO seikika.spent_tokens (token, issued) VALUES ($1,$2) ON CONFLICT DO NOTHING")
+            .bind(token).bind(issued).execute(&mut *tx).await.map_err(err)?.rows_affected();
+        if claimed == 0 {
+            return Ok(false);
+        }
+        sqlx::query("INSERT INTO seikika.runs(id,doc) VALUES ($1,$2::jsonb)")
+            .bind(id)
+            .bind(doc)
+            .execute(&mut *tx)
+            .await
+            .map_err(err)?;
+        tx.commit().await.map_err(err)?;
+        Ok(true)
+    }
+
+    /// Commit an authorized run transition only while the expected publication is installed.
+    pub async fn save_authorized(
+        &mut self,
+        id: &str,
+        doc: &str,
+        snapshot: &str,
+        generation: i64,
+    ) -> Result<(), StoreError> {
+        use sqlx::Connection;
+        let mut tx = self.connection.begin().await.map_err(err)?;
+        require_publication(&mut tx, snapshot, generation).await?;
+        Self::write_doc(&mut tx, id, doc).await?;
+        tx.commit().await.map_err(err)
+    }
+
+    /// Persist worker progress on the connection that owns this run.
+    pub async fn save(&mut self, id: &str, doc: &str) -> Result<(), StoreError> {
+        Self::write_doc(&mut self.connection, id, doc).await
+    }
+
+    async fn write_doc(
+        conn: &mut sqlx::PgConnection,
+        id: &str,
+        doc: &str,
+    ) -> Result<(), StoreError> {
+        let written =
+            sqlx::query("UPDATE seikika.runs SET doc=$2::jsonb, updated_at=now() WHERE id=$1")
+                .bind(id)
+                .bind(doc)
+                .execute(conn)
+                .await
+                .map_err(err)?
+                .rows_affected();
+        if written != 1 {
+            return Err(StoreError::Conflict("run no longer exists".into()));
+        }
+        Ok(())
     }
 }

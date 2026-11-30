@@ -31,6 +31,11 @@ pub trait Authorizer: Send + Sync {
     /// Apply a tuple delta, for implementations that hold tuples themselves (in-memory mode).
     /// The Postgres view implementation reads `seikika.derived_tuples` and ignores this.
     async fn sync_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String>;
+    /// Read the complete tuple set after an uncertain write. Return `Ok(None)`
+    /// when inventory is unsupported and the caller must replay the original delta.
+    async fn stored_tuples(&self) -> Result<Option<std::collections::BTreeSet<Tuple>>, String> {
+        Ok(None)
+    }
 }
 
 #[async_trait::async_trait]
@@ -48,6 +53,9 @@ impl Authorizer for OpenFga {
         object_type: &str,
     ) -> Result<Vec<String>, String> {
         OpenFga::list_objects(self, user, relation, object_type).await
+    }
+    async fn stored_tuples(&self) -> Result<Option<std::collections::BTreeSet<Tuple>>, String> {
+        self.read_tuples().await.map(Some)
     }
     fn model(&self) -> &serde_json::Value {
         &self.model

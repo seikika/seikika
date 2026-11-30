@@ -58,19 +58,20 @@ pub fn app_state_with(
         .map_or_else(report::ReportPublications::default, |root| {
             report::ReportPublications::load(root, &manifest)
         });
+    let manifest_hash = state::policy_hash(manifest_doc, authz.as_ref().map(|a| a.model()));
     Arc::new(AppState {
         hub: seikika_connect::Hub::new(),
         authn,
         authz,
         manifest: Arc::new(manifest),
-        manifest_hash: state::manifest_hash(manifest_doc),
+        manifest_hash,
         store,
         pg,
         current,
+        publication: Default::default(),
         changed: tokio::sync::Notify::new(),
         config,
         report_publications,
-        runs: Default::default(),
         confinement: Default::default(),
     })
 }

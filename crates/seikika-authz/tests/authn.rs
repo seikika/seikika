@@ -159,3 +159,42 @@ async fn token_mode_accepts_pats_and_ignores_the_dev_header() {
         Err(AuthError::Invalid(_))
     ));
 }
+
+#[tokio::test]
+async fn jwt_requires_explicit_trust_boundaries_and_both_claims() {
+    let claims = json!({"email":"bob@example.test","iss":"https://cloud.google.com/iap",
+        "aud":"/projects/1/global/backendServices/2","exp":now()+300});
+    for field in ["issuer", "audience", "iss", "aud"] {
+        let mut cfg = config(Mode::Oidc);
+        let mut payload = claims.clone();
+        match field {
+            "issuer" => cfg.issuer = None,
+            "audience" => cfg.audience = None,
+            claim => {
+                payload.as_object_mut().unwrap().remove(claim);
+            }
+        }
+        let signed = token(Algorithm::RS256, "test-rsa", "test-rsa.pem", payload);
+        assert!(
+            Authenticator::new(cfg, None)
+                .verify_jwt(&signed)
+                .await
+                .is_err(),
+            "{field}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn oidc_honors_the_issuers_email_verification_result() {
+    let auth = Authenticator::new(config(Mode::Oidc), None);
+    for (verified, accepted) in [
+        (json!(false), false),
+        (json!("true"), false),
+        (json!(true), true),
+    ] {
+        let claims = json!({"email":"bob@example.test","email_verified":verified,"iss":"https://cloud.google.com/iap","aud":"/projects/1/global/backendServices/2","exp":now()+300});
+        let jwt = token(Algorithm::RS256, "test-rsa", "test-rsa.pem", claims);
+        assert_eq!(auth.verify_jwt(&jwt).await.is_ok(), accepted);
+    }
+}

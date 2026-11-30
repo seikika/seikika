@@ -148,6 +148,16 @@ impl OpenFga {
         store_name: &str,
         model: Value,
     ) -> Result<OpenFga, String> {
+        Self::start_bound(datastore, store_name, model, None).await
+    }
+
+    /// Reuse the catalog's bound store and verify its name before writing a model.
+    pub async fn start_bound(
+        datastore: Datastore,
+        store_name: &str,
+        model: Value,
+        bound: Option<&str>,
+    ) -> Result<OpenFga, String> {
         let bin = binary();
         // Any local process can reach the loopback port; only the server holds the key.
         let key = crate::authn::new_pat().map_err(|e| format!("no random source: {e}"))?;
@@ -213,11 +223,26 @@ impl OpenFga {
         };
         fga.wait_healthy(Duration::from_secs(20)).await?;
         drop(config);
-        fga.store = fga
-            .find_or_create_store(&self::store_name(store_name))
-            .await?;
+        fga.store = fga.resolve_store(store_name, bound).await?;
         fga.model_id = fga.write_model(&model).await?;
         Ok(fga)
+    }
+
+    async fn resolve_store(&self, store_name: &str, bound: Option<&str>) -> Result<String, String> {
+        let name = self::store_name(store_name);
+        let Some(id) = bound else {
+            return self.find_or_create_store(&name).await;
+        };
+        if id.is_empty() || !id.bytes().all(|c| c.is_ascii_alphanumeric()) {
+            return Err("invalid bound OpenFGA store id".into());
+        }
+        let store = self
+            .call(reqwest::Method::GET, &format!("/stores/{id}"), None)
+            .await?;
+        if store["id"] != id || store["name"] != name {
+            return Err("the existing OpenFGA store is bound to a different portal".into());
+        }
+        Ok(id.to_owned())
     }
 
     async fn wait_healthy(&self, timeout: Duration) -> Result<(), String> {
@@ -259,7 +284,11 @@ impl OpenFga {
 
     async fn find_or_create_store(&self, name: &str) -> Result<String, String> {
         let list = self
-            .call(reqwest::Method::GET, "/stores?page_size=100", None)
+            .call(
+                reqwest::Method::GET,
+                &format!("/stores?page_size=100&name={name}"),
+                None,
+            )
             .await?;
         if let Some(id) = list["stores"]
             .as_array()
@@ -314,11 +343,53 @@ impl OpenFga {
             .ok_or_else(|| "OpenFGA: model id missing".into())
     }
 
+    /// Read all pages, including any chunks that committed before a write failed.
+    pub(crate) async fn read_tuples(&self) -> Result<std::collections::BTreeSet<Tuple>, String> {
+        #[derive(serde::Deserialize)]
+        struct Page {
+            tuples: Vec<Entry>,
+            #[serde(default)]
+            continuation_token: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Entry {
+            key: Key,
+        }
+        #[derive(serde::Deserialize)]
+        struct Key {
+            user: String,
+            relation: String,
+            object: String,
+        }
+
+        let mut tuples = std::collections::BTreeSet::new();
+        let mut token = String::new();
+        loop {
+            let body = json!({"page_size":100, "continuation_token":token, "consistency":"HIGHER_CONSISTENCY"});
+            let result = self
+                .call(
+                    reqwest::Method::POST,
+                    &format!("/stores/{}/read", self.store),
+                    Some(body),
+                )
+                .await?;
+            let page: Page = serde_json::from_value(result)
+                .map_err(|e| format!("reading OpenFGA tuples: {e}"))?;
+            for entry in page.tuples {
+                tuples.insert((entry.key.user, entry.key.relation, entry.key.object));
+            }
+            if page.continuation_token.is_empty() {
+                return Ok(tuples);
+            }
+            token = page.continuation_token;
+        }
+    }
+
     /// Memory datastore only: apply a tuple delta through the write API (100 per request).
     pub async fn write_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
         let key = |(u, r, o): &Tuple| json!({"user": u, "relation": r, "object": o});
         for chunk in removed.chunks(100) {
-            let body = json!({"deletes": {"tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
+            let body = json!({"deletes": {"on_missing":"ignore", "tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
             self.call(
                 reqwest::Method::POST,
                 &format!("/stores/{}/write", self.store),
@@ -327,7 +398,7 @@ impl OpenFga {
             .await?;
         }
         for chunk in added.chunks(100) {
-            let body = json!({"writes": {"tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
+            let body = json!({"writes": {"on_duplicate":"ignore", "tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
             self.call(
                 reqwest::Method::POST,
                 &format!("/stores/{}/write", self.store),
@@ -412,14 +483,50 @@ impl OpenFga {
 /// it and others don't, so a wrong value denies intermittently, whenever the check takes a path that
 /// filters (docs/research-log.md, *OpenFGA wrong denials*).
 pub async fn install_tuple_view(pool: &sqlx::PgPool, store: &str) -> Result<(), String> {
+    let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+    install_tuple_view_on(&mut tx, store).await?;
+    tx.commit().await.map_err(|e| e.to_string())
+}
+
+/// Read the store bound by a previous release's tuple view, including an empty view.
+pub async fn tuple_view_store(conn: &mut sqlx::PgConnection) -> Result<Option<String>, String> {
+    let schema = tuple_schema(conn).await?;
+    let found: Option<Option<String>> = sqlx::query_scalar(
+        r#"SELECT substring(pg_get_viewdef(c.oid) FROM $$^\s*SELECT\s+'([[:alnum:]]+)'::text AS store,$$)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname=$1 AND c.relname='tuple' AND c.relkind='v'"#,
+    )
+    .bind(schema)
+    .fetch_optional(conn)
+    .await
+    .map_err(|e| format!("reading the bound OpenFGA store: {e}"))?;
+    match found {
+        Some(None) => Err("cannot identify the OpenFGA store in the existing tuple view".into()),
+        Some(binding) => Ok(binding),
+        None => Ok(None),
+    }
+}
+
+/// Install the tuple view using the same transaction that owns portal bootstrap.
+pub async fn install_tuple_view_on(
+    conn: &mut sqlx::PgConnection,
+    store: &str,
+) -> Result<(), String> {
     if !store.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Err(format!("unexpected OpenFGA store id {store}"));
     }
-    let schema = tuple_schema(pool).await?;
+    if tuple_view_store(conn)
+        .await?
+        .as_deref()
+        .is_some_and(|id| id != store)
+    {
+        return Err("refusing to rebind the existing OpenFGA tuple view".into());
+    }
+    let schema = tuple_schema(conn).await?;
     let sql = tuple_view_sql(&schema, store);
     // store was validated as ASCII alphanumeric above; AssertSqlSafe is sqlx 0.9's audited bypass.
     sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
-        .execute(pool)
+        .execute(conn)
         .await
         .map_err(|e| format!("installing the tuple view: {e}"))?;
     Ok(())
@@ -427,7 +534,7 @@ pub async fn install_tuple_view(pool: &sqlx::PgPool, store: &str) -> Result<(), 
 
 /// The schema of the `tuple` relation OpenFGA reads on this connection (see
 /// [`install_tuple_view`]), validated as a plain identifier.
-async fn tuple_schema(pool: &sqlx::PgPool) -> Result<String, String> {
+async fn tuple_schema(conn: &mut sqlx::PgConnection) -> Result<String, String> {
     let found: Option<String> = sqlx::query_scalar(
         r#"SELECT n.nspname::text
            FROM pg_class c
@@ -439,7 +546,7 @@ async fn tuple_schema(pool: &sqlx::PgPool) -> Result<String, String> {
                     array_position(current_schemas(false), n.nspname)
            LIMIT 1"#,
     )
-    .fetch_optional(pool)
+    .fetch_optional(conn)
     .await
     .map_err(|e| format!("finding OpenFGA's tuple relation: {e}"))?;
     let schema = found.unwrap_or_else(|| "public".to_owned());

@@ -4,7 +4,7 @@
 
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
-use seikika_store::{PgStore, Store};
+use seikika_store::{PgStore, PublicationHead, Store};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
@@ -16,6 +16,8 @@ use tokio::sync::{Notify, watch};
 #[derive(Debug)]
 pub struct Published {
     pub snapshot_id: String,
+    /// PostgreSQL permission installation, or zero for the in-memory store.
+    pub permission_generation: i64,
     pub input_version: u64,
     pub derived: Arc<Derived>,
     pub recompute: Duration,
@@ -94,11 +96,18 @@ pub struct AppState {
     pub pg: Option<PgStore>,
     pub current: watch::Sender<Option<Arc<Published>>>,
     pub changed: Notify,
+    pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
     pub config: Config,
     pub(crate) report_publications: crate::report::ReportPublications,
-    pub runs: crate::actions::Runs,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+}
+
+pub(crate) type LocalPublicationGuard = Arc<tokio::sync::OwnedRwLockReadGuard<()>>;
+
+pub(crate) struct PermissionGuard {
+    pub(crate) local: LocalPublicationGuard,
+    pub(crate) database: Option<seikika_store::pg::PublicationGuard>,
 }
 
 /// Server settings from the command line and the environment.
@@ -106,6 +115,9 @@ pub struct AppState {
 pub struct Config {
     /// `dev` trusts `X-Seikika-User` / `X-Seikika-Connector`; production modes arrive in M3.
     pub auth_mode: String,
+    pub allow_unrestricted: bool,
+    /// Current policy digest explicitly approved for replacement at deployment.
+    pub replaces_policy: Option<String>,
     /// Explicitly published GitHub repositories, keyed by their public catalog id.
     pub public_repositories: std::collections::BTreeMap<String, String>,
     /// Portal directory for parent-staged report artifacts.
@@ -123,6 +135,8 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             auth_mode: "dev".into(),
+            allow_unrestricted: false,
+            replaces_policy: None,
             public_repositories: Default::default(),
             report_root: None,
             connector_tokens: Vec::new(),
@@ -140,6 +154,15 @@ pub fn manifest_hash(doc: &Value) -> String {
     digest.iter().take(6).map(|b| format!("{b:02x}")).collect()
 }
 
+/// The manifest names the FGA model by path. Include the parsed model contents in
+/// protected snapshots so changing that file alone changes the permission revision.
+pub(crate) fn policy_hash(manifest: &Value, model: Option<&Value>) -> String {
+    match model {
+        None => manifest_hash(manifest),
+        Some(model) => manifest_hash(&json!([manifest, model])),
+    }
+}
+
 /// Parse `min_snapshot`: an input version, or a full snapshot id `<version>.<hash>`.
 pub fn parse_min_snapshot(s: &str) -> Option<u64> {
     s.split('.').next()?.parse().ok()
@@ -149,6 +172,47 @@ impl AppState {
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
         self.current.borrow().clone()
+    }
+
+    pub(crate) async fn permission_revision_matches(&self, snapshot: &Arc<Published>) -> bool {
+        if !self.snapshot().is_some_and(|p| Arc::ptr_eq(snapshot, &p)) {
+            return false;
+        }
+        match &self.pg {
+            None => true,
+            Some(pg) => {
+                matches!(pg.published_snapshot().await, Ok(Some(head)) if head.generation == snapshot.permission_generation && head.snapshot_id == snapshot.snapshot_id)
+            }
+        }
+    }
+
+    /// Keep authorization, identity mapping and the admitted effect on one publication.
+    pub(crate) async fn guard_permissions(
+        &self,
+        snapshot: &Arc<Published>,
+    ) -> Result<PermissionGuard, axum::http::StatusCode> {
+        let unavailable = axum::http::StatusCode::SERVICE_UNAVAILABLE;
+        let local = self
+            .publication
+            .clone()
+            .try_read_owned()
+            .map_err(|_| unavailable)?;
+        if !self.snapshot().is_some_and(|p| Arc::ptr_eq(snapshot, &p)) {
+            return Err(unavailable);
+        }
+        let database = match &self.pg {
+            Some(pg) => Some(
+                pg.lock_publication(&snapshot.snapshot_id, snapshot.permission_generation)
+                    .await
+                    .map_err(|_| unavailable)?
+                    .ok_or(unavailable)?,
+            ),
+            None => None,
+        };
+        Ok(PermissionGuard {
+            local: Arc::new(local),
+            database,
+        })
     }
 
     pub(crate) fn snapshot_lag_seconds(&self) -> Option<f64> {
@@ -182,9 +246,9 @@ impl AppState {
 
     async fn recompute_and_publish(
         &self,
-        pg: Option<&PgStore>,
+        previous_snapshot: &mut Option<PublicationHead>,
         previous_tuples: &mut Option<BTreeSet<(String, String, String)>>,
-        synced: &mut BTreeSet<(String, String, String)>,
+        synced: &mut BTreeSet<seikika_authz::Tuple>,
     ) {
         let started = Instant::now();
         let inputs = match self.store.snapshot().await {
@@ -203,8 +267,10 @@ impl AppState {
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        let _publishing = self.publication.write().await;
         let mut tuples_written = false;
-        if let Some(pg) = pg {
+        let mut permission_generation = 0;
+        if let Some(pg) = &self.pg {
             let tuples: BTreeSet<(String, String, String)> = derived
                 .tuples
                 .iter()
@@ -233,26 +299,41 @@ impl AppState {
                 "diagnostics": derived.diagnostics.len(),
                 "recompute_ms": elapsed.as_millis() as u64,
             });
+            let all = tuples.iter().cloned().collect::<Vec<_>>();
             let publication = seikika_store::Publication {
                 snapshot_id: &snapshot_id,
                 input_version,
                 manifest_hash: &self.manifest_hash,
+                replaces_policy: self.config.replaces_policy.as_deref(),
                 summary: &summary,
                 added: &added,
                 removed: &removed,
                 full,
+                all: &all,
+                previous_snapshot: previous_snapshot.as_ref(),
             };
             match pg.publish(&publication).await {
-                Ok(()) => {
+                Ok(Some(head)) => {
+                    permission_generation = head.generation;
+                    *previous_snapshot = Some(head);
                     *previous_tuples = Some(tuples);
                     tuples_written = true;
                 }
-                Err(e) => tracing::error!(error = %e, "publish failed"),
+                Ok(None) => {
+                    self.current.send_replace(None);
+                    return;
+                }
+                Err(e) => {
+                    tracing::error!(error = %e, "publish failed");
+                    return;
+                }
             }
         }
         // In-memory OpenFGA holds tuples itself: apply the delta before publishing the snapshot,
         // so authorization never lags the data it guards. (With Postgres, OpenFGA reads the view.)
-        if let Some(authz) = &self.authz {
+        if let Some(authz) = &self.authz
+            && self.pg.is_none()
+        {
             let now: BTreeSet<(String, String, String)> = derived
                 .tuples
                 .iter()
@@ -268,64 +349,108 @@ impl AppState {
                 .collect();
             let added: Vec<_> = now.difference(synced).cloned().collect();
             let removed: Vec<_> = synced.difference(&now).cloned().collect();
-            match authz.sync_tuples(&added, &removed).await {
-                Ok(()) => {
-                    *synced = now;
-                    // With Postgres, OpenFGA reads the tuples the publish above wrote.
-                    tuples_written |= self.pg.is_none();
+            if !removed.is_empty() || !added.is_empty() {
+                self.current.send_replace(None);
+                while let Err(e) = authz.sync_tuples(&added, &removed).await {
+                    tracing::error!(error = %e, "permission publication failed");
+                    loop {
+                        tokio::time::sleep(self.config.poll).await;
+                        match authz.stored_tuples().await {
+                            // Recompute the newest input against the actual committed chunks.
+                            Ok(Some(actual)) => {
+                                *synced = actual;
+                                return;
+                            }
+                            // Older authorizers support only idempotent delta replay.
+                            Ok(None) => break,
+                            Err(e) => {
+                                tracing::error!(error = %e, "cannot read installed permissions")
+                            }
+                        }
+                    }
                 }
-                Err(e) => tracing::error!(error = %e, "authorization tuple sync failed"),
             }
+            *synced = now;
+            tuples_written = true;
         }
         let published = Arc::new(Published {
             snapshot_id,
+            permission_generation,
             input_version,
             derived: Arc::new(derived),
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
-            decisions: tuples_written.then(Decisions::default),
+            decisions: (tuples_written && self.pg.is_none()).then(Decisions::default),
             by_field: FieldIndex::default(),
         });
         self.current.send_replace(Some(published));
     }
 
+    async fn initial_publication(&self) -> Option<PublicationHead> {
+        let pg = self.pg.as_ref()?;
+        loop {
+            match pg.published_snapshot().await {
+                Ok(head) => return head,
+                Err(e) => {
+                    tracing::error!(error = %e, "cannot read permission publication");
+                    tokio::time::sleep(self.config.poll).await;
+                }
+            }
+        }
+    }
+
+    async fn debounce_inputs(&self, latest: u64, has_snapshot: bool) {
+        let first_seen = Instant::now();
+        let mut seen = latest;
+        loop {
+            tokio::select! {
+                _ = self.changed.notified() => {}
+                _ = tokio::time::sleep(self.config.debounce) => {}
+            }
+            let now = self.store.input_version().await.unwrap_or(seen);
+            if now == seen || first_seen.elapsed() >= self.config.max_lag || !has_snapshot {
+                return;
+            }
+            seen = now;
+        }
+    }
+
     /// The snapshot loop. Runs until the process exits.
     pub async fn run_snapshot_loop(self: Arc<Self>) {
-        // Only the advisory-lock holder publishes snapshots and tuple deltas (v1-spec §8).
-        let mut leader = None;
+        // Bind an authorized rollout to the lifetime of the policy first observed.
+        let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
         let mut synced = BTreeSet::new();
         loop {
-            if let (Some(pg), None) = (&self.pg, &leader) {
-                leader = pg.try_lead().await.ok().flatten();
-            }
-            let current = self.snapshot().map(|p| p.input_version);
+            let published = self.snapshot();
+            let current = published.as_ref().map(|p| p.input_version);
             let latest = self.store.input_version().await.unwrap_or(0);
-            if current.is_none() || current != Some(latest) {
-                // Debounce: wait until inputs stop changing for `debounce`, at most `max_lag`.
-                let first_seen = Instant::now();
-                let mut seen = latest;
-                loop {
-                    tokio::select! {
-                        _ = self.changed.notified() => {}
-                        _ = tokio::time::sleep(self.config.debounce) => {}
+            let mut needs_publication = current != Some(latest);
+            if let Some(pg) = &self.pg
+                && let Ok(Some(head)) = pg.published_snapshot().await
+            {
+                let current_policy = head.policy_hash();
+                let same_policy = current_policy == Some(&self.manifest_hash);
+                if !same_policy && current_policy != self.config.replaces_policy.as_deref() {
+                    // This deployment cannot replace the active policy. Keep ingestion available
+                    // and poll for a rollout, without recomputing the entire catalog each time.
+                    if published.is_some() {
+                        self.current.send_replace(None);
                     }
-                    let now = self.store.input_version().await.unwrap_or(seen);
-                    if (now == seen && current.is_some())
-                        || first_seen.elapsed() >= self.config.max_lag
-                        || current.is_none()
-                    {
-                        break;
-                    }
-                    seen = now;
+                    tokio::time::sleep(self.config.poll).await;
+                    continue;
                 }
-                let pg = if leader.is_some() {
-                    self.pg.as_ref()
-                } else {
-                    None
-                };
-                self.recompute_and_publish(pg, &mut previous_tuples, &mut synced)
-                    .await;
+                needs_publication |=
+                    published.is_none_or(|p| p.permission_generation != head.generation);
+            }
+            if needs_publication {
+                self.debounce_inputs(latest, current.is_some()).await;
+                self.recompute_and_publish(
+                    &mut previous_snapshot,
+                    &mut previous_tuples,
+                    &mut synced,
+                )
+                .await;
                 continue;
             }
             tokio::select! {
@@ -333,5 +458,22 @@ impl AppState {
                 _ = tokio::time::sleep(self.config.poll) => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn policy_revision_includes_the_referenced_model() {
+        let manifest = json!({"authz": {"model": "policy.fga"}});
+        let view = json!({"schema_version":"1.1","type_definitions":[{"type":"service"}]});
+        let changed = json!({"schema_version":"1.1","type_definitions":[{"type":"repository"}]});
+        assert_ne!(
+            policy_hash(&manifest, Some(&view)),
+            policy_hash(&manifest, Some(&changed))
+        );
+        assert_eq!(policy_hash(&manifest, None), manifest_hash(&manifest));
     }
 }
