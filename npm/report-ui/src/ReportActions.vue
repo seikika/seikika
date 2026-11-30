@@ -131,6 +131,8 @@ async function submit(dispatch: boolean) {
       return;
     }
     const uri = "/v1/actions/" + encodeURIComponent(item.name) + (dispatch ? "/runs" : "/previews");
+    // A previous run is not the outcome of this new dispatch.
+    if (dispatch) run.value = undefined;
     requestSent = true;
     const response = await props.request(uri, { method: "POST", body: JSON.stringify({
       entity: item.target || target.value || null, inputs: parameters,
@@ -152,7 +154,7 @@ async function submit(dispatch: boolean) {
       if (dispatch) preview.value = undefined;
       const detail = reason instanceof Error ? reason.message : String(reason);
       const uncertain = dispatch && requestSent && (responseStatus == null || responseStatus === 0 || responseStatus >= 500);
-      error.value = uncertain ? detail + " The action may have been submitted. Check its status before trying again." : detail;
+      error.value = uncertain ? detail + " The action may have been submitted. Contact your portal operator to check before trying again." : detail;
     }
   } finally {
     if (id === revision) { busy.value = false; pending.value = null; }

@@ -590,3 +590,7 @@ An internal review of the live portal's shared error state found that an authent
 ## Scoped search recovery
 
 An internal review of federated search found that a changing snapshot and a repeated pagination cursor were reported as connection failures. These known conditions now give distinct, actionable messages; unexpected request failures retain the connection message. Two simulated scoped-search stories exercise the failures and successful retry across desktop and mobile in light and dark. The first probe exposed an ambiguous test locator; after correcting it, all eight targeted views passed. This is fixture-based interaction evidence, not a real-reader study.
+
+## Unconfirmed action submission
+
+An internal inspection of the action form found that a previous run remained visible if a later dispatch had an uncertain outcome, making that run easy to mistake for the new request. It also advised checking the new run's status without having a run ID. A new dispatch now clears the old run before it is sent; an uncertain result advises checking with the portal operator before retrying. A simulated successful run followed by an unconfirmed submission passed four Storybook views across desktop and mobile in light and dark. The example does not execute a real action or establish the outcome of a lost response.

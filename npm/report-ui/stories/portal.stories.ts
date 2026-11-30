@@ -36,10 +36,11 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
+    let dispatchAttempts = 0;
     return async (path, init) => {
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
@@ -81,7 +82,10 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         effects: ["A review request will be sent to the payments team."],
         approval: { required: true, approvers: ["group:payments"] }, executor_preview: true, confirm_token: "demo-token",
       });
-      if (url.pathname === "/v1/actions/request-review/runs") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
+      if (url.pathname === "/v1/actions/request-review/runs") {
+        if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
+        return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
+      }
       if (url.pathname === "/v1/runs/run%3Ademo") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] });
       if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
       if (url.pathname === "/v1/rebellion") return json({
@@ -154,6 +158,7 @@ export const ActionAwaitingApproval = {
     await canvas.findByText(/Awaiting approval from group:payments/);
   },
 };
+export const ActionDispatchUncertain = story("actions", actionReport, 200, { dispatchUncertain: true });
 export const ActionPreviewError = {
   ...story("actions", actionReport, 200, { previewFails: true }),
   play: async ({ canvasElement }) => {
