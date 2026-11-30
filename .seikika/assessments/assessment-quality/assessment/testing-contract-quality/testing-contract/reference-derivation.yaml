@@ -1,39 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:reference-derivation
 rubric: assessment-quality
-subjectHash: 62d27f114717
+subjectHash: b08c05ca8c23
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release evidence reviewer
   model: GPT-6
 at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs asserts the expected files,
-      reverse-order recomputation, empty no-change plan and a concrete
-      semantic diff. The Rust receipt lists all four test names, and
-      examples/reference-portal/tools/reference.py --check reported zero
-      failed assertions.
+      crates/seikika-derive/tests/reference.rs compares fixture outputs byte
+      for byte, checks handwritten expectations, permutes arrival order, and
+      examines tuple and option changes. I reran
+      examples/reference-portal/tools/reference.py --check successfully.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/testing/contracts.yaml requires deterministic recomputation
-      plus meaningful plan changes. Comparing emitted file contents with
-      tracked expected bytes in crates/seikika-derive/tests/reference.rs
-      addresses an independent surface from the separate plan assertions.
+      The primary covers the separate output oracle and plan assertions. The
+      reordered-input case in crates/seikika-derive/tests/reference.rs also
+      explicitly asserts an empty plan when the result is unchanged.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The four named tests and their byte and tuple assertions are visible in
-      crates/seikika-derive/tests/reference.rs. The independent Python oracle
-      uses the committed reference fixtures, and both commands appear in
-      .github/workflows/ci.yml.
+      The tracked output files in examples/reference-portal/expected and
+      authz/tuples.expected.json are distinct from the Rust implementation
+      under test. The Rust case asserts the actual changed option and removed
+      tuple, which supports the meaningful-oracles verdict.
   - criterion: actionable
     verdict: pass
     reason: >-
-      No corrective suggestion is required by the primary. The explicit
-      expected artifacts and reversed input order in
-      crates/seikika-derive/tests/reference.rs justify its positive verdicts.
+      No repair is requested. The local fixture and expected files consumed by
+      crates/seikika-derive/tests/reference.rs and the separate Python
+      reference check in .github/workflows/ci.yml exercise the three cited
+      properties.

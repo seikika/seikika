@@ -1,29 +1,28 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: c9bc3a3be4c5
+subjectHash: d56eaf7d28fc
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs covers actionable regressions,
-      advisory evidence, baseline protection and unknown coverage. The tests
-      also exercise a delegated hold in the presence of an independent failing
-      rule.
+      crates/seikika-cli/tests/ratchet.rs exercises a regression, unknown tool
+      coverage, accepting a baseline, campaign restart and delegated holds.
+      The compact-hold case preserves unknown coverage and unrelated failures.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs asserts the exit code, unknown-rule
-      count, held and effective regression lists, and exact baseline bytes
-      after a refused update. It separately checks that published reports omit
-      private evidence.
+      crates/seikika-cli/tests/ratchet.rs invokes the real report command,
+      inspects its status and JSON verdict, and compares the persisted
+      baseline around delegated holds. A suppressed unrelated failure or a
+      rewritten raw baseline can fail independently.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked. All ten ratchet
-      integration tests passed on this release candidate through the compiled
-      CLI, including report_exports_only_public_hold_attribution and
-      compact_hold_preserves_unknown_coverage_and_other_failures.
+      .github/workflows/ci.yml runs cargo test --locked, including the CLI
+      integration binary for crates/seikika-cli/tests/ratchet.rs. Each case
+      makes a scratch portal and exercises report with local inputs.
+summary: ''

@@ -1,38 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connector-gitlab
 rubric: assessment-quality
-subjectHash: 5b2871f67b36
+subjectHash: a743a7139c41
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
 at: 2026-11-30
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-connector-gitlab/src/main.rs maps configured group
-      members and immediate project namespaces. scripts/gitlab-acceptance.sh
-      removes and restores a GitLab approver and checks the resulting
-      authorization.
+      The GitLab binary in crates/seikika-connector-gitlab/src/main.rs exposes
+      group and project records through Source. Its loopback test retries HTTP
+      429, then treats the HTTP 403 lint result as unknown while retaining the
+      observed commit.
   - criterion: complete
     verdict: pass
     reason: >-
-      The namespace and minimum active access tests in
-      crates/seikika-connector-gitlab/src/main.rs exercise the connector's two
-      mapping policies. The real group transition in
-      scripts/gitlab-acceptance.sh covers the access consequence.
+      The live example at examples/gitlab-fleet-ci/acceptance-gitlab.py covers
+      clean, broken and empty projects and a repaired revision. These fixtures
+      do not test whether a scoped by-ID lookup with ciLint enabled excludes
+      archived or out-of-group projects.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The four assertions around the release group's requester, guest, removed
-      member and restored approver in scripts/gitlab-acceptance.sh reproduce
-      the significant membership distinctions cited by the author.
+      The seven Rust cases cover configuration, SHA validation and provider
+      failures. The by-ID match in crates/seikika-connector-gitlab/src/main.rs
+      applies owns_active_project only when ciLint is true. The cases leave
+      this mode-specific selection behavior indirectly covered, supporting the
+      qualified verdict.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary reports four passes with no remediation due. Its evidence in
-      crates/seikika-connector-gitlab/src/main.rs and
-      scripts/gitlab-acceptance.sh covers both data transformation and use of
-      the results.
+      With ciLint set to true, a scoped by-ID test can assert not_found for an
+      archived in-group project and an active out-of-group project, and a
+      record for an active in-group control. With ciLint false, ordinary
+      inventory returns records for all three retrieved projects. These
+      expectations exercise the guard in
+      crates/seikika-connector-gitlab/src/main.rs.

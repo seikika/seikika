@@ -1,32 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 3b3a7f1b7816
+subjectHash: 93006136f146
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
 at: 2026-11-30
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs pairs a required-mode Landlock check
-      against a sibling process with an ordinary same-user control.
-      scripts/security-smoke.py exercised both configured modes when the
-      kernel feature is unavailable, distinguishing refused launches from
-      unconfined launches.
+      crates/seikika-api/src/confine.rs exercises a child that can open a
+      sibling file without confinement, then repeats the read under Landlock.
+      scripts/security-smoke.py separately simulates missing Landlock and
+      exercises both required and best-effort connector policies.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs asserts the unconfined control can
-      open the fixture environment and the confined probe cannot open the
-      protected sibling files. scripts/security-smoke.py also checks exact
-      readiness counters for required and best-effort modes. The fallback
-      assertions passed here.
+      crates/seikika-api/src/confine.rs checks the protected read against an
+      unconfined control. scripts/security-smoke.py checks the exact refused
+      and unconfined readiness counts, so exchanging required and best-effort
+      behavior fails the smoke.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml explicitly requires Landlock for the API tests,
-      then runs scripts/security-smoke.py. Setting SEIKIKA_REQUIRE_LANDLOCK=1
-      on this sandbox made the kernel case fail with the unavailable-kernel
-      diagnostic. This verifies that the required case cannot silently skip,
-      while successful kernel enforcement needs the Linux CI runner.
+      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK=1 in the API
+      tests and runs scripts/security-smoke.py against the built CLI with
+      pinned OpenFGA. The local smoke passed both readiness cases on this
+      checkout.
+summary: ''
