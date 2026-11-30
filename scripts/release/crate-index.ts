@@ -28,6 +28,7 @@ async function workspaceArchives(): Promise<Archives> {
 }
 function pendingPackages(archives: Archives) {
   const pending: string[] = [];
+  const firstUploads: string[] = [];
   for (const [name, expected] of Object.entries(archives)) {
     if (!/^[a-z][a-z0-9_-]*$/i.test(name))
       throw Error("invalid package name " + name);
@@ -70,7 +71,8 @@ function pendingPackages(archives: Archives) {
     const matches = records.filter(
       (record) => record.vers === expected.version,
     );
-    if (!matches.length) pending.push(name);
+    if (status === "404") firstUploads.push(name);
+    else if (!matches.length) pending.push(name);
     else if (
       matches.length !== 1 ||
       matches[0].yanked !== false ||
@@ -83,22 +85,23 @@ function pendingPackages(archives: Archives) {
           " is yanked or differs from the verified archive",
       );
   }
-  return pending;
+  return { pending, firstUploads };
 }
 if (process.argv[2] === "plan") {
   const archives = await workspaceArchives();
   const version = archives["seikika-cli"]?.version;
   if (!/^\d+\.\d+\.\d+$/.test(version))
     throw Error("unexpected release version " + version);
-  const packages = pendingPackages(archives)
-    .map((name) => "--package " + name)
-    .join(" ");
+  const { pending, firstUploads } = pendingPackages(archives);
+  const packages = pending.map((name) => "--package " + name).join(" ");
   appendFileSync(
     process.env.GITHUB_OUTPUT!,
     "version=" +
       version +
       "\npackages=" +
       packages +
+      "\nfirst_uploads=" +
+      firstUploads.join(" ") +
       "\narchives=" +
       JSON.stringify(archives) +
       "\n",
@@ -107,7 +110,8 @@ if (process.argv[2] === "plan") {
   const archives: Archives = JSON.parse(process.env.RELEASE_ARCHIVES!);
   if (!archives["seikika-cli"])
     throw Error("missing verified workspace archives");
-  const missing = pendingPackages(archives);
+  const { pending, firstUploads } = pendingPackages(archives);
+  const missing = [...pending, ...firstUploads];
   if (missing.length)
     throw Error(
       "release versions absent from crates.io: " + missing.join(", "),

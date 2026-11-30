@@ -4,6 +4,7 @@ description: >-
   CI passes.
 inputs: {lane: {description: npm or portable, required: true}}
 outputs:
+  sha: {description: Approved recovery revision, value: "${{ steps.gate.outputs.sha }}"}
   selected: {description: Approved package names, value: "${{ steps.gate.outputs.selected }}"}
   publish: {description: Whether to publish, value: "${{ steps.gate.outputs.publish }}"}
   tag: {description: Portable release tag after the registry smoke tests, value: "${{ steps.gate.outputs.tag }}"}

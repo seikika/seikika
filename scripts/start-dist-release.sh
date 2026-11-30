@@ -2,16 +2,17 @@
 # The registry smoke checks and image rehearsal have passed for this merge.
 set -euo pipefail
 [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
+sha=${1:-$GITHUB_SHA}
+[[ $(git rev-parse HEAD) == "$sha" ]]
 ref="refs/tags/$RELEASE_TAG"
 gh auth setup-git
 remote=$(git ls-remote origin "$ref" "$ref^{}")
 if [[ -z "$remote" ]]; then
-  git push origin "$GITHUB_SHA:$ref"
+  git push origin "$sha:$ref"
 else
   # Prefer the peeled commit of an annotated tag. Never move an existing tag.
   target=$(awk 'END {print $1}' <<<"$remote")
-  if [[ "$target" != "$GITHUB_SHA" ]]; then
+  if [[ "$target" != "$sha" ]]; then
     echo "Release tag $RELEASE_TAG already identifies another revision" >&2
     exit 1
   fi
@@ -19,7 +20,7 @@ fi
 
 # The built-in token does not trigger cargo-dist on a tag push. Dispatch the
 # existing workflow on that tag; a retry uses an existing run when available.
-runs=$(gh run list --workflow release.yml --commit "$GITHUB_SHA" --limit 100 \
+runs=$(gh run list --workflow release.yml --commit "$sha" --limit 100 \
   --json headBranch,event,status,conclusion,url)
 existing=$(jq -c --arg tag "$RELEASE_TAG" 'map(select(.headBranch == $tag and
   (.event == "workflow_dispatch" or .event == "push"))) | first // empty' <<<"$runs")

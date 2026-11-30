@@ -4,6 +4,10 @@ on:
   push: {branches: [main], paths: [Cargo.toml]}
   workflow_dispatch:
     inputs:
+      resume_run:
+        description: Failed main-push publication run to resume at its reviewed commit
+        type: string
+        required: false
       publish:
         description: Publish new versions to crates.io
         type: boolean
@@ -22,6 +26,7 @@ jobs:
     timeout-minutes: 65
     permissions: {contents: read, actions: read, pull-requests: read}
     outputs:
+      sha: ${{ steps.release.outputs.sha || github.sha }}
       selected: ${{ steps.release.outputs.selected }}
       publish: ${{ steps.release.outputs.publish }}
       tag: ${{ steps.release.outputs.tag }}
@@ -33,6 +38,7 @@ jobs:
         with: {lane: portable}
 
   package:
+    permissions: {contents: read, actions: read}
     needs: gate
     if: needs.gate.outputs.selected != ''
     runs-on: ubuntu-latest
@@ -40,11 +46,27 @@ jobs:
     outputs:
       archives: ${{ steps.pending.outputs.archives }}
       packages: ${{ steps.pending.outputs.packages }}
+      first_uploads: ${{ steps.pending.outputs.first_uploads }}
       version: ${{ steps.pending.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: ./.github/actions/crate-release-source # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {sha: "${{ needs.gate.outputs.sha }}"}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+        if: inputs.resume_run == ''
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: inputs.resume_run != ''
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Restore the original verified embedded assets
+        if: inputs.resume_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: embedded-ui
+          path: crates
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - run: bash "$RUNNER_TEMP/check-embedded-assets.sh"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13"}
       - name: Verify the crates.io archives and downstream SDK
@@ -64,20 +86,21 @@ jobs:
 
       - name: Find unpublished crates
         id: pending
-        if: needs.gate.outputs.publish == 'true'
-        run: node scripts/release/crate-index.ts plan
+        if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
+        run: node "$RUNNER_TEMP/crate-index.ts" plan
 
   image-rehearsal:
     needs: gate
-    if: needs.gate.outputs.tag != ''
+    if: needs.gate.outputs.tag != '' && inputs.resume_run == ''
     uses: ./.github/workflows/image-rehearsal.yml # zizmor: ignore[self-repository] actionlint rejects $/
 
   publish:
     if: >-
       !cancelled() && needs.gate.outputs.publish == 'true' &&
-      needs.package.result == 'success' && needs.package.outputs.packages !=
-      '' && (needs.gate.outputs.tag == '' || needs.image-rehearsal.result ==
-      'success')
+      needs.package.result == 'success' && (needs.package.outputs.packages !=
+      '' || needs.package.outputs.first_uploads != '') &&
+      (needs.gate.outputs.tag == '' || inputs.resume_run != '' ||
+      needs.image-rehearsal.result == 'success')
     needs: [gate, package, image-rehearsal]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -85,14 +108,18 @@ jobs:
     permissions: {contents: read, id-token: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: ./.github/actions/crate-release-source # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {sha: "${{ needs.gate.outputs.sha }}"}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: {name: embedded-ui, path: crates}
       - name: Check the embedded assets are present
-        run: bash scripts/check-embedded-assets.sh
+        run: bash "$RUNNER_TEMP/check-embedded-assets.sh"
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
+        if: needs.package.outputs.packages != ''
       - name: Publish the verified workspace
+        if: needs.package.outputs.packages != ''
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           PUBLISH_PACKAGES: ${{ needs.package.outputs.packages }}
@@ -101,6 +128,12 @@ jobs:
           read -r -a packages <<< "$PUBLISH_PACKAGES"
           cargo publish --locked --allow-dirty --no-verify "${packages[@]}"
 
+      - name: Require first uploads before registry smoke and tagging
+        if: needs.package.outputs.first_uploads != ''
+        env: {FIRST_UPLOADS: "${{ needs.package.outputs.first_uploads }}"}
+        run: |
+          echo "Owner first uploads required for $FIRST_UPLOADS. See docs/RELEASING.md."
+          exit 1
       - name: Record OIDC publication
         run: >-
           echo "Published new crates using crates.io Trusted Publishing (GitHub
@@ -111,7 +144,7 @@ jobs:
       !cancelled() && needs.gate.outputs.publish == 'true' &&
       needs.package.result == 'success' && (needs.publish.result == 'success'
       || (needs.publish.result == 'skipped' && needs.package.outputs.packages
-      == ''))
+      == '' && needs.package.outputs.first_uploads == ''))
     needs: [gate, package, publish]
     uses: ./.github/workflows/crates-registry-smoke.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
@@ -120,22 +153,25 @@ jobs:
   release-tag:
     needs: [gate, package, image-rehearsal, registry-smoke]
     if: >-
-      !cancelled() && needs.gate.outputs.tag != '' &&
-      needs.image-rehearsal.result == 'success' && needs.registry-smoke.result
-      == 'success'
+      !cancelled() && needs.gate.outputs.tag != '' && (inputs.resume_run != ''
+      || needs.image-rehearsal.result == 'success') &&
+      needs.registry-smoke.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: write, actions: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: ./.github/actions/crate-release-source # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {sha: "${{ needs.gate.outputs.sha }}"}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: {node-version: 24, package-manager-cache: false}
       - name: Match the published crate checksums before tagging
         env: {RELEASE_ARCHIVES: "${{ needs.package.outputs.archives }}"}
-        run: node scripts/release/crate-index.ts verify
+        run: node "$RUNNER_TEMP/crate-index.ts" verify
       - name: Tag the reviewed commit and start cargo-dist
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.gate.outputs.sha }}
           RELEASE_TAG: ${{ needs.gate.outputs.tag }}
-        run: bash scripts/start-dist-release.sh
+        run: bash "$RUNNER_TEMP/start-dist-release.sh" "$SOURCE_SHA"
