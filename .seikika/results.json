@@ -8555,6 +8555,9 @@
       "assessment:rule-quality/rule:seikika/maintainer-plugin/stdio-command": {
         "level": "gold"
       },
+      "assessment:rule-quality/rule:seikika/maintainer-product-security/checks-in-ci": {
+        "level": "gold"
+      },
       "assessment:rule-quality/rule:seikika/maintainer-python/no-findings": {
         "level": "gold"
       },

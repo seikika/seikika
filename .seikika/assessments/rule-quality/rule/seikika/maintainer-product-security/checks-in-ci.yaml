@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: rule:seikika/maintainer-product-security/checks-in-ci
+rubric: rule-quality
+subjectHash: b7a5c9b2874c
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: measures-intent
+    verdict: fail
+    reason: >-
+      The notInCi heuristic in crates/seikika-connector-workspace/src/data.rs
+      treats any Rust path as covered if any workflow contains cargo test,
+      irrespective of filters or conditions;
+      .seikika/standards/product-security.yaml calls the outcome verified CI
+      coverage.
+    suggestion: >-
+      Use execution or suite-specific discovery evidence, or narrow the claim
+      to structural discovery.
+  - criterion: hard-to-game
+    verdict: fail
+    reason: >-
+      data.rs scans strings in all workflows and actions, so an unrelated or
+      disabled cargo test invocation can mark a security test as discovered
+      without running it.
+    suggestion: Corroborate test selection and execution in the relevant CI workflow.
+  - criterion: fix-leads-to-pass
+    verdict: fail
+    reason: >-
+      The fix in .seikika/standards/product-security.yaml does not explicitly
+      address empty tests or CI fields, although the check fails on both;
+      other missingPaths can include the specification and implementation.
+    suggestion: >-
+      Explain how to declare nonempty test and workflow paths and restore each
+      missing reference.
+  - criterion: threshold-justified
+    verdict: pass
+    reason: >-
+      D01M8ME6KNJ12T21AXRPYK2Z2XH requires CI test contracts and current
+      reviews for the security campaign; docs/design/security-operations.md
+      states its executable coverage objective.
+summary: >-
+  Reviewed product security coverage, discovery implementation, fixtures
+  and policy.
