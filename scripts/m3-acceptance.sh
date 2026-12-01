@@ -7,6 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
+export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m3}
 PORT=${PGPORT:-54341}
 [ -x "$PGBIN/initdb" ] || {
