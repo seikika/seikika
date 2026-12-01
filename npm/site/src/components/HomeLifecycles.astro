@@ -3,7 +3,7 @@ const standards = [
   {
     label: 'Define',
     title: 'Give the rule a purpose',
-    text: 'Name the outcome, who owns the rule, and which repositories or files it applies to. Write the requirements and evidence in a scorecard.',
+    text: 'Name the outcome, who owns the rule, and which repositories or files it applies to. Use a scorecard for repeatable checks and a rubric for questions that need judgment. Assign each to the stages where teams need it.',
     manifest: "scorecards:\n  - name: repo-hygiene\n    kind: Repository\n    owner: group:maintainers",
     link: '/concepts/scorecards/',
     action: 'Explore scorecards',
@@ -52,17 +52,17 @@ const authors = [
   {
     label: 'Build & test',
     title: 'Check the draft while you work',
-    text: 'A standard-derived skill can show the rule and its examples. In the receipt example checkout, check the saved file and use the returned finding to fix the draft before review.',
-    command: "seikika skills check recipe.json receipt-size:src/receipt.py",
-    link: '/operators/compiled-skills/#operators-bind-the-local-standard',
-    action: 'Try a check on a saved file',
+    text: 'Run the draft plan to see the rules and review questions assigned to this stage. If an example changes, review the questions that depend on it. Current judgments carry forward.',
+    command: "seikika lifecycle plan --portal .seikika --at draft",
+    link: '/operators/assessments/#require-a-judgment-at-a-lifecycle-stage',
+    action: 'Read a stage plan',
   },
   {
     label: 'Review & CI',
     title: 'See what the change introduced',
-    text: 'Keep your existing checks. Seikika compares their findings with the baseline in Git so a pull request can be gated on new regressions.',
-    command: "seikika report .seikika --baseline .seikika/results.json --ci",
-    link: '/operators/ci/',
+    text: 'Run the pre-PR plan locally. CI can require passing checks and current judgments for its own stage. Keep the baseline comparison to catch regressions across the repository.',
+    command: "seikika lifecycle plan --portal .seikika --at pre-pr",
+    link: '/operators/ci/#require-stage-specific-evidence',
     action: 'See the pull request gate',
   },
   {

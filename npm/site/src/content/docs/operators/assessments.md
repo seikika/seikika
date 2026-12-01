@@ -31,7 +31,7 @@ Look for the rule's facts, rubric criteria, the `subjectHash`, and the path and 
 2. Use the template from the brief. Keep its `subjectHash`, record the assessor and date, and write the file to the suggested path in your portal. Use your own judgments if the checkout already has an assessment.
 3. From the portal repository, run `seikika assess check PATH_TO_PORTAL`, passing the directory that contains the manifest. Use the same fixture and connector settings you used for the brief.
 
-The check reports `fresh` when the hash matches, `stale` when the subject changed, and `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
+For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 

@@ -19,6 +19,10 @@ For a concrete case, compare a script that fails ShellCheck with one that fails 
 
 Use a [campaign](/operators/standards/) to track a goal over existing scorecards. Use an [assessment](/operators/assessments/) when a criterion needs judgment from a person or agent.
 
+## Check a scorecard at a lifecycle stage
+
+Add `lifecycle: {draft: advisory, ci: required}` to a scorecard to show its existing rules during drafting and enforce them in CI. Rubrics use the same stage names. A single plan can show a deterministic broken-link finding alongside a reviewer's judgment about whether the linked example helps the reader finish a task. See [stage assignments and evidence fields](/operators/assessments/#require-a-judgment-at-a-lifecycle-stage).
+
 ## The ratchet
 
 A **baseline** is a saved results file. The **ratchet** compares a new report against that file. It catches newly failing rules, growing evidence or numeric measures, a drop in level, and new entities below the scorecard's minimum level.

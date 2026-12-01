@@ -1253,7 +1253,7 @@ fn describe() -> ExitCode {
             }
             let args: Vec<Value> = sub
                 .get_arguments()
-                .filter(|a| !matches!(a.get_id().as_str(), "help" | "version"))
+                .filter(|a| !a.is_hide_set() && !matches!(a.get_id().as_str(), "help" | "version"))
                 .map(|a| {
                     json!({"name": a.get_id().as_str(), "long": a.get_long(), "positional": a.is_positional(),
                            "described": a.get_help().is_some()})

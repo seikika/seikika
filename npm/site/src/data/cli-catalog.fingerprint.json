@@ -592,11 +592,6 @@
           "name": "output",
           "long": "output",
           "positional": false
-        },
-        {
-          "name": "materialized_tree",
-          "long": "materialized-tree",
-          "positional": false
         }
       ],
       "usage": "seikika lifecycle plan [OPTIONS] --at <AT>"
@@ -1201,16 +1196,6 @@
         {
           "name": "output",
           "long": "output",
-          "positional": false
-        },
-        {
-          "name": "parent_run",
-          "long": "parent-run",
-          "positional": false
-        },
-        {
-          "name": "grant",
-          "long": "grant",
           "positional": false
         }
       ],
