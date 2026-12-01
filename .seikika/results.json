@@ -5084,6 +5084,12 @@
       "doc:docs/design/graphql.md": {
         "level": "silver"
       },
+      "doc:docs/design/homepage-brand.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/homepage-publishing.md": {
+        "level": "silver"
+      },
       "doc:docs/design/identity-resolution.md": {
         "level": "silver"
       },
@@ -6352,6 +6358,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/start/cli.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/start/index.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/start/install.md": {

@@ -20,7 +20,8 @@ export async function checkPublicGuides(page, origin, root) {
     .map(path => ('/' + path.replace(/\.mdx?$/, '') + '/').replace(/\/index\/$/, '/'))
     .filter(path => existsSync(join(dist, path, 'index.html')));
 
-  assert(routes.includes('/'), 'The published inventory must include the documentation home.');
+  assert(routes.includes('/'), 'The published inventory must include the project home.');
+  assert(routes.includes('/start/'), 'The published inventory must include the documentation home.');
   const previousViewport = page.viewportSize();
   await page.setViewportSize({ width: 320, height: 844 });
   const destinations = new Map();
@@ -29,7 +30,7 @@ export async function checkPublicGuides(page, origin, root) {
     const response = await page.goto(url.href);
     assert.equal(response.status(), 200, path);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflows at 320px');
-    const article = page.locator('main .sl-markdown-content').first();
+    const article = page.locator(path === '/' ? 'main' : 'main .sl-markdown-content').first();
     assert.equal(await article.count(), 1, path + ' needs a rendered article');
     const links = await article.locator('a[href]').evaluateAll(items => items
       .filter(link => !link.closest('#organization-report-root'))

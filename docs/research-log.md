@@ -2,11 +2,11 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
-## An independent file inventory for the SARIF package (2026-12-01)
+## Seikika homepage and identity (2026-11-30)
 
-On Linux, the [consumer rehearsal](../packages/sarif/tests/coverage.py) used Ruff 0.14.0 and a CLI built from `ae9230d6`. It vendored the candidate SARIF package into a disposable consumer with two enrolled files. An undefined name caused a lint regression with complete coverage. Restoring the code and narrowing the file selector instead produced `incomplete`, named `py-lint:jobs/nightly job.py`, and left the baseline byte-for-byte intact on `--update`. Restoring the selector passed strict CI. An unconfigured consumer passed without a roster. The checksum-verified v0.3.0 Linux CLI separately validated the candidate package with the option omitted and passed its four original fixture assertions.
+Compared open-source and commercial developer-tool homepages, drafted three marks and palettes, and reviewed two concept revisions with an independent agent. The [brand and research brief](design/homepage-brand.md) records the selected direction, illustration tradeoffs and browser findings. The [homepage publishing standard](design/homepage-publishing.md) extends the docs criteria to first-visit comprehension and product evidence.
 
-The maintainer portal scored all 72 subjects enrolled by the [Git inventory](../.seikika/maintained-python-inventory.py). These checks exercise a package consumer and this project's own policy. Independent team adoption remains open. [Operator instructions](../packages/sarif/README.md#check-whether-every-enrolled-file-was-scored)
+With the source-built CLI and Workspace connector, replayed the homepage’s quickstart output in a disposable Git checkout. Moving `portal.md` produced exit 1 and the displayed link finding. Restoring it produced exit 0. Both Starlight entries passed all six structural rules. The docs build and published UI smoke test passed, including 65 general pages at 320 CSS pixels. Independent Chromium review confirmed the revised page at 1440, 390 and 320 pixels with zero axe findings in the selected rules. The production build used local report fixtures.
 
 ## A fleet assessment needs an independent roster (2026-11-30)
 
@@ -15,6 +15,12 @@ On Linux at `e62749a5`, replayed eleven GitLab fleet cases through the source-bu
 Also ran the existing acceptance path on a disposable GitLab CE 19.6.1 group. Its provisioning account supplied the enrolled IDs and commit pins. Its audit account produced the report. After archiving the empty project, the original roster blocked on missing `project:3`. The successor roster allowed the same report (SHA-256 `25db98f2ec12a3c71efe62afa41ddbd0f276e870a31619af603ca7c1dc0a9359`). This exercises two credentials under one lab operator. An independent reviewer replayed all eleven cases, resolved the selected OSCAL IDs with a separate reader and found false permits in the initial native check for malformed policy. Added negative controls for an empty roster, missing exception decision and invalid expiry. Independent team adoption remains open.
 
 Validated the explicit inventory selection against NIST's OSCAL 1.2.3 assessment-plan JSON Schema using Ajv 8 with formats. Removing required metadata failed validation. A separate jq reader resolved the three selected UUIDs and excluded the fourth locally defined item. The plan stayed valid when one observed project disappeared. The ID comparison detected the loss. The checksum-verified Linux v0.2.1 release passed the three original fleet assertions but its web export omitted the portal identifier and entity revision fields consumed by this opt-in gate. The gate refused that report. [NIST schema release](https://github.com/usnistgov/OSCAL/releases/tag/v1.2.3) · [Issue #214](https://github.com/seikika/seikika/issues/214)
+
+## An independent file inventory for the SARIF package (2026-12-01)
+
+On Linux, the [consumer rehearsal](../packages/sarif/tests/coverage.py) used Ruff 0.14.0 and a CLI built from `ae9230d6`. It vendored the candidate SARIF package into a disposable consumer with two enrolled files. An undefined name caused a lint regression with complete coverage. Restoring the code and narrowing the file selector instead produced `incomplete`, named `py-lint:jobs/nightly job.py`, and left the baseline byte-for-byte intact on `--update`. Restoring the selector passed strict CI. An unconfigured consumer passed without a roster. The checksum-verified v0.3.0 Linux CLI separately validated the candidate package with the option omitted and passed its four original fixture assertions.
+
+The maintainer portal scored all 72 subjects enrolled by the [Git inventory](../.seikika/maintained-python-inventory.py). These checks exercise a package consumer and this project's own policy. Independent team adoption remains open. [Operator instructions](../packages/sarif/README.md#check-whether-every-enrolled-file-was-scored)
 
 ## Review a configuration claim through its consumer (2026-11-30)
 

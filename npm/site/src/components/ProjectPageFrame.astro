@@ -1,0 +1,14 @@
+---
+import PageFrame from '@astrojs/starlight/components/PageFrame.astro';
+import HomePage from './HomePage.astro';
+---
+
+{Astro.locals.starlightRoute.entry.id === '' ? (
+  <HomePage />
+) : (
+  <PageFrame>
+    <slot name="header" slot="header" />
+    <slot name="sidebar" slot="sidebar" />
+    <slot />
+  </PageFrame>
+)}
