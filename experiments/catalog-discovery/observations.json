@@ -1,0 +1,94 @@
+[
+  {
+    "case": "L",
+    "condition": "plain",
+    "key": "zinnia",
+    "commands": 8,
+    "payloadCharacters": 30434,
+    "commandsNamingCollector": 0,
+    "boundedOutputs": 1,
+    "nonzeroExits": [
+      2,
+      8
+    ]
+  },
+  {
+    "case": "R",
+    "condition": "plus",
+    "key": "anise",
+    "commands": 8,
+    "payloadCharacters": 26340,
+    "commandsNamingCollector": 3,
+    "boundedOutputs": 0,
+    "nonzeroExits": []
+  },
+  {
+    "case": "R",
+    "condition": "plain",
+    "key": "fennel",
+    "commands": 8,
+    "payloadCharacters": 37276,
+    "commandsNamingCollector": 0,
+    "boundedOutputs": 2,
+    "nonzeroExits": []
+  },
+  {
+    "case": "L",
+    "condition": "plus",
+    "key": "aster",
+    "commands": 6,
+    "payloadCharacters": 18664,
+    "commandsNamingCollector": 2,
+    "boundedOutputs": 0,
+    "nonzeroExits": []
+  },
+  {
+    "case": "R",
+    "condition": "plain",
+    "key": "clover",
+    "commands": 8,
+    "payloadCharacters": 32683,
+    "commandsNamingCollector": 0,
+    "boundedOutputs": 2,
+    "nonzeroExits": [
+      7
+    ]
+  },
+  {
+    "case": "L",
+    "condition": "plus",
+    "key": "dill",
+    "commands": 8,
+    "payloadCharacters": 28085,
+    "commandsNamingCollector": 3,
+    "boundedOutputs": 2,
+    "nonzeroExits": [
+      5
+    ]
+  },
+  {
+    "case": "L",
+    "condition": "plain",
+    "key": "tansy",
+    "commands": 8,
+    "payloadCharacters": 25627,
+    "commandsNamingCollector": 0,
+    "boundedOutputs": 1,
+    "nonzeroExits": [
+      8
+    ]
+  },
+  {
+    "case": "R",
+    "condition": "plus",
+    "key": "lily",
+    "commands": 7,
+    "payloadCharacters": 23282,
+    "commandsNamingCollector": 4,
+    "boundedOutputs": 1,
+    "nonzeroExits": [
+      1,
+      4
+    ]
+  }
+]

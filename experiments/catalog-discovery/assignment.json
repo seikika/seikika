@@ -1,0 +1,58 @@
+[
+  {
+    "slot": 1,
+    "key": "zinnia",
+    "goal": "L",
+    "condition": "plain",
+    "promptSha256": "0e36e67275a1685364bf74e5757c1b12398c778ed2884c69ecbd164983916c72"
+  },
+  {
+    "slot": 2,
+    "key": "anise",
+    "goal": "R",
+    "condition": "plus",
+    "promptSha256": "cff77163934898c7c9ca77fa5049f09336124d49eaf091f79476831a133ee20d"
+  },
+  {
+    "slot": 3,
+    "key": "fennel",
+    "goal": "R",
+    "condition": "plain",
+    "promptSha256": "166ad5e1e2a40bf8b8883ad0ba46882c9bfb91b8acce676ab1b0dab1abc9886e"
+  },
+  {
+    "slot": 4,
+    "key": "aster",
+    "goal": "L",
+    "condition": "plus",
+    "promptSha256": "2ebf86632bc3840917633ca5eb5027b244e16310370e5b853eefe1b5d0f1995a"
+  },
+  {
+    "slot": 5,
+    "key": "clover",
+    "goal": "R",
+    "condition": "plain",
+    "promptSha256": "b999759a8981331558b339eb441c61f36c462df34b6fc47d42d272aa014ed8b0"
+  },
+  {
+    "slot": 6,
+    "key": "dill",
+    "goal": "L",
+    "condition": "plus",
+    "promptSha256": "3999dcbdf8204f7c7872ce1eee917a93c2bfa9605156bc113e2e5529cc3190bb"
+  },
+  {
+    "slot": 7,
+    "key": "tansy",
+    "goal": "L",
+    "condition": "plain",
+    "promptSha256": "7b97c5d070e0a753fefb5e93757f3efff69bc5ac32cc0291396ea4285200c0ed"
+  },
+  {
+    "slot": 8,
+    "key": "lily",
+    "goal": "R",
+    "condition": "plus",
+    "promptSha256": "b19371b565777a2bd03d98745d97636bc963fc39dfbfc15f9f1d09c3c2d791e5"
+  }
+]

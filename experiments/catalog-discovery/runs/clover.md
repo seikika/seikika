@@ -1,0 +1,5 @@
+Verify the connector binary registers `external_ids` for the requested record kind, then exercise that kind with a known ID. The installed `meta-connector` card checks that every declared kind has a mapping, the connector has at least one retained fixture record, every kind has a freshness bound, and every kind declares refresh by external ID. Gold establishes manifest coverage. The saved review explicitly fails `measures-intent` and `hard-to-game` because a declaration alone can pass. See `packages/meta-scoring/fragments/catalog.yaml:898–944` and `.seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml:8–27`.
+
+A passing `seikika connector test --name <connector> --portal .seikika -- <binary>` would change the decision if it exercised the requested kind, returned exactly the requested record, and reported `not_found` for a missing ID. Check which kind it sampled. Conformance selects one sample and can skip scoped refresh when none is advertised (`crates/seikika-connect/src/conformance.rs:333–412`).
+
+Eight desk commands used. `seikika` was unavailable on PATH, so runtime behavior remains unverified.

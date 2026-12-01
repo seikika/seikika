@@ -1,0 +1,117 @@
+[
+  {
+    "key": "zinnia",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 30434,
+    "nonzeroExitCalls": [
+      2,
+      8
+    ],
+    "outputLimitedCalls": [
+      4
+    ],
+    "collectorInvocationCalls": []
+  },
+  {
+    "key": "anise",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 26340,
+    "nonzeroExitCalls": [],
+    "outputLimitedCalls": [],
+    "collectorInvocationCalls": [
+      2,
+      4,
+      8
+    ]
+  },
+  {
+    "key": "fennel",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 37276,
+    "nonzeroExitCalls": [],
+    "outputLimitedCalls": [
+      2,
+      3
+    ],
+    "collectorInvocationCalls": []
+  },
+  {
+    "key": "aster",
+    "selfReportedCalls": 6,
+    "ledgerCalls": 6,
+    "payloadCharacters": 18664,
+    "nonzeroExitCalls": [],
+    "outputLimitedCalls": [],
+    "collectorInvocationCalls": [
+      1,
+      2
+    ]
+  },
+  {
+    "key": "clover",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 32683,
+    "nonzeroExitCalls": [
+      7
+    ],
+    "outputLimitedCalls": [
+      2,
+      5
+    ],
+    "collectorInvocationCalls": []
+  },
+  {
+    "key": "dill",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 28085,
+    "nonzeroExitCalls": [
+      5
+    ],
+    "outputLimitedCalls": [
+      2,
+      6
+    ],
+    "collectorInvocationCalls": [
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "key": "tansy",
+    "selfReportedCalls": 8,
+    "ledgerCalls": 8,
+    "payloadCharacters": 25627,
+    "nonzeroExitCalls": [
+      8
+    ],
+    "outputLimitedCalls": [
+      1
+    ],
+    "collectorInvocationCalls": []
+  },
+  {
+    "key": "lily",
+    "selfReportedCalls": 7,
+    "ledgerCalls": 7,
+    "payloadCharacters": 23282,
+    "nonzeroExitCalls": [
+      1,
+      4
+    ],
+    "outputLimitedCalls": [
+      5
+    ],
+    "collectorInvocationCalls": [
+      1,
+      2,
+      3,
+      7
+    ]
+  }
+]
