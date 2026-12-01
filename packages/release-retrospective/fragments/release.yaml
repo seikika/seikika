@@ -32,7 +32,7 @@ kinds:
         description: Last UTC calendar date for an on-time review.
       delivery:
         type: object
-        description: 'Observed publication times, attempts and outcomes.'
+        description: Observed publication times, attempts and outcomes.
     map:
     - from: release-attempts/attempt
       id: "'release:' + record.id"
