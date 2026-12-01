@@ -16,6 +16,22 @@ federation:
     benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
 
 policies:
+  consumerChecks:
+    - name: published-package
+      except: [npm/site/src/content/docs/packages/index.mdx]
+      paths:
+      - ^packages/(?P<subject>[a-z0-9][a-z0-9-]*)/.+$
+      - ^npm/site/src/content/docs/packages/(?P<subject>[a-z0-9][a-z0-9-]*)(?:\.mdx?|/.+)$
+      - ^npm/site/public/packages/screens/(?P<subject>[a-z0-9][a-z0-9-]*)\.png$
+      command: [pnpm, verify:package, '{subject}']
+      artifacts:
+      - packages/{subject}/tests/seikika.yaml
+      - npm/site/src/data/package-profiles.ts
+      - /packages/
+      - /packages/{subject}/
+      - /packages/{subject}/reference/
+      - /packages/{subject}/example/
+      - /packages/screens/{subject}.png
   # Logs and reviews whose past entries are never rewritten (AGENTS.md), so wording rules
   # introduced later don't apply to them.
   historicalDocs:

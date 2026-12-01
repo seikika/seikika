@@ -862,7 +862,7 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         }
         println!("{} passed, {failed} failed", results.len() - failed);
     }
-    let authz_failed = authz_failures(&local.root, &authz_tests);
+    let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
         ExitCode::SUCCESS
     } else {
@@ -871,7 +871,12 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
 }
 
 /// Run the `.fga.yaml` files through the Authorizer, printing each; how many failed.
-fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
+fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> usize {
+    // Preserve machine-readable stdout when a fixture portal also has OpenFGA tests.
+    let emit = |line: String| match format {
+        Format::Json => eprintln!("{line}"),
+        _ => println!("{line}"),
+    };
     let mut authz_failed = 0;
     if !tests.is_empty() {
         let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
@@ -879,12 +884,12 @@ fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
             match rt.block_on(seikika_authz::fgatest::run_file(&root.join(t))) {
                 Ok(r) => {
                     for f in &r.failures {
-                        println!(
+                        emit(format!(
                             "FAIL  {t}: {}: {} (expected {}, got {})",
                             f.test, f.assertion, f.expected, f.got
-                        );
+                        ));
                     }
-                    println!(
+                    emit(format!(
                         "{}  {t}: tests {}/{}, checks {}/{}, list_objects {}/{}",
                         if r.ok() { "PASS" } else { "FAIL" },
                         r.tests_passed,
@@ -893,11 +898,11 @@ fn authz_failures(root: &std::path::Path, tests: &[String]) -> usize {
                         r.checks,
                         r.list_objects_passed,
                         r.list_objects
-                    );
+                    ));
                     authz_failed += usize::from(!r.ok());
                 }
                 Err(e) => {
-                    println!("FAIL  {t}: {e}");
+                    emit(format!("FAIL  {t}: {e}"));
                     authz_failed += 1;
                 }
             }

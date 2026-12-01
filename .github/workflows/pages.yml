@@ -67,6 +67,15 @@ jobs:
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
+      - name: Focused verifier rejects a missing screenshot even with a complete dist
+        run: |
+          image=npm/site/public/packages/screens/capability-coverage.png
+          test -s npm/site/dist/packages/screens/capability-coverage.png
+          mv "$image" "$RUNNER_TEMP/package-control.png"
+          trap 'mv "$RUNNER_TEMP/package-control.png" "$image"' EXIT
+          result="$RUNNER_TEMP/package-control.json"
+          if pnpm --silent verify:package capability-coverage > "$result"; then exit 1; fi
+          jq -e '.stages[-1] | .status == "failed" and (.detail | contains("Could not decode package screenshot /packages/screens/capability-coverage.png"))' "$result"
       - name: Smoke test the published UI paths
         run: |
           pnpm --filter @seikika/astro-report smoke

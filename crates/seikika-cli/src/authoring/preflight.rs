@@ -1,5 +1,6 @@
 //! Resolve path-oriented obligations from the same expanded portal and snapshot as report.
 mod ci;
+mod consumer;
 mod standards;
 use super::shell_arg;
 use crate::report;
@@ -464,9 +465,10 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
         .ok()
         .filter(|r| r.status.success())
         .map(|r| String::from_utf8_lossy(&r.stdout).trim().to_owned());
+    let consumer_checks = consumer::checks(m.policies.get("consumerChecks"), path.as_deref())?;
     let result = json!({"path":path,"entity":options.entity,"existing":existing,"portal":options.portal,"sourceRevision":rev,
         "format":"seikika-preflight/v1","manifestDigest":Sha256::digest(serde_json::to_vec(&m).map_err(|e|e.to_string())?).iter().map(|b|format!("{b:02x}")).collect::<String>(), "snapshot":if existing {Some(&d.snapshot)} else {None},"collections":rows.collections,"scorecards":rows.scorecards,"rubrics":rows.rubrics,"campaigns":rows.campaigns,
-        "standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
+        "consumerChecks":consumer_checks,"standardSource":standard_source,"ciReportActions":gates,"skipSource":skip_source,"skippedConnectors":options.skip,"commands":[format!("seikika report {portal}{skip}")],
         "coverage":"Direct subjects in the selected local portal. CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(ExitCode::SUCCESS)
