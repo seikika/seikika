@@ -6252,6 +6252,12 @@
       "site-page:npm/site/src/content/docs/packages/capability-coverage.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/packages/capability-coverage/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/capability-coverage/reference.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/packages/file-size.md": {
         "level": "gold"
       },

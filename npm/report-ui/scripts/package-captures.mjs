@@ -2,6 +2,7 @@ import { captureReports } from './capture-reports.mjs';
 
 // Package, fixture portal, catalog identity, visible report region and heading.
 const captures = [
+  ["capability-coverage", "packages/capability-coverage/tests", "coverage:web/lint", ".sc-block", "Team capability coverage"],
   ["file-size", "packages/file-size/tests", "module-size:src/big.rs", ".sc-block", "Files have at most 800 lines"],
   ["github-actions", "packages/github-actions/tests", "workflow:.github/workflows/ci.yml", ".rule", "Main not stuck red"],
   ["infrastructure", "packages/infrastructure/tests", "stack:partial", ".rule", "Preview and policy coverage"],
