@@ -15,9 +15,10 @@ use std::{
 };
 
 #[derive(clap::Args)]
+#[command(group(clap::ArgGroup::new("subject").required(true).args(["path", "entity"])))]
 pub(super) struct Options {
-    /// Path relative to the checkout working directory (including a file that does not yet exist).
-    #[arg(required_unless_present = "entity", conflicts_with = "entity")]
+    /// A checkout-relative file, including one that does not yet exist. Run once per file.
+    #[arg(value_name = "ONE_FILE")]
     path: Option<PathBuf>,
     /// Look up a known catalog subject directly.
     #[arg(long)]

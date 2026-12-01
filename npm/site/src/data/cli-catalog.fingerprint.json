@@ -1358,7 +1358,7 @@
     },
     {
       "name": "skills preflight",
-      "about": "Discover standards for checkout-relative paths before editing or creating files",
+      "about": "Discover standards for one checkout-relative file or catalog entity before editing",
       "mcpTool": null,
       "args": [
         {
@@ -1382,7 +1382,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika skills preflight [OPTIONS] [PATH]"
+      "usage": "seikika skills preflight [OPTIONS] <ONE_FILE|--entity <ENTITY>>"
     },
     {
       "name": "test",
