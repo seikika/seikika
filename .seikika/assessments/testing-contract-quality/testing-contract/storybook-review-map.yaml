@@ -1,39 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 6721bedf5e0b
+subjectHash: d46236547488
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release 0.5 assessor, Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs exercises missing destinations
-      and states, duplicate IDs and a missing journey purpose. It has no
-      counterexample with an existing story ID and a blank scenario context, a
-      requirement of .seikika/testing/contracts.yaml.
-    suggestion: >-
-      Add cases with an existing story ID and missing or whitespace-only
-      scenario name, note or state. Assert each yields the incomplete-scenario
-      diagnostic.
+      npm/report-ui/scripts/review-map.test.mjs covers missing destinations
+      and states, duplicate IDs, a missing journey purpose and now a scenario
+      with an empty ID or an empty or whitespace-only name, note or state.
+      npm/report-ui/scripts/probe.mjs compares every rendered review-map link
+      and its accessible name with the scenarios in
+      npm/report-ui/stories/review-map.json, not only the first.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      The v0.4.0 contract reviewer disabled just the scenario ID, name, note
-      and state guard in an isolated copy of
-      npm/report-ui/scripts/review-map.mjs. The unmodified
-      npm/report-ui/scripts/review-map.test.mjs still passed its single test.
-      Checking the valid built map cannot detect a checker that accepts
-      invalid scenario context.
-    suggestion: >-
-      Add a negative assertion for the exact scenario diagnostic and show that
-      disabling the guard causes the test to fail.
+      Disabling the scenario guard in npm/report-ui/scripts/review-map.mjs
+      failed the test at the empty ID, and dropping its trim on name failed it
+      at a whitespace-only name. Pointing every link in
+      npm/report-ui/stories/review-board.stories.ts at the first story failed
+      the probe's "Every scenario links to its declared story" assertion at
+      all four views.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The UI job 142981144987 on #295 passed. In .github/workflows/ci.yml the
-      narrower check:ui command retains the Storybook build and browser probe
-      as separate steps. The review-map tests, stories and interaction oracles
-      match the previously qualified candidate.
+      The UI job in .github/workflows/ci.yml builds Storybook, runs node
+      --test npm/report-ui/scripts/review-map.test.mjs and then pnpm
+      storybook:probe as named steps. Locally the test passed and the probe
+      passed 112 stories at four views.
+summary: >-
+  The review-map checker is now tested on each incomplete scenario field
+  and the browser probe checks every scenario link, with mutations showing
+  both oracles fail on the regressions they target. Reassessed after
+  porting #248; the verdicts that changed need an independent review.
