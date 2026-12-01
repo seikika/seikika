@@ -31,7 +31,7 @@ Look for the rule's facts, rubric criteria, the `subjectHash`, and the path and 
 2. Use the template from the brief. Keep its `subjectHash`, record the assessor and date, and write the file to the suggested path in your portal. Use your own judgments if the checkout already has an assessment.
 3. From the portal repository, run `seikika assess check PATH_TO_PORTAL`, passing the directory that contains the manifest. Use the same fixture and connector settings you used for the brief.
 
-The check reports `fresh` when the hash matches, `stale` when the subject changed, and `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
+For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 
@@ -52,3 +52,39 @@ seikika assess check .seikika/writing --rubric writing-quality
 The draft check reports the six structural rules. A zero exit code means those rules passed. Read `assessment.state` and `assessment.verdict` for the separate editorial result. A fresh review can still be unsure. If the page, guide, rubric or required evidence changes, use the new brief to review it again. Missing required inputs can prevent a brief. The focused portal and main catalog share the same assessment files.
 
 Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects; `requireRubricHash` makes an unversioned legacy review stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.
+
+## Require a judgment at a lifecycle stage
+
+A package author or portal operator can add a `lifecycle` map to a rubric or scorecard. An agent can then discover the same requirements before editing that CI will enforce later. For example, a writing rubric can make its criteria advisory before editing and require a current passing judgment before opening a PR and in CI.
+
+```yaml
+name: page-review
+kind: Page
+lifecycle: {pre-edit: advisory, pre-pr: required, ci: required}
+criteria:
+  - name: purpose
+    question: Can a reader tell what task the page helps them finish?
+    evidenceFields: [introduction]
+  - name: example
+    question: Does the example work against the documented CLI version?
+    evidenceFields: [exampleText, cliVersion]
+```
+
+Declare each evidence field on the entity kind and populate it through the catalog. Include every input that could change the answer. For example, pinning a path alone misses edits to its contents. Use a content digest when the assessor reads a file. Omitting `evidenceFields` uses the rubric's subject field. A change to a criterion's question, guidance or evidence makes its judgment due again. A change from advisory to required preserves a current judgment.
+
+```sh
+seikika lifecycle plan --portal .seikika --at pre-edit
+seikika assess brief page:install --portal .seikika --rubric page-review
+seikika lifecycle plan --portal .seikika --at pre-pr
+seikika lifecycle plan --portal .seikika --at ci -o json --web ./review-report
+```
+
+Use the brief to review the evidence and save the assessment at its indicated path. For partial reassessment, preserve unchanged criterion rows and copy the new fingerprint only after judging the changed evidence. The fingerprint identifies the inputs. The assessor supplies the verdict and reason.
+
+| Stage | Inputs |
+| --- | --- |
+| `pre-edit`, `draft`, `pre-pr` | The local checkout and its configured connectors |
+| `pre-commit` | The staged Git tree, including staged policy, fixtures and assessment files |
+| `ci`, `audit` | The checkout and connectors supplied to that job |
+
+Use `--fixtures` for repeatable connector inputs. External services can change independently of Git. Only standards assigned to the selected stage appear. The command evaluates scorecard rules and reads saved rubric judgments without calling a model. A required rubric blocks on a missing judgment, absent evidence, a changed fingerprint, a legacy verdict without a fingerprint, or a current fail or unsure. A required rubric with no observed subjects also blocks. Advisory findings remain visible. Exit status is 0 for a passing plan, 1 for a blocked plan and 2 for an evaluation error. The local web report includes the same plan as the JSON output.

@@ -289,6 +289,9 @@ pub(super) fn pending(
         &review,
         verdict,
     );
+    if !rubric.lifecycle.is_empty() && row["state"] == "stale" {
+        reasons.push("criterion-inputs-changed-or-unbound");
+    }
     let action = next_action(subject, &review, verdict, passed);
     if verdict.is_some()
         && let Some(doc) = doc
@@ -423,12 +426,13 @@ fn primary_brief(
     }
     let recorded = file.map(|file| &file.doc);
     let state = status(
-        brief.get("subjectHash"),
+        body["fields"].as_object().ok_or("missing subject fields")?,
         brief["rubricHash"].as_str().unwrap_or_default(),
-        manifest
-            .rubrics
-            .iter()
-            .any(|r| r.name == rubric && r.require_rubric_hash),
+        assess::rubric(
+            manifest,
+            body["kind"].as_str().unwrap_or_default(),
+            Some(rubric),
+        )?,
         recorded,
         assessed,
     );

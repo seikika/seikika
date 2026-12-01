@@ -243,6 +243,18 @@ impl Checker {
             }
             let mut seen = BTreeSet::new();
             for (ci, c) in r.criteria.iter().enumerate() {
+                for field in &c.evidence_fields {
+                    if !k.fields.contains_key(field) {
+                        self.push(
+                            "xref.field",
+                            format!("/rubrics/{ri}/criteria/{ci}/evidenceFields"),
+                            format!(
+                                "criterion {} references unknown evidence field {field} on {}",
+                                c.name, k.name
+                            ),
+                        );
+                    }
+                }
                 if !seen.insert(c.name.as_str()) {
                     self.push(
                         "rubric.duplicate",

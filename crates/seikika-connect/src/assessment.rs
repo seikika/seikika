@@ -16,11 +16,49 @@ use std::{collections::BTreeSet, sync::OnceLock};
 pub fn rubric_hash(r: &Rubric) -> String {
     let mut definition = r.clone();
     definition.links.clear();
+    definition.lifecycle.clear();
     let body = serde_json::to_vec(&definition).expect("rubric serializes");
     Sha256::digest(body)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+/// Identify one judgment's policy, subject and declared evidence. Missing evidence cannot be pinned.
+pub fn criterion_input(
+    r: &Rubric,
+    c: &seikika_model::manifest::Criterion,
+    entity: &str,
+    fields: &serde_json::Map<String, Value>,
+) -> Option<String> {
+    let names: Vec<&str> = if c.evidence_fields.is_empty() {
+        vec![r.subject()]
+    } else {
+        c.evidence_fields.iter().map(String::as_str).collect()
+    };
+    let mut inputs = std::collections::BTreeMap::new();
+    for name in names {
+        let value = fields.get(name).filter(|value| !value.is_null())?;
+        inputs.insert(name, value);
+    }
+    let key = json!([
+        "criterion/v1",
+        r.name,
+        r.kind,
+        r.description,
+        r.scope_field,
+        entity,
+        c.name,
+        c.question,
+        c.guidance,
+        inputs
+    ]);
+    Some(
+        Sha256::digest(key.to_string())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+    )
 }
 
 /// Problems with an assessment document against the schema and the portal's rubrics.

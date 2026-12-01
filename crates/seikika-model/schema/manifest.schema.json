@@ -123,6 +123,7 @@
           "description": {
             "type": "string"
           },
+          "lifecycle": {"$ref": "#/$defs/lifecycle"},
           "requireRubricHash": {
             "type": "boolean",
             "description": "Treat assessments without a rubric hash as stale."
@@ -158,6 +159,11 @@
                 },
                 "question": {
                   "type": "string"
+                },
+                "evidenceFields": {
+                  "type": "array", "minItems": 1, "uniqueItems": true,
+                  "items": {"$ref": "#/$defs/fieldName"},
+                  "description": "Together these catalog fields version the complete evidence for this criterion. Defaults to the rubric subject field."
                 },
                 "guidance": {
                   "type": "string"
@@ -580,6 +586,12 @@
     }
   },
   "$defs": {
+    "lifecycle": {
+      "type": "object",
+      "description": "Enforcement of this standard at each lifecycle moment.",
+      "propertyNames": {"enum": ["pre-edit", "draft", "pre-commit", "pre-pr", "ci", "audit"]},
+      "additionalProperties": {"enum": ["advisory", "required"]}
+    },
     "name": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$"
@@ -929,6 +941,7 @@
           "type": "string",
           "description": "What the standard is and why: shown by reports and `seikika describe`."
         },
+        "lifecycle": {"$ref": "#/$defs/lifecycle"},
         "expectedInventory": {
           "type": "string",
           "minLength": 1,

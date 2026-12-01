@@ -1103,7 +1103,7 @@ fn html_page(data_json: &str) -> String {
 }
 
 /// One-file `index.html`, its client bundle, and `report.json` for an Astro host.
-fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<(), String> {
+pub(crate) fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let write = |name: &str, body: &str| {
         let path = dir.join(name);

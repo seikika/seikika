@@ -3,7 +3,7 @@
 //! calls a model: the agent the developer already runs reads the brief (from `seikika assess brief`
 //! or the `assessment_brief` MCP tool), assesses, and writes an assessment file or pushes it.
 
-pub use seikika_connect::assessment::{problems, rubric_hash};
+pub use seikika_connect::assessment::{criterion_input, problems, rubric_hash};
 use seikika_model::Manifest;
 use seikika_model::manifest::Rubric;
 use serde_json::{Map, Value, json};
@@ -87,14 +87,39 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
             r.name
         )
     })?;
+    let fields = entity["fields"]
+        .as_object()
+        .ok_or("missing entity fields")?;
+    let input_for = |c: &seikika_model::manifest::Criterion| {
+        (!r.lifecycle.is_empty())
+            .then(|| criterion_input(r, c, id, fields))
+            .flatten()
+    };
     let verdicts: String = r
         .criteria
         .iter()
         .map(|c| {
+            let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
             format!(
-                "  - criterion: {}\n    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n",
+                "  - criterion: {}\n{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n",
                 c.name
             )
+        })
+        .collect();
+    let criteria: Vec<_> = r
+        .criteria
+        .iter()
+        .map(|c| {
+            let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance});
+            if !r.lifecycle.is_empty() {
+                row["inputHash"] = json!(input_for(c));
+                row["evidenceFields"] = if c.evidence_fields.is_empty() {
+                    json!([r.subject()])
+                } else {
+                    json!(c.evidence_fields)
+                };
+            }
+            row
         })
         .collect();
     let rubric_hash = rubric_hash(r);
@@ -106,7 +131,7 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     Ok(json!({
         "entity": id, "kind": kind,
         "rubric": {"name": r.name, "description": r.description, "subject": r.subject(), "links": r.links,
-                   "criteria": r.criteria.iter().map(|c| json!({"name": c.name, "question": c.question, "guidance": c.guidance})).collect::<Vec<_>>()},
+                   "criteria": criteria},
         "subjectHash": hash,
         "rubricHash": rubric_hash,
         "file": assessment_path(m, &r.name, id),
@@ -128,9 +153,17 @@ pub fn markdown(b: &Value) -> String {
     if let Some(d) = r["description"].as_str() {
         let _ = writeln!(s, "{d}\n");
     }
+    let lifecycle = r["criteria"]
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|row| row.get("inputHash").is_some()));
+    let instruction = if lifecycle {
+        "Review each due criterion"
+    } else {
+        "Answer each question"
+    };
     let _ = writeln!(
         s,
-        "Answer each question from the facts below and the sources they point to. Say `unsure` rather \
+        "{instruction} from the facts below and the sources they point to. Say `unsure` rather \
          than guess, give a reason that cites what you read, and a suggestion for anything that fails.\n\n## Criteria\n"
     );
     for c in r["criteria"].as_array().into_iter().flatten() {
@@ -140,20 +173,32 @@ pub fn markdown(b: &Value) -> String {
             c["name"].as_str().unwrap_or(""),
             c["question"].as_str().unwrap_or("")
         );
+        if let Some(fields) = c["evidenceFields"].as_array() {
+            let names = fields
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(s, "  Evidence fields: {names}");
+        }
         if let Some(g) = c["guidance"].as_str() {
             let _ = writeln!(s, "  {g}");
         }
     }
     let facts = serde_json::to_string_pretty(&b["facts"]).unwrap_or_default();
     let _ = writeln!(s, "\n## Facts\n\n```json\n{facts}\n```\n");
+    let freshness = if lifecycle {
+        "Keep unchanged verdict rows. After reviewing a due criterion, use its new inputHash from the template.".to_owned()
+    } else {
+        format!(
+            "When the entity's `{}` changes, the assessment is stale.",
+            r["subject"].as_str().unwrap_or("hash")
+        )
+    };
     let _ = writeln!(
         s,
-        "## Write it down\n\nSave as `{}` in the portal directory (or push it with `seikika assess submit`). \
-         `subjectHash` is the entity's `{}` now ({}); when that changes, the assessment is stale.\n\n```yaml\n{}```\n\n\
-         Then run `seikika assess check` to validate it.",
+        "## Write it down\n\nSave as `{}` in the portal directory (or push it with `seikika assess submit`). {freshness}\n\n```yaml\n{}```\n\nThen run `seikika assess check` to validate it.",
         b["file"].as_str().unwrap_or(""),
-        r["subject"].as_str().unwrap_or("hash"),
-        b["subjectHash"].as_str().unwrap_or(""),
         b["template"].as_str().unwrap_or("")
     );
     s

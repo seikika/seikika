@@ -320,6 +320,9 @@ pub struct Scorecard {
     /// Portal-relative expected subjects file for report coverage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_inventory: Option<String>,
+    /// Raw score outcomes to inspect at named lifecycle moments.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lifecycle: BTreeMap<String, String>,
     /// Why the standard matters: the outcome it protects, for readers deciding whether to care.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rationale: Option<String>,
@@ -477,6 +480,9 @@ pub struct Rubric {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub require_rubric_hash: bool,
+    /// Lifecycle moments at which an agent must inspect these judgments.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lifecycle: BTreeMap<String, String>,
     pub criteria: Vec<Criterion>,
     /// Documentation and examples that explain how to apply the rubric.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -496,6 +502,13 @@ pub struct Criterion {
     pub name: String,
     pub question: String,
     pub guidance: Option<String>,
+    /// Fields that together version all evidence needed for this question.
+    #[serde(
+        rename = "evidenceFields",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub evidence_fields: Vec<String>,
 }
 
 /// A scorecard check and its optional evidence, measure, and guidance.

@@ -606,3 +606,7 @@ All decisions: [decisions.md](./decisions/README.md). Measurements: [technology-
 [examples/reference-portal](../examples/reference-portal/README.md),
 [research-log.md](./research-log.md). GitHub endpoints: `github/rest-api-description` at `c9c95fe`
 (see [examples/approved-github-apps.md](./examples/approved-github-apps.md) §2.6).
+
+### Lifecycle assessment plans
+
+`seikika lifecycle plan --at STAGE --portal DIR` evaluates the lifecycle assignments on scorecards and rubrics. The JSON output identifies the snapshot, the staged tree for pre-commit, rule results, criterion freshness, recorded verdicts and the gate decision. Package and portal authors use the same manifest fields. See the [operator guide](../npm/site/src/content/docs/operators/assessments.md#require-a-judgment-at-a-lifecycle-stage).

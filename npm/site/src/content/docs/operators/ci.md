@@ -99,3 +99,16 @@ If the connector drops Beta, the command exits 1. The scorecard's coverage row s
 When Beta retires, review its removal from the list, run the report, and update the baseline if CI reports it as stale. The verdict records the inventory path and SHA-256 digest. Git holds the review history. The digest identifies the file the run used. Review approval and the freshness of each observation depend on your CI and scorecard policy.
 
 An advisory scorecard reports its coverage and allows the gate to proceed. Coverage counts an explicit rule outcome, including unknown or waived. Use the ratchet's unknown policy to decide whether an unknown result blocks CI. Scores for services outside the list still follow the usual scorecard rules. For component trees, run the gate at each portal that owns an inventory. Local JSON and Markdown reports expose coverage details. See the [fleet replay](https://github.com/seikika/seikika/tree/main/experiments/gitlab-fleet-ci/coverage) for a comparison with native CI and an OSCAL assessment plan.
+
+## Require stage-specific evidence
+
+Use a lifecycle plan when CI must verify a current passing judgment or rule outcome. Keep the baseline report for changes in repository quality over time. Both commands can run in the same job. From the repository root, after installing the portal's packages and connectors, add this workflow step:
+
+```yaml
+- name: Check the standards assigned to CI
+  run: seikika lifecycle plan --portal .seikika --at ci -o json
+```
+
+Use a CLI build whose `seikika lifecycle plan --help` lists `ci`. Assign at least one scorecard or rubric to that stage in the portal. A plan with no assignments exits successfully with empty results. A blocked plan exits 1. Inspect `checks` for rule outcomes, `obligations` for judgments that need attention, and `missingScopes` for rubrics with no observed subjects. An evaluation error exits 2.
+
+For a local replay, use the same revision, portal and connector inputs as CI. Add `--web ./review-report` to export the plan, then open the generated report's Overview or Assessments view. See [how to assign a rubric and interpret freshness](/operators/assessments/#require-a-judgment-at-a-lifecycle-stage).

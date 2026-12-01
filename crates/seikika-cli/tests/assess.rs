@@ -1036,3 +1036,172 @@ fn a_focused_portal_can_brief_and_validate_a_shared_strict_rubric() {
     assert_eq!(row["state"], "fresh");
     assert_eq!(row["verdict"], "pass");
 }
+
+/// Run `seikika lifecycle plan` through the same binary used by local hooks and CI.
+#[test]
+fn lifecycle_reuses_each_judgment_across_moments_and_uses_staged_evidence() {
+    let manifest = MANIFEST.replace("    criteria:", "    lifecycle: {pre-edit: advisory, draft: advisory, pre-commit: required, pre-pr: required, ci: required, audit: advisory}\n    criteria:")
+        .replace("- {name: useful, question: Is it useful?}", "- {name: useful, question: Is the purpose clear?, evidenceFields: [title]}\n      - {name: example, question: Does the example work?, evidenceFields: [hash]}");
+    let manifest = manifest
+        .replace("    levels:", "    lifecycle: {ci: required}\n    levels:")
+        .replace("entity.reviewState == 'fresh'", "entity.title != ''");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir(root.join("fixtures")).unwrap();
+    std::fs::create_dir(root.join("assessments")).unwrap();
+    std::fs::write(
+        root.join("seikika.yaml"),
+        manifest.replace("tests: [tests/t.test.yaml]", ""),
+    )
+    .unwrap();
+    let facts = |hash: &str| {
+        std::fs::write(root.join("fixtures/things.ndjson"), serde_json::json!({"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a","title":"Page purpose","hash":hash}}).to_string()).unwrap()
+    };
+    facts("0123456789ab");
+    let cmd = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        if args.contains(&"pre-commit") {
+            command.env("GIT_INDEX_FILE", ".git/index");
+        }
+        command.current_dir(root).args(args).output().unwrap()
+    };
+    let plan = |at: &str, code: i32| {
+        let out = cmd(&[
+            "lifecycle",
+            "plan",
+            "--at",
+            at,
+            "--fixtures",
+            "-o",
+            "json",
+            "--web",
+            "web",
+        ]);
+        assert_eq!(
+            out.status.code(),
+            Some(code),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let web: Value =
+            serde_json::from_slice(&std::fs::read(root.join("web/report.json")).unwrap()).unwrap();
+        assert_eq!(web["lifecycle"], v);
+        v
+    };
+    let brief = || -> Value {
+        serde_json::from_slice(
+            &cmd(&[
+                "assess",
+                "brief",
+                "thing:a",
+                "--portal",
+                ".",
+                "--fixtures",
+                "-o",
+                "json",
+            ])
+            .stdout,
+        )
+        .unwrap()
+    };
+    assert_eq!(plan("pre-edit", 0)["obligations"][0]["state"], "due");
+    let readable = stdout(&cmd(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        ".",
+        "--fixtures",
+    ]));
+    assert!(readable.contains("Evidence fields: title"));
+    assert!(readable.contains("Keep unchanged verdict rows"));
+    std::fs::write(root.join("assessments/unrelated.yaml"), "[").unwrap();
+    let b = brief();
+    let mut doc: Value = serde_norway::from_str(b["template"].as_str().unwrap()).unwrap();
+    doc["at"] = "2026-12-01".into();
+    for row in doc["verdicts"].as_array_mut().unwrap() {
+        row["reason"] = "Verified against the example fixture.".into()
+    }
+    let save =
+        |doc: &Value| std::fs::write(root.join("assessments/page.json"), doc.to_string()).unwrap();
+    save(&doc);
+    for stage in ["draft", "pre-pr", "ci", "audit"] {
+        let result = plan(stage, 0);
+        assert!(
+            result["obligations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["state"] == "current")
+        );
+    }
+    let git = |args: &[&str]| {
+        assert!(
+            Command::new("git")
+                .current_dir(root)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        )
+    };
+    git(&["init", "-q"]);
+    assert_eq!(
+        cmd(&[
+            "lifecycle",
+            "plan",
+            "--at",
+            "ci",
+            "--materialized-tree",
+            "bogus",
+            "--fixtures"
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+    git(&["add", "fixtures", "assessments", "seikika.yaml"]);
+    facts("0123456789ac");
+    assert_eq!(plan("pre-commit", 0)["obligations"][1]["state"], "current");
+    git(&["add", "fixtures"]);
+    let indexed = plan("pre-commit", 1);
+    assert_eq!(indexed["obligations"][0]["state"], "current");
+    assert_eq!(indexed["obligations"][1]["state"], "due");
+    let audit = plan("audit", 0);
+    assert_eq!(audit["obligations"][1]["state"], "due");
+    assert_eq!(plan("ci", 1)["obligations"][1]["recordedVerdict"], "pass");
+    std::fs::remove_file(root.join("assessments/unrelated.yaml")).unwrap();
+    assert!(
+        !cmd(&["assess", "check", ".", "--fixtures", "--require-fresh"])
+            .status
+            .success()
+    );
+    let renewed = brief();
+    doc["verdicts"][1]["inputHash"] = renewed["rubric"]["criteria"][1]["inputHash"].clone();
+    doc["verdicts"][1]["verdict"] = "fail".into();
+    doc["verdicts"][1]["suggestion"] = "Repair the example command.".into();
+    save(&doc);
+    let failed = plan("ci", 1);
+    assert_eq!(failed["obligations"][1]["state"], "current");
+    assert_eq!(failed["obligations"][1]["recordedVerdict"], "fail");
+    doc["verdicts"][1]["verdict"] = "pass".into();
+    save(&doc);
+    assert!(
+        cmd(&["assess", "check", ".", "--fixtures", "--require-fresh"])
+            .status
+            .success()
+    );
+    let passing = plan("ci", 0);
+    assert_eq!(passing["blocked"], false);
+    assert_eq!(passing["checks"][0]["outcome"], "pass");
+    doc["verdicts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("inputHash");
+    save(&doc);
+    assert_eq!(plan("ci", 1)["obligations"][0]["state"], "due");
+    std::fs::write(root.join("fixtures/things.ndjson"), "").unwrap();
+    assert_eq!(plan("ci", 1)["missingScopes"][0]["rubric"], "thing-review");
+}

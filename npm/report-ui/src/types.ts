@@ -133,7 +133,18 @@ export interface KindGroup {
   kinds: string[];
 }
 
+export interface LifecyclePlan {
+  at: string;
+  snapshot: string;
+  indexTree: string | null;
+  blocked: boolean;
+  obligations: {entity: string; rubric: string; criterion: string; state: string; reason: string; enforcement: string; recordedVerdict: string | null; blocked: boolean}[];
+  missingScopes: {rubric: string; reason: string; blocked: boolean}[];
+  checks: {entity: string | null; scorecard: string; rule: string | null; outcome: string; held?: boolean; blocked: boolean}[];
+}
+
 export interface ReportData {
+  lifecycle?: LifecyclePlan;
   portal: string;
   portalName?: string;
   rebellionSummary?: {
