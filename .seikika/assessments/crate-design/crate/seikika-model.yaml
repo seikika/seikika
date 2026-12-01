@@ -1,24 +1,25 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: af6c1f23ed09
+subjectHash: 16881beae105
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [cursor-assessor-24, Codex]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-model/src/lib.rs introduces manifest loading and
-      validation. Its public artifact, federation, forge and rebellion modules
-      implement contracts beyond that introduction.
+      crates/seikika-model/src/lib.rs describes loading and validating
+      manifests, which covers the expected_inventory field in
+      crates/seikika-model/src/manifest.rs. The public forge and rebellion
+      modules also implement operations beyond that documented role.
     suggestion: >-
-      Update the crate-level contract to describe the shared domain types and
-      move behavior that does not belong with them.
+      Document the shared domain contracts in the crate overview and place
+      operational behavior outside the model where appropriate.
   - criterion: small-contract
     verdict: fail
     reason: >-

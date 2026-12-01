@@ -1,40 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 761c451cd4a7
+subjectHash: 853b18298797
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release readiness assessor, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The lead in npm/site/src/content/docs/operators/compiled-skills.md tells
-      the package author to supply guidance and the operator to choose the
-      local scope. The decision table gives each role concrete conditions for
-      trying a skill.
+      npm/site/src/content/docs/operators/compiled-skills.md assigns guidance
+      to the package author and local scope to the operator. Its decision
+      table identifies when an author can pilot a skill in a consumer.
   - criterion: task-completion
     verdict: pass
     reason: >-
-      The sections on binding and testing in
-      npm/site/src/content/docs/operators/compiled-skills.md identify the
-      files to copy, the local entity and the expected total. Running
-      examples/standard-skill-consumer/verify.py packages/file-size reproduced
-      the size failure, separate arithmetic failure, exemption, absent subject
-      and drift checks.
+      The page names the recipe, package and consumer check. I ran
+      examples/standard-skill-consumer/verify.py packages/file-size on this
+      checkout. It caught the size and arithmetic regressions independently
+      and distinguished an exempt file from an absent entity.
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      examples/standard-skill-consumer/verify.py passed with the workspace
-      connector. It exercised the same two-line limit and result of five used
-      in the guide. .seikika/writing-evidence/compiled-skills.json also
-      records the preflight controls for pending paths and overlapping
-      assignments.
+      examples/standard-skill-consumer/verify.py exercises the guide's
+      two-line limit and checks that two plus three yields five. The replay
+      detected changes to both the local limit and the upstream guide. The
+      page blob matches .seikika/writing-evidence/compiled-skills.json.
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The compiled page built from
-      npm/site/src/content/docs/operators/compiled-skills.md had five task
-      headings below its title and 11 main-content links. Chromium reached
-      Skip to content first, then a main-content target by keyboard at both
-      390px and 1280px. Neither viewport overflowed.
+      I loaded the current npm/site route in Chromium at widths of 390 and
+      1280 pixels. Both rendered five main section headings and eleven main
+      links without horizontal overflow. Tab reached Skip to content first;
+      activating it and pressing Tab reached a link inside main.

@@ -1,36 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-cli
 rubric: assessment-quality
-subjectHash: 7ffdc1d0576b
+subjectHash: 22d822b2808e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs exposes subcommands and dispatches them
-      as a binary. crates/seikika-cli/src/server.rs chooses SharedMem or the
-      database at the composition point described in the assessment.
+      crates/seikika-cli/Cargo.toml declares the seikika binary and the crate
+      brief lists no Rust dependents. crates/seikika-cli/src/server.rs selects
+      SharedMem or PostgreSQL and initializes authorization for that process.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs exercises the command against
-      changed baselines and scripts/m5-acceptance.sh exercises real action
-      refusals. These cover consequences that an argument-parsing test would
-      miss.
+      The binary contract and its runtime choices both appear in the review.
+      In crates/seikika-cli/tests/ratchet.rs a missing expected subject stays
+      unobserved even when a matching waiver exists.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The SharedMem branch and PgStore connection in
-      crates/seikika-cli/src/server.rs let a reviewer check the composition
-      claim without inferring architecture from test counts.
+      The failing and accepted command cases in scripts/m5-acceptance.sh
+      exercise the CLI beyond parsing. The Rust ratchet suite in
+      crates/seikika-cli/tests/ratchet.rs tests the consequence of removing a
+      required observation.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary identifies no failing criterion to repair. The CLI
-      regression cases in crates/seikika-cli/tests/ratchet.rs support
-      retaining the stated contract.
+      The four passing judgments require no corrective suggestion.
+      crates/seikika-cli/src/main.rs exposes subcommands and
+      crates/seikika-cli/tests/ratchet.rs tests their observable outcomes.

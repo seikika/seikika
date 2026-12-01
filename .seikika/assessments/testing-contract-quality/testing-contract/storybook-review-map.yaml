@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: cc9fa1649df1
+subjectHash: 88a4e681ddd4
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: fail
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs checks missing story links, a
-      missing state, duplicate IDs and a missing journey purpose, but does not
-      exercise an incomplete scenario's label, context or state. Those fields
-      are explicitly rejected by npm/report-ui/scripts/review-map.mjs and are
-      part of the declared contract.
+      npm/report-ui/scripts/review-map.test.mjs exercises missing destinations
+      and states, duplicate IDs and a missing journey purpose. It has no
+      counterexample with an existing story ID and a blank scenario context, a
+      requirement of .seikika/testing/contracts.yaml.
     suggestion: >-
-      Add negative tests for each required scenario field, including a missing
-      context note.
+      Add cases with an existing story ID and missing or whitespace-only
+      scenario name, note or state. Assert each yields the incomplete-scenario
+      diagnostic.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      npm/report-ui/scripts/review-map.test.mjs expects no problems for the
-      complete fixture and matches specific diagnostics for broken links,
-      state coverage, duplicate IDs and missing purpose.
-      npm/report-ui/scripts/probe.mjs also checks the built index and follows
-      a keyboard-accessible review link to a story.
+      I disabled just the scenario ID, name, note and state guard in an
+      isolated copy of npm/report-ui/scripts/review-map.mjs. The unmodified
+      npm/report-ui/scripts/review-map.test.mjs still passed its single test.
+      Checking the valid built map cannot detect a checker that accepts
+      invalid scenario context.
+    suggestion: >-
+      Add a negative assertion for the exact scenario diagnostic and show that
+      disabling the guard causes the test to fail.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml installs locked dependencies and Chromium,
-      builds Storybook, runs review-map.test.mjs with node --test and runs the
-      Storybook probe; probe.mjs exits nonzero for failed views or invalid
-      review-map links. The current CI changes affect release preflight and
-      concurrency, not these Storybook steps.
-summary: >-
-  The existing checks verify built links and key failure cases, but do not
-  directly test rejection of incomplete scenario fields.
+      .github/workflows/ci.yml runs node --test on
+      npm/report-ui/scripts/review-map.test.mjs after building Storybook, then
+      runs the Chromium probe. The original unit suite passed locally on
+      752cc5d8. A passing job covers the assertions it contains.

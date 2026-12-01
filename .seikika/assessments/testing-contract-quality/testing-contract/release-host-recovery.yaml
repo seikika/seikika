@@ -1,33 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: e63a54ab331c
+subjectHash: f5796fd2d6c7
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release integration, model: GPT-6}
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts rejects a mismatched producer, a
-      conflicting remote checksum and a corrupted local archive.
-      scripts/test-publication-integrity.py interrupts a two-package upload
-      and resumes it.
+      scripts/release/dist-host.test.ts now runs the source command from
+      .github/workflows/release.yml with real Git history. It covers a valid
+      ancestor, a moved tag, an unmerged producer and a changed Cargo.toml.
+      Its publish case checks digest conflicts and resumes a partial upload.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      The loopback registry in scripts/test-publication-integrity.py counts
-      real npm writes and computes integrity from the received archive. A
-      conflicting second package and an incorrect version both leave the
-      upload list empty.
+      scripts/release/dist-host.test.ts checks the exact SHA and tag in
+      GITHUB_OUTPUT on success, and a stage-specific error with empty output
+      on each refusal. The test failed in three disposable copies when I
+      separately removed the tag, ancestry or manifest check. The publish case
+      requires three uploads and one publication after two retries.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      scripts/release/package.json discovers dist-host.test.ts and
-      .github/workflows/ci.yml runs the release-tools and loopback suites.
-      Both passed locally. GitHub transport and permissions still need a
-      hosted run.
-summary: >-
-  The tested recovery operations preserve approved content and prevent
-  duplicate uploads. A successful simulation does not establish a live
-  token has the required permission.
+      .github/workflows/ci.yml calls the release-tools suite. I ran pnpm
+      --filter seikika-release-tools check with Node 24 and pnpm 11; all 15
+      tests passed including the three host tests. The source fixture uses a
+      private checkout and locally supplied GitHub API responses.

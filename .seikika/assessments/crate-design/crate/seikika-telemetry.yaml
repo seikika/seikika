@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-telemetry
 rubric: crate-design
-subjectHash: b2f615cf9a5b
+subjectHash: 8af4b42cbe79
 assessor: {kind: agent, name: cursor-assessor-20, model: claude-opus-5.5}
-at: 2026-11-28
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -14,32 +14,33 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-telemetry/src/catalog.rs exposes concrete Prometheus
-      counters, gauges and histograms in public functions. Higher-level record
-      helpers also exist.
+      crates/seikika-telemetry/src/catalog.rs returns Prometheus IntCounter
+      from ingest_records and IntGaugeVec from connector_lag_seconds. Those
+      public types tie instrument callers to Prometheus despite the
+      higher-level recording helpers.
     suggestion: >-
-      Use the record helpers as the public interface and contain
-      exporter-specific metric types.
+      Expose stable record operations for connector and ingest measurements
+      and keep the underlying instruments private.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-telemetry/src/catalog.rs puts the Prometheus
-      implementation in return types, and crates/seikika-telemetry/src/init.rs
-      records a scrape toggle whose behavior is reserved.
+      crates/seikika-telemetry/src/catalog.rs exposes Prometheus instruments.
+      crates/seikika-telemetry/src/init.rs also exposes prometheus::Error in
+      its public TelemetryError, tying both recording and initialization to
+      the chosen exporter.
     suggestion: >-
-      Put exporter options behind the crate contract and give the reserved
-      option an actual behavior or remove it from the advertised options.
+      Hide the exporter-specific instrument types behind recording operations
+      and convert initialization failures into a Seikika-owned error type.
   - criterion: tests-match-risk
     verdict: unsure
     reason: >-
-      crates/seikika-telemetry/src/scrub.rs now verifies truncation at a UTF-8
-      character boundary. The collector checks in
-      experiments/otel-testbed/scripts/score.sh cover exported observations,
-      while the reserved scrape toggle still lacks a behavior to verify.
-    suggestion: Pin the visibility behavior when implementing the scrape option.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
+      crates/seikika-telemetry/tests/structured_logs.rs checks secret
+      redaction, and crates/seikika-telemetry/tests/prom_catalog.rs checks the
+      scraped names against the required catalog.
+      crates/seikika-telemetry/src/init.rs tests local initialization with
+      Prometheus enabled but leaves disabled scrape behavior reserved.
+    suggestion: >-
+      Specify whether disabling Prometheus affects scraping, then test both
+      configurations at the exposition boundary.
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+contributors: [Codex, Codex release crate and stage assessor]

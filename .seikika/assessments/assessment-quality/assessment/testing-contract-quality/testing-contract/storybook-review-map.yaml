@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:storybook-review-map
+rubric: assessment-quality
+subjectHash: 2a67c65ccbd2
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-12-01
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      I removed only the blank-note check from an isolated copy of
+      npm/report-ui/scripts/review-map.mjs. The unchanged
+      npm/report-ui/scripts/review-map.test.mjs still passed. That
+      demonstrates the cited blind spot without changing the tracked
+      repository.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      .seikika/testing/contracts.yaml requires rejection of incomplete
+      scenario context. npm/report-ui/scripts/review-map.test.mjs tests broken
+      links, coverage, duplicates and missing journey purpose, but no blank
+      scenario note with a valid destination.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      I independently reach both failures and the execution pass. Removing the
+      required-context check preserved a green unit test, while
+      .github/workflows/ci.yml runs that test and the separate Chromium story
+      probe after the build.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      Giving a valid indexed story a whitespace-only note and requiring the
+      incomplete-scenario diagnostic in
+      npm/report-ui/scripts/review-map.test.mjs distinguishes the current
+      checker from the variant I ran. Equivalent fixtures exercise the other
+      required fields.

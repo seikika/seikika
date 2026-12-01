@@ -1,37 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-store
 rubric: assessment-quality
-subjectHash: f030fb885b8a
+subjectHash: cbe5e2bc151f
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-store/src/pg.rs declares a public PgPool, and
-      crates/seikika-api/src/state.rs stores Option<PgStore>. These are direct
-      evidence of cross-crate dependency on the durable implementation.
+      crates/seikika-store/src/pg.rs exposes both a PgPool and a PostgreSQL
+      transaction from authz_bootstrap. crates/seikika-cli/src/server.rs uses
+      that transaction to coordinate the binding with authorization.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-store/src/lib.rs tests an atomic conflict and
-      scripts/m2-acceptance.sh compares snapshots after restart. The primary
-      correctly distinguishes these from concurrent failure during migrations.
+      crates/seikika-store/tests/publication.rs covers the input watermark,
+      permission-generation fencing, rollback and retry.
+      scripts/m2-acceptance.sh explicitly enables these otherwise ignored
+      tests against disposable PostgreSQL.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The public pool and the migration advisory lock are both visible in
-      crates/seikika-store/src/pg.rs. The restart assertions in
-      scripts/m2-acceptance.sh give a separate check on the scope of the
-      existing coverage.
+      In crates/seikika-store/tests/publication.rs the database constraint
+      rejects an insert after the old tuples have been deleted. The assertions
+      verify unchanged permissions after failure and their replacement on
+      retry. This directly supports the revised persistence-test judgment.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Making the pool private would remove the leak in
-      crates/seikika-store/src/pg.rs. The two-session migration retry
-      suggested in the assessment would exercise a different failure than the
-      existing restart case in scripts/m2-acceptance.sh.
+      Routing publication and bootstrap through a backend-neutral interface
+      would remove the public SQLx dependency in
+      crates/seikika-store/src/pg.rs and the concrete PgStore dependency in
+      crates/seikika-api/src/state.rs.

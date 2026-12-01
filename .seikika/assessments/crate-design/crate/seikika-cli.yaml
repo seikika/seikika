@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: a4f2207be120
+subjectHash: c30b44dd2e07
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [Codex]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -25,13 +25,14 @@ verdicts:
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/server.rs selects storage and authentication for
-      the application. It can start on a fixture-backed memory store or use
-      the Postgres implementation behind the storage API.
+      The crate-design brief lists no dependent Rust crate.
+      crates/seikika-cli/src/server.rs selects memory or PostgreSQL and
+      initializes OpenFGA internally, while crates/seikika-cli/src/main.rs
+      exposes the operator-facing command interface.
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks that regressions fail the
-      binary and produce a cause. tests/install.rs exercises installation, and
+      crates/seikika-cli/tests/ratchet.rs removes an expected subject and
+      checks that a waiver cannot supply its missing observation.
       scripts/m5-acceptance.sh checks action preview, authorization and
-      ref-preserving rejection through the operator entry point.
+      rejected changes through the CLI.

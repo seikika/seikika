@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: f79d814d0608
+subjectHash: 3fd161f50d39
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: fail
     reason: >-
-      scripts/check-coupling.test.mjs exercises crate and npm cycles and
-      forbidden dependencies. In npm/report-ui/stories/portal.stories.ts the
-      two guest fixtures exercise readiness and an empty list. A component
-      that always passes the readiness slug to the route builder still passes
-      both guest fixtures.
+      scripts/check-coupling.test.mjs exercises dependency cycles and
+      forbidden import edges. The two guest reports in
+      npm/report-ui/stories/portal.stories.ts provide one populated readiness
+      scorecard and an empty control. A hardcoded readiness destination for
+      every populated report remains untested.
     suggestion: >-
-      Add a populated guest fixture whose only scorecard has a different slug
-      and title.
+      Supply a second nonempty report with a different scorecard slug and
+      title. Require the newly supplied destination and the absence of
+      readiness.
   - criterion: meaningful-oracles
     verdict: fail
     reason: >-
-      npm/report-ui/scripts/probe.mjs checks the absence of Public scorecards
-      navigation in the empty story and the readiness href and title only in
-      the populated story. scripts/check-coupling.mjs rejects a literal
-      readiness href, but passing a constant readiness slug to a route builder
-      escapes both tests.
+      npm/report-ui/scripts/probe.mjs expects the public link to disappear
+      with no scores and asserts #scorecard/readiness and Production readiness
+      with scores. Those assertions cannot distinguish data-derived navigation
+      from an always-readiness link in the nonempty case.
     suggestion: >-
-      Check both the href and accessible title against the second populated
-      fixture, then verify substituting readiness fails.
+      Assert the exact second portal destination and accessible label. Change
+      the fixture to the wrong destination and observe the assertion fail.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the coupling mutation test, Storybook
-      build and browser probe in the ui job. Running node
-      scripts/check-coupling.test.mjs on the candidate also executed the
-      clean, forbidden and cyclic dependency cases.
-summary: ''
+      .github/workflows/ci.yml runs the coupling check and mutation tests,
+      installs Chromium, builds Storybook, and runs
+      npm/report-ui/scripts/probe.mjs. Each is a required command in the
+      frontend job.

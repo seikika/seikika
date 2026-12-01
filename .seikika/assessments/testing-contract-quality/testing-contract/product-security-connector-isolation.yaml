@@ -1,33 +1,30 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 05ea88797717
+subjectHash: d723892527d8
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex connector isolation assessor, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs tests a confined connector against a
-      sibling process and a same-user control. scripts/security-smoke.py
-      simulates unavailable Landlock and starts the compiled CLI in both
-      required and best-effort modes.
+      The required Linux kernel case in crates/seikika-api/src/confine.rs
+      probes a fixture process inside a separate Landlock domain.
+      scripts/security-smoke.py separately simulates an unavailable kernel
+      feature under required and best-effort modes.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs requires the control to open the
-      sibling environment and the confined probe to be denied both its
-      environment and memory. scripts/security-smoke.py checks exact refused
-      and unconfined counts for each mode. Both cases passed on the merged CLI
-      build.
+      crates/seikika-api/src/confine.rs checks the ordinary same-user control
+      first, then requires the protected operations to fail under confinement.
+      scripts/security-smoke.py distinguishes refusal from unconfined
+      execution using the exact readyz counters, which would detect silently
+      dropping a connector.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK=1 for the Linux
-      API tests, so missing kernel support fails the job. It also runs
-      scripts/security-smoke.py against the built CLI, where an isolated child
-      simulates an unavailable Landlock syscall.
-summary: >-
-  Local execution confirmed the fallback behavior. The positive kernel
-  enforcement check runs on the Landlock-enabled Linux CI runner.
+      .github/workflows/ci.yml enables SEIKIKA_REQUIRE_LANDLOCK for the real
+      kernel test and runs scripts/security-smoke.py for fallback behavior. A
+      host without the feature fails the required configuration. The smoke
+      needs the git-files executable as well as the server.

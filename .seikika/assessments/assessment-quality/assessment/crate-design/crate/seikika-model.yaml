@@ -1,39 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-model
 rubric: assessment-quality
-subjectHash: e7cc30183c0f
+subjectHash: e34bacb42d1a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-model/src/lib.rs introduces manifest validation and
-      publicly exports federation and rebellion.
-      crates/seikika-model/src/schema.rs exposes jsonschema::Validator, which
-      crates/seikika-connect/src/conformance.rs uses.
+      crates/seikika-model/src/lib.rs describes manifest loading and
+      validation, yet exports operational forge and rebellion modules.
+      crates/seikika-model/src/schema.rs also returns the concrete validator
+      used in crates/seikika-connect/src/conformance.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The three separate boundary failures follow from the public module list,
-      the validator return type, and the actual consumer.
-      crates/seikika-model/tests/reference.rs and
-      crates/seikika-model/src/rebellion/tests.rs cover invalid input
-      separately.
+      The documentation-scope and validator failures arise from different
+      interfaces. crates/seikika-model/tests/reference.rs and
+      crates/seikika-model/src/rebellion/tests.rs supply independent negative
+      cases covering invalid input and corrupt stored history.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I traced connector_messages from crates/seikika-model/src/schema.rs to
-      the is_valid invocation in crates/seikika-connect/src/conformance.rs.
-      Replacing the validator affects this caller as the primary says.
+      I traced connector_messages().is_valid() in
+      crates/seikika-connect/src/conformance.rs to the public Validator in
+      crates/seikika-model/src/schema.rs. My rerun passed the 30 library tests
+      and four reference tests.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Providing a domain validation operation would remove the concrete type
-      at the call in crates/seikika-connect/src/conformance.rs. Updating the
-      scope documented in crates/seikika-model/src/lib.rs addresses a
-      different finding.
+      Documenting the model's domain and locating operational behavior
+      accordingly addresses the crate overview. A connector-message validation
+      operation returning domain diagnostics would remove the concrete
+      dependency in crates/seikika-connect/src/conformance.rs.

@@ -1,21 +1,22 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 9af3dd81aed5
+subjectHash: 18942c891be3
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [Codex]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-derive/src/lib.rs defines the full recompute behind
-      DerivedState and identifies the executable reference oracle. Its plan
-      module compares results from the same computation.
+      crates/seikika-derive/src/lib.rs assigns full recomputation to
+      DerivedState. The field, score and option changes documented in
+      crates/seikika-derive/src/plan.rs compare two derived states to express
+      the effect of a manifest edit.
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -35,6 +36,6 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs verifies byte-identical oracle
-      outputs and stability under reordered arrivals. Its plan tests cover
-      both a no-op and a changed manifest.
+      crates/seikika-derive/tests/reference.rs compares output bytes with the
+      reference model, reverses record arrival order and asserts the exact
+      field, tuple and option changes in a semantic plan.
