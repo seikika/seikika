@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: c9cda3d5f8d2
+subjectHash: 63e6e7ec62f6
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -25,8 +25,7 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      Job 142937323868 on candidate 8000e521 passed the PostgreSQL-backed
-      acceptance workflow in .github/workflows/ci.yml.
-      scripts/m2-acceptance.sh exercises publication and authorization with a
-      disposable database. The shared-publication implementation and declared
-      fixtures match v0.4.0.
+      The #295 acceptance job 142981144810 ran the PostgreSQL-backed suite in
+      .github/workflows/ci.yml successfully. The job still invokes
+      scripts/m2-acceptance.sh. Its publication checks and shared-database
+      implementation match the previous candidate.

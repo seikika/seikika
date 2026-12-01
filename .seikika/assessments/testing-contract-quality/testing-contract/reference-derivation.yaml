@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: bc6b27e37caa
+subjectHash: f6101d04899d
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -31,8 +31,9 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The reference-portal and Rust workspace jobs passed on candidate
-      8000e521. The Rust job also passed the byte comparisons in
-      .github/workflows/ci.yml. The expected output files and
-      crates/seikika-derive/tests/reference.rs are unchanged from v0.4.0.
-      These checks still omit the gained-permission case described above.
+      Job 142981144823 on #295 passed the strengthened
+      .github/workflows/ci.yml reference check. It requires a successful test
+      exit, zero fixture failures, fixture results and a configured
+      authorization suite before comparing five generated files.
+      crates/seikika-derive/tests/reference.rs still omits the
+      gained-permission case described above.

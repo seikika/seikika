@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults
 rubric: assessment-quality
-subjectHash: 3c670808592a
+subjectHash: aafa3cd7b12a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -26,10 +26,9 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The startup smoke and required authorization tests both succeeded in
-      candidate job 142937324248. I compared scripts/security-smoke.py with
-      the invocation in .github/workflows/ci.yml and verified it checks
-      identities and refusal statuses.
+      scripts/security-smoke.py checks anonymous REST and MCP refusal
+      alongside a successful authenticated identity. I verified that the #295
+      Rust job ran the startup smoke and required OpenFGA suite successfully.
   - criterion: actionable
     verdict: pass
     reason: >-

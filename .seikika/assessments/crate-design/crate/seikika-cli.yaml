@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 9997626929f3
+subjectHash: cd29664a7c01
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release crate and stage assessor, Codex]
@@ -10,10 +10,10 @@ verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs adds operator commands for tool discovery
-      and capability coverage. Parsing and validation are split into
-      crates/seikika-cli/src/coverage.rs and its provider and evidence
-      modules. These additions stay within the CLI responsibility.
+      crates/seikika-cli/src/authoring/preflight/consumer.rs matches
+      portal-owned verification recipes to prospective paths. The CLI prints
+      the recipes and leaves execution to the operator. This is consistent
+      with the existing path-preflight command.
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -30,8 +30,8 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/capability_coverage.rs verifies overlapping
-      tools, wrong revisions and missing evidence. I ran
-      experiments/capability-coverage/rehearse.py with the source CLI against
-      six teams and eight producer runs. Its full, patch, replacement, missing
-      and target-only cases passed.
+      The prospective-path policy test in
+      crates/seikika-cli/src/authoring/preflight/consumer.rs passed at
+      c1332d84. With that CLI, npm/report-ui/scripts/verify-package.mjs
+      validated both capability-coverage and release-retrospective, exercised
+      their fixtures, built the site and checked guide navigation in Chromium.

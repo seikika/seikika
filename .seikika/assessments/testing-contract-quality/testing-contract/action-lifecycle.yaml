@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 20673f916677
+subjectHash: 1c6b81fc21c2
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -34,7 +34,7 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The acceptance job in .github/workflows/ci.yml builds the CLI and runs
-      scripts/m5-acceptance.sh against a disposable remote. Job 142937323868
-      passed for candidate 8000e521. The unchanged refusal assertions still
-      have the two gaps above.
+      The acceptance job for #295 (142981144810) passed. Its
+      .github/workflows/ci.yml steps still run scripts/m5-acceptance.sh
+      against a disposable remote. The new Super-Linter fixture runs in a
+      different job and leaves the two refusal gaps above open.

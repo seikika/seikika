@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-action-admission
 rubric: assessment-quality
-subjectHash: a0eee7853cf7
+subjectHash: 3b6717b95105
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,10 +25,11 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The stored run ID and the single effect in
-      scripts/action-durability-acceptance.py make replay visible. Its M2
-      acceptance passed in candidate CI. The separate cancellation test can
-      report a lock reacquisition failure, as the main workspace run did.
+      The #295 M2 acceptance job passed the two-replica fixture, and its
+      workspace job passed the cancellation test.
+      scripts/action-durability-acceptance.py makes duplicate dispatch
+      observable, while the earlier failure to reacquire a file lease remains
+      a separate timing issue.
   - criterion: actionable
     verdict: pass
     reason: >-

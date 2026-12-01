@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 186e080ef7c2
+subjectHash: ae7568e33914
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -32,8 +32,7 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The UI job in .github/workflows/ci.yml runs pnpm check:coupling, its
-      mutation tests and the Storybook browser probe. Job 142937325033 passed
-      on candidate 8000e521. I reran scripts/check-coupling.mjs with the
-      updated workspace and observed 23 modules, 40 internal edges and zero
-      findings.
+      In .github/workflows/ci.yml the UI job now runs check:ui in place of
+      check, but still invokes check:coupling and its mutation suite. Job
+      142981144987 on #295 passed. I reran both coupling commands at c1332d84
+      and observed 23 modules, 40 internal edges and zero findings.

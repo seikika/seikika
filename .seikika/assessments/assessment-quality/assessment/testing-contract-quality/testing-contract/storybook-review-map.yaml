@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:storybook-review-map
 rubric: assessment-quality
-subjectHash: 014d344981f7
+subjectHash: 93bddf96cde4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,10 +25,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The v0.4.0 primary at f91c6a2b records the earlier reviewer's
-      guard-removal experiment. I independently disabled the same guard in a
-      disposable copy and ran npm/report-ui/scripts/review-map.test.mjs. The
-      unmodified test still passed.
+      The earlier primary at f91c6a2b attributes the guard-removal experiment
+      to its reviewer. I repeated it on c1332d84. The unmodified
+      npm/report-ui/scripts/review-map.test.mjs still passed after removing
+      validation of scenario context.
   - criterion: actionable
     verdict: pass
     reason: >-

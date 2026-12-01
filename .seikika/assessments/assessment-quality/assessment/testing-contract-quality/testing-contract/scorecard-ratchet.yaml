@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:scorecard-ratchet
 rubric: assessment-quality
-subjectHash: e0c0a4e27d60
+subjectHash: d473be453774
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,9 +25,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I compared the exit codes and JSON assertions in
-      crates/seikika-cli/tests/ratchet.rs with the report entry point. The
-      workspace and consumer Action jobs passed on candidate 8000e521.
+      crates/seikika-cli/src/main.rs sends authorization diagnostics to stderr
+      for JSON test output. The diff leaves the report path and the exit and
+      JSON assertions in crates/seikika-cli/tests/ratchet.rs intact. The #295
+      workspace and report Action jobs passed.
   - criterion: actionable
     verdict: pass
     reason: >-
