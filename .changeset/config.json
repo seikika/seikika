@@ -9,6 +9,11 @@
   "___comment": "The Changesets SDK plans npm releases and the portable group from this registry.",
   "includes": [
     {
+      "kind": "cargo-crate",
+      "globs": ["crates/*/Cargo.toml"],
+      "description": "Individual workspace crates can express intent and participate in impact rules."
+    },
+    {
       "kind": "npm",
       "globs": ["npm/ui-kit/package.json", "npm/report-ui/package.json"],
       "description": "Public npm manifests; versions are independent of the Cargo tag."
@@ -36,6 +41,127 @@
       "kind": "plugin",
       "path": "plugins/seikika-operator/plugin.json",
       "description": "Phase 3: plugin/skills versioning; ignored by the Phase 1 applicator unless named"
+    }
+  },
+  "releaseGraph": {
+    "inputs": [
+      "seikika-portal-ui",
+      "distribution/archives",
+      "distribution/image",
+      "distribution/installers"
+    ],
+    "archiveVersions": {
+      "distribution/archives": "seikika"
+    },
+    "outputs": {
+      "embedded/portal": "crates/seikika-api/ui-dist",
+      "embedded/report": "crates/seikika-cli/report-dist"
+    },
+    "edges": [
+      {
+        "from": "embedded/portal",
+        "to": "seikika-api",
+        "effect": "patch",
+        "reason": "The API embeds the generated portal files."
+      },
+      {
+        "from": "embedded/report",
+        "to": "seikika-cli",
+        "effect": "patch",
+        "reason": "The CLI embeds the generated offline report."
+      },
+      {
+        "from": "seikika-portal-ui",
+        "to": "seikika-api",
+        "effect": "verify",
+        "reason": "Compare the built portal with the approved embedded output."
+      },
+      {
+        "from": "seikika",
+        "to": "distribution/archives",
+        "effect": "build",
+        "reason": "Build binary archives for the reviewed tag.",
+        "on": "release"
+      },
+      {
+        "from": "distribution/archives",
+        "to": "distribution/image",
+        "effect": "build",
+        "reason": "Use the approved binary archives."
+      },
+      {
+        "from": "distribution/archives",
+        "to": "distribution/image",
+        "effect": "publishAfter",
+        "reason": "The tagged binary archives must be available."
+      },
+      {
+        "from": "distribution/archives",
+        "to": "distribution/installers",
+        "effect": "build",
+        "reason": "Use the approved binary archives."
+      },
+      {
+        "from": "distribution/archives",
+        "to": "distribution/installers",
+        "effect": "publishAfter",
+        "reason": "The tagged binary archives must be available."
+      },
+      {
+        "from": "seikika-cli",
+        "to": "actions/setup",
+        "effect": "verify",
+        "reason": "Exercise the Action with the selected CLI.",
+        "on": "release"
+      },
+      {
+        "from": "seikika-cli",
+        "to": "actions/report",
+        "effect": "verify",
+        "reason": "Exercise the Action with the selected CLI.",
+        "on": "release"
+      },
+      {
+        "from": "seikika-cli",
+        "to": "actions/ratchet",
+        "effect": "verify",
+        "reason": "Exercise the Action with the selected CLI.",
+        "on": "release"
+      },
+      {
+        "from": "seikika-cli",
+        "to": "actions/build-portal",
+        "effect": "verify",
+        "reason": "Exercise the Action with the selected CLI.",
+        "on": "release"
+      },
+      {
+        "from": "@seikika/ui",
+        "to": "@seikika/astro-report",
+        "effect": "publishAfter",
+        "reason": "The published report depends on the UI version in its packed manifest."
+      },
+      {
+        "from": "seikika-connector-workspace",
+        "to": "pnpm-expo",
+        "effect": "verify",
+        "reason": "Its rules consume workspace connector records supplied by the portal."
+      },
+      {
+        "from": "seikika-connector-workspace",
+        "to": "storybook",
+        "effect": "verify",
+        "reason": "Its rules consume workspace connector records supplied by the portal."
+      }
+    ],
+    "cargoDependencies": true,
+    "checkHostedOrder": true,
+    "builtinConnectors": {
+      "builtin:workspace": "seikika-connector-workspace",
+      "builtin:grafana": "seikika-connector-grafana",
+      "builtin:cloudflare": "seikika-connector-cloudflare",
+      "builtin:github": "seikika-connector-github",
+      "builtin:runner": "seikika-connector-runner"
     }
   },
   "policy": {

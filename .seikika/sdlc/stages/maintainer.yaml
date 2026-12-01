@@ -96,9 +96,18 @@ records:
       from source.
     exitCriterion: >-
       A tag produces attested binaries for each platform, installers and an
-      image, and consumers pin them.
-    commands: [dist plan]
-    checks: [.github/workflows/release.yml, .github/workflows/image.yml]
+      image, and consumers pin them. The reviewed candidate explains release
+      dependencies. Interrupted uploads resume against the approved inventory.
+    commands:
+    - dist plan
+    - pnpm --filter seikika-release-tools check
+    - python3 scripts/test-npm-changesets.py
+    - python3 scripts/test-publication-integrity.py
+    checks:
+    - .github/workflows/ci.yml
+    - .github/workflows/version-packages.yml
+    - .github/workflows/release.yml
+    - .github/workflows/image.yml
     docs:
     - docs/design/maintainer-sdlc.md
     - docs/design/package-author-sdlc.md

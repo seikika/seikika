@@ -78,7 +78,8 @@ Maintainer-run apply (without the Version PR):
 
 ```bash
 corepack enable pnpm
-pnpm --filter seikika-release-tools install --frozen-lockfile --ignore-scripts
+pnpm install --frozen-lockfile
+pnpm build
 node scripts/release/apply.ts --list-registry
 node scripts/release/apply.ts --dry-run
 node scripts/release/apply.ts
@@ -144,6 +145,80 @@ can run without Git history, so changelogs do not require commit links. The lega
 `python3 scripts/apply-changesets.py` entry point delegates to the same Node command.
 For a new public package, opt into planning and separately update the publish allowlist and trust
 configuration described under [Public frontend packages](#public-frontend-packages).
+
+
+### Cross-ecosystem release graph
+
+A changeset can name a registered crate, npm package, Seikika package, Action,
+plugin, or declared private input. Review **Release impact** on Version Packages.
+It explains the requested and inferred releases, compatibility checks, build work
+and publication order. The candidate also commits `.changeset/release-plan.json`
+(schema version 1). A merge remains the release decision.
+
+Configure `releaseGraph.edges` in `.changeset/config.json`. Each rule goes **from
+the producer to the consumer**. Names have no language-specific meaning to the
+graph. For example, a future npm installer for a Rust CLI could declare:
+
+```json
+[
+  {"from":"seikika-cli","to":"@example/cli","on":"release","effect":"patch","reason":"Distributes the exact Rust CLI."},
+  {"from":"distribution/archives","to":"@example/cli","effect":"publishAfter","reason":"Requires downloadable platform binaries."}
+]
+```
+
+Register the wrapper as a public npm manifest and explicitly onboard its publisher
+before using this example. A wrapper-only installer change can ship independently.
+Its packaging adapter can read the exact Rust version from `resolvedVersions`
+using `units["seikika-cli"]` and must verify the downloaded archive's digest.
+A library consumer can supply its own verified-publication and upload adapters to
+`publishArtifacts` in `scripts/release/publication.ts`.
+
+| Rule or input | Behavior |
+|---|---|
+| `patch`, `minor`, `major` | Request a minimum bump of the consumer's release unit. A higher author or SDK bump wins. Explicit graph rules and native npm dependent releases propagate to a fixed point. |
+| `build` | Include the consumer's build, without independently requesting a version. Build work can propagate through more rules. |
+| `verify` | List the compatibility check for the consumer. The owner supplies the executable check in CI. For example, the package fixture loop exercises Seikika packages, and the mise consumer workflow exercises Actions against the selected binary. A recorded obligation alone does not establish compatibility. |
+| `publishAfter` | Require the producer to be available before publishing the consumer. Scheduled producers take precedence; an already-released prerequisite must be verified by the adapter. Ordering rules do not create releases. |
+| `on` | Default `change` tracks the named source or inferred work. `release` watches the source's version even when another member requested the shared tag. |
+| `inputs` and `outputs` | Inputs are unversioned logical names. Outputs map names to built directories. A changed digest activates rules, even if the npm semver range stayed compatible. |
+
+Cargo metadata supplies internal workspace build edges when `cargoDependencies`
+is enabled. The `cargo-crate` include registers workspace-versioned members by
+manifest name. Seikika package fragment references can map to graph nodes through
+`builtinConnectors`; add explicit edges for dependencies supplied by the portal.
+Private artifacts can participate without pretending to be public npm packages.
+The released Actions keep their shared tag. An Action ref and a caller-supplied
+CLI version remain two separately testable inputs.
+
+**Author and operator checks.** On a clean checkout, install with the frozen
+pnpm lockfile and run `pnpm build` before the planner. Run
+`node scripts/release/apply.ts --dry-run` to preview, or apply in a disposable
+checkout to inspect the JSON record. Digests include relative names and file
+bytes in deterministic order. Missing, empty or symlinked output trees fail.
+The initial baseline came from the published 0.3.0 API and CLI crate contents.
+A read-only job measures the approved source; the App writer accepts only digest data bound to its own Git revision. A later candidate updates it transactionally. Candidate CI rebuilds and runs
+`node scripts/release/apply.ts --check-outputs`. Use reproducibly built directories
+when configuring outputs. Investigate a mismatch before approving the candidate.
+An empty changeset queue stays idle. A private frontend-only change still needs
+a changeset naming the private input.
+
+The planner accepts cycles in release impact. It rejects cycles in publication
+prerequisites, unknown nodes, and bumps of an unversioned target. A new registry
+or distribution service needs a verifying adapter and independent publisher
+authorization. The npm publisher checks its approved tarballs before writing;
+the portable publisher retains its Cargo workspace transaction, registry checks and
+tag gates. Read-only cross-channel checks poll for upstream availability within a bounded window.
+The hosted planner rejects contradictory ordering across indivisible publication jobs.
+The native Cargo publisher still uses Cargo's own order within its workspace.
+For a new sequence requiring interleaved registry writes, use the library's
+publication scheduler with independently authorized writers.
+
+Run the native release tests and workflow simulations in this section. They cover
+both graph directions, stable cycles, impossible order cycles, SDK cascades,
+changed and unchanged bundle bytes, a real Rust binary in a local npm tarball,
+and recovery from partial uploads to a loopback registry. The maintainer release
+stage tracks these as the release-dependency-impact and release-host-recovery
+testing contracts.
 
 
 ## Manual release recovery

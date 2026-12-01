@@ -10,7 +10,10 @@ if [[ -n $(git status --porcelain) ]]; then
   echo "Version Packages requires a clean checkout" >&2
   exit 1
 fi
-node scripts/release/apply.ts
+plan=$(mktemp)
+body=$(mktemp)
+trap 'rm -f "$plan" "$body"' EXIT
+node scripts/release/apply.ts | tee "$plan"
 if [[ -z $(git status --porcelain) ]]; then
   exit 0
 fi
@@ -44,10 +47,25 @@ fi
 # PR lookup failure is different from a successful empty result.
 number=$(gh api --method GET 'repos/{owner}/{repo}/pulls' -f base=main -f state=open \
   -f "head=${GITHUB_REPOSITORY_OWNER}:$branch" --jq '.[0].number // empty')
+{
+  echo 'Review the versions, changelogs and lockfiles. Merging authorizes the changed release lanes. Publishing waits for CI on the merged revision.'
+  echo
+  echo '### Release impact'
+  echo
+  LC_ALL=C awk '/^impact: / {
+    line="    " substr($0,9)
+    if (used+length(line)>55000) { print "    See .changeset/release-plan.json for the full plan."; exit }
+    print line; used+=length(line)+1
+  }' "$plan"
+  echo
+  echo 'See docs/RELEASING.md for checks and retry instructions.'
+} > "$body"
+
 if [[ -n "$number" ]]; then
+  gh api --method PATCH "repos/{owner}/{repo}/pulls/$number" -F "body=@$body" --silent
   echo "Updated Version Packages PR #$number"
 elif ! gh pr create --base main --head "$branch" --title "Version Packages" \
-  --body 'Review the versions, changelogs and lockfiles in this diff. Merging authorizes the changed npm packages and, for a portable version bump, the crates, binary archives and release image. Publishing waits for CI on the merged revision. See docs/RELEASING.md for checks and retry instructions.'; then
+  --body-file "$body"; then
   echo "Candidate is on $branch. An authorized maintainer can open its PR against main or retry Version Packages." >&2
   exit 1
 fi

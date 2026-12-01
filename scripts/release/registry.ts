@@ -16,13 +16,21 @@ import {
 } from "node:path";
 import { parse as yaml } from "yaml";
 import type { PackageJSON } from "@changesets/types";
+import type { Graph } from "./impact.ts";
+import { parse as toml } from "smol-toml";
 import semver from "semver";
 
 export type Kind =
-  "npm" | "cargo-workspace" | "seikika-package" | "action" | "plugin";
+  | "npm"
+  | "cargo-crate"
+  | "cargo-workspace"
+  | "seikika-package"
+  | "action"
+  | "plugin";
 type Entry = { kind: Kind; path: string };
 export type Registry = Map<string, Entry & { source: string }>;
 export type Settings = {
+  releaseGraph?: Graph;
   registry?: Record<string, Entry>;
   includes?: { kind: Kind; globs: string[] }[];
   changelog?: string;
@@ -73,6 +81,7 @@ export function loadRegistry(root: string, config: Settings): Registry {
       ![
         "npm",
         "cargo-workspace",
+        "cargo-crate",
         "seikika-package",
         "action",
         "plugin",
@@ -89,6 +98,18 @@ export function loadRegistry(root: string, config: Settings): Registry {
         throw Error(file + " must declare public package " + name);
       stable(pkg.version);
     }
+    if (kind === "cargo-crate") {
+      const pkg = toml(read(path)).package as {
+        name: string;
+        version: { workspace?: boolean };
+      };
+      if (
+        basename(path) !== "Cargo.toml" ||
+        pkg.name !== name ||
+        pkg.version?.workspace !== true
+      )
+        throw Error(file + " must inherit its workspace version: " + name);
+    }
     entries.set(name, { kind, path, source });
     paths.add(path);
   }
@@ -96,7 +117,7 @@ export function loadRegistry(root: string, config: Settings): Registry {
     register(name, kind, path, "explicit");
   for (const { kind, globs } of config.includes ?? []) {
     if (
-      !["npm", "seikika-package", "action"].includes(kind) ||
+      !["npm", "seikika-package", "action", "cargo-crate"].includes(kind) ||
       !Array.isArray(globs) ||
       !globs.length
     )
@@ -109,9 +130,11 @@ export function loadRegistry(root: string, config: Settings): Registry {
         const name =
           kind === "action"
             ? dirname(rel)
-            : kind === "npm"
-              ? manifest(path).name
-              : yaml(read(path)).name;
+            : kind === "cargo-crate"
+              ? (toml(read(path)).package as { name: string }).name
+              : kind === "npm"
+                ? manifest(path).name
+                : yaml(read(path)).name;
         register(name, kind, rel, "include");
       }
     }
