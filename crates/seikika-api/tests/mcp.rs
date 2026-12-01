@@ -22,10 +22,18 @@ async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
 }
 
 async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf>) -> String {
+    start_portal_task(edit, report_root, None).await
+}
+
+async fn start_portal_task(
+    edit: impl FnOnce(&mut Value),
+    report_root: Option<PathBuf>,
+    guard: Option<&mut RunTestServer>,
+) -> String {
     let mut src = seikika_model::load::load(&portal()).unwrap();
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
-    assert!(errors.is_empty());
+    assert!(errors.is_empty(), "{errors:?}");
     let store = Arc::new(SharedMem(Mutex::new(
         seikika_store::load_fixtures(&portal()).unwrap(),
     )));
@@ -37,7 +45,10 @@ async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf
     let state = seikika_api::app_state(m.unwrap(), &src.document, store, None, config);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state, listener));
+    let task = tokio::spawn(seikika_api::serve(state, listener));
+    if let Some(guard) = guard {
+        guard.task = Some(task);
+    }
     for _ in 0..100 {
         if reqwest::get(format!("{url}/readyz"))
             .await
@@ -48,6 +59,31 @@ async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("server not ready");
+}
+
+/// Abort the test server and remove the uniquely named durable run directory, even on panic.
+struct RunTestServer {
+    task: Option<tokio::task::JoinHandle<std::io::Result<()>>>,
+    directory: PathBuf,
+}
+
+impl RunTestServer {
+    async fn shutdown(&mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+            let _ = task.await;
+        }
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+impl Drop for RunTestServer {
+    fn drop(&mut self) {
+        if let Some(task) = &self.task {
+            task.abort();
+        }
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
 }
 
 /// One JSON-RPC request to `/mcp` as `dave`; checks the envelope and returns its `result`.
@@ -368,6 +404,78 @@ async fn action_tools_over_tools_call() {
         text.starts_with("**invalid-inputs** (422): app=\"sketchy-bot\" is not an option"),
         "{text}"
     );
+}
+
+#[tokio::test]
+async fn campaign_and_pending_run_over_tools_call() {
+    // Served runs are durable and scoped by portal name. A fresh name prevents parallel or
+    // repeated tests from reading each other's pending approvals or spent confirmation tokens.
+    let portal_name = format!(
+        "mcp-{}",
+        seikika_exec::run::new_id("test").replace('_', "-")
+    );
+    let mut server = RunTestServer {
+        task: None,
+        directory: seikika_api::actions::served_dir(&portal_name),
+    };
+    let url = start_portal_task(
+        |doc| {
+            doc["portal"]["name"] = json!(portal_name);
+            doc["campaigns"] = json!([{"name": "ownership-drive", "title": "Ownership drive",
+            "owner": "group:platform", "status": "active", "targetPercent": 100,
+            "includes": [{"scorecard": "ownership", "atLeast": "silver"}]}]);
+            doc["actions"][0]["approval"] = json!("['group:security']");
+        },
+        None,
+        Some(&mut server),
+    )
+    .await;
+
+    let (campaigns, text) = ok(&url, json!({"name": "campaign_report", "arguments": {}})).await;
+    assert_eq!(campaigns["campaigns"][0]["name"], "ownership-drive");
+    assert!(text.contains("**ownership-drive**"), "{text}");
+    let (campaign, text) = ok(
+        &url,
+        json!({"name": "campaign_report", "arguments": {"campaign": "ownership-drive"}}),
+    )
+    .await;
+    assert_eq!(campaign["campaign"]["name"], "ownership-drive");
+    assert!(text.contains("**ownership-drive**"), "{text}");
+
+    let inputs =
+        json!({"app": "snyk-security", "justification": "dependency scanning for checkout"});
+    let (preview, _) = ok(
+        &url,
+        json!({"name": "preview_action", "arguments": {
+        "action": "install-approved-app", "id": "repository:checkout-web", "inputs": inputs}}),
+    )
+    .await;
+    let token = preview["confirm_token"].as_str().unwrap();
+    let (run, text) = ok(
+        &url,
+        json!({"name": "run_action", "arguments": {
+        "action": "install-approved-app", "id": "repository:checkout-web", "inputs": inputs,
+        "confirm_token": token}}),
+    )
+    .await;
+    assert_eq!(run["state"], "awaiting_approval");
+    assert_eq!(run["pending_approvers"], json!(["group:security"]));
+    assert!(text.contains("awaiting_approval"), "{text}");
+    let id = run["id"].as_str().unwrap();
+    let (fetched, text) = ok(&url, json!({"name": "get_run", "arguments": {"run": id}})).await;
+    assert_eq!(fetched["id"], id);
+    assert_eq!(fetched["state"], "awaiting_approval");
+    assert!(text.contains(id), "{text}");
+    let (runs, text) = ok(
+        &url,
+        json!({"name": "list_runs", "arguments": {
+        "id": "repository:checkout-web", "state": "awaiting_approval"}}),
+    )
+    .await;
+    assert_eq!(runs["runs"].as_array().unwrap().len(), 1);
+    assert_eq!(runs["runs"][0]["id"], id);
+    assert!(text.contains(id), "{text}");
+    server.shutdown().await;
 }
 
 /// `refresh_entity` against a remote connector played by the test: the tool waits for the
