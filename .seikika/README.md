@@ -49,7 +49,7 @@ boundary is in the [component portal assessment](../docs/design/component-portal
 
 ## Maintained Python inventory
 
-The `maintainer-python` scorecard checks its scored subjects against [maintained-python.json](maintained-python.json). Git supplies every tracked Python path outside the top-level archived `experiments/` tree. Ruff's selectors determine which files it scores. CI compares the checked-in roster with Git and also checks the actual lint records independently.
+The `maintainer-python` scorecard checks its scored subjects against [maintained-python.json](maintained-python.json). Git supplies every tracked Python path outside the top-level archived `experiments/` tree. CI checks the committed roster against Git, checks which enrolled paths Ruff selects with its repository configuration, and compares per-file findings with native Ruff output. Run `python3 .seikika/maintained-python-inventory.py --check-ruff` from the checkout root to diagnose a file excluded by Ruff even though it has a clean scorecard record.
 
 After staging an enrollment, rename or retirement, regenerate the roster from the repository root and review the diff:
 
