@@ -4,6 +4,8 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import semver from "semver";
 import { cargoVersion } from "./portable.ts";
+import { externalPrerequisites } from "./prerequisites.ts";
+import type { Candidate } from "./prerequisites.ts";
 import { stable } from "./registry.ts";
 
 const repository = "seikika/seikika";
@@ -208,6 +210,7 @@ async function main() {
     throw Error("release gate requires the canonical repository on main");
   let selected = lane === "npm" ? Object.keys(npm) : ["portable"];
   let tag = "";
+  let approvedSource = "HEAD";
   let publish = event.inputs?.publish === "true";
   if (
     env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
@@ -215,6 +218,7 @@ async function main() {
   ) {
     if (lane !== "portable") throw Error("expected the portable release lane");
     const { sha, version } = await recoverySource(event.inputs.resume_run);
+    approvedSource = sha;
     appendFileSync(env.GITHUB_OUTPUT!, "sha=" + sha + "\n");
     if (publish) tag = "v" + version;
   } else if (env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
@@ -226,6 +230,25 @@ async function main() {
     if (selected.includes("portable")) tag = "v" + changed.get("portable");
     publish = selected.length > 0;
     if (publish) await waitForCi(sha);
+  }
+  if (
+    publish &&
+    lane === "portable" &&
+    git(
+      "ls-tree",
+      "--name-only",
+      approvedSource,
+      ".changeset/release-plan.json",
+    )
+  ) {
+    const candidate: Candidate & { publishers: Record<string, string> } =
+      JSON.parse(git("show", approvedSource + ":.changeset/release-plan.json"));
+    const portable = new Set(
+      Object.keys(candidate.publishers).filter(
+        (name) => candidate.publishers[name] === "portable",
+      ),
+    );
+    await externalPrerequisites(candidate, portable, portable);
   }
   appendFileSync(
     env.GITHUB_OUTPUT!,

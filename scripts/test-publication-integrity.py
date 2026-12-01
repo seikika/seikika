@@ -146,6 +146,26 @@ class PublicationIntegrity(unittest.TestCase):
         self.env["APPROVED_PACKAGES"] = "ui astro-report"
         for name in ("ui", "astro-report"):
             self.tarball(name, b"module.exports = 1")
+        tools = self.work / "scripts/release"
+        tools.mkdir(parents=True)
+        (self.work / ".changeset").mkdir()
+        for folder, name in [("ui-kit", "ui"), ("report-ui", "astro-report")]:
+            local = self.work / "npm" / folder
+            local.mkdir(parents=True)
+            (local / "package.json").write_text(json.dumps({"name": "@seikika/"+name, "version":"1.0.0"}))
+        for name in ["impact", "prerequisites", "publication", "publish-npm"]:
+            shutil.copy(ROOT / f"scripts/release/{name}.ts", tools)
+        shutil.copy(ROOT / ".changeset/config.json", self.work / ".changeset/config.json")
+        (self.work / ".changeset/release-plan.json").write_text(json.dumps({
+            "artifacts": ["@seikika/ui", "@seikika/astro-report"],
+            "prerequisites": [{"from": "@seikika/ui", "to": "@seikika/astro-report"}],
+        }))
+        reviewed = self.work / "npm/ui-kit/package.json"
+        original = reviewed.read_text()
+        reviewed.write_text(json.dumps({"name":"@seikika/ui","version":"1.0.1"}))
+        self.assertIn("reviewed manifest", self.command(command, success=False).stderr)
+        self.assertEqual(self.registry.uploads, [])
+        reviewed.write_text(original)
         # A known conflict in the second package must stop the first upload.
         key = "/@seikika/astro-report/1.0.0"
         self.registry.records[key] = {

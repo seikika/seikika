@@ -35,7 +35,35 @@ jobs:
           gh workflow run version-packages.yml --repo "$GITHUB_REPOSITORY" --ref
           main
 
+  measure:
+    if: >-
+      (github.event_name == 'push' || github.event_name ==
+      'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      evidence: ${{ steps.measure.outputs.evidence }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.sha }}", persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: 24, package-manager-cache: false}
+      - id: measure
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for intent in .changeset/*.md; do
+            [[ "$intent" != .changeset/README.md ]] || continue
+            corepack enable pnpm
+            pnpm install --frozen-lockfile
+            ASTRO_TELEMETRY_DISABLED=1 pnpm build
+            bash scripts/check-embedded-assets.sh
+            node scripts/release/measure.ts >> "$GITHUB_OUTPUT"
+            break
+          done
+
   version:
+    needs: measure
     if: >-
       (github.event_name == 'push' || github.event_name ==
       'workflow_dispatch') && github.ref == 'refs/heads/main'
@@ -46,7 +74,7 @@ jobs:
       # The token is not left in .git/config (zizmor artipacked); the push step below gets it
       # from GH_TOKEN through gh's credential helper, for that step only.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {ref: main, fetch-depth: 0, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", fetch-depth: 0, persist-credentials: false}
 
       - uses: ./.github/actions/setup-release-tools # zizmor: ignore[self-repository] actionlint rejects $/
 
@@ -62,4 +90,5 @@ jobs:
       - name: Prepare Version Packages PR
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          RELEASE_OUTPUT_EVIDENCE: ${{ needs.measure.outputs.evidence }}
         run: bash scripts/version-packages.sh

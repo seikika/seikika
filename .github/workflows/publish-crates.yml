@@ -23,7 +23,7 @@ jobs:
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 115
     permissions: {contents: read, actions: read, pull-requests: read}
     outputs:
       sha: ${{ steps.release.outputs.sha || github.sha }}

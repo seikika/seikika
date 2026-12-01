@@ -48,7 +48,12 @@ for tool in "$@"; do
       tar -xJf "$tmp/shellcheck.tar.xz" -C "$dir" --strip-components=1 shellcheck-v0.11.0/shellcheck
       ;;
     shfmt)
-      curl -fsSL --retry 3 -o "$tmp/shfmt" https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64
+      url=https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64
+      # Some runner caches replay an expired GitHub asset redirect (HTTP 618).
+      # Fetch a fresh redirect on failure; both paths must match the same pin.
+      if ! curl -fsSL --retry 3 -o "$tmp/shfmt" "$url"; then
+        curl -fsSL --retry 3 -o "$tmp/shfmt" "$url?fresh=$(date +%s)"
+      fi
       echo "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea  $tmp/shfmt" | sha256sum -c -
       install -m 755 "$tmp/shfmt" "$dir/shfmt"
       ;;

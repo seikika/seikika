@@ -13,6 +13,12 @@ SCRIPTS = Path(__file__).resolve().parent
 BRANCH = "changeset-release/version-packages"
 
 
+class CandidateOutputs(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs on the rebuilt Version Packages PR")
+    def test_reviewed_output_digests_match_the_rebuilt_candidate(self):
+        subprocess.run(["node", SCRIPTS / "release/apply.ts", "--check-outputs"], cwd=SCRIPTS.parent, check=True)
+
+
 class VersionWorkflow(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -28,9 +34,11 @@ class VersionWorkflow(unittest.TestCase):
 echo "$*" >> "$CALLS"
 case "$1 $2" in
   'auth setup-git') exit 0 ;;
-  'api --method') [ "$MODE" != lookup-denied ] || exit 1
+  'api --method') if [ "$3" = PATCH ]; then cat "${6#body=@}" > "$BODY"; exit 0; fi
+             [ "$MODE" != lookup-denied ] || exit 1
              if [ "$MODE" = exists ]; then echo 123; fi ;;
-  'pr create') [ "$MODE" != create-denied ] || { echo 'GitHub Actions is not permitted to create pull requests' >&2; exit 1; } ;;
+  'pr create') for arg do last=$arg; done; cat "$last" > "$BODY"
+             [ "$MODE" != create-denied ] || { echo 'GitHub Actions is not permitted to create pull requests' >&2; exit 1; } ;;
   *) exit 2 ;;
 esac
 """)
@@ -39,6 +47,7 @@ esac
             **os.environ,
             "PATH": str(self.work) + os.pathsep + os.environ["PATH"],
             "CALLS": str(self.calls),
+            "BODY": str(self.work / "body"),
             "GITHUB_REPOSITORY_OWNER": "seikika",
             "CARGO_NET_OFFLINE": "true",
             "GIT_CONFIG_NOSYSTEM": "1",
@@ -155,6 +164,7 @@ esac
         self.assertNotIn("pr create", self.calls.read_text())
         self.assertIn("already pushed", self.workflow(self.checkout("retry")).stdout)
         self.assertIn("pr create", self.calls.read_text())
+        self.assertIn("version @demo/ui 4.0.0 -> 5.0.0", (self.work / "body").read_text())
         self.assertEqual(self.git(self.remote, "rev-parse", BRANCH), candidate)
         stale = self.checkout("stale")
         (self.seed / ".changeset/next.md").write_text(
@@ -170,6 +180,8 @@ esac
             'version = "1.3.0"', self.git(self.remote, "show", BRANCH + ":Cargo.lock")
         )
         self.assertNotIn("pr create", self.calls.read_text())
+        self.assertIn("api --method PATCH", self.calls.read_text())
+        self.assertIn("version seikika 1.2.3 -> 1.3.0", (self.work / "body").read_text())
 
     def test_concurrent_branch_creation_rejects_lease(self):
         (self.seed / ".changeset/npm.md").write_text(

@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: assessment:testing-contract-quality/testing-contract:release-host-recovery
+rubric: assessment-quality
+subjectHash: 1d7a78496ed5
+rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
+assessor:
+  kind: agent
+  name: Codex independent release graph reviewer
+  model: GPT-6
+at: 2026-12-01
+verdicts:
+  - criterion: supported
+    verdict: pass
+    reason: >-
+      scripts/release/dist-host.test.ts checks producer identity, the existing
+      remote digest, local archive corruption and reuse.
+      scripts/test-publication-integrity.py changes the approved version and
+      records zero uploads before restoring it.
+  - criterion: complete
+    verdict: pass
+    reason: >-
+      The primary covers refusal before a write, interruption after a write
+      and subsequent reuse. scripts/test-publication-integrity.py counts the
+      actual registry uploads across retries. The primary explicitly leaves
+      hosted permissions unverified.
+  - criterion: reproducible
+    verdict: pass
+    reason: >-
+      scripts/release/dist-host.test.ts simulates release hosting with a fixed
+      manifest and recorded digests. scripts/test-publication-integrity.py
+      calculates integrity from the upload received by the loopback registry.
+      Both test entry points passed in the release rehearsal.
+  - criterion: actionable
+    verdict: pass
+    reason: >-
+      All three primary verdicts pass for the simulated contract. The
+      remaining transport and identity check has a concrete destination in
+      .github/workflows/release.yml and can be observed on the next approved
+      release.
+summary: >-
+  The local fixtures establish integrity and idempotency across a partial
+  upload. Live hosting authorization remains a separate observation.

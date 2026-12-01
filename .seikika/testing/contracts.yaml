@@ -155,3 +155,35 @@
   tests: [scripts/m2-acceptance.sh, scripts/m5-acceptance.sh]
   fixtures: [examples/reference-portal/seikika.yaml]
   ci: .github/workflows/ci.yml
+
+- id: release-dependency-impact
+  title: Cross-ecosystem release impact
+  contract: >-
+    A changeset identifies its source. Native and cross-ecosystem
+    dependencies determine the required releases, verification work and
+    publication order. Preview and apply agree; invalid graphs leave every
+    input intact.
+  specification: docs/RELEASING.md
+  implementation:
+  - scripts/release/apply.ts
+  - scripts/release/impact.ts
+  - scripts/release/publication.ts
+  tests: [scripts/test-npm-changesets.py, scripts/test-version-packages.py]
+  fixtures:
+  - .changeset/config.json
+  - scripts/release/impact.test.ts
+  - scripts/release/publication.test.ts
+  ci: .github/workflows/ci.yml
+
+- id: release-host-recovery
+  title: Resume an interrupted publication
+  contract: >-
+    Retry from the approved source and original inventory. Matching uploads
+    are reused and missing files are uploaded. Conflicting digests stop the
+    release before publication completes.
+  specification: docs/RELEASING.md
+  implementation: [scripts/release/dist-host.ts, .github/workflows/release.yml]
+  tests:
+  - scripts/release/dist-host.test.ts
+  - scripts/test-publication-integrity.py
+  ci: .github/workflows/ci.yml

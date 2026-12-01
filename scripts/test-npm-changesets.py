@@ -104,6 +104,114 @@ class ReleaseTest(unittest.TestCase):
             self.assertIn(message, self.cli(*args, success=False).stderr)
             self.assertEqual(snapshot(self.root), before)
 
+    def graph(self, edges, **extra):
+        path = self.changes / "config.json"
+        write_json(path, {**load(path), "releaseGraph": {"edges": edges, **extra}})
+
+    def test_native_and_cross_ecosystem_cascade(self):
+        # A native major/minor cascade reaches an Action, then all portable aliases
+        # ship. A release-triggered rule in the reverse direction reaches npm.
+        self.graph([
+            {"from": "@fixture/app", "to": "actions/demo", "effect": "minor", "reason": "Packages app."},
+            {"from": "alpha", "on": "release", "to": "@fixture/core", "effect": "major", "reason": "Consumes bundle."},
+            {"from": "actions/demo", "to": "@fixture/core", "effect": "publishAfter", "reason": "Uses published tag."},
+        ])
+        self.intent("start", '"@fixture/core": minor')
+        self.parity()
+        plan = load(self.changes / "release-plan.json")
+        self.assertEqual(plan["versions"]["@fixture/core"], "1.0.0")
+        self.assertEqual(plan["versions"]["seikika"], "0.4.0")
+        self.assertEqual(len(plan["versions"]), 4)
+        self.assertIn("actions/demo", plan["waves"][0])
+        self.assertIn("@fixture/core", plan["waves"][1])
+        self.assertEqual(plan["requested"], {"@fixture/core": "minor"})
+        self.assertIn("Consumes bundle", (self.root / "modules/core/CHANGELOG.md").read_text())
+
+    def test_embedded_output_bytes_select_rust_and_pin_the_next_comparison(self):
+        import hashlib
+        output = self.root / "dist"
+        output.mkdir()
+        asset = output / "ui.js"
+        asset.write_bytes(b"old")
+        def digest(content):
+            return hashlib.sha256(b"ui.js" + bytes([0]) + hashlib.sha256(content).digest()).hexdigest()
+        baseline = self.changes / "output-digests.json"
+        write_json(baseline, {"ui-bytes": digest(b"old")})
+        self.graph([{"from": "ui-bytes", "to": "actions/demo", "effect": "patch", "reason": "Embeds UI."}],
+                   outputs={"ui-bytes": "dist"})
+        self.intent("docs", '"@fixture/core": patch')
+        self.parity()
+        self.assertNotIn("seikika", load(self.changes / "release-plan.json")["versions"])
+        asset.write_bytes(b"new")
+        self.intent("ui-change", '"@fixture/core": patch')
+        self.parity()
+        plan = load(self.changes / "release-plan.json")
+        self.assertEqual(plan["changedOutputs"], ["ui-bytes"])
+        self.assertEqual(plan["versions"]["seikika"], "0.3.1")
+        self.assertEqual(load(baseline)["ui-bytes"], digest(b"new"))
+        self.cli("--check-outputs")
+        asset.write_bytes(b"unexpected after rebuilding candidate")
+        self.assertIn("differ from the reviewed candidate", self.cli("--check-outputs", success=False).stderr)
+        asset.write_bytes(b"new")
+        self.intent("next", '"@fixture/core": patch')
+        self.parity()
+        self.assertEqual(load(self.changes / "release-plan.json")["changedOutputs"], [])
+
+    def test_local_npm_distribution_of_a_rust_binary(self):
+        # A wrapper adapter takes the exact binary version from the plan, even on
+        # a wrapper-only patch where no new Rust build is selected.
+        shutil.copy(SCRIPTS.parent / "rust-toolchain.toml", self.root)
+        crate = self.root / "crates/tool"
+        (crate / "src").mkdir(parents=True)
+        (crate / "Cargo.toml").write_text('[package]\nname="tool"\nversion.workspace=true\nedition="2021"\n')
+        (crate / "src/main.rs").write_text('fn main() { println!("{}", env!("CARGO_PKG_VERSION")); }')
+        (self.root / "Cargo.toml").write_text('[workspace]\nmembers=["crates/tool"]\nresolver="2"\n[workspace.package]\nversion = "0.3.0"\n')
+        config = self.changes / "config.json"
+        cfg = load(config)
+        cfg["includes"].append({"kind": "cargo-crate", "globs": ["crates/*/Cargo.toml"]})
+        write_json(config, cfg)
+        self.graph([
+            {"from":"tool","on":"release","to":"@fixture/app","effect":"patch","reason":"Ships exact binary."},
+            {"from":"tool","to":"@fixture/app","effect":"publishAfter","reason":"Bundle approved executable."},
+        ])
+        self.intent("rust-only", '"tool": minor')
+        self.parity()
+        plan = load(self.changes / "release-plan.json")
+        binary_version = plan["resolvedVersions"][plan["units"]["tool"]]
+        self.assertEqual(binary_version, "0.4.0")
+        self.assertEqual(plan["versions"]["@fixture/app"], "3.1.5")
+        build = self.work / "target"
+        subprocess.run(["cargo", "build", "--offline", "--target-dir", build], cwd=self.root, check=True)
+        wrapper = self.root / "modules/app"
+        shutil.copy(build / "debug/tool", wrapper / "tool")
+        (wrapper / "cli.js").write_text("#!/usr/bin/env node\nrequire('node:child_process').execFileSync(require('node:path').join(__dirname,'tool'), {stdio:'inherit'});\n")
+        (wrapper / "cli.js").chmod(0o755)
+        write_json(wrapper / "package.json", {**load(wrapper / "package.json"), "bin":{"fixture-cli":"cli.js"}})
+        packs = self.work / "packs"
+        packs.mkdir()
+        for folder in (self.root / "modules").iterdir():
+            self.npm(folder, "pack", "--pack-destination", str(packs))
+        consumer = self.work / "consumer"
+        write_json(consumer / "package.json", {"name":"consumer","private":True})
+        self.npm(consumer, "install", *sorted(packs.glob("*.tgz")))
+        version = subprocess.check_output([consumer / "node_modules/.bin/fixture-cli", "--version"], text=True)
+        self.assertEqual(version.strip(), binary_version)
+        self.intent("installer-fix", '"@fixture/app": patch')
+        self.parity()
+        later = load(self.changes / "release-plan.json")
+        self.assertEqual(later["versions"], {"@fixture/app":"3.1.6"})
+        self.assertEqual(later["resolvedVersions"]["seikika"], binary_version)
+
+    def test_graph_errors_never_write_partial_outputs(self):
+        self.intent("bad", '"actions/demo": patch')
+        self.graph([{"from":"alpha","to":"missing","effect":"patch","reason":"Bad endpoint."}])
+        self.rejected("unknown release graph endpoint")
+        self.graph([{"from":a,"to":b,"effect":"publishAfter","reason":"Needs artifact."}
+                    for a,b in [("alpha","beta"),("beta","alpha")]])
+        self.rejected("cyclic publication")
+        self.graph([], inputs=["alpha"])
+        self.rejected("duplicate or invalid graph node")
+
     def test_mixed_cascade_pack_and_consume(self):
         self.intent("mixed", '"actions/demo": patch\n"@fixture/core": minor')
         self.intent("smaller", '"@fixture/core": patch')

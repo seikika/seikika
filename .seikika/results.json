@@ -4985,6 +4985,9 @@
       "doc:docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8QJB0B60JJ9T3XHFSC08ZAN.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -6748,6 +6751,12 @@
       "testing-contract:reference-derivation": {
         "level": "silver"
       },
+      "testing-contract:release-dependency-impact": {
+        "level": "silver"
+      },
+      "testing-contract:release-host-recovery": {
+        "level": "silver"
+      },
       "testing-contract:scorecard-ratchet": {
         "level": "silver"
       },
@@ -7885,6 +7894,12 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:reference-derivation": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:release-dependency-impact": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:release-host-recovery": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
@@ -9118,6 +9133,12 @@
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:reference-derivation": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:release-dependency-impact": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:release-host-recovery": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {

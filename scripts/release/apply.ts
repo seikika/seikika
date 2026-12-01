@@ -19,6 +19,11 @@ import type { Settings } from "./registry.ts";
 import { cargoEdit, cargoVersion, yamlEdit } from "./portable.ts";
 import { fields, packageLockEdit, validateRanges } from "./npm-lock.ts";
 import type { NpmPackage } from "./npm-lock.ts";
+import { impactPlan, raise, rank } from "./impact.ts";
+import type { Bump } from "./impact.ts";
+import { nativeEdges } from "./native-edges.ts";
+import { compareOutputs } from "./output-digests.ts";
+import { candidateRecord } from "./candidate.ts";
 import { install } from "./transaction.ts";
 
 async function main() {
@@ -27,6 +32,7 @@ async function main() {
       root: { type: "string" },
       "dry-run": { type: "boolean" },
       "list-registry": { type: "boolean" },
+      "check-outputs": { type: "boolean" },
     },
   });
   const root = realpathSync(
@@ -35,6 +41,22 @@ async function main() {
   const settingsPath = checkedPath(root, ".changeset/config.json");
   const settings: Settings = JSON.parse(read(settingsPath));
   const registry = loadRegistry(root, settings);
+  if (values["check-outputs"]) {
+    if (values["list-registry"] || values["dry-run"])
+      throw Error("choose one planner operation");
+    const declared = settings.releaseGraph?.outputs;
+    const mismatches =
+      declared && Object.keys(declared).length
+        ? compareOutputs(root, declared).changed
+        : [];
+    if (mismatches.length)
+      throw Error(
+        "built outputs differ from the reviewed candidate: " +
+          mismatches.join(", "),
+      );
+    console.log("Reviewed output digests match");
+    return;
+  }
   if (values["list-registry"]) {
     for (const [name, entry] of [...registry].sort(([a], [b]) =>
       a.localeCompare(b),
@@ -60,17 +82,43 @@ async function main() {
   const consumed = changes.map((c) =>
     checkedPath(root, ".changeset/" + c.id + ".md"),
   );
+  const configured = settings.releaseGraph ?? { edges: [] };
+  const native = nativeEdges(root, registry, configured);
+  const graph = {
+    ...configured,
+    edges: [...configured.edges, ...native],
+  };
+  const units = new Map<string, string | null>();
+  for (const [name, { kind }] of registry)
+    units.set(name, kind === "npm" ? name : "seikika");
+  for (const name of [
+    ...(graph.inputs ?? []),
+    ...Object.keys(graph.outputs ?? {}),
+  ]) {
+    if (typeof name !== "string" || !name || units.has(name))
+      throw Error("duplicate or invalid graph node: " + name);
+    units.set(name, null);
+  }
+  const outputs =
+    graph.outputs && Object.keys(graph.outputs).length
+      ? compareOutputs(root, graph.outputs, process.env.RELEASE_OUTPUT_EVIDENCE)
+      : undefined;
+  const direct = new Map<string, Bump>();
   let portable = false;
   let npmRequested = false;
-  const rank = { none: 0, patch: 1, minor: 2, major: 3 };
+
   for (const c of changes) {
     if (!c.releases.length) throw Error(c.id + ": empty frontmatter");
     for (const release of c.releases) {
-      const entry = registry.get(release.name);
-      if (!entry) throw Error(c.id + ": unknown package " + release.name);
+      const unit = units.get(release.name);
+      if (unit === undefined)
+        throw Error(c.id + ": unknown package " + release.name);
       if (release.type === "none")
         throw Error(c.id + ": author a patch, minor or major change");
-      if (entry.kind === "npm") npmRequested = true;
+      raise(direct, release.name, release.type);
+      if (unit === null) continue;
+      if (unit !== "seikika" || registry.get(unit)?.kind === "npm")
+        npmRequested = true;
       else {
         portable = true;
         release.name = "seikika";
@@ -80,6 +128,7 @@ async function main() {
     // The SDK uses the first matching entry to choose its changelog heading.
     const byName = new Map<string, (typeof c.releases)[number]>();
     for (const r of c.releases) {
+      if (units.get(r.name) === null) continue;
       const old = byName.get(r.name);
       if (!old || rank[r.type] > rank[old.type]) byName.set(r.name, r);
     }
@@ -160,8 +209,10 @@ async function main() {
       npm.set(name, { path, original, updated: original });
       stagePackage(original, read(path), join(dirname(path), "CHANGELOG.md"));
     }
-    if (npmRequested) validateRanges(root, npm);
-    if (portable && group) {
+    if (
+      (portable || settings.releaseGraph) &&
+      group?.kind === "cargo-workspace"
+    ) {
       const pkg = {
         name: "seikika",
         version: cargoVersion(read(group.path)),
@@ -187,7 +238,106 @@ async function main() {
     );
     if (validation.errors) throw Error(validation.errors.join("\n"));
     const config = validation.config;
-    const plan = assembleReleasePlan(changes, packages, config, undefined);
+    let syntheticId = "dependency-impact";
+    while (changes.some((c) => c.id === syntheticId)) syntheticId += "-derived";
+    function assemble(floors: Map<string, Bump>, summary: string) {
+      const derived = {
+        id: syntheticId,
+        summary,
+        releases: [...floors]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([name, type]) => ({ name, type })),
+      };
+      return assembleReleasePlan(
+        floors.size ? [...changes, derived] : changes,
+        packages,
+        config,
+        undefined,
+      );
+    }
+    const impact = impactPlan(
+      graph,
+      units,
+      direct,
+      outputs?.changed ?? [],
+      (floors) =>
+        new Map(
+          assemble(floors, "Cross-ecosystem dependencies").releases.flatMap(
+            (r) => (r.type === "none" ? [] : [[r.name, r.type] as const]),
+          ),
+        ),
+    );
+    const reasons = impact.applied
+      .map((e) => e.from + " -> " + e.to + " (" + e.effect + "): " + e.reason)
+      .sort();
+    const summary = [
+      "Release dependency changes.",
+      ...reasons.map((reason) => "- " + reason),
+    ].join("\n");
+    if (impact.floors.size)
+      writeFileSync(join(changesDir, syntheticId + ".md"), summary);
+    const plan = assemble(impact.floors, summary);
+    if (!plan.releases.length && !impact.applied.length)
+      throw Error(
+        "changesets produced no versioned release or verification work",
+      );
+    npmRequested ||= plan.releases.some((r) => npm.has(r.name));
+    if (npmRequested) validateRanges(root, npm);
+    if (outputs?.changed.length) {
+      for (const name of outputs.changed) {
+        if (
+          !impact.applied.some(
+            (edge) => edge.from === name && edge.effect !== "verify",
+          )
+        )
+          throw Error(
+            "changed output has no release or build consumer: " + name,
+          );
+      }
+      edit(outputs.path, json(outputs.next));
+    }
+    for (const [name, bump] of [...direct].sort())
+      console.log("impact: requested " + name + " " + bump);
+    for (const name of outputs?.changed ?? [])
+      console.log("impact: built output changed: " + name);
+    for (const line of reasons) console.log("impact: " + line);
+    for (const r of plan.releases)
+      if (r.type !== "none")
+        console.log(
+          "impact: version " +
+            r.name +
+            " " +
+            r.oldVersion +
+            " -> " +
+            r.newVersion,
+        );
+    if (settings.releaseGraph) {
+      const record = candidateRecord(
+        graph,
+        units,
+        direct,
+        outputs?.changed ?? [],
+        registry,
+        packages,
+        plan,
+        impact,
+        native,
+      );
+      edit(checkedPath(root, ".changeset/release-plan.json"), json(record));
+      for (const [name, unit] of [...units].sort()) {
+        if (unit && name !== unit && impact.releases.has(unit))
+          console.log("impact: " + name + " ships on the " + unit + " tag");
+      }
+      for (const e of impact.order)
+        console.log(
+          "impact: publish " + e.to + " after " + e.from + ": " + e.reason,
+        );
+      if (impact.order.length)
+        for (const [i, wave] of impact.waves.entries())
+          console.log(
+            "impact: publication stage " + (i + 1) + ": " + wave.join(", "),
+          );
+    }
     await applyReleasePlan(
       plan,
       packages,
