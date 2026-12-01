@@ -452,7 +452,7 @@ include:
         - plugins/seikika-operator/bin/seikika-mcp
   # The Python we maintain, checked by ruff (an existing tool) through the SARIF slot. ruff reads
   # its own ruff.toml; the box passes it nothing else (docs/design/seikika-and-tools.md).
-  # experiments/ are archived harnesses, not maintained code.
+  # CI compares the emitted paths with all tracked *.py outside the archived experiments/ tree.
   - package: ../packages/sarif
     with:
       name: maintainer-python
@@ -472,11 +472,16 @@ include:
         # A `# noqa` would make a finding vanish from the SARIF; the only
         # suppression is a per-file ignore in ruff.toml, reviewed with a reason.
         - --ignore-noqa
+        - --
         - "{files}"
       files:
-        - scripts/*.py
-        - examples/reference-portal/tools/*.py
-        - examples/acme-live/deploy/*.py
+        - "*.py"
+        - .seikika/**/*.py
+        - examples/**/*.py
+        - extensions/**/*.py
+        - packages/**/*.py
+        - scripts/**/*.py
+        - sites/**/*.py
       title: Python we maintain passes ruff
       fix: >-
         Fix ruff's findings (the record's command reruns them), or, for a
