@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 700c5ba84c26
+subjectHash: 6a5463765077
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
@@ -14,22 +14,26 @@ verdicts:
     verdict: fail
     reason: >-
       crates/seikika-connect/src/lib.rs describes the connector runtime and
-      SDK, but also exports assessment and page-review utilities.
-      crates/seikika-api/src/assess.rs consumes its assessment logic outside
-      the connector runtime.
+      SDK. Its assessment module now fingerprints criterion evidence for
+      offline lifecycle planning via crates/seikika-api/src/assess.rs and
+      crates/seikika-cli/src/lifecycle.rs, a separate responsibility from
+      connector protocol handling.
     suggestion: >-
-      Relocate cross-portal assessment validation to a shared model module or
-      explain its connector-specific boundary in the crate contract.
+      Give shared judgment validation and fingerprinting a documented home
+      that both the CLI and portal can consume independently of the connector
+      runtime.
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-connector-workspace/src/main.rs calls both
-      seikika_connect::assessment and its file utilities. The SDK example in
-      crates/seikika-connect/src/lib.rs covers Source and its transports but
-      leaves these additional caller-facing contracts implicit.
+      crates/seikika-cli/src/lifecycle.rs calls
+      seikika_connect::assessment::schema_problems directly, and
+      crates/seikika-connector-workspace/src/main.rs consumes the assessment
+      and file modules. These contracts extend beyond the Source and transport
+      interface documented in crates/seikika-connect/src/lib.rs.
     suggestion: >-
-      Separate and document host, SDK and shared validation entry points, then
-      restrict internal helper visibility.
+      Document one shared assessment interface for the planner and connector,
+      and restrict internal validation and file helpers to their intended
+      consumers.
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-

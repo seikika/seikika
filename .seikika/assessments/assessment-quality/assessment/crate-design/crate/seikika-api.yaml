@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-api
 rubric: assessment-quality
-subjectHash: 58861ac3166c
+subjectHash: 10665dcd7dba
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -12,28 +12,29 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      AppState in crates/seikika-api/src/state.rs stores an optional PgStore.
-      The CLI imports LocalDecisions from the API's report::rebellion module
-      in crates/seikika-cli/src/report.rs. Both are concrete dependencies
-      outside the documented HTTP surface.
+      crates/seikika-cli/src/lifecycle.rs uses the API crate for
+      criterion_input and uses report::rebellion for LocalDecisions and now.
+      Its offline planner needs both without starting the REST or MCP server
+      described in crates/seikika-api/src/lib.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The interruption evidence now extends beyond an in-memory state test.
-      scripts/action-durability-acceptance.py restarts the owner and a peer
-      while the executor is working and checks the effect appears once. The
-      API and store boundary failures still apply.
+      The primary also identifies a separate storage dependency.
+      crates/seikika-api/src/state.rs holds an optional PgStore and
+      crates/seikika-api/src/actions/storage.rs selects a concrete PgRunLease.
+      The new planner work leaves both dependencies in place.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-api/tests/authz.rs discards protected responses
-      straddling a publication. crates/seikika-api/src/actions/storage.rs
-      aborts a waiting task and checks both file locks stay held. These
-      directly exercise the risks named by the primary.
+      I traced the call to criterion_input through
+      crates/seikika-api/src/assess.rs to the connector crate. The
+      protected-read case in crates/seikika-api/tests/authz.rs and
+      cancelled-write case in actions/storage.rs directly exercise the
+      concurrency risks named by the primary.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A documented offline report API would give the CLI a supported entry
-      point. A lease and publication abstraction would remove the concrete
-      PostgreSQL choice visible in crates/seikika-api/src/actions/storage.rs
-      and state.rs.
+      A shared interface for criterion fingerprints and offline reporting
+      would remove the host imports in crates/seikika-cli/src/lifecycle.rs. A
+      lease and publication contract would remove the concrete storage types
+      from the API.

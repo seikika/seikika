@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 260fb597bd10
+subjectHash: d1c8d8ea636d
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
@@ -19,12 +19,14 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/report.rs imports seikika_api::report::rebellion
-      and several report helpers. The server facade in
-      crates/seikika-api/src/lib.rs is insufficient for its actual clients.
+      crates/seikika-cli/src/lifecycle.rs imports criterion_input through the
+      host's assess module and reaches into report::rebellion for
+      LocalDecisions and now. These offline planning clients depend on host
+      modules outside the server interface documented in
+      crates/seikika-api/src/lib.rs.
     suggestion: >-
-      Move shared offline report operations behind a documented facade and
-      make internal route modules private.
+      Expose shared assessment and offline reporting operations from a
+      documented interface that does not depend on the HTTP host.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-

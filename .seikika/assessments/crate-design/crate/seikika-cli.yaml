@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: c30b44dd2e07
+subjectHash: b1f573b44e1e
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
@@ -13,9 +13,10 @@ verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs defines the server and client subcommands
-      of the seikika binary. Its server, report and run modules implement that
-      composition role from docs/v1-spec.md §4.
+      crates/seikika-cli/src/main.rs registers lifecycle plan alongside the
+      server and client commands specified in docs/v1-spec.md §4.
+      crates/seikika-cli/src/lifecycle/index.rs runs the same binary on the
+      staged Git tree for pre-commit checks.
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -32,7 +33,8 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs removes an expected subject and
-      checks that a waiver cannot supply its missing observation.
-      scripts/m5-acceptance.sh checks action preview, authorization and
-      rejected changes through the CLI.
+      crates/seikika-cli/tests/assess.rs changes one criterion's evidence in a
+      scratch Git index and checks the unaffected judgment stays current, the
+      required stage blocks, and the advisory stage remains usable.
+      crates/seikika-cli/tests/ratchet.rs covers missing expected subjects and
+      scripts/m5-acceptance.sh covers rejected actions.
