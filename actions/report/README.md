@@ -75,7 +75,7 @@ The job summary says which, and how to update the baseline.
 | `seikika-version` | — | A released Seikika version (e.g. `0.2.1`): download its binaries, SHA-256-verified, instead of building from source (D90) |
 
 **Outputs:**
-- `result`: `pass`, `regressed`, `stale`, `missing-baseline`, `unknown` or `error`;
+- `result`: `pass`, `regressed`, `stale`, `missing-baseline`, `unknown`, `incomplete` or `error`;
 - `exit-code`;
 - `report`;
 - `html`;
@@ -100,7 +100,7 @@ jq -r '.regressions[] | "\(.scorecard) · \(.entity): \(.message)"' verdict.json
 
 | Field | Meaning |
 |---|---|
-| `result` | `pass`, `regressed`, `stale` (better, but the file doesn't record it), `missing-baseline`, `unknown` (a rule couldn't be evaluated, under `--ci` or `--update`) or `error` |
+| `result` | `pass`, `regressed`, `stale` (better, but the file doesn't record it), `missing-baseline`, `unknown` (a rule couldn't be evaluated, under `--ci` or `--update`), `incomplete` (expected subject coverage could not be established) or `error` |
 | `exitCode` | The process's exit code: 0, 1 or 2 |
 | `mode` | `ci`, `check` (`--baseline` alone), `update` or `report` (no baseline) |
 | `baseline`, `written` | The results file, and whether this run wrote it |

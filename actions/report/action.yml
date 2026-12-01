@@ -58,7 +58,7 @@ inputs:
 
 outputs:
   result:
-    description: pass, regressed, stale, missing-baseline, unknown or error
+    description: pass, regressed, stale, missing-baseline, unknown, incomplete or error
     value: ${{ steps.run.outputs.result }}
   exit-code:
     description: Exit code of seikika report (0 pass, 1 ratchet failure, 2 error).

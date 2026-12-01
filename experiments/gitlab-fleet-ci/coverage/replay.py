@@ -28,7 +28,36 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n")
 
 
-def replay(cli, out):
+def check_inventory(command, portal, folder, subjects, missing, baseline):
+    standard = portal / "standard.yaml"
+    original = standard.read_text()
+    standard.write_text(
+        original.replace(
+            "  - name: ci-config",
+            "  - name: ci-config\n    expectedInventory: inventory.json",
+        )
+    )
+    try:
+        write(portal / "inventory.json", {"subjects": subjects})
+        verdict = folder / "inventory-verdict.json"
+        outcome = run(
+            *command, "--baseline", baseline, "--fail-on-unknown", "--verdict", verdict
+        )
+        receipt = json.loads(verdict.read_text())
+        coverage = receipt["coverage"]["ci-config"]
+        assert coverage["missing"] == missing, coverage
+        assert coverage["expected"] == len(subjects), coverage
+        assert coverage["status"] == ("incomplete" if missing else "complete"), coverage
+        if missing:
+            assert outcome.returncode == 1 and receipt["result"] == "incomplete", (
+                receipt
+            )
+        return outcome.returncode
+    finally:
+        standard.write_text(original)
+
+
+def replay(cli, out, inventory=False):
     portal = out / "portal"
     shutil.copytree(EXAMPLE, portal)
     fixture = portal / "fixtures/gitlab.ndjson"
@@ -201,6 +230,13 @@ def replay(cli, out):
                 "subjects": actual,
             }
         )
+        if inventory:
+            subjects = sorted(policy["projects"]) if name == "transferred" else planned
+            missing = sorted(
+                pid for pid in subjects if expected[pid] in ("missing", "skipped")
+            )
+            code = check_inventory(command, portal, folder, subjects, missing, baseline)
+            assert code == (1 if missing else default.returncode), (name, code)
     write(out / "results.json", rows)
     return rows
 
@@ -211,8 +247,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--out", type=Path, help="new directory for raw inputs, reports and verdicts"
     )
+    parser.add_argument(
+        "--inventory",
+        action="store_true",
+        help="also exercise the built-in expectedInventory gate",
+    )
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         dest = args.out or Path(tmp) / "replay"
         dest.mkdir()
-        print(json.dumps(replay(args.seikika, dest), indent=2))
+        print(json.dumps(replay(args.seikika, dest, args.inventory), indent=2))
