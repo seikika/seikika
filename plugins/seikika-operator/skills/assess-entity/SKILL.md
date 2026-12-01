@@ -30,6 +30,13 @@ and the portal stores your judgement as data that scorecards read.
    `seikika assess submit <file> --portal <dir> --url <server>` and the connector token in
    `SEIKIKA_CONNECTOR_TOKEN`.
 
+For example, from a Seikika source checkout, brief a rule in its own portal,
+using its CI connector skips:
+
+```sh
+seikika assess brief rule:seikika/maintainer-crate/has-tests --portal .seikika --skip runner,github-actions
+```
+
 ## Rules
 
 - Assess the version you were briefed on. If the entity changes, the assessment goes stale; brief and

@@ -660,3 +660,14 @@ A fresh agent read the separate three-project fixture report, selected the unrea
 The [independent GitHub Actions job](https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693) passed the GitLab CE scenario and published the `gitlab-example-reports` artifact at commit `78d7656c`. A third temporary story appeared in the directory and acquired its detail route on build. Removing its directory and rebuilding removed both. Both original examples retained their fixture reports.
 
 The release-retrospective pilot ran the installed v0.4.0 CLI against merged Version Packages #271. Before a review existed, the audit named the release and all three due judgments. With the dated assessment and preserved workflow observations it reported reviewed on time, 963 minutes from PR creation to merge, 53 minutes to observed publication completion and zero publication reruns. The disposable consumer also omitted an entire observation, changed a reviewed measurement and submitted a late assessment. [Pilot and reproduction](../packages/release-retrospective/README.md).
+
+## Operator skill examples and evaluation cases (2026-12-01)
+
+The five skills targeted by `skill-silver` now include concrete commands and three task-specific
+evaluation cases apiece (ported from #254). From this checkout, every documented command ran:
+`seikika validate examples/reference-portal` reported 0 errors, `seikika test examples/reference-portal`
+passed 23 assertions and the OpenFGA tests (3/3 tests, 16/16 checks, 3/3 list-object cases),
+`fga model test` (CLI 0.8.2, OpenFGA 1.22.1) passed the same model tests, a local plan against the
+unchanged manifest reported "No changes", and the `has-tests` rule brief returned its rubric. All
+52 operator skills passed `skills-ref validate`. The 15 evaluation cases are authored fixtures, not
+results of paired agent runs; their effectiveness and routing accuracy remain unmeasured.
