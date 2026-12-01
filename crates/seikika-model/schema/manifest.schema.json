@@ -929,6 +929,11 @@
           "type": "string",
           "description": "What the standard is and why: shown by reports and `seikika describe`."
         },
+        "expectedInventory": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portal-relative JSON file listing the subjects this scorecard must evaluate."
+        },
         "rationale": {
           "type": "string",
           "description": "Why it matters: the outcome it protects or the failure it prevents, beyond what it checks and how to fix it. Reports show it beside the rule or scorecard."

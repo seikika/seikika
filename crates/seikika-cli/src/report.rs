@@ -22,6 +22,7 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod connector;
+mod coverage;
 pub(crate) mod tree;
 use connector::resync;
 
@@ -1268,6 +1269,7 @@ struct Verdict {
     code: u8,
     summary: String,
     written: bool,
+    coverage: BTreeMap<String, coverage::Coverage>,
     comparison: Comparison,
     /// Regressions `--accept` recorded (an intended change to those scorecards).
     accepted: Vec<Change>,
@@ -1284,6 +1286,7 @@ impl Verdict {
             code: 0,
             summary: String::new(),
             written: false,
+            coverage: BTreeMap::new(),
             comparison: Comparison::default(),
             accepted: Vec::new(),
             held: Vec::new(),
@@ -1555,7 +1558,7 @@ fn ratchet(
     m: &seikika_model::Manifest,
     d: &Derived,
     now: &Value,
-    policy: &NewPolicy,
+    coverage_blocked: bool,
     holds: &GateHolds,
 ) -> Result<Verdict, String> {
     check_accept(o, m)?;
@@ -1577,12 +1580,20 @@ fn ratchet(
     };
     let mut v = Verdict::new(now, starts);
     let Some(b) = before else {
+        if coverage_blocked {
+            return Ok(v);
+        }
         return initialize_baseline(o, path, now, holds, v, &write);
     };
-    v.comparison = compare_with(&b["results"], now, policy, &compact);
+    v.comparison = compare_with(&b["results"], now, &new_policy(m), &compact);
     mark_known(&mut v.comparison.regressions, &b["evidence"]);
     explain_regressions(&mut v.comparison, &b["results"], now, m, d);
     apply_holds(&mut v, holds);
+    if coverage_blocked {
+        v.summary = change_lines(&v, m, d).join("\n");
+        v.summary.push('\n');
+        return Ok(v);
+    }
     (v.accepted, v.comparison.regressions) = std::mem::take(&mut v.comparison.regressions)
         .into_iter()
         .partition(|r| o.accept.contains(&r.scorecard));
@@ -1716,6 +1727,7 @@ fn against(
         code: 0,
         summary: String::new(),
         written: false,
+        coverage: BTreeMap::new(),
         comparison: compare_with(&before, now, &new_policy(m), &BTreeSet::new()),
         accepted: Vec::new(),
         held: Vec::new(),
@@ -1764,6 +1776,9 @@ fn verdict_json(o: &Options, v: &Verdict, publish_case: impl Fn(&str) -> bool) -
         "accepted": list(&v.accepted),
         "changes": list(&v.comparison.other),
     });
+    if !v.coverage.is_empty() {
+        doc["coverage"] = json!(v.coverage);
+    }
     if !v.held.is_empty() {
         doc["heldRegressions"] = json!(list(&v.held));
         doc["counterfactualResult"] = json!("regressed");
@@ -1877,6 +1892,39 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
     })
 }
 
+fn gate_verdict(
+    o: &Options,
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    now: &Value,
+    decisions: &LocalDecisions,
+) -> Result<Verdict, String> {
+    let holds = decisions.holds(m);
+    let coverage = coverage::evaluate(root, m, d);
+    let advisory = advisory(m);
+    let blocked = coverage
+        .iter()
+        .any(|(card, row)| row.status != "complete" && !advisory.contains(card));
+    let mut v = match (&o.baseline, &o.against) {
+        (_, Some(rev)) => against(o, rev, m, d, now, &holds)?,
+        (Some(path), None) => ratchet(o, path, m, d, now, blocked, &holds)?,
+        (None, None) if !o.accept.is_empty() => {
+            return Err("--accept needs --baseline and --update".into());
+        }
+        (None, None) => Verdict::new(now, Map::new()),
+    };
+    if blocked && v.code == 0 {
+        v.result = "incomplete";
+        v.code = 1;
+    }
+    v.coverage = coverage;
+    for (card, row) in &v.coverage {
+        v.summary.push_str(&row.summary(card));
+    }
+    Ok(v)
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
     let tree::Evaluation {
         root,
@@ -1887,15 +1935,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
-    let holds = decisions.holds(&m);
-    let v = match (&o.baseline, &o.against) {
-        (_, Some(rev)) => against(o, rev, &m, &d, &now, &holds)?,
-        (Some(path), None) => ratchet(o, path, &m, &d, &now, &new_policy(&m), &holds)?,
-        (None, None) if !o.accept.is_empty() => {
-            return Err("--accept needs --baseline and --update".into());
-        }
-        (None, None) => Verdict::new(&now, Map::new()),
-    };
+    let v = gate_verdict(o, &root, &m, &d, &now, &decisions)?;
     if o.verdict.is_some() {
         save_verdict(o, &verdict_json(o, &v, |_| true));
     }
@@ -1937,6 +1977,13 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "snapshot" if o.tree => web,
         "md" => {
             let mut body = markdown(&m, &d, o.all);
+            if !v.coverage.is_empty() {
+                body.push_str("\n## Expected subject coverage\n\n");
+                for (card, row) in &v.coverage {
+                    body.push_str("- ");
+                    body.push_str(&row.summary(card));
+                }
+            }
             if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
                 decisions_md(&mut body, &local);
             }
@@ -1971,6 +2018,9 @@ fn report_json(
         "results":now,
         "campaigns":campaign_defs(m,d,&v.starts)
     });
+    if !v.coverage.is_empty() {
+        doc["coverage"] = json!(v.coverage);
+    }
     if let Some(publication) = decisions.publication(d, m, |_, _| true) {
         doc["rebellion"] = publication;
     }

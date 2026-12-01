@@ -307,6 +307,9 @@ pub struct Scorecard {
     pub track: Option<String>,
     pub levels: Vec<String>,
     pub applies_to: Option<String>,
+    /// Portal-relative expected subjects file for report coverage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_inventory: Option<String>,
     /// Why the standard matters: the outcome it protects, for readers deciding whether to care.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rationale: Option<String>,
