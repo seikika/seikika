@@ -9,12 +9,17 @@
   },
   "scripts": {
     "build": "pnpm --filter seikika-portal-ui build && pnpm --filter @seikika/astro-report build",
-    "check": "pnpm --filter @seikika/ui check && pnpm --filter seikika-portal-ui check && pnpm --filter @seikika/astro-report check && pnpm check:packages",
+    "check": "pnpm --filter @seikika/ui check && pnpm --filter seikika-portal-ui check && pnpm --filter @seikika/astro-report check && pnpm check:packages && pnpm lint:files",
     "check:coupling": "node scripts/check-coupling.mjs",
     "check:packages": "node scripts/check-ui-packages.mjs",
     "storybook": "pnpm --filter @seikika/astro-report storybook",
     "storybook:build": "pnpm --filter @seikika/astro-report build-storybook",
     "storybook:probe": "pnpm --filter @seikika/astro-report probe",
-    "docs:build": "pnpm --filter seikika-site build"
+    "docs:build": "pnpm --filter seikika-site build",
+    "lint:files": "node scripts/lint-language-files.mjs"
+  },
+  "devDependencies": {
+    "npm-package-json-lint": "11.3.0",
+    "stylelint": "18.1.0"
   }
 }
