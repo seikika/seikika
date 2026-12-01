@@ -1,29 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: a1f92ed36edd
+subjectHash: 5f63c0d9a528
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-derive/tests/reference.rs recomputes the reference
-      portal, changes input order and exercises a plan that changes fields,
-      tuples and options. The unchanged recompute checks that the diff has no
-      effects.
+      crates/seikika-derive/tests/reference.rs tests reversed arrival and a
+      lost authorization tuple. It never runs a plan that grants a membership
+      and requires the grant to appear. Omitting a new permission from the
+      plan would hide a change from the reviewer.
+    suggestion: >-
+      Reverse the membership-removal fixture and require the original user,
+      relation and group to appear in the added tuples.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares the serialized outputs
-      with the tracked files and asserts concrete plan edits. I also ran
-      examples/reference-portal/tools/reference.py --check at 752cc5d8 and
-      observed zero assertion failures.
+      crates/seikika-derive/tests/reference.rs checks five exact output files,
+      23 handwritten expectations and an empty plan after reordering. Those
+      checks and the assertion on tuples_removed can all pass if
+      crates/seikika-derive/src/plan.rs always returns empty tuples_added.
+    suggestion: >-
+      Assert the exact gained set and an empty removed set in the reverse
+      plan. Confirm that suppressing or reversing the reported gain fails this
+      test.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked and separately invokes
-      the Python reference model against the committed fixture set.
-      examples/reference-portal/tools/reference.py completed locally without a
-      remote service.
+      .github/workflows/ci.yml runs cargo test --locked and the Python
+      reference model. At 64567c6c all four Rust reference cases passed and
+      examples/reference-portal/tools/reference.py --check reported zero
+      failed assertions against the tracked fixtures.

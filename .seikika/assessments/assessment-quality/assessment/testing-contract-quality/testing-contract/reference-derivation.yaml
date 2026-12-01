@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:reference-derivation
 rubric: assessment-quality
-subjectHash: 54a510d3185f
+subjectHash: e6d2249d0e2d
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
 at: 2026-12-01
@@ -9,28 +9,32 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares five named serialized
-      files, reverses both the batch and record order, and requires an empty
-      plan for equivalent outputs. I reran
-      examples/reference-portal/tools/reference.py --check and observed 23
-      passing assertions.
+      crates/seikika-derive/tests/reference.rs checks a removal with Alice as
+      its user and group:payments as its object. It also compares all five
+      serialized outputs, but never asserts a new membership in tuples_added.
+      The two lists are computed separately in
+      crates/seikika-derive/src/plan.rs.
   - criterion: complete
     verdict: pass
     reason: >-
-      The golden byte comparison, hand-written semantic checks and changed
-      versus unchanged plans in crates/seikika-derive/tests/reference.rs cover
-      the three outcomes named in .seikika/testing/contracts.yaml.
+      The tracked outputs and the reversed batches protect the reference
+      snapshot and the empty-plan case. The reverse transition that grants
+      membership has no direct oracle in
+      crates/seikika-derive/tests/reference.rs. The independently run Python
+      check also rejected a deliberately altered expected/orphans.json, even
+      though all 23 semantic assertions passed.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same three passes. Exact bytes, removed tuples and added
-      options have separate assertions in
-      crates/seikika-derive/tests/reference.rs. .github/workflows/ci.yml also
-      runs the Python oracle and compares the CLI outputs to tracked fixtures.
+      I independently reach fail on risk coverage and oracles and pass on
+      execution. Dropping additions from crates/seikika-derive/src/plan.rs
+      would preserve every tuple assertion in the four passing reference
+      tests. .github/workflows/ci.yml runs the Rust suite and
+      examples/reference-portal/tools/reference.py separately.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary has no failed verdict. The model comparison in
-      examples/reference-portal/tools/reference.py and the expected files
-      named by crates/seikika-derive/tests/reference.rs provide a direct
-      reproduction path.
+      Running the membership fixture in the opposite direction in
+      crates/seikika-derive/tests/reference.rs and asserting the exact gained
+      tuples and empty removed set would expose an omitted or reversed grant.
+      Additional arrival-order samples would exercise a different behavior.

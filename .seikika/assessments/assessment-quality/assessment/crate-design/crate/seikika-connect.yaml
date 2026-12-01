@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connect
 rubric: assessment-quality
-subjectHash: 01b6715ff20c
+subjectHash: f035d08ea751
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -12,27 +12,30 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/lib.rs exports assessment and page_review
-      alongside its transport SDK. crates/seikika-api/src/assess.rs re-exports
-      assessment validation from that crate for portal use.
+      crates/seikika-connect/src/assessment.rs computes criterion_input from
+      rubric fields and entity data. crates/seikika-cli/src/lifecycle.rs uses
+      the result through the API re-export and also calls the connector
+      crate's schema_problems directly.
   - criterion: complete
     verdict: pass
     reason: >-
-      The workspace connector consumes assessment and files in
-      crates/seikika-connector-workspace/src/main.rs. Those caller-facing
-      utilities add obligations beyond the Source implementation shared by
-      both transports in crates/seikika-connect/src/sdk.rs.
+      These consumers establish both the documentation gap in
+      crates/seikika-connect/src/lib.rs and the separate policy
+      responsibility. crates/seikika-connect/src/sdk.rs still exposes the same
+      Source across stdio and remote transports.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      All 19 crate tests passed in my rerun. crates/seikika-connect/src/hub.rs
-      checks timed-out work and disconnected sessions.
-      crates/seikika-connect/src/sarif.rs covers escaped paths while the SDK
-      preserves a common Source contract.
+      In a fixture, changing an unrelated subject hash preserved a title-only
+      input hash. A missing declared value produced a null hash and blocked
+      required CI as unknown. This agrees with
+      crates/seikika-connect/src/assessment.rs and the offline consumer in
+      crates/seikika-cli/src/lifecycle.rs.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Moving shared validation to its owning domain and restricting or
-      documenting caller-facing helpers would address the observed imports in
-      crates/seikika-api/src/assess.rs and
+      A documented shared home for judgment validation and fingerprinting
+      would give crates/seikika-cli/src/lifecycle.rs an interface independent
+      of the connector SDK. Keeping file helpers private to their intended
+      clients addresses the other caller in
       crates/seikika-connector-workspace/src/main.rs.

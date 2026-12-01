@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 16881beae105
+subjectHash: fe2152aa598a
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
@@ -13,10 +13,11 @@ verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-model/src/lib.rs describes loading and validating
-      manifests, which covers the expected_inventory field in
-      crates/seikika-model/src/manifest.rs. The public forge and rebellion
-      modules also implement operations beyond that documented role.
+      crates/seikika-model/src/manifest.rs declares lifecycle policy and
+      criterion evidence fields, and crates/seikika-model/src/validate.rs
+      checks those fields against the kind. This fits the manifest contract in
+      crates/seikika-model/src/lib.rs, but the public forge and rebellion
+      modules still implement operations outside that contract.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
@@ -42,6 +43,8 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-model/tests/reference.rs rejects malformed examples and
-      cross-reference cases. src/rebellion/tests.rs also verifies a corrupt
-      lineage or duplicate binding fails closed.
+      crates/seikika-model/tests/reference.rs verifies malformed manifests and
+      cross-references against expected diagnostics. On the manifest from
+      crates/seikika-cli/tests/assess.rs, seikika validate accepted a known
+      criterion evidence field and rejected an unknown field, a duplicate
+      field and an invalid lifecycle moment.

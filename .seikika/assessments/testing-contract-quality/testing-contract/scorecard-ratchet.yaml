@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 57282f223442
+subjectHash: 3f31d60499b8
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
 at: 2026-12-01
@@ -9,21 +9,21 @@ verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs exercises new failures, existing
-      findings, unknown tool coverage, explicit waivers and delegated holds.
-      The compact-hold scenario keeps unrelated failures visible when a gate
-      is held.
+      crates/seikika-cli/tests/ratchet.rs covers a new failure, existing debt,
+      advisory inventory and an explicitly skipped connector. Its
+      fail_on_unknown_catches_a_missing_tool case distinguishes missing input
+      from a deliberate skip of the same evidence.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks exit code and structured
-      verdict, including held versus effective failures, and compares saved
-      baseline bytes after a refused update. A test also checks that a public
-      export omits private hold evidence.
+      crates/seikika-cli/tests/ratchet.rs requires exit 1 with the precise
+      rule, entity and added evidence on a regression. The advisory inventory
+      case requires exit 0 and the exact missing subject, while strict mode
+      must count the skipped rule as unknown.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml invokes the Rust integration suite through
-      cargo test --locked. crates/seikika-cli/tests/ratchet.rs constructs
-      isolated fixture portals and calls the binary through its normal report
-      command.
+      .github/workflows/ci.yml runs cargo test --locked. At 64567c6c all 13
+      cases in crates/seikika-cli/tests/ratchet.rs passed through the report
+      CLI using disposable portals. The lifecycle CLI fixture in
+      crates/seikika-cli/tests/assess.rs also passed with staged input.
