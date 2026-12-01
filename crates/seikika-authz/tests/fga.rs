@@ -121,3 +121,41 @@ async fn retrying_tuple_publication_converges_after_partial_progress() {
             .unwrap()
     );
 }
+
+#[tokio::test]
+async fn offline_checks_match_openfga_for_distinct_user_id_case() {
+    if !openfga_available() {
+        assert!(std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none());
+        eprintln!("skipping: openfga binary not found (set SEIKIKA_OPENFGA_BIN)");
+        return;
+    }
+    let model = fga_dsl::to_json(
+        "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define member: [user]\n",
+    )
+    .unwrap();
+    let fga = seikika_authz::OpenFga::start(
+        seikika_authz::Datastore::Memory,
+        "case-sensitive-users",
+        model.clone(),
+    )
+    .await
+    .unwrap();
+    fga.write_tuples(
+        &[("user:alice".into(), "member".into(), "group:team".into())],
+        &[],
+    )
+    .await
+    .unwrap();
+    let tuples = vec![
+        serde_json::json!({"user": "user:alice", "relation": "member", "object": "group:team"}),
+    ];
+    let local = seikika_authz::local::Local::new(&model, &tuples);
+    for user in ["user:alice", "user:Alice"] {
+        let server = fga.check(user, "member", "group:team").await.unwrap();
+        assert_eq!(
+            local.check(user, "member", "group:team").unwrap(),
+            server,
+            "{user}"
+        );
+    }
+}
