@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 8a7703ed9afc
+subjectHash: dfa4f138ad2c
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -26,8 +26,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The portable publication rehearsals in .github/workflows/ci.yml passed
-      in job 142937324248 on 8000e521. I reran the 15 release-tools tests and
-      both scripts/test-publication-integrity.py cases. The tagged host
-      fixture still covers interrupted uploads, mismatched bytes and safe
-      retries.
+      Job 142981144823 on #295 passed the release workflow rehearsals. All 15
+      release-tool tests and both loopback registry cases in
+      scripts/test-publication-integrity.py passed at c1332d84. The host
+      fixture and release workflow retain their interrupted-upload,
+      byte-mismatch and retry checks.

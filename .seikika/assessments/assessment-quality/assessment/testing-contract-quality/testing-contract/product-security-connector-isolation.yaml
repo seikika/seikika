@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-connector-isolation
 rubric: assessment-quality
-subjectHash: e66026ffbbcf
+subjectHash: d0aed5129831
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,10 +25,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I verified the required OpenFGA and Landlock step and the startup smoke
-      step succeeded at 8000e521 before the later assessment failure.
-      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK for the kernel
-      test.
+      I verified the #295 Rust job ran the required OpenFGA and Landlock suite
+      and the startup smoke. The kernel checks in
+      crates/seikika-api/src/confine.rs and the readyz assertions in
+      scripts/security-smoke.py address distinct failure modes.
   - criterion: actionable
     verdict: pass
     reason: >-

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 3f598c29a965
+subjectHash: 874ce6719d21
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -24,8 +24,7 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The required release planning step in .github/workflows/ci.yml passed on
-      candidate 8000e521. I reran the 15 release-tools tests, including
-      scripts/release/impact.test.ts and scripts/release/transaction.test.ts.
-      The changes to docs/RELEASING.md add retrospective instructions and
-      leave graph semantics unchanged.
+      The portable and npm release rehearsal passed in job 142981144823 on
+      #295. I reran all 15 release-tool tests at c1332d84, including
+      scripts/release/impact.test.ts. The generated plan still orders archives
+      before images and installers and schedules no npm publication.

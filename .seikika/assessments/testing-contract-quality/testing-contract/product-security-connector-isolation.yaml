@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 3cdf6848e4cb
+subjectHash: 8187eda819df
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -25,8 +25,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The required Linux job in .github/workflows/ci.yml sets
-      SEIKIKA_REQUIRE_LANDLOCK and runs scripts/security-smoke.py. Both steps
-      passed in job 142937324248 before the assessment step. The change to
-      crates/seikika-cli/src/install.rs exposes the existing hex helper within
-      the crate and leaves connector confinement unchanged.
+      Job 142981144823 on #295 passed both the Landlock-dependent suite and
+      scripts/security-smoke.py. The new consumer policy in
+      crates/seikika-cli/src/authoring/preflight/consumer.rs reads and renders
+      recipes without executing them. Connector execution and sandbox
+      configuration are unchanged since the previous qualification.
