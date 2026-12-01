@@ -15,8 +15,11 @@ export default defineConfig({
     starlight({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',
+      favicon: '/favicon.svg',
+      logo: { src: './public/favicon.svg' },
       customCss: ['./src/styles/reader-tasks.css'],
       components: {
+        PageFrame: './src/components/ProjectPageFrame.astro',
         MarkdownContent: './src/components/GuideContent.astro',
         Search: './src/components/SiteSearch.astro',
       },
@@ -28,7 +31,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Start', collapsed: true, items: [
-              'start/quickstart', 'start/install', 'start/run', 'start/portal',
+              'start', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
               'start/versions', 'start/troubleshooting',
             ] },
             { label: 'Operators', collapsed: true, items: [

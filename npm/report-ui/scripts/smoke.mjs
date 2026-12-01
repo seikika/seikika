@@ -126,16 +126,38 @@ try {
 
   await page.goto(docsOrigin);
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://seikika.com/");
+  assert.equal(await page.locator('link[rel="shortcut icon"]').getAttribute("href"), "/favicon.svg");
+  for (const [chapter, lastStage] of [["standards-lifecycle", "Revise"], ["author-sdlc", "Production"]]) {
+    const lifecycle = page.locator(`#${chapter} seikika-lifecycle[data-scroll]`);
+    await lifecycle.locator(".lifecycle-stage").last().evaluate(stage => stage.scrollIntoView({ block: "start" }));
+    await lifecycle.locator("[data-checkpoint][data-active]").getByText(lastStage, { exact: true }).waitFor();
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  assert.equal(await page.locator(".lifecycle-stage pre:visible").count(), 10);
+  assert.equal(await page.locator(".visual-cursor:visible").count(), 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("main").getByRole("link", { name: "Try the quickstart", exact: true }).click();
+  await page.getByRole("heading", { name: "Quickstart", exact: true }).waitFor();
+
+  async function openDocsFromHome() {
+    await page.goto(docsOrigin);
+    await page.getByRole("navigation", { name: "Main", exact: true })
+      .getByRole("link", { name: "Docs", exact: true }).click();
+    await page.getByRole("heading", { name: "Documentation", exact: true }).waitFor();
+  }
+
+  await openDocsFromHome();
   await page.getByRole("main").getByRole("link", { name: "Browse connectors", exact: true }).click();
   await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
   await checkConnectorGuides(page, docsOrigin, root);
-  await page.goto(docsOrigin);
+  await openDocsFromHome();
   await page.getByRole("main").getByRole("link", { name: "Browse standards packages", exact: true }).click();
   await page.getByRole("heading", { name: "Standards package directory", exact: true }).waitFor();
   await checkPackageGuides(page, docsOrigin, root);
   await checkPublicGuides(page, docsOrigin, root);
 
-  await page.goto(docsOrigin);
+  await openDocsFromHome();
   await page.getByRole("main").getByRole("link", { name: "Browse Reference", exact: true }).click();
   await page.getByRole("heading", { name: "Reference", exact: true }).waitFor();
   const sidebar = page.locator("#starlight__sidebar .top-level");
@@ -250,7 +272,7 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       `The grouped organization report fits a ${width}px viewport.`);
   }
-  await page.goto(docsOrigin);
+  await openDocsFromHome();
   await page.locator('button[popovertarget="starlight__sidebar"]').click();
   const mobileReference = page.locator("#starlight__sidebar").getByRole("link", { name: "Reference overview" });
   await mobileReference.focus();

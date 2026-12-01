@@ -1,0 +1,94 @@
+---
+import CalibrationIllustration from './CalibrationIllustration.astro';
+import HomeLifecycles from './HomeLifecycles.astro';
+import '../styles/homepage.css';
+
+const github = 'https://github.com/seikika/seikika';
+const proof = [
+  { label: 'Audit one repository', detail: 'Pick an expectation from a recent review. Decide what a tool can check and what still needs a reviewer.', href: '/start/quickstart/#audit-your-repository' },
+  { label: 'Save a baseline', detail: 'Record the findings you have today in Git.', href: '/start/quickstart/#2-check-the-setup-and-record-a-baseline', sarif: true },
+  { label: 'Catch new findings', detail: 'Compare the next change with that baseline in CI. Show the author what appeared and where to look.', href: '/operators/ci/' },
+];
+---
+
+<div class="project-home">
+  <header class="home-header home-wrap">
+    <a class="home-brand" href="/" aria-label="Seikika home">
+      <img src="/brand/mark.svg" alt="" width="37" height="37" />
+      <span>Seikika</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="/start/">Docs</a>
+      <a href="/report/">Report</a>
+      <a href={github}>GitHub <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
+
+  <main data-pagefind-body>
+    <section class="home-wrap home-hero" aria-labelledby="_top">
+      <div class="home-intro">
+        <h1 id="_top" tabindex="-1">Make engineering standards <em>testable.</em></h1>
+        <p>Seikika is an open-source CLI and developer portal. Use your existing checks, save a baseline in Git, and catch new findings in CI.</p>
+        <div class="home-actions">
+          <a class="home-primary" href="/start/quickstart/">Try the quickstart <span aria-hidden="true">→</span></a>
+          <a class="home-link" href="/report/">See Seikika’s own report <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="home-figure">
+        <CalibrationIllustration />
+        <div class="home-example">
+          <div class="home-example-label"><a href="/start/quickstart/#3-break-a-link-and-catch-the-regression">Quickstart example</a><span>New finding</span></div>
+          <pre><code>✗ worse   doc:README.md · docs
+    links-resolve: + portal.md</code></pre>
+          <p class="home-example-summary">README.md now links to a missing portal.md.</p>
+        </div>
+      </div>
+    </section>
+
+    <HomeLifecycles overview />
+
+    <section class="home-wrap home-workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">Start with the checks you already run.</h2>
+      <ol>
+        {proof.map((step) => (
+          <li>
+            <h3><a href={step.href}>{step.label} <span aria-hidden="true">→</span></a></h3>
+            <p>{step.detail}{step.sarif && <> Bring in results from existing linters or scanners <a href="/packages/sarif/">via SARIF</a>.</>}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="home-portal" aria-labelledby="portal-title">
+      <div class="home-wrap home-portal-grid">
+        <div>
+          <h2 id="portal-title">Trace a result back to its source.</h2>
+          <p>Share findings and ownership evidence across repositories in the developer portal. In this example, a service descriptor names Payments as the owner. The portal shows where that claim came from and how CODEOWNERS verifies it.</p>
+          <div class="home-portal-links">
+            <a href="/connectors/git-files/example/">Open the ownership example <span aria-hidden="true">→</span></a>
+            <a href="/demo/organization/">Browse public organization scorecards <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <figure>
+          <a href="/connectors/screens/git-files.png" aria-label="View full-size Payments API report capture">
+            <img src="/connectors/screens/git-files.png" width="1215" height="405" decoding="async" alt="Payments API report overview shows Payments as the verified owner and lists the repository checks." />
+          </a>
+          <figcaption>Payments API · Reference portal fixture</figcaption>
+        </figure>
+      </div>
+    </section>
+    <HomeLifecycles />
+  </main>
+
+  <footer class="home-wrap home-footer">
+    <a class="home-brand" href="/" aria-label="Seikika home">
+      <img src="/brand/mark.svg" alt="" width="28" height="28" />
+      <span>Seikika</span>
+    </a>
+    <nav aria-label="Footer">
+      <a href="/philosophy/">Project charter</a>
+      <a href="/start/">Docs</a>
+      <a href={github}>GitHub</a>
+    </nav>
+  </footer>
+</div>
