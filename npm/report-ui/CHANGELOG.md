@@ -1,5 +1,11 @@
 # @seikika/astro-report
 
+## 0.3.0
+
+### Minor Changes
+
+- Assign scorecards and rubric assessments to lifecycle stages and inspect the results in the CLI or exported portal. Reuse current criterion judgments across stages.
+
 ## 0.2.0
 
 ### Minor Changes

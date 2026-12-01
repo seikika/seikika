@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.4.0
+
+### Minor Changes
+
+- Plan releases across Cargo, npm, Seikika packages and Actions. Version Packages explains inferred changes, embedded outputs and publication prerequisites.
+- Scorecards can require a reviewed inventory of expected subjects. Reports identify missing or skipped subjects, and the gate refuses to record an incomplete baseline.
+- Assign scorecards and rubric assessments to lifecycle stages and inspect the results in the CLI or exported portal. Reuse current criterion judgments across stages.
+- SARIF consumers can pass a portal-relative expectedInventory roster to check that every enrolled file received a score.
+
+### Patch Changes
+
+- Clarify that skills preflight takes one file or one catalog entity per invocation.
+- Attach SARIF findings to the covered file when its artifact URI contains escaped characters such as spaces. Path preflight now shows the scorecards for files already observed by a local runner connector.
+- Require explicit shared authentication and authorization settings, coordinate catalog permissions across replicas, and persist action confirmation and recovery before reporting success.
+
 ## 0.3.0
 
 ### Minor Changes
