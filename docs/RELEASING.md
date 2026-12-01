@@ -182,6 +182,17 @@ archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.
 
+### Resume GitHub Release hosting
+
+If a tagged **Release** run built every target and failed at **Create GitHub Release**,
+dispatch **Release** from `main` with `resume_run` set to that run ID. Keep the original
+tag and workflow artifacts. The recovery checks that the tag still identifies the
+build commit and that the root Cargo manifest is unchanged. It downloads the original
+artifacts, checks the cargo-dist manifest, and uploads any missing assets to the draft.
+It compares GitHub’s SHA-256 digest for every asset before publishing. A conflicting
+asset stops the run for investigation. After publication the workflow builds the image
+and exercises the released installers using the original source revision.
+
 ## Verify public container access
 
 The image workflow pushes and attests the release tag. GHCR initially makes a new image

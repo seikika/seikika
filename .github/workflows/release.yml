@@ -43,6 +43,11 @@ permissions:
 # will be marked as a prerelease.
 on:
   workflow_dispatch:
+    inputs:
+      resume_run:
+        description: Failed tagged cargo-dist run to finish publishing from main
+        type: string
+        required: false
   pull_request:
   push:
     tags:
@@ -51,7 +56,7 @@ on:
 jobs:
   # Run 'dist plan' (or host) to determine what tasks we need to do
   plan:
-    if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.event_name != 'workflow_dispatch' || (github.ref_type == 'tag' && inputs.resume_run == '')
     runs-on: "ubuntu-22.04"
     permissions:
       "contents": "write"
@@ -317,12 +322,12 @@ jobs:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
           ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
           ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
-          RELEASE_COMMIT: "${{ github.sha }}"
+          RELEASE_TAG: "${{ needs.plan.outputs.tag }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
           echo "$ANNOUNCEMENT_BODY" > $RUNNER_TEMP/notes.txt
 
-          gh release create "${{ needs.plan.outputs.tag }}" --target "$RELEASE_COMMIT" $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
+          gh release create "$RELEASE_TAG" --verify-tag $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
 
   announce:
     needs:
@@ -343,15 +348,55 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+  recover-host:
+    if: >-
+      github.repository == 'seikika/seikika' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.resume_run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {actions: read, contents: write}
+    concurrency: {group: recover-dist-host, cancel-in-progress: false}
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      sha: ${{ steps.source.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: {node-version: 24, package-manager-cache: false}
+      - id: source
+        name: Verify the producer run and original release tag
+        env: {RESUME_RUN: "${{ inputs.resume_run }}"}
+        run: node scripts/release/dist-host.ts source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: artifacts-*
+          path: ${{ runner.temp }}/dist-assets
+          merge-multiple: true
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Finish the verified release draft
+        env:
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+          RELEASE_SHA: ${{ steps.source.outputs.sha }}
+        run: node scripts/release/dist-host.ts publish "$RUNNER_TEMP/dist-assets"
+
   # dist's post-announce jobs (dist-workspace.toml), patched under allow-dirty:
   # no `secrets: inherit`, because image.yml needs only github.token (zizmor secrets-inherit).
   custom-image:
     needs:
       - plan
       - announce
+      - recover-host
+    if: ${{ always() && (needs.announce.result == 'success' || needs.recover-host.result == 'success') }}
     uses: ./.github/workflows/image.yml
     with:
-      plan: ${{ needs.plan.outputs.val }}
+      plan: ${{ needs.plan.outputs.val || '{}' }}
+      release-tag: ${{ needs.recover-host.outputs.tag }}
+      release-sha: ${{ needs.recover-host.outputs.sha }}
     permissions:
       "attestations": "write"
       "contents": "read"
@@ -362,9 +407,14 @@ jobs:
     needs:
       - plan
       - announce
-    if: ${{ !fromJSON(needs.plan.outputs.val).announcement_is_prerelease }}
+      - recover-host
+    if: >-
+      always() && (needs.recover-host.result == 'success' || (needs.announce.result == 'success' &&
+      !fromJSON(needs.plan.outputs.val || '{}').announcement_is_prerelease))
     uses: ./.github/workflows/mise.yml
     with:
-      plan: ${{ needs.plan.outputs.val }}
+      plan: ${{ needs.plan.outputs.val || '{}' }}
+      release-tag: ${{ needs.recover-host.outputs.tag }}
+      release-sha: ${{ needs.recover-host.outputs.sha }}
     permissions:
       "contents": "read"

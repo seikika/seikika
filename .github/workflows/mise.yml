@@ -6,6 +6,12 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      release-tag:
+        description: Original tag for a recovered release
+        type: string
+      release-sha:
+        description: Verified source commit for a recovered release
+        type: string
       plan:
         description: cargo-dist plan provided by the post-announce job
         type: string
@@ -21,7 +27,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.release-sha || github.sha }}"}
       - name: Read the minimum supported mise version
         id: minimum
         run: |
@@ -49,7 +55,7 @@ jobs:
           mise exec -- python3 scripts/check-mise.py maintainer
       - name: Install the published CLI and workspace connector
         env:
-          RELEASE_TAG: ${{ inputs.plan != '' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
         run: python3 scripts/check-mise.py release "$RELEASE_TAG"
 
   consumer-actions:
@@ -63,11 +69,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.release-sha || github.sha }}"}
       - name: Prepare a fresh starter portal and select the published version
         id: pilot
         env:
-          RELEASE_TAG: ${{ inputs.plan != '' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ inputs.release-tag || (inputs.plan != '' && github.ref_name) || '' }}
         run: |
           version="${RELEASE_TAG#v}"
           if [[ -z "$version" ]]; then
