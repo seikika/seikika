@@ -24,7 +24,7 @@ pub struct Options {
 
 #[derive(Subcommand)]
 enum Operation {
-    /// Discover standards for checkout-relative paths before editing or creating files.
+    /// Discover standards for one checkout-relative file or catalog entity before editing.
     Preflight(preflight::Options),
     /// Print a portable SKILL.md derived from the recipe, guide and loaded scorecard.
     Compile {
