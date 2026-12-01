@@ -22,6 +22,8 @@ On Linux, the [consumer rehearsal](../packages/sarif/tests/coverage.py) used Ruf
 
 The maintainer portal scored all 72 subjects enrolled by the [Git inventory](../.seikika/maintained-python-inventory.py). These checks exercise a package consumer and this project's own policy. Independent team adoption remains open. [Operator instructions](../packages/sarif/README.md#check-whether-every-enrolled-file-was-scored)
 
+Replayed the public SARIF setup in a fresh consumer with an empty package cache, the released v0.4.0 Linux CLI and Runner, and Ruff 0.14.0. Installed the tagged include, installed again with the generated lock and `--frozen`, then ran validation, doctor and the report. The roster in the guide produced two scored subjects. Narrowing the selector to the app directory made CI exit 1 and name the missing job. The tagged fixture tests, HTML report and five-case coverage rehearsal also passed. [Tagged package](https://github.com/seikika/seikika/tree/v0.4.0/packages/sarif)
+
 ## Review a configuration claim through its consumer (2026-11-30)
 
 Added prompts to Definition, Measurement and Conformance in the [community rubric](../sites/good-standard-bad-standard/scoring/rubric.json). The [Expo exercise](../sites/good-standard-bad-standard/src/pages/compatibility.astro) asks a reviewer to judge the original pass-through claim before opening the consumer observations. The scored criteria, eight-point denominator and ten previously adjudicated calibration cases retain their v1 meanings.
