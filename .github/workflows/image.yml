@@ -7,6 +7,12 @@ name: image
 on:
   workflow_call:
     inputs:
+      release-tag:
+        description: Original tag for a recovered release
+        type: string
+      release-sha:
+        description: Verified source commit for a recovered release
+        type: string
       plan:
         description: >-
           dist's plan manifest, which dist passes to every post-announce job. The
@@ -27,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: image-${{ inputs.tag || github.ref_name }}
+      group: image-${{ inputs.release-tag || inputs.tag || github.ref_name }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -36,11 +42,11 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.release-sha || github.sha }}"}
       - name: The release's Linux binaries, checksum-verified
         id: meta
         env:
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ inputs.release-tag || inputs.tag || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail

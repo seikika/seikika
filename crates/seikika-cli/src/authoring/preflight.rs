@@ -253,7 +253,9 @@ fn lookup_path(
             .output()
             .is_ok_and(|s| s.status.success());
     for c in &lookup.m.connectors {
-        if c.package != "builtin:workspace" || c.runtime != "in-image" || skip.contains(&c.name) {
+        let workspace = c.package == "builtin:workspace";
+        let observed_runner = existing && c.package == "builtin:runner";
+        if !(workspace || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
         let cfg = seikika_api::connectors::resolve_config(
@@ -268,14 +270,17 @@ fn lookup_path(
         let rel = rel
             .to_string_lossy()
             .replace(std::path::MAIN_SEPARATOR, "/");
-        observed_subjects(lookup, rows, &c.name, &rel);
+        observed_subjects(lookup, rows, &c.name, &rel, workspace);
+        if !workspace {
+            // Runner records can establish path ownership after collection. Only the
+            // Workspace connector has prospective path selectors described by PATH_RECORDS.
+            continue;
+        }
         for &(key, record) in PATH_RECORDS {
             if !c.records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
                 continue;
             }
-            let excluded = ignored
-                || matches(&cfg["exclude"], &rel)?
-                || rel.split('/').rev().skip(1).any(|d| SKIP_DIRS.contains(&d));
+            let excluded = workspace_excludes(&cfg, &rel, ignored)?;
             rows.collections.push(json!({"connector":c.name,"record":record,"state":if excluded {"excluded"} else {"matched"}}));
             if excluded || existing {
                 continue;
@@ -287,12 +292,24 @@ fn lookup_path(
     Ok(())
 }
 
-fn observed_subjects(lookup: &Lookup<'_>, rows: &mut Rows, connector: &str, rel: &str) {
+fn workspace_excludes(cfg: &Value, rel: &str, git_ignored: bool) -> Result<bool, String> {
+    Ok(git_ignored
+        || matches(&cfg["exclude"], rel)?
+        || rel.split('/').rev().skip(1).any(|d| SKIP_DIRS.contains(&d)))
+}
+
+fn observed_subjects(
+    lookup: &Lookup<'_>,
+    rows: &mut Rows,
+    connector: &str,
+    rel: &str,
+    workspace: bool,
+) {
     // Match actual connector identity, including custom maps and renamed entities.
     for (id, e) in &lookup.d.entities {
         if e.records.iter().any(|(source, record, ext)| {
             source == connector
-                && (ext == &format!("{record}:{rel}")
+                && ((workspace && ext == &format!("{record}:{rel}"))
                     || (e.provenance.get("path") == Some(&format!("connector:{connector}"))
                         && e.fields.get("path").and_then(Value::as_str) == Some(rel)))
         }) {

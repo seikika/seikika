@@ -181,6 +181,8 @@ jobs:
         run: >-
           SEIKIKA=target/debug/seikika python3 scripts/take-it-out.py .seikika
           ci-lint maintainer-python maintainer-openssf maintainer-advisories
+          --require-tracked maintainer-python '*.py'
+          ':(top,exclude)experiments/**'
       - name: Seikika for Seikika — agent assessments are valid and briefs build (D79)
         env:
           REQUIRE_FRESH_ASSESSMENTS: ${{ contains(github.event.pull_request.labels.*.name, 'require-fresh-assessments') }}
