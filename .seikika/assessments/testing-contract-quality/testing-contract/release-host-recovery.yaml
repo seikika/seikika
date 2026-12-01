@@ -1,0 +1,33 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:release-host-recovery
+rubric: testing-contract-quality
+subjectHash: e63a54ab331c
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex release integration, model: GPT-6}
+at: 2026-12-01
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      scripts/release/dist-host.test.ts rejects a mismatched producer, a
+      conflicting remote checksum and a corrupted local archive.
+      scripts/test-publication-integrity.py interrupts a two-package upload
+      and resumes it.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      The loopback registry in scripts/test-publication-integrity.py counts
+      real npm writes and computes integrity from the received archive. A
+      conflicting second package and an incorrect version both leave the
+      upload list empty.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      scripts/release/package.json discovers dist-host.test.ts and
+      .github/workflows/ci.yml runs the release-tools and loopback suites.
+      Both passed locally. GitHub transport and permissions still need a
+      hosted run.
+summary: >-
+  The tested recovery operations preserve approved content and prevent
+  duplicate uploads. A successful simulation does not establish a live
+  token has the required permission.

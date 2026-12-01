@@ -82,7 +82,7 @@ async function verified(name: string) {
       );
     return waitForAvailability(() => available(id));
   }
-  const path = new URL(name.replace("/", "%2f") + "/" + pkg.version, registry);
+  const path = new URL(encodeURIComponent(name) + "/" + pkg.version, registry);
   const response = await fetch(path, { signal: AbortSignal.timeout(20000) });
   if (response.status === 404) return false;
   if (!response.ok)
@@ -110,7 +110,7 @@ await publishArtifacts(plan, selected, verified, async (name) => {
     "--ignore-scripts",
   );
   // A successful write may take time to become visible on the read endpoint.
-  const url = new URL(name.replace("/", "%2f") + "/" + pkg.version, registry);
+  const url = new URL(encodeURIComponent(name) + "/" + pkg.version, registry);
   run(
     "curl",
     "--fail",

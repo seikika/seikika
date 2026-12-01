@@ -59,7 +59,7 @@ number=$(gh api --method GET 'repos/{owner}/{repo}/pulls' -f base=main -f state=
   }' "$plan"
   echo
   echo 'See docs/RELEASING.md for checks and retry instructions.'
-} > "$body"
+} >"$body"
 
 if [[ -n "$number" ]]; then
   gh api --method PATCH "repos/{owner}/{repo}/pulls/$number" -F "body=@$body" --silent

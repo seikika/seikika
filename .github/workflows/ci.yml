@@ -36,9 +36,6 @@ jobs:
           if test -n "$changed"; then
             echo '::notice file=.seikika/waivers.yaml::Review release workflow security waivers against the changed cargo-dist configuration or template.'
           fi
-      - name: Verify rebuilt Version Packages outputs against the candidate
-        if: github.head_ref == 'changeset-release/version-packages'
-        run: node scripts/release/apply.ts --check-outputs
       - name: Portable and npm release planning and workflow rehearsals
         run: |
           pnpm --filter seikika-release-tools check

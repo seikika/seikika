@@ -13,6 +13,12 @@ SCRIPTS = Path(__file__).resolve().parent
 BRANCH = "changeset-release/version-packages"
 
 
+class CandidateOutputs(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs on the rebuilt Version Packages PR")
+    def test_reviewed_output_digests_match_the_rebuilt_candidate(self):
+        subprocess.run(["node", SCRIPTS / "release/apply.ts", "--check-outputs"], cwd=SCRIPTS.parent, check=True)
+
+
 class VersionWorkflow(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

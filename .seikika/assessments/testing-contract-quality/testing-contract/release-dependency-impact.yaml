@@ -1,0 +1,32 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:release-dependency-impact
+rubric: testing-contract-quality
+subjectHash: 4cc4db2a3925
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex release integration, model: GPT-6}
+at: 2026-12-01
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      scripts/release/impact.test.ts checks reciprocal edges and all directed
+      three-node topologies. scripts/test-npm-changesets.py exercises a mixed
+      SDK cascade, unchanged UI bytes, and invalid plans without writes.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/test-npm-changesets.py builds a Rust executable and checks the
+      version reported after installing local npm tarballs in a clean
+      consumer. scripts/release/hosted-order.test.ts rejects a schedule the
+      hosted jobs cannot execute.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      The release-tools check and scripts/test-npm-changesets.py ran locally
+      without a public publish. .github/workflows/ci.yml invokes both; the
+      candidate-only digest check is exercised on the reserved PR and also
+      passed in a disposable candidate checkout.
+summary: >-
+  Planner and consumer observations cover the configured relationships. A
+  new distribution service still needs a verifier and publication
+  authorization.
