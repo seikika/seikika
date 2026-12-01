@@ -1,0 +1,82 @@
+connectors:
+  - name: release-attempts
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: release-attempts
+      jobs:
+        - name: release-attempts
+          command: ${param:evidenceCommand}
+          parse: ndjson
+          kinds: [attempt]
+    records: [attempt]
+kinds:
+  - name: ReleaseAttempt
+    description: One authorized release, including a failed or partial publication.
+    identityFrom: [connector:release-attempts]
+    sources: {default: [connector:release-attempts]}
+    fields:
+      hash:
+        type: string
+        description: Twelve hex digits identifying this release record.
+      title: {type: string, description: Reviewed release identifier.}
+      owner:
+        type: string
+        description: Team responsible for the retrospective.
+      source: {type: string, description: Link to the release authorization.}
+      revision: {type: string, description: Immutable source revision.}
+      openedAt: {type: string, description: When the candidate opened.}
+      mergedAt: {type: string, description: When publication was authorized.}
+      dueDate:
+        type: string
+        description: Last UTC calendar date for an on-time review.
+      delivery:
+        type: object
+        description: Observed publication times, attempts and outcomes.
+    map:
+    - from: release-attempts/attempt
+      id: "'release:' + record.id"
+      set: record
+scorecards:
+  - name: release-retrospective
+    kind: ReleaseAttempt
+    title: Release retrospective coverage
+    owner: ${param:owner}
+    expectedInventory: ${param:expectedInventory}
+    lifecycle: {audit: required}
+    levels: [enrolled]
+    rules:
+    - name: accountable
+      level: enrolled
+      check: >-
+        entity.owner != '' && entity.source != '' && entity.revision != '' &&
+        entity.dueDate != ''
+      evidence: '[entity.owner, entity.source, entity.dueDate]'
+      rationale: >-
+        Every attempt needs an owner who can find the source and review
+        deadline.
+      fix: Provide the release owner, source, revision and deadline.
+rubrics:
+  - name: release-learning
+    kind: ReleaseAttempt
+    lifecycle: {audit: required}
+    description: Review delivery evidence and record what the team learned.
+    criteria:
+    - name: intervention
+      question: What needed human intervention and how did that affect delivery?
+      guidance: >-
+        Cite observed timing, retries or repairs and explain the operator
+        experience. A difficult release can earn pass for a candid account.
+      evidenceFields: [source, openedAt, mergedAt, delivery]
+    - name: next-release
+      question: What should we repeat or change on the next release, and why?
+      guidance: >-
+        Name an owner for an action or explain why continuing the current
+        practice makes sense.
+      evidenceFields: [revision, delivery]
+    - name: prior-learning
+      question: Did the previous improvement help this release?
+      guidance: >-
+        Cite the previous action and its outcome, or explain why comparison is
+        unavailable.
+      evidenceFields: [source, delivery]

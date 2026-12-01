@@ -1,0 +1,35 @@
+name: Release retrospective audit
+
+on:
+  schedule: [{cron: 23 9 * * *}]
+  workflow_dispatch:
+  pull_request: {types: [closed], branches: [main]}
+
+permissions: {contents: read}
+
+jobs:
+  audit:
+    if: >-
+      github.repository == 'seikika/seikika' && (github.event_name !=
+      'pull_request' || (github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref ==
+      'changeset-release/version-packages'))
+    concurrency: {group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read, pull-requests: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: 24, package-manager-cache: false}
+      - uses: ./actions/setup # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {seikika-version: 0.4.0}
+      - name: Reconcile merged release attempts
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: node scripts/retrospectives/github.mts
+      - name: Audit retrospective coverage and deadlines
+        run: |
+          set -o pipefail
+          node scripts/retrospectives/audit.mts | tee -a "$GITHUB_STEP_SUMMARY"
