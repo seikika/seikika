@@ -9,8 +9,10 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::{Child, Command};
 
-pub type Tuple = (String, String, String); // (user, relation, object)
+/// An OpenFGA tuple in `(user, relation, object)` order.
+pub type Tuple = (String, String, String);
 
+/// The datastore used by the supervised OpenFGA server.
 #[derive(Debug, Clone)]
 pub enum Datastore {
     Memory,
@@ -329,6 +331,7 @@ impl OpenFga {
         Ok(())
     }
 
+    /// Write a model to the current store and return its authorization model ID.
     pub async fn write_model(&self, model: &Value) -> Result<String, String> {
         let r = self
             .call(
@@ -409,6 +412,7 @@ impl OpenFga {
         Ok(())
     }
 
+    /// Check a relation using the current model; a missing `allowed` value denies access.
     pub async fn check(&self, user: &str, relation: &str, object: &str) -> Result<bool, String> {
         let body = json!({"tuple_key": {"user": user, "relation": relation, "object": object}, "authorization_model_id": self.model_id});
         let r = self
@@ -443,6 +447,7 @@ impl OpenFga {
         Ok(out)
     }
 
+    /// List matching objects of the given type in sorted order using the current model.
     pub async fn list_objects(
         &self,
         user: &str,

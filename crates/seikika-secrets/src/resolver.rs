@@ -10,7 +10,7 @@ use crate::config::{BackendConfig, SecretsConfig};
 use crate::error::{SecretError, warn_unresolved};
 
 #[cfg(feature = "remote")]
-use crate::http::default_http;
+use crate::http::{SharedHttp, default_http};
 
 /// Ordered list of backends; first `Some` wins.
 pub struct SecretResolver {
@@ -29,7 +29,105 @@ impl Default for SecretResolver {
     }
 }
 
+/// Construct one configured backend; a file backend without a directory is skipped.
+fn configured_backend(
+    config: &BackendConfig,
+    #[cfg(feature = "remote")] _http: &SharedHttp,
+) -> Result<Option<Arc<dyn SecretBackend>>, SecretError> {
+    let backend: Option<Arc<dyn SecretBackend>> = match config {
+        BackendConfig::Env => Some(Arc::new(EnvBackend::process())),
+        BackendConfig::File { dir } => dir
+            .clone()
+            .or_else(|| std::env::var("SEIKIKA_SECRETS_DIR").ok().map(Into::into))
+            .map(|dir| Arc::new(FileBackend::new(dir)) as Arc<dyn SecretBackend>),
+        #[cfg(feature = "vault")]
+        BackendConfig::Vault {
+            address,
+            mount,
+            prefix,
+            map,
+        } => {
+            let address = vault_address(address)?;
+            Some(Arc::new(crate::backends::vault::VaultBackend::from_config(
+                address,
+                mount.clone(),
+                prefix.clone(),
+                map.clone(),
+                _http.clone(),
+            )))
+        }
+        #[cfg(feature = "aws")]
+        BackendConfig::AwsSecretsManager {
+            region,
+            endpoint,
+            map,
+        } => Some(Arc::new(
+            crate::backends::aws::AwsSecretsManager::from_config(
+                region.clone(),
+                endpoint.clone(),
+                map.clone(),
+                _http.clone(),
+            ),
+        )),
+        #[cfg(feature = "gcp")]
+        BackendConfig::GcpSecretManager {
+            project,
+            endpoint,
+            map,
+        } => {
+            let project = gcp_project(project)?;
+            Some(Arc::new(
+                crate::backends::gcp::GcpSecretManager::from_config(
+                    project,
+                    endpoint.clone(),
+                    map.clone(),
+                    _http.clone(),
+                ),
+            ))
+        }
+        #[cfg(feature = "azure")]
+        BackendConfig::AzureKeyVault {
+            vault_url,
+            endpoint,
+            map,
+        } => Some(Arc::new(
+            crate::backends::azure::AzureKeyVault::from_config(
+                vault_url.clone(),
+                endpoint.clone(),
+                map.clone(),
+                _http.clone(),
+            ),
+        )),
+    };
+    Ok(backend)
+}
+
+/// Choose the Vault address from the manifest, then the supported environment variables.
+#[cfg(feature = "vault")]
+fn vault_address(configured: &Option<String>) -> Result<String, SecretError> {
+    configured
+        .clone()
+        .or_else(|| std::env::var("SEIKIKA_VAULT_ADDR").ok())
+        .or_else(|| std::env::var("VAULT_ADDR").ok())
+        .ok_or_else(|| SecretError::Config("vault backend needs address / VAULT_ADDR".into()))
+}
+
+/// Choose the GCP project from the manifest, then the supported environment variables.
+#[cfg(feature = "gcp")]
+fn gcp_project(configured: &Option<String>) -> Result<String, SecretError> {
+    configured
+        .clone()
+        .or_else(|| std::env::var("SEIKIKA_GCP_SECRETS_PROJECT").ok())
+        .or_else(|| std::env::var("GOOGLE_CLOUD_PROJECT").ok())
+        .ok_or_else(|| {
+            SecretError::Config(
+                "gcp_secret_manager needs project / SEIKIKA_GCP_SECRETS_PROJECT".into(),
+            )
+        })
+}
+
 impl SecretResolver {
+    /// Create a resolver that tries the supplied backends in order, with no refs or required flag.
     pub fn new(backends: Vec<Arc<dyn SecretBackend>>) -> Self {
         Self {
             backends,
@@ -38,112 +136,38 @@ impl SecretResolver {
         }
     }
 
+    /// Replace logical-name mappings with the supplied provider URI references.
     pub fn with_refs(mut self, refs: std::collections::BTreeMap<String, String>) -> Self {
         self.refs = refs;
         self
     }
 
+    /// Set whether unresolved placeholders are errors during configuration expansion.
     pub fn with_required(mut self, required: bool) -> Self {
         self.required = required;
         self
     }
 
+    /// Return whether unresolved placeholders fail configuration expansion.
     pub fn required(&self) -> bool {
         self.required
     }
 
+    /// Build the configured backend chain, using environment defaults and an env fallback.
+    ///
+    /// Returns an error if a required provider setting or the shared HTTP client is unavailable.
     pub fn from_env_and_config(cfg: &SecretsConfig) -> Result<Self, SecretError> {
         let mut backends: Vec<Arc<dyn SecretBackend>> = Vec::new();
         #[cfg(feature = "remote")]
         let http = default_http()?;
 
-        for b in &cfg.backends {
-            match b {
-                BackendConfig::Env => backends.push(Arc::new(EnvBackend::process())),
-                BackendConfig::File { dir } => {
-                    if let Some(dir) = dir {
-                        backends.push(Arc::new(FileBackend::new(dir.clone())));
-                    } else if let Ok(d) = std::env::var("SEIKIKA_SECRETS_DIR") {
-                        backends.push(Arc::new(FileBackend::new(d)));
-                    }
-                }
-                #[cfg(feature = "vault")]
-                BackendConfig::Vault {
-                    address,
-                    mount,
-                    prefix,
-                    map,
-                } => {
-                    let addr = address
-                        .clone()
-                        .or_else(|| std::env::var("SEIKIKA_VAULT_ADDR").ok())
-                        .or_else(|| std::env::var("VAULT_ADDR").ok())
-                        .ok_or_else(|| {
-                            SecretError::Config("vault backend needs address / VAULT_ADDR".into())
-                        })?;
-                    backends.push(Arc::new(crate::backends::vault::VaultBackend::from_config(
-                        addr,
-                        mount.clone(),
-                        prefix.clone(),
-                        map.clone(),
-                        http.clone(),
-                    )));
-                }
-                #[cfg(feature = "aws")]
-                BackendConfig::AwsSecretsManager {
-                    region,
-                    endpoint,
-                    map,
-                } => {
-                    backends.push(Arc::new(
-                        crate::backends::aws::AwsSecretsManager::from_config(
-                            region.clone(),
-                            endpoint.clone(),
-                            map.clone(),
-                            http.clone(),
-                        ),
-                    ));
-                }
-                #[cfg(feature = "gcp")]
-                BackendConfig::GcpSecretManager {
-                    project,
-                    endpoint,
-                    map,
-                } => {
-                    let project = project
-                        .clone()
-                        .or_else(|| std::env::var("SEIKIKA_GCP_SECRETS_PROJECT").ok())
-                        .or_else(|| std::env::var("GOOGLE_CLOUD_PROJECT").ok())
-                        .ok_or_else(|| {
-                            SecretError::Config(
-                                "gcp_secret_manager needs project / SEIKIKA_GCP_SECRETS_PROJECT"
-                                    .into(),
-                            )
-                        })?;
-                    backends.push(Arc::new(
-                        crate::backends::gcp::GcpSecretManager::from_config(
-                            project,
-                            endpoint.clone(),
-                            map.clone(),
-                            http.clone(),
-                        ),
-                    ));
-                }
-                #[cfg(feature = "azure")]
-                BackendConfig::AzureKeyVault {
-                    vault_url,
-                    endpoint,
-                    map,
-                } => {
-                    backends.push(Arc::new(
-                        crate::backends::azure::AzureKeyVault::from_config(
-                            vault_url.clone(),
-                            endpoint.clone(),
-                            map.clone(),
-                            http.clone(),
-                        ),
-                    ));
-                }
+        for backend in &cfg.backends {
+            if let Some(backend) = configured_backend(
+                backend,
+                #[cfg(feature = "remote")]
+                &http,
+            )? {
+                backends.push(backend);
             }
         }
 
@@ -158,6 +182,9 @@ impl SecretResolver {
         })
     }
 
+    /// Resolve a logical name through its reference or the backend chain.
+    ///
+    /// Returns `None` when no backend has it, or the last hard backend error if none succeeds.
     pub fn get(&self, logical: &str) -> Result<Option<SecretBytes>, SecretError> {
         // Escape-hatch URI in refs or inline `scheme:…` logical names.
         let lookup = self
@@ -374,6 +401,31 @@ mod tests {
             file_only.get("my-secret").unwrap().unwrap().expose(),
             "from-file"
         );
+    }
+
+    #[test]
+    fn configured_file_backends_keep_order_refs_and_required_policy() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        std::fs::write(first.path().join("key"), "first").unwrap();
+        std::fs::write(second.path().join("key"), "second").unwrap();
+        let config = SecretsConfig {
+            required: true,
+            backends: vec![
+                BackendConfig::File {
+                    dir: Some(first.path().to_owned()),
+                },
+                BackendConfig::File {
+                    dir: Some(second.path().to_owned()),
+                },
+            ],
+            refs: BTreeMap::from([("alias".into(), "file:key".into())]),
+        };
+        let resolver = SecretResolver::from_env_and_config(&config).unwrap();
+        assert!(resolver.required());
+        assert_eq!(resolver.get("key").unwrap().unwrap().expose(), "first");
+        assert_eq!(resolver.get("alias").unwrap().unwrap().expose(), "first");
+        assert!(resolver.get("missing").unwrap().is_none());
     }
 
     #[test]

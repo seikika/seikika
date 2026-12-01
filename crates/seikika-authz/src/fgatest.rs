@@ -80,6 +80,7 @@ pub struct Report {
 }
 
 impl Report {
+    /// Return whether every recorded assertion passed.
     pub fn ok(&self) -> bool {
         self.failures.is_empty()
     }

@@ -57,14 +57,17 @@ fn user_record(u: &Value) -> Value {
     json!({"type": "record", "kind": "user", "externalId": format!("idp:user/{login}"), "data": {"login": login, "name": name, "email": email}})
 }
 
-fn group_record(app: &App, g: &Value) -> Value {
+fn group_record(app: &App, g: &Value) -> Result<Value, StatusCode> {
     let display = g["displayName"].as_str().unwrap_or_default();
     let ext = &g[EXT];
     let slug = ext["slug"]
         .as_str()
         .map(str::to_owned)
         .unwrap_or_else(|| display.to_lowercase().replace(' ', "-"));
-    let users = app.users.lock().unwrap();
+    let users = app
+        .users
+        .lock()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let members: Vec<Value> = g["members"]
         .as_array()
         .into_iter()
@@ -83,7 +86,9 @@ fn group_record(app: &App, g: &Value) -> Value {
             data[k] = json!(v);
         }
     }
-    json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data})
+    Ok(
+        json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data}),
+    )
 }
 
 async fn send(app: &App, msgs: Vec<Value>) -> Result<(), Response> {
@@ -105,12 +110,22 @@ async fn upsert(
     body["id"] = json!(id);
     let msg = match resource.as_str() {
         "Users" => {
-            app.users.lock().unwrap().insert(id.clone(), body.clone());
+            let Ok(mut users) = app.users.lock() else {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            };
+            users.insert(id.clone(), body.clone());
             user_record(&body)
         }
         "Groups" => {
-            app.groups.lock().unwrap().insert(id.clone(), body.clone());
-            group_record(&app, &body)
+            let msg = match group_record(&app, &body) {
+                Ok(msg) => msg,
+                Err(status) => return status.into_response(),
+            };
+            let Ok(mut groups) = app.groups.lock() else {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            };
+            groups.insert(id.clone(), body.clone());
+            msg
         }
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
@@ -149,10 +164,25 @@ async fn remove(
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let msg = match resource.as_str() {
-        "Users" => app.users.lock().unwrap().remove(&id).map(|u| json!({"type": "delete", "kind": "user", "externalId": user_record(&u)["externalId"]})),
+        "Users" => {
+            let Ok(mut users) = app.users.lock() else {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            };
+            users.remove(&id).map(|u| json!({"type": "delete", "kind": "user", "externalId": user_record(&u)["externalId"]}))
+        }
         "Groups" => {
-            let g = app.groups.lock().unwrap().remove(&id);
-            g.map(|g| json!({"type": "delete", "kind": "group", "externalId": group_record(&app, &g)["externalId"]}))
+            let Ok(mut groups) = app.groups.lock() else {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            };
+            let Some(group) = groups.get(&id) else {
+                return StatusCode::NOT_FOUND.into_response();
+            };
+            let record = match group_record(&app, group) {
+                Ok(record) => record,
+                Err(status) => return status.into_response(),
+            };
+            groups.remove(&id);
+            Some(json!({"type": "delete", "kind": "group", "externalId": record["externalId"]}))
         }
         _ => None,
     };
@@ -174,8 +204,14 @@ async fn fetch(
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let found = match resource.as_str() {
-        "Users" => app.users.lock().unwrap().get(&id).cloned(),
-        "Groups" => app.groups.lock().unwrap().get(&id).cloned(),
+        "Users" => match app.users.lock() {
+            Ok(users) => users.get(&id).cloned(),
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        },
+        "Groups" => match app.groups.lock() {
+            Ok(groups) => groups.get(&id).cloned(),
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        },
         _ => None,
     };
     found.map_or(StatusCode::NOT_FOUND.into_response(), |v| {
@@ -300,6 +336,65 @@ mod tests {
         assert_eq!(authenticated.status(), StatusCode::OK);
     }
 
+    #[tokio::test]
+    async fn poisoned_user_state_returns_server_errors_without_mutating_groups() {
+        let app = Arc::new(app(None));
+        app.groups
+            .lock()
+            .unwrap()
+            .insert("g0".into(), json!({"displayName": "Existing"}));
+        let poison = app.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = poison.users.lock().unwrap();
+            panic!("poison user state");
+        })
+        .join();
+        let headers = HeaderMap::new();
+        let user = fetch(
+            State(app.clone()),
+            Path(("Users".into(), "u1".into())),
+            headers.clone(),
+        )
+        .await;
+        assert_eq!(user.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let group = upsert(
+            State(app.clone()),
+            headers,
+            Path(("Groups".into(), "g1".into())),
+            Json(json!({"displayName": "Team"})),
+        )
+        .await;
+        assert_eq!(group.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let deleted = remove(
+            State(app.clone()),
+            HeaderMap::new(),
+            Path(("Groups".into(), "g0".into())),
+        )
+        .await;
+        assert_eq!(deleted.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let groups = app.groups.lock().unwrap();
+        assert_eq!(groups.len(), 1);
+        assert!(groups.contains_key("g0"));
+    }
+
+    #[tokio::test]
+    async fn poisoned_group_state_returns_server_error() {
+        let app = Arc::new(app(None));
+        let poison = app.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = poison.groups.lock().unwrap();
+            panic!("poison group state");
+        })
+        .join();
+        let response = fetch(
+            State(app),
+            Path(("Groups".into(), "g1".into())),
+            HeaderMap::new(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
     #[test]
     fn group_records_resolve_members_to_logins_and_read_the_extension() {
         let a = app(None);
@@ -312,12 +407,12 @@ mod tests {
             "members": [{"value": "u1"}, {"value": "gone"}],
             EXT: {"parent": "eng", "githubTeam": "acme/platform"}
         });
-        let r = group_record(&a, &g);
+        let r = group_record(&a, &g).unwrap();
         assert_eq!(r["externalId"], "idp:group/platform-team");
         assert_eq!(r["data"]["members"], json!(["ada"]));
         assert_eq!(r["data"]["parent"], "eng");
         assert_eq!(r["data"]["githubTeam"], "acme/platform");
-        let r = group_record(&a, &json!({"displayName": "X", EXT: {"slug": "core"}}));
+        let r = group_record(&a, &json!({"displayName": "X", EXT: {"slug": "core"}})).unwrap();
         assert_eq!(r["externalId"], "idp:group/core");
     }
 }

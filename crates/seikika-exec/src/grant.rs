@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 /// How long a grant is valid after the parent signs it, just before dispatch.
 pub const GRANT_TTL_SECS: u64 = 600;
 
+/// The approval statement a parent signs for one child action run.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Grant {
     pub parent: String,

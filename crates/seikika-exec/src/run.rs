@@ -22,6 +22,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// Confirm tokens are valid for ten minutes (docs/v1-spec.md §6.6).
 pub const TOKEN_TTL_SECS: u64 = 600;
 
+/// Return seconds since the Unix epoch, or zero if the system clock predates it.
 pub fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -182,6 +183,7 @@ pub fn parse_within(s: &str) -> Duration {
     })
 }
 
+/// One timestamped lifecycle event, optionally attributed to a person and accompanied by a note.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Event {
     pub at: String,
@@ -192,6 +194,7 @@ pub struct Event {
     pub note: Option<String>,
 }
 
+/// Approval requirements and decisions recorded for a run.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Approval {
     pub required: bool,
@@ -249,6 +252,7 @@ pub struct Run {
     pub held_before: bool,
 }
 
+/// States in which a run has finished and cannot accept another approval.
 pub const TERMINAL: &[&str] = &[
     "succeeded",
     "failed",
@@ -259,6 +263,7 @@ pub const TERMINAL: &[&str] = &[
 ];
 
 impl Run {
+    /// Return whether the run is in a terminal state.
     pub fn is_terminal(&self) -> bool {
         TERMINAL.contains(&self.state.as_str())
     }
@@ -274,6 +279,7 @@ impl Run {
         });
     }
 
+    /// Record an error and transition the run to `failed`.
     pub fn fail(&mut self, error: impl Into<String>) {
         let e = error.into();
         self.error = Some(e.clone());
@@ -350,6 +356,7 @@ impl Run {
         Ok(done)
     }
 
+    /// Return the approver entries not yet satisfied, in their configured order.
     pub fn pending_approvers(&self) -> Vec<String> {
         self.approval
             .approvers

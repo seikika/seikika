@@ -46,7 +46,79 @@ pub struct Catalog {
     pub index_freshness_seconds: IntGaugeVec,
 }
 
+/// Labelled instrument families, created together before registration.
+struct Labelled {
+    command_duration_seconds: HistogramVec,
+    run_transitions_total: IntCounterVec,
+    authz_checks_total: IntCounterVec,
+    mcp_tool_calls_total: IntCounterVec,
+    connector_lag_seconds: IntGaugeVec,
+    action_runs_total: IntCounterVec,
+    index_freshness_seconds: IntGaugeVec,
+}
+
+impl Labelled {
+    fn new() -> Result<Self, prometheus::Error> {
+        let command_duration_seconds = HistogramVec::new(
+            HistogramOpts::new(
+                names::COMMAND_DURATION_SECONDS,
+                "CLI / admin command duration in seconds",
+            ),
+            &["status"],
+        )?;
+        let run_transitions_total = IntCounterVec::new(
+            Opts::new(
+                names::RUN_TRANSITIONS_TOTAL,
+                "Action-run state transitions (stub until M5)",
+            ),
+            &["state"],
+        )?;
+        let authz_checks_total = IntCounterVec::new(
+            Opts::new(names::AUTHZ_CHECKS_TOTAL, "Authorization check outcomes"),
+            &["decision"],
+        )?;
+        let mcp_tool_calls_total = IntCounterVec::new(
+            Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
+            &["tool", "outcome"],
+        )?;
+        let connector_lag_seconds = IntGaugeVec::new(
+            Opts::new(
+                names::CONNECTOR_LAG_SECONDS,
+                "Connector freshness lag in seconds",
+            ),
+            &["connector", "kind"],
+        )?;
+        let action_runs_total = IntCounterVec::new(
+            Opts::new(
+                names::ACTION_RUNS_TOTAL,
+                "Action runs by action and state (stub until M5)",
+            ),
+            &["action", "state"],
+        )?;
+        let index_freshness_seconds = IntGaugeVec::new(
+            Opts::new(
+                names::INDEX_FRESHNESS_SECONDS,
+                "Search/index freshness in seconds",
+            ),
+            &["index"],
+        )?;
+
+        Ok(Self {
+            command_duration_seconds,
+            run_transitions_total,
+            authz_checks_total,
+            mcp_tool_calls_total,
+            connector_lag_seconds,
+            action_runs_total,
+            index_freshness_seconds,
+        })
+    }
+}
+
 impl Catalog {
+    /// Create a registry with the catalog instruments and initialized labelled stubs.
+    ///
+    /// Returns an error if an instrument cannot be created or registered.
     pub fn new() -> Result<Self, prometheus::Error> {
         let registry = Registry::new();
         let ingest_records = IntCounter::with_opts(Opts::new(
@@ -77,81 +149,21 @@ impl Catalog {
         } else {
             None
         };
-        let command_duration_seconds = HistogramVec::new(
-            HistogramOpts::new(
-                names::COMMAND_DURATION_SECONDS,
-                "CLI / admin command duration in seconds",
-            ),
-            &["status"],
-        )?;
-        let run_transitions_total = IntCounterVec::new(
-            Opts::new(
-                names::RUN_TRANSITIONS_TOTAL,
-                "Action-run state transitions (stub until M5)",
-            ),
-            &["state"],
-        )?;
-        let authz_checks_total = IntCounterVec::new(
-            Opts::new(names::AUTHZ_CHECKS_TOTAL, "Authorization check outcomes"),
-            &["decision"],
-        )?;
-        let mcp_tool_calls_total = IntCounterVec::new(
-            Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
-            &["tool", "outcome"],
-        )?;
-        let connector_lag_seconds = IntGaugeVec::new(
-            Opts::new(
-                names::CONNECTOR_LAG_SECONDS,
-                "Connector freshness lag in seconds",
-            ),
-            &["connector", "kind"],
-        )?;
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",
         ))?;
-        let action_runs_total = IntCounterVec::new(
-            Opts::new(
-                names::ACTION_RUNS_TOTAL,
-                "Action runs by action and state (stub until M5)",
-            ),
-            &["action", "state"],
-        )?;
-        let index_freshness_seconds = IntGaugeVec::new(
-            Opts::new(
-                names::INDEX_FRESHNESS_SECONDS,
-                "Search/index freshness in seconds",
-            ),
-            &["index"],
-        )?;
+        let Labelled {
+            command_duration_seconds,
+            run_transitions_total,
+            authz_checks_total,
+            mcp_tool_calls_total,
+            connector_lag_seconds,
+            action_runs_total,
+            index_freshness_seconds,
+        } = Labelled::new()?;
 
-        registry.register(Box::new(ingest_records.clone()))?;
-        registry.register(Box::new(ingest_batches.clone()))?;
-        registry.register(Box::new(recomputes.clone()))?;
-        registry.register(Box::new(recompute_seconds.clone()))?;
-        registry.register(Box::new(snapshot_lag_seconds.clone()))?;
-        if let Some(age) = &snapshot_age_seconds {
-            registry.register(Box::new(age.clone()))?;
-        }
-        registry.register(Box::new(command_duration_seconds.clone()))?;
-        registry.register(Box::new(run_transitions_total.clone()))?;
-        registry.register(Box::new(authz_checks_total.clone()))?;
-        registry.register(Box::new(mcp_tool_calls_total.clone()))?;
-        registry.register(Box::new(connector_lag_seconds.clone()))?;
-        registry.register(Box::new(scoring_backlog.clone()))?;
-        registry.register(Box::new(action_runs_total.clone()))?;
-        registry.register(Box::new(index_freshness_seconds.clone()))?;
-
-        // Touch labelled stubs so scrape lists the metric families even at zero.
-        let _ = run_transitions_total.with_label_values(&["pending"]);
-        let _ = authz_checks_total.with_label_values(&["allow"]);
-        let _ = mcp_tool_calls_total.with_label_values(&["get", "ok"]);
-        let _ = command_duration_seconds.with_label_values(&["ok"]);
-        let _ = connector_lag_seconds.with_label_values(&["_", "_"]);
-        let _ = action_runs_total.with_label_values(&["_", "pending"]);
-        let _ = index_freshness_seconds.with_label_values(&["default"]);
-
-        Ok(Self {
+        let catalog = Self {
             registry,
             ingest_records,
             ingest_batches,
@@ -167,7 +179,51 @@ impl Catalog {
             scoring_backlog,
             action_runs_total,
             index_freshness_seconds,
-        })
+        };
+        catalog.register()?;
+        Ok(catalog)
+    }
+    /// Register and initialize the constructed instruments in the catalog's registry.
+    fn register(&self) -> Result<(), prometheus::Error> {
+        self.registry
+            .register(Box::new(self.ingest_records.clone()))?;
+        self.registry
+            .register(Box::new(self.ingest_batches.clone()))?;
+        self.registry.register(Box::new(self.recomputes.clone()))?;
+        self.registry
+            .register(Box::new(self.recompute_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.snapshot_lag_seconds.clone()))?;
+        if let Some(age) = &self.snapshot_age_seconds {
+            self.registry.register(Box::new(age.clone()))?;
+        }
+        self.registry
+            .register(Box::new(self.command_duration_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.run_transitions_total.clone()))?;
+        self.registry
+            .register(Box::new(self.authz_checks_total.clone()))?;
+        self.registry
+            .register(Box::new(self.mcp_tool_calls_total.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_lag_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.scoring_backlog.clone()))?;
+        self.registry
+            .register(Box::new(self.action_runs_total.clone()))?;
+        self.registry
+            .register(Box::new(self.index_freshness_seconds.clone()))?;
+
+        // Touch labelled stubs so scrape lists the metric families even at zero.
+        let _ = self.run_transitions_total.with_label_values(&["pending"]);
+        let _ = self.authz_checks_total.with_label_values(&["allow"]);
+        let _ = self.mcp_tool_calls_total.with_label_values(&["get", "ok"]);
+        let _ = self.command_duration_seconds.with_label_values(&["ok"]);
+        let _ = self.connector_lag_seconds.with_label_values(&["_", "_"]);
+        let _ = self.action_runs_total.with_label_values(&["_", "pending"]);
+        let _ = self.index_freshness_seconds.with_label_values(&["default"]);
+
+        Ok(())
     }
 }
 

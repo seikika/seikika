@@ -6,12 +6,14 @@ use crate::backends::SecretBackend;
 use crate::bytes::SecretBytes;
 use crate::error::SecretError;
 
+/// Resolve secrets from files in a mounted directory.
 #[derive(Debug, Clone)]
 pub struct FileBackend {
     dir: PathBuf,
 }
 
 impl FileBackend {
+    /// Use `dir` as the directory containing secret files.
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }

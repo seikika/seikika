@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createServer } from 'node:http';
 import { after, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createEmulator } from 'emulate';
@@ -96,10 +97,11 @@ after(async () => {
   await github?.close();
 });
 
-async function refresh(kind, externalIds, credentials = { token }) {
+async function refresh(kind, externalIds, credentials = { token }, apiUrl = github.url, selector) {
   const command = { type: 'command', command: 'refresh', command_id: 'refresh', kind, external_ids: externalIds };
+  if (selector) command.selector = selector;
   // The connector receives only the synthetic config, even if the developer has GITHUB_TOKEN set.
-  const env = { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify({ org, apiUrl: github.url, ...credentials }) };
+  const env = { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify({ org, apiUrl, ...credentials }) };
   const stdout = await new Promise((resolve, reject) => {
     const child = execFile(binary, { env, timeout: 15_000 }, (error, output, stderr) => {
       if (error) {
@@ -200,4 +202,40 @@ test('GitHub App exchange grants access to the selected private repository', asy
 test('an invalid token fails the refresh with GitHub HTTP status', async () => {
   const messages = await refresh('repository', [`github:repo/${activeId}`], { token: 'unknown-test-token' });
   assertFailedRefresh(messages, `GET /repositories/${activeId}: HTTP 401`);
+});
+
+test('missing installation and app IDs are reported by scoped refresh', async () => {
+  const missingInstallation = `github:installation/${installationId + 1}`;
+  assertRefresh(await refresh('installation', [missingInstallation]), 'installation', [], [missingInstallation]);
+  const missingApp = 'github:app/missing-fixture-app';
+  assertRefresh(await refresh('app', [missingApp]), 'app', [], [missingApp]);
+});
+
+test('installation selectors and explicit app IDs retain their record shapes', async () => {
+  // Emulate does not currently expose seeded apps through the org installation listing.
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    const responses = {
+      [`/orgs/${org}/installations`]: { installations: [{ id: 7, app_slug: 'scanner', repository_selection: 'selected' }] },
+      '/user/installations/7/repositories': { repositories: [{ name: 'active' }] },
+      '/apps/scanner': { slug: 'scanner', owner: { login: org }, permissions: { contents: 'read' } },
+    };
+    const body = responses[path];
+    res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(body ?? {}));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const id = 'github:installation/7';
+    const expected = { id: 7, app_slug: 'scanner', repository_selection: 'selected', repositories: ['active'] };
+    assertRefresh(await refresh('installation', [id], { token }, url, { app: 'scanner' }), 'installation', [[id, expected]]);
+    assertRefresh(await refresh('installation', [id], { token }, url, { app: 'other' }), 'installation', [], [id]);
+    const app = 'github:app/scanner';
+    assertRefresh(await refresh('app', [app], { token }, url), 'app', [[app, {
+      slug: 'scanner', owner: org, permissions: { contents: 'read' },
+    }]]);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
 });

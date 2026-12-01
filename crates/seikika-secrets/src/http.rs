@@ -49,6 +49,9 @@ pub struct ReqwestTransport {
 
 #[cfg(feature = "remote")]
 impl ReqwestTransport {
+    /// Create the production HTTP client with a 15-second timeout.
+    ///
+    /// Returns a backend error when client construction fails.
     pub fn new() -> Result<Self, SecretError> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(15))
@@ -152,9 +155,11 @@ impl HttpTransport for FakeTransport {
     }
 }
 
+/// A shared, injectable HTTP transport for secret backends.
 pub type SharedHttp = Arc<dyn HttpTransport>;
 
 #[cfg(feature = "remote")]
+/// Create the default shared production HTTP transport.
 pub fn default_http() -> Result<SharedHttp, SecretError> {
     Ok(Arc::new(ReqwestTransport::new()?))
 }

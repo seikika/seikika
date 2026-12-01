@@ -19,6 +19,7 @@ pub struct AzureKeyVault {
 }
 
 impl AzureKeyVault {
+    /// Configure the vault URL, optional endpoint override, name map, transport and token source.
     pub fn new(
         vault_url: impl Into<String>,
         endpoint_override: Option<String>,
@@ -37,6 +38,7 @@ impl AzureKeyVault {
         }
     }
 
+    /// Create a backend using the Azure token environment variables for authentication.
     pub fn from_config(
         vault_url: impl Into<String>,
         endpoint: Option<String>,

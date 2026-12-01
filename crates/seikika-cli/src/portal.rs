@@ -5,6 +5,7 @@ use seikika_model::Manifest;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// A validated local portal and the state derived from its fixtures.
 pub struct Local {
     pub root: PathBuf,
     pub manifest: Manifest,
