@@ -16,6 +16,17 @@ interface Profile {
 export const groups = ['Code health', 'Delivery and review', 'Service operations', 'Developer tooling'] as const;
 
 export const profiles: Record<string, Profile> = {
+  'capability-coverage': {
+    group: 'Code health', icon: 'list-format',
+    uses: [
+      ['Find a missed evaluation', 'A reviewer follows each missing path to the team and runner responsible for checking it.'],
+      ['Verify a runner migration', 'An operator compares the same required paths before and after switching providers and sees how many files each engine evaluated.'],
+    ],
+    inputs: 'Git commit, team capability policy and trusted CI check-run bundles',
+    output: 'Per-team file counts, runner and engine contributions, and missing paths',
+    boundary: 'A clean file requires evidence of completed evaluation. A configured plugin or targeted file alone leaves the obligation open.',
+    links: [['SARIF package', '/packages/sarif/'], ['Git tree inventory', 'https://git-scm.com/docs/git-ls-tree']],
+  },
   'file-size': {
     group: 'Code health', icon: 'document',
     uses: [

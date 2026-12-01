@@ -37,6 +37,7 @@ export function standardPackage(id: string) {
 
 // The package artifacts documented in this edition, independently of site-only changes.
 const packagePins: Record<string, string> = {
+  'capability-coverage': '305e05a85a35e3ebef1b4312a2ff061b72fb9b5f',
   sarif: 'v0.4.0',
   'release-retrospective': '60d88356b624bd5909f5182f51ea82e53182210a',
 };

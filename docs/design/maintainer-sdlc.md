@@ -38,6 +38,12 @@ and assess the evidence for high-consequence behaviors.
 
 Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
 
+### Tooling for each maintained language and file format
+
+When a change introduces a language or file format into maintained code, its author records a tooling review in `.seikika/coverage.json`. The reviewer checks which paths it covers, the actual commands used in CI, and what failure they catch. Consider formatting, lint or static analysis, behavior tests, and dependency or security checks where applicable. Reuse an existing harness when it exercises the relevant behavior. Name any open gap and its owner, or explain why a check is unnecessary for that scope. For example, CSS needs a parser that catches an invalid declaration, while the Go connector needs a protocol test that exercises the SDK. A data or generated format can cite its validator or producer.
+
+Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR merge base. CI prints the first path and fails for an introduced type without a recorded review. Experiments remain in the inventory. Their existing extensions do not satisfy the maintained-code review when an SDK later adopts them. Use the full inventory when auditing older languages. The gate verifies that a decision exists. The named check and a known failing input establish that it works. [Decision](../decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md) · [Coverage policy](../../.seikika/coverage.json) · [Report contract](./standards-coverage.md)
+
 ## 3. Measured loop (4 vCPU container, warm caches)
 
 | Action | Time |

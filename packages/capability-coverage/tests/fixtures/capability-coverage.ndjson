@@ -1,0 +1,3 @@
+{"type": "record", "kind": "coverage", "externalId": "coverage:api/lint", "data": {"team": "api", "capability": "lint", "revision": "fixture", "expected": 1, "evaluated": 1, "implementations": ["qlty / ruff (1)"], "missing": []}}
+{"type": "record", "kind": "coverage", "externalId": "coverage:web/lint", "data": {"team": "web", "capability": "lint", "revision": "fixture", "expected": 2, "evaluated": 1, "implementations": ["trunk / eslint (1)"], "missing": ["ui.js"]}}
+{"type": "record", "kind": "coverage", "externalId": "coverage:sdk/lint", "data": {"team": "sdk", "capability": "lint", "revision": "fixture", "expected": 0, "evaluated": 0, "implementations": [], "missing": []}}

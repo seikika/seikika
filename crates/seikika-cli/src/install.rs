@@ -34,7 +34,7 @@ fn read_lock(root: &Path) -> Value {
         .unwrap_or_else(|| json!({"format": "seikika-lock/v1", "connectors": {}, "packages": {}}))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))

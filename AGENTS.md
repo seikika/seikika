@@ -77,6 +77,8 @@ Before designing or revising a benchmark, use the [benchmark authoring skill](.a
 
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 
+When introducing a language or file format into maintained code, review the tools and evidence for its scope and record the decision in `.seikika/coverage.json`. Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR merge base. [Maintainer tooling standard](docs/design/maintainer-sdlc.md#tooling-for-each-maintained-language-and-file-format)
+
 When maintaining Seikika's npm manifests, use the [package skill](.agents/skills/edit-seikika-package/SKILL.md). For contracts in `crates/seikika-model/schema/`, use the [JSON Schema skill](.agents/skills/edit-seikika-schema/SKILL.md). Record the result from the relevant consumer as well as the scorecard.
 
 ## Operator plugin

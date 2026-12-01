@@ -43,6 +43,7 @@
     "maintainer-python:extensions/connectors/tests/sources/catalog.py",
     "maintainer-python:extensions/connectors/tests/sources/inventory.py",
     "maintainer-python:extensions/connectors/tests/test_gitlab.py",
+    "maintainer-python:packages/capability-coverage/ruff_receipt.py",
     "maintainer-python:packages/infrastructure/collect.py",
     "maintainer-python:packages/infrastructure/tests/test_collector.py",
     "maintainer-python:packages/infrastructure/tests/test_gate.py",

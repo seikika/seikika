@@ -1,7 +1,7 @@
 // Both native linters use Git's tracked and nonignored inventory, including local additions.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { NpmPackageJsonLint } from "npm-package-json-lint";
 import stylelint from "stylelint";
@@ -21,11 +21,23 @@ async function files(pathspecs) {
   return result.sort();
 }
 
+// The optional receipt comes from each engine's result rows, including ignored inputs.
+const receipt = process.env.SEIKIKA_LANGUAGE_RESULTS;
+const cssSubjects = [];
+const manifestSubjects = [];
 const styles = await files(["*.css"]);
 for (const path of styles) {
   const result = await stylelint.lint({
     code: await readFile(path, "utf8"), codeFilename: path, formatter: "string",
   });
+  if (receipt) {
+    const [row] = result.results;
+    assert.equal(result.results.length, 1);
+    assert.equal(resolve(row.source), resolve(path));
+    const rules = [...new Set(row.warnings.map(warning => warning.rule))].sort();
+    const state = row.ignored ? "skipped" : rules.length ? "findings" : "evaluated";
+    cssSubjects.push(state === "findings" ? { path, state, rules } : { path, state });
+  }
   if (result.report) process.stderr.write(result.report);
   if (result.errored) process.exitCode = 1;
 }
@@ -44,6 +56,11 @@ if (manifests.length) {
   assert.deepEqual(result.results.map(row => relative(".", row.filePath)).sort(), manifests);
   assert.equal(result.ignoreCount, 0);
   for (const row of result.results) {
+    if (receipt) {
+      const path = relative(".", row.filePath);
+      const rules = [...new Set(row.issues.map(issue => issue.lintId))].sort();
+      manifestSubjects.push(rules.length ? { path, state: "findings", rules } : { path, state: "evaluated" });
+    }
     for (const issue of row.issues) {
       console.error(`${relative(".", row.filePath)}: ${issue.lintId} — ${issue.lintMessage}`);
     }
@@ -51,3 +68,17 @@ if (manifests.length) {
   if (result.errorCount || result.warningCount) process.exitCode = 1;
 }
 console.log(`npm-package-json-lint checked ${manifests.length} maintained manifests.`);
+
+if (receipt) {
+  const runs = [];
+  for (const [capability, engine, subjects] of [
+    ["stylesheet-lint", "stylelint", cssSubjects],
+    ["manifest-lint", "npm-package-json-lint", manifestSubjects],
+  ]) {
+    const { version } = JSON.parse(await readFile(`node_modules/${engine}/package.json`, "utf8"));
+    runs.push({ id: engine, team: "maintainers", capability, provider: "direct", engine,
+      providerVersion: version, engineVersion: version, scope: "full", status: "completed",
+      source: { kind: "outcomes", subjects } });
+  }
+  await writeFile(receipt, JSON.stringify(runs));
+}

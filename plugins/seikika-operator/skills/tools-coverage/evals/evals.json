@@ -1,0 +1,7 @@
+{
+  "evals": [
+    {"prompt": "Which package manifests have checks, and should I enable a manifest linter?", "expected": "Shows observed scorecard results, path exclusions and setup signals, then tests a candidate on the maintained scope."},
+    {"prompt": "The same number of subjects came back after a rename. Did we lose coverage?", "expected": "Uses the independent policy and exact missing identity in the JSON report."},
+    {"prompt": "A fully covered standard still fails the tested rule. Which definition should I inspect?", "expected": "Returns the source path, pointer and subject and distinguishes a negative result from a coverage gap."}
+  ]
+}
