@@ -1,5 +1,6 @@
 //! Compile owner-reviewed guidance and evaluate a draft using its own portal.
 mod preflight;
+pub(crate) use preflight::definitions;
 
 use clap::{Args, Subcommand};
 use seikika_api::assess;

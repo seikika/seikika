@@ -19,6 +19,7 @@ mimalloc.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 regex.workspace = true
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 serde.workspace = true
 sha2.workspace = true
 seikika-expr.workspace = true

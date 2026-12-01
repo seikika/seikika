@@ -7,6 +7,8 @@
 //! repository wrote itself, so it lists the scripts CI runs as well, and the `find-tools` agent
 //! skill checks each candidate before anything goes in the box.
 
+pub(crate) mod coverage;
+mod providers;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -43,6 +45,7 @@ struct Entry {
     about: String,
     #[serde(default)]
     configs: Vec<String>,
+    applicability: Option<coverage::Applicability>,
     pyproject: Option<String>,
     #[serde(default)]
     npm: Vec<String>,
@@ -91,7 +94,19 @@ fn walk(root: &Path) -> Tree {
         .max_depth(DEPTH)
         .into_iter()
         .filter_entry(|e| {
-            !(e.file_type().is_dir() && SKIP.contains(&&*e.file_name().to_string_lossy()))
+            if !e.file_type().is_dir() {
+                return true;
+            }
+            let name = e.file_name().to_string_lossy();
+            let runner = e.path().parent().and_then(Path::file_name);
+            !SKIP.contains(&name.as_ref())
+                && !(runner == Some(".qlty".as_ref())
+                    && matches!(
+                        name.as_ref(),
+                        "sources" | "out" | "logs" | "results" | "plugin_cachedir"
+                    ))
+                && !(runner == Some(".trunk".as_ref())
+                    && matches!(name.as_ref(), "out" | "logs" | "plugins"))
         })
         .flatten()
         .filter(|e| e.file_type().is_file())
@@ -362,6 +377,33 @@ fn found(e: &Entry, tree: &Tree, commands: Vec<String>, b: Option<&Box_>) -> Opt
     })
 }
 
+fn found_with_providers(
+    e: &Entry,
+    tree: &Tree,
+    mut commands: Vec<String>,
+    b: Option<&Box_>,
+    providers: &[providers::Provider],
+) -> Option<Found> {
+    let mut managed = false;
+    for provider in providers {
+        if matches!(provider.name, "qlty" | "trunk") && provider.declarations.contains(&e.name) {
+            managed = true;
+            commands.push(format!(
+                "declared by {} in {}",
+                provider.name, provider.path
+            ));
+        }
+    }
+    let mut item = found(e, tree, commands, b)?;
+    if managed && item.status != "in box" {
+        item.next = Some(
+            "Import execution evidence from the existing runner with seikika tools coverage runs."
+                .into(),
+        );
+    }
+    Some(item)
+}
+
 /// The portal to compare with: the one given, else `<root>/seikika.yaml`, else
 /// `<root>/.seikika/seikika.yaml`, then `<root>/portal/seikika.yaml`.
 fn portal_for(root: &Path, given: Option<&Path>) -> Option<PathBuf> {
@@ -422,17 +464,31 @@ pub fn find(root: &Path, portal: Option<&Path>, json_out: bool) -> ExitCode {
         Err(e) => return crate::install::fail(e),
     };
     let tree = walk(root);
+    let providers = providers::discover(&tree);
     let found: Vec<Found> = catalog
         .iter()
         .zip(tree.commands(&catalog))
-        .filter_map(|(e, commands)| found(e, &tree, commands, b.as_ref()))
+        .filter_map(|(e, commands)| {
+            found_with_providers(e, &tree, commands, b.as_ref(), &providers)
+        })
         .collect();
     let scripts = tree.scripts();
     if json_out {
-        let out = json!({"repository": root, "portal": portal, "tools": found, "scripts": scripts});
+        let out = json!({"repository": root, "portal": portal, "tools": found, "scripts": scripts,"providers":providers});
         println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
     } else {
         print_text(root, portal.as_deref(), &found, &scripts);
+        for p in providers {
+            println!(
+                "provider {} in {}: {}",
+                p.name,
+                p.path,
+                p.declarations.into_iter().collect::<Vec<_>>().join(", ")
+            );
+            if let Some(w) = p.warning {
+                println!("  configuration warning: {w}");
+            }
+        }
     }
     ExitCode::SUCCESS
 }

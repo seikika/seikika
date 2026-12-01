@@ -6,7 +6,7 @@ use std::path::Path;
 
 const RECORDS: [&str; 6] = ["scorecard", "rule", "kind", "field", "connector", "rubric"];
 
-fn definitions(doc: &Value, portal: &str) -> BTreeMap<String, String> {
+pub(crate) fn definitions(doc: &Value, portal: &str) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
     for (section, record) in [
         ("scorecards", "scorecard"),

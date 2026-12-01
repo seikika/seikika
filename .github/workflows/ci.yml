@@ -54,6 +54,12 @@ jobs:
           yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
       - name: M0 parity with tools/validate.py
         run: cargo build --locked && python scripts/validate-parity.py
+      - name: Review tooling for file types introduced by a pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        run: |
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          target/debug/seikika tools coverage --changed-since "$base" --fail-on-new-type >> "$GITHUB_STEP_SUMMARY"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
           export PATH="$PWD/target/debug:$PATH"
@@ -178,6 +184,12 @@ jobs:
           python3 .seikika/maintained-python-inventory.py | diff -u .seikika/maintained-python.json -
           python3 .seikika/maintained-python-inventory.py --check-ruff
           PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3 packages/sarif/tests/coverage.py
+      - name: Compare team capabilities and verify Seikika's native lint coverage
+        run: |
+          export PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
+          python3 experiments/capability-coverage/rehearse.py
+          python3 experiments/capability-coverage/repo-checks.py /tmp/language-coverage.json
+          seikika tools coverage runs --evidence /tmp/language-coverage.json --fail-on-gap
       - name: Replay the repository report in the federation example
         run: node npm/report-ui/scripts/federation-parity.mjs
       - name: >-

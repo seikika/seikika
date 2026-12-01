@@ -1482,6 +1482,39 @@
       "usage": "seikika tools config --for <INSTALLER> [PATH]"
     },
     {
+      "name": "tools coverage runs",
+      "about": "Compare completed check runs against each team's independent capability requirements",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "root",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "policy",
+          "long": "policy",
+          "positional": false
+        },
+        {
+          "name": "evidence",
+          "long": "evidence",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        },
+        {
+          "name": "fail_on_gap",
+          "long": "fail-on-gap",
+          "positional": false
+        }
+      ],
+      "usage": "seikika tools coverage runs [OPTIONS] [ROOT]"
+    },
+    {
       "name": "tools find",
       "about": "List the tools a repository already uses (config files, CI and hook commands, package manifests), whether each is in the portal's box, and the slot that would carry it. Evidence for an agent to check (skill find-tools), not a verdict",
       "mcpTool": null,

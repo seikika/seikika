@@ -8,6 +8,7 @@ use seikika_derive::{Derived, Entity};
 use seikika_model::{Manifest, manifest::Scorecard};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+pub(crate) use standards::definitions;
 use std::{
     collections::BTreeSet,
     path::{Component, Path, PathBuf},

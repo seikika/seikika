@@ -4203,6 +4203,9 @@
       "dependency:cargo:tokio": {
         "level": "gold"
       },
+      "dependency:cargo:toml_edit": {
+        "level": "gold"
+      },
       "dependency:cargo:tower": {
         "level": "gold"
       },
@@ -4382,6 +4385,9 @@
       "doc:docs/audits/internal-capabilities-2026-11-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/meta-linter-interoperability.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/organization-federation-2026-11-27.md": {
         "level": "silver"
       },
@@ -4416,6 +4422,9 @@
         "level": "silver"
       },
       "doc:docs/audits/seikika-report-2026-11-24.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/test-coverage-market.md": {
         "level": "silver"
       },
       "doc:docs/authorization.md": {
@@ -4991,6 +5000,15 @@
       "doc:docs/decisions/D01M8QJB0B60JJ9T3XHFSC08ZAN.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8S22B2H4HNQX22FK7KG62T4.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5213,6 +5231,9 @@
       "doc:docs/design/standard-rebellion.md": {
         "level": "silver"
       },
+      "doc:docs/design/standards-coverage.md": {
+        "level": "silver"
+      },
       "doc:docs/design/storybook-review.md": {
         "level": "silver"
       },
@@ -5366,6 +5387,9 @@
       "doc:experiments/build-cost/README.md": {
         "level": "silver"
       },
+      "doc:experiments/capability-coverage/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/connector-ab/README.md": {
         "level": "silver"
       },
@@ -5427,6 +5451,9 @@
         "level": "silver"
       },
       "doc:experiments/standards-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/standards-coverage/README.md": {
         "level": "silver"
       },
       "doc:experiments/typescript-builder/README.md": {
@@ -5583,6 +5610,12 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/tools-config/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/tools-coverage-runs/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/tools-coverage/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/tools-install/SKILL.md": {
@@ -5794,6 +5827,9 @@
       "example:experiments/build-cost/README.md": {
         "level": "gold"
       },
+      "example:experiments/capability-coverage/README.md": {
+        "level": "gold"
+      },
       "example:experiments/connector-ab/README.md": {
         "level": "gold"
       },
@@ -5870,6 +5906,9 @@
         "level": "gold"
       },
       "example:experiments/standards-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/standards-coverage/README.md": {
         "level": "gold"
       },
       "example:experiments/typescript-builder/README.md": {
@@ -6208,6 +6247,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/capability-coverage.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/file-size.md": {
@@ -6706,6 +6748,12 @@
           "states-boundaries": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/tools-coverage": {
+        "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/tools-coverage-runs": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/tools-install": {
         "failing": {
@@ -13482,6 +13530,9 @@
       "command:tools-config": {
         "level": "silver"
       },
+      "command:tools-coverage-runs": {
+        "level": "silver"
+      },
       "command:tools-find": {
         "level": "silver"
       },
@@ -13839,6 +13890,9 @@
         "level": "skipped"
       },
       "command:tools-config": {
+        "level": "skipped"
+      },
+      "command:tools-coverage-runs": {
         "level": "skipped"
       },
       "command:tools-find": {

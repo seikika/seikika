@@ -6,6 +6,7 @@ mod authoring;
 mod causes;
 mod client;
 mod connector_snapshot;
+mod coverage;
 #[cfg(unix)]
 mod detach;
 mod find;
@@ -511,6 +512,8 @@ enum ConnectorCommand {
 
 #[derive(Subcommand)]
 enum ToolsCommand {
+    /// Discover applicable tools, review scorecard coverage, or compare team check runs.
+    Coverage(find::coverage::Options),
     /// Install every tool the portal pins that isn't already on the PATH at its version, by
     /// running an installer: mise, uv, pipx or pip (auto: the first available that the tool
     /// declares an id for). Then run `seikika doctor`.
@@ -662,6 +665,7 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
 /// `seikika tools …`: find, pin and install the box's tools.
 fn tools_command(command: ToolsCommand) -> ExitCode {
     match command {
+        ToolsCommand::Coverage(opts) => find::coverage::run(opts),
         ToolsCommand::Install { path, via, dry_run } => tools::install(&path, &via, dry_run),
         ToolsCommand::Config { path, installer } => tools::config(&path, &installer),
         ToolsCommand::Find {

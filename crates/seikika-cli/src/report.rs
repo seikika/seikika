@@ -95,7 +95,7 @@ pub struct Options {
     pub against: Option<String>,
 }
 
-const FORMAT: &str = "seikika-report/v1";
+pub(crate) const FORMAT: &str = "seikika-report/v1";
 
 pub(crate) struct EvaluationError {
     pub stage: &'static str,
@@ -2013,8 +2013,28 @@ fn report_json(
     v: &Verdict,
     decisions: &LocalDecisions,
 ) -> String {
+    let dir = if options.path.is_dir() {
+        Some(options.path.as_path())
+    } else {
+        options.path.parent()
+    };
+    let revision = dir
+        .and_then(|p| {
+            Command::new("git")
+                .arg("-C")
+                .arg(p)
+                .args(["rev-parse", "--verify", "HEAD"])
+                .output()
+                .ok()
+        })
+        .filter(|r| r.status.success())
+        .map(|r| String::from_utf8_lossy(&r.stdout).trim().to_owned());
     let mut doc = json!({
         "format":FORMAT,
+        "sourceRevision":revision,
+        "fixtures":options.fixtures,
+        "skippedConnectors":options.skip,
+        "portal":m.portal.name,
         "snapshot":d.snapshot,
         "scores":d.scores,
         "results":now,
