@@ -72,3 +72,25 @@ include:
 ```
 
 Open the **Team capability coverage** scorecard in `seikika report .seikika -o web --out report`. Its evidence lists the evaluated fraction, per-implementation contributions and missing files. Use `seikika report .seikika -o json` for the same scores. The package's fixture tests run with `seikika test packages/capability-coverage/tests`.
+
+### Collect executable-bit coverage from Super-Linter
+
+For Super-Linter v9.0.0 with `VALIDATE_BASH_EXEC=true`, keep the normal job and its exit
+status. Set `SAVE_SUPER_LINTER_OUTPUT=true` and set `SUPER_LINTER_OUTPUT_DIRECTORY_NAME`
+to a fresh directory unique to this job and attempt. Check that the directory is absent
+before starting. Collect after the action, including on lint findings. In the producing job:
+
+```sh
+python3 packages/capability-coverage/super_linter_receipt.py "$SUPER_LINTER_OUTPUT_DIRECTORY_NAME/super-linter" \
+  --workspace /github/workspace --revision "$GITHUB_SHA" --provider-version 9.0.0 \
+  --team ops --capability executable --scope patch > bash-exec.json
+seikika tools coverage runs --evidence bash-exec.json --fail-on-gap
+```
+
+Supply the exact revision checked out by the action (including a PR merge commit), its
+container workspace path and the actual selection mode. Only import artifacts from that
+trusted job. Worker files do not embed the Git revision. Archive the bundle alongside the
+original output. This importer reads the worker results, the selected-file roster and the
+completed lane exit status. An ignored shell library stays skipped, a permission finding
+counts as evaluated, and missing or unrecognized output fails collection. Other lanes
+require their own evidence semantics.

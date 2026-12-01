@@ -136,7 +136,8 @@ jobs:
       - name: seikika validate, test and derive on the reference portal
         run: |
           target/debug/seikika validate examples/reference-portal
-          target/debug/seikika test examples/reference-portal
+          target/debug/seikika test examples/reference-portal --format json > "$RUNNER_TEMP/reference-tests.json"
+          jq -e '.failed == 0 and (.authz_tests | length > 0) and (.results | length > 0)' "$RUNNER_TEMP/reference-tests.json"
           target/debug/seikika derive examples/reference-portal --out /tmp/derived
           for f in expected/entities.json expected/scorecards.json expected/options.json expected/orphans.json authz/tuples.expected.json; do
             cmp /tmp/derived/$f examples/reference-portal/$f
@@ -189,6 +190,7 @@ jobs:
         run: |
           export PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
           python3 experiments/capability-coverage/rehearse.py
+          python3 packages/capability-coverage/tests/test_super_linter.py
           python3 experiments/capability-coverage/repo-checks.py /tmp/language-coverage.json
           seikika tools coverage runs --evidence /tmp/language-coverage.json --fail-on-gap
       - name: Replay the repository report in the federation example
@@ -630,7 +632,8 @@ jobs:
         with: {node-version: 24}
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      # The native lint coverage step above already enforces CSS and npm manifest findings.
+      - run: pnpm check:ui
       - run: pnpm check:coupling
       - run: node scripts/check-coupling.test.mjs
       - run: pnpm build
