@@ -1,29 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 9102898d231f
+subjectHash: a1f92ed36edd
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs exercises the full reference
-      recompute, hand-written assertions, shuffled input order, and a plan
-      containing changed fields for tuples and options.
+      crates/seikika-derive/tests/reference.rs recomputes the reference
+      portal, changes input order and exercises a plan that changes fields,
+      tuples and options. The unchanged recompute checks that the diff has no
+      effects.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares generated output bytes
-      to the tracked reference results and checks changed fields
-      independently. examples/reference-portal/tools/reference.py --check
-      reproduced the tracked outputs on the candidate.
+      crates/seikika-derive/tests/reference.rs compares the serialized outputs
+      with the tracked files and asserts concrete plan edits. I also ran
+      examples/reference-portal/tools/reference.py --check at 752cc5d8 and
+      observed zero assertion failures.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the locked Rust tests and the reference
-      portal check. Both crates/seikika-derive/tests/reference.rs and
-      examples/reference-portal/tools/reference.py consume versioned local
-      fixtures.
-summary: ''
+      .github/workflows/ci.yml runs cargo test --locked and separately invokes
+      the Python reference model against the committed fixture set.
+      examples/reference-portal/tools/reference.py completed locally without a
+      remote service.

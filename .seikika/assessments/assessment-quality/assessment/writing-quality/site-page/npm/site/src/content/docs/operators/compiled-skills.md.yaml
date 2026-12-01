@@ -1,41 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: assessment-quality
-subjectHash: af56bbc4642f
+subjectHash: a743ca931e7a
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      npm/site/src/content/docs/operators/compiled-skills.md distinguishes the
-      author procedure and operator binding.
-      examples/standard-skill-consumer/verify.py checks total(2,3)==5 and the
-      two-line limit independently. The recorded verifier passes those
-      controls and the drift cases.
+      npm/site/src/content/docs/operators/compiled-skills.md separates the
+      author and operator tasks. Its blob matches
+      .seikika/writing-evidence/compiled-skills.json. I also ran
+      examples/standard-skill-consumer/verify.py packages/file-size, which
+      reproduced the behavioral controls cited in the primary.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/writing-evidence/compiled-skills.json documents separate
-      controls for local scope and publisher-guide drift. I also checked the
-      rendered page at 390px and 1280px and reproduced five section headings,
-      eleven main links, working keyboard entry and no overflow.
+      The primary in
+      .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/compiled-skills.md.yaml
+      covers all four writing criteria. The consumer verified separate size
+      and arithmetic regressions, the exempt and absent cases, and drift in
+      both the package guide and local limit.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The instructions and fixed fixture in
-      examples/standard-skill-consumer/verify.py make the numeric examples
-      repeatable. My independent keyboard run on the built
-      npm/site/src/content/docs/operators/compiled-skills.md page matched the
-      primary observations at both widths.
+      I independently loaded /operators/compiled-skills/ in Chromium at 390
+      and 1280 pixels. At each width I found five main section headings and
+      eleven main links, matching viewport and scroll widths, and a working
+      keyboard skip to main content. These observations and the passing
+      example lead me to the same four verdicts under
+      .seikika/writing-rubric.yaml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      No corrective suggestion is required. The checks in
-      examples/standard-skill-consumer/verify.py isolate size failures from
-      behavior failures and missing entities from exemptions, supporting the
-      primary task verdict.
+      All four primary criteria passed, so there is no outstanding primary
+      suggestion. The named example command and role-specific checklist in
+      npm/site/src/content/docs/operators/compiled-skills.md give a reviewer
+      concrete steps to detect drift and rerun the consumer.

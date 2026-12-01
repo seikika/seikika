@@ -1,36 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: f17678cff1a5
+subjectHash: 5aeab22ee966
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
-at: 2026-11-30
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: fail
     reason: >-
-      scripts/m5-acceptance.sh exercises approvals, repeat approvals and
-      rejection. After the checkout rejection it inspects CODE_OF_CONDUCT.md
-      for one forbidden string. A rejected action advancing main with another
-      file remains uncovered.
+      scripts/m5-acceptance.sh covers approval, unauthorized approvers,
+      explicit rejection and a server-side push refusal. The refused-push case
+      compares the main ref. The checkout tests for refused approvals and
+      explicit rejection search CODE_OF_CONDUCT.md for a single address in
+      each case. They would miss an unrelated change to main.
     suggestion: >-
-      Capture the target branch tip before the rejected request and compare it
-      after rejection.
+      Record the mini origin main SHA before the unauthorized approval
+      attempts and require the same SHA after each refusal. Do the same around
+      explicit rejection of the pending checkout action.
   - criterion: meaningful-oracles
     verdict: fail
     reason: >-
-      scripts/m5-acceptance.sh checks the run state and the child's file after
-      rejection, but neither assertion detects an unrelated commit on the
-      target branch. The contract explicitly requires the branch to remain
+      The 752cc5d8 M5 run passed, including the expected rejected state in
+      scripts/m5-acceptance.sh. The checks for local@acme.dev after refused
+      approvals and never@acme.dev after rejection can both succeed even if a
+      different file was committed. The contract in
+      .seikika/testing/contracts.yaml explicitly requires the branch to stay
       untouched.
     suggestion: >-
-      Assert equality of the two remote main commit IDs. Verify the assertion
-      catches an unexpected commit that leaves CODE_OF_CONDUCT.md unchanged.
+      Pair the refusal and rejection outcomes with ref assertions and confirm
+      that an unrelated commit breaks these negative controls.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml builds the CLI with the locked Rust
-      dependencies and runs scripts/m5-acceptance.sh in the acceptance job.
-      The script sets up local repositories and exits on failed assertions;
-      the GitHub job records the M5 step separately.
-summary: ''
+      .github/workflows/ci.yml builds the CLI with the lockfile and runs
+      scripts/m5-acceptance.sh. I repeated the script on the reviewed tree
+      with disposable Git remotes and an isolated loopback port; it reported
+      all checks passed.

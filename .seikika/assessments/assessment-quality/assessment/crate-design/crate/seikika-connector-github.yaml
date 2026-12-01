@@ -1,42 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connector-github
 rubric: assessment-quality
-subjectHash: 6b753d2bc951
+subjectHash: b2ec6dc6c066
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-at: 2026-11-30
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The Source implementation and configurable API URL match the
-      small-contract and replaceability findings; the emulator suite
-      explicitly tests private installation access and invalid tokens. See
-      .seikika/assessments/crate-design/crate/seikika-connector-github.yaml
-      and crates/seikika-connector-github/src/main.rs.
+      crates/seikika-connector-github/src/main.rs uses emit_kind for scoped
+      refresh and full resync through one Source implementation. Its token
+      choice and configurable API URL stay inside the executable.
   - criterion: complete
     verdict: pass
     reason: >-
-      Repository and ownership parsing, an authenticated refresh and a failed
-      refresh are concrete risk paths. The assessment makes no claim of
-      complete API coverage. See
-      .seikika/assessments/crate-design/crate/seikika-connector-github.yaml
-      and crates/seikika-connector-github/src/main.rs.
+      scripts/github-emulate/connector.test.mjs checks scoped records, absent
+      IDs and rejected credentials, including installation access to a
+      selected private repository. crates/seikika-connector-github/src/runs.rs
+      separately tests how cancelled runs and reruns affect the reported
+      metrics.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I also pass all four crate-design criteria. The Source boundary,
-      selectable API credentials and emulator coverage of both a private
-      install and failed refresh support the four judgments together. See
-      .seikika/assessments/crate-design/crate/seikika-connector-github.yaml
-      and crates/seikika-connector-github/src/main.rs.
+      I ran the four Rust cases, including the cancellation and rerun
+      calculations in crates/seikika-connector-github/src/runs.rs. All six
+      locked local-emulator cases in scripts/github-emulate/connector.test.mjs
+      passed, checking observations, completion counts and provider failures.
   - criterion: actionable
     verdict: pass
     reason: >-
-      All four verdicts pass on the cited contract. No repair is prescribed.
-      See
-      .seikika/assessments/crate-design/crate/seikika-connector-github.yaml
-      and crates/seikika-connector-github/src/main.rs.
-summary: >-
-  Independent reassessment of crate-design on
-  crate:seikika-connector-github.
+      All four crate-design judgments pass, so no repair is called for. The
+      asserted protocol outcomes can be checked in
+      scripts/github-emulate/connector.test.mjs.

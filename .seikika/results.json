@@ -7887,10 +7887,16 @@
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:module-coupling": {
         "level": "gold"
       },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-action-admission": {
+        "level": "gold"
+      },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:product-security-shared-publication": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:reference-derivation": {
@@ -7903,6 +7909,9 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:scorecard-ratchet": {
+        "level": "gold"
+      },
+      "assessment:assessment-quality/assessment:testing-contract-quality/testing-contract:storybook-review-map": {
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md": {

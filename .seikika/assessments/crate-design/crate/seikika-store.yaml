@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-store
 rubric: crate-design
-subjectHash: c719bbc088a3
+subjectHash: b5343fd89c00
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [cursor-assessor-20]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -20,12 +20,13 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-store/src/pg.rs gives PgStore a public PgPool field.
-      Consumers of that field select physical database operations outside
-      Store's input and snapshot methods.
+      crates/seikika-store/src/pg.rs exposes PgPool on PgStore.
+      crates/seikika-cli/src/server.rs also obtains a SQLx transaction from
+      authz_bootstrap and uses it to coordinate tuple-view installation and
+      the stored binding.
     suggestion: >-
-      Make the pool private and expose the minimum operations needed by
-      callers through documented storage methods.
+      Confine the pool and transaction objects behind a documented storage
+      initialization operation.
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
@@ -37,13 +38,10 @@ verdicts:
       Introduce a backend-neutral durable-publication interface and remove the
       public pool from the caller contract.
   - criterion: tests-match-risk
-    verdict: unsure
+    verdict: pass
     reason: >-
-      crates/seikika-store/src/lib.rs tests atomic revision conflicts and
-      malformed fixtures. scripts/m2-acceptance.sh exercises Postgres
-      deletion, restart and snapshot visibility, but I could not trace a
-      direct test for recovery from a failed migration under contention in
-      src/pg.rs.
-    suggestion: >-
-      Add a two-session migration failure and retry test against Postgres,
-      verifying migrations and publication remain consistent.
+      crates/seikika-store/tests/publication.rs checks concurrent writers
+      against the input watermark, rejects approval with an old permission
+      generation and injects a constraint failure after tuple deletion to
+      verify rollback and retry. scripts/m2-acceptance.sh runs these tests
+      against disposable PostgreSQL.

@@ -1,37 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-connector-scim
 rubric: assessment-quality
-subjectHash: 2c9d3644bf1a
+subjectHash: 1ae8c4ad1978
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-connector-scim/src/main.rs documents the remote push-only
-      connector and tests bearer-token reads and member translation. Its
-      remove handler deletes local state before it awaits send.
+      Both resource branches in remove in
+      crates/seikika-connector-scim/src/main.rs discard their local entry
+      before send awaits the portal. A downstream error therefore leaves the
+      next DELETE with no record to send.
   - criterion: complete
     verdict: pass
     reason: >-
-      The evidence gap in crates/seikika-connector-scim/src/main.rs matters
-      because a downstream failure returns an error after the local map
-      update, and a later delete can take the not-found branch. The primary's
-      uncertain risk judgment is justified.
+      The six Rust tests in crates/seikika-connector-scim/src/main.rs cover
+      authorization, mapping and poisoned state. The smoke flow in
+      scripts/m4-connectors-smoke.sh exercises provisioning but does not
+      inject a failed deletion push followed by a retry.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      In crates/seikika-connector-scim/src/main.rs I could follow
-      authorization, mutation, send and error translation in order.
-      scripts/m4-connectors-smoke.sh exercises a running connector but does
-      not inject this downstream failure.
+      Reading the Users and Groups paths independently produces the same
+      result. After a failed send, crates/seikika-connector-scim/src/main.rs
+      returns 404 on retry without a second push. Passing the six existing
+      cases therefore leaves tests-match-risk failed.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A fixture for a failed push followed by a repeated delete would exercise
-      both branches in crates/seikika-connector-scim/src/main.rs and establish
-      the provider-visible retry behavior the assessment requests.
+      The suggested failure-and-retry case would observe downstream revocation
+      for both Users and Groups. Retaining pending deletion information in
+      crates/seikika-connector-scim/src/main.rs would let a retry finish
+      delivery.

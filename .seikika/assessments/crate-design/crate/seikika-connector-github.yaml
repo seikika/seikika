@@ -1,16 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-github
 rubric: crate-design
-subjectHash: 2c8b72bdf446
+subjectHash: 7cfef25fc391
 assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-28
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-connector-github/src/main.rs documents one GitHub
-      connector and the repository, ownership, installation and workflow-run
-      records it collects.
+      crates/seikika-connector-github/src/main.rs dispatches repository,
+      CODEOWNERS, installation, App and workflow-run observations from a
+      single GitHub Source. Scoped refresh and resync call the same emit_kind
+      dispatch.
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -26,13 +27,10 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      scripts/github-emulate/connector.test.mjs verifies App installation
-      token exchange, refresh and failure reporting.
-      crates/seikika-connector-github/src/main.rs and its submodules contain
-      source and parser tests.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
+      scripts/github-emulate/connector.test.mjs checks the emitted records and
+      completion counts for missing IDs, unauthorized refreshes and App
+      installation tokens restricted to the selected repository.
+      crates/seikika-connector-github/src/runs.rs checks the aggregation of
+      cancelled runs and reruns.
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+contributors: [Codex, Codex release crate and stage assessor]

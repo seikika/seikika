@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: ac0fbecef46e
+subjectHash: 81a70f99fc89
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [cursor-assessor-24]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -35,7 +35,7 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/run.rs checks preview-bound confirmation and
-      src/grant.rs tests key and expiry enforcement. src/ci/github.rs rejects
-      ambiguous workflow matches, and scripts/gitlab-acceptance.sh exercises
-      rejection by a protected branch.
+      crates/seikika-exec/src/run.rs binds confirmations to their preview and
+      rejects approval by the requester.
+      crates/seikika-exec/src/executor/change.rs checks that changed previews
+      and refused or undone pushes cannot report a landed change.

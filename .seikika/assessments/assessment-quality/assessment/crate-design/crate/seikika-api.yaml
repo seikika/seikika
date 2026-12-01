@@ -1,37 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-api
 rubric: assessment-quality
-subjectHash: bc107daefe5c
+subjectHash: 58861ac3166c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-api/src/state.rs exposes pg as Option<PgStore> in
-      AppState. The CLI imports LocalDecisions from the API's
-      report::rebellion module in crates/seikika-cli/src/report.rs. Both cited
-      boundary failures are visible to a caller.
+      AppState in crates/seikika-api/src/state.rs stores an optional PgStore.
+      The CLI imports LocalDecisions from the API's report::rebellion module
+      in crates/seikika-cli/src/report.rs. Both are concrete dependencies
+      outside the documented HTTP surface.
   - criterion: complete
     verdict: pass
     reason: >-
-      crates/seikika-api/src/connectors.rs tests resync deletions at the
-      threshold. That case and the authorization tests do not exercise
-      interruption between action dispatch and durable recovery. The
-      assessment appropriately leaves the latter open.
+      The interruption evidence now extends beyond an in-memory state test.
+      scripts/action-durability-acceptance.py restarts the owner and a peer
+      while the executor is working and checks the effect appears once. The
+      API and store boundary failures still apply.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The declarations in crates/seikika-api/src/state.rs and the imports in
-      crates/seikika-cli/src/report.rs can be compared without a running
-      database. They reproduce the asserted backend and report dependencies.
+      crates/seikika-api/tests/authz.rs discards protected responses
+      straddling a publication. crates/seikika-api/src/actions/storage.rs
+      aborts a waiting task and checks both file locks stay held. These
+      directly exercise the risks named by the primary.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Introducing a storage interface would remove the concrete field in
-      crates/seikika-api/src/state.rs. The proposed interrupted-dispatch test
-      would give the current unsure finding an observable outcome.
+      A documented offline report API would give the CLI a supported entry
+      point. A lease and publication abstraction would remove the concrete
+      PostgreSQL choice visible in crates/seikika-api/src/actions/storage.rs
+      and state.rs.

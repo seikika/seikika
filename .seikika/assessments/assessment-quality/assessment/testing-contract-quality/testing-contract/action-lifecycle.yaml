@@ -1,39 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:action-lifecycle
 rubric: assessment-quality
-subjectHash: df28151baac9
+subjectHash: e014de1f65f8
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex independent release evidence reviewer
-  model: GPT-6
-at: 2026-11-30
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      In scripts/m5-acceptance.sh the checkout denial checks the run state and
-      tests main:CODE_OF_CONDUCT.md for one address. Neither check reads the
-      branch revision. The separate accepted run asserts the resulting file
-      and approval history.
+      scripts/m5-acceptance.sh compares refs/heads/main around the rejected
+      push. Its checkout section separately checks the rejected run state and
+      the absence of a particular address in one file. Those checks establish
+      different properties.
   - criterion: complete
     verdict: pass
     reason: >-
-      The corrected assessment distinguishes a verified positive path from the
-      rejection gap. The contract in .seikika/testing/contracts.yaml promises
-      no change to the branch, which is stronger than omission of one text
-      edit.
+      .seikika/testing/contracts.yaml promises an unchanged branch after
+      refusal or rejection. scripts/m5-acceptance.sh verifies a successful
+      edit and its approval history, but an unnoticed change to another file
+      during a denied operation would violate the contract.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same two failures from scripts/m5-acceptance.sh. A commit
-      changing an unrelated tracked file would satisfy the existing string
-      check while changing main. The acceptance job in
-      .github/workflows/ci.yml runs the script directly.
+      I reach fail on risk coverage and oracles because the checkout checks in
+      scripts/m5-acceptance.sh would accept a different commit containing the
+      same CODE_OF_CONDUCT.md. The locked build and standalone M5 invocation
+      in .github/workflows/ci.yml support reliable execution.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Comparing the target origin’s main commit before and after rejection in
-      scripts/m5-acceptance.sh would test the promised invariant. A control
-      commit changing only a different file would demonstrate the new
-      assertion detects this case.
+      Comparing refs/heads/main before and after the refusals and rejection in
+      scripts/m5-acceptance.sh tests the whole branch. An unrelated change
+      that preserves the address necessarily changes the commit ID.

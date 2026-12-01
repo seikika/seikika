@@ -1,32 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 4cc4db2a3925
+subjectHash: 89f3983d7ad5
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release integration, model: GPT-6}
+assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      scripts/release/impact.test.ts checks reciprocal edges and all directed
-      three-node topologies. scripts/test-npm-changesets.py exercises a mixed
-      SDK cascade, unchanged UI bytes, and invalid plans without writes.
+      scripts/release/impact.test.ts covers directed graph topologies, cycles
+      and order-independent impact. scripts/test-npm-changesets.py exercises
+      unchanged embedded bytes, a real native-to-npm consumer and invalid
+      graphs with byte-for-byte input preservation.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      scripts/test-npm-changesets.py builds a Rust executable and checks the
-      version reported after installing local npm tarballs in a clean
-      consumer. scripts/release/hosted-order.test.ts rejects a schedule the
-      hosted jobs cannot execute.
+      scripts/test-npm-changesets.py checks preview/apply parity, installs
+      packed artifacts into a clean consumer and checks the native executable
+      version. scripts/release/hosted-order.test.ts rejects an ordering the
+      gated workflow cannot execute. The 15 CLI scenarios passed locally.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The release-tools check and scripts/test-npm-changesets.py ran locally
-      without a public publish. .github/workflows/ci.yml invokes both; the
-      candidate-only digest check is exercised on the reserved PR and also
-      passed in a disposable candidate checkout.
-summary: >-
-  Planner and consumer observations cover the configured relationships. A
-  new distribution service still needs a verifier and publication
-  authorization.
+      .github/workflows/ci.yml invokes the frozen release-tools check and the
+      npm and version-workflow suites. In a fresh checkout of 752cc5d8 I ran
+      the 14 Node release-tool tests and 15 scripts/test-npm-changesets.py
+      scenarios successfully without public publishing.

@@ -1,38 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:scorecard-ratchet
 rubric: assessment-quality
-subjectHash: ffb2958a9fea
+subjectHash: 40a122c240a1
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex independent release evidence reviewer
-  model: GPT-6
-at: 2026-11-30
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs runs report in scratch portals and
-      distinguishes an ordinary check, CI and fail-on-unknown. Its hold tests
-      check the raw persisted baseline as well as emitted verdicts.
+      crates/seikika-cli/tests/ratchet.rs compares the real report exit code
+      with heldRegressions and counterfactualExitCode, and reads the baseline
+      bytes after a refused update. It also asserts that public output
+      excludes private hold attribution.
   - criterion: complete
     verdict: pass
     reason: >-
-      The primary covers both a failed gate and a gate that could pass
-      incorrectly. The compact-hold test in
-      crates/seikika-cli/tests/ratchet.rs retains unrelated failures and
-      unknown coverage; a separate case preserves a failing advisory
-      assessment.
+      The compact hold preserves an unrelated failure and unknown tool
+      coverage in crates/seikika-cli/tests/ratchet.rs. The independently
+      reviewed inventory and scoped-waiver tests also demonstrate that a
+      missing observation still prevents a clean baseline.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The integration tests in crates/seikika-cli/tests/ratchet.rs assert exit
-      status, counts and stored rows independently. The candidate’s test log
-      reports ten successful cases, and .github/workflows/ci.yml runs them
-      through cargo test --locked.
+      I reach three passes because a zero exit with missing regression
+      details, an unexpectedly rewritten baseline, and leaked private evidence
+      each fail different assertions in crates/seikika-cli/tests/ratchet.rs.
+      .github/workflows/ci.yml runs this integration binary via the locked
+      workspace tests.
   - criterion: actionable
     verdict: pass
     reason: >-
-      No remediation is proposed. The failing-regression, unknown, acceptance
-      and held-baseline scenarios are executable cases in
-      crates/seikika-cli/tests/ratchet.rs.
+      No primary remediation is outstanding. The observable exits, structured
+      verdicts and on-disk baseline comparisons in
+      crates/seikika-cli/tests/ratchet.rs directly exercise the declared gate.

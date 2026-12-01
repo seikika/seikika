@@ -1,40 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:module-coupling
 rubric: assessment-quality
-subjectHash: 4d91f445f6c8
+subjectHash: f74ecf17e3e4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex independent release evidence reviewer
-  model: GPT-6
-at: 2026-11-30
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      The empty guest fixture in npm/report-ui/scripts/probe.mjs checks that
-      the Public scorecards navigation link is absent. The populated fixture
-      opens that link, finds the readiness href and checks its visible
-      Production readiness title. Only the populated fixture exercises a card
-      destination.
+      I ran scripts/check-coupling.test.mjs and confirmed the suite passes its
+      seeded Rust and npm violations. The two guest cases in
+      npm/report-ui/stories/portal.stories.ts give the probe just one nonempty
+      scorecard destination.
   - criterion: complete
     verdict: pass
     reason: >-
-      The assessment identifies the missed routing case as well as real cycle
-      and forbidden-import assertions in scripts/check-coupling.test.mjs. The
-      ui job in .github/workflows/ci.yml explicitly runs the coupling checks
-      and built Storybook probe.
+      The test in scripts/check-coupling.test.mjs checks exact cycle paths,
+      private imports and literal deployment links. For the separate
+      navigation promise, npm/report-ui/scripts/probe.mjs checks readiness
+      when populated and hides navigation when empty, leaving a constant route
+      for all populated inputs undetected.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      scripts/check-coupling.mjs scans for literal scorecard hrefs. Passing a
-      constant readiness slug through the route builder avoids the literal and
-      gives both guest fixtures their expected observations. This supports
-      both failing criteria. The independent run of
-      scripts/check-coupling.test.mjs passed.
+      I independently get the two failures from the guest fixtures in
+      npm/report-ui/stories/portal.stories.ts. The Chromium installation,
+      Storybook build, browser probe and separate coupling mutation test in
+      .github/workflows/ci.yml support the execution pass.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A second nonempty card with another slug and accessible title would
-      force the two implementations to diverge. The suggested checks fit the
-      existing guest callbacks in npm/report-ui/scripts/probe.mjs.
+      A second nonempty portal in npm/report-ui/stories/portal.stories.ts,
+      with a distinct slug and title, makes the expected link differ from
+      readiness. Checking that link and its label exercises the missing branch
+      of the contract.

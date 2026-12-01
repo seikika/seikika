@@ -1,43 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-dependency-impact
 rubric: assessment-quality
-subjectHash: 6712b121a6c6
+subjectHash: 650da3a1c7f7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex independent release graph reviewer
-  model: GPT-6
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/release/impact.test.ts iterates the 64 directed three-node
-      graphs without self-edges and separately exercises self-references.
-      scripts/test-npm-changesets.py asserts matching dry-run and apply
-      results, unchanged files after errors, and the installed wrapper's
-      binary version.
+      scripts/release/impact.test.ts compares all 64 directed three-node
+      topologies without self-edges with a separately implemented reachability
+      oracle and tests self-edges separately. scripts/test-npm-changesets.py
+      verifies source bytes after invalid inputs and the installed native
+      executable's version.
   - criterion: complete
     verdict: pass
     reason: >-
-      scripts/release/hosted-order.test.ts includes a candidate whose
-      dependencies cannot be enforced by the hosted jobs. The primary credits
-      rejection of that schedule and limits its coverage claim to the
-      configured relationships.
+      scripts/test-npm-changesets.py tests both changed and unchanged embedded
+      bytes, dry-run and apply parity, and a clean tarball consumer.
+      scripts/release/hosted-order.test.ts adds a refusal for a schedule that
+      would require interleaved hosted jobs.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The fixture in scripts/test-npm-changesets.py builds the Rust
-      executable, packs and installs the wrapper locally, invokes its entry
-      point and checks the exact version. A wrapper-only patch also checks
-      that the binary version stays fixed.
+      I reach the same three passes. I reran the impact and hosted-order
+      cases, and .github/workflows/ci.yml invokes the npm and version workflow
+      rehearsals. The local consumer in scripts/test-npm-changesets.py
+      executes the installed binary independently of the planner's report.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary names a verifier and separate publisher authorization as
-      prerequisites for a new service. docs/RELEASING.md identifies the
-      configuration, publication callback and protected workflow an owner
-      would need to exercise.
-summary: >-
-  The independent graph and clean-consumer oracles support the primary
-  assessment within the configured publisher boundaries.
+      The primary requires no remedial change. scripts/test-npm-changesets.py
+      describes the fixtures, install and command needed to repeat the
+      consumer observation without publishing.

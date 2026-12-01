@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-derive
 rubric: assessment-quality
-subjectHash: db5bdf05b237
+subjectHash: 9ebda8f81219
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
-  name: Codex independent release reviewer OCR
+  name: Codex independent release evidence reviewer
   model: GPT-6
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
       crates/seikika-cli/src/install.rs and
-      crates/seikika-cli/src/assess/run.rs both use pyjson::pretty for output
-      unrelated to recomputation. This supports the revised small-contract
-      failure.
+      crates/seikika-cli/src/assess/run.rs call pyjson::pretty directly to
+      serialize unrelated outputs. The narrow recompute interface documented
+      in crates/seikika-derive/src/lib.rs does not explain that dependency.
   - criterion: complete
     verdict: pass
     reason: >-
-      The primary distinguishes access to the serializer from the narrow
-      DerivedState entry point in crates/seikika-derive/src/lib.rs. The latter
-      exposes no rayon scheduler and still supports an independent recompute
-      implementation.
+      The primary distinguishes this public serializer from the parallel
+      implementation hidden behind DerivedState.
+      crates/seikika-derive/src/plan.rs defines field, score and option
+      differences between recomputations.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs checks arrival order, unchanged
-      plans and changed fields and scores. Callers in
-      crates/seikika-cli/src/install.rs independently establish why the
-      contract finding differs from the test finding.
+      I reran all four cases in crates/seikika-derive/tests/reference.rs. The
+      byte comparison, reordered input and plan assertions support the risk
+      judgment independently of the serializer imports in the CLI.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Moving canonical formatting to a shared artifact interface would let
-      crates/seikika-cli/src/install.rs write its lockfile without importing a
-      helper belonging to the derive pipeline.
+      Placing canonical artifact serialization behind its own interface would
+      remove the cross-crate formatting dependency in
+      crates/seikika-cli/src/install.rs without changing the recompute
+      contract.

@@ -1,42 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-host-recovery
 rubric: assessment-quality
-subjectHash: 1d7a78496ed5
+subjectHash: '473304224594'
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor:
-  kind: agent
-  name: Codex independent release graph reviewer
-  model: GPT-6
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts checks producer identity, the existing
-      remote digest, local archive corruption and reuse.
-      scripts/test-publication-integrity.py changes the approved version and
-      records zero uploads before restoring it.
+      scripts/release/dist-host.test.ts runs the source selector against a
+      scratch Git history. The accepted case yields the exact original tag and
+      commit. A moved tag, a divergent producer and a changed root manifest
+      each return failure and leave the workflow output empty.
   - criterion: complete
     verdict: pass
     reason: >-
-      The primary covers refusal before a write, interruption after a write
-      and subsequent reuse. scripts/test-publication-integrity.py counts the
-      actual registry uploads across retries. The primary explicitly leaves
-      hosted permissions unverified.
+      The selector tests cover the source that .github/workflows/release.yml
+      passes to recovery. The other cases in scripts/release/dist-host.test.ts
+      exercise unsuitable producing jobs, conflicting digests, truncated
+      progress and retries. scripts/test-publication-integrity.py adds
+      registry collision and partial-upload cases.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts simulates release hosting with a fixed
-      manifest and recorded digests. scripts/test-publication-integrity.py
-      calculates integrity from the upload received by the loopback registry.
-      Both test entry points passed in the release rehearsal.
+      I independently ran scripts/release/dist-host.test.ts and both cases in
+      scripts/test-publication-integrity.py. The source, integrity and
+      idempotency oracles and the explicit release-tools and Python
+      invocations in .github/workflows/ci.yml support all three primary
+      passes.
   - criterion: actionable
     verdict: pass
     reason: >-
-      All three primary verdicts pass for the simulated contract. The
-      remaining transport and identity check has a concrete destination in
-      .github/workflows/release.yml and can be observed on the next approved
-      release.
-summary: >-
-  The local fixtures establish integrity and idempotency across a partial
-  upload. Live hosting authorization remains a separate observation.
+      The original source-selection gap now has executable coverage in
+      scripts/release/dist-host.test.ts. The local Git and registry fixtures
+      exercise the named checks. Live GitHub transport and credential scope
+      remain separate release prerequisites in docs/RELEASING.md.

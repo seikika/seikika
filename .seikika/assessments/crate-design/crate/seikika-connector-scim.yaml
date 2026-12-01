@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: af068d5552c9
+subjectHash: 21d6100c7ad1
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [cursor-assessor-19]
-at: 2026-11-30
+at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -29,12 +29,13 @@ verdicts:
       identity mapping and registration internal. Its caller supplies SCIM
       requests or consumes connector messages.
   - criterion: tests-match-risk
-    verdict: unsure
+    verdict: fail
     reason: >-
-      src/main.rs in crates/seikika-connector-scim tests bearer-token reads
-      and member translation. scripts/m4-connectors-smoke.sh feeds a remote
-      instance; I did not establish what the provider sees during a downstream
-      push failure after a membership change.
+      In crates/seikika-connector-scim/src/main.rs, remove deletes the local
+      user or group before awaiting the downstream push. After a failed push,
+      a retry returns 404 without resending the deletion. The poisoned-state
+      tests cover a different failure.
     suggestion: >-
-      Exercise a failing Seikika push for a SCIM delete and verify the
-      provider reply and retry outcome.
+      Add a failing-push then retry test for both resource kinds that observes
+      downstream revocation, and retain pending deletion information until
+      delivery succeeds.
