@@ -44,6 +44,7 @@ pub struct TelemetryOptions {
     pub log_format: Option<String>,
 }
 
+/// An error configuring the process-wide telemetry providers or metric catalog.
 #[derive(Debug, Error)]
 pub enum TelemetryError {
     #[error("service.name is required in CI/prod (set OTEL_SERVICE_NAME)")]
@@ -65,14 +66,17 @@ pub struct TelemetryGuard {
 }
 
 impl TelemetryGuard {
+    /// Return the service name assigned to exported telemetry.
     pub fn service_name(&self) -> &str {
         &self.service_name
     }
 
+    /// Return the selected telemetry mode.
     pub fn mode(&self) -> TelemetryMode {
         self.mode
     }
 
+    /// Return whether an OTLP endpoint was configured.
     pub fn otlp_enabled(&self) -> bool {
         self.otlp
     }
@@ -124,43 +128,8 @@ pub fn init(opts: TelemetryOptions) -> Result<TelemetryGuard, TelemetryError> {
         .filter(|s| !s.is_empty());
     let otlp = otlp_endpoint.is_some();
 
-    let tracer_provider = match &otlp_endpoint {
-        Some(_) => match build_tracer(mode, resource.clone()) {
-            Ok(p) => {
-                global::set_tracer_provider(p.clone());
-                Some(p)
-            }
-            Err(e) => match mode {
-                TelemetryMode::Ci => return Err(e),
-                TelemetryMode::Local | TelemetryMode::Prod => {
-                    tracing::warn!(error = %e, "OTLP tracer init failed; continuing");
-                    // tracing may not be installed yet — also print.
-                    eprintln!("seikika-telemetry: OTLP tracer init failed: {e}");
-                    None
-                }
-            },
-        },
-        None => None,
-    };
-
-    // OTLP metrics: catalog helpers dual-write to SDK meters; scrape stays Prom.
-    let meter_provider = match &otlp_endpoint {
-        Some(_) => match install_otlp_metrics(resource.clone()) {
-            Ok(p) => {
-                crate::otlp_meters::install();
-                crate::otlp_meters::touch_required();
-                Some(p)
-            }
-            Err(e) => match mode {
-                TelemetryMode::Ci => return Err(e),
-                TelemetryMode::Local | TelemetryMode::Prod => {
-                    eprintln!("seikika-telemetry: OTLP metrics init failed: {e}");
-                    None
-                }
-            },
-        },
-        None => None,
-    };
+    let tracer_provider = install_tracer(mode, &resource, otlp_endpoint.as_deref())?;
+    let meter_provider = install_metrics(&resource, mode, otlp_endpoint.as_deref())?;
 
     let log_provider = if otlp {
         match build_logger_provider(resource) {
@@ -194,6 +163,57 @@ pub fn init(opts: TelemetryOptions) -> Result<TelemetryGuard, TelemetryError> {
         mode,
         otlp,
     })
+}
+
+/// Install the configured tracer, tolerating exporter errors outside CI.
+fn install_tracer(
+    mode: TelemetryMode,
+    resource: &opentelemetry_sdk::Resource,
+    endpoint: Option<&str>,
+) -> Result<Option<SdkTracerProvider>, TelemetryError> {
+    match endpoint {
+        Some(_) => match build_tracer(mode, resource.clone()) {
+            Ok(p) => {
+                global::set_tracer_provider(p.clone());
+                Ok(Some(p))
+            }
+            Err(e) => match mode {
+                TelemetryMode::Ci => Err(e),
+                TelemetryMode::Local | TelemetryMode::Prod => {
+                    tracing::warn!(error = %e, "OTLP tracer init failed; continuing");
+                    // tracing may not be installed yet — also print.
+                    eprintln!("seikika-telemetry: OTLP tracer init failed: {e}");
+                    Ok(None)
+                }
+            },
+        },
+        None => Ok(None),
+    }
+}
+
+/// Install OTLP meters alongside the Prometheus catalog.
+fn install_metrics(
+    resource: &opentelemetry_sdk::Resource,
+    mode: TelemetryMode,
+    endpoint: Option<&str>,
+) -> Result<Option<opentelemetry_sdk::metrics::SdkMeterProvider>, TelemetryError> {
+    match endpoint {
+        Some(_) => match install_otlp_metrics(resource.clone()) {
+            Ok(p) => {
+                crate::otlp_meters::install();
+                crate::otlp_meters::touch_required();
+                Ok(Some(p))
+            }
+            Err(e) => match mode {
+                TelemetryMode::Ci => Err(e),
+                TelemetryMode::Local | TelemetryMode::Prod => {
+                    eprintln!("seikika-telemetry: OTLP metrics init failed: {e}");
+                    Ok(None)
+                }
+            },
+        },
+        None => Ok(None),
+    }
 }
 
 fn build_tracer(

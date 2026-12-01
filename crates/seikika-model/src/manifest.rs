@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+/// The complete portal configuration after includes have been merged.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
@@ -179,6 +180,7 @@ pub struct TrustedParent {
     pub key: String,
 }
 
+/// Identity and ownership metadata for a portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Portal {
     pub name: String,
@@ -194,6 +196,7 @@ pub struct Portal {
     pub assessment_directories: BTreeMap<String, String>,
 }
 
+/// A configured connector and the records it supplies.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Connector {
     pub name: String,
@@ -207,6 +210,7 @@ pub struct Connector {
     pub freshness: BTreeMap<String, String>,
 }
 
+/// An entity kind, its fields, relations, and source mappings.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Kind {
@@ -227,6 +231,7 @@ pub struct Kind {
     pub map: Vec<MapRule>,
 }
 
+/// The type and derivation or authority of an entity field.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Field {
     #[serde(rename = "type")]
@@ -241,6 +246,7 @@ pub struct Field {
     pub description: Option<String>,
 }
 
+/// Configuration for resolving an authoritative field value.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Authority {
@@ -252,6 +258,7 @@ pub struct Authority {
     pub team_field: String,
 }
 
+/// A relation to another kind and its unresolved-edge policy.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Relation {
     pub to: String,
@@ -261,6 +268,7 @@ pub struct Relation {
     pub unresolved: Option<String>,
 }
 
+/// Source precedence for merging fields of an entity.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Sources {
     pub default: Vec<String>,
@@ -268,6 +276,7 @@ pub struct Sources {
     pub fields: BTreeMap<String, Vec<String>>,
 }
 
+/// Expressions mapping connector records into entity fragments and relations.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MapRule {
     pub from: String,
@@ -293,6 +302,7 @@ impl MapRule {
     }
 }
 
+/// A set of rules and levels used to evaluate entities of a kind.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Scorecard {
@@ -488,6 +498,7 @@ pub struct Criterion {
     pub guidance: Option<String>,
 }
 
+/// A scorecard check and its optional evidence, measure, and guidance.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Rule {
     pub name: String,
@@ -539,6 +550,7 @@ pub struct Waiver {
     pub reason: String,
 }
 
+/// Authorization model, tests, and tuple derivations for the portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Authz {
     pub model: String,
@@ -547,6 +559,7 @@ pub struct Authz {
     pub tuples: Vec<TupleDerivation>,
 }
 
+/// Static tuples or an expression that emits tuples for each entity of a kind.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum TupleDerivation {
@@ -568,6 +581,7 @@ fn can_run_actions() -> String {
     "can_run_actions".into()
 }
 
+/// An operation that can be run against an entity.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Action {
     pub name: String,
@@ -591,6 +605,7 @@ pub struct Action {
     pub ui: Option<ActionUi>,
 }
 
+/// A query for entities made available to an action as context.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ContextLookup {
     pub kind: String,
@@ -598,6 +613,7 @@ pub struct ContextLookup {
     pub where_: String,
 }
 
+/// The postcondition and refreshes used to verify an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Expect {
     pub postcondition: String,
@@ -606,6 +622,7 @@ pub struct Expect {
     pub within: String,
 }
 
+/// A connector refresh requested while verifying an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Refresh {
     pub connector: String,
@@ -614,17 +631,20 @@ pub struct Refresh {
     pub ids: Option<String>,
 }
 
+/// The UI bundle associated with an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ActionUi {
     pub bundle: String,
 }
 
+/// UI bundles configured for a portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Ui {
     #[serde(default)]
     pub bundles: Vec<UiBundle>,
 }
 
+/// A UI bundle and the locations where it can be mounted.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UiBundle {
     pub name: String,

@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
+/// Selects which credentials the server accepts and validates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {
     Dev,
@@ -30,6 +31,7 @@ pub enum Mode {
 }
 
 impl Mode {
+    /// Parse a configured mode name; reject unknown names.
     pub fn parse(s: &str) -> Result<Mode, String> {
         match s {
             "dev" => Ok(Mode::Dev),
@@ -44,6 +46,7 @@ impl Mode {
     }
 }
 
+/// Authentication mode, JWT validation settings, and static personal-access-token hashes.
 #[derive(Debug, Clone)]
 pub struct AuthConfig {
     pub mode: Mode,
@@ -126,6 +129,7 @@ pub struct Identity {
     pub method: &'static str,
 }
 
+/// An authentication attempt lacked credentials or supplied invalid credentials.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthError {
     /// No credentials were presented.
@@ -168,6 +172,7 @@ pub trait PatLookup: Send + Sync {
     async fn subject_for(&self, hash: &str) -> Option<String>;
 }
 
+/// Authenticates requests using the configured mode, cached signing keys, and optional PAT lookup.
 pub struct Authenticator {
     pub config: AuthConfig,
     http: reqwest::Client,
@@ -176,6 +181,7 @@ pub struct Authenticator {
 }
 
 impl Authenticator {
+    /// Create an authenticator; `pats` adds a persistent lookup alongside configured static PATs.
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
         Authenticator {
             config,

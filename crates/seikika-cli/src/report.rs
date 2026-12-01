@@ -26,6 +26,7 @@ mod coverage;
 pub(crate) mod tree;
 use connector::resync;
 
+/// Command-line options for producing and checking a local report.
 #[derive(clap::Args)]
 pub struct Options {
     /// A portal directory (containing seikika.yaml) or a manifest file.
@@ -1842,6 +1843,7 @@ fn failures(m: &seikika_model::Manifest, d: &Derived) -> Value {
     Value::Array(rows.into_iter().map(|r| r.2).collect())
 }
 
+/// Run the report and print or record errors as configured.
 pub fn run(o: &Options) -> ExitCode {
     match execute(o) {
         Ok(code) => code,

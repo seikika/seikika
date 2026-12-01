@@ -372,48 +372,13 @@ fn change_run(
         )));
     }
     if files.is_empty() {
-        let at = git(&wt.root(), &["rev-parse", "HEAD"])?;
-        return Ok(Outcome {
-            status: "succeeded".into(),
-            outputs: json!({"changed": false, "base": wt.base, "at": at}),
-            error: None,
-            progress: vec![],
-            child: None,
-        });
+        return no_change(&wt);
     }
     let root = wt.root();
     if let Some(branch) = branch {
         git(&root, &["switch", "-c", branch])?;
     }
-    let msg = message.map_or_else(
-        || {
-            format!(
-                "{} on {} (seikika run {})",
-                ctx.action,
-                ctx.entity["id"].as_str().unwrap_or(""),
-                ctx.run_id.as_deref().unwrap_or("")
-            )
-        },
-        |m| fill(m, ctx, true),
-    );
-    let ident = [
-        "-c",
-        "user.name=seikika",
-        "-c",
-        "user.email=seikika@localhost",
-    ];
-    let mut args: Vec<&str> = Vec::new();
-    if git(&root, &["config", "user.email"]).is_err() {
-        args.extend(ident);
-    }
-    let trailer = format!("Seikika-Run: {}", ctx.run_id.as_deref().unwrap_or(""));
-    let mut trailers = format!("{trailer}\nRequested-By: {}", ctx.actor);
-    for who in &ctx.approved_by {
-        trailers.push_str(&format!("\nApproved-By: {who}"));
-    }
-    args.extend(["commit", "-q", "-m", &msg, "-m", &trailers]);
-    git(&root, &args)?;
-    let commit = git(&root, &["rev-parse", "HEAD"])?;
+    let (commit, msg, trailers) = commit_change(&wt, ctx, message)?;
     // From the main checkout: a relative remote URL resolves against it, not the worktree.
     let url = git(&wt.repo, &["remote", "get-url", "--", remote]).ok();
     let has_remote = url.as_deref().map(without_password);
@@ -452,6 +417,57 @@ fn change_run(
         progress: vec![],
         child: None,
     })
+}
+
+/// Report the base commit when the executor made no changes.
+fn no_change(wt: &Worktree) -> Result<Outcome, String> {
+    let at = git(&wt.root(), &["rev-parse", "HEAD"])?;
+    Ok(Outcome {
+        status: "succeeded".into(),
+        outputs: json!({"changed": false, "base": wt.base, "at": at}),
+        error: None,
+        progress: vec![],
+        child: None,
+    })
+}
+
+/// Commit the prepared worktree with the requester and approval trailers.
+fn commit_change(
+    wt: &Worktree,
+    ctx: &Context,
+    message: Option<&str>,
+) -> Result<(String, String, String), String> {
+    let root = wt.root();
+    let msg = message.map_or_else(
+        || {
+            format!(
+                "{} on {} (seikika run {})",
+                ctx.action,
+                ctx.entity["id"].as_str().unwrap_or(""),
+                ctx.run_id.as_deref().unwrap_or("")
+            )
+        },
+        |m| fill(m, ctx, true),
+    );
+    let ident = [
+        "-c",
+        "user.name=seikika",
+        "-c",
+        "user.email=seikika@localhost",
+    ];
+    let mut args: Vec<&str> = Vec::new();
+    if git(&root, &["config", "user.email"]).is_err() {
+        args.extend(ident);
+    }
+    let trailer = format!("Seikika-Run: {}", ctx.run_id.as_deref().unwrap_or(""));
+    let mut trailers = format!("{trailer}\nRequested-By: {}", ctx.actor);
+    for who in &ctx.approved_by {
+        trailers.push_str(&format!("\nApproved-By: {who}"));
+    }
+    args.extend(["commit", "-q", "-m", &msg, "-m", &trailers]);
+    git(&root, &args)?;
+    let commit = git(&root, &["rev-parse", "HEAD"])?;
+    Ok((commit, msg, trailers))
 }
 
 /// `land: push`: the commit pushed straight to the base, never forced.

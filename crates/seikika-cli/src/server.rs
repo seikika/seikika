@@ -287,6 +287,7 @@ fn seed_cloudflare_admin(document: &mut serde_json::Value) -> Result<(), String>
     Ok(())
 }
 
+/// Validate and serve a portal until shutdown.
 pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: bool) -> ExitCode {
     harden_process();
     let report = match seikika_model::validate_portal(path) {
@@ -444,6 +445,7 @@ async fn shutdown_signal() {
     }
 }
 
+/// Push local fixtures to a running portal and wait for publication.
 pub fn push(path: &Path, url: &str) -> ExitCode {
     let root = match seikika_model::load::resolve(path) {
         Ok((root, _)) => root,
@@ -564,6 +566,7 @@ pub fn push(path: &Path, url: &str) -> ExitCode {
     })
 }
 
+/// Create a personal access token, store its hash, and print the token once.
 pub fn create_token(user: &str, label: Option<&str>, database_url: &str) -> ExitCode {
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {

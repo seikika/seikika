@@ -19,6 +19,7 @@ pub enum SecretError {
 }
 
 impl SecretError {
+    /// Construct a backend failure with a provider name and diagnostic message.
     pub fn backend(backend: &'static str, message: impl Into<String>) -> Self {
         Self::Backend {
             backend,

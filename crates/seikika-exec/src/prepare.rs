@@ -67,6 +67,33 @@ pub struct Request<'a> {
     pub program: &'a Path,
 }
 
+/// Combine the parent's checks and executor preview with a child's requirements.
+fn preview_requirements(checked: &Checked, preview: &Preview) -> (Vec<String>, Vec<Value>) {
+    let mut blockers = checked.blockers.clone();
+    blockers.extend(preview.blockers.iter().cloned());
+    let mut approvers = checked.approvers.clone();
+    if let Some(child) = &preview.child {
+        for approver in child["approval"]["approvers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            if !approvers.contains(approver) {
+                approvers.push(approver.clone());
+            }
+        }
+        blockers.extend(
+            child["blockers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|b| format!("child portal: {b}")),
+        );
+    }
+    (blockers, approvers)
+}
+
 /// Resolve, check, and preview a run.
 pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, Refused> {
     let all = federation::offered(m, d);
@@ -113,24 +140,7 @@ pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, 
             e.postcondition
         ));
     }
-    let mut blockers = checked.blockers.clone();
-    blockers.extend(preview.blockers.iter().cloned());
-    let mut approvers = checked.approvers.clone();
-    if let Some(c) = &preview.child {
-        for a in c["approval"]["approvers"].as_array().into_iter().flatten() {
-            if !approvers.contains(a) {
-                approvers.push(a.clone());
-            }
-        }
-        blockers.extend(
-            c["blockers"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(|b| format!("child portal: {b}")),
-        );
-    }
+    let (blockers, approvers) = preview_requirements(&checked, &preview);
     let basis = run::basis(&checked.entity, &checked.related);
     let version = ctx.action_version.clone();
     let token = run::confirm_token(

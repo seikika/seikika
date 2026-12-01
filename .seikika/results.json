@@ -258,50 +258,7 @@
           "634dbbc4"
         ]
       },
-      "crate:seikika-authz": {
-        "fully-documented": [
-          "0a9a332f",
-          "2fd87129",
-          "372d77e1",
-          "373e67b0",
-          "3e1fcef9",
-          "67794a76",
-          "a01a60e0",
-          "a1467568",
-          "c19d833b",
-          "d7c1c170",
-          "dbe202b7",
-          "ebf24366"
-        ],
-        "public-api-documented": [
-          "0a9a332f",
-          "2fd87129",
-          "372d77e1",
-          "373e67b0",
-          "3e1fcef9",
-          "67794a76",
-          "a01a60e0",
-          "a1467568",
-          "c19d833b",
-          "d7c1c170",
-          "dbe202b7",
-          "ebf24366"
-        ],
-        "simple-functions": [
-          "3d5c1d18"
-        ]
-      },
       "crate:seikika-cli": {
-        "fully-documented": [
-          "0312f00e",
-          "142ff7b4",
-          "1feaa286",
-          "26869185",
-          "ab23f8b1",
-          "c9c28f18",
-          "dfdeff49",
-          "f282865e"
-        ],
         "short-functions": [
           "82010ee1",
           "bc9af17c"
@@ -323,29 +280,9 @@
           "39c55bc5"
         ]
       },
-      "crate:seikika-connector-github": {
-        "short-functions": [
-          "a535c29f"
-        ],
-        "simple-functions": [
-          "bb2e36ae"
-        ]
-      },
-      "crate:seikika-connector-scim": {
-        "few-unwraps": [
-          "a75cfd43"
-        ]
-      },
       "crate:seikika-derive": {
         "bounded-complexity": [
           "fb7573c0"
-        ],
-        "fully-documented": [
-          "4cac63fc",
-          "9ecea1f0",
-          "b275cfe5",
-          "f1c122ba",
-          "f76eb716"
         ],
         "no-huge-functions": [
           "5fdacfe5"
@@ -359,51 +296,9 @@
           "fb7573c0"
         ]
       },
-      "crate:seikika-exec": {
-        "fully-documented": [
-          "1bc9ef4a",
-          "21bf15a5",
-          "225d2f7f",
-          "23d74450",
-          "4d56c0f4",
-          "7c2e5de9",
-          "a86ecd43",
-          "dac5f997"
-        ],
-        "short-functions": [
-          "88d7ca27",
-          "d3f9fa9d",
-          "e1c26c87",
-          "f9c007c1"
-        ]
-      },
       "crate:seikika-model": {
         "bounded-complexity": [
           "56dae37a"
-        ],
-        "fully-documented": [
-          "0130c390",
-          "01ef9d94",
-          "03ae64ef",
-          "0e6e91f8",
-          "2d804db3",
-          "4149e4c0",
-          "4537a919",
-          "46df0eec",
-          "6839dd0a",
-          "6d8b2fa4",
-          "719aa220",
-          "88873bfa",
-          "96afc524",
-          "9835773b",
-          "ba70ccf8",
-          "bdabbb5b",
-          "c0364cb7",
-          "d8024b86",
-          "dfb9155c",
-          "e171fb65",
-          "f02aa0c7",
-          "fdd7344b"
         ],
         "no-huge-functions": [
           "29b2a3c3"
@@ -416,127 +311,6 @@
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
-        ]
-      },
-      "crate:seikika-secrets": {
-        "fully-documented": [
-          "0283d9be",
-          "1478419f",
-          "1fefa89a",
-          "3b5d4e97",
-          "3d4a69e9",
-          "3ff4362d",
-          "49714b54",
-          "4f1964b9",
-          "5881f7b6",
-          "67bab723",
-          "74cf81e4",
-          "8c9eea8d",
-          "959b8c72",
-          "a1056839",
-          "a70d0dd6",
-          "aaebef27",
-          "b0bff548",
-          "ec806b2b",
-          "eec623d3",
-          "f1db026d",
-          "f958a1d1"
-        ],
-        "public-api-documented": [
-          "0283d9be",
-          "1478419f",
-          "1fefa89a",
-          "3b5d4e97",
-          "3d4a69e9",
-          "3ff4362d",
-          "49714b54",
-          "4f1964b9",
-          "5881f7b6",
-          "67bab723",
-          "74cf81e4",
-          "8c9eea8d",
-          "959b8c72",
-          "a1056839",
-          "a70d0dd6",
-          "aaebef27",
-          "b0bff548",
-          "ec806b2b",
-          "eec623d3",
-          "f1db026d",
-          "f958a1d1"
-        ],
-        "short-functions": [
-          "9849e3f4"
-        ]
-      },
-      "crate:seikika-telemetry": {
-        "fully-documented": [
-          "01409e7b",
-          "050c29b3",
-          "06d7c481",
-          "116c38b6",
-          "1558efbc",
-          "160a18a8",
-          "1e22171a",
-          "227648c2",
-          "276a3efe",
-          "31825cd6",
-          "37055043",
-          "45cf7a9f",
-          "48b24100",
-          "4d287f92",
-          "51b42722",
-          "652ff4ec",
-          "6afb7d40",
-          "6bb47e4c",
-          "722dee26",
-          "757178f6",
-          "79005477",
-          "9ea3a6fe",
-          "a83ba35c",
-          "aaf48855",
-          "af164238",
-          "b1e70bfe",
-          "cf163079",
-          "d39b3fa9",
-          "e2853d54",
-          "f5b544b1"
-        ],
-        "public-api-documented": [
-          "01409e7b",
-          "050c29b3",
-          "06d7c481",
-          "116c38b6",
-          "1558efbc",
-          "160a18a8",
-          "1e22171a",
-          "227648c2",
-          "276a3efe",
-          "31825cd6",
-          "37055043",
-          "45cf7a9f",
-          "48b24100",
-          "4d287f92",
-          "51b42722",
-          "652ff4ec",
-          "6afb7d40",
-          "6bb47e4c",
-          "722dee26",
-          "757178f6",
-          "79005477",
-          "9ea3a6fe",
-          "a83ba35c",
-          "aaf48855",
-          "af164238",
-          "b1e70bfe",
-          "cf163079",
-          "d39b3fa9",
-          "e2853d54",
-          "f5b544b1"
-        ],
-        "short-functions": [
-          "71db692c",
-          "e70170eb"
         ]
       }
     },
@@ -4188,12 +3962,7 @@
         ]
       },
       "crate:seikika-authz": {
-        "failing": {
-          "fully-documented": 12,
-          "public-api-documented": 12,
-          "simple-functions": 1
-        },
-        "level": "bronze",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4201,7 +3970,6 @@
       },
       "crate:seikika-cli": {
         "failing": {
-          "fully-documented": 8,
           "short-functions": 2,
           "simple-functions": 3
         },
@@ -4238,11 +4006,7 @@
         ]
       },
       "crate:seikika-connector-github": {
-        "failing": {
-          "short-functions": 1,
-          "simple-functions": 1
-        },
-        "level": "silver",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4270,10 +4034,7 @@
         ]
       },
       "crate:seikika-connector-scim": {
-        "failing": {
-          "few-unwraps": 1
-        },
-        "level": "silver",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4289,7 +4050,6 @@
       "crate:seikika-derive": {
         "failing": {
           "bounded-complexity": 1,
-          "fully-documented": 5,
           "no-huge-functions": 1,
           "short-functions": 3,
           "simple-functions": 1
@@ -4301,11 +4061,7 @@
         ]
       },
       "crate:seikika-exec": {
-        "failing": {
-          "fully-documented": 8,
-          "short-functions": 4
-        },
-        "level": "silver",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4321,7 +4077,6 @@
       "crate:seikika-model": {
         "failing": {
           "bounded-complexity": 1,
-          "fully-documented": 22,
           "no-huge-functions": 1,
           "short-functions": 3,
           "simple-functions": 2
@@ -4333,12 +4088,7 @@
         ]
       },
       "crate:seikika-secrets": {
-        "failing": {
-          "fully-documented": 21,
-          "public-api-documented": 21,
-          "short-functions": 1
-        },
-        "level": "bronze",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4352,12 +4102,7 @@
         ]
       },
       "crate:seikika-telemetry": {
-        "failing": {
-          "fully-documented": 30,
-          "public-api-documented": 30,
-          "short-functions": 2
-        },
-        "level": "bronze",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"

@@ -229,6 +229,109 @@ impl GitHub {
         Ok(out)
     }
 
+    /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes.
+    async fn emit_repositories(
+        &self,
+        kind: &str,
+        ids: Option<&[String]>,
+        out: &mut Out,
+        seen: &mut Vec<String>,
+    ) -> Result<(), String> {
+        let repos = match ids {
+            Some(ids) => {
+                let mut repos = Vec::new();
+                for ext in ids {
+                    let id = ext.rsplit('/').next().unwrap_or_default();
+                    if let Some(repo) = self.get(&format!("/repositories/{id}")).await? {
+                        repos.push(repo);
+                    }
+                }
+                repos
+            }
+            None => {
+                self.list(&format!("/orgs/{}/repos", self.org), None)
+                    .await?
+            }
+        };
+        for repo in repos {
+            let id = repo["id"].as_u64().unwrap_or_default();
+            let ext = if kind == "repository" {
+                format!("github:repo/{id}")
+            } else {
+                format!("github:codeowners/{id}")
+            };
+            if !wants(ids, &ext) {
+                continue;
+            }
+            let data = if kind == "repository" {
+                Some(self.repository(&repo).await?)
+            } else {
+                self.codeowners(&repo).await?
+            };
+            if let Some(data) = data {
+                out.record(kind, &ext, data);
+                seen.push(ext);
+            }
+        }
+        Ok(())
+    }
+
+    async fn emit_installations(
+        &self,
+        ids: Option<&[String]>,
+        selector: Option<&Value>,
+        out: &mut Out,
+        seen: &mut Vec<String>,
+    ) -> Result<(), String> {
+        for inst in self.installations().await? {
+            let ext = format!("github:installation/{}", inst["id"]);
+            let selected = selector.is_none_or(|sel| {
+                sel.as_object().is_none_or(|m| {
+                    m.iter().all(|(k, v)| {
+                        let field = if k == "app" { "app_slug" } else { k.as_str() };
+                        &inst[field] == v
+                    })
+                })
+            });
+            if wants(ids, &ext) && selected {
+                out.record("installation", &ext, inst);
+                seen.push(ext);
+            }
+        }
+        Ok(())
+    }
+
+    async fn emit_apps(
+        &self,
+        ids: Option<&[String]>,
+        out: &mut Out,
+        seen: &mut Vec<String>,
+    ) -> Result<(), String> {
+        let insts = self.installations().await?;
+        let mut slugs: Vec<String> = insts
+            .iter()
+            .filter_map(|i| i["app_slug"].as_str().map(str::to_owned))
+            .collect();
+        if let Some(ids) = ids {
+            slugs.extend(
+                ids.iter()
+                    .filter_map(|e| e.strip_prefix("github:app/").map(str::to_owned)),
+            );
+        }
+        slugs.sort();
+        slugs.dedup();
+        for slug in slugs {
+            let ext = format!("github:app/{slug}");
+            if wants(ids, &ext)
+                && let Some(data) = self.app(&slug).await?
+            {
+                out.record("app", &ext, data);
+                seen.push(ext);
+            }
+        }
+        Ok(())
+    }
+
     async fn emit_kind(
         &self,
         kind: &str,
@@ -236,91 +339,19 @@ impl GitHub {
         selector: Option<&Value>,
         out: &mut Out,
     ) -> Result<(), String> {
-        let want = |ext: &str| ids.is_none_or(|ids| ids.iter().any(|i| i == ext));
         let mut seen = Vec::new();
         match kind {
             "repository" | "codeowners" => {
-                let repos: Vec<Value> = match ids {
-                    // Scoped refresh: fetch only the requested repositories by id.
-                    Some(ids) => {
-                        let mut v = Vec::new();
-                        for ext in ids {
-                            let id = ext.rsplit('/').next().unwrap_or_default();
-                            if let Some(r) = self.get(&format!("/repositories/{id}")).await? {
-                                v.push(r);
-                            }
-                        }
-                        v
-                    }
-                    None => {
-                        self.list(&format!("/orgs/{}/repos", self.org), None)
-                            .await?
-                    }
-                };
-                for repo in repos {
-                    let id = repo["id"].as_u64().unwrap_or_default();
-                    if kind == "repository" {
-                        let ext = format!("github:repo/{id}");
-                        if want(&ext) {
-                            out.record("repository", &ext, self.repository(&repo).await?);
-                            seen.push(ext);
-                        }
-                    } else {
-                        let ext = format!("github:codeowners/{id}");
-                        if want(&ext)
-                            && let Some(data) = self.codeowners(&repo).await?
-                        {
-                            out.record("codeowners", &ext, data);
-                            seen.push(ext);
-                        }
-                    }
-                }
+                self.emit_repositories(kind, ids, out, &mut seen).await?
             }
-            "installation" | "app" => {
-                let insts = self.installations().await?;
-                if kind == "installation" {
-                    for inst in insts {
-                        let ext = format!("github:installation/{}", inst["id"]);
-                        let selected = selector.is_none_or(|sel| {
-                            sel.as_object().is_none_or(|m| {
-                                m.iter().all(|(k, v)| {
-                                    let field = if k == "app" { "app_slug" } else { k.as_str() };
-                                    &inst[field] == v
-                                })
-                            })
-                        });
-                        if want(&ext) && selected {
-                            out.record("installation", &ext, inst);
-                            seen.push(ext);
-                        }
-                    }
-                } else {
-                    let mut slugs: Vec<String> = insts
-                        .iter()
-                        .filter_map(|i| i["app_slug"].as_str().map(str::to_owned))
-                        .collect();
-                    if let Some(ids) = ids {
-                        slugs.extend(
-                            ids.iter()
-                                .filter_map(|e| e.strip_prefix("github:app/").map(str::to_owned)),
-                        );
-                    }
-                    slugs.sort();
-                    slugs.dedup();
-                    for slug in slugs {
-                        let ext = format!("github:app/{slug}");
-                        if want(&ext)
-                            && let Some(data) = self.app(&slug).await?
-                        {
-                            out.record("app", &ext, data);
-                            seen.push(ext);
-                        }
-                    }
-                }
+            "installation" => {
+                self.emit_installations(ids, selector, out, &mut seen)
+                    .await?
             }
+            "app" => self.emit_apps(ids, out, &mut seen).await?,
             "workflow-runs" => {
                 for (ext, data) in self.workflow_runs().await? {
-                    if want(&ext) {
+                    if wants(ids, &ext) {
                         out.record("workflow-runs", &ext, data);
                         seen.push(ext);
                     }
@@ -335,6 +366,10 @@ impl GitHub {
         }
         Ok(())
     }
+}
+
+fn wants(ids: Option<&[String]>, ext: &str) -> bool {
+    ids.is_none_or(|ids| ids.iter().any(|id| id == ext))
 }
 
 fn decode_base64(s: &str) -> String {

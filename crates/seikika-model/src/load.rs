@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
+/// An error loading, parsing, or merging portal configuration sources.
 #[derive(Debug, Error)]
 pub enum LoadError {
     #[error("{path}: {source}")]

@@ -39,6 +39,7 @@ pub struct Report {
 }
 
 impl Report {
+    /// Whether validation completed without errors.
     pub fn ok(&self) -> bool {
         self.errors.is_empty()
     }

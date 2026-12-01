@@ -2,6 +2,9 @@
 
 use crate::error::SecretError;
 
+/// Decode standard or URL-safe base64, accepting omitted padding.
+///
+/// Returns an error for invalid characters or a length that cannot be padded.
 pub fn decode(s: &str) -> Result<Vec<u8>, SecretError> {
     let s = s.replace('-', "+").replace('_', "/");
     let padded = match s.len() % 4 {

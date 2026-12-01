@@ -21,6 +21,7 @@ pub struct AwsSecretsManager {
 }
 
 impl AwsSecretsManager {
+    /// Configure the region, optional endpoint override, name map, transport and signing headers.
     pub fn new(
         region: impl Into<String>,
         endpoint: Option<String>,

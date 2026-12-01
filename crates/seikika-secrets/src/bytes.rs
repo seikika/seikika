@@ -10,6 +10,7 @@ pub struct SecretBytes {
 }
 
 impl SecretBytes {
+    /// Wrap a secret string so formatting is redacted and the owned buffer is zeroized on drop.
     pub fn new(value: impl Into<String>) -> Self {
         Self {
             value: value.into(),
@@ -21,6 +22,7 @@ impl SecretBytes {
         &self.value
     }
 
+    /// Transfer the plaintext into a `String`; the caller then owns its lifetime and cleanup.
     pub fn into_string(mut self) -> String {
         std::mem::take(&mut self.value)
     }
