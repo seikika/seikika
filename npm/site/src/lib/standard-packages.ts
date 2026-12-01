@@ -36,5 +36,5 @@ export function standardPackage(id: string) {
 }
 
 // The package artifacts documented in this edition, independently of site-only changes.
-export const packageRevision = '7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf';
-export const packageSource = (id: string) => `https://github.com/seikika/seikika/tree/${packageRevision}/packages/${id}`;
+export const packageRevision = (id: string) => id === 'sarif' ? 'v0.4.0' : '7985dbcf91a04a31b064322cb2a1b6cb4ea5f8cf';
+export const packageSource = (id: string) => `https://github.com/seikika/seikika/tree/${packageRevision(id)}/packages/${id}`;
