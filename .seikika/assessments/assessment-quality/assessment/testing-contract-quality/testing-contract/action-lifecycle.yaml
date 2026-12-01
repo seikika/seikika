@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:action-lifecycle
 rubric: assessment-quality
-subjectHash: a914e44064d4
+subjectHash: af45af7830eb
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -24,10 +24,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I traced the three refusal paths in scripts/m5-acceptance.sh. The
-      candidate acceptance job passed its M5 step at 8000e521, which exercises
-      the existing assertions but cannot detect a change outside the two
-      address checks.
+      I verified the #295 acceptance job ran scripts/m5-acceptance.sh
+      successfully. The existing assertions compare the exact main ref for the
+      protected push, but can miss an unrelated change after a refused
+      approval or explicit rejection.
   - criterion: actionable
     verdict: pass
     reason: >-

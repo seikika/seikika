@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:module-coupling
 rubric: assessment-quality
-subjectHash: f0824fc0d394
+subjectHash: 6ee8c6aeb18c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,10 +25,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
+      At c1332d84 I reran scripts/check-coupling.mjs and its mutation suite.
+      The graph contained 23 modules and 40 internal edges with zero findings.
       A constant readiness slug passed to the route builder would still
-      produce the observations checked by npm/report-ui/scripts/probe.mjs.
-      This avoids the literal href caught by scripts/check-coupling.mjs. The
-      coupling, build and browser checks ran in candidate UI CI.
+      satisfy both Storybook guest fixtures.
   - criterion: actionable
     verdict: pass
     reason: >-

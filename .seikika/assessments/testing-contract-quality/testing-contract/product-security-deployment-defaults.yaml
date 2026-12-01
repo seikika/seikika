@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 4e429428d930
+subjectHash: 49b6188e3cdb
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -26,8 +26,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      Job 142937324248 on candidate 8000e521 passed the required OpenFGA and
-      Landlock tests and scripts/security-smoke.py. The latter starts the CLI
-      and checks the anonymous REST and MCP requests and the valid-token
-      control. The default listener and server authorization sources match the
-      v0.4.0 release.
+      Job 142981144823 on #295 passed the OpenFGA and Landlock suite and
+      scripts/security-smoke.py, which exercises the anonymous and
+      authenticated CLI server boundary. The new package verification commands
+      run locally from the checkout. The listener, service credentials and
+      server defaults are unchanged.

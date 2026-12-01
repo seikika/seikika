@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-dependency-impact
 rubric: assessment-quality
-subjectHash: 2905e4aef698
+subjectHash: f53c7b54ca57
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,9 +25,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reran the graph and hosted-order tests. The portable and npm planning
-      rehearsal in .github/workflows/ci.yml passed at 8000e521, including the
-      CLI workflow exercised by scripts/test-npm-changesets.py.
+      I reran all 15 release-tool tests at c1332d84, including
+      scripts/release/impact.test.ts. The wave order in
+      .changeset/release-plan.json puts archives before the image and
+      installers, and the resolved work schedules no npm package publication.
   - criterion: actionable
     verdict: pass
     reason: >-

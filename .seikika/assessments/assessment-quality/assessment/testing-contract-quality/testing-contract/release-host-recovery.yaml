@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-host-recovery
 rubric: assessment-quality
-subjectHash: dd9ce51960be
+subjectHash: 5445528c8411
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -26,10 +26,10 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The v0.4.0 primary at f91c6a2b credits the earlier reviewer with the
-      three source-check mutations. In this review I reran the unmodified
-      scripts/release/dist-host.test.ts cases, which check the approved tag
-      and SHA, refusal diagnostics and publication count.
+      The earlier primary at f91c6a2b attributes the three source-check
+      mutations to its reviewer. At c1332d84 I reran
+      scripts/release/dist-host.test.ts in the 15-case suite and both registry
+      cases in scripts/test-publication-integrity.py. All passed.
   - criterion: actionable
     verdict: pass
     reason: >-

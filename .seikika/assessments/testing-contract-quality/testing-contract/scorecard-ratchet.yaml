@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 3e0d0613ecce
+subjectHash: d791c1648d89
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer]
@@ -24,9 +24,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      Job 142937324615 passed the consumer report Action smoke tests and job
-      142937324600 passed cargo test on 8000e521. The changes to
-      crates/seikika-cli/src/report.rs add provenance fields to JSON output.
-      The coverage and regression assertions in
-      crates/seikika-cli/tests/ratchet.rs still exercise the report entry
-      point.
+      The Action smoke job 142981145215 and Rust workspace job 142981144638 on
+      #295 passed. The changes to crates/seikika-cli/src/main.rs send
+      authorization diagnostics to stderr for JSON test output. They leave
+      report arguments and the regression assertions in
+      crates/seikika-cli/tests/ratchet.rs unchanged.

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:reference-derivation
 rubric: assessment-quality
-subjectHash: 47df07e8ed95
+subjectHash: 9b7aa69c42a2
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -25,10 +25,11 @@ verdicts:
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I compared the plan assertions with the grant and removal lists in
-      crates/seikika-derive/src/plan.rs. The candidate reference-portal and
-      Rust workspace jobs both passed on 8000e521, consistent with the two
-      untested gain assertions.
+      At c1332d84 the CI command emitted 23 passing fixture results and one
+      configured authorization suite. The authorization checks passed through
+      the CLI exit status and every generated file matched.
+      crates/seikika-derive/tests/reference.rs still lacks the reverse-plan
+      grant assertion.
   - criterion: actionable
     verdict: pass
     reason: >-

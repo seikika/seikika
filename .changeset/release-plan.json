@@ -27,6 +27,7 @@
     "seikika-telemetry": "portable",
     "@seikika/ui": "npm",
     "@seikika/astro-report": "npm",
+    "capability-coverage": "portable",
     "file-size": "portable",
     "github-actions": "portable",
     "infrastructure": "portable",
@@ -35,6 +36,7 @@
     "openssf-scorecard": "portable",
     "pattern-count": "portable",
     "pnpm-expo": "portable",
+    "release-retrospective": "portable",
     "sarif": "portable",
     "semgrep": "portable",
     "service-catalog": "portable",
@@ -48,17 +50,13 @@
   },
   "requested": {
     "seikika": "minor",
-    "actions/report": "minor",
-    "@seikika/astro-report": "minor",
-    "sarif": "minor"
+    "seikika-operator": "minor",
+    "capability-coverage": "minor",
+    "release-retrospective": "minor"
   },
-  "changedOutputs": [
-    "embedded/portal",
-    "embedded/report"
-  ],
+  "changedOutputs": [],
   "versions": {
-    "seikika": "0.4.0",
-    "@seikika/astro-report": "0.3.0"
+    "seikika": "0.5.0"
   },
   "units": {
     "seikika": "seikika",
@@ -84,6 +82,7 @@
     "seikika-telemetry": "seikika",
     "@seikika/ui": "@seikika/ui",
     "@seikika/astro-report": "@seikika/astro-report",
+    "capability-coverage": "seikika",
     "file-size": "seikika",
     "github-actions": "seikika",
     "infrastructure": "seikika",
@@ -92,6 +91,7 @@
     "openssf-scorecard": "seikika",
     "pattern-count": "seikika",
     "pnpm-expo": "seikika",
+    "release-retrospective": "seikika",
     "sarif": "seikika",
     "semgrep": "seikika",
     "service-catalog": "seikika",
@@ -112,112 +112,112 @@
   "resolvedVersions": {
     "@seikika/ui": "0.2.0",
     "@seikika/astro-report": "0.3.0",
-    "seikika": "0.4.0"
+    "seikika": "0.5.0"
   },
   "identities": {
     "seikika": {
       "name": "seikika",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "seikika-operator": {
       "name": "seikika-operator",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "seikika-api": {
       "name": "seikika-api",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-authz": {
       "name": "seikika-authz",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-cli": {
       "name": "seikika-cli",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connect": {
       "name": "seikika-connect",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-cloudflare": {
       "name": "seikika-connector-cloudflare",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-git-files": {
       "name": "seikika-connector-git-files",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-github": {
       "name": "seikika-connector-github",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-gitlab": {
       "name": "seikika-connector-gitlab",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-grafana": {
       "name": "seikika-connector-grafana",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-runner": {
       "name": "seikika-connector-runner",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-scim": {
       "name": "seikika-connector-scim",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-connector-workspace": {
       "name": "seikika-connector-workspace",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-derive": {
       "name": "seikika-derive",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-exec": {
       "name": "seikika-exec",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-expr": {
       "name": "seikika-expr",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-model": {
       "name": "seikika-model",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-secrets": {
       "name": "seikika-secrets",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-store": {
       "name": "seikika-store",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "seikika-telemetry": {
       "name": "seikika-telemetry",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "crate"
     },
     "@seikika/ui": {
@@ -230,115 +230,113 @@
       "version": "0.3.0",
       "kind": "npm"
     },
+    "capability-coverage": {
+      "name": "capability-coverage",
+      "version": "0.5.0",
+      "kind": "tag"
+    },
     "file-size": {
       "name": "file-size",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "github-actions": {
       "name": "github-actions",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "infrastructure": {
       "name": "infrastructure",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "local-code-review": {
       "name": "local-code-review",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "meta-scoring": {
       "name": "meta-scoring",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "openssf-scorecard": {
       "name": "openssf-scorecard",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "pattern-count": {
       "name": "pattern-count",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "pnpm-expo": {
       "name": "pnpm-expo",
-      "version": "0.4.0",
+      "version": "0.5.0",
+      "kind": "tag"
+    },
+    "release-retrospective": {
+      "name": "release-retrospective",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "sarif": {
       "name": "sarif",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "semgrep": {
       "name": "semgrep",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "service-catalog": {
       "name": "service-catalog",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "shell": {
       "name": "shell",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "sre": {
       "name": "sre",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "storybook": {
       "name": "storybook",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "actions/build-portal": {
       "name": "actions/build-portal",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "actions/ratchet": {
       "name": "actions/ratchet",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "actions/report": {
       "name": "actions/report",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "actions/setup": {
       "name": "actions/setup",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "kind": "tag"
     },
     "distribution/archives": {
       "kind": "archives",
       "name": "distribution/archives",
-      "version": "0.4.0"
+      "version": "0.5.0"
     }
   },
   "work": [
-    {
-      "from": "embedded/portal",
-      "to": "seikika-api",
-      "effect": "patch",
-      "reason": "The API embeds the generated portal files."
-    },
-    {
-      "from": "embedded/report",
-      "to": "seikika-cli",
-      "effect": "patch",
-      "reason": "The CLI embeds the generated offline report."
-    },
     {
       "from": "seikika",
       "to": "distribution/archives",
@@ -385,20 +383,14 @@
       "effect": "verify",
       "reason": "Exercise the Action with the selected CLI.",
       "on": "release"
-    },
-    {
-      "from": "seikika-api",
-      "to": "seikika-cli",
-      "effect": "build",
-      "reason": "Cargo declares a workspace dependency."
     }
   ],
   "artifacts": [
-    "@seikika/astro-report",
     "actions/build-portal",
     "actions/ratchet",
     "actions/report",
     "actions/setup",
+    "capability-coverage",
     "distribution/archives",
     "file-size",
     "github-actions",
@@ -408,6 +400,7 @@
     "openssf-scorecard",
     "pattern-count",
     "pnpm-expo",
+    "release-retrospective",
     "sarif",
     "seikika",
     "seikika-api",
@@ -446,19 +439,15 @@
     {
       "from": "distribution/archives",
       "to": "distribution/installers"
-    },
-    {
-      "from": "@seikika/ui",
-      "to": "@seikika/astro-report"
     }
   ],
   "waves": [
     [
-      "@seikika/astro-report",
       "actions/build-portal",
       "actions/ratchet",
       "actions/report",
       "actions/setup",
+      "capability-coverage",
       "distribution/archives",
       "file-size",
       "github-actions",
@@ -468,6 +457,7 @@
       "openssf-scorecard",
       "pattern-count",
       "pnpm-expo",
+      "release-retrospective",
       "sarif",
       "seikika",
       "seikika-api",

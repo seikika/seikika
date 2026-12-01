@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 8204386bb4ba
+subjectHash: 2d0c7288d78a
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release readiness assessor]
@@ -16,12 +16,11 @@ verdicts:
   - criterion: task-completion
     verdict: pass
     reason: >-
-      I reran examples/standard-skill-consumer/verify.py packages/file-size
-      with the CLI built from 0aa7fb98. Its disposable consumer detected size
-      and behavior failures independently and caught both kinds of guide
-      drift. The changes to crates/seikika-cli/src/authoring.rs and its
-      preflight module re-export definitions without changing the documented
-      commands.
+      At c1332d84, examples/standard-skill-consumer/verify.py
+      packages/file-size passed with the candidate CLI. The consumer detected
+      both regressions, distinguished exempt and absent files and caught both
+      forms of guide drift. The added consumerChecks output leaves the
+      documented workflow usable.
   - criterion: example-accuracy
     verdict: pass
     reason: >-
@@ -32,7 +31,8 @@ verdicts:
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The published page source still matches the pageGitBlob in
-      .seikika/writing-evidence/compiled-skills.json. Its recorded Chromium
-      check reached six main links and activated Copy at 375 pixels. The two
-      authoring-module re-exports do not change that source or its controls.
+      The page source matches pageGitBlob in
+      .seikika/writing-evidence/compiled-skills.json. The recorded 375-pixel
+      Chromium test reached six main links and activated Copy. The new
+      preflight recipe output changes CLI guidance and leaves the
+      compiled-skills page and its controls unchanged.

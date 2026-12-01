@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: assessment-quality
-subjectHash: 96cf6d220269
+subjectHash: 20b417035d79
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -21,17 +21,16 @@ verdicts:
     verdict: pass
     reason: >-
       I reran examples/standard-skill-consumer/verify.py against
-      packages/file-size with the CLI from 0aa7fb98. The consumer caught
-      separate size and behavior regressions, an exemption, an absent file and
-      two sources of guide drift.
+      packages/file-size with the c1332d84 CLI. The consumer rejected separate
+      size and behavior regressions, distinguished exempt and absent files,
+      and detected both forms of guide drift.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      The current page blob matches
-      .seikika/writing-evidence/compiled-skills.json. On a local build of the
-      same page source I also verified a 375-pixel viewport with no horizontal
-      overflow, six distinct main links reachable by Tab and a Copy button
-      activated by Enter.
+      I built the docs from a clean archive of c1332d84. At 375 by 812 pixels
+      Chromium reached six distinct main links using Tab, activated Copy using
+      Enter, and reported a 375-pixel scroll width. This reproduces the
+      observations in .seikika/writing-evidence/compiled-skills.json.
   - criterion: actionable
     verdict: pass
     reason: >-
