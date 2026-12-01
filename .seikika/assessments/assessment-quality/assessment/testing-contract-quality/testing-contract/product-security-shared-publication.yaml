@@ -1,38 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-shared-publication
 rubric: assessment-quality
-subjectHash: e0d4b0a48aac
+subjectHash: b989f938ce55
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs compares the previous
-      publication head and exact tuple membership after an injected failure.
-      In scripts/m3-acceptance.sh, section 7 checks the old watermark or 503
-      on each replica while blocked and verifies redaction on each after
-      recovery.
+      crates/seikika-store/tests/publication.rs checks ordering and atomic
+      permissions, including rollback after a tuple insert fails.
+      scripts/m3-acceptance.sh additionally observes two replicas while a
+      database constraint blocks publication.
   - criterion: complete
     verdict: pass
     reason: >-
-      Coverage spans competing input writers, atomic store rollback and reader
-      transitions. scripts/m3-acceptance.sh also sends protected calls to both
-      retired replicas following a model-only rollout.
-      crates/seikika-api/tests/authz.rs rejects a protected request crossing a
-      publication boundary.
+      On either replica scripts/m3-acceptance.sh requires Dave's previous
+      watermark or a 503. After lifting the constraint it checks Alice's
+      redacted details at the new watermark. This covers unsafe partial
+      visibility as well as eventual recovery.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same passes from the independently queried replicas in
-      scripts/m3-acceptance.sh, the pending-read and fresh-request controls in
-      crates/seikika-api/tests/authz.rs, and the explicit ignored-test
-      invocation in scripts/m2-acceptance.sh. I did not replay the database
-      fixture.
+      I checked the blocking constraint, the per-replica loop and the
+      subsequent permission assertion in scripts/m3-acceptance.sh. The
+      candidate acceptance job passed the M2 and M3 steps in
+      .github/workflows/ci.yml.
   - criterion: actionable
     verdict: pass
     reason: >-
-      No primary verdict calls for remediation. The database and OpenFGA
-      provisioning in .github/workflows/ci.yml lead to the concrete M2
-      rollback and M3 reader checks.
+      The positive and failure cases directly exercise the declared contract.
+      The in-flight read test in crates/seikika-api/tests/authz.rs adds
+      coverage for a request that spans the change in publication.

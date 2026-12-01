@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 88a4e681ddd4
+subjectHash: 46a6483452b8
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -20,8 +21,9 @@ verdicts:
   - criterion: meaningful-oracles
     verdict: fail
     reason: >-
-      I disabled just the scenario ID, name, note and state guard in an
-      isolated copy of npm/report-ui/scripts/review-map.mjs. The unmodified
+      The v0.4.0 contract reviewer disabled just the scenario ID, name, note
+      and state guard in an isolated copy of
+      npm/report-ui/scripts/review-map.mjs. The unmodified
       npm/report-ui/scripts/review-map.test.mjs still passed its single test.
       Checking the valid built map cannot detect a checker that accepts
       invalid scenario context.
@@ -31,7 +33,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs node --test on
-      npm/report-ui/scripts/review-map.test.mjs after building Storybook, then
-      runs the Chromium probe. The original unit suite passed locally on
-      752cc5d8. A passing job covers the assertions it contains.
+      Job 142937325033 built Storybook and ran its browser probe on candidate
+      8000e521. The commands in .github/workflows/ci.yml still exercise
+      npm/report-ui/scripts/review-map.test.mjs and
+      npm/report-ui/scripts/probe.mjs. The fixtures and oracles match those
+      reviewed at v0.4.0.

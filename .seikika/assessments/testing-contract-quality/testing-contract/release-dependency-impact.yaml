@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 89f3983d7ad5
+subjectHash: 3f598c29a965
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -23,7 +24,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml invokes the frozen release-tools check and the
-      npm and version-workflow suites. In a fresh checkout of 752cc5d8 I ran
-      the 14 Node release-tool tests and 15 scripts/test-npm-changesets.py
-      scenarios successfully without public publishing.
+      The required release planning step in .github/workflows/ci.yml passed on
+      candidate 8000e521. I reran the 15 release-tools tests, including
+      scripts/release/impact.test.ts and scripts/release/transaction.test.ts.
+      The changes to docs/RELEASING.md add retrospective instructions and
+      leave graph semantics unchanged.

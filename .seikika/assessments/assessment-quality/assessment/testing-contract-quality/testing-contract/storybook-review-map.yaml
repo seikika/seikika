@@ -1,38 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:storybook-review-map
 rubric: assessment-quality
-subjectHash: 2a67c65ccbd2
+subjectHash: 014d344981f7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I removed only the blank-note check from an isolated copy of
-      npm/report-ui/scripts/review-map.mjs. The unchanged
-      npm/report-ui/scripts/review-map.test.mjs still passed. That
-      demonstrates the cited blind spot without changing the tracked
-      repository.
+      npm/report-ui/scripts/review-map.mjs requires a nonblank scenario name,
+      note and state as well as a story ID.
+      npm/report-ui/scripts/review-map.test.mjs checks missing stories,
+      duplicate IDs and missing states alongside journey-level purpose.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/testing/contracts.yaml requires rejection of incomplete
-      scenario context. npm/report-ui/scripts/review-map.test.mjs tests broken
-      links, coverage, duplicates and missing journey purpose, but no blank
-      scenario note with a valid destination.
+      The built-map check exercises valid stories. It cannot demonstrate
+      rejection of an existing story with empty context, which
+      .seikika/testing/contracts.yaml requires.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I independently reach both failures and the execution pass. Removing the
-      required-context check preserved a green unit test, while
-      .github/workflows/ci.yml runs that test and the separate Chromium story
-      probe after the build.
+      The v0.4.0 primary at f91c6a2b records the earlier reviewer's
+      guard-removal experiment. I independently disabled the same guard in a
+      disposable copy and ran npm/report-ui/scripts/review-map.test.mjs. The
+      unmodified test still passed.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Giving a valid indexed story a whitespace-only note and requiring the
-      incomplete-scenario diagnostic in
-      npm/report-ui/scripts/review-map.test.mjs distinguishes the current
-      checker from the variant I ran. Equivalent fixtures exercise the other
-      required fields.
+      Keeping a valid story ID while blanking each required scenario property
+      in npm/report-ui/scripts/review-map.test.mjs would require the
+      incomplete-scenario diagnostic and expose a disabled guard.

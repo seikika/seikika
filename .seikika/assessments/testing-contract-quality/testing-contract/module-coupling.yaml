@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 3fd161f50d39
+subjectHash: 186e080ef7c2
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -31,7 +32,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the coupling check and mutation tests,
-      installs Chromium, builds Storybook, and runs
-      npm/report-ui/scripts/probe.mjs. Each is a required command in the
-      frontend job.
+      The UI job in .github/workflows/ci.yml runs pnpm check:coupling, its
+      mutation tests and the Storybook browser probe. Job 142937325033 passed
+      on candidate 8000e521. I reran scripts/check-coupling.mjs with the
+      updated workspace and observed 23 modules, 40 internal edges and zero
+      findings.

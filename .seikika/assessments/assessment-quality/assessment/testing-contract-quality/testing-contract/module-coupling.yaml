@@ -1,37 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:module-coupling
 rubric: assessment-quality
-subjectHash: f74ecf17e3e4
+subjectHash: f0824fc0d394
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      I ran scripts/check-coupling.test.mjs and confirmed the suite passes its
-      seeded Rust and npm violations. The two guest cases in
-      npm/report-ui/stories/portal.stories.ts give the probe just one nonempty
-      scorecard destination.
+      npm/report-ui/scripts/probe.mjs checks that Public scorecards is absent
+      on the empty guest report. On the populated report it opens that
+      navigation and checks the readiness href and visible title.
   - criterion: complete
     verdict: pass
     reason: >-
-      The test in scripts/check-coupling.test.mjs checks exact cycle paths,
-      private imports and literal deployment links. For the separate
-      navigation promise, npm/report-ui/scripts/probe.mjs checks readiness
-      when populated and hides navigation when empty, leaving a constant route
-      for all populated inputs undetected.
+      The primary distinguishes the cycle and forbidden-edge mutations in
+      scripts/check-coupling.test.mjs from the guest-routing gap.
+      npm/report-ui/stories/portal.stories.ts supplies only one populated
+      scorecard destination.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I independently get the two failures from the guest fixtures in
-      npm/report-ui/stories/portal.stories.ts. The Chromium installation,
-      Storybook build, browser probe and separate coupling mutation test in
-      .github/workflows/ci.yml support the execution pass.
+      A constant readiness slug passed to the route builder would still
+      produce the observations checked by npm/report-ui/scripts/probe.mjs.
+      This avoids the literal href caught by scripts/check-coupling.mjs. The
+      coupling, build and browser checks ran in candidate UI CI.
   - criterion: actionable
     verdict: pass
     reason: >-
-      A second nonempty portal in npm/report-ui/stories/portal.stories.ts,
-      with a distinct slug and title, makes the expected link differ from
-      readiness. Checking that link and its label exercises the missing branch
-      of the contract.
+      A second populated fixture with a different slug and title in
+      npm/report-ui/stories/portal.stories.ts would let the probe distinguish
+      a fixed destination from one derived from the supplied scorecard.

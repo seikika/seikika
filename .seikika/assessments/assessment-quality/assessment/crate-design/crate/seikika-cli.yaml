@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-cli
 rubric: assessment-quality
-subjectHash: 7f4315af3b38
+subjectHash: bf2db0f829a6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent
@@ -12,27 +12,27 @@ verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs exposes lifecycle plan on the existing
-      executable. crates/seikika-cli/src/lifecycle/index.rs materializes the
-      Git index and invokes the same executable there for pre-commit planning.
+      crates/seikika-cli/src/main.rs dispatches tool discovery and capability
+      coverage as binary commands. crates/seikika-cli/src/coverage.rs
+      delegates parsing and evidence checks to its modules. The current crate
+      brief lists no Rust dependents.
   - criterion: complete
     verdict: pass
     reason: >-
-      The brief identifies no dependent Rust crate, and database and
-      authorization initialization remain in crates/seikika-cli/src/server.rs.
-      The planner adds a command and an indexed-tree execution path to this
-      composition role.
+      The primary covers both the command boundary and the new
+      evidence-processing risk.
+      crates/seikika-cli/tests/capability_coverage.rs exercises overlapping
+      producers, a wrong revision and inconsistent evidence.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reran the lifecycle integration test in
-      crates/seikika-cli/tests/assess.rs. It checks unstaged and staged input
-      edits separately, preserves the unaffected criterion, and distinguishes
-      required-stage failure from an advisory obligation.
+      I reran experiments/capability-coverage/rehearse.py with the
+      source-built CLI. Six teams and eight producer runs passed its full,
+      patch, replacement, missing and target-only cases.
   - criterion: actionable
     verdict: pass
     reason: >-
-      All four judgments pass without a repair. The staged-evidence and
-      previously recorded failing-verdict cases in
-      crates/seikika-cli/tests/assess.rs provide concrete outcomes to keep
-      testing.
+      All four design criteria pass. The command-level coverage checks in
+      crates/seikika-cli/tests/capability_coverage.rs and the clean consumer
+      exercise in experiments/capability-coverage/rehearse.py support that
+      judgment.

@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: e04cfce08d99
+subjectHash: c9cda3d5f8d2
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -24,7 +25,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml installs PostgreSQL 16 and OpenFGA for M2 and
-      M3. scripts/m2-acceptance.sh explicitly includes the ignored store tests
-      with one test thread. I traced the commands and assertions; I did not
-      repeat the two-replica database fixture locally.
+      Job 142937323868 on candidate 8000e521 passed the PostgreSQL-backed
+      acceptance workflow in .github/workflows/ci.yml.
+      scripts/m2-acceptance.sh exercises publication and authorization with a
+      disposable database. The shared-publication implementation and declared
+      fixtures match v0.4.0.

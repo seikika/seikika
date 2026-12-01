@@ -1,22 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: b1f573b44e1e
+subjectHash: 9997626929f3
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-assessor:
-  kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [Codex]
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release crate and stage assessor, Codex]
 at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs registers lifecycle plan alongside the
-      server and client commands specified in docs/v1-spec.md §4.
-      crates/seikika-cli/src/lifecycle/index.rs runs the same binary on the
-      staged Git tree for pre-commit checks.
+      crates/seikika-cli/src/main.rs adds operator commands for tool discovery
+      and capability coverage. Parsing and validation are split into
+      crates/seikika-cli/src/coverage.rs and its provider and evidence
+      modules. These additions stay within the CLI responsibility.
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -33,8 +30,8 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/assess.rs changes one criterion's evidence in a
-      scratch Git index and checks the unaffected judgment stays current, the
-      required stage blocks, and the advisory stage remains usable.
-      crates/seikika-cli/tests/ratchet.rs covers missing expected subjects and
-      scripts/m5-acceptance.sh covers rejected actions.
+      crates/seikika-cli/tests/capability_coverage.rs verifies overlapping
+      tools, wrong revisions and missing evidence. I ran
+      experiments/capability-coverage/rehearse.py with the source CLI against
+      six teams and eight producer runs. Its full, patch, replacement, missing
+      and target-only cases passed.

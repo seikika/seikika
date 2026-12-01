@@ -1,40 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:reference-derivation
 rubric: assessment-quality
-subjectHash: e6d2249d0e2d
+subjectHash: 47df07e8ed95
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs checks a removal with Alice as
-      its user and group:payments as its object. It also compares all five
-      serialized outputs, but never asserts a new membership in tuples_added.
-      The two lists are computed separately in
-      crates/seikika-derive/src/plan.rs.
+      crates/seikika-derive/tests/reference.rs compares five output files and
+      runs 23 expectations. Its plan test changes membership and checks
+      tuples_removed; it does not reverse that change and assert tuples_added.
   - criterion: complete
     verdict: pass
     reason: >-
-      The tracked outputs and the reversed batches protect the reference
-      snapshot and the empty-plan case. The reverse transition that grants
-      membership has no direct oracle in
-      crates/seikika-derive/tests/reference.rs. The independently run Python
-      check also rejected a deliberately altered expected/orphans.json, even
-      though all 23 semantic assertions passed.
+      An implementation that always emits an empty added set in
+      crates/seikika-derive/src/plan.rs can still satisfy the cited checks.
+      The passing byte and arrival-order comparisons do not cover this
+      direction of the plan.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I independently reach fail on risk coverage and oracles and pass on
-      execution. Dropping additions from crates/seikika-derive/src/plan.rs
-      would preserve every tuple assertion in the four passing reference
-      tests. .github/workflows/ci.yml runs the Rust suite and
-      examples/reference-portal/tools/reference.py separately.
+      I compared the plan assertions with the grant and removal lists in
+      crates/seikika-derive/src/plan.rs. The candidate reference-portal and
+      Rust workspace jobs both passed on 8000e521, consistent with the two
+      untested gain assertions.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Running the membership fixture in the opposite direction in
-      crates/seikika-derive/tests/reference.rs and asserting the exact gained
-      tuples and empty removed set would expose an omitted or reversed grant.
-      Additional arrival-order samples would exercise a different behavior.
+      A reverse plan over the same fixture in
+      crates/seikika-derive/tests/reference.rs would expose a missing or
+      misclassified grant if it requires the exact added tuple and an empty
+      removed set.

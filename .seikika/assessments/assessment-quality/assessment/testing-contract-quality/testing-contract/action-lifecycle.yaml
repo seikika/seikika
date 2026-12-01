@@ -1,35 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:action-lifecycle
 rubric: assessment-quality
-subjectHash: e014de1f65f8
+subjectHash: a914e44064d4
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh compares refs/heads/main around the rejected
-      push. Its checkout section separately checks the rejected run state and
-      the absence of a particular address in one file. Those checks establish
-      different properties.
+      scripts/m5-acceptance.sh checks the exact mini main ref around the
+      protected push refusal. For the refused checkout approvals and explicit
+      rejection it only looks for a contact address in CODE_OF_CONDUCT.md.
   - criterion: complete
     verdict: pass
     reason: >-
-      .seikika/testing/contracts.yaml promises an unchanged branch after
-      refusal or rejection. scripts/m5-acceptance.sh verifies a successful
-      edit and its approval history, but an unnoticed change to another file
-      during a denied operation would violate the contract.
+      The contract in .seikika/testing/contracts.yaml calls for an untouched
+      branch. A different file could change while both contact checks still
+      pass, which supports both failed criteria.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach fail on risk coverage and oracles because the checkout checks in
-      scripts/m5-acceptance.sh would accept a different commit containing the
-      same CODE_OF_CONDUCT.md. The locked build and standalone M5 invocation
-      in .github/workflows/ci.yml support reliable execution.
+      I traced the three refusal paths in scripts/m5-acceptance.sh. The
+      candidate acceptance job passed its M5 step at 8000e521, which exercises
+      the existing assertions but cannot detect a change outside the two
+      address checks.
   - criterion: actionable
     verdict: pass
     reason: >-
-      Comparing refs/heads/main before and after the refusals and rejection in
-      scripts/m5-acceptance.sh tests the whole branch. An unrelated change
-      that preserves the address necessarily changes the commit ID.
+      Comparing the main SHA before and after each rejected operation in
+      scripts/m5-acceptance.sh would detect an unrelated commit and
+      distinguish a real refusal from the recorded state alone.

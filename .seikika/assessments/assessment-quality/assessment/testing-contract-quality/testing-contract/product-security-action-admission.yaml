@@ -1,37 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-action-admission
 rubric: assessment-quality
-subjectHash: 932ce28f5232
+subjectHash: a0eee7853cf7
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/action-durability-acceptance.py forces persistence to fail and
-      counts zero runs, spent tokens and effects. It then races the same token
-      against two replicas and checks for one accepted run and one marker.
-      crates/seikika-api/src/actions/storage.rs separately waits for a
-      cancelled write to release its locks.
+      scripts/action-durability-acceptance.py checks rejected persistence
+      before a dispatch and races confirmations on two server replicas. The
+      rejected operation leaves zero runs, tokens and effects, and the race
+      yields one accepted run.
   - criterion: complete
     verdict: pass
     reason: >-
-      The contract covers refusing dispatch after persistence failure,
-      preserving a live owner's run and recovering uncertainty without replay.
-      scripts/action-durability-acceptance.py checks the peer restart before
-      killing the owner and reuses the token after recovery.
+      The same fixture restarts a peer while the owner is working and later
+      restarts the owner. crates/seikika-api/src/actions/storage.rs also
+      exercises cancellation while a pending file write retains its locks.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same three passes. scripts/action-durability-acceptance.py
-      observes both durable rows and the external marker, and
-      scripts/m2-acceptance.sh runs it with its own database alongside an
-      explicitly enabled store suite. I inspected this path without running
-      PostgreSQL.
+      The stored run ID and the single effect in
+      scripts/action-durability-acceptance.py make replay visible. Its M2
+      acceptance passed in candidate CI. The separate cancellation test can
+      report a lock reacquisition failure, as the main workspace run did.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary raises no failing criterion. scripts/m2-acceptance.sh and
-      .github/workflows/ci.yml show how to exercise the file and database
-      assertions when PostgreSQL 16 is available.
+      The contract's three criteria pass. CI executes the two-replica scenario
+      through scripts/m2-acceptance.sh and reports the file-lock failure
+      independently through the Rust workspace tests.
