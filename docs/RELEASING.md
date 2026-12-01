@@ -514,3 +514,7 @@ target/debug/seikika assess check .seikika --skip runner,github-actions --requir
 Resolve stale assessments and have a different reviewer review the refreshed judgments before
 tagging. For a high-risk pull request, apply `require-fresh-assessments` to run the strict check
 in CI. A label change triggers CI.
+
+## Review each release
+
+The maintainer release stage includes a retrospective for every merged Version Packages PR from #271 onward. The release operator records what required intervention, what should change and whether the previous improvement helped. The independent daily audit shows the owner, deadline and delivery measurements for each attempt. A missing retrospective becomes overdue after two working days. [Run the audit and record a review](../packages/release-retrospective/README.md).

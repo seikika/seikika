@@ -148,6 +148,7 @@ jobs:
           # Packages test themselves, in their own portal with their own parameters (D89)
           node packages/pnpm-expo/tests/app-scope.mjs
           python3 packages/local-code-review/tests/test_review.py
+          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" node --test scripts/retrospectives/pilot.test.mts
           for t in packages/*/tests; do
             target/debug/seikika validate "$t"
             target/debug/seikika test "$t"
