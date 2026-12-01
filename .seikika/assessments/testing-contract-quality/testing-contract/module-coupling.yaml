@@ -1,38 +1,40 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: ae7568e33914
+subjectHash: be806c6dab46
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release 0.5 assessor, Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
       scripts/check-coupling.test.mjs exercises dependency cycles and
-      forbidden import edges. The two guest reports in
-      npm/report-ui/stories/portal.stories.ts provide one populated readiness
-      scorecard and an empty control. A hardcoded readiness destination for
-      every populated report remains untested.
-    suggestion: >-
-      Supply a second nonempty report with a different scorecard slug and
-      title. Require the newly supplied destination and the absence of
-      readiness.
+      forbidden import edges. npm/report-ui/stories/portal.stories.ts now
+      supplies three guest reports: the readiness scorecard, no scorecards,
+      and a different nonempty scorecard (recovery, "Recovery readiness"), so
+      a destination fixed to readiness is no longer indistinguishable from one
+      derived from the portal's data.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs expects the public link to disappear
-      with no scores and asserts #scorecard/readiness and Production readiness
-      with scores. Those assertions cannot distinguish data-derived navigation
-      from an always-readiness link in the nonempty case.
-    suggestion: >-
-      Assert the exact second portal destination and accessible label. Change
-      the fixture to the wrong destination and observe the assertion fail.
+      For the new story npm/report-ui/scripts/probe.mjs follows the Public
+      scorecards link and requires a #scorecard/recovery link labelled
+      Recovery readiness and no #scorecard/readiness link. With the scorecard
+      list's href in npm/report-ui/src/views/scorecards.ts fixed to
+      scorecard/readiness, that story failed at all four views while the
+      original guest-report story still passed.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      In .github/workflows/ci.yml the UI job now runs check:ui in place of
-      check, but still invokes check:coupling and its mutation suite. Job
-      142981144987 on #295 passed. I reran both coupling commands at c1332d84
-      and observed 23 modules, 40 internal edges and zero findings.
+      The UI job in .github/workflows/ci.yml runs pnpm check:coupling, node
+      scripts/check-coupling.test.mjs, pnpm storybook:build and pnpm
+      storybook:probe as separate steps. Locally the coupling check reported
+      23 modules, 40 internal edges and zero findings, and the probe passed
+      112 stories at four views.
+summary: >-
+  The coupling gate is tested on cycles and forbidden edges, and guest
+  navigation is now checked against a second portal's scorecard, so a
+  hardcoded destination fails. Reassessed after porting #250; the verdicts
+  that changed need an independent review.

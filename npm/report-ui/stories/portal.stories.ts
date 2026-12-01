@@ -207,6 +207,11 @@ export const PublicCatalog = story("overview", {
 });
 
 export const GuestReport = story("overview", { ...report, viewer: undefined, viewerMethod: "guest" });
+export const GuestReportDifferentScorecard = story("overview", {
+  ...report, viewer: undefined, viewerMethod: "guest",
+  scorecards: { recovery: { ...report.scorecards.readiness, title: "Recovery readiness" } },
+  scores: { recovery: report.scores.readiness }, campaigns: {},
+});
 export const GuestReportWithoutScorecards = story("overview", {
   ...report, viewer: undefined, viewerMethod: "guest", scorecards: {}, scores: {},
 });

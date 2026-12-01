@@ -12,4 +12,10 @@ test("a review map links each declared state to a built story", () => {
   assert.match(reviewMapProblems([{ ...sections[0], scenarios: scenarios.slice(1) }], index).join(" "), /No declared populated/);
   assert.match(reviewMapProblems([{ ...sections[0], scenarios: [...scenarios, scenarios[0]] }], index).join(" "), /Duplicate/);
   assert.match(reviewMapProblems([{ ...sections[0], purpose: "" }], index).join(" "), /reader task/);
+  for (const [field, blanks] of [["id", [""]], ["name", ["", "  "]], ["note", ["", "  "]], ["state", ["", "  "]]]) {
+    for (const blank of blanks) {
+      const incomplete = { ...scenarios[0], [field]: blank };
+      assert.match(reviewMapProblems([{ ...sections[0], scenarios: [incomplete, ...scenarios.slice(1)] }], index).join(" "), /missing its story, label, context, or state/, `${field}: ${JSON.stringify(blank)}`);
+    }
+  }
 });

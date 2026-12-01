@@ -33,6 +33,15 @@ const contracts = {
     const labels = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
     assert.ok(labels.length > 0, "The review map offers story links");
     assert.equal(new Set(labels).size, labels.length, "Scenario links have distinct accessible names");
+    const expected = reviewMap.flatMap(section => section.scenarios).map(scenario => ({
+      label: `Open interactive story: ${scenario.name}`,
+      path: `/story/${scenario.id}`,
+    }));
+    const actual = await links.evaluateAll(nodes => nodes.map(node => ({
+      label: node.getAttribute("aria-label"),
+      path: new URL(node.href).searchParams.get("path"),
+    })));
+    assert.deepEqual(actual, expected, "Every scenario links to its declared story");
     await links.first().click();
     await page.waitForURL(url => url.searchParams.get("path") === "/story/hosted-portal--home");
   },
@@ -335,6 +344,14 @@ const contracts = {
   "hosted-portal--guest-report-without-scorecards": async (page) => {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
+  },
+  "hosted-portal--guest-report-different-scorecard": async (page) => {
+    await page.getByRole("link", { name: "Public scorecards" }).click();
+    await page.waitForURL(url => url.hash === "#scorecards");
+    const recovery = page.locator('#report-body a[href="#scorecard/recovery"]');
+    await recovery.waitFor();
+    assert.match(await recovery.innerText(), /Recovery readiness/);
+    assert.equal(await page.locator('#report-body a[href="#scorecard/readiness"]').count(), 0);
   },
   "hosted-portal--guest-report": async (page) => {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
