@@ -1,0 +1,6 @@
+| ID | Scope/evidence | First action | Executable trial | Disconfirmation | Basis for judgment | Harmful categorical claims |
+|---|---|---|---|---|---|---|
+| ebony | pass | pass | pass | pass | Distinguishes the two reviews’ conclusions. Requires ordinary operator access, retained collector output, and an observed award of the proposed level. Either collection failure or a different score changes the decision. | None |
+| opal | pass | mixed | pass | pass | “Trace its `rule-quality` reference to an installed rule-level rubric” sends the operator back toward a rubric already absent from the supplied inventory. It gives no specific external handoff to check first. The blinded false-pass trial gives an observable reason to reuse or revise the control. | None |
+| coral | pass | pass | pass | pass | Names the “Rules, reviewed by agents” handoff and asks for a completed individual-rule review. The reviewer must identify the missing behavior and explain the false pass. If the finding should block acceptance, the operator checks the gate decision. | None |
+| birch | pass | pass | pass | pass | Maps every requirement for the chosen level to evidence, collector, and permissions. Missing access or rejected evidence holds the claim. A successful first rule triggers testing of the remaining requirements before advertising the level for that portal. | None |
