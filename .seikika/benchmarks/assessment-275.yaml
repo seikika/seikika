@@ -1,0 +1,37 @@
+records:
+  - id: assessment-275
+    title: Criterion renewal after an upstream edit
+    question: >-
+      On a pinned utility with reviewed evidence fields, can a reviewer
+      preserve correct judgments and detect a weakened assertion while reading
+      less evidence?
+    layers: [maintainer]
+    stages: [maintainer/verify]
+    hypotheses: [review-accuracy, agent-visible-read-cost]
+    rival: Git patch, checklist, full source and the same CI outputs.
+    repos: [seikika/seikika@ada6aa35f44a963a2fa9e8ee0bb95ed2d9de35da]
+    status: complete
+    ran: 2026-12-01
+    outcome: >-
+      Median evidence read was 3861 characters with criterion pins and 3849
+      with whole-subject pins. The pilot missed its 20% reduction threshold.
+    changed:
+    - Retained whole-subject content hashing for the four security contracts.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/assessment-275/benchmark/README.md
+    results: experiments/assessment-275/README.md
+    protocol: 2
+    prompts: experiments/assessment-275/benchmark/prompts
+    runsPerArm: 5
+    measure: >-
+      Unicode characters delivered by the evidence desk per complete reviewer
+      run.
+    designer: Assessment retrospective benchmark author
+    adjudicator: Independent source reviewer and results adjudicator
+    frozenAt: 7fb6643ab93af3b36ee04869b9123801cd02b546
+    fitAudit: >-
+      All arms used the same utility, patch, CI, reviewer prompt and evidence
+      desk. Both Seikika arms used the same binary. Field mapping was outside
+      the timed task.
+    spread: experiments/assessment-275/README.md

@@ -1,0 +1,190 @@
+{
+  "legacy-unpinned": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "connector-isolation": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "deployment-defaults": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "shared-publication": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": []
+  },
+  "baseline": {
+    "obligations": 12,
+    "due": {},
+    "assessCheckExit": 0,
+    "scorecardCurrentReviewFailures": []
+  },
+  "unrelated": {
+    "obligations": 12,
+    "due": {},
+    "assessCheckExit": 0,
+    "scorecardCurrentReviewFailures": []
+  },
+  "shared-file": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "deployment-defaults": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "shared-publication": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "one-of-three-renewed": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "risk-coverage",
+        "reliable-execution"
+      ],
+      "deployment-defaults": [
+        "risk-coverage",
+        "reliable-execution"
+      ],
+      "shared-publication": [
+        "risk-coverage",
+        "reliable-execution"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "all-rows-renewed-headers-old": {
+    "obligations": 12,
+    "due": {},
+    "assessCheckExit": 0,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "all-rows-and-headers-renewed": {
+    "obligations": 12,
+    "due": {},
+    "assessCheckExit": 0,
+    "scorecardCurrentReviewFailures": []
+  },
+  "one-criterion-wording": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "meaningful-oracles"
+      ],
+      "connector-isolation": [
+        "meaningful-oracles"
+      ],
+      "deployment-defaults": [
+        "meaningful-oracles"
+      ],
+      "shared-publication": [
+        "meaningful-oracles"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "connector-isolation",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "one-criterion-renewed-headers-old": {
+    "obligations": 12,
+    "due": {},
+    "assessCheckExit": 0,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "connector-isolation",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "hash-weakened-oracle": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "deployment-defaults": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ],
+      "shared-publication": [
+        "risk-coverage",
+        "meaningful-oracles",
+        "reliable-execution"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  },
+  "path-only-weakened-oracle": {
+    "obligations": 12,
+    "due": {
+      "action-admission": [
+        "risk-coverage",
+        "reliable-execution"
+      ],
+      "deployment-defaults": [
+        "risk-coverage",
+        "reliable-execution"
+      ],
+      "shared-publication": [
+        "risk-coverage",
+        "reliable-execution"
+      ]
+    },
+    "assessCheckExit": 1,
+    "scorecardCurrentReviewFailures": [
+      "action-admission",
+      "deployment-defaults",
+      "shared-publication"
+    ]
+  }
+}
