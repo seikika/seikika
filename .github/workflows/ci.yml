@@ -280,6 +280,25 @@ jobs:
         run: |
           experiments/otel-testbed/scripts/score.sh
           OTEL_TESTBED_PROTOCOL=http/protobuf experiments/otel-testbed/scripts/score.sh
+  go-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with: {go-version: 1.27.4, cache: false}
+      - name: Check Go SDK and protocol fixture
+        working-directory: extensions/connectors/go
+        run: |
+          unformatted=$(gofmt -l . ../tests/sources/catalog.go)
+          if [[ -n "$unformatted" ]]; then
+            echo "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go vet ../tests/sources/catalog.go
+          go test ./...
   github-connector:
     runs-on: ubuntu-latest
     timeout-minutes: 15

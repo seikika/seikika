@@ -3326,6 +3326,9 @@
       "action:actions/download-artifact": {
         "level": "bronze"
       },
+      "action:actions/setup-go": {
+        "level": "bronze"
+      },
       "action:actions/setup-node": {
         "level": "bronze"
       },
