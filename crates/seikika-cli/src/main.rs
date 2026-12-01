@@ -12,6 +12,7 @@ mod find;
 mod init;
 mod install;
 mod judged;
+mod lifecycle;
 mod meta;
 mod model;
 mod portal;
@@ -123,6 +124,11 @@ enum Command {
     /// compare against a committed results file (a ratchet): regressions exit 1, --update records
     /// improvements, --ci also fails when the file is out of date.
     Report(report::Options),
+    /// Discover assessment obligations and verify judgments for a lifecycle moment.
+    Lifecycle {
+        #[command(subcommand)]
+        what: lifecycle::Command,
+    },
     /// Compile an agent skill or check one draft entity against its recipe.
     Skills(authoring::Options),
     /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
@@ -764,6 +770,7 @@ fn main() -> ExitCode {
         } => campaign_command(&portal, name, baseline, &skip, &remote),
         Command::Skills(o) => authoring::run(o),
         Command::Rebellion(o) => rebellion::run(o),
+        Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
         Command::Mcp { remote } => client::bridge(&remote.target()),

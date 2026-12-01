@@ -5513,6 +5513,9 @@
       "doc:plugins/seikika-operator/skills/install/SKILL.md": {
         "level": "silver"
       },
+      "doc:plugins/seikika-operator/skills/lifecycle-plan/SKILL.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/skills/mcp/SKILL.md": {
         "level": "silver"
       },
@@ -6564,6 +6567,9 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/lifecycle-plan": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/mcp": {
         "failing": {
@@ -13374,6 +13380,9 @@
       "command:install": {
         "level": "silver"
       },
+      "command:lifecycle-plan": {
+        "level": "silver"
+      },
       "command:mcp": {
         "level": "skipped"
       },
@@ -13725,6 +13734,9 @@
         "level": "skipped"
       },
       "command:install": {
+        "level": "skipped"
+      },
+      "command:lifecycle-plan": {
         "level": "skipped"
       },
       "command:mcp": {

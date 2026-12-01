@@ -20,6 +20,7 @@ import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
 import FederationExplorer from "./FederationExplorer.vue";
 import { scopeReport } from "./lib/explore";
+import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, sourceLabel } from "./lib/federation";
@@ -352,6 +353,7 @@ onUnmounted(() => {
     </div>
     <div v-else class="modes pending-modes" aria-hidden="true"></div>
     <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
+      <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
       <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
       <div v-else-if="pending" class="view"><slot name="pending" /></div>
       <ReportActions v-else-if="actionsMode" :data="data" :id="route.id" :entity="route.query?.entity" :request="requestAction" @select="selectAction">

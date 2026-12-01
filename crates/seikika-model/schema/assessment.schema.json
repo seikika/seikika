@@ -39,6 +39,7 @@
         "additionalProperties": false,
         "required": ["criterion", "verdict", "reason"],
         "properties": {
+          "inputHash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Fingerprint supplied by the brief when this criterion was judged."},
           "criterion": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
           "verdict": {"enum": ["pass", "fail", "unsure"]},
           "reason": {"type": "string", "minLength": 10, "description": "Why, citing what was read."},

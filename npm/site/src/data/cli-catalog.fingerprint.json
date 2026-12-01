@@ -549,6 +549,59 @@
       "usage": "seikika install [OPTIONS] [PATH]"
     },
     {
+      "name": "lifecycle plan",
+      "about": "Evaluate the selected moment and explain each outstanding judgment",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "at",
+          "long": "at",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "web",
+          "long": "web",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        },
+        {
+          "name": "materialized_tree",
+          "long": "materialized-tree",
+          "positional": false
+        }
+      ],
+      "usage": "seikika lifecycle plan [OPTIONS] --at <AT>"
+    },
+    {
       "name": "mcp",
       "about": "A stdio MCP server bridging to the portal's /mcp endpoint",
       "mcpTool": null,

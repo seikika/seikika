@@ -8,7 +8,7 @@ mod queue;
 mod run;
 
 use seikika_api::assess;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -197,9 +197,9 @@ fn version_changes(
 
 /// One entity's state against one rubric.
 fn status(
-    subject: Option<&Value>,
+    fields: &Map<String, Value>,
     rubric_hash: &str,
-    require_rubric_hash: bool,
+    rubric: &seikika_model::manifest::Rubric,
     a: Option<&Value>,
     id: &str,
 ) -> Value {
@@ -207,13 +207,27 @@ fn status(
         return json!({"entity": id, "state": "missing"});
     };
     let r = seikika_connect::assessment::record(a, None);
-    let (subject_changed, rubric_changed) =
-        version_changes(subject, rubric_hash, require_rubric_hash, a);
-    let state = if subject_changed || rubric_changed {
-        "stale"
+    let (subject_changed, rubric_changed) = version_changes(
+        fields.get(rubric.subject()),
+        rubric_hash,
+        rubric.require_rubric_hash,
+        a,
+    );
+    let stale = if rubric.lifecycle.is_empty() {
+        subject_changed || rubric_changed
     } else {
-        "fresh"
+        rubric.criteria.iter().any(|criterion| {
+            let pin = assess::criterion_input(rubric, criterion, id, fields);
+            let recorded = a["verdicts"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|row| row["criterion"] == criterion.name)
+                .and_then(|row| row["inputHash"].as_str());
+            pin.is_none() || pin.as_deref() != recorded
+        })
     };
+    let state = if stale { "stale" } else { "fresh" };
     json!({"entity": id, "state": state, "verdict": r["verdict"],
            "failing": r["failing"], "unsure": r["unsure"], "at": a["at"]})
 }
@@ -273,9 +287,9 @@ pub(crate) fn local_review(
     let doc = record.as_ref().map(|f| &f.doc);
     let subject = entity.fields.get(rubric.subject());
     let mut review = status(
-        subject,
+        &entity.fields,
         &assess::rubric_hash(rubric),
-        rubric.require_rubric_hash,
+        rubric,
         doc,
         id,
     );
@@ -376,14 +390,7 @@ fn check_report(
             }
             scope.matched.insert(id);
             let file = files.by_key.get(&(r.name.clone(), id.clone()));
-            let subject = entity.fields.get(r.subject());
-            let row = status(
-                subject,
-                &rubric_hash,
-                r.require_rubric_hash,
-                file.map(|f| &f.doc),
-                id,
-            );
+            let row = status(&entity.fields, &rubric_hash, r, file.map(|f| &f.doc), id);
             stale |= row["state"] == "stale";
             if options.queue {
                 work.extend(queue::pending(r, entity, file, row, &rubric_hash, &scope));

@@ -137,7 +137,7 @@ connectors:
         # `seikika get …`, `"$T/seikika" serve …`, the acceptance scripts' `ask owner …`, and
         # subcommands (`seikika assess check`)
         commands: >-
-          (?:\bseikika"?|\bask)\s+((?:connector|token|tools|rebellion|skills)\s+[a-z]+|assess[
+          (?:\bseikika"?|\bask)\s+((?:connector|token|tools|rebellion|skills|lifecycle)\s+[a-z]+|assess[
           \t]+(?:brief|check|submit)|describe[
           \t]+(?:portal|scorecards)|[a-z][a-z-]*)
         # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
