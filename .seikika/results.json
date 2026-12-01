@@ -3476,28 +3476,6 @@
         ]
       }
     },
-    "user-mcp": {
-      "mcp-tool:campaign_report": {
-        "contract-tested": [
-          "0b1171d8"
-        ]
-      },
-      "mcp-tool:get_run": {
-        "contract-tested": [
-          "0b1171d8"
-        ]
-      },
-      "mcp-tool:list_runs": {
-        "contract-tested": [
-          "0b1171d8"
-        ]
-      },
-      "mcp-tool:run_action": {
-        "contract-tested": [
-          "0b1171d8"
-        ]
-      }
-    },
     "vs-backstage-capabilities": {
       "product:seikika": {
         "api-docs": [
@@ -14085,10 +14063,7 @@
         "level": "gold"
       },
       "mcp-tool:campaign_report": {
-        "failing": {
-          "contract-tested": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "mcp-tool:explain": {
         "level": "gold"
@@ -14097,10 +14072,7 @@
         "level": "gold"
       },
       "mcp-tool:get_run": {
-        "failing": {
-          "contract-tested": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "mcp-tool:graph": {
         "level": "gold"
@@ -14109,10 +14081,7 @@
         "level": "gold"
       },
       "mcp-tool:list_runs": {
-        "failing": {
-          "contract-tested": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "mcp-tool:owner_of": {
         "level": "gold"
@@ -14130,10 +14099,7 @@
         "level": "gold"
       },
       "mcp-tool:run_action": {
-        "failing": {
-          "contract-tested": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "mcp-tool:scorecard_report": {
         "level": "gold"
