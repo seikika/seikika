@@ -65,6 +65,7 @@ scorecards:
     owner: ${param:owner}
     track: ${param:track}
     levels: [clean]
+    expectedInventory: ${param:expectedInventory}
     ratchet: {newEntitiesAtLeast: clean}
     rules:
     - name: no-findings

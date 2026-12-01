@@ -16,6 +16,12 @@ Also ran the existing acceptance path on a disposable GitLab CE 19.6.1 group. It
 
 Validated the explicit inventory selection against NIST's OSCAL 1.2.3 assessment-plan JSON Schema using Ajv 8 with formats. Removing required metadata failed validation. A separate jq reader resolved the three selected UUIDs and excluded the fourth locally defined item. The plan stayed valid when one observed project disappeared. The ID comparison detected the loss. The checksum-verified Linux v0.2.1 release passed the three original fleet assertions but its web export omitted the portal identifier and entity revision fields consumed by this opt-in gate. The gate refused that report. [NIST schema release](https://github.com/usnistgov/OSCAL/releases/tag/v1.2.3) · [Issue #214](https://github.com/seikika/seikika/issues/214)
 
+## An independent file inventory for the SARIF package (2026-12-01)
+
+On Linux, the [consumer rehearsal](../packages/sarif/tests/coverage.py) used Ruff 0.14.0 and a CLI built from `ae9230d6`. It vendored the candidate SARIF package into a disposable consumer with two enrolled files. An undefined name caused a lint regression with complete coverage. Restoring the code and narrowing the file selector instead produced `incomplete`, named `py-lint:jobs/nightly job.py`, and left the baseline byte-for-byte intact on `--update`. Restoring the selector passed strict CI. An unconfigured consumer passed without a roster. The checksum-verified v0.3.0 Linux CLI separately validated the candidate package with the option omitted and passed its four original fixture assertions.
+
+The maintainer portal scored all 72 subjects enrolled by the [Git inventory](../.seikika/maintained-python-inventory.py). These checks exercise a package consumer and this project's own policy. Independent team adoption remains open. [Operator instructions](../packages/sarif/README.md#check-whether-every-enrolled-file-was-scored)
+
 ## Review a configuration claim through its consumer (2026-11-30)
 
 Added prompts to Definition, Measurement and Conformance in the [community rubric](../sites/good-standard-bad-standard/scoring/rubric.json). The [Expo exercise](../sites/good-standard-bad-standard/src/pages/compatibility.astro) asks a reviewer to judge the original pass-through claim before opening the consumer observations. The scored criteria, eight-point denominator and ten previously adjudicated calibration cases retain their v1 meanings.

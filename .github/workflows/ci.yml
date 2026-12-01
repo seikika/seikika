@@ -173,6 +173,10 @@ jobs:
         run: |
           target/debug/seikika report .seikika --skip runner,github-actions -o standard > /tmp/STANDARD.md
           diff -u .seikika/STANDARD.md /tmp/STANDARD.md
+      - name: Verify the maintained Python roster and rehearse SARIF consumer coverage
+        run: |
+          python3 .seikika/maintained-python-inventory.py | diff -u .seikika/maintained-python.json -
+          PATH="$PWD/target/debug:$PATH" SEIKIKA_CONNECTORS_DIR="$PWD/target/debug" python3 packages/sarif/tests/coverage.py
       - name: Replay the repository report in the federation example
         run: node npm/report-ui/scripts/federation-parity.mjs
       - name: >-

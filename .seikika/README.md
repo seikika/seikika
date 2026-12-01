@@ -47,6 +47,19 @@ collector reads repository-wide evidence from the checkout root. Run
 to inspect its scores alongside the maintainer report. The rationale for this
 boundary is in the [component portal assessment](../docs/design/component-portals.md).
 
+## Maintained Python inventory
+
+The `maintainer-python` scorecard checks its scored subjects against [maintained-python.json](maintained-python.json). Git supplies every tracked Python path outside the top-level archived `experiments/` tree. Ruff's selectors determine which files it scores. CI compares the checked-in roster with Git and also checks the actual lint records independently.
+
+After staging an enrollment, rename or retirement, regenerate the roster from the repository root and review the diff:
+
+```sh
+python3 .seikika/maintained-python-inventory.py > .seikika/maintained-python.json
+git diff -- .seikika/maintained-python.json
+```
+
+If the report names a missing file that still belongs in scope, repair the selector or collector. Regenerate the roster when the approved Git inventory changes. The report’s coverage row records the roster path and SHA-256 digest.
+
 ## Layout
 
 | Path | Holds |
