@@ -456,6 +456,7 @@ include:
   - package: ../packages/sarif
     with:
       name: maintainer-python
+      expectedInventory: maintained-python.json
       kind: PythonScript
       kindTitle: Python file
       track: maintainer

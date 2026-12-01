@@ -1,0 +1,24 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: coverage-consumer
+  title: Python lint coverage
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ../vendor/sarif
+    with:
+      name: py-lint
+      kind: PythonFile
+      tool: ruff
+      version: 0.14.0
+      command:
+        - ruff
+        - check
+        - --no-cache
+        - --output-format
+        - sarif
+        - --exit-zero
+        - --
+        - "{files}"
+      files: [app/**/*.py, jobs/**/*.py]
+      expectedInventory: roster.json

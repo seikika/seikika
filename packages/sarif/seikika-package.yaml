@@ -57,6 +57,12 @@ parameters:
     type: array
     default: []
     description: Globs of the files covered; each gets a record, clean ones included.
+  expectedInventory:
+    type: string
+    default: null
+    description: >-
+      Optional JSON roster relative to the consumer portal. Each subject ID is
+      the scorecard name, a colon, and the runner-relative file path.
   root:
     type: string
     default: .

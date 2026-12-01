@@ -21,19 +21,20 @@ that the counts match.
 
 ## Use it
 
-Seikika for Seikika carries ruff this way ([.seikika/seikika.yaml](../../.seikika/seikika.yaml)):
+To check two Python directories with Ruff, include the package in the consumer portal:
 
 ```yaml
 include:
   - package: github:seikika/seikika/packages/sarif@<tag>   # or a path, or `seikika vendor`
     with:
-      name: maintainer-python
+      name: py-lint
       kind: PythonScript
       tool: ruff
       version: 0.14.0
       install: {pypi: ruff, mise: "pipx:ruff", aqua: astral-sh/ruff}
-      command: [ruff, check, --no-cache, --output-format, sarif, --exit-zero, "{files}"]
-      files: [scripts/*.py]
+      command: [ruff, check, --no-cache, --output-format, sarif, --exit-zero, --, "{files}"]
+      files: ["app/**/*.py", "jobs/**/*.py"]
+      expectedInventory: roster.json
 ```
 
 ruff's rules and ignores stay in `ruff.toml`, which ruff reads with or without Seikika. Include the
@@ -41,6 +42,33 @@ package again with another `name` and `kind` for a second tool, or for a second 
 tool (another semgrep rule set). Two includes of one tool declare the same pin: give both the same
 `version`, `install` and `versionArgs`, and they merge into one `tools:` entry. Different values are
 a `seikika validate` error naming the field.
+
+### Check whether every enrolled file was scored
+
+To use the optional inventory, choose a CLI with scorecard `expectedInventory` support and a package revision that exposes this parameter. The v0.3.0 CLI predates the feature. Consumers that omit the parameter can continue to use the package without a roster.
+
+Place `roster.json` next to the consumer's `seikika.yaml`. Each ID uses the configured scorecard name and the file path relative to the runner's root. Obtain that list independently from the operator's Git policy or service registry. Generating it from the Ruff results would erase the evidence of an omitted file.
+
+```json
+{"subjects":["py-lint:app/main.py","py-lint:jobs/nightly job.py"]}
+```
+
+From the repository root, use `seikika report .seikika --baseline baseline.json --update` to establish a clean baseline, then `seikika report .seikika --baseline baseline.json --ci --verdict verdict.json` to check it.
+
+| Change | Decision |
+| --- | --- |
+| Both enrolled files are clean | Coverage is complete and the baseline check passes. |
+| Introduce an undefined name in the job | Coverage is complete. The baseline check fails on the lint regression. |
+| Restore the job, then narrow `files` to `app/**/*.py` | Coverage is incomplete. The verdict names `py-lint:jobs/nightly job.py`; even `--update` exits 1 and preserves the baseline. |
+| Restore the original selectors | Both files have scores again and the baseline check passes. |
+
+Run the [worked example](tests/coverage.py) from a Seikika checkout with Python 3, Ruff 0.14.0 and compatible `seikika` and `seikika-connector-runner` binaries on PATH:
+
+```sh
+python3 packages/sarif/tests/coverage.py
+```
+
+The example creates a disposable consumer, vendors the package and runs the ordinary CLI for each decision above. For a Git-derived roster checked in CI, see the [maintainer portal](../../.seikika/README.md#maintained-python-inventory). The [operator CI guide](../../npm/site/src/content/docs/operators/ci.md) describes how coverage interacts with advisory scorecards and unknown outcomes.
 
 | Tool | `command` | Checked here |
 |---|---|---|
@@ -58,6 +86,7 @@ a `seikika validate` error naming the field.
 | `tool`, `version` | required | The program and the version the standard was made with |
 | `command` | required | The tool's command printing SARIF to stdout. `{files}` becomes the files matching `files` |
 | `files` | `[]` | Globs of the files covered; each gets a record, clean ones included. Without it, only files with findings have records |
+| `expectedInventory` | unset | Portal-relative JSON roster of expected scorecard entity IDs. The report compares this list with scored subjects. |
 | `countSuppressed` | `false` | Count findings the tool's SARIF marks as suppressed (semgrep's `nosemgrep`) as violations, so a new suppression fails and the campaign pays them down too. It only sees what the SARIF carries: zizmor removes `# zizmor: ignore[...]` findings entirely, so a new ignore reads as an improvement unless the command passes `--no-ignores` |
 | `install`, `versionArgs` | `{}`, `[--version]` | The tool's id per installer (`mise`, `aqua`, `pypi`) for `seikika tools install`, and how `seikika doctor` asks its version |
 | `title`, `owner`, `fix`, `root` | | The scorecard's heading, owner and fix text; where the tool runs |

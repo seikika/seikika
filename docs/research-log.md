@@ -2,6 +2,12 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## An independent file inventory for the SARIF package (2026-12-01)
+
+On Linux, the [consumer rehearsal](../packages/sarif/tests/coverage.py) used Ruff 0.14.0 and a CLI built from `ae9230d6`. It vendored the candidate SARIF package into a disposable consumer with two enrolled files. An undefined name caused a lint regression with complete coverage. Restoring the code and narrowing the file selector instead produced `incomplete`, named `py-lint:jobs/nightly job.py`, and left the baseline byte-for-byte intact on `--update`. Restoring the selector passed strict CI. An unconfigured consumer passed without a roster. The checksum-verified v0.3.0 Linux CLI separately validated the candidate package with the option omitted and passed its four original fixture assertions.
+
+The maintainer portal scored all 72 subjects enrolled by the [Git inventory](../.seikika/maintained-python-inventory.py). These checks exercise a package consumer and this project's own policy. Independent team adoption remains open. [Operator instructions](../packages/sarif/README.md#check-whether-every-enrolled-file-was-scored)
+
 ## A fleet assessment needs an independent roster (2026-11-30)
 
 On Linux at `e62749a5`, replayed eleven GitLab fleet cases through the source-built CLI, an opt-in report consumer and a native jq check that reads the GitLab observations directly. Native CI and the report consumer agreed with the expected identities, dispositions and exit status in all eleven. The ordinary baseline with `--fail-on-unknown` returned zero for an omitted project and for an equal-count substitution. The same two observations correctly passed when the fixture operator's successor roster transferred the missing project. An allowed exception preserved the observed failure. These results establish what the additional inventory proves. They give no comparative cost or adoption result. [Controls, commands and results](../experiments/gitlab-fleet-ci/coverage/README.md)
