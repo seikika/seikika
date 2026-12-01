@@ -2544,7 +2544,9 @@ dependencies = [
 name = "seikika-api"
 version = "0.3.0"
 dependencies = [
+ "async-trait",
  "axum",
+ "jsonwebtoken",
  "landlock",
  "opentelemetry",
  "opentelemetry_sdk",
@@ -2561,6 +2563,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "tokio",
  "tower",
  "tracing",
@@ -2796,6 +2799,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

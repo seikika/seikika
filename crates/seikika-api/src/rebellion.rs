@@ -255,7 +255,13 @@ pub(crate) async fn act(
     headers: HeaderMap,
     Json(command): Json<Command>,
 ) -> Result<Response, Response> {
+    let snap = state.snapshot();
     let caller = state.caller(&headers).await?;
+    let snap = snap.ok_or_else(crate::routes::synchronizing)?;
+    let _guard = state
+        .guard_permissions(&snap)
+        .await
+        .map_err(|_| crate::routes::synchronizing())?;
     let root = state.config.report_root.clone().ok_or_else(missing_root)?;
     let p = policy(root.clone()).await?;
     let assignment = p

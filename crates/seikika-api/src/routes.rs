@@ -87,8 +87,75 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/runs/{id}/approvals", post(crate::actions::approve))
         .route("/v1/runs/{id}/cancel", post(crate::actions::cancel))
         .route("/v1/runs/{id}/verify", post(crate::actions::verify))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            coherent_read,
+        ))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
+}
+
+/// Discard a protected read if publication changed while data and permissions were
+/// being read. MCP data tools go through this same REST router.
+async fn coherent_read(
+    State(s): S,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let path = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map(|p| p.as_str())
+        .unwrap_or("");
+    if (s.authz.is_none() && s.pg.is_none())
+        || !matches!(
+            req.method(),
+            &axum::http::Method::GET | &axum::http::Method::HEAD
+        )
+        || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
+        || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+    {
+        return next.run(req).await;
+    }
+    let min = Query::<BTreeMap<String, String>>::try_from_uri(req.uri())
+        .ok()
+        .and_then(|query| {
+            query
+                .get("min_snapshot")
+                .and_then(|v| parse_min_snapshot(v))
+        });
+    let snap = if let Some(version) = min {
+        s.wait_for(version, Duration::from_secs(10)).await
+    } else {
+        s.snapshot()
+    };
+    let unavailable = || {
+        problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "snapshot-not-ready",
+            "catalog and permissions are synchronizing; retry the read",
+        )
+    };
+    let Some(snap) = snap else {
+        return unavailable();
+    };
+    if !s.permission_revision_matches(&snap).await {
+        return unavailable();
+    }
+    let response = next.run(req).await;
+    if s.permission_revision_matches(&snap).await {
+        response
+    } else {
+        unavailable()
+    }
+}
+
+pub(crate) fn synchronizing() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "snapshot-not-ready",
+        "catalog and permissions are synchronizing",
+    )
 }
 
 /// RFC 9457 problem details.
@@ -590,16 +657,16 @@ async fn put_native(
     headers: HeaderMap,
     Json(body): Json<NativeBody>,
 ) -> Response {
+    let snapshot = s.snapshot();
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(p) = snapshot else {
+        return crate::routes::synchronizing();
+    };
+    let Ok(mut guard) = s.guard_permissions(&p).await else {
+        return crate::routes::synchronizing();
     };
     let Some(e) = p.derived.entities.get(&id) else {
         return problem(
@@ -629,7 +696,14 @@ async fn put_native(
             ),
         );
     }
-    let may = caller.admin || matches!(s.allowed(&caller, "can_edit", &id).await, Ok(true));
+    let may = if caller.admin {
+        true
+    } else {
+        match s.allowed(&caller, "can_edit", &id).await {
+            Ok(allowed) => allowed,
+            Err(response) => return response,
+        }
+    };
     if !may {
         return problem(
             StatusCode::FORBIDDEN,
@@ -654,7 +728,11 @@ async fn put_native(
         at: None,
         reason: body.reason,
     };
-    match s.store.put_native(vec![write]).await {
+    let result = match &mut guard.database {
+        Some(database) => database.put_native(vec![write]).await,
+        None => s.store.put_native(vec![write]).await,
+    };
+    match result {
         Ok(version) => {
             s.changed.notify_one();
             (

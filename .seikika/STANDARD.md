@@ -1109,7 +1109,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews for the rules and scorecards maintained by Seikika.
 - **Verify assessment evidence** (`review-assessment-evidence`): Cite the evidence behind assessments and independently review their findings.
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
-- **Review deployment defaults and connector isolation** (`product-security-evidence`): Keep executable CI checks and current reviews for safe listener and authentication defaults and for connector credential isolation.
+- **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.

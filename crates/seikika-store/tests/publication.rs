@@ -1,0 +1,428 @@
+//! PostgreSQL isolation contracts. M2 runs these with its own disposable database.
+use seikika_store::{NativeValue, PgStore, Store};
+use serde_json::json;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use std::time::Duration;
+use tokio::time::{sleep, timeout};
+
+fn database_url() -> String {
+    std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its disposable PostgreSQL URL")
+}
+
+async fn writer(name: &str) -> PgStore {
+    let options: PgConnectOptions = database_url().parse().unwrap();
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(options.application_name(name))
+        .await
+        .unwrap();
+    PgStore::from_pool(pool)
+}
+
+async fn waiting_for_lock(store: &PgStore, application: &str) -> bool {
+    sqlx::query_scalar("SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database() AND application_name = $1 AND cardinality(pg_blocking_pids(pid)) > 0)")
+        .bind(application)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn watermark_covers_every_committed_writer() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let ingest_writer = writer("watermark-ingest").await;
+    let native_writer = writer("watermark-native").await;
+    let mut barrier = db.pool.begin().await.unwrap();
+    // Hold only the relation used by ingest. Native values live in another table.
+    sqlx::query("LOCK TABLE seikika.raw_records IN SHARE MODE")
+        .execute(&mut *barrier)
+        .await
+        .unwrap();
+    let ingest = tokio::spawn(async move {
+        let record =
+            json!({"type":"record", "kind":"document", "externalId":"watermark-test","data":{}});
+        ingest_writer
+            .ingest("watermark-test", &[record])
+            .await
+            .unwrap()
+    });
+    timeout(Duration::from_secs(10), async {
+        while !waiting_for_lock(&db, "watermark-ingest").await {
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("ingest must reach the barrier");
+    let native = tokio::spawn(async move {
+        let value = NativeValue {
+            entity: "document:watermark-test".into(),
+            field: "marker".into(),
+            value: json!(true),
+            revision: 0,
+            author: None,
+            reason: None,
+            at: None,
+        };
+        native_writer.put_native(vec![value]).await.unwrap()
+    });
+    // A correct implementation may order writers before allocation or assign versions at commit.
+    // Observe a finished write or an actual lock wait, independent of machine speed.
+    timeout(Duration::from_secs(10), async {
+        while !native.is_finished() && !waiting_for_lock(&db, "watermark-native").await {
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("native writer must finish or reach the other writer");
+    let before_release = db.snapshot().await.unwrap();
+    barrier.commit().await.unwrap();
+    let ingest_version = ingest.await.unwrap();
+    let native_version = native.await.unwrap();
+    let after = db.snapshot().await.unwrap();
+    assert!(
+        after
+            .records
+            .iter()
+            .any(|r| r.connector == "watermark-test")
+    );
+    assert!(
+        after
+            .native
+            .iter()
+            .any(|v| v.entity == "document:watermark-test")
+    );
+    assert_eq!(after.version, ingest_version.max(native_version));
+    assert!(
+        before_release.version < ingest_version,
+        "a snapshot taken before ingest commit already satisfied its watermark"
+    );
+}
+
+fn tuple(user: &str) -> seikika_store::pg::Tuple {
+    ("repository:demo".into(), "owner".into(), user.into())
+}
+
+async fn subjects(db: &PgStore) -> Vec<String> {
+    sqlx::query_scalar("SELECT subject FROM seikika.derived_tuples ORDER BY subject")
+        .fetch_all(&db.pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn publication_head_and_permissions_advance_atomically() {
+    use seikika_store::Publication;
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let delayed = writer("publication-delayed").await;
+    let summary = json!({});
+    let allowed = [tuple("user:current")];
+    let prior = [tuple("user:prior")];
+    // Upgraded databases can contain tuples from a release that predates
+    // publication_head. No predecessor means that delta has no verified base.
+    sqlx::query(
+        "INSERT INTO seikika.derived_tuples VALUES ('repository:demo', 'owner', 'user:legacy')",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let newer = Publication {
+        snapshot_id: "11.main",
+        input_version: 11,
+        manifest_hash: "main",
+        previous_snapshot: None,
+        replaces_policy: None,
+        summary: &summary,
+        all: &allowed,
+        added: &allowed,
+        removed: &[],
+        full: false,
+    };
+    let older = Publication {
+        snapshot_id: "10.main",
+        input_version: 10,
+        added: &prior,
+        all: &prior,
+        ..newer
+    };
+    let first = db.publish(&newer).await.unwrap().unwrap();
+    assert_eq!(delayed.publish(&older).await.unwrap(), None);
+    assert_eq!(subjects(&db).await, ["user:current"]);
+
+    // A writer whose previous delta was calculated from a stale base repairs the
+    // complete materialized set, including tuples absent from that delta.
+    let members = [tuple("user:next"), tuple("user:steady")];
+    let next = Publication {
+        snapshot_id: "12.main",
+        input_version: 12,
+        previous_snapshot: None,
+        all: &members,
+        added: &members[..1],
+        removed: &prior,
+        full: false,
+        ..newer
+    };
+    let main = delayed.publish(&next).await.unwrap().unwrap();
+    assert!(main.generation > first.generation);
+    assert_eq!(subjects(&db).await, ["user:next", "user:steady"]);
+    assert_eq!(db.published_snapshot().await.unwrap(), Some(main.clone()));
+
+    // This guard and the worker lease use different sessions. Keep the guard handle
+    // alive while PostgreSQL disconnects its backend, as during an independent connection loss.
+    let guard_store = writer("action-authorization-guard").await;
+    let mut guard = guard_store
+        .lock_publication(&main.snapshot_id, main.generation)
+        .await
+        .unwrap()
+        .unwrap();
+    let mut action = db.try_run_lease("run_synthetic").await.unwrap().unwrap();
+    let pending = r#"{"portal":"fixture","state":"awaiting_approval"}"#;
+    let approved = r#"{"portal":"fixture","state":"approved"}"#;
+    assert!(
+        action
+            .admit(
+                "test-token",
+                0,
+                "run_synthetic",
+                pending,
+                &main.snapshot_id,
+                main.generation
+            )
+            .await
+            .unwrap()
+    );
+    let disconnected: bool = sqlx::query_scalar(
+        "SELECT pg_terminate_backend(a.pid, 5000) FROM pg_stat_activity a
+         WHERE a.datname=current_database() AND a.application_name='action-authorization-guard'
+           AND EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid=a.pid AND l.locktype='advisory')",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(disconnected);
+    let before_write = db.snapshot().await.unwrap();
+    let protected = NativeValue {
+        entity: "document:guarded".into(),
+        field: "owner".into(),
+        value: json!("user:current"),
+        revision: 0,
+        author: None,
+        reason: None,
+        at: None,
+    };
+    assert!(guard.put_native(vec![protected]).await.is_err());
+    assert_eq!(db.snapshot().await.unwrap(), before_write);
+
+    // An already accepted snapshot is idempotent, even when another replica
+    // carries a delta computed from a different starting point.
+    let replay = Publication {
+        added: &prior,
+        removed: &members,
+        ..next
+    };
+    assert_eq!(db.publish(&replay).await.unwrap(), Some(main.clone()));
+    assert_eq!(subjects(&db).await, ["user:next", "user:steady"]);
+
+    // Ordinary input updates under the observed policy do not invalidate a
+    // pending operator-approved rollout. A competing policy activation does.
+    let changed = Publication {
+        snapshot_id: "12.updated",
+        manifest_hash: "updated",
+        input_version: 12,
+        previous_snapshot: Some(&main),
+        replaces_policy: Some("main"),
+        full: true,
+        ..newer
+    };
+    let competitor = Publication {
+        snapshot_id: "12.other",
+        manifest_hash: "other",
+        all: &prior,
+        ..changed
+    };
+    let unapproved = Publication {
+        replaces_policy: None,
+        ..changed
+    };
+    assert_eq!(db.publish(&unapproved).await.unwrap(), None);
+    let wrong_predecessor = Publication {
+        replaces_policy: Some("another"),
+        ..changed
+    };
+    assert_eq!(db.publish(&wrong_predecessor).await.unwrap(), None);
+    let prepared_before_input_advanced = Publication {
+        previous_snapshot: Some(&first),
+        ..changed
+    };
+    let updated = db
+        .publish(&prepared_before_input_advanced)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(updated.generation > main.generation);
+    assert_eq!(delayed.publish(&competitor).await.unwrap(), None);
+    let lagging_deployment = Publication {
+        snapshot_id: "13.main",
+        input_version: 13,
+        manifest_hash: "main",
+        previous_snapshot: Some(&main),
+        ..older
+    };
+    assert_eq!(delayed.publish(&lagging_deployment).await.unwrap(), None);
+    assert_eq!(subjects(&db).await, ["user:current"]);
+
+    // Returning to the same snapshot ID cannot revive the old permission generation.
+    let restore_main = Publication {
+        previous_snapshot: Some(&updated),
+        replaces_policy: Some("updated"),
+        ..next
+    };
+    let restored = db.publish(&restore_main).await.unwrap().unwrap();
+    assert_eq!(restored.snapshot_id, main.snapshot_id);
+    assert!(restored.generation > updated.generation);
+    // Even the same snapshot ID can now identify a different permission generation.
+    assert!(
+        action
+            .save_authorized(
+                "run_synthetic",
+                approved,
+                &main.snapshot_id,
+                main.generation
+            )
+            .await
+            .is_err()
+    );
+    let doc = db
+        .run_doc("run_synthetic", "fixture")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&doc).unwrap()["state"],
+        "awaiting_approval"
+    );
+
+    action
+        .save_authorized(
+            "run_synthetic",
+            approved,
+            &restored.snapshot_id,
+            restored.generation,
+        )
+        .await
+        .unwrap();
+    assert_eq!(db.publish(&changed).await.unwrap(), None);
+    assert_eq!(
+        db.published_snapshot().await.unwrap(),
+        Some(restored.clone())
+    );
+    let restore_updated = Publication {
+        previous_snapshot: Some(&restored),
+        ..changed
+    };
+    let updated_again = db.publish(&restore_updated).await.unwrap().unwrap();
+    assert!(updated_again.generation > restored.generation);
+
+    // Inject a storage failure *after* the full replacement has deleted the
+    // prior tuples. The entire transaction, including that deletion, must roll back.
+    sqlx::query("ALTER TABLE seikika.derived_tuples ADD CONSTRAINT fault_gate CHECK (subject <> 'user:hold')")
+        .execute(&db.pool).await.unwrap();
+    let held = [tuple("user:hold")];
+    let recovering = Publication {
+        snapshot_id: "13.updated",
+        input_version: 13,
+        previous_snapshot: Some(&updated_again),
+        added: &held,
+        all: &held,
+        ..changed
+    };
+    assert!(db.publish(&recovering).await.is_err());
+    assert_eq!(
+        delayed.published_snapshot().await.unwrap(),
+        Some(updated_again.clone())
+    );
+    assert_eq!(subjects(&delayed).await, ["user:current"]);
+    sqlx::query("ALTER TABLE seikika.derived_tuples DROP CONSTRAINT fault_gate")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let recovered = delayed.publish(&recovering).await.unwrap().unwrap();
+    assert!(recovered.generation > updated_again.generation);
+    assert_eq!(recovered.snapshot_id, "13.updated");
+    assert_eq!(
+        db.published_snapshot().await.unwrap(),
+        Some(recovered.clone())
+    );
+    assert_eq!(subjects(&db).await, ["user:hold"]);
+
+    // Install more memberships than fit in one SQL batch, then remove them.
+    // Count statement-level deletes so falling back to one round trip per key fails.
+    sqlx::raw_sql(
+        "CREATE TABLE delete_calls (marker int);
+        CREATE FUNCTION count_delete() RETURNS trigger LANGUAGE plpgsql AS
+        'BEGIN INSERT INTO delete_calls VALUES (1); RETURN NULL; END';
+        CREATE TRIGGER count_delete_calls AFTER DELETE ON seikika.derived_tuples
+        FOR EACH STATEMENT EXECUTE FUNCTION count_delete()",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let removed: Vec<_> = (0..1001)
+        .map(|i| tuple(&format!("user:batch{i}")))
+        .collect();
+    let all: Vec<_> = removed.iter().chain(&held).cloned().collect();
+    let full = Publication {
+        snapshot_id: "14.updated",
+        input_version: 14,
+        all: &all,
+        removed: &held,
+        previous_snapshot: Some(&recovered),
+        full: true,
+        ..recovering
+    };
+    let base = db.publish(&full).await.unwrap().unwrap();
+    let delta = Publication {
+        snapshot_id: "15.updated",
+        input_version: 15,
+        previous_snapshot: Some(&base),
+        full: false,
+        added: &[],
+        removed: &removed,
+        all: &held,
+        ..full
+    };
+    db.publish(&delta).await.unwrap().unwrap();
+    assert_eq!(subjects(&db).await, ["user:hold"]);
+    let deletes: i64 = sqlx::query_scalar("SELECT count(*) FROM delete_calls")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(deletes, 3, "one replacement and two delta batches");
+}
+
+#[tokio::test]
+#[ignore = "M2 runs this against disposable PostgreSQL"]
+async fn reconciliation_skips_terminal_and_other_portal_records() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    for (id, portal, state) in [
+        ("run_local_finished", "history", "succeeded"),
+        ("run_local_pending", "history", "awaiting_approval"),
+        ("run_local_observe", "history", "verifying"),
+        ("run_remote_active", "elsewhere", "running"),
+    ] {
+        db.put_run(
+            id,
+            &json!({"id": id, "portal": portal, "state": state}).to_string(),
+        )
+        .await
+        .unwrap();
+    }
+    let actionable = db.portal_runs("history", true).await.unwrap();
+    let ids = actionable
+        .iter()
+        .map(|doc| serde_json::from_str::<serde_json::Value>(doc).unwrap()["id"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(ids, [json!("run_local_observe")]);
+    assert_eq!(db.portal_runs("history", false).await.unwrap().len(), 3);
+}

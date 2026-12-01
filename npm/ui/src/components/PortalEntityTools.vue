@@ -51,6 +51,12 @@ async function refresh() {
       let command;
       for (let attempt = 0; attempt < 3; attempt++) {
         command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
+        if (command.status === 503 && command.body?.code === "snapshot-not-ready" && attempt < 2) {
+          message.value = "Waiting for the updated snapshot…";
+          await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+          signal.throwIfAborted();
+          continue;
+        }
         if (command.status !== 200) throw new Error(command.body?.detail ?? "Could not check refresh status.");
         if (!["pending", "acked"].includes(command.body?.status)) break;
         message.value = "Refresh is still in progress…";

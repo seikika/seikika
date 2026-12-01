@@ -39,6 +39,8 @@ executable CI coverage and a current review for each
 |---|---|
 | Listener and authentication defaults | A bare CLI serve binds loopback. A container using `PORT` can bind all interfaces and defaults to token authentication. Development authentication off loopback requires explicit acknowledgement. Protected REST and MCP requests without credentials are refused. |
 | Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. |
+| Shared publication | Contending writers preserve read-your-writes. A failed tuple publication keeps the prior coherent revision or temporarily refuses access. Replicas recover without another input write. |
+| Action admission | Commit the confirmation and initial run together. One worker owns dispatch. A second replica may observe the run and may recover it after owner loss. |
 
 CI runs the CLI and API tests in [ci.yml](../../.github/workflows/ci.yml).
 The authorization and confinement tests require OpenFGA and Landlock. The
@@ -46,6 +48,38 @@ The authorization and confinement tests require OpenFGA and Landlock. The
 unavailable Landlock and checks the resulting refusals and readiness reports.
 The historical Backstage comparison retains its
 pinned evidence. Current campaign progress comes from the contracts and their reviews.
+
+### Shared portal review
+
+Use the following prompt when independently reviewing a change to shared
+catalog permissions or action execution. Record the result against each
+affected TestingContract using its `testing-contract-quality` assessment
+brief. The product-security campaign tracks CI coverage and review freshness.
+
+> Identify the trusted source of identity and every permission decision that
+> admits a read, write, preview or dispatch. Follow one request across two
+> replicas. Where can its policy, caller, or input revision change? For a
+> storage failure, duplicate submission, concurrent approval and worker loss,
+> compare the HTTP result with the durable rows and observed external effects.
+> Name the test and assertion supporting each conclusion. Record any untested
+> deployment assumption as unsure. For a finding, record the failing assertion,
+> fix, rerun and independent disposition. Add a regression case when a review
+> discovers a missing boundary.
+
+Budget up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS` per serving process for the
+Seikika store. Ordinary database queries and lease sessions each have that cap.
+OpenFGA uses its own database connections. Exhausted lease capacity temporarily
+refuses new work.
+
+Use PostgreSQL for multiple serving replicas. File-backed actions require one
+serving host, durable local storage and filesystem support for file locks,
+atomic rename and directory fsync. Keep the state directory across restarts.
+Drain older servers before upgrading, including any active action workers.
+A stopped worker can leave an external operation in flight. Recovery keeps
+its audit record and never automatically repeats an ambiguous dispatch.
+
+The PostgreSQL acceptance jobs exercise a real database, contending writers
+and two serving processes. Inspect the external system before choosing whether to start a replacement run.
 
 ## Sources
 

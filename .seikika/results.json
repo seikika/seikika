@@ -469,14 +469,6 @@
           "9849e3f4"
         ]
       },
-      "crate:seikika-store": {
-        "fully-documented": [
-          "16e7d6ce",
-          "234eb8a2",
-          "55786f43",
-          "9fffb106"
-        ]
-      },
       "crate:seikika-telemetry": {
         "fully-documented": [
           "01409e7b",
@@ -4375,10 +4367,7 @@
         ]
       },
       "crate:seikika-store": {
-        "failing": {
-          "fully-documented": 4
-        },
-        "level": "silver",
+        "level": "gold",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -7012,10 +7001,16 @@
       "testing-contract:module-coupling": {
         "level": "silver"
       },
+      "testing-contract:product-security-action-admission": {
+        "level": "silver"
+      },
       "testing-contract:product-security-connector-isolation": {
         "level": "silver"
       },
       "testing-contract:product-security-deployment-defaults": {
+        "level": "silver"
+      },
+      "testing-contract:product-security-shared-publication": {
         "level": "silver"
       },
       "testing-contract:reference-derivation": {
@@ -9378,10 +9373,16 @@
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
         "level": "gold"
       },
+      "assessment:testing-contract-quality/testing-contract:product-security-action-admission": {
+        "level": "gold"
+      },
       "assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-shared-publication": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:reference-derivation": {

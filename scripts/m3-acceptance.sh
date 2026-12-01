@@ -24,16 +24,20 @@ PORTAL=examples/reference-portal
 export SEIKIKA_OPENFGA_BIN
 WORK=$(mktemp -d)
 SERVER_PID=""
+REPLICA_PID=""
+ROLLOUT_PID=""
 cleanup() {
   local status=$? log
   if ((status != 0)); then
-    for log in "$PGDIR/pg.log" "$WORK/server.log"; do
+    for log in "$PGDIR/pg.log" "$WORK/server.log" "$WORK/replica.log" "$WORK/rollout.log" "$WORK/renamed.log"; do
       if [[ -r "$log" ]]; then
         printf '\n--- %s ---\n' "$log" >&2
         tail -n 100 -- "$log" >&2 || true
       fi
     done
   fi
+  [ -n "$ROLLOUT_PID" ] && kill "$ROLLOUT_PID" 2>/dev/null || true
+  [ -n "$REPLICA_PID" ] && kill "$REPLICA_PID" 2>/dev/null || true
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
   $RUNAS "$PGBIN/pg_ctl" -D "$PGDIR/data" -m fast stop >/dev/null 2>&1 || true
   rm -rf "$WORK"
@@ -55,10 +59,23 @@ echo "1. seikika test (CEL expectations + .fga.yaml through the Authorizer)"
 echo "2. serve on Postgres with OpenFGA over the tuple view"
 "$SEIKIKA" serve "$PORTAL" --listen "$API" >"$WORK/server.log" 2>&1 &
 SERVER_PID=$!
-for _ in $(seq 200); do
-  curl -fs "$URL/readyz" >/dev/null 2>&1 && break
-  sleep 0.1
-done
+REPLICA_API=127.0.0.1:${REPLICA_PORT:-18082}
+REPLICA_URL=http://$REPLICA_API
+"$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log" 2>&1 &
+REPLICA_PID=$!
+wait_http() {
+  local url=$1
+  for _ in $(seq 200); do
+    curl -fs "$url" >/dev/null 2>&1 && return 0
+    sleep 0.1
+  done
+  echo "$url never became ready" >&2
+  return 1
+}
+wait_http "$URL/readyz"
+wait_http "$REPLICA_URL/readyz"
+sql() { "$PGBIN/psql" "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "$1"; }
+[ "$(sql 'SELECT count(*) FROM public.store WHERE deleted_at IS NULL')" = 1 ]
 grep -o 'authorization: [A-Za-z]*' "$WORK/server.log"
 "$SEIKIKA" push "$PORTAL" --url "$URL" | tail -1
 V=$(as dave "$URL/v1/snapshot" | json 'd["input_version"]')
@@ -89,26 +106,48 @@ rm -f "$f"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_a_token" "$URL/v1/me")
 [ "$CODE" = 401 ] && echo "  unknown token: 401"
 
-echo "7. revocation: remove alice from payments"
-as alice "$URL/v1/entities/repository:payments-api/scorecards" | json '"  before: claim-verified=" + d["scorecards"]["ownership"]["rules"]["claim-verified"]["outcome"]'
-START=$(date +%s.%N)
-curl -fs -X POST -H 'x-seikika-connector: idp' --data '[{"type":"record","kind":"group","externalId":"idp:group/payments","data":{"slug":"payments","displayName":"Payments","parent":"engineering","githubTeam":"acme/payments","members":[]}}]' "$URL/v1/ingest" >/dev/null
-while :; do
-  # A response without scorecards (a transient problem while the new snapshot publishes) is "not
-  # yet"; its body is shown so a real failure isn't hidden by the timeout.
-  R=$(as alice "$URL/v1/entities/repository:payments-api/scorecards" | python3 -c 'import json,sys
-d=json.load(sys.stdin)
-rules=d.get("scorecards",{}).get("ownership",{}).get("rules")
-if rules is None: print("pending: " + json.dumps(d)[:200], file=sys.stderr); print("pending")
-else: print(rules.get("redacted", False))' || echo pending)
-  [ "$R" = True ] && break
-  python3 -c "import sys,time; sys.exit(time.time()-$START > 60)" || {
-    echo "  revocation took longer than 60 s"
-    exit 1
-  }
-  sleep 0.05
+echo "7. both replicas retain a coherent snapshot through a failed permission publication"
+SCORES=/v1/entities/repository:payments-api/scorecards
+for endpoint in "$URL" "$REPLICA_URL"; do
+  as alice "$endpoint$SCORES?min_snapshot=$V" | json 'd["scorecards"]["ownership"]["rules"]["claim-verified"]["outcome"]'
 done
-python3 -c "import time; print(f'  enforced after {time.time()-$START:.2f} s (SLO 60 s)')"
+
+# A temporary constraint in the disposable database fails the snapshot write.
+# PostgreSQL rolls the transaction back after it has applied its tuple changes.
+sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate CHECK (input_version <= $V) NOT VALID"
+START=$(date +%s.%N)
+NEW=$(curl -fs -X POST -H 'x-seikika-connector: idp' --data '[{"type":"record","kind":"group","externalId":"idp:group/payments","data":{"slug":"payments","displayName":"Payments","parent":"engineering","githubTeam":"acme/payments","members":[]}}]' "$URL/v1/ingest" | json 'd["input_version"]')
+for _ in $(seq 100); do
+  grep -q m3_publication_gate "$PGDIR/pg.log" && break
+  sleep 0.1
+done
+grep -q m3_publication_gate "$PGDIR/pg.log"
+for endpoint in "$URL" "$REPLICA_URL"; do
+  code=$(as dave -o "$WORK/snapshot.json" -w '%{http_code}' "$endpoint/v1/snapshot")
+  case "$code" in
+    200)
+      seen=$(json 'd["input_version"]' <"$WORK/snapshot.json")
+      if [ "$seen" != "$V" ]; then
+        echo "$endpoint published input version $seen despite failed permission publication; expected $V"
+        exit 1
+      fi
+      ;;
+    503) ;; # Refusing reads during synchronization is safe too.
+    *)
+      echo "unexpected snapshot response $code"
+      exit 1
+      ;;
+  esac
+done
+
+sql "ALTER TABLE seikika.snapshots DROP CONSTRAINT m3_publication_gate"
+for endpoint in "$URL" "$REPLICA_URL"; do
+  # No new input follows the failure. Both replicas must recover, and responses
+  # at the new watermark must already reflect the removed membership.
+  as alice "$endpoint$SCORES?min_snapshot=$NEW" >"$WORK/score.json"
+  [ "$(json 'd["scorecards"]["ownership"]["rules"]["redacted"]' <"$WORK/score.json")" = True ]
+done
+python3 -c "import time; elapsed=time.time()-$START; assert elapsed <= 60, elapsed; print(f'  enforced on both replicas after {elapsed:.2f} s (SLO 60 s)')"
 
 echo "8. OpenFGA stored no tuples"
 psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT 'view rows: ' || (SELECT count(*) FROM public.tuple) || ', OpenFGA table rows: ' || (SELECT count(*) FROM public.tuple_openfga_unused) || ', derived tuples: ' || (SELECT count(*) FROM seikika.derived_tuples)"
@@ -117,7 +156,50 @@ echo "9. each view row's user_type is what OpenFGA's own write would store (user
 psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT _user || ' ' || user_type FROM public.tuple WHERE _user LIKE '%*%' OR _user LIKE '%#%' ORDER BY 1 LIMIT 3"
 [ "$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT count(*) FROM public.tuple WHERE (user_type = 'userset') <> (_user LIKE '%#%' OR _user = '*' OR _user ~ '^[^:]+:\\*$')")" = 0 ]
 [ "$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT user_type FROM public.tuple WHERE _user = 'user:*' LIMIT 1")" = userset ]
-echo "10. SIGTERM stops the server and its OpenFGA co-process"
+echo "10. activate a model-only policy rollout and fence prior deployments"
+old_policy=$(as dave "$URL/v1/snapshot" | json 'd["manifest_hash"]')
+ROLLOUT_API=127.0.0.1:${ROLLOUT_PORT:-18083}
+ROLLOUT_URL=http://$ROLLOUT_API
+cp -R "$PORTAL" "$WORK/renamed"
+sed -i 's/^  name: acme$/  name: renamed/' "$WORK/renamed/seikika.yaml"
+store_before=$(sql 'SELECT DISTINCT store FROM public.tuple')
+timeout 20 "$SEIKIKA" serve "$WORK/renamed" --listen "$ROLLOUT_API" >"$WORK/renamed.log" 2>&1 &
+ROLLOUT_PID=$!
+[ "$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$URL/v1/actions/install-approved-app/previews")" = 200 ]
+status=0
+wait "$ROLLOUT_PID" || status=$?
+ROLLOUT_PID=""
+[ "$status" -eq 2 ]
+grep -q "OpenFGA store is bound to portal" "$WORK/renamed.log"
+[ "$(sql 'SELECT DISTINCT store FROM public.tuple')" = "$store_before" ]
+[ "$(sql 'SELECT count(*) FROM public.store WHERE deleted_at IS NULL')" = 1 ]
+[ "$(as dave "$URL/v1/snapshot" | json 'd["manifest_hash"]')" = "$old_policy" ]
+# Simulate upgrading an existing tuple view from a release without store bindings.
+sql "DELETE FROM seikika.authorization_store"
+cp -R "$PORTAL" "$WORK/rollout"
+sed -i 's/define can_install_apps: gh_admin or admin from portal/define can_install_apps: admin from portal/' "$WORK/rollout/authz/model.fga"
+"$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >"$WORK/rollout.log" 2>&1 &
+ROLLOUT_PID=$!
+wait_http "$ROLLOUT_URL/healthz"
+[ "$(sql "SELECT store_id FROM seikika.authorization_store WHERE portal='acme'")" = "$store_before" ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$ROLLOUT_URL/readyz")" = 503 ]
+[ "$(as dave "$URL/v1/snapshot" | json 'd["manifest_hash"]')" = "$old_policy" ]
+kill -TERM "$ROLLOUT_PID"
+wait "$ROLLOUT_PID" || true
+ROLLOUT_PID=""
+SEIKIKA_REPLACES_POLICY="$old_policy" "$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >>"$WORK/rollout.log" 2>&1 &
+ROLLOUT_PID=$!
+wait_http "$ROLLOUT_URL/readyz"
+[ "$(as dave "$ROLLOUT_URL/v1/snapshot" | json 'd["manifest_hash"]')" != "$old_policy" ]
+[ "$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$ROLLOUT_URL/v1/actions/install-approved-app/previews")" = 403 ]
+for endpoint in "$URL" "$REPLICA_URL"; do
+  [ "$(as alice -I -o /dev/null -w '%{http_code}' "$endpoint/v1/entities")" = 503 ]
+  [ "$(as alice -o /dev/null -w '%{http_code}' "$endpoint/v1/entities/commands")" = 503 ]
+  [ "$(as dave -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' --data '{"value":"1","reason":"fixture"}' "$endpoint/v1/entities/repository:platform-infra/native/tier")" = 503 ]
+  [ "$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$endpoint/v1/actions/install-approved-app/previews")" = 503 ]
+done
+[ "$(sql 'SELECT max(version) FROM seikika.input_versions')" = "$NEW" ]
+echo "11. SIGTERM stops the server and its OpenFGA co-process"
 FGA_PID=$(pgrep -P "$SERVER_PID" -f "openfga run" | head -1 || true)
 [ -n "$FGA_PID" ]
 kill -TERM "$SERVER_PID"

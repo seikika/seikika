@@ -186,12 +186,13 @@ campaigns:
     targetPercent: 100
     includes: [{scorecard: maintainer-ci-security, atLeast: gold}]
   - name: product-security-evidence
-    title: Review deployment defaults and connector isolation
+    title: Review product security guarantees
     track: product-security
     owner: group:maintainers
     description: >-
-      Keep executable CI checks and current reviews for safe listener and
-      authentication defaults and for connector credential isolation.
+      Track executable checks and current reviews for authentication,
+      connector isolation, shared authorization publication and action
+      admission.
     start: 2026-11-29
     end: 2027-02-28
     targetPercent: 100

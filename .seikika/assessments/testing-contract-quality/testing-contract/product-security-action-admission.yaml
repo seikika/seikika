@@ -1,0 +1,61 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-action-admission
+rubric: testing-contract-quality
+subjectHash: 907315d9b25c
+rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
+assessor: {kind: agent, name: Codex action durability assessor, model: GPT-6}
+at: 2026-11-30
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      scripts/action-durability-acceptance.py exercises duplicate
+      confirmations and final approvals through two REST replicas. It restarts
+      a peer during dispatch, then stops the owner after a marker has been
+      written and checks recovery. Publishing during preparation blocks both
+      admission and final approval in file and PostgreSQL modes. In
+      crates/seikika-store/tests/publication.rs a disconnected guard and a
+      policy rollback to the same snapshot ID still prevent an approval made
+      under the old permission generation from committing. The file and
+      PostgreSQL reconciliation tests exercise unfinished and completed
+      records and a separate portal. In actions.rs, the approval parser
+      accepts omission, approve and reject and rejects unknown decisions.
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/action-durability-acceptance.py observed the rejected admission
+      leave zero run rows, zero spent tokens and no marker. Retrying that
+      token concurrently produced one accepted response, one conflict, one
+      durable run and its matching marker. Recovery recorded an unknown effect
+      and a repeated confirmation produced no second marker. The guard-loss
+      test checked the pending database record after the stale write was
+      refused and accepted a write under the current generation. In
+      crates/seikika-api/src/actions/storage.rs the test aborts a request
+      during a blocked file write. A second worker cannot take the file lock
+      or publish new permissions until the write finishes. The test then reads
+      the receipt and reacquires the lock. The storage tests also distinguish
+      a complete run listing from the subset eligible for automatic
+      reconciliation. crates/seikika-api/tests/authz.rs parks a preview for an
+      absent action across publication. The original error branch returned
+      404. The corrected handler returned 503 and preserved the expected 404
+      for a fresh request.
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      The M2 acceptance step in .github/workflows/ci.yml provisions PostgreSQL
+      16. scripts/m2-acceptance.sh creates separate databases for the Rust
+      publication tests and the two-replica Python test. The action durability
+      assessor ran both against a freshly built CLI and fresh databases. The
+      admission, changed-reviewer and guard-loss assertions each failed on
+      their corresponding earlier implementation. That assessor reran the
+      served tests, the four action module tests and all three real PostgreSQL
+      isolation tests after moving file I/O onto blocking workers.
+summary: >-
+  The observed cases cover the commit decision and conservative recovery.
+  The marker stands in for an external executor. Provider-specific
+  delivery and an operating-system power loss were outside these tests.
+  Filtering still requires reading the file history. These tests do not
+  measure throughput on large directories. The action durability assessor
+  authored the acceptance harness and contributed revision checks. The
+  publication contract assessor added and verified the preparation-error
+  regression.

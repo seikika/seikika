@@ -6,7 +6,7 @@
 
 pub mod pg;
 
-pub use pg::{PgStore, Publication};
+pub use pg::{PgStore, Publication, PublicationHead};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -47,6 +47,7 @@ pub struct InputSnapshot {
     pub native: Vec<NativeValue>,
 }
 
+/// A storage operation failed, conflicted with a revision, or found invalid input.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("{0}")]
@@ -105,6 +106,7 @@ pub struct MemStore {
 }
 
 impl MemStore {
+    /// Create an empty in-memory input store.
     pub fn new() -> Self {
         Self::default()
     }
@@ -175,6 +177,7 @@ impl MemStore {
         Ok(self.version)
     }
 
+    /// Read all current inputs at their committed watermark.
     pub fn snapshot(&self) -> InputSnapshot {
         InputSnapshot {
             version: self.version,

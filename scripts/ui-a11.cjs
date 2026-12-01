@@ -8,6 +8,17 @@ const { chromium } = require("playwright");
   const page = await browser.newPage();
   page.on("console", (m) => m.type() === "error" && console.error("  browser:", m.text()));
   const refreshCommands = [];
+  let refreshWrites = 0;
+  let synchronizationResponse = false;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/refresh")) refreshWrites++;
+  });
+  // A publish during the command long poll invalidates the response. Retrying the
+  // GET must recover without submitting the connector request a second time.
+  await page.route("**/v1/commands/**", async (route) => {
+    synchronizationResponse = true;
+    await route.fulfill({ status: 503, json: { code: "snapshot-not-ready" } });
+  }, { times: 1 });
   page.on("response", (r) => {
     if (r.status() === 200 && new URL(r.url()).pathname.startsWith("/v1/commands/")) {
       refreshCommands.push(r.json());
@@ -33,6 +44,7 @@ const { chromium } = require("playwright");
     console.error("  page text:", (await page.locator("main, body").first().innerText({ timeout: 2000 }).catch(() => "?")).slice(0, 400));
     throw e;
   }
+  if (!synchronizationResponse || refreshWrites !== 1) throw new Error("Expected one refresh submission across the retry");
   const commands = await Promise.all(refreshCommands);
   const finalSnapshot = commands.at(-1)?.snapshot;
   if (!finalSnapshot || !(await page.getByRole("status").filter({ hasText: "Refreshed at snapshot" }).innerText()).includes(finalSnapshot)) {
@@ -43,6 +55,26 @@ const { chromium } = require("playwright");
   await failedRule.first().waitFor();
   await page.screenshot({ path: process.env.SCREENSHOT || "/tmp/a11.png", fullPage: true });
   console.log(`  snapshot ${before} → ${after} in ${Date.now() - started} ms; branch-protected ${failedBefore ? "failed" : "passed"} → failed`);
+  // Terminal errors must not be retried. Repeated synchronization errors also
+  // have a fixed budget. Stub the write to avoid triggering additional refreshes.
+  await page.route("**/refresh", route => route.fulfill({ status: 202, json: { commands: ["test-command"] } }));
+  for (const [status, code, expectedReads] of [
+    [403, "forbidden", 1],
+    [503, "unavailable", 1],
+    [503, "snapshot-not-ready", 3],
+  ]) {
+    let reads = 0;
+    const match = "**/v1/commands/test-command?*";
+    const detail = "Refresh test: " + code;
+    await page.route(match, (route) => {
+      reads++;
+      return route.fulfill({ status, json: { code, detail } });
+    });
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await page.getByRole("status").filter({ hasText: detail }).waitFor();
+    if (reads !== expectedReads) throw new Error(`Expected ${expectedReads} polls on ${code}, got ${reads}`);
+    await page.unroute(match);
+  }
   await browser.close();
   if (before === after || failedBefore) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
