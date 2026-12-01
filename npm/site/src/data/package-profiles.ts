@@ -82,6 +82,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Local file checks work without run history. Reliability needs the GitHub connector and permission to read Actions runs.',
     links: [['GitHub Actions', 'https://docs.github.com/en/actions']],
   },
+  'release-retrospective': {
+    group: 'Delivery and review', icon: 'document',
+    uses: [
+      ['Find releases that still need review', 'Reconcile authorized release attempts against the retrospective audit to see who owes a review and when it is due.'],
+      ['Decide what to change next time', 'Read the recorded delivery timings alongside the operator’s assessment of interventions, repairs and the previous action.'],
+    ],
+    inputs: 'An independent release roster, one NDJSON observation per attempt and saved assessments',
+    output: 'Per-release coverage and three evidence-linked retrospective judgments',
+    boundary: 'A timely, candid review can pass even when publication failed.',
+    links: [['Assessment guide', '/operators/assessments/']],
+  },
   'local-code-review': {
     group: 'Delivery and review', icon: 'approve-check-circle',
     uses: [

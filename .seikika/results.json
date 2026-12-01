@@ -3658,6 +3658,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/release-retrospectives.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/release.yml": {
         "failing": {
           "every-job-has-timeout": 5
@@ -3761,6 +3771,9 @@
         "level": "gold"
       },
       "workflow:.github/workflows/publish-npm.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/workflows/release-retrospectives.yml": {
         "level": "gold"
       },
       "workflow:.github/workflows/release.yml": {
@@ -3879,6 +3892,12 @@
         ]
       },
       "workflow:.github/workflows/publish-npm.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/release-retrospectives.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -6283,6 +6302,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/pnpm-expo/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/release-retrospective.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/release-retrospective/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/release-retrospective/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/sarif.md": {
