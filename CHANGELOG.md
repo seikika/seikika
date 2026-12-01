@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.5.0
+
+### Minor Changes
+
+- Discover applicable tools and new file types. Compare a team's required capabilities against current-revision execution evidence from its existing tools. Publish per-team coverage and implementation counts in the portal.
+- Expose portal-defined consumer checks for paths in preflight. Verify first-party package fixtures and published guide navigation locally. Collect executable-bit coverage from saved Super-Linter v9.0.0 worker results.
+- Track every merged release candidate and assess its release retrospective in the maintainer audit.
+
 ## 0.4.0
 
 ### Minor Changes
