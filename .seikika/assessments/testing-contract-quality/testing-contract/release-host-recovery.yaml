@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: f5796fd2d6c7
+subjectHash: 8a7703ed9afc
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -18,13 +19,15 @@ verdicts:
     reason: >-
       scripts/release/dist-host.test.ts checks the exact SHA and tag in
       GITHUB_OUTPUT on success, and a stage-specific error with empty output
-      on each refusal. The test failed in three disposable copies when I
-      separately removed the tag, ancestry or manifest check. The publish case
-      requires three uploads and one publication after two retries.
+      on each refusal. The v0.4.0 contract reviewer observed failures in three
+      disposable copies when they separately removed the tag, ancestry or
+      manifest check. The publish case requires three uploads and one
+      publication after two retries.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml calls the release-tools suite. I ran pnpm
-      --filter seikika-release-tools check with Node 24 and pnpm 11; all 15
-      tests passed including the three host tests. The source fixture uses a
-      private checkout and locally supplied GitHub API responses.
+      The portable publication rehearsals in .github/workflows/ci.yml passed
+      in job 142937324248 on 8000e521. I reran the 15 release-tools tests and
+      both scripts/test-publication-integrity.py cases. The tagged host
+      fixture still covers interrupted uploads, mismatched bytes and safe
+      retries.

@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: bd94b36ab8e3
+subjectHash: 43b7bb10083c
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -25,8 +26,9 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      scripts/m2-acceptance.sh creates separate PostgreSQL databases for the
-      ignored publication suite and the Python durability runner.
-      .github/workflows/ci.yml provisions PostgreSQL 16 and invokes this M2
-      job. These source checks establish the CI path; I did not independently
-      run the two-replica PostgreSQL suite for this review.
+      The acceptance job in .github/workflows/ci.yml provisions PostgreSQL and
+      runs scripts/m2-acceptance.sh and scripts/m5-acceptance.sh. Job
+      142937323868 passed on candidate 8000e521. The separate Rust workspace
+      job also passed there. On main a cancellation unit test in
+      crates/seikika-api/src/actions/storage.rs intermittently failed its
+      final lock reacquisition.

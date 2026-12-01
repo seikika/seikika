@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 5f63c0d9a528
+subjectHash: bc6b27e37caa
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -30,7 +31,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked and the Python
-      reference model. At 64567c6c all four Rust reference cases passed and
-      examples/reference-portal/tools/reference.py --check reported zero
-      failed assertions against the tracked fixtures.
+      The reference-portal and Rust workspace jobs passed on candidate
+      8000e521. The Rust job also passed the byte comparisons in
+      .github/workflows/ci.yml. The expected output files and
+      crates/seikika-derive/tests/reference.rs are unchanged from v0.4.0.
+      These checks still omit the gained-permission case described above.

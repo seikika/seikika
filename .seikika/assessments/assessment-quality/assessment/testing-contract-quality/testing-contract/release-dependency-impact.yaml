@@ -1,36 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-dependency-impact
 rubric: assessment-quality
-subjectHash: 650da3a1c7f7
+subjectHash: 2905e4aef698
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/release/impact.test.ts compares all 64 directed three-node
-      topologies without self-edges with a separately implemented reachability
-      oracle and tests self-edges separately. scripts/test-npm-changesets.py
-      verifies source bytes after invalid inputs and the installed native
-      executable's version.
+      scripts/release/impact.test.ts compares three-node graph impact with an
+      independent closure calculation. scripts/test-npm-changesets.py also
+      verifies that an invalid graph leaves its inputs byte-identical.
   - criterion: complete
     verdict: pass
     reason: >-
-      scripts/test-npm-changesets.py tests both changed and unchanged embedded
-      bytes, dry-run and apply parity, and a clean tarball consumer.
-      scripts/release/hosted-order.test.ts adds a refusal for a schedule that
-      would require interleaved hosted jobs.
+      scripts/test-npm-changesets.py runs the generated native-backed package
+      from local tarballs and checks preview against applied state.
+      scripts/release/hosted-order.test.ts excludes orders the publishing
+      workflow cannot perform.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same three passes. I reran the impact and hosted-order
-      cases, and .github/workflows/ci.yml invokes the npm and version workflow
-      rehearsals. The local consumer in scripts/test-npm-changesets.py
-      executes the installed binary independently of the planner's report.
+      I reran the graph and hosted-order tests. The portable and npm planning
+      rehearsal in .github/workflows/ci.yml passed at 8000e521, including the
+      CLI workflow exercised by scripts/test-npm-changesets.py.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary requires no remedial change. scripts/test-npm-changesets.py
-      describes the fixtures, install and command needed to repeat the
-      consumer observation without publishing.
+      All three criteria pass. The pinned-output, clean-consumer and
+      invalid-graph assertions in scripts/test-npm-changesets.py give
+      observable failure conditions for each contract outcome.

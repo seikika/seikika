@@ -1,40 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: assessment-quality
-subjectHash: a743ca931e7a
+subjectHash: 96cf6d220269
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      npm/site/src/content/docs/operators/compiled-skills.md separates the
-      author and operator tasks. Its blob matches
-      .seikika/writing-evidence/compiled-skills.json. I also ran
-      examples/standard-skill-consumer/verify.py packages/file-size, which
-      reproduced the behavioral controls cited in the primary.
+      The operator guide in
+      npm/site/src/content/docs/operators/compiled-skills.md assigns the
+      reusable instructions to the author and local scope to the consumer. The
+      package fixture in examples/standard-skill-consumer/verify.py exercises
+      that division.
   - criterion: complete
     verdict: pass
     reason: >-
-      The primary in
-      .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/compiled-skills.md.yaml
-      covers all four writing criteria. The consumer verified separate size
-      and arithmetic regressions, the exempt and absent cases, and drift in
-      both the package guide and local limit.
+      I reran examples/standard-skill-consumer/verify.py against
+      packages/file-size with the CLI from 0aa7fb98. The consumer caught
+      separate size and behavior regressions, an exemption, an absent file and
+      two sources of guide drift.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I independently loaded /operators/compiled-skills/ in Chromium at 390
-      and 1280 pixels. At each width I found five main section headings and
-      eleven main links, matching viewport and scroll widths, and a working
-      keyboard skip to main content. These observations and the passing
-      example lead me to the same four verdicts under
-      .seikika/writing-rubric.yaml.
+      The current page blob matches
+      .seikika/writing-evidence/compiled-skills.json. On a local build of the
+      same page source I also verified a 375-pixel viewport with no horizontal
+      overflow, six distinct main links reachable by Tab and a Copy button
+      activated by Enter.
   - criterion: actionable
     verdict: pass
     reason: >-
-      All four primary criteria passed, so there is no outstanding primary
-      suggestion. The named example command and role-specific checklist in
-      npm/site/src/content/docs/operators/compiled-skills.md give a reviewer
-      concrete steps to detect drift and rerun the consumer.
+      The four criteria pass on the guide, the executable consumer fixture and
+      keyboard evidence. The limits recorded in
+      .seikika/writing-evidence/compiled-skills.json correctly confine the
+      accessibility claim to navigation and controls.

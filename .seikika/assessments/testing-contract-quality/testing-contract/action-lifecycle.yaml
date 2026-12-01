@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 5aeab22ee966
+subjectHash: 20673f916677
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -33,7 +34,7 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml builds the CLI with the lockfile and runs
-      scripts/m5-acceptance.sh. I repeated the script on the reviewed tree
-      with disposable Git remotes and an isolated loopback port; it reported
-      all checks passed.
+      The acceptance job in .github/workflows/ci.yml builds the CLI and runs
+      scripts/m5-acceptance.sh against a disposable remote. Job 142937323868
+      passed for candidate 8000e521. The unchanged refusal assertions still
+      have the two gaps above.

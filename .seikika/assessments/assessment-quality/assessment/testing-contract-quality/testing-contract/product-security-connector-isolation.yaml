@@ -1,36 +1,38 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:product-security-connector-isolation
 rubric: assessment-quality
-subjectHash: 5dee948cd4e8
+subjectHash: e66026ffbbcf
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs requires ordinary same-user access to
-      the fixture process environment and checks that access fails under
-      confinement. scripts/security-smoke.py asserts opposite refusal and
-      unconfined counts under its two fallback policies.
+      crates/seikika-api/src/confine.rs runs a same-user control and compares
+      observations under a separate Landlock domain. scripts/security-smoke.py
+      checks the distinction between refusal in required mode and an
+      unconfined start in best-effort mode.
   - criterion: complete
     verdict: pass
     reason: >-
-      The positive kernel case and the unavailable-kernel policies cover the
-      outcomes declared in .seikika/testing/contracts.yaml.
-      .github/workflows/ci.yml requires Landlock in the Linux suite and
-      separately invokes the smoke against the compiled CLI.
+      The readiness assertions in scripts/security-smoke.py count refused and
+      unconfined launches separately. A dropped connector cannot satisfy the
+      best-effort control.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reach the same coverage, oracle and execution passes.
-      crates/seikika-api/src/confine.rs fails when required kernel support is
-      absent and scripts/security-smoke.py checks exact readiness counts. I
-      traced these assertions without rerunning the kernel test.
+      I verified the required OpenFGA and Landlock step and the startup smoke
+      step succeeded at 8000e521 before the later assessment failure.
+      .github/workflows/ci.yml sets SEIKIKA_REQUIRE_LANDLOCK for the kernel
+      test.
   - criterion: actionable
     verdict: pass
     reason: >-
-      There are no failed primary judgments. The runnable gates in
-      .github/workflows/ci.yml and the git-files dependency in
-      scripts/security-smoke.py identify the evidence an operator can obtain
-      on a supported host.
+      The cited cases exercise the contract on supported and simulated
+      unavailable hosts. scripts/security-smoke.py and
+      crates/seikika-api/src/confine.rs support the passing judgments without
+      a further repair.

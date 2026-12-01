@@ -1,38 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:release-host-recovery
 rubric: assessment-quality
-subjectHash: '473304224594'
+subjectHash: dd9ce51960be
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts runs the source selector against a
-      scratch Git history. The accepted case yields the exact original tag and
-      commit. A moved tag, a divergent producer and a changed root manifest
-      each return failure and leave the workflow output empty.
+      scripts/release/dist-host.test.ts builds Git history and checks the
+      source resolver for an approved ancestor, moved tag, wrong lineage and
+      changed manifest. Its partial-publication case counts actual fixture
+      uploads and publishes.
   - criterion: complete
     verdict: pass
     reason: >-
-      The selector tests cover the source that .github/workflows/release.yml
-      passes to recovery. The other cases in scripts/release/dist-host.test.ts
-      exercise unsuitable producing jobs, conflicting digests, truncated
-      progress and retries. scripts/test-publication-integrity.py adds
-      registry collision and partial-upload cases.
+      On a refusal scripts/release/dist-host.test.ts checks the diagnostic and
+      an empty GITHUB_OUTPUT. The positive path requires both the tag and
+      original SHA, which distinguishes mistaken source selection from a
+      successful retry.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I independently ran scripts/release/dist-host.test.ts and both cases in
-      scripts/test-publication-integrity.py. The source, integrity and
-      idempotency oracles and the explicit release-tools and Python
-      invocations in .github/workflows/ci.yml support all three primary
-      passes.
+      The v0.4.0 primary at f91c6a2b credits the earlier reviewer with the
+      three source-check mutations. In this review I reran the unmodified
+      scripts/release/dist-host.test.ts cases, which check the approved tag
+      and SHA, refusal diagnostics and publication count.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The original source-selection gap now has executable coverage in
-      scripts/release/dist-host.test.ts. The local Git and registry fixtures
-      exercise the named checks. Live GitHub transport and credential scope
-      remain separate release prerequisites in docs/RELEASING.md.
+      The three passing judgments have concrete controls. In
+      scripts/release/dist-host.test.ts mismatched bytes stop progress, while
+      resumed uploads finish with three uploaded assets and exactly one
+      publication.

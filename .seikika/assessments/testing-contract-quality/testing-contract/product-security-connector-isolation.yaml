@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: d723892527d8
+subjectHash: 3cdf6848e4cb
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -24,7 +25,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml enables SEIKIKA_REQUIRE_LANDLOCK for the real
-      kernel test and runs scripts/security-smoke.py for fallback behavior. A
-      host without the feature fails the required configuration. The smoke
-      needs the git-files executable as well as the server.
+      The required Linux job in .github/workflows/ci.yml sets
+      SEIKIKA_REQUIRE_LANDLOCK and runs scripts/security-smoke.py. Both steps
+      passed in job 142937324248 before the assessment step. The change to
+      crates/seikika-cli/src/install.rs exposes the existing hex helper within
+      the crate and leaves connector confinement unchanged.

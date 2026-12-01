@@ -1,37 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:testing-contract-quality/testing-contract:scorecard-ratchet
 rubric: assessment-quality
-subjectHash: 7932e45ad50e
+subjectHash: e0c0a4e27d60
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent release evidence reviewer
+  model: GPT-6
 at: 2026-12-01
 verdicts:
   - criterion: supported
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks the exact new evidence,
-      regression identity and refused baseline update. An absent value returns
-      a strict unknown failure, whereas explicitly skipping its connector
-      returns success and retains one unknown in the verdict.
+      crates/seikika-cli/tests/ratchet.rs distinguishes newly observed
+      failures, missing evidence and deliberately skipped evidence. Its
+      advisory inventory case also checks the absent subject by ID.
   - criterion: complete
     verdict: pass
     reason: >-
-      The same suite distinguishes an advisory missing subject from a blocking
-      one and checks that a delegated hold leaves unrelated failures visible.
-      The change to write_web_parts in crates/seikika-cli/src/report.rs
-      exposes the existing writer to the lifecycle command without altering
-      the gate's comparison.
+      The strict-mode skip case in crates/seikika-cli/tests/ratchet.rs retains
+      an unknown rule and permits the report; an ordinary missing value
+      returns failure in strict mode. The assertions distinguish the two
+      causes.
   - criterion: reproducible
     verdict: pass
     reason: >-
-      I reran all 13 cases in crates/seikika-cli/tests/ratchet.rs and reach
-      the same three passes. Tests invoke the report CLI, check its exit and
-      JSON independently, and compare the persisted baseline.
-      .github/workflows/ci.yml runs them in the locked workspace suite.
+      I compared the exit codes and JSON assertions in
+      crates/seikika-cli/tests/ratchet.rs with the report entry point. The
+      workspace and consumer Action jobs passed on candidate 8000e521.
   - criterion: actionable
     verdict: pass
     reason: >-
-      The primary records no failing criterion. The material cases can be
-      repeated with the CLI integration suite in
-      crates/seikika-cli/tests/ratchet.rs, and the separate staged lifecycle
-      assertion is in crates/seikika-cli/tests/assess.rs.
+      The contract has direct outcome checks. The regression fixture in
+      crates/seikika-cli/tests/ratchet.rs requires a failing exit plus the
+      affected entity, rule and evidence, so an unexplained failure does not
+      suffice.

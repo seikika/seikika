@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: f0189998fe43
+subjectHash: 4e429428d930
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release contract reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
@@ -25,7 +26,8 @@ verdicts:
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml provisions OpenFGA, builds the workspace and
-      runs the authentication suites and scripts/security-smoke.py. The smoke
-      launches isolated local servers using the reference model and exits on a
-      mismatched response or readiness counter.
+      Job 142937324248 on candidate 8000e521 passed the required OpenFGA and
+      Landlock tests and scripts/security-smoke.py. The latter starts the CLI
+      and checks the anonymous REST and MCP requests and the valid-token
+      control. The default listener and server authorization sources match the
+      v0.4.0 release.

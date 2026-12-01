@@ -1,9 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 853b18298797
+subjectHash: 8204386bb4ba
 rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex release readiness assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors: [Codex release readiness assessor]
 at: 2026-12-01
 verdicts:
   - criterion: audience-fit
@@ -15,10 +16,12 @@ verdicts:
   - criterion: task-completion
     verdict: pass
     reason: >-
-      The page names the recipe, package and consumer check. I ran
-      examples/standard-skill-consumer/verify.py packages/file-size on this
-      checkout. It caught the size and arithmetic regressions independently
-      and distinguished an exempt file from an absent entity.
+      I reran examples/standard-skill-consumer/verify.py packages/file-size
+      with the CLI built from 0aa7fb98. Its disposable consumer detected size
+      and behavior failures independently and caught both kinds of guide
+      drift. The changes to crates/seikika-cli/src/authoring.rs and its
+      preflight module re-export definitions without changing the documented
+      commands.
   - criterion: example-accuracy
     verdict: pass
     reason: >-
@@ -29,7 +32,7 @@ verdicts:
   - criterion: accessibility
     verdict: pass
     reason: >-
-      I loaded the current npm/site route in Chromium at widths of 390 and
-      1280 pixels. Both rendered five main section headings and eleven main
-      links without horizontal overflow. Tab reached Skip to content first;
-      activating it and pressing Tab reached a link inside main.
+      The published page source still matches the pageGitBlob in
+      .seikika/writing-evidence/compiled-skills.json. Its recorded Chromium
+      check reached six main links and activated Copy at 375 pixels. The two
+      authoring-module re-exports do not change that source or its controls.
