@@ -1,0 +1,5 @@
+Verify the actual connector binary with `seikika connector test --portal .seikika --name <name> -- <program>`. Look for a positive lookup on the requested record kind. The kit samples one kind, can test only an unknown ID when data is empty, and can skip scoped refresh entirely. If it misses the target kind, request one known external ID directly and confirm the connector returns exactly that record and acknowledges completion. `crates/seikika-connect/src/conformance.rs:321–413`
+
+The installed `meta-connector` scorecard checks mappings and at least one retained fixture at bronze, freshness declarations at silver, and an `external_ids` declaration for every record kind at gold. Fixtures exercise both outcomes of each rule. The saved refreshable rule review fails `measures-intent` and `hard-to-game` because editing the manifest alone can satisfy gold. Runtime registration and a successful lookup for the intended connector remain unobserved. `packages/meta-scoring/fragments/catalog.yaml:898–940`, `.seikika/assessments/rule-quality/rule/seikika/meta-connector/refreshable.yaml`
+
+Eight desk commands used.

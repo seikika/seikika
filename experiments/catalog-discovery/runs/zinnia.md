@@ -1,0 +1,5 @@
+Test whether a higher meta-rule score helps an operator repair the actual failure. Start with `always-explains`. Its November 30 review records two failed criteria: an empty list or constant sentence can satisfy silver while concealing which input failed (`.seikika/assessments/rule-quality/rule/seikika/meta-rule/always-explains.yaml`, lines 9–25). Gold checks whether evidence references an entity field or uses a loop, with an exception for simple checks. A reference to an unrelated field can satisfy that condition (`packages/meta-scoring/fragments/catalog.yaml`, lines 146–157, 550–575). The portal establishes that scoring route. Its effect on repair success remains unknown.
+
+Give blinded operators two matched failures, one with irrelevant field-derived evidence and one naming the offending input. Record correct first repairs and extra inspection calls. If both consistently lead to correct first repairs without extra inspection, prioritize a different reviewed rule.
+
+Eight desk commands used. One listing hit a closed pipe, one document was output-limited, and `.seikika/packages/meta-scoring` was absent. The cited package source and saved review were readable.
