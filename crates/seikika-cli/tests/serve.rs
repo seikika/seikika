@@ -76,6 +76,29 @@ fn a_same_user_process_cannot_read_the_server_environment() {
 }
 
 #[test]
+fn a_mounted_secrets_directory_stops_the_server_before_any_connector_starts() {
+    let secrets = tempfile::tempdir().unwrap();
+    std::fs::write(secrets.path().join("github-app-private-key"), "sibling-key").unwrap();
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");
+    let addr = format!("127.0.0.1:{}", free_port());
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
+        .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+        .env("SEIKIKA_SECRETS_DIR", secrets.path())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("SEIKIKA_SECRETS_DIR is no longer read"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("sibling-key"), "{stderr}");
+    assert!(!ready(&addr), "the server never listened");
+}
+
+#[test]
 fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");
     let state = std::env::temp_dir().join(format!("seikika-detach-{}", std::process::id()));

@@ -215,10 +215,22 @@ pub async fn freshness_loop(s: Arc<AppState>) {
 /// warning) so connectors can tell "not configured" from "configured". `SEIKIKA_CONNECTOR_CONFIG_OVERRIDES`
 /// (JSON: connector → object) is merged on top, for local runs and tests.
 ///
-/// `${secret:…}` walks the [`seikika_secrets::SecretResolver`] chain (env → file mount → configured
-/// remotes). See `docs/design/secret-vault.md`. Placeholders stay unresolved until this call (D55).
+/// `${secret:…}` walks the [`seikika_secrets::SecretResolver`] chain (env → configured remotes).
+/// See `docs/design/secret-vault.md`. Placeholders stay unresolved until this call (D55).
 pub fn resolve_config(connector: &str, cfg: &Value) -> Value {
     seikika_secrets::resolve_config(connector, cfg, seikika_secrets::global())
+}
+
+/// Build the process-wide secret resolver from the environment before any connector starts.
+///
+/// Returns the configuration error, such as a refused `SEIKIKA_SECRETS_DIR`
+/// (D01M8VTR44WHRZXHKDKCWYZ7JP0), instead of letting [`resolve_config`] fall back to the
+/// environment alone.
+pub fn init_secrets() -> Result<(), String> {
+    let resolver = seikika_secrets::resolver_from_env().map_err(|e| format!("secrets: {e}"))?;
+    // Already installed, as in a test that set one, keeps the first.
+    let _ = seikika_secrets::set_global(resolver);
+    Ok(())
 }
 
 /// The binary for a connector package: `builtin:<name>` → `seikika-connector-<name>`, found in

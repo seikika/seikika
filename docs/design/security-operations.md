@@ -38,7 +38,7 @@ executable CI coverage and a current review for each
 | Contract | Acceptance criteria |
 |---|---|
 | Listener and authentication defaults | A bare CLI serve binds loopback. A container using `PORT` can bind all interfaces and defaults to token authentication. Development authentication off loopback requires explicit acknowledgement. Protected REST and MCP requests without credentials are refused. |
-| Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. |
+| Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. Secrets stay in memory: `seikika serve` reads none from a file and stops if `SEIKIKA_SECRETS_DIR` is set (D01M8VTR44WHRZXHKDKCWYZ7JP0). |
 | Shared publication | Contending writers preserve read-your-writes. A failed tuple publication keeps the prior coherent revision or temporarily refuses access. Replicas recover without another input write. |
 | Action admission | Commit the confirmation and initial run together. One worker owns dispatch. A second replica may observe the run and may recover it after owner loss. |
 
