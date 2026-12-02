@@ -1262,3 +1262,47 @@ fn lifecycle_reuses_each_judgment_across_moments_and_uses_staged_evidence() {
     std::fs::write(root.join("fixtures/things.ndjson"), "").unwrap();
     assert_eq!(plan("ci", 1)["missingScopes"][0]["rubric"], "thing-review");
 }
+
+/// Runs `seikika assess refresh thing:a --portal <dir> --fixtures --by tester` on a missing, an
+/// unattributed, a stale and a current assessment.
+#[test]
+fn refresh_repins_a_stale_assessment_and_records_who_checked_it() {
+    let dir = portal_with("refresh", MANIFEST);
+    let file = dir.join("assessments/thing-review/thing/a.yaml");
+    let p = dir.to_str().unwrap();
+    let refresh = |by: &str| {
+        seikika(&[
+            "assess",
+            "refresh",
+            "thing:a",
+            "--portal",
+            p,
+            "--fixtures",
+            "--by",
+            by,
+        ])
+    };
+
+    let missing = refresh("tester");
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("no assessment at"));
+
+    std::fs::write(&file, ASSESSMENT.replace("0123456789ab", "ffffffffffff")).unwrap();
+    assert!(
+        !refresh(" ").status.success(),
+        "a refresh must name who checked"
+    );
+    let out = stdout(&refresh("tester"));
+    assert!(out.contains("verdicts unchanged"), "{out}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("subjectHash: 0123456789ab\nrubricHash: "),
+        "{text}"
+    );
+    assert!(text.contains("contributors: [tester]\nat: "), "{text}");
+    assert!(text.contains("criterion: useful, verdict: pass"), "{text}");
+    let check = stdout(&seikika(&["assess", "check", p, "--fixtures"]));
+    assert!(check.contains("fresh `thing:a`"), "{check}");
+    assert!(stdout(&refresh("tester")).contains("already current"));
+    std::fs::remove_dir_all(dir).unwrap();
+}

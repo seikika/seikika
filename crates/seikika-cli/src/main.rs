@@ -379,6 +379,28 @@ enum AssessWhat {
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
+    /// Re-pin an existing assessment to the entity's current version after you re-read the
+    /// sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds
+    /// you to `contributors`. Edit the verdicts instead when one no longer holds.
+    Refresh {
+        /// Entity id, e.g. crate:seikika-api.
+        entity: String,
+        /// Who re-checked the verdicts (added to `contributors`), e.g. claude-code.
+        #[arg(long)]
+        by: String,
+        /// Rubric name (default: the only rubric for the entity's kind).
+        #[arg(long)]
+        rubric: Option<String>,
+        /// A portal directory (containing seikika.yaml) or a manifest file.
+        #[arg(long, default_value = ".")]
+        portal: PathBuf,
+        /// Use the portal's fixtures instead of running its connectors.
+        #[arg(long)]
+        fixtures: bool,
+        /// Connectors not to run (comma-separated), e.g. a slow runner.
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
+    },
     /// Validate assessment files and push them to a running server as `assessment` records of a
     /// remote connector (for portals whose assessments live in Postgres, not in a repository).
     Submit {
@@ -1222,6 +1244,21 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             &output,
         ),
         AssessWhat::Check(options) => assess::check(options),
+        AssessWhat::Refresh {
+            entity,
+            by,
+            rubric,
+            portal,
+            fixtures,
+            skip,
+        } => assess::refresh(&assess::Refresh {
+            portal,
+            entity,
+            rubric,
+            by,
+            fixtures,
+            skip,
+        }),
         AssessWhat::Submit {
             files,
             portal,

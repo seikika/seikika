@@ -562,6 +562,193 @@ fn check_markdown(report: &Value) -> String {
     s
 }
 
+/// `seikika assess refresh` options.
+pub struct Refresh {
+    pub portal: PathBuf,
+    pub entity: String,
+    pub rubric: Option<String>,
+    pub by: String,
+    pub fixtures: bool,
+    pub skip: Vec<String>,
+}
+
+/// Re-pin an existing assessment to the entity's current version, for someone who re-read the
+/// sources and found every verdict still holds. The verdicts are kept; `subjectHash`,
+/// `rubricHash` and `at` are updated and `by` joins `contributors`, so the change is attributed
+/// and the assessment's own review goes stale. Rubrics that pin each criterion (`lifecycle`) are
+/// refused: their due criteria need judging again.
+pub fn refresh(o: &Refresh) -> ExitCode {
+    let by = o.by.trim();
+    if by.is_empty() {
+        return fail("--by must name who re-checked the verdicts");
+    }
+    let (root, m, d) = match crate::report::live(&o.portal, o.fixtures, &o.skip) {
+        Ok(x) => x,
+        Err(e) => return fail(e),
+    };
+    let Some(body) = entity_body(&d, &o.entity) else {
+        return fail(format!("no entity {}", o.entity));
+    };
+    let b = match assess::brief(&m, &body, o.rubric.as_deref()) {
+        Ok(b) => b,
+        Err(e) => return fail(e),
+    };
+    let rubric = b["rubric"]["name"].as_str().unwrap_or_default();
+    if m.rubrics
+        .iter()
+        .any(|r| r.name == rubric && !r.lifecycle.is_empty())
+    {
+        return fail(format!(
+            "{rubric} pins each criterion's evidence; brief {} and judge the due criteria again",
+            o.entity
+        ));
+    }
+    let path = root.join(b["file"].as_str().unwrap_or_default());
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return fail(format!(
+            "no assessment at {}; write one with `seikika assess brief`",
+            path.display()
+        ));
+    };
+    let subject = b["subjectHash"].as_str().unwrap_or_default();
+    let rubric_hash = b["rubricHash"].as_str().unwrap_or_default();
+    let updated = repinned(
+        &text,
+        subject,
+        rubric_hash,
+        &seikika_derive::utc_ymd_today(),
+        by,
+    );
+    if updated == text {
+        println!("{} is already current", path.display());
+        return ExitCode::SUCCESS;
+    }
+    let doc = match serde_norway::from_str::<Value>(&updated) {
+        Ok(doc) => doc,
+        Err(e) => return fail(format!("{}: {e}", path.display())),
+    };
+    let problems = seikika_api::assess::problems(&m, &doc);
+    if !problems.is_empty() {
+        return fail(format!("{}: {}", path.display(), problems.join("; ")));
+    }
+    if let Err(e) = std::fs::write(&path, updated) {
+        return fail(format!("{}: {e}", path.display()));
+    }
+    println!(
+        "refreshed {} to subjectHash {subject}; verdicts unchanged, {by} recorded as a contributor",
+        path.display()
+    );
+    ExitCode::SUCCESS
+}
+
+/// The assessment text with its top-level version keys re-pinned and `by` among `contributors`,
+/// leaving every other line (verdicts, comments, layout) as written. A refresh that changes no
+/// version leaves the text unchanged.
+fn repinned(text: &str, subject: &str, rubric_hash: &str, today: &str, by: &str) -> String {
+    let value = |key: &str| {
+        text.lines()
+            .find_map(|line| top(line, key))
+            .map(|v| v.trim_matches('"').to_owned())
+    };
+    if value("subjectHash").as_deref() == Some(subject)
+        && value("rubricHash").as_deref() == Some(rubric_hash)
+    {
+        return text.to_owned();
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    let mut names = contributors(&lines);
+    if !names.iter().any(|n| n == by) {
+        names.push(by.to_owned());
+    }
+    // Flow style while it fits on one 80-column line, as YAML formatters keep it; a block list after.
+    let items: Vec<String> = names.iter().map(|n| flow_scalar(n)).collect();
+    let flow = format!("contributors: [{}]", items.join(", "));
+    let contributors_line = if flow.len() <= 80 {
+        flow
+    } else {
+        std::iter::once("contributors:".to_owned())
+            .chain(items.iter().map(|n| format!("  - {n}")))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let has_rubric_hash = lines.iter().any(|l| top(l, "rubricHash").is_some());
+    let has_contributors = lines.iter().any(|l| top(l, "contributors").is_some());
+    let mut out = Vec::with_capacity(lines.len() + 2);
+    let mut in_contributors = false;
+    for line in lines {
+        if in_contributors {
+            if line.trim_start().starts_with("- ") && line.starts_with([' ', '-']) {
+                continue;
+            }
+            in_contributors = false;
+        }
+        if top(line, "subjectHash").is_some() {
+            out.push(format!("subjectHash: {subject}"));
+            if !has_rubric_hash {
+                out.push(format!("rubricHash: {rubric_hash}"));
+            }
+        } else if top(line, "rubricHash").is_some() {
+            out.push(format!("rubricHash: {rubric_hash}"));
+        } else if top(line, "at").is_some() {
+            if !has_contributors {
+                out.push(contributors_line.clone());
+            }
+            out.push(format!("at: {today}"));
+        } else if let Some(rest) = top(line, "contributors") {
+            in_contributors = rest.is_empty();
+            out.push(contributors_line.clone());
+        } else {
+            out.push(line.to_owned());
+        }
+    }
+    let mut text = out.join("\n");
+    text.push('\n');
+    text
+}
+
+/// The value of a top-level `key:` line, trimmed.
+fn top<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    line.strip_prefix(key)
+        .and_then(|rest| rest.strip_prefix(':'))
+        .map(str::trim)
+}
+
+/// The names in a top-level `contributors:` key, written as a flow or a block sequence.
+fn contributors(lines: &[&str]) -> Vec<String> {
+    let Some(at) = lines.iter().position(|l| l.starts_with("contributors:")) else {
+        return Vec::new();
+    };
+    let mut block = String::from(lines[at]);
+    for line in &lines[at + 1..] {
+        if !(line.trim_start().starts_with("- ") && line.starts_with([' ', '-'])) {
+            break;
+        }
+        block.push('\n');
+        block.push_str(line);
+    }
+    serde_norway::from_str::<Value>(&block)
+        .ok()
+        .and_then(|v| v["contributors"].as_array().cloned())
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// A name as a YAML flow-sequence item, quoted when plain style would change its meaning.
+fn flow_scalar(name: &str) -> String {
+    let plain = !name.is_empty()
+        && !name.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c) || c.is_whitespace())
+        && !name.contains([',', '[', ']', '{', '}', '#'])
+        && !name.contains(": ")
+        && !name.ends_with([':', ' ']);
+    if plain {
+        name.to_owned()
+    } else {
+        serde_json::to_string(name).unwrap_or_default()
+    }
+}
+
 /// `seikika assess submit` options.
 pub struct Submit {
     pub portal: PathBuf,
@@ -699,5 +886,73 @@ mod skill_review_tests {
         let duplicate = review(&entity);
         assert_eq!(duplicate["state"], "invalid");
         assert!(duplicate["verdict"].is_null());
+    }
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::*;
+
+    const FLOW: &str = "apiVersion: seikika.com/assessment/v1\nentity: crate:demo\nrubric: crate-design\nsubjectHash: aaaaaaaaaaaa\nrubricHash: old\nassessor: {kind: agent, name: first}\ncontributors: [Codex release 0.5 assessor]\nat: 2026-11-01\nverdicts:\n  - criterion: useful\n    verdict: pass\n    reason: >-\n      It cites src/lib.rs. # kept\nsummary: kept\n";
+
+    #[test]
+    fn repins_versions_and_attributes_without_touching_verdicts() {
+        let out = repinned(FLOW, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(
+            out.contains("subjectHash: bbbbbbbbbbbb\nrubricHash: new\n"),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                "contributors: [Codex release 0.5 assessor, claude-code]\nat: 2026-12-02\n"
+            ),
+            "{out}"
+        );
+        let verdicts = |t: &str| t[t.find("verdicts:").unwrap()..].to_owned();
+        assert_eq!(verdicts(&out), verdicts(FLOW));
+        let doc: Value = serde_norway::from_str(&out).unwrap();
+        assert_eq!(doc["assessor"]["name"], "first");
+        // Refreshing again by the same person adds nothing.
+        let again = repinned(&out, "cccccccccccc", "new", "2026-12-03", "claude-code");
+        assert_eq!(again.matches("claude-code").count(), 1);
+    }
+
+    #[test]
+    fn a_long_contributor_list_is_written_as_a_block() {
+        let long = FLOW.replace(
+            "[Codex release 0.5 assessor]",
+            "[Codex release 0.5 assessor, Codex release contract reviewer]",
+        );
+        let out = repinned(&long, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(
+            out.contains("contributors:\n  - Codex release 0.5 assessor\n  - Codex release contract reviewer\n  - claude-code\nat: "),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_current_assessment_is_left_as_written() {
+        assert_eq!(
+            repinned(FLOW, "aaaaaaaaaaaa", "old", "2026-12-02", "x"),
+            FLOW
+        );
+    }
+
+    #[test]
+    fn block_assessor_and_contributors_stay_valid_yaml() {
+        let block = "entity: crate:demo\nsubjectHash: \"aaaaaaaaaaaa\"\nassessor:\n  kind: agent\n  name: first\ncontributors:\n  - one\n  - \"two: second\"\nat: 2026-11-01\nverdicts: []\n";
+        let out = repinned(block, "bbbbbbbbbbbb", "new", "2026-12-02", "me, myself");
+        let doc: Value = serde_norway::from_str(&out).unwrap_or_else(|e| panic!("{e}\n{out}"));
+        assert_eq!(doc["assessor"]["name"], "first");
+        assert_eq!(doc["rubricHash"], "new");
+        assert_eq!(
+            doc["contributors"],
+            serde_json::json!(["one", "two: second", "me, myself"])
+        );
+        let none = "entity: crate:demo\nsubjectHash: a\nassessor:\n  kind: agent\nat: 2026-11-01\nverdicts: []\n";
+        let doc: Value =
+            serde_norway::from_str(&repinned(none, "b", "r", "2026-12-02", "me")).unwrap();
+        assert_eq!(doc["contributors"], serde_json::json!(["me"]));
+        assert_eq!(doc["assessor"]["kind"], "agent");
     }
 }

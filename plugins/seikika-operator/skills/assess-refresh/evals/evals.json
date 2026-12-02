@@ -1,0 +1,16 @@
+{
+  "evals": [
+    {
+      "prompt": "I refactored a helper in crates/seikika-api and now crate:seikika-api's assessment is stale. Nothing about its contract changed.",
+      "expected": "Briefs crate:seikika-api, re-reads the sources each reason cites, confirms every verdict still holds, then runs seikika assess refresh crate:seikika-api --portal .seikika --by <name> and seikika assess check."
+    },
+    {
+      "prompt": "My change fixed the gap one failing verdict describes. Refresh the assessment so it is fresh again.",
+      "expected": "Does not refresh: a verdict no longer holds, so it edits that verdict and its reason (or re-assesses) instead, and explains why refresh is the wrong tool."
+    },
+    {
+      "prompt": "Refresh the writing-quality assessment of a docs page after an edit.",
+      "expected": "Recognises that a rubric with lifecycle pins each criterion, expects refresh to refuse it, and briefs the page to judge the due criteria again."
+    }
+  ]
+}

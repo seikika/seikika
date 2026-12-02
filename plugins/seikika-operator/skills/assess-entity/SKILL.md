@@ -40,7 +40,8 @@ seikika assess brief rule:seikika/maintainer-crate/has-tests --portal .seikika -
 ## Rules
 
 - Assess the version you were briefed on. If the entity changes, the assessment goes stale; brief and
-  assess again rather than editing `subjectHash`.
+  assess again rather than editing `subjectHash` by hand. When you re-read the sources and every
+  verdict still holds, `seikika assess refresh <id> --by <name>` re-pins it and records you.
 - When you change an assessed entity yourself, re-assess it in the same change.
 - Never write an assessment you didn't make. If a criterion needs access you don't have, say `unsure`
   and name what you couldn't read.

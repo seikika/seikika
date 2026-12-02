@@ -170,6 +170,44 @@
       "usage": "seikika assess check [OPTIONS] [PORTAL]"
     },
     {
+      "name": "assess refresh",
+      "about": "Re-pin an existing assessment to the entity's current version after you re-read the sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds you to `contributors`. Edit the verdicts instead when one no longer holds",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "entity",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "by",
+          "long": "by",
+          "positional": false
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess refresh [OPTIONS] --by <BY> <ENTITY>"
+    },
+    {
       "name": "assess submit",
       "about": "Validate assessment files and push them to a running server as `assessment` records of a remote connector (for portals whose assessments live in Postgres, not in a repository)",
       "mcpTool": null,
