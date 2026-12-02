@@ -556,9 +556,10 @@ enum ToolsCommand {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// mise, aqua or pypi.
+        /// mise, aqua or pypi. Without it, the command names the installer this repository's
+        /// files show (mise.toml, .tool-versions, aqua.yaml) and stops.
         #[arg(long = "for")]
-        installer: String,
+        installer: Option<String>,
     },
     /// List the tools a repository already uses (config files, CI and hook commands, package
     /// manifests), whether each is in the portal's box, and the slot that would carry it. Evidence
@@ -689,7 +690,10 @@ fn tools_command(command: ToolsCommand) -> ExitCode {
     match command {
         ToolsCommand::Coverage(opts) => find::coverage::run(opts),
         ToolsCommand::Install { path, via, dry_run } => tools::install(&path, &via, dry_run),
-        ToolsCommand::Config { path, installer } => tools::config(&path, &installer),
+        ToolsCommand::Config { path, installer } => match installer {
+            Some(installer) => tools::config(&path, &installer),
+            None => tools::config_needs_installer(&path),
+        },
         ToolsCommand::Find {
             path,
             portal,
