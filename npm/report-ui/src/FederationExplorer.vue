@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import RelationTable from "@seikika/ui/components/RelationTable.vue";
 import type { RelationRow } from "@seikika/ui/relations";
 import type { CatalogReport } from "./types";
 import { relationHierarchy } from "@seikika/ui/hierarchy";
 import { catalogEntityPath, type Route } from "./lib/routes";
-import { dimensions, explorerEntries, filterChoices, groupEntries, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
+import { catalogColumns, catalogRowKey, catalogRows } from "./lib/catalog-grid";
+import { dimensions, explorerEntries, filterChoices, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
 import { entitySourceKeys } from "./lib/federation";
 
 const props = defineProps<{ data: CatalogReport; scoped: CatalogReport; route: Route; scope: string; storageKey: string }>();
@@ -17,16 +19,26 @@ const kind = ref("");
 const relation = ref("");
 const reverse = ref(false);
 const groups = ref<string[]>(["kind"]);
+const columnOrder = ref<string[]>([]);
+const columnVisibility = ref<Record<string, boolean>>({});
+const pinnedColumns = ref<string[]>(["name"]);
 const filters = ref<{ field: string; value: string; key?: string }[]>([]);
 const filterField = ref("");
 const thisPage = ref(false);
-function reset() { thisPage.value = false; filters.value = []; filterField.value = ""; search.value = ""; kind.value = ""; groups.value = ["kind"]; relation.value = ""; reverse.value = false; }
+function reset() {
+  thisPage.value = false; filters.value = []; filterField.value = ""; search.value = ""; kind.value = "";
+  groups.value = ["kind"]; columnOrder.value = []; columnVisibility.value = {}; pinnedColumns.value = ["name"];
+  relation.value = ""; reverse.value = false;
+}
 watch(() => props.storageKey, key => {
   reset(); open.value = false; mode.value = props.data.sources ? "map" : "entities";
   try {
     const saved = JSON.parse(localStorage.getItem(key + ".view") || "null");
     if (saved && typeof saved === "object") {
       if (Array.isArray(saved.groups)) groups.value = [...new Set<string>(saved.groups.filter((x: unknown) => typeof x === "string"))];
+      if (Array.isArray(saved.columnOrder)) columnOrder.value = saved.columnOrder.filter((id: unknown) => typeof id === "string");
+      if (saved.columnVisibility && typeof saved.columnVisibility === "object") columnVisibility.value = Object.fromEntries(Object.entries(saved.columnVisibility).filter((entry): entry is [string, boolean] => typeof entry[0] === "string" && typeof entry[1] === "boolean"));
+      if (Array.isArray(saved.pinned)) pinnedColumns.value = saved.pinned.filter((id: unknown) => typeof id === "string");
       if (Array.isArray(saved.filters)) filters.value = saved.filters.filter((f: { field?: unknown; value?: unknown } | null) =>
         f && typeof f.field === "string" && typeof f.value === "string");
       if (typeof saved.kind === "string") kind.value = saved.kind;
@@ -36,8 +48,12 @@ watch(() => props.storageKey, key => {
     }
   } catch { /* Storage is optional in offline and restricted browsers. */ }
 }, { immediate: true });
-watch([groups, kind, search, mode, open, relation, reverse, filters], () => {
-  try { localStorage.setItem(props.storageKey + ".view", JSON.stringify({ groups: groups.value, kind: kind.value, search: search.value, mode: mode.value, open: open.value, filters: filters.value, relation: relation.value, reverse: reverse.value })); } catch { /* Memory still works. */ }
+watch([groups, kind, search, mode, open, relation, reverse, filters, columnOrder, columnVisibility, pinnedColumns], () => {
+  try { localStorage.setItem(props.storageKey + ".view", JSON.stringify({
+    groups: groups.value, kind: kind.value, search: search.value, mode: mode.value, open: open.value,
+    filters: filters.value, relation: relation.value, reverse: reverse.value,
+    columnOrder: columnOrder.value, columnVisibility: columnVisibility.value, pinned: pinnedColumns.value,
+  })); } catch { /* Memory still works. */ }
 });
 const item = computed(() => props.route.catalogId || props.route.id || props.route.scorecard || props.route.name);
 const origins = computed(() => {
@@ -110,7 +126,9 @@ const relationshipRows = computed(() => {
   return relationHierarchy(nodes, edges);
 });
 const hasObservations = computed(() => list.value.some(entry => history.value.bins.has(entry.id)));
-const results = computed(() => groupEntries(props.scoped, list.value, groups.value, history.value.bins));
+const gridColumns = computed(() => catalogColumns(entries.value, hasObservations.value
+  ? "Assessments · 7 days through " + history.value.end + " UTC" : undefined));
+const gridRows = computed(() => catalogRows(props.scoped, list.value, history.value.bins));
 const kinds = computed(() => Object.keys(props.scoped.catalog).filter(k => props.scoped.catalog[k].length).sort());
 function addGroup(event: Event) {
   const select = event.target as HTMLSelectElement;
@@ -187,8 +205,9 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
           <button type="button" :aria-label="'Remove grouping ' + (options.find(o => o[0] === g)?.[1] ?? g)"
             @click="groups = groups.filter(x => x !== g)">{{ options.find(o => o[0] === g)?.[1] ?? g }} ×</button></span>
         </div>
-        <RelationTable v-if="list.length" :rows="results" :caption="list.length.toLocaleString() + ' matching entities'"
-          count-label="Entities" :series-label="hasObservations ? 'Assessments · 7 days through ' + history.end + ' UTC' : undefined" />
+        <DataGrid v-if="list.length" :columns="gridColumns" :rows="gridRows" :row-key="catalogRowKey"
+          :caption="list.length.toLocaleString() + ' matching entities'" v-model:grouping="groups"
+          v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinnedColumns" />
         <p v-else role="status">No entities match this view.</p>
       </template>
     </div>
