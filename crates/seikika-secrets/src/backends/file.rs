@@ -18,6 +18,17 @@ impl FileBackend {
         Self { dir: dir.into() }
     }
 
+    /// A mounted secret is one file in the directory, not a path that leaves it.
+    fn is_directory_entry(logical: &str) -> bool {
+        let mut components = Path::new(logical).components();
+        match components.next() {
+            Some(std::path::Component::Normal(name)) if components.next().is_none() => {
+                name.as_encoded_bytes() == logical.as_bytes()
+            }
+            _ => false,
+        }
+    }
+
     fn candidates(dir: &Path, logical: &str) -> Vec<PathBuf> {
         let upper = logical.to_uppercase().replace('-', "_");
         vec![
@@ -35,7 +46,7 @@ impl SecretBackend for FileBackend {
     }
 
     fn get(&self, logical: &str) -> Result<Option<SecretBytes>, SecretError> {
-        if !self.dir.exists() {
+        if !Self::is_directory_entry(logical) || !self.dir.exists() {
             return Ok(None);
         }
         for path in Self::candidates(&self.dir, logical) {
@@ -64,5 +75,39 @@ mod tests {
 
         std::fs::write(dir.path().join("GCP_SA_KEY.txt"), "json").unwrap();
         assert_eq!(b.get("gcp-sa-key").unwrap().unwrap().expose(), "json");
+    }
+
+    #[test]
+    fn missing_directory_is_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        let backend = FileBackend::new(dir.path().join("absent"));
+        assert!(backend.get("raw-token").unwrap().is_none());
+    }
+
+    #[test]
+    fn logical_name_cannot_escape_the_secrets_directory() {
+        let parent = tempfile::tempdir().unwrap();
+        let secrets = parent.path().join("secrets");
+        std::fs::create_dir(&secrets).unwrap();
+        let outside = parent.path().join("escaped");
+        std::fs::write(&outside, "outside\n").unwrap();
+        std::fs::create_dir(secrets.join("nested")).unwrap();
+        std::fs::write(secrets.join("nested").join("name"), "deep\n").unwrap();
+        std::fs::write(secrets.join("inside"), "inside\n").unwrap();
+        let backend = FileBackend::new(&secrets);
+        assert_eq!(backend.get("inside").unwrap().unwrap().expose(), "inside");
+        let absolute = outside.to_str().unwrap();
+        assert!(
+            backend.get(absolute).unwrap().is_none(),
+            "absolute path was read"
+        );
+        assert!(
+            backend.get("../escaped").unwrap().is_none(),
+            "relative path was read"
+        );
+        assert!(
+            backend.get("nested/name").unwrap().is_none(),
+            "subdirectory was read"
+        );
     }
 }

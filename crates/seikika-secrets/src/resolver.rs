@@ -203,14 +203,7 @@ impl SecretResolver {
                 Ok(Some(v)) => return Ok(Some(v)),
                 Ok(None) => {}
                 Err(e) => {
-                    // Soft-skip backends that aren't authenticated yet; keep last hard error.
-                    let msg = e.to_string();
-                    if msg.contains("no access token")
-                        || msg.contains("no VAULT_TOKEN")
-                        || msg.contains("no AZURE_KEY_VAULT_TOKEN")
-                    {
-                        // Treat missing bootstrap creds as "not this backend".
-                    } else {
+                    if !missing_credentials(&e) {
                         last_err = Some(e);
                     }
                 }
@@ -224,22 +217,39 @@ impl SecretResolver {
 
     fn get_uri(&self, scheme: &str, rest: &str) -> Result<Option<SecretBytes>, SecretError> {
         let logical = format!("{scheme}:{rest}");
+        let mut last_err: Option<SecretError> = None;
         for b in &self.backends {
-            let hit = match scheme {
-                "gcp-sm" | "gcp" if b.name() == "gcp_secret_manager" => b.get(&logical)?,
-                "aws-sm" | "aws" if b.name() == "aws_secrets_manager" => b.get(&logical)?,
-                "vault" if b.name() == "vault" => b.get(&logical)?,
-                "azure-kv" | "azure" if b.name() == "azure_key_vault" => b.get(&logical)?,
-                "env" if b.name() == "env" => b.get(rest)?,
-                "file" if b.name() == "file" => b.get(rest)?,
-                _ => None,
+            let result = match scheme {
+                "gcp-sm" | "gcp" if b.name() == "gcp_secret_manager" => b.get(&logical),
+                "aws-sm" | "aws" if b.name() == "aws_secrets_manager" => b.get(&logical),
+                "vault" if b.name() == "vault" => b.get(&logical),
+                "azure-kv" | "azure" if b.name() == "azure_key_vault" => b.get(&logical),
+                "env" if b.name() == "env" => b.get(rest),
+                "file" if b.name() == "file" => b.get(rest),
+                _ => continue,
             };
-            if hit.is_some() {
-                return Ok(hit);
+            match result {
+                Ok(Some(value)) => return Ok(Some(value)),
+                Ok(None) => {}
+                Err(err) => {
+                    if !missing_credentials(&err) {
+                        last_err = Some(err);
+                    }
+                }
             }
+        }
+        if let Some(err) = last_err {
+            return Err(err);
         }
         Ok(None)
     }
+}
+
+fn missing_credentials(err: &SecretError) -> bool {
+    let msg = err.to_string();
+    msg.contains("no access token")
+        || msg.contains("no VAULT_TOKEN")
+        || msg.contains("no AZURE_KEY_VAULT_TOKEN")
 }
 
 fn split_scheme(s: &str) -> Option<(&str, &str)> {
@@ -381,6 +391,11 @@ mod tests {
     use serde_json::json;
     use std::collections::BTreeMap;
 
+    fn probe(vars: &[(&str, &str)], body: fn()) {
+        crate::test_env::probe(vars, body);
+        assert!(std::thread::current().name().is_some());
+    }
+
     #[test]
     fn env_before_file() {
         let dir = tempfile::tempdir().unwrap();
@@ -455,5 +470,310 @@ mod tests {
         let cfg = json!({"k": "${secret:does-not-exist-xyz}"});
         let err = resolve_value("c", &cfg, &r).unwrap_err();
         assert!(matches!(err, SecretError::Required { .. }));
+    }
+
+    struct Stub {
+        name: &'static str,
+        hit: Option<&'static str>,
+        error: Option<&'static str>,
+        only: Option<&'static str>,
+    }
+
+    impl SecretBackend for Stub {
+        fn name(&self) -> &'static str {
+            self.name
+        }
+
+        fn get(&self, logical: &str) -> Result<Option<SecretBytes>, SecretError> {
+            if self.only.is_some_and(|only| only != logical) {
+                return Ok(None);
+            }
+            if let Some(message) = self.error {
+                return Err(SecretError::backend(self.name, message));
+            }
+            Ok(self.hit.map(SecretBytes::new))
+        }
+    }
+
+    fn stub(
+        name: &'static str,
+        hit: Option<&'static str>,
+        error: Option<&'static str>,
+    ) -> Arc<Stub> {
+        Arc::new(Stub {
+            name,
+            hit,
+            error,
+            only: Some("key"),
+        })
+    }
+
+    #[test]
+    fn with_refs_routes_a_logical_name_through_a_file_uri() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("key"), "from-file").unwrap();
+        let resolver = SecretResolver::new(vec![Arc::new(FileBackend::new(dir.path()))])
+            .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        assert_eq!(
+            resolver.get("alias").unwrap().unwrap().expose(),
+            "from-file"
+        );
+    }
+
+    #[test]
+    fn scalars_pass_through_and_unknown_placeholders_are_omitted() {
+        let resolver = SecretResolver::default();
+        assert_eq!(resolve_value("c", &json!(1), &resolver).unwrap(), json!(1));
+        assert_eq!(
+            resolve_value("c", &json!("plain"), &resolver).unwrap(),
+            json!("plain")
+        );
+        let out = resolve_value(
+            "c",
+            &json!({"known": "x", "other": "${other:value}"}),
+            &resolver,
+        )
+        .unwrap();
+        assert_eq!(out["known"], "x");
+        assert!(out.get("other").is_none());
+    }
+
+    #[test]
+    fn resolve_config_turns_null_and_non_objects_into_an_empty_object() {
+        let resolver = SecretResolver::default();
+        assert_eq!(resolve_config("probe", &Value::Null, &resolver), json!({}));
+        assert_eq!(
+            resolve_config("probe", &json!("text"), &resolver),
+            json!({})
+        );
+        assert_eq!(
+            resolve_config("probe", &json!([1, 2]), &resolver),
+            json!({})
+        );
+    }
+
+    #[test]
+    fn required_config_failure_returns_an_empty_object() {
+        let resolver = SecretResolver::new(vec![Arc::new(EnvBackend::from_map(BTreeMap::new()))])
+            .with_required(true);
+        let out = resolve_config(
+            "probe",
+            &json!({"keep": "yes", "token": "${secret:missing}"}),
+            &resolver,
+        );
+        assert_eq!(out, json!({}));
+    }
+
+    #[test]
+    fn an_unknown_scheme_is_a_literal_logical_name() {
+        let resolver = SecretResolver::new(vec![Arc::new(Stub {
+            name: "env",
+            hit: Some("literal"),
+            error: None,
+            only: Some("custom:name"),
+        })]);
+        assert_eq!(
+            resolver.get("custom:name").unwrap().unwrap().expose(),
+            "literal"
+        );
+        assert!(resolver.get("other").unwrap().is_none());
+    }
+
+    #[test]
+    fn env_scheme_reads_the_env_backend() {
+        let resolver = SecretResolver::new(vec![stub("env", Some("from-env"), None)])
+            .with_refs(BTreeMap::from([("alias".into(), "env:key".into())]));
+        assert_eq!(resolver.get("alias").unwrap().unwrap().expose(), "from-env");
+    }
+
+    #[test]
+    fn uri_lookup_skips_a_file_backend_that_does_not_have_the_secret() {
+        let resolver = SecretResolver::new(vec![
+            stub("file", None, None),
+            stub("file", Some("from-second"), None),
+        ])
+        .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        assert_eq!(
+            resolver.get("alias").unwrap().unwrap().expose(),
+            "from-second"
+        );
+        let missing = SecretResolver::new(vec![stub("file", None, None)])
+            .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        assert!(missing.get("alias").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_backend_error_is_returned_when_nothing_else_has_the_secret() {
+        let resolver = SecretResolver::new(vec![
+            stub("file", None, Some("unreadable")),
+            stub("env", None, None),
+        ]);
+        let err = resolver.get("key").unwrap_err().to_string();
+        assert!(err.contains("unreadable"), "{err}");
+    }
+
+    #[test]
+    fn a_backend_without_credentials_is_skipped() {
+        let resolver = SecretResolver::new(vec![
+            stub("gcp", None, Some("no access token")),
+            stub("file", Some("from-file"), None),
+        ]);
+        assert_eq!(resolver.get("key").unwrap().unwrap().expose(), "from-file");
+    }
+
+    #[test]
+    fn invalid_utf8_in_a_mounted_file_is_an_error_without_the_payload() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("raw-token"), b"raw-token-prefix-\xff-tail").unwrap();
+        let resolver = SecretResolver::new(vec![Arc::new(FileBackend::new(dir.path()))]);
+        let err = resolver.get("raw-token").unwrap_err();
+        assert!(matches!(err, SecretError::Io(_)));
+        assert!(!err.to_string().contains("raw-token-prefix"));
+    }
+
+    #[test]
+    fn uri_lookup_returns_a_hard_error_when_no_backend_has_the_secret() {
+        let resolver = SecretResolver::new(vec![stub("file", None, Some("unreadable"))])
+            .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        let err = resolver.get("alias").unwrap_err().to_string();
+        assert!(err.contains("unreadable"), "{err}");
+    }
+
+    #[test]
+    fn uri_lookup_uses_the_next_file_backend_after_an_error() {
+        let resolver = SecretResolver::new(vec![
+            stub("env", Some("from-env"), None),
+            stub("file", None, Some("unreadable")),
+            stub("file", Some("from-file"), None),
+        ])
+        .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        assert_eq!(resolver.get("key").unwrap().unwrap().expose(), "from-env");
+        assert_eq!(
+            resolver.get("alias").unwrap().unwrap().expose(),
+            "from-file"
+        );
+    }
+
+    #[test]
+    fn uri_lookup_skips_a_backend_with_no_credentials() {
+        let resolver = SecretResolver::new(vec![
+            stub("file", None, Some("no VAULT_TOKEN / SEIKIKA_VAULT_TOKEN")),
+            stub("file", Some("from-file"), None),
+        ])
+        .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
+        assert_eq!(
+            resolver.get("alias").unwrap().unwrap().expose(),
+            "from-file"
+        );
+    }
+
+    #[test]
+    fn configured_env_backend_is_part_of_the_chain() {
+        let cfg = SecretsConfig {
+            required: false,
+            backends: vec![BackendConfig::Env],
+            refs: BTreeMap::new(),
+        };
+        let resolver = SecretResolver::from_env_and_config(&cfg).unwrap();
+        assert!(resolver.get("no-such-secret-xyz").unwrap().is_none());
+    }
+
+    #[test]
+    fn an_empty_backend_list_falls_back_to_env() {
+        let cfg = SecretsConfig {
+            required: true,
+            backends: vec![],
+            refs: BTreeMap::new(),
+        };
+        let resolver = SecretResolver::from_env_and_config(&cfg).unwrap();
+        assert!(resolver.required());
+        assert!(resolver.get("no-such-secret-xyz").unwrap().is_none());
+    }
+
+    fn child_env_placeholder() {
+        let resolver = SecretResolver::default();
+        let out = resolve_config(
+            "probe",
+            &json!({
+                "set": "${env:SEIKIKA_ENV_PROBE}",
+                "missing": "${env:SEIKIKA_ENV_ABSENT}"
+            }),
+            &resolver,
+        );
+        assert_eq!(out["set"], "present");
+        assert!(out.get("missing").is_none());
+    }
+
+    #[test]
+    fn env_placeholders_read_the_process_environment() {
+        probe(&[("SEIKIKA_ENV_PROBE", "present")], child_env_placeholder);
+    }
+
+    fn child_overrides() {
+        let resolver = SecretResolver::default();
+        let out = resolve_config("probe", &json!({"token": "base", "keep": "yes"}), &resolver);
+        assert_eq!(out["token"], "over");
+        assert_eq!(out["keep"], "yes");
+        assert_eq!(out["extra"], 1);
+    }
+
+    #[test]
+    fn connector_overrides_replace_resolved_keys() {
+        probe(
+            &[(
+                "SEIKIKA_CONNECTOR_CONFIG_OVERRIDES",
+                r#"{"probe":{"token":"over","extra":1},"other":{"token":"no"}}"#,
+            )],
+            child_overrides,
+        );
+    }
+
+    fn child_invalid_overrides() {
+        let resolver = SecretResolver::default();
+        let out = resolve_config("probe", &json!({"token": "base"}), &resolver);
+        assert_eq!(out, json!({"token": "base"}));
+    }
+
+    #[test]
+    fn invalid_connector_overrides_are_left_unused() {
+        probe(
+            &[("SEIKIKA_CONNECTOR_CONFIG_OVERRIDES", "not-json")],
+            child_invalid_overrides,
+        );
+    }
+
+    fn child_global() {
+        assert!(!global().required());
+        assert!(global().get("no-such-secret-xyz").unwrap().is_none());
+    }
+
+    #[test]
+    fn global_resolver_comes_from_the_environment() {
+        probe(&[], child_global);
+    }
+
+    fn child_set_global() {
+        let resolver = SecretResolver::new(vec![Arc::new(EnvBackend::from_map(BTreeMap::new()))])
+            .with_required(true);
+        assert!(set_global(resolver).is_ok());
+        assert!(global().required());
+        assert!(set_global(SecretResolver::default()).is_err());
+    }
+
+    #[test]
+    fn set_global_keeps_the_first_resolver() {
+        probe(&[], child_set_global);
+    }
+
+    fn child_resolver_from_env() {
+        assert!(resolver_from_env().unwrap().required());
+    }
+
+    #[test]
+    fn resolver_from_env_reads_the_required_flag() {
+        probe(
+            &[("SEIKIKA_SECRETS_REQUIRED", "true")],
+            child_resolver_from_env,
+        );
     }
 }

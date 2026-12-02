@@ -20,3 +20,6 @@ pub use error::SecretError;
 pub use resolver::{
     SecretResolver, global, resolve_config, resolve_value, resolver_from_env, set_global,
 };
+
+#[cfg(test)]
+mod test_env;

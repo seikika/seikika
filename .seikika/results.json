@@ -6166,10 +6166,7 @@
         "level": "skipped"
       },
       "crate:seikika-secrets": {
-        "failing": {
-          "lines-covered": 166
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "crate:seikika-store": {
         "level": "skipped"
