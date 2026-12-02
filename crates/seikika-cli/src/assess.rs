@@ -660,14 +660,17 @@ fn repinned(text: &str, subject: &str, rubric_hash: &str, today: &str, by: &str)
     if !names.iter().any(|n| n == by) {
         names.push(by.to_owned());
     }
-    let contributors_line = format!(
-        "contributors: [{}]",
-        names
-            .iter()
-            .map(|n| flow_scalar(n))
+    // Flow style while it fits on one 80-column line, as YAML formatters keep it; a block list after.
+    let items: Vec<String> = names.iter().map(|n| flow_scalar(n)).collect();
+    let flow = format!("contributors: [{}]", items.join(", "));
+    let contributors_line = if flow.len() <= 80 {
+        flow
+    } else {
+        std::iter::once("contributors:".to_owned())
+            .chain(items.iter().map(|n| format!("  - {n}")))
             .collect::<Vec<_>>()
-            .join(", ")
-    );
+            .join("\n")
+    };
     let has_rubric_hash = lines.iter().any(|l| top(l, "rubricHash").is_some());
     let has_contributors = lines.iter().any(|l| top(l, "contributors").is_some());
     let mut out = Vec::with_capacity(lines.len() + 2);
@@ -912,6 +915,19 @@ mod refresh_tests {
         // Refreshing again by the same person adds nothing.
         let again = repinned(&out, "cccccccccccc", "new", "2026-12-03", "claude-code");
         assert_eq!(again.matches("claude-code").count(), 1);
+    }
+
+    #[test]
+    fn a_long_contributor_list_is_written_as_a_block() {
+        let long = FLOW.replace(
+            "[Codex release 0.5 assessor]",
+            "[Codex release 0.5 assessor, Codex release contract reviewer]",
+        );
+        let out = repinned(&long, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(
+            out.contains("contributors:\n  - Codex release 0.5 assessor\n  - Codex release contract reviewer\n  - claude-code\nat: "),
+            "{out}"
+        );
     }
 
     #[test]
