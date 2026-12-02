@@ -1,13 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 76c610ce107b
+subjectHash: 8be36e2cda37
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: claude-code}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
+  - cursor-agent
 at: 2026-12-02
 verdicts:
   - criterion: risk-coverage

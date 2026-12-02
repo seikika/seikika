@@ -1248,8 +1248,43 @@ pub(crate) fn live_inputs(
     let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
+    if !fixtures {
+        warn_off_pin_tools(&manifest);
+    }
     let store = inputs(fixtures, skip, &src.root, &manifest, None)?;
     Ok((src.root, manifest, store.snapshot()))
+}
+
+/// Tools found missing or off their pins, checked once per process before connectors first run.
+static OFF_PIN_TOOLS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Say which declared tools are missing or at another version before connectors run them: their
+/// findings then differ from CI's, and a missing one surfaces only as a connector error.
+fn warn_off_pin_tools(manifest: &seikika_model::Manifest) {
+    if OFF_PIN_TOOLS.get().is_some() {
+        return;
+    }
+    let off: Vec<(String, String)> = crate::install::tool_pins(manifest)
+        .into_iter()
+        .filter_map(|(name, status)| status.err().map(|line| (name, line)))
+        .collect();
+    for (_, line) in &off {
+        eprintln!(
+            "WARN  {line}; connectors that run it may report what CI would not (seikika doctor)"
+        );
+    }
+    let _ = OFF_PIN_TOOLS.set(off.into_iter().map(|(name, _)| name).collect());
+}
+
+/// A note for a regression summary when tools were off their pins in this run.
+fn off_pin_note() -> String {
+    match OFF_PIN_TOOLS.get() {
+        Some(names) if !names.is_empty() => format!(
+            "; tools not at their pins in this run ({}) may explain them: see the WARN lines or seikika doctor",
+            names.join(", ")
+        ),
+        _ => String::new(),
+    }
 }
 
 pub(crate) fn derive_live(
@@ -1448,8 +1483,9 @@ fn decide(
     if !v.comparison.regressions.is_empty() {
         (v.result, v.code) = ("regressed", 1);
         return Ok(format!(
-            "{} regression(s) against {shown}",
-            v.comparison.regressions.len()
+            "{} regression(s) against {shown}{}",
+            v.comparison.regressions.len(),
+            off_pin_note()
         ));
     }
     if unexpected > 0 && (o.ci || o.update || o.fail_on_unknown) {

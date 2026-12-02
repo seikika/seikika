@@ -291,6 +291,29 @@ fn executor_packages(m: &seikika_model::Manifest) -> impl Iterator<Item = (&str,
 }
 
 /// The version line a tool prints for its version arguments, if it runs (see `version_line`).
+/// Each declared tool and whether this host has it at its pinned version: `Ok` with an `ok` line,
+/// or `Err` with a `WRONG` or `MISSING` line saying what to do.
+pub(crate) fn tool_pins(m: &seikika_model::Manifest) -> Vec<(String, Result<String, String>)> {
+    m.tools
+        .iter()
+        .map(|(name, t)| {
+            let args = t
+                .version_args
+                .clone()
+                .unwrap_or_else(|| vec!["--version".into()]);
+            let status = match tool_version(name, &args) {
+                Some(v) if v.contains(&t.version) => Ok(format!("ok      tool {name} {}", t.version)),
+                Some(v) => Err(format!("WRONG   tool {name}: wants {}, found \"{v}\"", t.version)),
+                None => Err(format!(
+                    "MISSING tool {name} {}: install it (seikika tools install, or seikika tools config --for mise)",
+                    t.version
+                )),
+            };
+            (name.clone(), status)
+        })
+        .collect()
+}
+
 pub(crate) fn tool_version(name: &str, args: &[String]) -> Option<String> {
     let out = std::process::Command::new(name).args(args).output().ok()?;
     let text = format!(
@@ -404,26 +427,14 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
             println!("MISSING executor {package} (action {action}): run seikika install");
         }
     }
-    for (name, t) in &m.tools {
-        let args = t
-            .version_args
-            .clone()
-            .unwrap_or_else(|| vec!["--version".into()]);
-        let line = match tool_version(name, &args) {
-            Some(v) if v.contains(&t.version) => format!("ok      tool {name} {}", t.version),
-            Some(v) => {
+    for (_, status) in tool_pins(&m) {
+        match status {
+            Ok(line) => println!("{line}"),
+            Err(line) => {
                 problems += 1;
-                format!("WRONG   tool {name}: wants {}, found \"{v}\"", t.version)
+                println!("{line}");
             }
-            None => {
-                problems += 1;
-                format!(
-                    "MISSING tool {name} {}: install it (seikika tools install, or seikika tools config --for mise)",
-                    t.version
-                )
-            }
-        };
-        println!("{line}");
+        }
     }
     if problems == 0 {
         ExitCode::SUCCESS
