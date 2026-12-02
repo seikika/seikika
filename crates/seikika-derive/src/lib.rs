@@ -292,43 +292,50 @@ impl<'m> Pipeline<'m> {
                     .par_iter()
                     .map(|r| {
                         let record = ExprValue::from_json(&r.data);
-                        with_vars(&[("record", &record)], |ctx| {
-                            let id = match self.json_in(&rule.id, ctx)? {
-                                Value::String(s) => s,
-                                other => {
-                                    return Err(format!(
-                                        "{}: id must be a string, got {other}",
-                                        r.external_id
-                                    ));
-                                }
-                            };
-                            let values = match self.json_in(&rule.set, ctx)? {
-                                Value::Object(m) => m,
-                                other => {
-                                    return Err(format!(
-                                        "{}: set must be a map, got {other}",
-                                        r.external_id
-                                    ));
-                                }
-                            };
-                            let mut rels = Vec::new();
-                            for (rel, e) in &rule.relations {
-                                match self.json_in(e, ctx)? {
-                                    Value::Array(ts) => {
-                                        rels.extend(ts.into_iter().filter_map(|t| match t {
-                                            Value::String(t) => Some((rel.as_str(), t)),
-                                            _ => None,
-                                        }))
-                                    }
+                        // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
+                        let observed_at = ExprValue::from_json(
+                            &r.observed_at.as_deref().map_or(Value::Null, Value::from),
+                        );
+                        with_vars(
+                            &[("record", &record), ("observedAt", &observed_at)],
+                            |ctx| {
+                                let id = match self.json_in(&rule.id, ctx)? {
+                                    Value::String(s) => s,
                                     other => {
                                         return Err(format!(
-                                            "relation {rel} must be a list, got {other}"
+                                            "{}: id must be a string, got {other}",
+                                            r.external_id
                                         ));
                                     }
+                                };
+                                let values = match self.json_in(&rule.set, ctx)? {
+                                    Value::Object(m) => m,
+                                    other => {
+                                        return Err(format!(
+                                            "{}: set must be a map, got {other}",
+                                            r.external_id
+                                        ));
+                                    }
+                                };
+                                let mut rels = Vec::new();
+                                for (rel, e) in &rule.relations {
+                                    match self.json_in(e, ctx)? {
+                                        Value::Array(ts) => {
+                                            rels.extend(ts.into_iter().filter_map(|t| match t {
+                                                Value::String(t) => Some((rel.as_str(), t)),
+                                                _ => None,
+                                            }))
+                                        }
+                                        other => {
+                                            return Err(format!(
+                                                "relation {rel} must be a list, got {other}"
+                                            ));
+                                        }
+                                    }
                                 }
-                            }
-                            Ok((id, values, rels))
-                        })
+                                Ok((id, values, rels))
+                            },
+                        )
                     })
                     .collect();
                 for (rec, item) in recs.iter().zip(mapped) {

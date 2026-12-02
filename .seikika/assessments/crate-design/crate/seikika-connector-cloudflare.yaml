@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-cloudflare
 rubric: crate-design
-subjectHash: 014816b7d723
+subjectHash: 2c6ddce05f0f
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+contributors: [claude-code]
+at: 2026-12-02
 verdicts:
   - criterion: one-responsibility
     verdict: pass

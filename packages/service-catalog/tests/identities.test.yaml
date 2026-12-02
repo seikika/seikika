@@ -17,7 +17,7 @@ assert:
       entity('service-environment:checkout@batch').workerSchedules.cron == []
       &&
       entity('service-environment:checkout@batch').workerSchedules.observedAt
-      == 1795700000
+      == '2026-11-26T13:33:20Z'
   - name: A missing Grafana dashboard leaves valid metric samples available
     expect: >-
       entity('service-environment:checkout@batch').metrics.dashboardUrl ==
