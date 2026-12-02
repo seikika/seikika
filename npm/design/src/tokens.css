@@ -1,0 +1,159 @@
+/* Semantic tokens. Light values match tokens/seikika.tokens.json.
+   Dark values match tokens/seikika.dark.tokens.json and apply on .seikika-ui.
+   Pages use these variables or the aliases in @seikika/ui/theme.css.
+   A logo rebrand changes --brand-mark. A type or color change edits the token files and this sheet. */
+
+:root {
+  --color-bg: #f7f6f2;
+  --color-fg: #1d1d1b;
+  --color-muted: #5f5f5a;
+  --color-line: #e4e2dc;
+  --color-card: #ffffff;
+  --color-tint: #f1efe9;
+  --color-accent: #2f5d8a;
+  --color-accent-bg: #e8eff6;
+  --color-success: #21683e;
+  --color-danger: #b23a2f;
+  --color-warning: #7a6420;
+  --color-bg-dark: #141413;
+  --color-fg-dark: #ecebe7;
+  --color-muted-dark: #b0afa8;
+  --color-line-dark: #2f2f2c;
+  --color-card-dark: #1d1d1b;
+  --color-tint-dark: #252523;
+  --color-accent-on-dark: #8fbbe6;
+  --color-accent-bg-dark: #1e2a36;
+  --color-success-dark: #6fc493;
+  --color-danger-dark: #f08a80;
+  --color-warning-dark: #d6c177;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-body: 15px;
+  --font-size-label: 13px;
+  --font-size-title: 28px;
+  --font-line-height-body: 1.55;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-section: 12px;
+  --motion-duration-fast: 120ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --brand-mark: url("/brand/mark.svg");
+  --brand-wordmark: "Seikika";
+  --brand-mark-size: 37px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-duration-fast: 0ms; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .seikika-ui {
+    --color-bg: var(--color-bg-dark);
+    --color-fg: var(--color-fg-dark);
+    --color-muted: var(--color-muted-dark);
+    --color-line: var(--color-line-dark);
+    --color-card: var(--color-card-dark);
+    --color-tint: var(--color-tint-dark);
+    --color-accent: var(--color-accent-on-dark);
+    --color-accent-bg: var(--color-accent-bg-dark);
+    --color-success: var(--color-success-dark);
+    --color-danger: var(--color-danger-dark);
+    --color-warning: var(--color-warning-dark);
+  }
+}
+
+.sk-mark {
+  display: inline-block;
+  width: var(--brand-mark-size);
+  height: var(--brand-mark-size);
+  flex-shrink: 0;
+  background: var(--brand-mark) center / contain no-repeat;
+}
+
+.sk-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--font-size-title);
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.sk-body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--font-line-height-body);
+}
+
+.sk-label {
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+}
+
+.sk-code {
+  font-family: var(--font-code);
+  font-size: var(--font-size-label);
+}
+
+.sk-nums { font-variant-numeric: tabular-nums; }
+
+.sk-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-section);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sk-button:hover { background: color-mix(in srgb, var(--color-accent) 82%, black); }
+
+.sk-field { display: grid; gap: var(--space-1); margin: 0; }
+
+.sk-field input {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-fg);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-section);
+  font: inherit;
+}
+
+.sk-field input[aria-invalid="true"] { border-color: var(--color-danger); }
+
+.sk-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+}
+
+.sk-note {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-section);
+  background: var(--color-tint);
+}
+
+.sk-swatch {
+  width: 48px;
+  height: 24px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--space-1);
+}
+
+.sk-token-list {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -23,6 +23,8 @@ const entity = entityOverview('service:checkout', 'Service', {
 
 The example renders a Checkout page with its owner and Grafana link. Editors with Vue language support show prop descriptions at the point of use. See the component stories for examples of custom slots. [Storybook](https://seikika.com/storybook/)
 
+Color, type, space, radius, motion, and the logo URL live in `@seikika/design`. `theme.css` aliases `--bg`, `--accent`, `--pass`, and the other existing names onto those tokens. Page components keep using the aliases.
+
 ## API reference
 
 ### `@seikika/ui/entity`

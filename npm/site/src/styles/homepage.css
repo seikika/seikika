@@ -1,12 +1,14 @@
+@import "@seikika/design/tokens.css";
+
 .project-home {
   --paper: #f5f2e9;
   --ink: #1e211e;
   --muted: #565851;
   --rule: #cbc7ba;
-  --accent: #b93825;
-  --accent-light: #ff9d86;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --accent: var(--color-accent);
+  --accent-light: var(--color-accent-on-dark);
+  --sans: var(--font-body);
+  --mono: var(--font-code);
   min-height: 100vh;
   color-scheme: light;
   color: var(--ink);
@@ -58,7 +60,7 @@
   letter-spacing: -.055em;
   text-decoration: none;
 }
-.home-brand img { flex-shrink: 0; }
+.home-brand .sk-mark { --brand-mark-size: 37px; }
 
 .home-hero {
   display: grid;
@@ -96,7 +98,7 @@
   border-radius: .22rem;
   text-decoration: none;
 }
-.project-home .home-primary:hover { background: #9e2c1b; }
+.project-home .home-primary:hover { background: color-mix(in srgb, var(--accent) 82%, black); }
 .project-home .home-primary:focus-visible { outline-color: var(--ink); }
 .home-primary span { margin-inline-start: .45rem; }
 .home-link { text-underline-offset: .28em; }
@@ -201,6 +203,6 @@
   .home-header,
   .home-footer { min-height: 4rem; }
   .home-brand { font-size: 1.15rem; }
-  .home-brand img { width: 29px; height: 29px; }
+  .home-brand .sk-mark { --brand-mark-size: 29px; }
   .home-footer { padding-block: .8rem; }
 }

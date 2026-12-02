@@ -1,0 +1,16 @@
+{
+  "name": "@seikika/design",
+  "private": true,
+  "description": "DTCG design tokens, CSS variables, and brand mark for Seikika. Page components live in @seikika/ui.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/design" },
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./tokens.json": "./tokens/seikika.tokens.json",
+    "./tokens.dark.json": "./tokens/seikika.dark.tokens.json",
+    "./resolver.json": "./tokens/seikika.resolver.json"
+  },
+  "scripts": { "check": "node scripts/check-tokens.mjs" }
+}

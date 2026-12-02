@@ -1,0 +1,59 @@
+{
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$description": "Dark context of color.bg. From theme.css prefers-color-scheme: dark --bg.",
+      "$value": { "colorSpace": "srgb", "components": [0.078, 0.078, 0.075], "hex": "#141413" }
+    },
+    "fg": {
+      "$type": "color",
+      "$description": "Dark context of color.fg. From theme.css --fg.",
+      "$value": { "colorSpace": "srgb", "components": [0.925, 0.922, 0.906], "hex": "#ecebe7" }
+    },
+    "muted": {
+      "$type": "color",
+      "$description": "Dark context of color.muted. From theme.css --muted.",
+      "$value": { "colorSpace": "srgb", "components": [0.690, 0.686, 0.659], "hex": "#b0afa8" }
+    },
+    "line": {
+      "$type": "color",
+      "$description": "Dark context of color.line. From theme.css --line.",
+      "$value": { "colorSpace": "srgb", "components": [0.184, 0.184, 0.173], "hex": "#2f2f2c" }
+    },
+    "card": {
+      "$type": "color",
+      "$description": "Dark context of color.card. From theme.css --card.",
+      "$value": { "colorSpace": "srgb", "components": [0.114, 0.114, 0.106], "hex": "#1d1d1b" }
+    },
+    "tint": {
+      "$type": "color",
+      "$description": "Dark context of color.tint. From theme.css --tint.",
+      "$value": { "colorSpace": "srgb", "components": [0.145, 0.145, 0.137], "hex": "#252523" }
+    },
+    "accent": {
+      "$type": "color",
+      "$description": "Dark context of color.accent. From theme.css --accent. Same brand accent, not a second hue.",
+      "$value": { "colorSpace": "srgb", "components": [0.561, 0.733, 0.902], "hex": "#8fbbe6" }
+    },
+    "accent-bg": {
+      "$type": "color",
+      "$description": "Dark context of color.accent-bg. From theme.css --accent-bg.",
+      "$value": { "colorSpace": "srgb", "components": [0.118, 0.165, 0.212], "hex": "#1e2a36" }
+    },
+    "success": {
+      "$type": "color",
+      "$description": "Dark context of color.success. From theme.css --pass.",
+      "$value": { "colorSpace": "srgb", "components": [0.435, 0.769, 0.576], "hex": "#6fc493" }
+    },
+    "danger": {
+      "$type": "color",
+      "$description": "Dark context of color.danger. From theme.css --fail.",
+      "$value": { "colorSpace": "srgb", "components": [0.941, 0.541, 0.502], "hex": "#f08a80" }
+    },
+    "warning": {
+      "$type": "color",
+      "$description": "Dark context of color.warning. From theme.css --unknown.",
+      "$value": { "colorSpace": "srgb", "components": [0.839, 0.757, 0.467], "hex": "#d6c177" }
+    }
+  }
+}

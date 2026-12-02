@@ -1,0 +1,16 @@
+/* Docs chrome uses the same accent as the portal. Paper and ink on the homepage stay in homepage.css. */
+@import "@seikika/design/tokens.css";
+
+:root {
+  --sl-color-accent-low: var(--color-accent-bg);
+  --sl-color-accent: var(--color-accent);
+  --sl-color-accent-high: var(--color-accent);
+  --sl-color-text-accent: var(--color-accent);
+}
+
+:root[data-theme="dark"] {
+  --sl-color-accent-low: var(--color-accent-bg-dark);
+  --sl-color-accent: var(--color-accent-on-dark);
+  --sl-color-accent-high: var(--color-accent-on-dark);
+  --sl-color-text-accent: var(--color-accent-on-dark);
+}

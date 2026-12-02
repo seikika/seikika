@@ -1,0 +1,102 @@
+{
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$description": "Page background. Light value from theme.css --bg.",
+      "$value": { "colorSpace": "srgb", "components": [0.969, 0.965, 0.949], "hex": "#f7f6f2" }
+    },
+    "fg": {
+      "$type": "color",
+      "$description": "Primary text. --fg.",
+      "$value": { "colorSpace": "srgb", "components": [0.114, 0.114, 0.106], "hex": "#1d1d1b" }
+    },
+    "muted": {
+      "$type": "color",
+      "$description": "Secondary text. --muted.",
+      "$value": { "colorSpace": "srgb", "components": [0.373, 0.373, 0.353], "hex": "#5f5f5a" }
+    },
+    "line": {
+      "$type": "color",
+      "$description": "Borders. --line.",
+      "$value": { "colorSpace": "srgb", "components": [0.894, 0.886, 0.863], "hex": "#e4e2dc" }
+    },
+    "card": {
+      "$type": "color",
+      "$description": "Raised surface. --card.",
+      "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff" }
+    },
+    "tint": {
+      "$type": "color",
+      "$description": "Subtle fill. --tint.",
+      "$value": { "colorSpace": "srgb", "components": [0.945, 0.937, 0.914], "hex": "#f1efe9" }
+    },
+    "accent": {
+      "$type": "color",
+      "$description": "Shared brand accent for site, docs, portal, and reports. Replaces the site's separate #b93825.",
+      "$value": { "colorSpace": "srgb", "components": [0.184, 0.365, 0.541], "hex": "#2f5d8a" }
+    },
+    "accent-bg": {
+      "$type": "color",
+      "$description": "Accent paired with text or a selected surface. --accent-bg.",
+      "$value": { "colorSpace": "srgb", "components": [0.910, 0.937, 0.965], "hex": "#e8eff6" }
+    },
+    "success": {
+      "$type": "color",
+      "$description": "Pass status. --pass. Not the brand accent.",
+      "$value": { "colorSpace": "srgb", "components": [0.129, 0.408, 0.243], "hex": "#21683e" }
+    },
+    "danger": {
+      "$type": "color",
+      "$description": "Fail status and errors. --fail.",
+      "$value": { "colorSpace": "srgb", "components": [0.698, 0.227, 0.184], "hex": "#b23a2f" }
+    },
+    "warning": {
+      "$type": "color",
+      "$description": "Unknown status. --unknown.",
+      "$value": { "colorSpace": "srgb", "components": [0.478, 0.392, 0.125], "hex": "#7a6420" }
+    }
+  },
+  "font": {
+    "body": {
+      "$type": "fontFamily",
+      "$description": "Text family. Swap this for a rebrand. Logo stays a separate asset.",
+      "$value": ["system-ui", "-apple-system", "Segoe UI", "sans-serif"]
+    },
+    "code": {
+      "$type": "fontFamily",
+      "$description": "Monospace for identifiers and code.",
+      "$value": ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"]
+    },
+    "size": {
+      "body": { "$type": "dimension", "$description": "Body size. Current kit is 15px.", "$value": { "value": 15, "unit": "px" } },
+      "label": { "$type": "dimension", "$description": "Labels and table chrome.", "$value": { "value": 13, "unit": "px" } },
+      "title": { "$type": "dimension", "$description": "Page title.", "$value": { "value": 28, "unit": "px" } }
+    },
+    "line-height": {
+      "body": { "$type": "number", "$description": "Body line height.", "$value": 1.55 }
+    }
+  },
+  "space": {
+    "1": { "$type": "dimension", "$value": { "value": 4, "unit": "px" } },
+    "2": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } },
+    "3": { "$type": "dimension", "$value": { "value": 12, "unit": "px" } },
+    "4": { "$type": "dimension", "$value": { "value": 16, "unit": "px" } },
+    "5": { "$type": "dimension", "$value": { "value": 24, "unit": "px" } }
+  },
+  "radius": {
+    "section": { "$type": "dimension", "$description": "Section cards. Current theme uses 12px.", "$value": { "value": 12, "unit": "px" } }
+  },
+  "motion": {
+    "duration": {
+      "fast": { "$type": "duration", "$description": "Hover and small state changes.", "$value": { "value": 120, "unit": "ms" } }
+    },
+    "easing": {
+      "standard": { "$type": "cubicBezier", "$description": "Default easing.", "$value": [0.2, 0, 0, 1] }
+    },
+    "reduced": {
+      "$type": "duration",
+      "$description": "Duration when prefers-reduced-motion is reduce. Non-essential motion uses this.",
+      "$value": { "value": 0, "unit": "ms" }
+    }
+  }
+}

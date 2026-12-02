@@ -1,0 +1,45 @@
+{
+  "name": "Seikika",
+  "version": "2025.10",
+  "description": "Light tokens are the foundation. The colorScheme modifier applies theme.css dark values. The motion modifier applies motion.reduced when the reader asks for less motion.",
+  "sets": {
+    "foundation": {
+      "sources": [{ "$ref": "seikika.tokens.json" }]
+    }
+  },
+  "modifiers": {
+    "colorScheme": {
+      "description": "Light is the foundation. Dark overrides color tokens with seikika.dark.tokens.json.",
+      "default": "light",
+      "contexts": {
+        "light": [{ "$ref": "seikika.tokens.json" }],
+        "dark": [{ "$ref": "seikika.dark.tokens.json" }]
+      }
+    },
+    "motion": {
+      "description": "Maps prefers-reduced-motion. Reduce sets motion.duration.fast to 0ms, the same value as motion.reduced.",
+      "default": "noPreference",
+      "contexts": {
+        "noPreference": [{ "$ref": "#/sets/foundation" }],
+        "reduce": [
+          {
+            "motion": {
+              "duration": {
+                "fast": {
+                  "$type": "duration",
+                  "$description": "Resolved from motion.reduced.",
+                  "$value": { "value": 0, "unit": "ms" }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/foundation" },
+    { "$ref": "#/modifiers/colorScheme" },
+    { "$ref": "#/modifiers/motion" }
+  ]
+}

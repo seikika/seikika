@@ -20,6 +20,7 @@
   "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs grid-view.test.mjs" },
   "peerDependencies": { "vue": "^3.5.0" },
   "dependencies": {
+    "@seikika/design": "workspace:^",
     "@tanstack/vue-table": "^9.3.1",
     "@tanstack/vue-virtual": "^3.13.57"
   },
