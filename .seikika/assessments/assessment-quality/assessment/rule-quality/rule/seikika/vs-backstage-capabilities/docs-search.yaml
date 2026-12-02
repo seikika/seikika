@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/vs-backstage-capabilities/docs-search
 rubric: assessment-quality
-subjectHash: 62243e8934d9
+subjectHash: 952ae9dbf665
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
 at: 2026-11-30

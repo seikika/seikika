@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:sdlc-stage-quality/sdlc-stage:operator/verify
 rubric: assessment-quality
-subjectHash: 14920b33f94f
+subjectHash: ebc4c4c912f9
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent

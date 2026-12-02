@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:crate-design/crate:seikika-telemetry
 rubric: assessment-quality
-subjectHash: f1e702211a72
+subjectHash: 9a31de97bf16
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent

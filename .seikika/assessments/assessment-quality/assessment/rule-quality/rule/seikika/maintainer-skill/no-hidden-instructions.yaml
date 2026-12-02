@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-skill/no-hidden-instructions
 rubric: assessment-quality
-subjectHash: a8d68936c5d8
+subjectHash: ae50dd7a1b4e
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
 at: 2026-11-30

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-repo/constituents-at-least-silver
 rubric: assessment-quality
-subjectHash: ad5dda13e488
+subjectHash: 74b3711ea975
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
 at: 2026-11-30

@@ -42,7 +42,12 @@ seikika assess brief rule:seikika/maintainer-crate/has-tests --portal .seikika -
 - Assess the version you were briefed on. If the entity changes, the assessment goes stale; brief and
   assess again rather than editing `subjectHash` by hand. When you re-read the sources and every
   verdict still holds, `seikika assess refresh <id> --by <name>` re-pins it and records you.
-- When you change an assessed entity yourself, re-assess it in the same change.
+- When you change an assessed entity, edit its assessment in the same change only if the change
+  falsifies a verdict: it removes or renames a file a reason cites, or changes the behavior a reason
+  describes. Otherwise leave the assessment stale. Pull-request CI reports staleness without
+  failing, and release preflight (`assess check --require-fresh`) re-assesses stale entities in one
+  batch. Re-pinning in every change spends a review on each edit and makes parallel changes conflict
+  on the same files.
 - Never write an assessment you didn't make. If a criterion needs access you don't have, say `unsure`
   and name what you couldn't read.
 - If you add or materially change verdicts while preserving the original assessor's verdicts,
