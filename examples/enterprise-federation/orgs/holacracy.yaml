@@ -37,6 +37,10 @@ grouping: [self-managed]
 references:
   - title: Holacracy Constitution v4.1 (circles, lead link, rep link)
     url: https://www.holacracy.org/constitution/4-1/
+squads:
+  template: circle-product
+  token: product
+  stack: [service:product-web, service:product-api]
 teams:
   - {id: anchor, title: Anchor circle, type: leadership}
   - id: circle-product
@@ -132,13 +136,17 @@ packages:
             level: bronze
             check: has(entity.otel.traces) && entity.otel.traces
 world:
-  git/repo: [{name: app, circle: product}, {name: gateway, circle: infra}]
+  git/repo:
+    - {name: product-web, circle: product}
+    - {name: product-api, circle: product}
+    - {name: gateway, circle: infra}
   pager/incident:
     - {id: "101", severity: 1, postmortem: true}
     - {id: "102", severity: 2, postmortem: false}
     - {id: "103", severity: 4, postmortem: false}
   pager/telemetry:
-    - {service: app, traces: true}
+    - {service: product-web, traces: true}
+    - {service: product-api, traces: true}
     - {service: gateway, traces: false}
 portals:
   anchor: {owner: anchor, include: [services], strictTerms: true}
@@ -179,8 +187,8 @@ assert:
       the observability sub-circle measures every service from inside the
       infra circle
     expect: >-
-      portals.observability.scores.traced.size() == 2 &&
-      views.anchor.catalog.Service['service:app'].fields.otel.traces
+      portals.observability.scores.traced.size() == 3 &&
+      views.anchor.catalog.Service['service:product-web'].fields.otel.traces
   - name: the steward note records which circle owns the merged word
     expect: >-
       views.anchor.terms.Incident.steward == 'group:circle-infra' &&

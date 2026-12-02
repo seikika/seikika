@@ -27,6 +27,7 @@ export interface Portal {
 export interface Result {
   ok: boolean; name: string; title: string; pattern: string; summary: string; story: string; highlights: string[];
   capabilities: string[]; references: { title: string; url?: string }[]; recognize: string; grouping: string[];
+  squads?: { template: string; token: string; stack: string[]; count: number } | null;
   teams: Record<string, Team>; teamOrder: string[];
   packages: Record<string, { name: string; owner: string; team: string; version: string; description: string; kinds: string[]; extensions: { kind: string; namespace: string }[]; scorecards: string[] }>;
   order: string[]; portals: Record<string, Portal>; views: Record<string, View>;
@@ -231,4 +232,22 @@ export async function unpack(packed: string): Promise<string> {
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Response(stream).text();
+}
+
+/** The `squads.count` a scenario's YAML asks for: 1 when unset, null without a `squads` block. */
+export function squadCount(yaml: string): number | null {
+  const block = yaml.match(/^squads:\n((?:[ \t]+.*(?:\n|$))*)/m);
+  if (!block) return null;
+  const count = block[1].match(/^[ \t]+count:\s*(\d+)/m);
+  return count ? Number(count[1]) : 1;
+}
+
+/** The YAML with `squads.count` set to `n`. Unchanged without a `squads` block. */
+export function withSquads(yaml: string, n: number): string {
+  const block = yaml.match(/^squads:\n((?:[ \t]+.*(?:\n|$))*)/m);
+  if (!block) return yaml;
+  const body = /^[ \t]+count:.*$/m.test(block[1])
+    ? block[1].replace(/^([ \t]+)count:.*$/m, `$1count: ${n}`)
+    : `${block[1].replace(/\n?$/, '\n')}  count: ${n}\n`;
+  return yaml.replace(block[0], `squads:\n${body}`);
 }

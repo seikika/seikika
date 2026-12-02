@@ -170,3 +170,81 @@ fn structural_mistakes_are_reported_before_anything_runs() {
         "{errors}"
     );
 }
+
+fn scenarios() -> Vec<(String, seikika_org::scenario::Scenario)> {
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(root().join("orgs"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "yaml"))
+        .collect();
+    paths.sort();
+    paths
+        .into_iter()
+        .map(|p| {
+            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
+            let s = seikika_org::scenario::Scenario::parse(&std::fs::read_to_string(&p).unwrap())
+                .unwrap();
+            (name, s)
+        })
+        .collect()
+}
+
+/// Every structure names a full-stack squad and still holds with N of them: copies validate and
+/// score like the template, nobody else's score moves, no word starts to collide, and every
+/// federated view grows by exactly one squad per squad.
+#[test]
+fn every_structure_scales_to_n_full_stack_squads() {
+    let mut failures = Vec::new();
+    for (name, s) in scenarios() {
+        if s.squads.is_none() {
+            failures.push(format!("{name}: declare `squads`: its full-stack squad"));
+            continue;
+        }
+        for n in [2, 8, 32] {
+            let mut scaled = s.clone();
+            scaled.squads.as_mut().unwrap().count = n;
+            let r = seikika_org::evaluate(&scaled);
+            for a in r["assertions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|a| a["passed"] != true)
+            {
+                failures.push(format!("{name} × {n}: {}: {}", a["name"], a["error"]));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// Sixty-four squads per structure, timed: the harness stays usable at a large organization's size.
+#[test]
+fn sixty_four_squads_stay_fast() {
+    for (name, mut s) in scenarios() {
+        s.squads.as_mut().unwrap().count = 64;
+        let start = std::time::Instant::now();
+        let r = seikika_org::evaluate(&s);
+        let took = start.elapsed();
+        assert_eq!(r["ok"], true, "{name}: {}", r["assertions"]);
+        eprintln!(
+            "{name:<24} 64 squads, {:>3} portals: {took:.2?}",
+            r["portals"].as_object().unwrap().len()
+        );
+        assert!(took.as_secs() < 60, "{name}: {took:?}");
+    }
+}
+
+/// A token that also names another team's things breaks the invariants, so a bad squad
+/// declaration can't pass unnoticed.
+#[test]
+fn a_token_that_names_other_teams_things_is_caught() {
+    let (_, mut s) = scenarios()
+        .into_iter()
+        .find(|(n, _)| n == "spotify")
+        .unwrap();
+    let q = s.squads.as_mut().unwrap();
+    q.token = "play".into(); // also matches the playlists squad
+    q.count = 3;
+    let r = seikika_org::evaluate(&s);
+    assert_eq!(r["ok"], false, "{}", r["assertions"]);
+}

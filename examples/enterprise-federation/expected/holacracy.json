@@ -15,8 +15,9 @@
       "diagnostics": [],
       "scores": {
         "traced": {
-          "service:app": "bronze",
-          "service:gateway": "none"
+          "service:gateway": "none",
+          "service:product-api": "bronze",
+          "service:product-web": "bronze"
         }
       },
       "valid": true
@@ -42,8 +43,9 @@
           "incident:103"
         ],
         "Service": [
-          "service:app",
-          "service:gateway"
+          "service:gateway",
+          "service:product-api",
+          "service:product-web"
         ]
       },
       "conflicts": 0,
@@ -63,8 +65,9 @@
           "incident:103"
         ],
         "Service": [
-          "service:app",
-          "service:gateway"
+          "service:gateway",
+          "service:product-api",
+          "service:product-web"
         ]
       },
       "conflicts": 0,

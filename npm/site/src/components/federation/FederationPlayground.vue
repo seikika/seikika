@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { engine, pack, unpack, type Result } from '../../lib/federation';
+import { engine, pack, squadCount, unpack, withSquads, type Result } from '../../lib/federation';
 import ScenarioView from './ScenarioView.vue';
 import '../../styles/federation.css';
 
@@ -35,6 +35,13 @@ async function go() {
     status.value = 'error';
     message.value = `The engine stopped: ${(e as Error).message}. Undo the last edit, or reload the scenario.`;
   }
+}
+
+// The squad count lives in the YAML (`squads.count`); the control reads and rewrites it.
+const squads = computed(() => squadCount(yaml.value));
+function setSquads(e: Event) {
+  const n = Math.min(500, Math.max(1, Math.round(Number((e.target as HTMLInputElement).value) || 1)));
+  yaml.value = withSquads(yaml.value, n);
 }
 
 watch(yaml, () => {
@@ -77,6 +84,8 @@ onMounted(async () => {
   } else if (props.scenarios.some((s) => s.name === hash)) {
     load(hash);
   }
+  const asked = Number(new URLSearchParams(location.search).get('squads'));
+  if (asked > 1) yaml.value = withSquads(yaml.value, Math.min(500, Math.round(asked)));
   await go();
 });
 </script>
@@ -94,6 +103,10 @@ onMounted(async () => {
         </label>
         <button type="button" :disabled="!edited" @click="load(name)">Reset</button>
         <button type="button" @click="share">Share</button>
+        <label v-if="squads !== null" title="Copies of the scenario's full-stack squad. Above one, the tests become invariants that must hold for any number.">
+          <span class="fed-muted">Full-stack squads</span>
+          <input type="number" min="1" max="500" :value="squads" aria-label="Number of full-stack squads" @change="setSquads" />
+        </label>
         <span v-if="shared" class="fed-muted" role="status">{{ shared }}</span>
       </div>
       <label for="fed-yaml" class="fed-muted">

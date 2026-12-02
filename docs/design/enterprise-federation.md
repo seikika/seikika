@@ -122,6 +122,19 @@ assertions. `cargo test -p seikika-org` checks every scenario. Each must pass it
 match its reviewed summary in `expected/`, and name every invalid portal in some assertion, so a
 portal can't be broken by accident. Sixteen scenarios run in under a second.
 
+**N full-stack squads.** Each scenario names its full-stack squad in `squads`: a stream-aligned
+team that owns at least two layers (a web front end and an API, say). With `squads.count: N` the
+harness copies that squad N − 1 times, renaming everything its `token` names (the team, the
+portals it runs and their scopes, and the world records that mention it: `checkout` becomes
+`sq2-checkout`). Above one squad, the scenario's own assertions give way to invariants that hold for
+any N: every copy validates and scores exactly like the template, no existing score moves, no new
+vocabulary finding appears, and every federated view grows by exactly one squad per squad.
+`cargo test -p seikika-org` runs all sixteen structures with 2, 8, 32 and 64 squads; 64 squads
+(up to 133 portals) takes at most 2.4 seconds in a debug build. A token that also names another
+team's things fails the invariants, which a test pins. The scaling test found that an extension's
+map rule reading the same connector as the kind's identity source still created entities; derive
+now establishes identity only from the kind's own rules.
+
 **Full stack.** `seikika_org::export` writes a scenario root as a real checkout: component
 portals, package directories included by path, and record fixtures shaped like the GitLab
 connector's. `crates/seikika-cli/tests/org_full_stack.rs` runs `seikika validate --tree` and
@@ -160,7 +173,8 @@ come from. The catalog test rejects a scenario without a `recognize` sentence or
 grouping, so every new structure lands in the gallery findable. Each scenario's page renders its
 organization chart, portal tree, kinds by owner, vocabulary, scores and tests. The
 [playground](https://seikika.com/federation/playground/) is a YAML editor beside the same views,
-re-evaluated as you type. It follows the [OpenFGA playground](https://play.fga.dev/)'s model:
+re-evaluated as you type. Its **Full-stack squads** control rewrites `squads.count`, so the same
+structure can be explored with one squad or five hundred. It follows the [OpenFGA playground](https://play.fga.dev/)'s model:
 tangible, tested examples, and the real engine rather than a mock-up.
 
 The engine is `seikika-org-wasm`: the harness compiled to `wasm32-unknown-unknown`, 6 MB (1.5 MB

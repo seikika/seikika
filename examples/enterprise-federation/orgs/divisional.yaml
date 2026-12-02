@@ -41,10 +41,15 @@ references:
       structures)
   - title: Backstage entity references (kind, namespace, name)
     url: https://backstage.io/docs/features/software-catalog/references/
+squads:
+  template: growth
+  token: growth
+  stack: [service:consumer/growth-web, service:consumer/growth-api]
 teams:
   - {id: group, title: Group technology, type: leadership}
   - {id: consumer, title: Consumer division, type: division, parent: group}
   - {id: business, title: Business division, type: division, parent: group}
+  - {id: growth, title: Growth squad, type: stream-aligned, parent: consumer}
 packages:
   consumer:
     owner: consumer
@@ -153,6 +158,8 @@ world:
   consumer-git/project:
     - {path: consumer/app-api, encryptsPii: true}
     - {path: consumer/feed, encryptsPii: false}
+    - {path: consumer/growth-web, encryptsPii: true}
+    - {path: consumer/growth-api, encryptsPii: true}
   consumer-idp/user: [{login: ana, mfa: true}, {login: ben, mfa: false}]
   consumer-billing/tier: [{name: premium, price: 9.99}]
   business-git/project: [{path: business/invoicing, soc2: true}]
@@ -179,7 +186,7 @@ assert:
       views.group.catalog)
   - name: shared services merge into one list, each division's fields intact
     expect: >-
-      views.group.catalog.Service.size() == 3 &&
+      views.group.catalog.Service.size() == 5 &&
       views.group.catalog.Service['service:business/invoicing'].fields.soc2
   - name: an undecided word is a warning, and both meanings stay apart
     expect: >-

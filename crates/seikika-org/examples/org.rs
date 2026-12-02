@@ -1,11 +1,17 @@
 //! Print a scenario's full result as JSON: `cargo run -p seikika-org --example org -- FILE`.
 //! With `--summary`, print only the golden summary. With `--export DIR ROOT`, write ROOT's tree
-//! as a checkout for the full CLI instead.
+//! as a checkout for the full CLI instead. With `--squads N`, run N copies of the scenario's
+//! full-stack squad.
 
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let summary = args.iter().any(|a| a == "--summary");
-    let Some(path) = args.iter().find(|a| !a.starts_with("--")) else {
+    let Some(path) = args
+        .iter()
+        .enumerate()
+        .find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--squads"))
+        .map(|(_, a)| a)
+    else {
         eprintln!("usage: org [--summary] SCENARIO.yaml");
         return std::process::ExitCode::from(2);
     };
@@ -47,7 +53,20 @@ fn main() -> std::process::ExitCode {
         }
         return std::process::ExitCode::SUCCESS;
     }
-    let result = seikika_org::evaluate_text(&text);
+    let squads = args
+        .iter()
+        .position(|a| a == "--squads")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|n| n.parse::<usize>().ok());
+    let result = match (squads, seikika_org::scenario::Scenario::parse(&text)) {
+        (Some(n), Ok(mut s)) => {
+            if let Some(q) = s.squads.as_mut() {
+                q.count = n;
+            }
+            seikika_org::evaluate(&s)
+        }
+        _ => seikika_org::evaluate_text(&text),
+    };
     let out = if summary {
         seikika_org::summary(&result)
     } else {

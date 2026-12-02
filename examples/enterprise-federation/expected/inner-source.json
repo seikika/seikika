@@ -31,7 +31,8 @@
       "diagnostics": [],
       "scores": {
         "codeowners-quality": {
-          "repo:pay/refunds": "none"
+          "repo:pay/refunds": "none",
+          "repo:pay/refunds-web": "none"
         }
       },
       "valid": true
@@ -52,6 +53,7 @@
         "Repository": [
           "repo:pay/checkout",
           "repo:pay/refunds",
+          "repo:pay/refunds-web",
           "repo:web/search"
         ]
       },
@@ -65,7 +67,8 @@
       "catalog": {
         "Repository": [
           "repo:pay/checkout",
-          "repo:pay/refunds"
+          "repo:pay/refunds",
+          "repo:pay/refunds-web"
         ]
       },
       "conflicts": 0,

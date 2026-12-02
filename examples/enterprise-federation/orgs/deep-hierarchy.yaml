@@ -36,6 +36,12 @@ references:
   - title: GitLab subgroups (up to 20 levels)
     url: https://docs.gitlab.com/user/group/subgroups/
   - title: Mintzberg, Structure in Fives (1983), the machine bureaucracy
+squads:
+  template: fraud-ops
+  token: fraud
+  stack:
+    - service:acme/consumer/payments/fraud-api
+    - service:acme/consumer/payments/fraud-console
 teams:
   - {id: company, title: Acme Corp, type: leadership}
   - {id: consumer, title: Consumer division, type: division, parent: company}
@@ -185,16 +191,19 @@ world:
   gitlab/project:
     - {path: acme/consumer/app}
     - {path: acme/consumer/payments/fraud-api}
+    - {path: acme/consumer/payments/fraud-console}
     - {path: acme/consumer/payments/settlement-api}
     - {path: acme/enterprise/erp}
   facts/security:
     - {service: acme/consumer/app, sast: true}
     - {service: acme/consumer/payments/fraud-api, sast: true}
+    - {service: acme/consumer/payments/fraud-console, sast: true}
     - {service: acme/consumer/payments/settlement-api, sast: false}
     - {service: acme/enterprise/erp, sast: true}
   facts/ux: [{service: acme/consumer/app, wcag: AA}]
   facts/pci:
     - {service: acme/consumer/payments/fraud-api, segmented: true}
+    - {service: acme/consumer/payments/fraud-console, segmented: true}
     - {service: acme/consumer/payments/settlement-api, segmented: true}
   facts/ledger: [{name: card-settlements, reconciled: true}]
   facts/book: [{name: fx-book, reconciled: false, currency: EUR}]
@@ -220,7 +229,7 @@ portals:
     owner: fraud-ops
     parent: payments
     include: [company, consumer, pci, risk-ledger, fraud-experiment]
-    scope: {gitlab: "record.path == 'acme/consumer/payments/fraud-api'"}
+    scope: {gitlab: "record.path.startsWith('acme/consumer/payments/fraud-')"}
   settlement:
     owner: settlement
     parent: payments
@@ -233,8 +242,8 @@ assert:
       'alert-latency'].all(c, c in portals['fraud-ops'].scores)
   - name: each level sees only its own subtree
     expect: >-
-      portals.company.entities.size() == 4 && portals.consumer.entities.size()
-      == 3 && portals.payments.entities.size() == 2
+      portals.company.entities.size() == 5 && portals.consumer.entities.size()
+      == 4 && portals.payments.entities.size() == 3
   - name: the organization merges treasury's Book into risk's Ledger
     expect: >-
       views.payments.terms.Ledger.meaning == 'shared' &&

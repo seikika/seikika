@@ -33,6 +33,10 @@ references:
   - title: >-
       Galbraith, Designing Organizations (geographic and front-back
       structures)
+squads:
+  template: checkout
+  token: checkout
+  stack: [service:checkout, service:checkout-web]
 teams:
   - {id: global, title: Global engineering, type: leadership}
   - id: emea-privacy
@@ -47,6 +51,7 @@ teams:
     title: Americas privacy office
     type: function
     parent: global
+  - {id: checkout, title: Checkout squad, type: stream-aligned, parent: global}
 packages:
   catalog:
     owner: global
@@ -135,13 +140,19 @@ packages:
 world:
   deploy/service:
     - {name: checkout, regions: [emea, apac, amer]}
+    - {name: checkout-web, regions: [emea, apac, amer]}
     - {name: loyalty, regions: [emea]}
     - {name: rewards-jp, regions: [apac]}
   deploy/gdpr:
     - {service: checkout, ropa: true, residency: true}
+    - {service: checkout-web, ropa: true, residency: true}
     - {service: loyalty, ropa: true, residency: false}
-  deploy/pdpa: [{service: checkout, dpo: true}]
-  deploy/ccpa: [{service: checkout, optOut: true}]
+  deploy/pdpa:
+    - {service: checkout, dpo: true}
+    - {service: checkout-web, dpo: true}
+  deploy/ccpa:
+    - {service: checkout, optOut: true}
+    - {service: checkout-web, optOut: true}
 portals:
   global: {owner: global, include: [catalog]}
   emea: {owner: emea-privacy, parent: global, include: [catalog, gdpr]}

@@ -43,6 +43,10 @@ grouping: [assurance]
 references:
   - title: The IIA's Three Lines Model (2020)
     url: https://www.theiia.org/globalassets/documents/resources/the-iias-three-lines-model-an-update-of-the-three-lines-of-defense-july-2020/three-lines-model-updated-english.pdf
+squads:
+  template: trading
+  token: trading
+  stack: [service:trading/engine, service:trading/blotter]
 teams:
   - {id: board, title: Board audit committee, type: leadership}
   - id: audit
@@ -148,6 +152,7 @@ world:
   gitlab/project:
     - {path: trading/engine, team: trading, sox: true}
     - {path: trading/risk-limits, team: trading, sox: true}
+    - {path: trading/blotter, team: trading, sox: true}
     - {path: onboarding/kyc, team: onboarding, sox: false}
   grc/control:
     - id: CM-1
@@ -157,7 +162,10 @@ world:
   grc/evidence:
     - {service: trading/engine, approved: 1.0}
     - {service: trading/risk-limits, approved: 0.93}
-  grc/release: [{service: trading/engine, killSwitch: true}]
+    - {service: trading/blotter, approved: 1.0}
+  grc/release:
+    - {service: trading/engine, killSwitch: true}
+    - {service: trading/blotter, killSwitch: true}
 portals:
   audit: {owner: audit, include: [catalog, controls], strictTerms: true}
   compliance: {owner: compliance, parent: audit, include: [catalog, controls]}

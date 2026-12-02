@@ -87,7 +87,14 @@ fn findings(list: &Value) -> BTreeSet<(String, String, String)> {
 }
 
 fn full_stack(name: &str, root: &str) {
-    let (s, result) = scenario(name);
+    full_stack_with(name, root, 1);
+}
+
+/// `squads` copies of the scenario's full-stack squad, through the CLI.
+fn full_stack_with(name: &str, root: &str, squads: usize) {
+    let (s, _) = scenario(name);
+    let s = seikika_org::squads::scale(&s, squads);
+    let result = seikika_org::evaluate(&s);
     let dir = tempfile::tempdir().unwrap();
     let placed = write(dir.path(), &s, root);
     let manifest = dir.path().join(".seikika");
@@ -185,4 +192,13 @@ fn namespace_clash_is_blocked_by_validate_tree() {
 fn geographic_and_holding_company_match_the_cli() {
     full_stack("geographic", "global");
     full_stack("holding-company", "group");
+}
+
+#[test]
+fn many_full_stack_squads_match_the_cli() {
+    // Copies appear in every horizontal portal and the CTO's view.
+    full_stack_with("acquisition", "enterprise", 12);
+    // Copies run portals of their own, in the live tree and in the preview of ci 3.0.
+    full_stack_with("version-skew", "company", 6);
+    full_stack_with("spotify", "rnd", 6);
 }

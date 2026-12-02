@@ -8,6 +8,7 @@
 
 pub mod export;
 pub mod scenario;
+pub mod squads;
 
 use scenario::{Package, PortalSpec, Scenario};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
@@ -738,8 +739,24 @@ fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
     })
 }
 
-/// Run a scenario: build every portal, compose every parent's view, evaluate assertions.
+/// Run a scenario: build every portal, compose every parent's view, evaluate assertions. With
+/// `squads.count` above one, run it with that many squads and check the invariants that hold
+/// for any number instead of the scenario's own assertions.
 pub fn evaluate(s: &Scenario) -> Value {
+    let Some(sq) = s.squads.as_ref().filter(|q| q.count > 1) else {
+        return evaluate_one(s);
+    };
+    let n = sq.count.min(squads::MAX);
+    let base = evaluate_one(&squads::scale(s, 1));
+    let mut scaled = evaluate_one(&squads::scale(s, n));
+    let checks = squads::checks(&base, &scaled, sq, n);
+    scaled["squads"]["count"] = n.into();
+    scaled["ok"] = checks.iter().all(|c| c["passed"] == true).into();
+    scaled["assertions"] = checks.into();
+    scaled
+}
+
+fn evaluate_one(s: &Scenario) -> Value {
     let structure = check_structure(s);
     if !structure.is_empty() {
         return json!({"ok": false, "name": s.name, "scenarioErrors": structure});
@@ -782,7 +799,7 @@ pub fn evaluate(s: &Scenario) -> Value {
     let mut out = json!({
         "name": s.name, "title": s.title, "pattern": s.pattern, "summary": s.summary,
         "story": s.story, "highlights": s.highlights, "capabilities": s.capabilities,
-        "recognize": s.recognize, "grouping": s.grouping,
+        "recognize": s.recognize, "grouping": s.grouping, "squads": s.squads,
         "references": s.references, "teams": teams, "teamOrder": s.teams.iter().map(|t| &t.id).collect::<Vec<_>>(),
         "packages": packages, "order": order, "portals": portals, "views": views,
     });

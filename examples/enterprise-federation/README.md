@@ -22,6 +22,13 @@ SEIKIKA_ORG_WRITE=1 cargo test -p seikika-org
 git diff examples/enterprise-federation/expected/
 ```
 
+Every structure names a full-stack squad under `squads`. Run any structure with N copies of it;
+above one, the result's tests are the invariants that must hold for any number of squads:
+
+```sh
+cargo run -p seikika-org --example org -- examples/enterprise-federation/orgs/functional.yaml --squads 64
+```
+
 Replay scenarios through the real CLI, with each root written out as a checkout of component
 portals, package directories and GitLab-style record fixtures:
 
@@ -32,7 +39,8 @@ target/debug/seikika validate /tmp/acquisition/.seikika --tree
 ```
 
 To add a structure, copy the closest scenario, rename `name` to match the file, write a
-`recognize` sentence and its `grouping` tags (the gallery's search and filters use them), and write
+`recognize` sentence and its `grouping` tags (the gallery's search and filters use them), name its
+full-stack squad under `squads` (a `token` that appears in the squad's ids and nobody else's), and write
 assertions for what the structure should show. Every invalid portal must be named in an
 assertion. See the [enterprise federation design](../../docs/design/enterprise-federation.md)
 for the model and the scenario format.

@@ -34,6 +34,10 @@ references:
   - title: CNCF TOC, project maturity levels
     url: https://github.com/cncf/toc/blob/main/process/README.md
   - {title: OpenSSF Scorecard, url: https://github.com/ossf/scorecard}
+squads:
+  template: operator
+  token: operator
+  stack: [project:operator, project:operator-console]
 teams:
   - {id: toc, title: Technical oversight committee, type: leadership}
   - id: helm-charts
@@ -135,6 +139,10 @@ world:
       securityPolicy: true
       governance: false
       maintainerOrgs: 1
+    - name: operator-console
+      securityPolicy: true
+      governance: false
+      maintainerOrgs: 1
     - name: tracing
       securityPolicy: false
       governance: false
@@ -164,7 +172,7 @@ portals:
     include: [foundation, operator]
     scope:
       github: >-
-        !has(record.name) || record.name == 'operator' ||
+        !has(record.name) || record.name.startsWith('operator') ||
         record.name.startsWith('v')
   tracing:
     owner: tracing
@@ -175,7 +183,8 @@ assert:
   - name: the TOC sees every project's maturity in its own portal
     expect: >-
       portals.toc.scores.maturity == {'project:charts': 'graduated',
-      'project:operator': 'sandbox', 'project:tracing': 'none'}
+      'project:operator': 'sandbox', 'project:operator-console': 'sandbox',
+      'project:tracing': 'none'}
   - name: projects extend the foundation's kind without asking
     expect: >-
       views.toc.catalog.Project['project:charts'].fields.charts.lintClean &&

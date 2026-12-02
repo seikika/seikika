@@ -41,6 +41,10 @@ references:
       Davis & Lawrence, Problems of Matrix Organizations (Harvard Business
       Review, 1978)
     url: https://hbr.org/1978/05/problems-of-matrix-organizations
+squads:
+  template: checkout
+  token: checkout
+  stack: [service:pay/checkout-web, service:pay/checkout-api]
 teams:
   - {id: cto, title: CTO, type: leadership}
   - {id: backend-craft, title: Head of back end, type: function, parent: cto}
@@ -50,8 +54,8 @@ teams:
     type: division
     parent: cto
   - {id: lending-line, title: Lending product line, type: division, parent: cto}
-  - id: payments-api
-    title: Payments API team
+  - id: checkout
+    title: Payments checkout squad
     type: stream-aligned
     parent: payments-line
     interactions: [{with: backend-craft, mode: dotted-line}]
@@ -197,24 +201,26 @@ packages:
             check: entity.lending.fairLendingReview
 world:
   gitlab/project:
-    - {path: pay/api, line: payments}
+    - {path: pay/checkout-api, line: payments}
+    - {path: pay/checkout-web, line: payments}
     - {path: pay/ios, line: payments}
     - {path: lend/android, line: lending}
-  facts/backend: [{service: pay/api, reversible: true}]
+  facts/backend: [{service: pay/checkout-api, reversible: true}]
   facts/mobile:
     - {service: pay/ios, crashFree: 0.998}
     - {service: lend/android, crashFree: 0.991}
   facts/pci:
-    - {service: pay/api, inScope: true, tokenised: true}
+    - {service: pay/checkout-api, inScope: true, tokenised: true}
+    - {service: pay/checkout-web, inScope: true, tokenised: true}
     - {service: pay/ios, inScope: true, tokenised: false}
   facts/lending: [{service: lend/android, review: true}]
 portals:
   cto: {owner: cto, include: [catalog]}
-  payments-api:
-    owner: payments-api
+  checkout:
+    owner: checkout
     parent: cto
     include: [catalog, backend, payments]
-    scope: {gitlab: "record.path == 'pay/api'"}
+    scope: {gitlab: "record.path.startsWith('pay/checkout')"}
   payments-mobile:
     owner: payments-mobile
     parent: cto
@@ -253,6 +259,6 @@ assert:
     expect: portals['payments-mobile'].scores.pci['service:pay/ios'] == 'none'
   - name: the CTO's view merges all crossings into one Service list
     expect: >-
-      views.cto.catalog.Service.size() == 3 && views.cto.invalidSources ==
+      views.cto.catalog.Service.size() == 4 && views.cto.invalidSources ==
       ['lending-mobile'] && !views.cto.findings.exists(f, f.severity ==
       'error')

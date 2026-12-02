@@ -43,6 +43,10 @@ references:
   - {title: Semantic Versioning 2.0.0, url: https://semver.org/}
   - title: Confluent Schema Registry compatibility types
     url: https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+squads:
+  template: storefront
+  token: storefront
+  stack: [service:shop/storefront, service:shop/storefront-api]
 teams:
   - {id: cto, title: CTO, type: leadership}
   - {id: ci-platform, title: CI/CD platform, type: platform, parent: cto}
@@ -151,10 +155,12 @@ packages:
 world:
   gitlab/project:
     - {path: shop/storefront, team: storefront}
+    - {path: shop/storefront-api, team: storefront}
     - {path: shop/search, team: search}
     - {path: fin/ledger, team: ledger}
   gitlab-ci/pipeline:
     - {project: shop/storefront, signed: true, minutes: 6, slsa: 3}
+    - {project: shop/storefront-api, signed: true, minutes: 5, slsa: 3}
     - {project: shop/search, signed: true, minutes: 12, slsa: 2}
     - {project: fin/ledger, signed: true, minutes: 9, slsa: 3}
 portals:

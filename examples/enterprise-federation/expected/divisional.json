@@ -23,7 +23,9 @@
         },
         "consumer-privacy": {
           "service:consumer/app-api": "bronze",
-          "service:consumer/feed": "none"
+          "service:consumer/feed": "none",
+          "service:consumer/growth-api": "bronze",
+          "service:consumer/growth-web": "bronze"
         }
       },
       "valid": true
@@ -54,7 +56,9 @@
         "Service": [
           "service:business/invoicing",
           "service:consumer/app-api",
-          "service:consumer/feed"
+          "service:consumer/feed",
+          "service:consumer/growth-api",
+          "service:consumer/growth-web"
         ]
       },
       "conflicts": 0,

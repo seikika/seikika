@@ -46,6 +46,10 @@ references:
       Apollo Federation, entity field ownership (a field is resolved by one
       subgraph)
     url: https://www.apollographql.com/docs/graphos/schema-design/federated-schemas/entities/intro
+squads:
+  template: ingest
+  token: ingest
+  stack: [service:kumo/ingest, service:kumo/ingest-web]
 teams:
   - {id: cto, title: CTO, type: leadership}
   - {id: ci-platform, title: CI/CD platform, type: platform, parent: cto}
@@ -54,6 +58,7 @@ teams:
     title: Kumo build sub-team
     type: stream-aligned
     parent: kumo
+  - {id: ingest, title: Ingest squad, type: stream-aligned, parent: kumo}
 packages:
   catalog:
     owner: cto
@@ -136,11 +141,17 @@ packages:
             id: "'service:' + record.service"
             set: "{'minutes': record.minutes, 'runner': record.runner}"
 world:
-  gitlab/project: [{path: acme/checkout}, {path: kumo/ingest}]
+  gitlab/project:
+    - {path: acme/checkout}
+    - {path: kumo/ingest}
+    - {path: kumo/ingest-web}
   gitlab-ci/pipeline:
     - {project: acme/checkout, minutes: 7}
     - {project: kumo/ingest, minutes: 9}
-  actions/run: [{service: kumo/ingest, minutes: 31, runner: ubuntu-latest}]
+    - {project: kumo/ingest-web, minutes: 4}
+  actions/run:
+    - {service: kumo/ingest, minutes: 31, runner: ubuntu-latest}
+    - {service: kumo/ingest-web, minutes: 12, runner: ubuntu-latest}
 portals:
   company: {owner: cto, include: [catalog]}
   ci-platform: {owner: ci-platform, parent: company, include: [catalog, ci]}

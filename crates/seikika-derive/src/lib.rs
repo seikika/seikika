@@ -276,6 +276,9 @@ impl<'m> Pipeline<'m> {
         // 1. Map raw records to fragments per source, plus relation edges.
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, String> = HashMap::new();
+        // (entity, source) pairs that may establish identity: the kind's own map rules. An
+        // extension's rules decorate entities and never create them, even from an identity source.
+        let mut identified: HashMap<String, Vec<String>> = HashMap::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
         // borrow the manifest, so an edge allocates only its target.
@@ -350,6 +353,12 @@ impl<'m> Pipeline<'m> {
                     match item {
                         Ok((id, values, rels)) => {
                             kind_of.insert(id.clone(), kind.name.clone());
+                            if rule.namespace.is_none() {
+                                let sources = identified.entry(id.clone()).or_default();
+                                if !sources.contains(&source) {
+                                    sources.push(source.clone());
+                                }
+                            }
                             records_of.entry(id.clone()).or_default().push((
                                 rec.connector.clone(),
                                 rec.kind.clone(),
@@ -399,7 +408,16 @@ impl<'m> Pipeline<'m> {
                 else {
                     return (id, None);
                 };
-                if !kind.identity_from.iter().any(|s| by_source.contains_key(s)) {
+                let established = |s: &String| {
+                    if s == "native" {
+                        by_source.contains_key(s)
+                    } else {
+                        identified
+                            .get(&id)
+                            .is_some_and(|sources| sources.contains(s))
+                    }
+                };
+                if !kind.identity_from.iter().any(established) {
                     return (id, None);
                 }
                 let mut fields = Map::new();

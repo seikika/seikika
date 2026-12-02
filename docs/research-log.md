@@ -758,3 +758,14 @@ product" filter left one card and wrote `?shape=matrix` to the address, a search
 the three-lines scenario, an unmatched search showed the empty-state link, `?shape=platform` on
 load showed four, a click anywhere on a card opened its scenario, and neither theme nor the
 390-pixel phone width scrolled sideways or logged a console error.
+
+All 16 structures now name a full-stack squad (two or more layers each; twelve gained one in their
+own terms, such as a growth squad in the consumer division or an orders squad in a brand) and were
+run with 2, 8, 32 and 64 copies. Every copy validated and scored like its template, no existing
+score moved, no vocabulary finding appeared and every view grew by exactly one squad per squad. At
+64 squads the largest run had 133 portals and took 2.4 s in a debug build; in Chromium the release
+WebAssembly build evaluated the acquisition at 20 squads in 115 ms and at 64 in 241 ms. The CLI
+reproduced the harness's scores and findings for the acquisition at 12 squads and for version skew
+and Spotify at 6, including squads that run their own portals. The test found that an extension's
+map rule reading the identity connector created entities; derive now takes identity only from the
+kind's own rules, and the reference portal's outputs are unchanged.

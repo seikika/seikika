@@ -36,11 +36,16 @@ references:
   - title: >-
       Goold & Campbell, Strategies and Styles (1987), parenting styles from
       financial control to strategic planning
+squads:
+  template: orders
+  token: orders
+  stack: [service:fabrikam/orders, service:fabrikam/orders-portal]
 teams:
   - {id: group, title: Group technology office, type: leadership}
   - {id: northwind, title: Northwind (brand), type: division, parent: group}
   - {id: fabrikam, title: Fabrikam (brand), type: division, parent: group}
   - {id: tailspin, title: Tailspin (brand), type: division, parent: group}
+  - {id: orders, title: Orders squad, type: stream-aligned, parent: fabrikam}
 packages:
   northwind:
     owner: northwind
@@ -145,6 +150,7 @@ world:
   nw-git/customer: [{id: c-1, loyalty: true}]
   fb-gitlab/project:
     - {name: orders, critical: 0, pentested: true}
+    - {name: orders-portal, critical: 0, pentested: true}
     - {name: pricing, critical: 2, pentested: false}
     - {name: edi, critical: 0, pentested: false}
   fb-gitlab/customer: [{id: c-1, limit: 50000}]
@@ -162,7 +168,7 @@ portals:
   tailspin: {owner: tailspin, parent: group, include: [tailspin]}
 assert:
   - name: one list of services across three brands and two forges and a cloud
-    expect: views.group.catalog.Service.size() == 6
+    expect: views.group.catalog.Service.size() == 7
   - name: customer c-1 is two different customers
     expect: >-
       'customer:c-1' in views.group.catalog['Customer@northwind'] &&
@@ -170,7 +176,7 @@ assert:
   - name: three security standards side by side, with their pass rates
     expect: >-
       views.group.scores.map(s, s.scorecard + '=' + string(s.passing) + '/' + string(s.scored)) ==
-        ['fabrikam-appsec=2/3', 'northwind-security=1/2', 'tailspin-edge-security=1/1']
+        ['fabrikam-appsec=3/4', 'northwind-security=1/2', 'tailspin-edge-security=1/1']
   - name: the group owns no standard and imposes none
     expect: >-
       portals.group.includes.size() == 0 && views.group.scores.all(s, s.owner

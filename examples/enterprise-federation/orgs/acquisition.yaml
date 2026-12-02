@@ -51,6 +51,12 @@ references:
     url: https://teamtopologies.com/key-concepts
   - title: Conway's law
     url: https://www.melconway.com/Home/Conways_Law.html
+squads:
+  template: checkout
+  token: checkout
+  stack:
+    - service:acme/commerce/checkout-web
+    - service:acme/commerce/checkout-api
 teams:
   - {id: cto, title: Office of the CTO, type: leadership}
   - {id: ci-platform, title: CI/CD platform, type: platform, parent: cto}

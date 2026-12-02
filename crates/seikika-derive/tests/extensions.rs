@@ -151,3 +151,44 @@ fn duplicate_kinds_name_both_owners() {
         .expect("collision");
     assert!(e.message.contains("group:catalog") && e.message.contains("group:web-monorepo"));
 }
+
+#[test]
+fn an_extension_reading_the_identity_connector_still_creates_nothing() {
+    let mut doc: Value = serde_norway::from_str(PORTAL).unwrap();
+    doc["connectors"][0]["records"] = json!(["service", "annotation"]);
+    doc["kindExtensions"].as_array_mut().unwrap().push(json!({
+        "kind": "Service", "namespace": "notes", "owner": "group:docs",
+        "fields": {"text": {"type": "string"}},
+        "map": [{"from": "inv/annotation", "id": "'service:' + record.service", "set": "{'text': record.text}"}]
+    }));
+    let (m, errors) = validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:#?}");
+    let inputs = InputSnapshot {
+        version: 1,
+        records: vec![
+            record(
+                "inv",
+                "annotation",
+                "1",
+                json!({"service": "checkout", "text": "hi"}),
+            ),
+            record(
+                "inv",
+                "annotation",
+                "2",
+                json!({"service": "ghost", "text": "boo"}),
+            ),
+            record("inv", "service", "1", json!({"name": "checkout"})),
+        ],
+        native: vec![],
+    };
+    let d = FullRecompute.recompute(&m.unwrap(), &inputs);
+    assert_eq!(
+        d.entities["service:checkout"].fields["notes"],
+        json!({"text": "hi"})
+    );
+    assert!(
+        !d.entities.contains_key("service:ghost"),
+        "an extension created an entity"
+    );
+}

@@ -7,6 +7,8 @@
         "lifecycle-declared": {
           "component:mobile/app": "none",
           "component:platform/deployer": "bronze",
+          "component:web/checkout-api": "bronze",
+          "component:web/checkout-app": "bronze",
           "component:web/monorepo": "bronze"
         }
       },
@@ -39,6 +41,8 @@
         "Component@self": [
           "component:mobile/app",
           "component:platform/deployer",
+          "component:web/checkout-api",
+          "component:web/checkout-app",
           "component:web/monorepo"
         ],
         "Component@web/ui-kit": [

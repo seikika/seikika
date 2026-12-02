@@ -47,7 +47,8 @@
       "diagnostics": [],
       "scores": {
         "ci-baseline": {
-          "service:shop/storefront": "gold"
+          "service:shop/storefront": "gold",
+          "service:shop/storefront-api": "gold"
         }
       },
       "valid": true
@@ -59,7 +60,8 @@
         "Service": [
           "service:fin/ledger",
           "service:shop/search",
-          "service:shop/storefront"
+          "service:shop/storefront",
+          "service:shop/storefront-api"
         ]
       },
       "conflicts": 0,
@@ -75,7 +77,8 @@
         "Service": [
           "service:fin/ledger",
           "service:shop/search",
-          "service:shop/storefront"
+          "service:shop/storefront",
+          "service:shop/storefront-api"
         ]
       },
       "conflicts": 0,

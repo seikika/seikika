@@ -39,6 +39,9 @@ pub struct Scenario {
     /// `acquisition`, `region`, `open-source`, `code-structure` or `rollout`.
     #[serde(default)]
     pub grouping: Vec<String>,
+    /// The structure's full-stack squad, and how many of it to run (`crate::squads`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squads: Option<crate::squads::Squads>,
     /// Where the structure comes from.
     #[serde(default)]
     pub references: Vec<Reference>,

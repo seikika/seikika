@@ -7,6 +7,7 @@
         "fabrikam-appsec": {
           "service:fabrikam/edi": "bronze",
           "service:fabrikam/orders": "silver",
+          "service:fabrikam/orders-portal": "silver",
           "service:fabrikam/pricing": "none"
         }
       },
@@ -49,6 +50,7 @@
         "Service": [
           "service:fabrikam/edi",
           "service:fabrikam/orders",
+          "service:fabrikam/orders-portal",
           "service:fabrikam/pricing",
           "service:northwind/loyalty",
           "service:northwind/shop",

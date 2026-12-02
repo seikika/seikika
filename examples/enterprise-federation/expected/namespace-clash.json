@@ -6,7 +6,8 @@
       "scores": {
         "ci-baseline": {
           "service:acme/checkout": "bronze",
-          "service:kumo/ingest": "bronze"
+          "service:kumo/ingest": "bronze",
+          "service:kumo/ingest-web": "bronze"
         }
       },
       "valid": true
@@ -31,7 +32,8 @@
       "scores": {
         "ci-baseline": {
           "service:acme/checkout": "bronze",
-          "service:kumo/ingest": "bronze"
+          "service:kumo/ingest": "bronze",
+          "service:kumo/ingest-web": "bronze"
         }
       },
       "valid": true
@@ -54,7 +56,8 @@
       "catalog": {
         "Service": [
           "service:acme/checkout",
-          "service:kumo/ingest"
+          "service:kumo/ingest",
+          "service:kumo/ingest-web"
         ]
       },
       "conflicts": 0,
@@ -67,10 +70,11 @@
       "catalog": {
         "Service": [
           "service:acme/checkout",
-          "service:kumo/ingest"
+          "service:kumo/ingest",
+          "service:kumo/ingest-web"
         ]
       },
-      "conflicts": 1,
+      "conflicts": 2,
       "findings": [
         "error namespace.clash Service"
       ],

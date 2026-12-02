@@ -21,6 +21,10 @@ function owners(r: (typeof list)[number]['result']) {
   const ids = [...new Set(Object.values(r.packages).map((p) => p.team))];
   return ids.map((id) => r.teams[id]).filter(Boolean);
 }
+/** The scenario's full-stack squad team, for its card. */
+function r(s: (typeof list)[number]) {
+  return { squad: s.result.squads ? s.result.teams[s.result.squads.template] : undefined };
+}
 function searchText(r: (typeof list)[number]['result']) {
   return [r.title, r.pattern, r.summary, r.recognize, ...r.grouping.map((g) => GROUPINGS[g] ?? g),
     ...r.capabilities.map((c) => CAPABILITIES[c] ?? c),
@@ -80,6 +84,13 @@ function searchText(r: (typeof list)[number]['result']) {
             {owners(s.result).slice(0, 4).map((t) => <span class="fed-type-chip" data-type={t.type}>{t.title}</span>)}
             {owners(s.result).length > 4 && <span>+{owners(s.result).length - 4}</span>}
           </div>
+          {s.result.squads && r(s).squad && (
+            <div class="owners">
+              <span>Full-stack squad</span>
+              <span class="fed-type-chip" data-type={r(s).squad!.type}>{r(s).squad!.title}</span>
+              <span>holds from 1 to 64 copies</span>
+            </div>
+          )}
           <div class="foot">
             <span>{s.result.teamOrder.length} teams</span>
             <span>{Object.keys(s.result.portals).length} portals</span>

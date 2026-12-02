@@ -40,6 +40,10 @@ references:
     url: https://www.jfokus.se/jfokus13/preso/jf13_ScalingAgile.pdf
   - title: Atlassian, Discover the Spotify model
     url: https://www.atlassian.com/agile/agile-at-scale/spotify
+squads:
+  template: player
+  token: player
+  stack: [service:player-api, service:player-web]
 teams:
   - {id: rnd, title: R&D, type: leadership}
   - {id: listening, title: Listening tribe, type: division, parent: rnd}

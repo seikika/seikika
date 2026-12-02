@@ -6,6 +6,7 @@
       "scores": {
         "ccpa": {
           "service:checkout": "bronze",
+          "service:checkout-web": "bronze",
           "service:loyalty": "skipped",
           "service:rewards-jp": "skipped"
         }
@@ -17,6 +18,7 @@
       "scores": {
         "pdpa": {
           "service:checkout": "bronze",
+          "service:checkout-web": "bronze",
           "service:loyalty": "skipped",
           "service:rewards-jp": "none"
         }
@@ -28,6 +30,7 @@
       "scores": {
         "gdpr": {
           "service:checkout": "silver",
+          "service:checkout-web": "silver",
           "service:loyalty": "bronze",
           "service:rewards-jp": "skipped"
         }
@@ -45,6 +48,7 @@
       "catalog": {
         "Service": [
           "service:checkout",
+          "service:checkout-web",
           "service:loyalty",
           "service:rewards-jp"
         ]

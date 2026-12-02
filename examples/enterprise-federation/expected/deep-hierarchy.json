@@ -7,6 +7,7 @@
         "security-baseline": {
           "service:acme/consumer/app": "bronze",
           "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
           "service:acme/consumer/payments/settlement-api": "none",
           "service:acme/enterprise/erp": "bronze"
         }
@@ -19,11 +20,13 @@
         "consumer-ux": {
           "service:acme/consumer/app": "bronze",
           "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped",
           "service:acme/consumer/payments/settlement-api": "skipped"
         },
         "security-baseline": {
           "service:acme/consumer/app": "bronze",
           "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
           "service:acme/consumer/payments/settlement-api": "none"
         }
       },
@@ -33,19 +36,23 @@
       "diagnostics": [],
       "scores": {
         "alert-latency": {
-          "service:acme/consumer/payments/fraud-api": "bronze"
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
         },
         "consumer-ux": {
-          "service:acme/consumer/payments/fraud-api": "skipped"
+          "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped"
         },
         "pci-dss": {
-          "service:acme/consumer/payments/fraud-api": "bronze"
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
         },
         "reconciliation": {
           "ledger:card-settlements": "bronze"
         },
         "security-baseline": {
-          "service:acme/consumer/payments/fraud-api": "bronze"
+          "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze"
         }
       },
       "valid": true
@@ -55,14 +62,17 @@
       "scores": {
         "consumer-ux": {
           "service:acme/consumer/payments/fraud-api": "skipped",
+          "service:acme/consumer/payments/fraud-console": "skipped",
           "service:acme/consumer/payments/settlement-api": "skipped"
         },
         "pci-dss": {
           "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
           "service:acme/consumer/payments/settlement-api": "bronze"
         },
         "security-baseline": {
           "service:acme/consumer/payments/fraud-api": "bronze",
+          "service:acme/consumer/payments/fraud-console": "bronze",
           "service:acme/consumer/payments/settlement-api": "none"
         }
       },
@@ -94,6 +104,7 @@
         "Service": [
           "service:acme/consumer/app",
           "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
           "service:acme/consumer/payments/settlement-api",
           "service:acme/enterprise/erp"
         ]
@@ -116,6 +127,7 @@
         "Service": [
           "service:acme/consumer/app",
           "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
           "service:acme/consumer/payments/settlement-api"
         ]
       },
@@ -136,6 +148,7 @@
         ],
         "Service": [
           "service:acme/consumer/payments/fraud-api",
+          "service:acme/consumer/payments/fraud-console",
           "service:acme/consumer/payments/settlement-api"
         ]
       },

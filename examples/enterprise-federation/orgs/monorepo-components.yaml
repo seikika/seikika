@@ -48,6 +48,10 @@ references:
     url: https://backstage.io/docs/features/software-catalog/system-model/
   - title: Seikika component portals in a monorepo
     url: https://github.com/seikika/seikika/blob/main/docs/design/component-portals.md
+squads:
+  template: checkout
+  token: checkout
+  stack: [component:web/checkout-app, component:web/checkout-api]
 teams:
   - {id: cto, title: CTO, type: leadership}
   - {id: platform, title: Platform, type: platform, parent: cto}
@@ -57,6 +61,7 @@ teams:
     type: stream-aligned
     parent: web
   - {id: mobile, title: Mobile, type: stream-aligned, parent: cto}
+  - {id: checkout, title: Checkout squad, type: stream-aligned, parent: web}
 packages:
   platform-catalog:
     owner: platform
@@ -133,6 +138,8 @@ world:
     - {path: web/monorepo, lifecycle: production}
     - {path: platform/deployer, lifecycle: production}
     - {path: mobile/app}
+    - {path: web/checkout-app, lifecycle: production}
+    - {path: web/checkout-api, lifecycle: production}
   storybook/story:
     - {name: button, stories: 6, props: 9}
     - {name: date-picker, stories: 0, props: 14}
@@ -154,7 +161,7 @@ assert:
   - name: the root keeps deployables and React components apart
     expect: >-
       views.company.terms.Component.meaning == 'distinct' &&
-      views.company.catalog['Component@self'].size() == 3 &&
+      views.company.catalog['Component@self'].size() == 5 &&
       views.company.catalog['Component@web/ui-kit'].size() == 2
   - name: the same id in two meanings is two entities, not one
     expect: >-
@@ -163,7 +170,7 @@ assert:
   - name: the platform's lifecycle scorecard never scores a button
     expect: >-
       views.company.scores.filter(s, s.scorecard ==
-      'lifecycle-declared')[0].results.size() == 3
+      'lifecycle-declared')[0].results.size() == 5
   - name: the near-miss Components is flagged for someone to decide
     expect: >-
       views.company.findings.exists(f, f.code == 'term.near' &&

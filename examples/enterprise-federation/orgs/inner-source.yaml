@@ -44,6 +44,10 @@ references:
     url: https://patterns.innersourcecommons.org/
   - title: Seikika federation design, graduation worked example
     url: https://github.com/seikika/seikika/blob/main/docs/design/federation.md#6-graduation-a-worked-example-codeowners-quality
+squads:
+  template: refunds
+  token: refunds
+  stack: [repo:pay/refunds, repo:pay/refunds-web]
 teams:
   - {id: company, title: Company, type: leadership}
   - id: payments
@@ -123,10 +127,12 @@ world:
   gitlab/project:
     - {path: pay/checkout, team: checkout}
     - {path: pay/refunds, team: refunds}
+    - {path: pay/refunds-web, team: refunds}
     - {path: web/search, team: search}
   gitlab/codeowners:
     - {project: pay/checkout, owners: ["@acme/checkout", "@acme/payments-sre"]}
     - {project: pay/refunds, owners: ["@dana"]}
+    - {project: pay/refunds-web, owners: ["@acme/refunds"]}
     - {project: web/search, owners: ["@acme/search"]}
 portals:
   company: {owner: company, include: [catalog]}

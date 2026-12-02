@@ -14,7 +14,8 @@
       "diagnostics": [],
       "scores": {
         "maturity": {
-          "project:operator": "sandbox"
+          "project:operator": "sandbox",
+          "project:operator-console": "sandbox"
         }
       },
       "valid": true
@@ -25,6 +26,7 @@
         "maturity": {
           "project:charts": "graduated",
           "project:operator": "sandbox",
+          "project:operator-console": "sandbox",
           "project:tracing": "none"
         }
       },
@@ -46,6 +48,7 @@
         "Project": [
           "project:charts",
           "project:operator",
+          "project:operator-console",
           "project:tracing"
         ],
         "Release@charts": [

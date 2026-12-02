@@ -41,6 +41,10 @@ references:
     url: https://teamtopologies.com/key-concepts
   - title: Martin Fowler, Team Topologies
     url: https://martinfowler.com/bliki/TeamTopologies.html
+squads:
+  template: search
+  token: search
+  stack: [service:search/web, service:search/indexer]
 teams:
   - {id: cto, title: CTO, type: leadership}
   - {id: platform, title: Developer platform, type: platform, parent: cto}
