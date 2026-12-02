@@ -13,6 +13,8 @@ import { ringWhy, ringWords, shortWhy, trackSlots } from "../lib/status";
 import { prose, rich } from "../lib/text";
 import { furthestTrack, standingChip, trackColor, trackKey, trackStats, tracksSorted } from "../lib/tracks";
 import { firstSentence, plural } from "../lib/words";
+import { roleNote } from "../lib/role-mark";
+import { scorecardRole } from "@seikika/ui/standard-role";
 
 // The ring is a share at the top level; entities still at none are the other half of the story.
 function atNone(t) {
@@ -246,6 +248,7 @@ export const tracksViews = {
           "section",
           {},
           el("div", { className: "head" }, el("h2", { textContent: "Scorecards" }), el("span", { className: "sub", textContent: "Lowest level first" })),
+          roleNote(rows.map(function (r) { return scorecardRole(r.sc); })),
           levelLegend(D, rows),
           this.scorecardTable(D, rows, true),
         ),

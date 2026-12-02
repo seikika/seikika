@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { META_SUBJECT_KINDS, ROLE, ROLE_ICON, roleForEntity, roleFromId, scorecardRole } from "./src/standard-role.ts";
+
+test("a scorecard on a rule is a meta-standard and a scorecard on a page is a standard", () => {
+  assert.equal(scorecardRole({ kind: "Rule" }), "meta");
+  assert.equal(scorecardRole({ kind: "Scorecard" }), "meta");
+  assert.equal(scorecardRole({ kind: "SitePage" }), "standard");
+  assert.equal(scorecardRole({ kind: "Crate" }), "standard");
+  assert.equal(scorecardRole({ kind: "Product", compare: { subject: "seikika" } }), null);
+  assert.equal(scorecardRole(undefined), null);
+});
+
+test("every meta subject kind is classified, and a review of the work is not", () => {
+  for (const kind of META_SUBJECT_KINDS) assert.equal(scorecardRole({ kind }), "meta");
+  assert.equal(scorecardRole({ kind: "Crate" }), "standard");
+});
+
+test("a rule entity follows its scorecard, and a page has no role", () => {
+  const cards = {
+    "meta-rule": { kind: "Rule" },
+    "maintainer-site": { kind: "SitePage" },
+    "review-crate": { kind: "Crate" },
+  };
+  assert.equal(roleFromId(cards, "rule:seikika/meta-rule/tested"), "meta");
+  assert.equal(roleFromId(cards, "rule:seikika/maintainer-site/titled"), "standard");
+  assert.equal(roleFromId(cards, "scorecard:seikika/meta-rule"), "meta");
+  assert.equal(roleFromId(cards, "rule:seikika/review-crate/assessed"), "standard");
+  assert.equal(roleFromId(cards, "site-page:npm/site/src/content/docs/concepts/scorecards.md"), null);
+  assert.equal(roleForEntity({
+    scorecards: cards,
+    metaDetails: { "@scorecard:seikika/meta-rule": { kind: "Scorecard", name: "meta-rule" } },
+  }, "@scorecard:seikika/meta-rule"), "meta");
+});
+
+test("the two marks use different words and different icons", () => {
+  assert.equal(ROLE.standard.label, "Standard");
+  assert.equal(ROLE.meta.label, "Meta-standard");
+  assert.notEqual(ROLE.standard.detail, ROLE.meta.detail);
+  assert.equal(ROLE_ICON.standard.length, 1);
+  assert.equal(ROLE_ICON.meta[0].tag, "rect");
+  assert.match(ROLE_ICON.meta[1].attrs.d, /M4 3\.2/);
+  assert.match(ROLE_ICON.standard[0].attrs.d, /M3\.2 1\.5/);
+});

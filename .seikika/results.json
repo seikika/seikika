@@ -5016,7 +5016,7 @@
       "doc:docs/decisions/D01M8TTFW0T8VQJPAX7NJAGEJG2.md": {
         "level": "skipped"
       },
-      "doc:docs/decisions/D01M8VRYSQN2FXT38V61ZXJZSGP.md": {
+      "doc:docs/decisions/D01M8VJY642P77N0NA8YQFRPZVC.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -6284,6 +6284,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/scorecards.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/concepts/standards-and-meta-standards.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/connectors/cloudflare/example.md": {

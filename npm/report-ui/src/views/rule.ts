@@ -10,6 +10,8 @@ import { ruleTitle } from "../lib/rules";
 import { isPassing } from "../lib/status";
 import { rich } from "../lib/text";
 import { fmt, plural } from "../lib/words";
+import { roleMark } from "../lib/role-mark";
+import { scorecardRole } from "@seikika/ui/standard-role";
 
 export const ruleViews = {
   rule(D: ReportData, S: Summary, scName, ruleName) {
@@ -106,7 +108,7 @@ export const ruleViews = {
       el(
         "div",
         { className: "ehead" },
-        el("div", {}, el("h2", { textContent: ruleTitle(scName, ruleName), tabIndex: -1 }), el("div", { className: "sub" }, el("code", { className: "rid", textContent: ruleName }), " · a rule of ", link("scorecard/" + enc(scName), "", title(D, scName)), def.level ? el("span", {}, " · needed for ", badge(def.level)) : null)),
+        el("div", {}, el("h2", { textContent: ruleTitle(scName, ruleName), tabIndex: -1 }), el("div", { className: "sub" }, roleMark(scorecardRole(sc)), " ", el("code", { className: "rid", textContent: ruleName }), " · a rule of ", link("scorecard/" + enc(scName), "", title(D, scName)), def.level ? el("span", {}, " · needed for ", badge(def.level)) : null), scorecardRole(sc) === "meta" ? el("p", { textContent: "A failure here is about the standard's form. The work that standard rates can still fail." }) : scorecardRole(sc) === "standard" ? el("p", { textContent: "A failure here is about the work this standard rates." }) : null),
         basisBadge(b),
       ),
       def.rationale || (def.links || []).length

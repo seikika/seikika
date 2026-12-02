@@ -5,6 +5,8 @@ description: Understand how rules become levels and how a baseline catches regre
 
 A scorecard groups rules for one kind of catalog entity, such as a repository or a document. If a repository passes every bronze rule and fails one silver rule, its level is bronze. A level requires every rule at that level and below to pass.
 
+Some scorecards rate the work. Others rate those scorecards. The report marks them differently, so a gold medal on a rule is not read as a pass for the page that rule checks. [Standards and meta-standards](/concepts/standards-and-meta-standards/)
+
 Each rule declares a check and can explain why the rule matters, what evidence to report, and what to fix. For example, the starter's `links-resolve` rule checks whether a Markdown file links to files that exist. If it fails, the report lists the missing paths.
 
 | Result | Meaning |

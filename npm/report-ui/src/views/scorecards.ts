@@ -11,12 +11,14 @@ import { el, enc, KNOWN, link } from "../lib/dom";
 import { kindCount, kindTitle } from "../lib/kinds";
 import { ONLY_LEVEL, fill } from "../lib/levels";
 import { capsRepo, isTop, shortId, title } from "../lib/rings";
+import { roleMark, roleNote } from "../lib/role-mark";
 import { trackPath } from "../lib/routes";
 import { LADDER, floorOf, floorPill, isComparative, memberLinks, ruleLink, ruleTitle } from "../lib/rules";
 import { blockers, isFailing, isPassing } from "../lib/status";
 import { rich, richCards } from "../lib/text";
 import { trackStats, trackTitle, tracksSorted, unassessedIn, unassessedNote } from "../lib/tracks";
 import { fmt, plural, scPurpose, whyFirst } from "../lib/words";
+import { scorecardRole } from "@seikika/ui/standard-role";
 
 export const scorecardsViews = {
   scorecardIndex(D: ReportData, S: Summary, query) {
@@ -72,7 +74,7 @@ export const scorecardsViews = {
       var purpose = scPurpose(r.sc);
       return link("scorecard/" + enc(r.name), "sc-row", [
         medal(floor || "not scored", 26),
-        el("div", { className: "sc-name" }, ...cardName(D, r.name)),
+        el("div", { className: "sc-name" }, ...cardName(D, r.name), roleMark(scorecardRole(r.sc))),
         el("div", { className: "sc-dist" }, barEl(splitUnassessed(D, r.name, r.parts)), el("small", {}, ...scCaption(D, r))),
         el("div", { className: "sc-weak" }, floor ? floorPill(D, r.name) : el("span", { className: "sub", textContent: "not scored" }), r.none ? el("small", { className: "bad", textContent: fmt(r.none) + " at none" }) : floor && capsRepo(D, r.name, floor) ? el("small", { className: "capnote" }, lockIcon(), " at its top level, so it caps the repository") : floor && isTop(D, r.name, floor) && !ONLY_LEVEL.has(floor) ? el("small", { className: "topmark", textContent: "✓ top level" }) : null),
         purpose ? el("span", { className: "sc-why", textContent: purpose }) : null,
@@ -220,7 +222,8 @@ export const scorecardsViews = {
       { className: "sc-index" },
       el("div", { className: "head" }, el("h2", { textContent: "Scorecards" }), el("span", { className: "sub", textContent: plural(standards.length, "scorecard") + (groups.length > 1 ? " in " + plural(groups.length, "group") : "") })),
       debtSummary,
-      el("p", { className: "lede" }, "Each scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. " + (Object.keys(D.tracks || {}).length ? "They are grouped by track, the line of work each one serves. " : "") + "Open one for its failures, entities and what each level needs.", factors ? el("span", {}, " The " + plural(factors, "comparison factor") + " against a rival are on ", link("compare", "", "the Compare tab"), ".") : null),
+      el("p", { className: "lede" }, "Each scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. A standard's medal is about that work. A meta-standard's medal is about whether the standard is well-formed. " + (Object.keys(D.tracks || {}).length ? "They are grouped by track, the line of work each one serves. " : "") + "Open one for its failures, entities and what each level needs.", factors ? el("span", {}, " The " + plural(factors, "comparison factor") + " against a rival are on ", link("compare", "", "the Compare tab"), ".") : null),
+      roleNote(standards.map(function (r) { return scorecardRole(r.sc); })),
       noFacts(S) ? el("div", { className: "next", style: "margin:8px 0" }, el("b", { textContent: "Nothing is scored yet. Next: " }), "run ", el("code", { textContent: "seikika doctor" }), " to see which connector or tool is missing, then ", el("code", { textContent: "seikika report" }), " again.") : null,
       anyScored ? el("details", { className: "keyd", open: !matchMedia("(max-width:640px)").matches }, el("summary", { textContent: "How to read the bars" }), levelLegend(D, standards)) : null,
       el("label", { className: "sc-search" }, el("span", { className: "sub" }, "Filter scorecards"), search),
@@ -817,6 +820,7 @@ export const scorecardsViews = {
         .filter(Boolean),
     );
     var owner = sc.owner ? sc.owner.replace(/^group:/, "") : "";
+    var roleHere = isComparative(D, active) ? null : scorecardRole(sc);
     var hStand = el("h3", { textContent: "What holds it where it is", tabIndex: -1 });
     var hFail = el("h3", { textContent: scored.length ? "Most common failures, at any level" : "Nothing has failed or passed", tabIndex: -1 });
     var hNeeds = el("h3", { textContent: "What each level needs (each level also needs the ones below)", tabIndex: -1 });
@@ -927,12 +931,14 @@ export const scorecardsViews = {
         el(
           "div",
           { className: "sub" },
-          "Rates every " + kindTitle(D, sc.kind).replace(/^[A-Z](?=[a-z]|$)/, function (c) {
+          roleMark(roleHere),
+          (roleHere ? " " : "") + "Rates every " + kindTitle(D, sc.kind).replace(/^[A-Z](?=[a-z]|$)/, function (c) {
             return c.toLowerCase();
           }) + (owner ? " · owned by " + owner : ""),
           sc.track ? el("span", {}, " · track ", link(trackPath(D, sc.track), "", trackTitle(D, sc.track))) : null,
           basisInline(basisCounts(sc.rules)),
         ),
+        roleHere === "meta" ? el("p", { className: "sub", textContent: "Gold means well-formed, not that the work passed." }) : roleHere === "standard" ? el("p", { className: "sub", textContent: "The level is about that work." }) : null,
         isComparative(D, active) ? el("div", { className: "callout" }, el("span", {}, "This scorecard compares products rather than levelling them. ", link("compare/" + enc(active), "", "See how they stand →"))) : null,
         basisInline(basisCounts(sc.rules)) ? null : basisKey(basisCounts(sc.rules)),
         standNotes.length ? hStand : null,

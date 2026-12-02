@@ -2,7 +2,9 @@
 import { computed } from "vue";
 import { entityOverview } from "@seikika/ui/entity";
 import EntityPage from "@seikika/ui/components/EntityPage.vue";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { roleForEntity, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
 import CatalogEntityContext from "./CatalogEntityContext.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import ReportContent from "./ReportContent.vue";
@@ -26,6 +28,11 @@ const facts = computed(() => props.data.entities?.[props.id]);
 const hasFields = computed(() => Boolean(facts.value && Object.keys(facts.value.fields).length));
 const hasRelations = computed(() => Boolean(facts.value?.relations?.in.length || facts.value?.relations?.out.length));
 const offers = computed(() => props.data.actions?.some(action => action.entities.includes(props.id)));
+function roleOf(name: string): StandardRole | null {
+  return scorecardRole(props.data.scorecards[name]);
+}
+const entityRole = computed(() => (kind.value === "Scorecard" || kind.value === "Rule") ? roleForEntity(props.data, props.id) : null);
+const metaScores = computed(() => scores.value.some(name => roleOf(name) === "meta"));
 function scoringDetails() {
   const content = buildView(props.data, props.summary, { mode: "entity", id: props.id });
   content.querySelector(":scope > .crumb")?.remove();
@@ -47,6 +54,9 @@ function scoringDetails() {
           </p>
           <p v-if="entitySource(data, id)" class="sub">{{ entitySource(data, id) }}</p>
           <p v-if="overview.description">{{ overview.description }}</p>
+          <p v-if="entityRole === 'meta'">This is a meta-standard. Gold means it is well-formed, not that the work has passed.</p>
+          <p v-else-if="entityRole === 'standard'">This is a standard. A medal on this page from another scorecard is about this standard, not about the work it rates.</p>
+          <RoleMark v-if="entityRole" :role="entityRole" />
         </template>
       </EntityPage>
       <a v-if="offers" :href="'#actions?entity=' + encodeURIComponent(id)">Preview actions for this entity</a>
@@ -55,8 +65,10 @@ function scoringDetails() {
     <CatalogEntityContext :id="id" :data="data" />
     <SectionCard v-if="showScores && scores.length" class="report-catalog-scores"
       :title="kind === 'Scorecard' ? 'How this scorecard is evaluated' : 'Catalog scorecards'">
+      <p v-if="metaScores" class="sub">These results are meta-standards. Gold means this standard is well-formed, not that the work it rates has passed.</p>
       <ul>
         <li v-for="name in scores" :key="name">
+          <RoleMark v-if="roleOf(name)" :role="roleOf(name) || 'standard'" />
           <a :href="'#' + (data.comparisons?.[name] ? 'compare/' : 'scorecard/') + encodeURIComponent(name)">{{ title(data, name) }}</a>
         </li>
       </ul>
