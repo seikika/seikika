@@ -1517,7 +1517,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika tools config --for <INSTALLER> [PATH]"
+      "usage": "seikika tools config [OPTIONS] [PATH]"
     },
     {
       "name": "tools coverage runs",

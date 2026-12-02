@@ -176,3 +176,29 @@ fn report_warns_about_tools_off_their_pins() {
     assert!(!fixtures.contains("WARN  WRONG"), "{fixtures}");
     std::fs::remove_dir_all(root).unwrap();
 }
+
+/// `tools config` without `--for` names the installer the repository already uses, and the
+/// command for it, instead of clap's bare usage line (#318).
+#[test]
+fn config_without_for_names_this_repositorys_installer() {
+    let root = repo("config-installer");
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    let portal = root.join(".seikika");
+    let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
+    assert!(!ok);
+    assert!(
+        out.contains("--for names the installer whose input to print: mise, aqua or pypi"),
+        "{out}"
+    );
+    write(&root, "aqua.yaml", "packages: []\n");
+    let (ok, out) = seikika(&["tools", "config", portal.to_str().unwrap()]);
+    assert!(!ok);
+    assert!(
+        out.contains("this repository uses aqua (")
+            && out.contains("aqua.yaml): seikika tools config --for aqua "),
+        "{out}"
+    );
+    let (ok, out) = seikika(&["tools", "config", "--for", "aqua", portal.to_str().unwrap()]);
+    assert!(ok, "{out}");
+    std::fs::remove_dir_all(root).unwrap();
+}
