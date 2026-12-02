@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 174cf9fde118
+subjectHash: 73e9bb723824
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer, claude-code, cursor-agent]
