@@ -86,6 +86,14 @@ class LineCoverageTest(unittest.TestCase):
             "uncoveredLineCount": 1,
         }])
 
+    def test_python_job_calls_the_coverage_cli(self):
+        from py_coverage import coverage_argv
+
+        # pipx (pages CI) and pip install the console script. python -m coverage
+        # only sees a module in that interpreter, so a pipx install reports
+        # "No module named coverage".
+        self.assertEqual(coverage_argv(), ["coverage"])
+
 
 if __name__ == "__main__":
     unittest.main()

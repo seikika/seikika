@@ -21,13 +21,27 @@ PIN = "7.18.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def coverage_argv() -> list[str]:
+    """The coverage console script.
+
+    pip, pipx, uv and mise install `coverage` on PATH. `python -m coverage`
+    only imports the module into that interpreter, which a pipx install
+    (the pages job) does not do.
+    """
+    return ["coverage"]
+
+
+def run_coverage(args: list[str]) -> subprocess.CompletedProcess[str]:
+    command = coverage_argv() + args
+    try:
+        return subprocess.run(command, capture_output=True, text=True)
+    except FileNotFoundError:
+        return subprocess.CompletedProcess(command, 127, "", "not installed")
+
+
 def main() -> int:
     os.chdir(ROOT)
-    probe = subprocess.run(
-        [sys.executable, "-m", "coverage", "--version"],
-        capture_output=True,
-        text=True,
-    )
+    probe = run_coverage(["--version"])
     version = (probe.stdout + probe.stderr).strip()
     if probe.returncode != 0 or PIN not in version:
         print(
@@ -39,28 +53,24 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="seikika-py-cov-") as tmp:
         data = Path(tmp) / ".coverage"
         lcov = Path(tmp) / "coverage.lcov"
-        run = subprocess.run(
+        run = run_coverage(
             [
-                sys.executable, "-m", "coverage", "run",
+                "run",
                 "--data-file", str(data),
                 "--include", "packages/infrastructure/collect.py",
                 "packages/infrastructure/tests/test_collector.py",
             ],
-            capture_output=True,
-            text=True,
         )
         if run.returncode != 0:
             sys.stderr.write(run.stdout)
             sys.stderr.write(run.stderr)
             return run.returncode
-        exported = subprocess.run(
+        exported = run_coverage(
             [
-                sys.executable, "-m", "coverage", "lcov",
+                "lcov",
                 "--data-file", str(data),
                 "-o", str(lcov),
             ],
-            capture_output=True,
-            text=True,
         )
         if exported.returncode != 0:
             sys.stderr.write(exported.stdout)
