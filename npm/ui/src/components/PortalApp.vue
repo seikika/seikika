@@ -126,7 +126,8 @@ onUnmounted(() => {
         :snapshot="snapshot" @refreshed="reload" />
     </template>
     <template #overview="{ data, summary }">
-      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" @update="update" />
+      <PortalTeams v-if="!guest" :visible-entities="summary.kindOf" :snapshot="data.snapshot" :portal="data.portal" :viewer="data.viewer"
+        :scorecard-titles="Object.fromEntries(Object.entries(data.scorecards).map(([name, card]) => [name, card.title || name]))" @update="update" />
     </template>
   </ReportApp>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DataValue from "@seikika/ui/components/DataValue.vue";
+import DataGrid from "@seikika/ui/components/DataGrid.vue";
+import type { DataGridColumn } from "@seikika/ui/data-grid";
+import { useGridView } from "@seikika/ui/grid-view";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ReportData } from "@seikika/astro-report/types";
@@ -62,6 +64,58 @@ const items = computed(() => {
 });
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
 const entries = (record: Record<string, Json> | undefined) => Object.entries(record ?? {});
+const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
+const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
+  grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
+}));
+
+interface SearchRow {
+  id: string;
+  label: string;
+  href: string;
+  context?: string;
+  title: string;
+  source: string;
+  owner: string;
+  ownerHref?: string;
+  ownerContext?: string;
+}
+function fieldText(value: unknown) {
+  const mark = value as { redacted?: boolean; visible_to?: string; reason?: string } | null;
+  if (mark && typeof mark === "object" && mark.redacted) {
+    return mark.visible_to ? "Visible to " + mark.visible_to : mark.reason ?? "Permission required";
+  }
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+const showSource = computed(() => Boolean(props.projected?.sources));
+const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: string; label?: string; fields?: Record<string, unknown> }) => {
+  const fields = entity.fields ?? {};
+  const ownership = fields.ownership as { owner?: unknown; status?: unknown } | undefined;
+  const owner = fieldText(ownership?.owner ?? fields.owner);
+  const label = entity.label ?? entity.id;
+  return {
+    id: entity.id,
+    label,
+    href: entityLink(entity.id),
+    context: label === entity.id ? undefined : entity.id,
+    title: fieldText(fields.title ?? fields.displayName),
+    source: props.projected?.sources?.[props.projected.entitySources?.[entity.id]?.source ?? "local"]?.title ?? props.projected?.portal ?? "",
+    owner,
+    ownerHref: /^[a-z][a-z0-9-]*:(?!\/\/)[^\s]+$/i.test(owner) ? entityLink(owner) : undefined,
+    ownerContext: typeof ownership?.status === "string" ? ownership.status : undefined,
+  };
+}));
+const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
+  const columns: DataGridColumn<SearchRow>[] = [
+    { id: "entity", header: "Entity", group: "Match", size: 170, groupable: false, value: row => row.label, href: row => row.href, context: row => row.context },
+  ];
+  if (!guest.value) columns.push({
+    id: "owner", header: "Owner", group: "Match", size: 160, value: row => row.owner, href: row => row.ownerHref, context: row => row.ownerContext,
+  });
+  columns.push({ id: "title", header: "Title", group: "Detail", size: 160, groupable: false, value: row => row.title });
+  if (showSource.value) columns.push({ id: "source", header: "Publisher", group: "Detail", size: 160, value: row => row.source });
+  return columns;
+});
 </script>
 
 <template>
@@ -75,23 +129,13 @@ const entries = (record: Record<string, Json> | undefined) => Object.entries(rec
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
-      <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? " shown; there may be more matches, so refine your search" : "" }}.</p>
-      <p v-if="items.length" class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
-      <div v-if="items.length" class="portal-table-wrap" role="region" aria-label="Search results" tabindex="0">
-      <table class="portal-table">
-        <thead><tr><th>Entity</th><th v-if="projected?.sources">Source</th><th>Title</th><th v-if="!guest">Owner</th></tr></thead>
-        <tbody>
-          <tr v-for="entity in items" :key="entity.id">
-            <td><a :href="entityLink(entity.id)">{{ entity.label ?? entity.id }}</a></td>
-            <td v-if="projected?.sources">{{ projected.sources[projected.entitySources?.[entity.id]?.source ?? 'local']?.title }}</td>
-            <td><DataValue :value="entity.fields.title ?? entity.fields.displayName" /></td>
-            <td v-if="!guest">
-              <DataValue :value="entity.fields.ownership?.owner ?? entity.fields.owner" :entity-href="entityLink" />
-              <span v-if="entity.fields.ownership?.status" class="sub"> ({{ entity.fields.ownership.status }})</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? ". There may be more matches, so refine your search" : "" }}. {{ guest ? "Group by publisher" : "The owner is beside the entity. Group by publisher or owner" }}; this browser keeps that layout.</p>
+      <button v-if="items.length" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
+      <div v-if="items.length" role="region" aria-label="Search results">
+        <DataGrid :columns="searchColumns" :rows="searchRows" :row-key="row => row.id"
+          :caption="items.length + (items.length === 1 ? ' search result' : ' search results')" leaf-noun="results"
+          v-model:grouping="searchGrouping" v-model:column-order="searchOrder"
+          v-model:column-visibility="searchVisibility" v-model:pinned="searchPinned" />
       </div>
     </SectionCard>
     <template v-else>

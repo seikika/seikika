@@ -52,6 +52,18 @@ body { margin: 0; }
   overflow-wrap: anywhere;
 }
 .portal-table th { white-space: nowrap; overflow-wrap: normal; }
+.portal-reset {
+  margin-block: 0 8px;
+  min-block-size: 36px;
+  padding: 4px 10px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.portal-reset:hover { background: var(--accent-bg); }
 .portal-entity-tools { margin-block: 12px 18px; }
 .portal-entity-tools summary { cursor: pointer; }
 .portal-problem {

@@ -1,6 +1,17 @@
 /** How a group row combines the leaf values in one column. */
 export type DataGridAggregate = "count" | "sum-series";
 
+/** How a leaf cell is drawn. `text` is the default. */
+export type DataGridPresentation = "text" | "level" | "status";
+
+/** One column in the initial sort. Later header clicks replace it. */
+export interface DataGridSort {
+  /** Column id. */
+  id: string;
+  /** Descending order. */
+  desc?: boolean;
+}
+
 /**
  * One leaf column in a data grid.
  *
@@ -27,6 +38,19 @@ export interface DataGridColumn<T> {
   context?: (row: T) => string | undefined;
   /** Group-row reduction. Omit it for a label column. */
   aggregate?: DataGridAggregate;
+  /**
+   * Comparison key when the displayed value would sort in the wrong order,
+   * such as a formatted date or a level name. Missing keys sort last.
+   */
+  sortValue?: (row: T) => string | number | undefined;
+  /** First header click sorts descending. Use it for dates. */
+  sortDescFirst?: boolean;
+  /** Cell drawing. `level` uses the score badge. `status` uses a tinted word. */
+  presentation?: DataGridPresentation;
+  /** Status key for a `status` cell, such as `pass`, `fail`, or `recorded`. */
+  status?: (row: T) => string | undefined;
+  /** Machine-readable instant for a `<time>` element. The cell still shows `value`. */
+  time?: (row: T) => string | undefined;
   /** When false, the column starts hidden and can be added from the column menu. */
   visible?: boolean;
   /** When false, readers cannot group by this column. */

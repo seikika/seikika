@@ -21,7 +21,17 @@ The design system exposes `RelationTable`, `RelationGraph`, `relationHierarchy`,
 
 ## Catalog grid
 
-`DataGrid` is the fitting around TanStack Table 9 and TanStack Virtual (D01M8TKEN9QQQ2K44P9369Z47GJ). The table engine groups, sorts, orders, hides, pins, and sizes columns. Header bands are contiguous columns that share a group label, so moving a column from Identity into Properties splits or joins the band. Aggregation is count and the seven-day assessment series. The component renders a native table. A scrollport with a maximum block size mounts only the rows near the viewport; the status line reports how many of the grouped rows are in the document. The scrollport itself can take keyboard focus so the virtual window can move. This surface does not edit catalog values. Source maps and relationship trees are not column groups, so they stay disclosure tables.
+`DataGrid` is the fitting around TanStack Table 9 and TanStack Virtual (D01M8TKEN9QQQ2K44P9369Z47GJ). The table engine groups, sorts, orders, hides, pins, and sizes columns. Header bands are contiguous columns that share a group label, so moving a column from Identity into Properties splits or joins the band. Aggregation is count and the seven-day assessment series. The component renders a native table. A scrollport with a maximum block size mounts only the rows near the viewport. A list can pass `none` and grow with the page instead. The status line counts the rows on the page against the rows loaded. The scrollport itself can take keyboard focus so the virtual window can move. This surface does not edit catalog values. Source maps and relationship trees are not column groups, so they stay disclosure tables.
+
+The same grid is used where a reader compares many rows and chooses what to see:
+
+| Screen | What the grid adds | What stays as it is |
+| --- | --- | --- |
+| Assessment runs | Group by result, rubric, assessor, or publisher. Show or hide the review note and the date. A short list grows with the page; a long list scrolls inside the card. | The rubric index, which is short and carries each rubric's description. A run's criterion results, evidence, and suggestions. |
+| Portal search results | Group hits by publisher or owner. Pin the entity while the title scrolls. | The live query, including the fifty-result cap and the note to refine the search. |
+| Your teams' entities | Sort by weakest level. Each scorecard is its own column, with the level badge, and can be hidden. | The snapshot mismatch and the empty team state. |
+
+Scorecard entity rows stay disclosures: they carry the next level's blockers and every rule outcome. Catalog kind matrices stay level pills and identical-level groups. Campaign gaps stay the reason text. A rule's failing entities stay ordered by how far off they are. Source maps, relationship trees, connector tables, and the short deployment history stay disclosure tables or compact lists.
 
 The report adapter reads the same audience-specific snapshot as the rest of the UI. Extra observations keep their provenance. The source menu includes only sources present in that snapshot. A branch includes its descendants. Selecting the local source isolates the root. Selecting a scope changes list views; a direct link to a detail still opens its original subject and shows the publisher. The hosted search retains its live matching service and offers grouping over the visible published catalog. Operations continue to describe the live host.
 
@@ -32,6 +42,7 @@ A scope can travel in a hash query parameter. The browser remembers grouping ord
 - In the Seikika report, open the benchmark-authoring scorecard. Follow its source breadcrumb, inspect its three proposal entities, and clear the scope to return to the whole report.
 - In a portal with team data, group by owner and then kind. Open a group to see the entities behind the subtotal. In Relationships, select the portal's actual team-parent or membership relation and reverse the direction to inspect the other end.
 - Start in a kind with dated assessment records. Group its rows by assessor or verdict. Compare the count against the individual assessments and use the text alternative for the daily bins.
+- On Assessments, group runs by result and hide the assessor. On the portal overview, read the weakest level first and hide a scorecard column. Search and group the hits by owner.
 
 ## Sources
 
