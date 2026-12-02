@@ -148,7 +148,7 @@ export const Logo = {
 export const Layers = {
   name: "Adding a component",
   render: () => ({
-    setup: () => () => frame("Adding a component", "New visual elements go in @seikika/design. Pages stay in @seikika/ui and the apps.", [
+    setup: () => () => frame("Adding a component", "New visual elements go in @seikika/ui tokens.css. Pages stay in @seikika/ui and the apps.", [
       h("ol", [
         h("li", "Add a token in the DTCG file and in tokens.css when the decision is a new color, size, or duration."),
         h("li", "Style the element with those variables. Write the values in a story in this folder."),
