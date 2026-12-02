@@ -225,7 +225,7 @@ The original findings follow.
    - acceptance scenarios (A1–A12) as entities, with status from the scripts;
    - decisions and open questions as entities, so an agent can ask "which decisions have no owning
      design doc?";
-   - JavaScript line coverage from `node --test --experimental-test-coverage`, the runner CI already uses (`maintainer-js-coverage`, D01M8T50NH1A2WY0S56PBH44PE2). Rust stays on `cargo test` until `llvm-tools` is in the toolchain. Python and shell have no coverage tool in CI.
+   - JavaScript line coverage from `node --test --experimental-test-coverage`, scored on each npm package (`maintainer-js-coverage`, D01M8T71FV7XFSARYGJJPGX4AHK). Rust stays on `cargo test` until `llvm-tools` is in the toolchain. Python and shell have no coverage tool in CI.
 4. Offer the two connectors to operators and users as built-ins (`builtin:workspace`,
    `builtin:runner`), with a starter manifest for "score this repo locally".
 

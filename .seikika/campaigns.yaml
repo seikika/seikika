@@ -214,9 +214,10 @@ campaigns:
     track: maintainer
     owner: group:maintainers
     description: >-
-      Every JavaScript or TypeScript file measured by Node's test runner
-      reaches silver on maintainer-js-coverage: every counted line ran. Rust,
-      Python and shell stay out until CI runs a coverage tool for them.
+      Every npm package measured by Node's test runner reaches silver on
+      maintainer-js-coverage: every counted line in that package ran. The
+      campaign's measure is the uncovered lines summed across those packages.
+      Rust, Python and shell stay out until CI runs a coverage tool for them.
     start: 2026-12-02
     end: 2027-03-31
     targetPercent: 100

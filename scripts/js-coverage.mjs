@@ -2,9 +2,9 @@
 // Node still reports coverage on its own with `--experimental-test-coverage`.
 // This script turns that LCOV into portal records. It is not a scored source file.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Suites in .github/workflows/ci.yml that use node:test and do not need the
@@ -17,7 +17,37 @@ export const SUITES = [
 
 const SKIP = /(^|\/)node_modules\/|\.(test|spec)\.m?[jt]s$|(^|\/)js-coverage\.mjs$/;
 
-export function coverageRecords(lcov) {
+export function coverageRecords(lcov, packages) {
+  const grouped = new Map();
+  for (const file of fileCoverage(lcov)) {
+    const path = packageFor(file.path, packages);
+    if (!path) continue;
+    const bucket = grouped.get(path) ?? {
+      path,
+      tool: "node:test",
+      covered: 0,
+      total: 0,
+      uncoveredLines: [],
+      uncoveredLineCount: 0,
+    };
+    bucket.covered += file.covered;
+    bucket.total += file.total;
+    bucket.uncoveredLines.push(...file.uncoveredLines);
+    bucket.uncoveredLineCount += file.uncoveredLineCount;
+    grouped.set(path, bucket);
+  }
+  return [...grouped.values()]
+    .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+    .map(bucket => ({
+      path: bucket.path,
+      tool: bucket.tool,
+      linePercent: bucket.total === 0 ? 100 : Math.round((bucket.covered * 100) / bucket.total),
+      uncoveredLines: bucket.uncoveredLines,
+      uncoveredLineCount: bucket.uncoveredLineCount,
+    }));
+}
+
+function fileCoverage(lcov) {
   const records = [];
   let path = null;
   let lines = [];
@@ -42,14 +72,46 @@ export function coverageRecords(lcov) {
 function summarize(path, lines) {
   const uncovered = lines.filter(line => line.hits === 0).map(line => line.line);
   const total = lines.length;
-  const covered = total - uncovered.length;
   return {
     path,
-    tool: "node:test",
-    linePercent: total === 0 ? 100 : Math.round((covered * 100) / total),
-    uncoveredLines: ranges(uncovered),
+    covered: total - uncovered.length,
+    total,
+    uncoveredLines: ranges(uncovered).map(range => `${path}:${range}`),
     uncoveredLineCount: uncovered.length,
   };
+}
+
+function packageFor(file, packages) {
+  let best = null;
+  let bestLen = -1;
+  for (const pkg of packages ?? []) {
+    const dir = pkg === "package.json" ? "" : pkg.slice(0, -"/package.json".length);
+    const prefix = dir === "" ? "" : `${dir}/`;
+    if (file.startsWith(prefix) && prefix.length > bestLen) {
+      best = pkg;
+      bestLen = prefix.length;
+    }
+  }
+  return best;
+}
+
+function packagesOwning(lcov) {
+  const found = new Set();
+  for (const file of fileCoverage(lcov)) {
+    let dir = dirname(file.path);
+    for (;;) {
+      const rel = dir === "." || dir === "" ? "package.json" : `${dir}/package.json`;
+      if (!rel.includes("node_modules/") && existsSync(rel)) {
+        found.add(rel);
+        break;
+      }
+      if (dir === "." || dir === "") break;
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return [...found];
 }
 
 function ranges(lines) {
@@ -91,7 +153,8 @@ function emit() {
       process.exitCode = result.status ?? 1;
       return;
     }
-    for (const record of coverageRecords(readFileSync(lcov, "utf8"))) {
+    const text = readFileSync(lcov, "utf8");
+    for (const record of coverageRecords(text, packagesOwning(text))) {
       console.log(JSON.stringify({
         type: "record",
         kind: "js-coverage",

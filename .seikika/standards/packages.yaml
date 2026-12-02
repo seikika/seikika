@@ -28,7 +28,34 @@ kinds:
       checkScripts: {type: integer}
       ciUsesInstall: {type: boolean}
       secretHits: {type: list, items: string}
-    sources: {default: [connector:workspace]}
+      coverageTool:
+        type: string
+        description: >-
+          Coverage tool that counted this package's lines. node:test is Node's
+          runner. Absent when this package was not in that run.
+      linePercent:
+        type: integer
+        description: >-
+          Nearest percent of counted lines in this package with a hit. 100 means
+          every counted line ran.
+      uncoveredLines:
+        type: list
+        items: string
+        description: >-
+          Counted lines in this package with no hit, as file:range from the
+          repository root (src/gap.mjs:12-14 or a single line).
+      uncoveredLineCount:
+        type: integer
+        description: >-
+          Count of counted lines in this package with no hit. The campaign sums
+          this across packages.
+    sources:
+      default: [connector:workspace]
+      fields:
+        coverageTool: [connector:js-coverage]
+        linePercent: [connector:js-coverage]
+        uncoveredLines: [connector:js-coverage]
+        uncoveredLineCount: [connector:js-coverage]
     map:
     - from: workspace/package-json
       id: "'package-json:' + record.path"
@@ -43,6 +70,12 @@ kinds:
          'wildcardRanges': record.wildcardRanges, 'gitRanges': record.gitRanges,
          'lockfile': record.lockfile, 'checkScripts': record.checkScripts,
          'ciUsesInstall': record.ciUsesInstall, 'secretHits': record.secretHits}
+    - from: js-coverage/js-coverage
+      id: "'package-json:' + record.path"
+      set: >-
+        {'coverageTool': record.tool, 'linePercent': record.linePercent,
+         'uncoveredLines': record.uncoveredLines,
+         'uncoveredLineCount': record.uncoveredLineCount}
 
 scorecards:
   # Private packages are applications: npm will not publish them, and a lockfile is the pin.

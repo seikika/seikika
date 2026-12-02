@@ -2,6 +2,10 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## JavaScript coverage is per package (2026-12-02)
+
+`seikika test .seikika` failed four expectations that asked `maintainer-js-coverage` to score `package-json:` entities and `raise-js-line-coverage` to name those packages: `No such key: linePercent` and `no score maintainer-js-coverage for package-json:…`. The collector test failed the same way: `coverageRecords` returned one row per source file (`npm/report-ui/scripts/review-map.mjs`, `npm/report-ui/src/gap.mjs`, `scripts/check-coupling.mjs`, `scripts/github-emulate/connector.mjs`) instead of one row per owning `package.json`. After the map wrote `coverageTool`, `linePercent`, `uncoveredLines` and `uncoveredLineCount` onto `PackageJson`, the same `seikika test` run passed 182 expectations, including the campaign aggregate (3 packages in scope, 1 meeting, measure 3). [Decision](decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md)
+
 ## JavaScript line coverage on the maintainer portal (2026-12-02)
 
 On Linux with Node v22.23.4, `node --test --experimental-test-coverage` is the coverage tool CI's `node --test` steps already have. Rust 1.97.0 has clippy and rustfmt only: no `llvm-tools`, `cargo llvm-cov`, grcov or tarpaulin. Python 3.12 has no `coverage` module. Shell CI runs bats, shellcheck and shfmt, not kcov or bashcov.

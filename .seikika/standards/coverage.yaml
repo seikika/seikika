@@ -1,6 +1,7 @@
-# JavaScript line coverage from Node's test runner (D01M8T50NH1A2WY0S56PBH44PE2).
-# Included by .seikika/seikika.yaml. Rust, Python and shell are not here: CI does
-# not run a coverage tool for them.
+# JavaScript line coverage on npm packages (D01M8T71FV7XFSARYGJJPGX4AHK).
+# Included by .seikika/seikika.yaml. The counts are fields on PackageJson, not a
+# separate kind. Rust, Python and shell are not here: CI does not run a
+# coverage tool for them.
 
 connectors:
   - name: js-coverage
@@ -18,81 +19,45 @@ connectors:
     refresh: {js-coverage: [external_ids]}
     freshness: {js-coverage: 5m}
 
-kinds:
-  - name: JsCoverage
-    title: JavaScript coverage
-    description: >-
-      A JavaScript or TypeScript source file measured by Node's built-in test
-      coverage while running a suite CI already runs.
-    identityFrom: [connector:js-coverage]
-    sources: {default: [connector:js-coverage]}
-    fields:
-      path:
-        type: string
-        description: Repository-relative source path from Node's LCOV SF record.
-      tool:
-        type: string
-        description: Coverage tool that produced the count. node:test is Node's runner.
-      linePercent:
-        type: integer
-        description: >-
-          Nearest percent of counted lines with a hit. 100 means every counted
-          line ran.
-      uncoveredLines:
-        type: list
-        items: string
-        description: >-
-          Ranges of counted lines with no hit, as Node reports them (12-14 or a
-          single line).
-      uncoveredLineCount:
-        type: integer
-        description: Count of counted lines with no hit. The campaign pays this down.
-    map:
-    - from: js-coverage/js-coverage
-      id: "'js-coverage:' + record.path"
-      set: >-
-        {'path': record.path, 'tool': record.tool,
-         'linePercent': record.linePercent, 'uncoveredLines': record.uncoveredLines,
-         'uncoveredLineCount': record.uncoveredLineCount}
-
 scorecards:
   - name: maintainer-js-coverage
     title: JavaScript line coverage
-    kind: JsCoverage
+    kind: PackageJson
+    appliesTo: has(entity.coverageTool)
     owner: group:maintainers
     track: maintainer
     description: >-
-      Line coverage for source files loaded by the node:test suites listed in
-      scripts/js-coverage.mjs. Those are the CI suites that do not need the
-      seikika binary. Node's own coverage report supplies the counts.
+      Line coverage for each npm package, summed from the source files Node's
+      test runner loaded in that package. The suites are the ones listed in
+      scripts/js-coverage.mjs, which do not need the seikika binary.
     rationale: >-
       A test count does not say which lines ran. Node's test runner, which CI
-      already uses, reports that. Bronze means the report exists. Silver means
-      every counted line ran, so the next untested line is visible. Rust,
-      Python and shell stay off this card until CI runs a coverage tool for
-      them (maintainer SDLC).
+      already uses, reports that per file; this card adds those lines up to
+      the package that owns them. Bronze means the report exists. Silver means
+      every counted line in the package ran. Rust, Python and shell stay off
+      this card until CI runs a coverage tool for them (maintainer SDLC).
     links:
     - title: Node.js test coverage
       url: https://nodejs.org/api/test.html#collecting-code-coverage
     - title: Decision
-      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md
     levels: [bronze, silver]
     ratchet: {newEntitiesAtLeast: bronze}
     rules:
     - name: reported
       level: bronze
       check: >-
-        entity.tool == 'node:test' && entity.linePercent >= 0 &&
+        entity.coverageTool == 'node:test' && entity.linePercent >= 0 &&
         entity.linePercent <= 100
       evidence: >-
-        ['tool ' + entity.tool + ' reported ' + string(entity.linePercent) + '
-        percent of lines']
+        ['tool ' + entity.coverageTool + ' reported ' +
+        string(entity.linePercent) + ' percent of lines']
       fix: >-
-        Run the file's suite with node --test --experimental-test-coverage, as
-        .github/workflows/ci.yml already runs node --test.
+        Run the package's suite with node --test --experimental-test-coverage,
+        as .github/workflows/ci.yml already runs node --test.
       rationale: >-
         A coverage score with no report is a guess. The bronze check is only
-        that Node's runner produced a line percent for this file.
+        that Node's runner produced a line percent for this package.
       links:
       - title: Thresholds and levels
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
@@ -107,9 +72,9 @@ scorecards:
         that test pass. The suite is the node --test command in
         .github/workflows/ci.yml.
       rationale: >-
-        Silver is every counted line, not a lower target. On 2026-12-02
-        review-map.mjs was at 85 percent with lines 35-40 unrun; one test closed
-        that gap. A lower floor would have hidden it.
+        Silver is every counted line in the package, not a lower target. On
+        2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one
+        test closed that gap. A lower floor would have hidden it.
       links:
       - title: Thresholds and levels
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md

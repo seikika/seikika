@@ -306,18 +306,20 @@ Scorecard `maintainer-connector` over `Connector` entities, owned by group:maint
 
 ## JavaScript line coverage
 
-Line coverage for source files loaded by the node:test suites listed in scripts/js-coverage.mjs. Those are the CI suites that do not need the seikika binary. Node's own coverage report supplies the counts.
+Line coverage for each npm package, summed from the source files Node's test runner loaded in that package. The suites are the ones listed in scripts/js-coverage.mjs, which do not need the seikika binary.
 
-**Why:** A test count does not say which lines ran. Node's test runner, which CI already uses, reports that. Bronze means the report exists. Silver means every counted line ran, so the next untested line is visible. Rust, Python and shell stay off this card until CI runs a coverage tool for them (maintainer SDLC).
+**Why:** A test count does not say which lines ran. Node's test runner, which CI already uses, reports that per file; this card adds those lines up to the package that owns them. Bronze means the report exists. Silver means every counted line in the package ran. Rust, Python and shell stay off this card until CI runs a coverage tool for them (maintainer SDLC).
 
-See [Node.js test coverage](https://nodejs.org/api/test.html#collecting-code-coverage), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md).
+See [Node.js test coverage](https://nodejs.org/api/test.html#collecting-code-coverage), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md).
 
-Scorecard `maintainer-js-coverage` over `JsCoverage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+Scorecard `maintainer-js-coverage` over `PackageJson` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.coverageTool)`.
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `reported` | bronze | measured | `entity.tool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that Node's runner produced a line percent for this file. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run the file's suite with node --test --experimental-test-coverage, as .github/workflows/ci.yml already runs node --test. |
-| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line, not a lower target. On 2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one test closed that gap. A lower floor would have hidden it. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a line range in the evidence, run it, then make that test pass. The suite is the node --test command in .github/workflows/ci.yml. |
+| `reported` | bronze | measured | `entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that Node's runner produced a line percent for this package. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run the package's suite with node --test --experimental-test-coverage, as .github/workflows/ci.yml already runs node --test. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the package, not a lower target. On 2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one test closed that gap. A lower floor would have hidden it. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a line range in the evidence, run it, then make that test pass. The suite is the node --test command in .github/workflows/ci.yml. |
 
 ## Rust crates
 
@@ -1127,7 +1129,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
 - **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
-- **Raise JavaScript line coverage** (`raise-js-line-coverage`): Every JavaScript or TypeScript file measured by Node's test runner reaches silver on maintainer-js-coverage: every counted line ran. Rust, Python and shell stay out until CI runs a coverage tool for them.
+- **Raise JavaScript line coverage** (`raise-js-line-coverage`): Every npm package measured by Node's test runner reaches silver on maintainer-js-coverage: every counted line in that package ran. The campaign's measure is the uncovered lines summed across those packages. Rust, Python and shell stay out until CI runs a coverage tool for them.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.
 - **No unexplained advisories in Cargo.lock: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.

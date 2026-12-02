@@ -1942,26 +1942,40 @@ assert:
       'storybook-review:bad').rules['evidence-resolves'] == 'fail' &&
       score('maintainer-storybook-review',
       'storybook-review:bad').rules['limits-declared'] == 'fail'
-  - name: measured JavaScript with every line covered reaches silver
-    expect: >-
-      score('maintainer-js-coverage', 'js-coverage:npm/covered.mjs').level ==
-      'silver' && score('maintainer-js-coverage',
-      'js-coverage:npm/covered.mjs').rules['lines-covered'] == 'pass' &&
-      entity('js-coverage:npm/covered.mjs').linePercent == 100
-  - name: uncovered lines keep a measured file at bronze
-    expect: >-
-      score('maintainer-js-coverage', 'js-coverage:scripts/partial.mjs').level
-      == 'bronze' && score('maintainer-js-coverage',
-      'js-coverage:scripts/partial.mjs').rules['reported'] == 'pass' &&
-      score('maintainer-js-coverage',
-      'js-coverage:scripts/partial.mjs').rules['lines-covered'] == 'fail' &&
-      score('maintainer-js-coverage',
-      'js-coverage:scripts/partial.mjs').evidence['lines-covered'] ==
-      ['12-14'] &&
-      entity('js-coverage:scripts/partial.mjs').uncoveredLineCount == 3
-  - name: a file with no Node coverage tool fails bronze
+  - name: a package whose measured lines all ran reaches silver
     expect: >-
       score('maintainer-js-coverage',
-      'js-coverage:scripts/unmeasured.mjs').rules['reported'] == 'fail' &&
+      'package-json:packages/demo/focused/package.json').level == 'silver' &&
       score('maintainer-js-coverage',
-      'js-coverage:scripts/unmeasured.mjs').level == 'none'
+      'package-json:packages/demo/focused/package.json').rules['lines-covered']
+      == 'pass' &&
+      entity('package-json:packages/demo/focused/package.json').linePercent ==
+      100
+  - name: uncovered lines in a package keep that package at bronze
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').level == 'bronze' &&
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').rules['reported'] ==
+      'pass' && score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').rules['lines-covered']
+      == 'fail' && score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').evidence['lines-covered']
+      == ['src/gap.mjs:12-14'] &&
+      entity('package-json:packages/demo/partial/package.json').uncoveredLineCount
+      == 3
+  - name: a package with no Node coverage tool fails bronze
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/unsafe/package.json').rules['reported'] ==
+      'fail' && score('maintainer-js-coverage',
+      'package-json:packages/demo/unsafe/package.json').level == 'none'
+  - name: the coverage campaign counts packages, not source files
+    expect: >-
+      campaign('raise-js-line-coverage').inScope == 3 &&
+      campaign('raise-js-line-coverage').meeting == 1 &&
+      campaign('raise-js-line-coverage').measure == 3 &&
+      campaign('raise-js-line-coverage').entities['package-json:packages/demo/partial/package.json'].meeting
+      == false &&
+      campaign('raise-js-line-coverage').entities['package-json:packages/demo/focused/package.json'].meeting
+      == true

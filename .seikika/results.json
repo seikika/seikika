@@ -4994,6 +4994,9 @@
       "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5913,14 +5916,50 @@
       }
     },
     "maintainer-js-coverage": {
-      "js-coverage:npm/report-ui/scripts/review-map.mjs": {
+      "package-json:examples/catalog-ui-extensions/package.json": {
+        "level": "skipped"
+      },
+      "package-json:examples/catalog-ui-extensions/performance/package.json": {
+        "level": "skipped"
+      },
+      "package-json:examples/cloudflare-containers/package.json": {
+        "level": "skipped"
+      },
+      "package-json:experiments/typescript-builder/package.json": {
+        "level": "skipped"
+      },
+      "package-json:extensions/connectors/node/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/report-ui/package.json": {
         "level": "silver"
       },
-      "js-coverage:scripts/check-coupling.mjs": {
+      "package-json:npm/site/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/ui-kit/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/ui/package.json": {
+        "level": "skipped"
+      },
+      "package-json:package.json": {
         "failing": {
           "lines-covered": 9
         },
         "level": "bronze"
+      },
+      "package-json:scripts/github-emulate/package.json": {
+        "level": "skipped"
+      },
+      "package-json:scripts/playwright-ci/package.json": {
+        "level": "skipped"
+      },
+      "package-json:scripts/release/package.json": {
+        "level": "skipped"
+      },
+      "package-json:sites/good-standard-bad-standard/package.json": {
+        "level": "skipped"
       }
     },
     "maintainer-module-coupling": {},
@@ -10336,21 +10375,6 @@
         },
         "level": "bronze"
       },
-      "field:seikika/JsCoverage.linePercent": {
-        "level": "gold"
-      },
-      "field:seikika/JsCoverage.path": {
-        "level": "gold"
-      },
-      "field:seikika/JsCoverage.tool": {
-        "level": "gold"
-      },
-      "field:seikika/JsCoverage.uncoveredLineCount": {
-        "level": "gold"
-      },
-      "field:seikika/JsCoverage.uncoveredLines": {
-        "level": "gold"
-      },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
           "described": 1
@@ -10663,6 +10687,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/PackageJson.coverageTool": {
+        "level": "gold"
+      },
       "field:seikika/PackageJson.descriptionChars": {
         "failing": {
           "described": 1
@@ -10680,6 +10707,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.linePercent": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.lockfile": {
         "failing": {
@@ -10722,6 +10752,12 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.uncoveredLineCount": {
+        "level": "gold"
+      },
+      "field:seikika/PackageJson.uncoveredLines": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.version": {
         "failing": {
@@ -11862,9 +11898,6 @@
           "fields-described": 4
         },
         "level": "silver"
-      },
-      "kind:seikika/JsCoverage": {
-        "level": "gold"
       },
       "kind:seikika/JsonSchema": {
         "failing": {

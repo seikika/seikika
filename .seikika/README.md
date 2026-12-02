@@ -21,7 +21,7 @@ no Postgres, no OpenFGA, no network.
 | `maintainer-ci-speed` | 1. Maintainer | Workflow | Superseded runs cancelled; p90 ≤ 15 min |
 | `maintainer-action-deps` | 1. Maintainer | ActionDependency | Each third-party action is SHA-pinned in every workflow that uses it |
 | `maintainer-module-coupling` | 1. Maintainer | Module | Rust and npm cycles, forbidden edges, private imports, and fixed deployment links |
-| `maintainer-js-coverage` | maintainer | JsCoverage | Node test-runner line coverage for the JavaScript CI already runs. Silver means every counted line ran |
+| `maintainer-js-coverage` | maintainer | PackageJson | Node test-runner line coverage for each npm package CI already runs. Silver means every counted line in that package ran |
 | `maintainer-testing` | maintainer | TestingContract | Behavior specifications, test paths and CI discovery |
 | `review-testing` | advisory | TestingContract | Current agent review of risk coverage, oracles and execution |
 | `meta-rule` | all (our standards) | Rule | Fix text; tested; decided and both outcomes on fixtures; evidence; no nested loops; readable; at gold, tests pin both outcomes, evidence names what failed and the fix names a place. New rules must reach bronze |
