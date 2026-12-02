@@ -340,8 +340,10 @@ impl Checker {
                         "xref.map-from",
                         format!("/kinds/{ki}/map/{ri}/from"),
                         format!(
-                            "kind {}: map from {} names an undeclared connector/record",
-                            k.name, r.from
+                            "kind {}: map from {} names a connector/record that {} does not \
+                             declare; a fragment valid in one portal needs the connector \
+                             declared in each portal that includes it",
+                            k.name, r.from, self.file
                         ),
                     );
                 }

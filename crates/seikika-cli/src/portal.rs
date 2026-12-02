@@ -19,8 +19,10 @@ pub fn load(path: &Path) -> Result<Local, String> {
     if !report.ok() {
         let lines: Vec<String> = report.errors.iter().map(|d| format!("ERROR {d}")).collect();
         return Err(format!(
-            "{}\nthe portal is invalid; fix the errors above (seikika validate)",
-            lines.join("\n")
+            "{}\nthe portal {} is invalid; fix the errors above (seikika validate {})",
+            lines.join("\n"),
+            path.display(),
+            path.display()
         ));
     }
     let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
