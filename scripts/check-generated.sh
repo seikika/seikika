@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Check the files CI regenerates and diffs, before pushing. Each check mirrors a step in
+# .github/workflows/ci.yml or pages.yml; a mismatch there fails a job after the push.
+#
+#   scripts/check-generated.sh          check; exit 1 and list the stale files
+#   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
+#
+# Needs target/debug/seikika and its connectors (cargo build), python3, and yamark 0.6.1. The
+# ratchet step also needs the tools pinned in .seikika (`seikika doctor .seikika` lists them):
+# without them its connector rules come out unknown or differ from CI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+write=false
+case "${1:-}" in
+  --write) write=true ;;
+  "") ;;
+  *)
+    echo "usage: $0 [--write]" >&2
+    exit 2
+    ;;
+esac
+
+seikika=target/debug/seikika
+export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
+[ -x "$seikika" ] || {
+  echo "build first: cargo build" >&2
+  exit 2
+}
+skip=(--skip "runner,github-actions")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+stale=()
+
+# A generated file: the command that prints it, and where it lives.
+generated() {
+  local file=$1
+  shift
+  "$@" >"$tmp/out" 2>"$tmp/err" || {
+    cat "$tmp/err" >&2
+    exit 2
+  }
+  if ! cmp -s "$tmp/out" "$file"; then
+    if $write; then
+      cp "$tmp/out" "$file"
+      echo "wrote   $file"
+    else
+      stale+=("$file")
+      echo "STALE   $file (regenerate: $*)"
+    fi
+  else
+    echo "ok      $file"
+  fi
+}
+
+generated .seikika/STANDARD.md "$seikika" report .seikika "${skip[@]}" -o standard
+generated .seikika/maintained-python.json python3 .seikika/maintained-python-inventory.py
+
+# Compiled skills: `--check` compares bytes; `--out-dir` rewrites the installed copy.
+skill() {
+  local recipe=$1 installed=$2
+  if "$seikika" skills compile "$recipe" --check "$installed" >/dev/null 2>&1; then
+    echo "ok      $installed"
+  elif $write; then
+    "$seikika" skills compile "$recipe" --out-dir "$(dirname "$(dirname "$installed")")" >/dev/null
+    echo "wrote   $installed"
+  else
+    stale+=("$installed")
+    echo "STALE   $installed (regenerate: seikika skills compile $recipe --out-dir .agents/skills)"
+  fi
+}
+skill .seikika/author-benchmark/recipe.json .agents/skills/author-benchmark/SKILL.md
+skill .seikika/writing-skill.json .agents/skills/write-seikika-docs/SKILL.md
+for domain in package schema; do
+  skill ".seikika/edit-$domain/recipe.json" ".agents/skills/edit-seikika-$domain/SKILL.md"
+done
+
+# The site's CLI reference, fingerprinted against the binary's command tree (pages workflow).
+if (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then
+  echo "ok      npm/site/src/data/cli-catalog.fingerprint.json"
+elif $write; then
+  (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs --write >/dev/null)
+  echo "wrote   npm/site/src/data/cli-catalog.fingerprint.json"
+else
+  stale+=("npm/site/src/data/cli-catalog.fingerprint.json")
+  echo "STALE   npm/site/src/data/cli-catalog.fingerprint.json (regenerate: pnpm --dir npm/site generate:cli-docs)"
+fi
+
+# YAML formatting (D97), on the files CI checks.
+mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
+if yamark format --check "${yaml[@]}" >"$tmp/yamark" 2>&1; then
+  echo "ok      YAML formatting"
+elif $write; then
+  yamark format "${yaml[@]}" >/dev/null
+  echo "wrote   YAML formatting"
+else
+  stale+=("YAML formatting")
+  echo "STALE   YAML formatting (regenerate: yamark format FILES)"
+fi
+
+# The ratchet baseline (D66, D95): never hand-merged, only rewritten by the report.
+baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
+if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
+  echo "ok      .seikika/results.json"
+elif grep -q "out of date" "$tmp/ratchet"; then
+  if $write; then
+    "$seikika" "${baseline[@]}" --update >/dev/null 2>&1
+    echo "wrote   .seikika/results.json"
+  else
+    stale+=(".seikika/results.json")
+    echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
+  fi
+else
+  # A regression or an unexplained unknown is never written: read its evidence instead.
+  stale+=("ratchet")
+  echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet")"
+  grep '^WARN  \(WRONG\|MISSING\)' "$tmp/ratchet" || true
+fi
+
+if [ ${#stale[@]} -gt 0 ]; then
+  echo "${#stale[@]} to fix: --write regenerates the stale files (review the diff); a FAIL needs its evidence read" >&2
+  exit 1
+fi
