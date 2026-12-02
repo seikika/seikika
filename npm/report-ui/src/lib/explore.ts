@@ -1,7 +1,5 @@
-import type { RelationRow } from "@seikika/ui/relations";
 import type { CatalogReport } from "../types";
 import { entitySourceKeys } from "./federation";
-import { catalogEntityPath } from "./routes";
 
 export function lineage(data: CatalogReport, source: string) {
   const path: string[] = [];
@@ -133,32 +131,4 @@ export function reviewHistory(data: CatalogReport) {
   const end = dated.reduce((max, item) => Math.max(max, item.date), -Infinity);
   return { end: Number.isFinite(end) ? new Date(end * day).toISOString().slice(0, 10) : "",
     bins: new Map(dated.filter(item => end - item.date < 7).map(item => [item.id, 6 - (end - item.date)])) };
-}
-
-export function groupEntries(data: CatalogReport, entries: ExplorerEntry[], groups: string[], bins: Map<string, number>) {
-  const roots: RelationRow[] = [];
-  const index = new Map<string, RelationRow>();
-  for (const entry of entries) {
-    let children = roots;
-    const path: string[][] = [];
-    const bin = bins.get(entry.id);
-    for (const key of groups) {
-      const value = groupValue(data, entry, key);
-      path.push([key, groupKey(data, entry, key)]);
-      const id = JSON.stringify(path);
-      let row = index.get(id);
-      if (!row) {
-        row = { key: id, label: value, count: 0, children: [] };
-        children.push(row);
-        index.set(id, row);
-      }
-      row.count!++;
-      if (bin !== undefined) (row.series ??= Array<number>(7).fill(0))[bin]++;
-      children = row.children!;
-    }
-    const series = bin === undefined ? undefined : Array.from({ length: 7 }, (_, i) => Number(i === bin));
-    children.push({ key: "entity:" + entry.id, series, label: entry.label, context: entry.kind + " · " +
-      (data.sources?.[entry.source]?.title ?? data.portal), href: "#" + catalogEntityPath(data, entry.id), count: 1 });
-  }
-  return roots;
 }
