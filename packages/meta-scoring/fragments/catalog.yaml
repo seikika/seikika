@@ -1193,11 +1193,12 @@ scorecards:
       check: entity.oneSided.size() == 0
       evidence: >-
         entity.oneSided.map(c, c + ' needs a passing and a failing fixture
-        example')
+        example, each with a case of 8 or more words and a reason of 3 or more')
       fix: >-
         Under each listed criterion in the rubric's YAML, add `examples:` with a
         representative `case` whose `verdict` is pass and one whose verdict is
-        fail, each with a `reason`.
+        fail. Describe each subject in at least 8 words and give a `reason` of
+        at least 3 words saying why it lands on that side.
       rationale: >-
         Representative fixtures show where a criterion draws its line, and
         assessment briefs show them to assessors. Counting real assessments
