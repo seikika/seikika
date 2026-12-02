@@ -51,11 +51,11 @@
       "short": 2,
       "start": "2026-11-29"
     },
-    "raise-js-line-coverage": {
-      "inScope": 2,
-      "measure": 9,
+    "raise-line-coverage": {
+      "inScope": 4,
+      "measure": 189,
       "recorded": "2026-12-02",
-      "short": 1,
+      "short": 3,
       "start": "2026-12-02"
     },
     "reduce-module-coupling": {
@@ -4994,6 +4994,9 @@
       "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md": {
         "level": "skipped"
       },
@@ -6050,6 +6053,59 @@
       }
     },
     "maintainer-product-security": {},
+    "maintainer-py-coverage": {
+      "standard-package:packages/capability-coverage/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/file-size/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/github-actions/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/infrastructure/seikika-package.yaml": {
+        "failing": {
+          "lines-covered": 14
+        },
+        "level": "bronze"
+      },
+      "standard-package:packages/local-code-review/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/meta-scoring/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/openssf-scorecard/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/pattern-count/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/pnpm-expo/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/release-retrospective/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/sarif/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/semgrep/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/service-catalog/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/shell/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/sre/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/storybook/seikika-package.yaml": {
+        "level": "skipped"
+      }
+    },
     "maintainer-python": {},
     "maintainer-repo": {
       "repo:seikika/seikika": {
@@ -6058,6 +6114,68 @@
           "constituents-at-least-silver": 3
         },
         "level": "bronze"
+      }
+    },
+    "maintainer-rust-coverage": {
+      "crate:seikika-api": {
+        "level": "skipped"
+      },
+      "crate:seikika-authz": {
+        "level": "skipped"
+      },
+      "crate:seikika-cli": {
+        "level": "skipped"
+      },
+      "crate:seikika-connect": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-cloudflare": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-git-files": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-github": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-gitlab": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-grafana": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-runner": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-scim": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-workspace": {
+        "level": "skipped"
+      },
+      "crate:seikika-derive": {
+        "level": "skipped"
+      },
+      "crate:seikika-exec": {
+        "level": "skipped"
+      },
+      "crate:seikika-expr": {
+        "level": "skipped"
+      },
+      "crate:seikika-model": {
+        "level": "skipped"
+      },
+      "crate:seikika-secrets": {
+        "failing": {
+          "lines-covered": 166
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-store": {
+        "level": "skipped"
+      },
+      "crate:seikika-telemetry": {
+        "level": "skipped"
       }
     },
     "maintainer-schema": {
@@ -9302,7 +9420,13 @@
       "connector:seikika/module-coupling": {
         "level": "gold"
       },
+      "connector:seikika/py-coverage": {
+        "level": "gold"
+      },
       "connector:seikika/runner": {
+        "level": "gold"
+      },
+      "connector:seikika/rust-coverage": {
         "level": "gold"
       },
       "connector:seikika/surfaces": {
@@ -10055,6 +10179,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Crate.linePercent": {
+        "level": "gold"
+      },
       "field:seikika/Crate.longFunctions": {
         "failing": {
           "described": 1
@@ -10135,6 +10262,15 @@
         "level": "gold"
       },
       "field:seikika/Crate.testsWithoutAsserts": {
+        "level": "gold"
+      },
+      "field:seikika/Crate.tool": {
+        "level": "gold"
+      },
+      "field:seikika/Crate.uncoveredLineCount": {
+        "level": "gold"
+      },
+      "field:seikika/Crate.uncoveredLines": {
         "level": "gold"
       },
       "field:seikika/Crate.undocumented": {
@@ -11605,6 +11741,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/StandardPackage.linePercent": {
+        "level": "gold"
+      },
       "field:seikika/StandardPackage.name": {
         "level": "gold"
       },
@@ -11612,6 +11751,15 @@
         "level": "gold"
       },
       "field:seikika/StandardPackage.publicGuide": {
+        "level": "gold"
+      },
+      "field:seikika/StandardPackage.tool": {
+        "level": "gold"
+      },
+      "field:seikika/StandardPackage.uncoveredLineCount": {
+        "level": "gold"
+      },
+      "field:seikika/StandardPackage.uncoveredLines": {
         "level": "gold"
       },
       "field:seikika/StandardPackage.version": {
@@ -12540,6 +12688,12 @@
       "rule:seikika/maintainer-product-security/checks-in-ci": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-py-coverage/lines-covered": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-py-coverage/reported": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-python/no-findings": {
         "failing": {
           "pins-both-outcomes": 1
@@ -12563,6 +12717,12 @@
           "pins-both-outcomes": 1
         },
         "level": "silver"
+      },
+      "rule:seikika/maintainer-rust-coverage/lines-covered": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-rust-coverage/reported": {
+        "level": "gold"
       },
       "rule:seikika/maintainer-schema/described": {
         "level": "gold"
@@ -13281,6 +13441,9 @@
       "scorecard:seikika/maintainer-product-security": {
         "level": "gold"
       },
+      "scorecard:seikika/maintainer-py-coverage": {
+        "level": "gold"
+      },
       "scorecard:seikika/maintainer-python": {
         "level": "gold"
       },
@@ -13289,6 +13452,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-rust-coverage": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-schema": {
         "failing": {

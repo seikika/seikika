@@ -15,19 +15,3 @@ connectors:
     records: [package-json]
     refresh: {package-json: [external_ids]}
     freshness: {package-json: 5m}
-  # PackageJson's coverage fields map from this connector. The package
-  # scorecard does not read them; the declaration keeps the shared kind valid.
-  - name: js-coverage
-    package: builtin:runner
-    runtime: in-image
-    config:
-      name: js-coverage
-      root: .
-      jobs:
-        - name: package-coverage
-          command: [node, scripts/js-coverage.mjs]
-          parse: ndjson
-          kinds: [package-coverage]
-    records: [package-coverage]
-    refresh: {package-coverage: [external_ids]}
-    freshness: {package-coverage: 5m}

@@ -304,6 +304,40 @@ Scorecard `maintainer-connector` over `Connector` entities, owned by group:maint
 | `exercised-in-ci` | gold | measured | `entity.conformanceMentions > 0 \|\| (entity.pushOnly && entity.ciMentions > 0)` | The conformance kit is the run that proves the protocol shapes the static rules infer; a connector CI never starts can drift from the protocol unnoticed. | Run seikika connector test on this binary from CI. A push-only connector has no resync for that kit; an acceptance script must start it instead. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Connectors are open source and carry tokens for systems such as GitHub, so a credential in the tree is published with it. It sits at bronze so such a connector cannot pass the ratchet. [Thresholds: why credentials sit at bronze](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Read tokens from the environment or from SEIKIKA_CONNECTOR_CONFIG. |
 
+## Rust crate line coverage
+
+Line coverage for a Rust crate, summed by llvm-cov over the sources loaded by that crate's job. The job for seikika-secrets is the library tests in scripts/rust_coverage.py. Remote backends are not in that job. A crate with no coverage record is outside this card.
+
+**Why:** A test count does not say which lines ran. llvm-cov, which the llvm-tools component already installs with the toolchain, reports that for the crate as one package. Bronze means the report exists. Silver means every counted line in the crate ran. On 2026-12-02 decode("T===") in crates/seikika-secrets/src/b64.rs accepted three padding characters; rejects_padding_that_is_not_a_valid_suffix failed until that input returned an error. A lower floor would have hidden it. Shell stays off this card until CI runs a coverage tool for it (maintainer SDLC).
+
+See [Rustc instrument-coverage](https://github.com/rust-lang/rust/blob/1.97.0/src/doc/rustc/src/instrument-coverage.md), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md).
+
+Scorecard `maintainer-rust-coverage` over `Crate` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.tool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that llvm-cov produced a line percent for this crate. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools component listed in rust-toolchain.toml and records the total on the crate. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under crates/seikika-secrets, run it, then make that test pass. The suite is cargo test -p seikika-secrets --lib --no-default-features, as scripts/rust_coverage.py runs it. |
+
+## Python package line coverage
+
+Line coverage for a standards package, summed by coverage.py over the sources loaded by that package's job. The job for infrastructure is the collector tests in scripts/py_coverage.py. A package with no coverage record is outside this card.
+
+**Why:** A test count does not say which lines ran. coverage.py, pinned for the portal, reports that for the package as one package. Bronze means the report exists. Silver means every counted line in the package ran. On 2026-12-02 a collector receipt with observedAt 2026-01-01T00:00:00 raised TypeError instead of a timezone error; test_observed_at_without_a_timezone_is_rejected failed until that path raised ValueError. A lower floor would have hidden it. Shell stays off this card until CI runs a coverage tool for it (maintainer SDLC).
+
+See [coverage.py](https://github.com/nedbat/coveragepy), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md).
+
+Scorecard `maintainer-py-coverage` over `StandardPackage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.tool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that coverage.py produced a line percent for this package. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/py_coverage.py. It calls coverage.py 7.18.0, pinned under tools: in .seikika/standards/coverage.yaml, and records the total on the standards package. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the package, not a lower target. On 2026-12-02 a naive observedAt crashed the collector. After the fix the package still had counted lines with no hit. A lower floor would have hidden the crash and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under packages/infrastructure, run it, then make that test pass. The suite is packages/infrastructure/tests/test_collector.py, as scripts/py_coverage.py runs it. |
+
 ## JavaScript line coverage
 
 Line coverage for each npm package, summed from the source files Node's test runner loaded in that package. The suites are the ones listed in scripts/js-coverage.mjs, which do not need the seikika binary.
@@ -1129,7 +1163,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
 - **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
-- **Raise JavaScript line coverage** (`raise-js-line-coverage`): Every npm package measured by Node's test runner reaches silver on maintainer-js-coverage: every counted line in that package ran. The campaign's measure is the uncovered lines summed across those packages. Rust, Python and shell stay out until CI runs a coverage tool for them.
+- **Raise line coverage across packages** (`raise-line-coverage`): The aggregate of uncovered lines across packages. Each package carries its own coverage and its own score: Rust crates on maintainer-rust-coverage, Python standards packages on maintainer-py-coverage, and JavaScript npm packages on maintainer-js-coverage (PackageJson, the same model). Silver means every counted line in that package ran. Shell stays out until CI runs a coverage tool for it.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.
 - **No unexplained advisories in Cargo.lock: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.
