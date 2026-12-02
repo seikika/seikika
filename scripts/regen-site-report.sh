@@ -2,8 +2,9 @@
 # Regenerate npm/site/.generated the same way .github/workflows/pages.yml does.
 #
 # Pages CI installs actionlint 1.7.12, osv-scanner 2.7.1 and the pinned RustSec database
-# (scripts/ci-tools.sh), then zizmor and ruff from the portal's
-# pins (seikika tools install),
+# (scripts/ci-tools.sh), then zizmor, ruff and coverage.py from the portal's
+# pins (seikika tools install). llvm-cov comes from the llvm-tools component
+# in rust-toolchain.toml. Node's test runner reports the JavaScript packages.
 # runs seikika doctor, then:
 #   seikika report .seikika --tree --skip runner,github-actions --baseline .seikika/results.json -o web --out npm/site/.generated
 # Without those pins, ci-lint rules become `unknown` and the preview diverges from CI

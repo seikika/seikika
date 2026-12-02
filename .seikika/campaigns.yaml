@@ -209,3 +209,22 @@ campaigns:
     start: 2026-11-28
     targetPercent: 100
     includes: [{scorecard: maintainer-module-coupling, atLeast: clean}]
+  - name: raise-line-coverage
+    title: Raise line coverage across packages
+    track: maintainer
+    owner: group:maintainers
+    description: >-
+      The aggregate of uncovered lines across packages. Each package carries
+      its own coverage and its own score: Rust crates on
+      maintainer-rust-coverage, Python standards packages on
+      maintainer-py-coverage, and JavaScript npm packages on
+      maintainer-js-coverage (PackageJson, the same model). Silver means every
+      counted line in that package ran. Shell stays out until CI runs a
+      coverage tool for it.
+    start: 2026-12-02
+    end: 2027-03-31
+    targetPercent: 100
+    includes:
+    - {scorecard: maintainer-rust-coverage, atLeast: silver}
+    - {scorecard: maintainer-py-coverage, atLeast: silver}
+    - {scorecard: maintainer-js-coverage, atLeast: silver}

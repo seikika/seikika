@@ -48,6 +48,26 @@ kinds:
       unwraps: {type: integer}
       tests: {type: object} # from the runner: status, passed, failed, output
       clippy: {type: object} # from the runner: status, warnings, messages
+      tool:
+        type: string
+        description: >-
+          Coverage tool that summed this crate's counted lines. llvm-cov is the
+          rustup component. Empty when a coverage record carried no tool.
+      linePercent:
+        type: integer
+        description: >-
+          Nearest percent of counted lines with a hit, summed across the crate's
+          measured sources. 100 means every counted line ran.
+      uncoveredLines:
+        type: list
+        items: string
+        description: >-
+          Counted lines with no hit, as path:range
+          (crates/seikika-secrets/src/b64.rs:12 or a range). The campaign pays the
+          count down.
+      uncoveredLineCount:
+        type: integer
+        description: Count of counted lines with no hit, summed across the crate.
       hash:
         type: string
         description: >-
@@ -118,7 +138,13 @@ kinds:
     relations: {dependsOn: {to: Crate, many: true}}
     sources:
       default: [connector:workspace]
-      fields: {tests: [connector:runner], clippy: [connector:runner]}
+      fields:
+        tests: [connector:runner]
+        clippy: [connector:runner]
+        tool: [connector:rust-coverage]
+        linePercent: [connector:rust-coverage]
+        uncoveredLines: [connector:rust-coverage]
+        uncoveredLineCount: [connector:rust-coverage]
     map:
     - from: workspace/crate
       id: "'crate:' + record.name"
@@ -140,6 +166,12 @@ kinds:
     - from: runner/clippy
       id: "'crate:' + record.crate"
       set: "{'clippy': record}"
+    - from: rust-coverage/crate-coverage
+      id: "'crate:' + record.name"
+      set: >-
+        {'tool': record.tool, 'linePercent': record.linePercent,
+         'uncoveredLines': record.uncoveredLines,
+         'uncoveredLineCount': record.uncoveredLineCount}
 
 scorecards:
   - name: maintainer-crate

@@ -553,13 +553,14 @@ mcp:
     Dependency requirements, versions, sources, usedBy; AgentDoc
     missingFiles, commandLines, ciMissingCommands, secretHits, hiddenChars;
     PackageJson wildcardRanges, gitRanges, lockfile, checkScripts,
-    ciUsesInstall; SdkDocs entryPoints, undocumented, referenceGaps;
-    JsonSchema dialect, schemaId, externalRefs; Example missingFiles,
-    commandLines; Plugin misplacedSkills, headerSecrets, pathEscapes,
-    commandToken; SitePage missingFiles, inSidebar, secretHits; Repository
-    dependabotGaps, codeScanning, securityPolicy, workflowOwners. Change the
-    code, refresh_entity, and check the score again. Contract tests count
-    when a test or script contains a tools/call body (name and arguments)
-    naming the tool, outside a comment.
+    ciUsesInstall, coverageTool, linePercent, uncoveredLines; SdkDocs
+    entryPoints, undocumented, referenceGaps; JsonSchema dialect, schemaId,
+    externalRefs; Example missingFiles, commandLines; Plugin
+    misplacedSkills, headerSecrets, pathEscapes, commandToken; SitePage
+    missingFiles, inSidebar, secretHits; Repository dependabotGaps,
+    codeScanning, securityPolicy, workflowOwners. Change the code,
+    refresh_entity, and check the score again. Contract tests count when a
+    test or script contains a tools/call body (name and arguments) naming
+    the tool, outside a comment.
 
 tests: [tests/standards.test.yaml]

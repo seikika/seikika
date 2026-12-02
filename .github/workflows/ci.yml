@@ -28,6 +28,10 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: Decision ids encode as ULIDs (D01M7XKEXQH4HG5371629M50E2G)
         run: python3 scripts/decision-id.py --self-test
+      - name: Line coverage LCOV becomes portal records
+        run: |
+          python3 scripts/test_line_coverage.py
+          node --test scripts/js-coverage.test.mjs
       - name: Flag generated release changes for security waiver review
         if: ${{ github.event_name == 'pull_request' }}
         env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}

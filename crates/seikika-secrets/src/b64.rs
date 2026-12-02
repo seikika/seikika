@@ -4,9 +4,13 @@ use crate::error::SecretError;
 
 /// Decode standard or URL-safe base64, accepting omitted padding.
 ///
-/// Returns an error for invalid characters or a length that cannot be padded.
+/// Returns an error for invalid characters, a length that cannot be padded,
+/// or `=` that is not a suffix of one or two padding characters (RFC 4648).
 pub fn decode(s: &str) -> Result<Vec<u8>, SecretError> {
     let s = s.replace('-', "+").replace('_', "/");
+    if s.len() % 4 == 1 {
+        return Err(SecretError::backend("b64", "invalid base64 length"));
+    }
     let padded = match s.len() % 4 {
         2 => format!("{s}=="),
         3 => format!("{s}="),
@@ -31,6 +35,12 @@ fn decode_standard(input: &str) -> Result<Vec<u8>, SecretError> {
     if !bytes.len().is_multiple_of(4) {
         return Err(SecretError::backend("b64", "invalid base64 length"));
     }
+    if let Some(pos) = input.find('=') {
+        let pad = &input[pos..];
+        if pad.len() > 2 || !pad.bytes().all(|byte| byte == b'=') {
+            return Err(SecretError::backend("b64", "invalid base64 padding"));
+        }
+    }
     let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
     for chunk in bytes.chunks(4) {
         let (a, b, c, d) = (
@@ -48,4 +58,26 @@ fn decode_standard(input: &str) -> Result<Vec<u8>, SecretError> {
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode;
+
+    #[test]
+    fn rejects_padding_that_is_not_a_valid_suffix() {
+        // RFC 4648: padding is only a suffix of one or two '=', and a quantum
+        // needs at least two data characters. "T===" is three padding characters.
+        assert!(decode("T===").is_err());
+        assert!(decode("T=Q=").is_err());
+        assert!(decode("TQ=A").is_err());
+    }
+
+    #[test]
+    fn decodes_standard_and_url_safe_with_optional_padding() {
+        assert_eq!(decode("TQ==").unwrap(), b"M");
+        assert_eq!(decode("TQ").unwrap(), b"M");
+        assert_eq!(decode("-_8").unwrap(), vec![0xfb, 0xff]);
+        assert_eq!(decode("-_8=").unwrap(), vec![0xfb, 0xff]);
+    }
 }
