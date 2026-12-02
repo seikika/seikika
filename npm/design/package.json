@@ -7,7 +7,6 @@
   "engines": { "node": ">=22" },
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/design" },
   "exports": {
-    "./tokens.css": "./src/tokens.css",
     "./tokens.json": "./tokens/seikika.tokens.json",
     "./tokens.dark.json": "./tokens/seikika.dark.tokens.json",
     "./resolver.json": "./tokens/seikika.resolver.json"

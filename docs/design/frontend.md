@@ -1,10 +1,10 @@
 # Frontend: Delightful Self-Service UIs Defined in Code
 
-*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). Design tokens are a DTCG document in `@seikika/design`. `@seikika/ui` aliases the existing CSS variables onto them. The site, docs, portal, and reports share `color.accent`. Zag.js is reserved for a dialog, menu, or listbox (D01M8TRQXY3Z6QWG3SY26BZPKKE).
+*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). Design token documents live in `@seikika/design`. The CSS sheet ships in `@seikika/ui` so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). `@seikika/ui` aliases the existing CSS variables onto that sheet. The site, docs, portal, and reports share `color.accent`. Zag.js is reserved for a dialog, menu, or listbox (D01M8TRQXY3Z6QWG3SY26BZPKKE).
 
 ## Current architecture
 
-The box's first-party UI uses Astro and Vue under one PNPM workspace. `@seikika/design` holds the tokens and the brand mark. `@seikika/ui` holds the Vue components and points `--bg`, `--accent`, `--pass`, and the other theme names at those tokens. The hosted portal builds into
+The box's first-party UI uses Astro and Vue under one PNPM workspace. `@seikika/design` holds the token documents. `@seikika/ui` ships the CSS sheet and the Vue components, and points `--bg`, `--accent`, `--pass`, and the other theme names at those tokens. The hosted portal builds into
 the Rust release. The hosted portal and the `@seikika/astro-report` integration mount the same Vue
 app, with the `@seikika/ui` theme and components. The shared app renders catalogs, scorecards,
 rules, campaigns, tracks, comparisons, assessments, and actions. Publish the component and page

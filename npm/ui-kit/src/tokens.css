@@ -1,4 +1,4 @@
-/* Semantic tokens. Light values match tokens/seikika.tokens.json.
+/* Semantic tokens. Light values match @seikika/design tokens/seikika.tokens.json.
    Dark values match tokens/seikika.dark.tokens.json and apply on .seikika-ui.
    Pages use these variables or the aliases in @seikika/ui/theme.css.
    A logo rebrand changes --brand-mark. A type or color change edits the token files and this sheet. */

@@ -2,13 +2,14 @@
 
 Tokens and the brand mark for Seikika. Page components stay in `@seikika/ui`, the portal, the report, and the site. They read CSS variables. They do not carry their own palette.
 
-This package is the box for the visual decisions: it stores them and serves them. It is not a component factory. Interaction machines stay out until a component needs one.
+This package stores the token documents. The CSS sheet that applies them ships in `@seikika/ui`. It is not a component factory. Interaction machines stay out until a component needs one.
 
 ## Layers
 
 | Layer | Where | What belongs |
 | --- | --- | --- |
-| Tokens | `tokens/seikika.tokens.json`, `tokens/seikika.dark.tokens.json`, `tokens/seikika.resolver.json`, `src/tokens.css` | Color, type, space, radius, motion, and the logo URL |
+| Tokens | `tokens/seikika.tokens.json`, `tokens/seikika.dark.tokens.json`, `tokens/seikika.resolver.json` | Color, type, space, radius, motion, and the logo URL |
+| Applied sheet | `@seikika/ui` `src/tokens.css`, exported as `@seikika/ui/tokens.css` | The same values as CSS variables. This file ships in the public package |
 | Aliases | `@seikika/ui` `src/theme.css` | The names pages already use (`--bg`, `--accent`, `--pass`) pointed at the tokens |
 | Pages | `@seikika/ui` page components, `npm/ui`, `npm/report-ui`, `npm/site` | Composition and copy. No new raw accent |
 
@@ -24,7 +25,7 @@ This package is the box for the visual decisions: it stores them and serves them
 
 ## Adding a component
 
-1. If it only needs paint, add a class in `src/tokens.css` that uses the variables, and a story in `npm/report-ui/stories/` with the token values written in the story source.
+1. If it only needs paint, add a class in `@seikika/ui` `src/tokens.css` that uses the variables, and a story in `npm/report-ui/stories/` with the token values written in the story source.
 2. If it is a page or a catalog view, add it to `@seikika/ui` or the app that owns the page. Do not add a hex accent there.
 3. Add a Zag.js machine only when the component needs a focus trap or a composite widget such as a dialog, menu, or listbox. The first-party UI does not have one of those yet, so this package does not depend on Zag.
 

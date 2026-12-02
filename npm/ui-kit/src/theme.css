@@ -1,4 +1,4 @@
-@import "@seikika/design/tokens.css";
+@import "./tokens.css";
 
 .seikika-ui {
   color-scheme: light dark;
