@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/meta-rubric/discriminates
 rubric: rule-quality
-subjectHash: 986bdc35f854
+subjectHash: 7d97b80b7314
 rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
 assessor: {kind: agent, name: claude-code}
-contributors: [cursor-assessor-03, Codex]
+contributors: [cursor-assessor-03, Codex, claude-code]
 at: 2026-12-02
 verdicts:
   - criterion: measures-intent
@@ -13,19 +13,23 @@ verdicts:
       D01M8T3DM5SCP2P655X354E65MY defines the rule as every criterion showing
       its boundary with a passing and a failing fixture. rubric_record in
       crates/seikika-cli/src/model.rs lists a criterion in oneSided unless its
-      examples include a non-blank pass and fail, and
-      crates/seikika-cli/tests/assess.rs shows real pass and fail assessments
-      no longer satisfy it while examples do.
+      examples include a pass and a fail whose case has at least 8 words and
+      whose reason has at least 3, and crates/seikika-cli/tests/assess.rs
+      shows real pass and fail assessments no longer satisfy it while examples
+      do.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      crates/seikika-model/schema/manifest.schema.json requires only a
-      non-blank case, and the reason is optional. Two token examples such as
-      "case: good" and "case: bad" pass the rule without calibrating anyone.
+      illustrates in crates/seikika-cli/src/model.rs now rejects token
+      examples such as "case: good" and "case: bad", and
+      crates/seikika-cli/tests/assess.rs checks that. Like guided, it tests
+      word counts only: eight words of generic prose and a three-word reason
+      on each side still pass without showing where the criterion draws its
+      line.
     suggestion: >-
-      Give examples a lexical floor like guided's (a minimum word count and a
-      reason), or have an assessor apply the rubric to its own examples blind
-      and require the recorded verdicts back.
+      Have an assessor apply the rubric to its own examples blind and require
+      the recorded verdicts back, so an example that does not discriminate is
+      caught by disagreement rather than by length.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
@@ -42,5 +46,6 @@ verdicts:
 summary: >-
   The rule now asks for a passing and a failing fixture example per
   criterion, as the decision states, and its fix leads straight to a pass.
-  The cheapest pass is still two token examples. Reassessed for the new
-  definition; needs an independent review.
+  A word floor now rejects token examples, but generic prose of the right
+  length still passes, as with guided. Reassessed for the floor; needs an
+  independent review.

@@ -1131,7 +1131,8 @@ assert:
       score('meta-rubric', 'rubric:seikika/rule-quality').level == 'silver' &&
       score('meta-rubric',
       'rubric:seikika/rule-quality').evidence['discriminates'] ==
-      ['fix-leads-to-pass needs a passing and a failing fixture example'] &&
+      ['fix-leads-to-pass needs a passing and a failing fixture example, each
+      with a case of 8 or more words and a reason of 3 or more'] &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['guided'] ==
       'pass' && score('meta-rubric',
       'rubric:demo/sharp').rules['discriminates'] == 'pass' &&
