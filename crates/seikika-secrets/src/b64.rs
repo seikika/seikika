@@ -80,4 +80,30 @@ mod tests {
         assert_eq!(decode("-_8").unwrap(), vec![0xfb, 0xff]);
         assert_eq!(decode("-_8=").unwrap(), vec![0xfb, 0xff]);
     }
+
+    #[test]
+    fn rejects_a_length_that_cannot_be_padded() {
+        assert!(decode("T").is_err());
+        assert!(decode("ABCDE").is_err());
+    }
+
+    #[test]
+    fn decodes_lowercase_and_a_full_quantum_without_padding() {
+        // RFC 4648: 'a'–'z' are 26–51, so "Zm9v" is "foo", not an uppercase alias.
+        assert_eq!(decode("Zm9v").unwrap(), b"foo");
+        assert_eq!(decode("Zm9vYmFy").unwrap(), b"foobar");
+        assert_eq!(decode("").unwrap(), b"");
+    }
+
+    #[test]
+    fn rejects_characters_outside_the_alphabet() {
+        assert!(decode("@@@@").is_err());
+        assert!(decode("Zm9v****").is_err());
+    }
+
+    #[test]
+    fn rejects_a_quantum_whose_length_is_not_a_multiple_of_four() {
+        assert!(super::decode_standard("abc").is_err());
+        assert!(super::decode_standard("ab").is_err());
+    }
 }

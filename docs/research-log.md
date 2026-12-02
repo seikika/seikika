@@ -2,6 +2,18 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## seikika-secrets line coverage (2026-12-02)
+
+On the tip that records [D01M8T6JWZXH1X82H31Q5XWYMHC](decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md), `python3 scripts/rust_coverage.py` (Rust 1.97.0 `llvm-cov`, `cargo test --locked -p seikika-secrets --lib --no-default-features`) reported 68% lines and 166 uncovered. Five tests failed on that binary before any production edit:
+
+- `backends::file::tests::logical_name_cannot_escape_the_secrets_directory` — `FileBackend::get` read a file outside the secrets directory when the logical name was an absolute path.
+- `config::tests::empty_secrets_dir_is_not_a_file_root` — an empty `SEIKIKA_SECRETS_DIR` was stored as `File { dir: Some("") }`.
+- `config::tests::configured_env_backend_stays_ahead_of_the_mounted_directory` — with `SEIKIKA_SECRETS_CONFIG` listing env and `SEIKIKA_SECRETS_DIR` set, the file backend was inserted first and its value beat the env value.
+- `resolver::tests::uri_lookup_skips_a_backend_with_no_credentials` — a `file:` lookup stopped on a file backend error whose message was `no VAULT_TOKEN / SEIKIKA_VAULT_TOKEN`.
+- `resolver::tests::uri_lookup_uses_the_next_file_backend_after_an_error` — a `file:` lookup stopped on `unreadable` instead of using the next file backend.
+
+`decode("tq==")` is `[182]`, not `b"M"`, so a lowercase base64 fixture was corrected to the RFC 4648 vectors and the decoder was left as it was. `resolve_config` still turns a required miss, null, and a non-object into `{}`. After rejecting a logical name that is not one normal directory entry, treating an empty secrets directory as unset, inserting a mounted directory after an env backend, and continuing a URI lookup past a missing-credential error, the same command reported 100% lines and 0 uncovered.
+
 ## JavaScript coverage is per package (2026-12-02)
 
 `seikika test .seikika` failed four expectations that asked `maintainer-js-coverage` to score `package-json:` entities and `raise-js-line-coverage` to name those packages: `No such key: linePercent` and `no score maintainer-js-coverage for package-json:…`. The collector test failed the same way: `coverageRecords` returned one row per source file (`npm/report-ui/scripts/review-map.mjs`, `npm/report-ui/src/gap.mjs`, `scripts/check-coupling.mjs`, `scripts/github-emulate/connector.mjs`) instead of one row per owning `package.json`. After the map wrote `coverageTool`, `linePercent`, `uncoveredLines` and `uncoveredLineCount` onto `PackageJson`, the same `seikika test` run passed 182 expectations, including the campaign aggregate (3 packages in scope, 1 meeting, measure 3). [Decision](decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md)

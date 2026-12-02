@@ -99,8 +99,11 @@ impl SecretsConfig {
                 .iter()
                 .any(|b| matches!(b, BackendConfig::File { .. }));
             if !has_file {
+                // Env stays first (D55). A directory mounted beside an explicit env
+                // backend is the next backend, not a replacement for it.
+                let at = mounted_file_index(&cfg.backends);
                 cfg.backends
-                    .insert(0, BackendConfig::File { dir: Some(path) });
+                    .insert(at, BackendConfig::File { dir: Some(path) });
             } else {
                 for b in &mut cfg.backends {
                     if let BackendConfig::File { dir } = b
@@ -121,7 +124,10 @@ impl SecretsConfig {
         if cfg.backends.is_empty() {
             cfg.backends.push(BackendConfig::Env);
             cfg.backends.push(BackendConfig::File {
-                dir: std::env::var_os("SEIKIKA_SECRETS_DIR").map(PathBuf::from),
+                dir: std::env::var("SEIKIKA_SECRETS_DIR")
+                    .ok()
+                    .filter(|dir| !dir.is_empty())
+                    .map(PathBuf::from),
             });
             Self::push_cloud_from_env(&mut cfg)?;
         } else if !cfg.backends.iter().any(|b| matches!(b, BackendConfig::Env)) {
@@ -211,6 +217,11 @@ impl SecretsConfig {
     }
 }
 
+/// Index of a mounted file backend: after a leading env backend, otherwise first.
+fn mounted_file_index(backends: &[BackendConfig]) -> usize {
+    usize::from(matches!(backends.first(), Some(BackendConfig::Env)))
+}
+
 fn load_map_env(name: &str) -> Result<BTreeMap<String, String>, SecretError> {
     match std::env::var(name) {
         Ok(raw) if !raw.is_empty() => {
@@ -226,4 +237,315 @@ pub fn env_var_for(logical: &str) -> String {
         "SEIKIKA_SECRET_{}",
         logical.to_uppercase().replace('-', "_")
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BackendConfig, SecretsConfig, load_map_env};
+    use crate::resolver_from_env;
+    fn probe(vars: &[(&str, &str)], body: fn()) {
+        crate::test_env::probe(vars, body);
+        assert!(std::thread::current().name().is_some());
+    }
+    use std::path::PathBuf;
+
+    fn file_dirs(cfg: &SecretsConfig) -> Vec<Option<PathBuf>> {
+        cfg.backends
+            .iter()
+            .filter_map(|backend| match backend {
+                BackendConfig::File { dir } => Some(dir.clone()),
+                BackendConfig::Env => None,
+                #[cfg(feature = "vault")]
+                BackendConfig::Vault { .. } => None,
+                #[cfg(feature = "aws")]
+                BackendConfig::AwsSecretsManager { .. } => None,
+                #[cfg(feature = "gcp")]
+                BackendConfig::GcpSecretManager { .. } => None,
+                #[cfg(feature = "azure")]
+                BackendConfig::AzureKeyVault { .. } => None,
+            })
+            .collect()
+    }
+
+    fn child_unset_environment() {
+        let cfg = SecretsConfig::from_env().unwrap();
+        assert!(!cfg.required);
+        assert!(cfg.refs.is_empty());
+        assert!(matches!(cfg.backends.first(), Some(BackendConfig::Env)));
+        assert_eq!(file_dirs(&cfg), vec![None]);
+    }
+
+    #[test]
+    fn unset_environment_uses_env_then_an_optional_directory() {
+        probe(&[], child_unset_environment);
+    }
+
+    fn child_required_one() {
+        assert!(SecretsConfig::from_env().unwrap().required);
+    }
+
+    #[test]
+    fn required_accepts_one() {
+        probe(&[("SEIKIKA_SECRETS_REQUIRED", "1")], child_required_one);
+    }
+
+    fn child_required_true() {
+        assert!(SecretsConfig::from_env().unwrap().required);
+    }
+
+    #[test]
+    fn required_accepts_true_ignoring_case() {
+        probe(&[("SEIKIKA_SECRETS_REQUIRED", "TRUE")], child_required_true);
+    }
+
+    fn child_required_yes() {
+        assert!(!SecretsConfig::from_env().unwrap().required);
+    }
+
+    #[test]
+    fn required_ignores_other_words() {
+        probe(&[("SEIKIKA_SECRETS_REQUIRED", "yes")], child_required_yes);
+    }
+
+    fn child_mounted_directory_follows_env() {
+        let resolver = resolver_from_env().unwrap();
+        assert_eq!(
+            resolver.get("my-secret").unwrap().unwrap().expose(),
+            "from-env"
+        );
+    }
+
+    #[test]
+    fn mounted_directory_follows_the_env_backend() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("my-secret"), "from-file\n").unwrap();
+        let path = dir.path().to_str().unwrap().to_owned();
+        probe(
+            &[
+                ("SEIKIKA_SECRETS_DIR", &path),
+                ("SEIKIKA_SECRET_MY_SECRET", "from-env"),
+            ],
+            child_mounted_directory_follows_env,
+        );
+    }
+
+    fn child_empty_dir() {
+        let cfg = SecretsConfig::from_env().unwrap();
+        assert!(matches!(cfg.backends.first(), Some(BackendConfig::Env)));
+        assert_eq!(file_dirs(&cfg), vec![None]);
+    }
+
+    #[test]
+    fn empty_secrets_dir_is_not_a_file_root() {
+        probe(&[("SEIKIKA_SECRETS_DIR", "")], child_empty_dir);
+    }
+
+    fn child_configured_env_stays_ahead() {
+        let resolver = resolver_from_env().unwrap();
+        assert_eq!(
+            resolver.get("my-secret").unwrap().unwrap().expose(),
+            "from-env"
+        );
+    }
+
+    #[test]
+    fn configured_env_backend_stays_ahead_of_the_mounted_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("my-secret"), "from-file\n").unwrap();
+        let path = dir.path().to_str().unwrap().to_owned();
+        probe(
+            &[
+                ("SEIKIKA_SECRETS_CONFIG", r#"{"backends":[{"type":"env"}]}"#),
+                ("SEIKIKA_SECRETS_DIR", &path),
+                ("SEIKIKA_SECRET_MY_SECRET", "from-env"),
+            ],
+            child_configured_env_stays_ahead,
+        );
+    }
+
+    fn child_fills_missing_file_dir() {
+        let cfg = SecretsConfig::from_env().unwrap();
+        let expected = std::env::var("SEIKIKA_SECRETS_DIR").unwrap();
+        assert!(matches!(cfg.backends.first(), Some(BackendConfig::Env)));
+        assert_eq!(file_dirs(&cfg), vec![Some(PathBuf::from(expected))]);
+    }
+
+    #[test]
+    fn mounted_directory_fills_a_file_backend_without_a_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_str().unwrap().to_owned();
+        probe(
+            &[
+                (
+                    "SEIKIKA_SECRETS_CONFIG",
+                    r#"{"backends":[{"type":"file"}]}"#,
+                ),
+                ("SEIKIKA_SECRETS_DIR", &path),
+            ],
+            child_fills_missing_file_dir,
+        );
+    }
+
+    fn child_inline_json() {
+        let cfg = SecretsConfig::from_env().unwrap();
+        assert!(cfg.required);
+        assert!(matches!(cfg.backends.first(), Some(BackendConfig::Env)));
+        assert_eq!(file_dirs(&cfg), vec![Some(PathBuf::from("/var/secrets"))]);
+    }
+
+    #[test]
+    fn inline_json_config_sets_backends_and_prepends_env() {
+        probe(
+            &[(
+                "SEIKIKA_SECRETS_CONFIG",
+                r#"  {"required":true,"backends":[{"type":"file","dir":"/var/secrets"}]}"#,
+            )],
+            child_inline_json,
+        );
+    }
+
+    fn child_invalid_inline_json() {
+        let err = SecretsConfig::from_env().unwrap_err().to_string();
+        assert!(err.contains("SEIKIKA_SECRETS_CONFIG JSON"), "{err}");
+    }
+
+    #[test]
+    fn invalid_inline_json_is_rejected() {
+        probe(
+            &[("SEIKIKA_SECRETS_CONFIG", "{")],
+            child_invalid_inline_json,
+        );
+    }
+
+    fn child_missing_config_file() {
+        let err = SecretsConfig::from_env().unwrap_err().to_string();
+        assert!(err.contains("SEIKIKA_SECRETS_CONFIG file"), "{err}");
+    }
+
+    #[test]
+    fn missing_config_file_is_rejected() {
+        probe(
+            &[(
+                "SEIKIKA_SECRETS_CONFIG",
+                "/tmp/seikika-secrets-missing-config.json",
+            )],
+            child_missing_config_file,
+        );
+    }
+
+    #[test]
+    fn yaml_and_json_files_load_and_invalid_files_are_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let yaml = dir.path().join("secrets.yaml");
+        let yml = dir.path().join("secrets.yml");
+        let json = dir.path().join("secrets.json");
+        let bad_yaml = dir.path().join("bad.yaml");
+        let bad_json = dir.path().join("bad.json");
+        std::fs::write(&yaml, "required: true\nbackends:\n  - type: env\n").unwrap();
+        std::fs::write(&yml, "required: true\nbackends:\n  - type: env\n").unwrap();
+        std::fs::write(&json, r#"{"required":true,"backends":[{"type":"env"}]}"#).unwrap();
+        std::fs::write(&bad_yaml, "backends: [\n").unwrap();
+        std::fs::write(&bad_json, "{").unwrap();
+
+        for path in [&yaml, &yml, &json] {
+            let cfg = SecretsConfig::parse_blob(path.to_str().unwrap()).unwrap();
+            assert!(cfg.required);
+            assert!(matches!(cfg.backends.first(), Some(BackendConfig::Env)));
+        }
+        let yaml_err = SecretsConfig::parse_blob(bad_yaml.to_str().unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(yaml_err.contains("YAML"), "{yaml_err}");
+        let json_err = SecretsConfig::parse_blob(bad_json.to_str().unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(json_err.contains("SEIKIKA_SECRETS_CONFIG:"), "{json_err}");
+    }
+
+    fn child_refs_override() {
+        let cfg = SecretsConfig::from_env().unwrap();
+        assert_eq!(cfg.refs.get("alias").map(String::as_str), Some("file:new"));
+        assert_eq!(cfg.refs.get("other").map(String::as_str), Some("env:x"));
+    }
+
+    #[test]
+    fn environment_refs_override_config_refs() {
+        probe(
+            &[
+                ("SEIKIKA_SECRETS_CONFIG", r#"{"refs":{"alias":"file:old"}}"#),
+                (
+                    "SEIKIKA_SECRETS_REFS",
+                    r#"{"alias":"file:new","other":"env:x"}"#,
+                ),
+            ],
+            child_refs_override,
+        );
+    }
+
+    fn child_invalid_refs() {
+        let err = SecretsConfig::from_env().unwrap_err().to_string();
+        assert!(err.contains("SEIKIKA_SECRETS_REFS"), "{err}");
+    }
+
+    #[test]
+    fn invalid_refs_are_rejected() {
+        probe(&[("SEIKIKA_SECRETS_REFS", "[")], child_invalid_refs);
+    }
+
+    fn child_map_unset() {
+        assert!(
+            load_map_env("SEIKIKA_VAULT_SECRETS_MAP")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn secret_map_env_is_empty_when_unset() {
+        probe(&[], child_map_unset);
+    }
+
+    fn child_map_blank() {
+        assert!(
+            load_map_env("SEIKIKA_VAULT_SECRETS_MAP")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn secret_map_env_is_empty_when_blank() {
+        probe(&[("SEIKIKA_VAULT_SECRETS_MAP", "")], child_map_blank);
+    }
+
+    fn child_map_json() {
+        let map = load_map_env("SEIKIKA_VAULT_SECRETS_MAP").unwrap();
+        assert_eq!(
+            map.get("jira-app-token").map(String::as_str),
+            Some("vault:jira")
+        );
+    }
+
+    #[test]
+    fn secret_map_env_parses_json() {
+        probe(
+            &[(
+                "SEIKIKA_VAULT_SECRETS_MAP",
+                r#"{"jira-app-token":"vault:jira"}"#,
+            )],
+            child_map_json,
+        );
+    }
+
+    fn child_map_invalid() {
+        let err = load_map_env("SEIKIKA_VAULT_SECRETS_MAP")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("SEIKIKA_VAULT_SECRETS_MAP"), "{err}");
+    }
+
+    #[test]
+    fn secret_map_env_rejects_invalid_json() {
+        probe(&[("SEIKIKA_VAULT_SECRETS_MAP", "nope")], child_map_invalid);
+    }
 }

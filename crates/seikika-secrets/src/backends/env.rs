@@ -71,4 +71,10 @@ mod tests {
         );
         assert!(b.get("missing").unwrap().is_none());
     }
+
+    #[test]
+    fn backend_name_is_env() {
+        let backend = EnvBackend::from_map(BTreeMap::new());
+        assert_eq!(backend.name(), "env");
+    }
 }
