@@ -17,7 +17,7 @@ export default defineConfig({
       description: 'Audit, test, and share the software standards your team relies on.',
       favicon: '/favicon.svg',
       logo: { src: './public/favicon.svg' },
-      customCss: ['./src/styles/reader-tasks.css'],
+      customCss: ['./src/styles/brand.css', './src/styles/reader-tasks.css'],
       components: {
         PageFrame: './src/components/ProjectPageFrame.astro',
         MarkdownContent: './src/components/GuideContent.astro',

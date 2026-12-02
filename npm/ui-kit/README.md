@@ -23,6 +23,8 @@ const entity = entityOverview('service:checkout', 'Service', {
 
 The example renders a Checkout page with its owner and Grafana link. Editors with Vue language support show prop descriptions at the point of use. See the component stories for examples of custom slots. [Storybook](https://seikika.com/storybook/)
 
+The token documents live in `@seikika/design`. The CSS sheet ships as `@seikika/ui/tokens.css`. `theme.css` aliases `--bg`, `--accent`, `--pass`, and the other existing names onto those tokens. Page components keep using the aliases.
+
 ## API reference
 
 ### `@seikika/ui/entity`
@@ -125,6 +127,19 @@ Pass the focused entity’s `subject` label and visible `edges`. The reader can 
 ### `@seikika/ui/hierarchy`
 
 Call `relationHierarchy(nodes, edges)` with visible `HierarchyNode` records and directed `{parent, child}` pairs to produce rows for `RelationTable`. An additional parent or a cycle creates a reference to the existing entity. Missing endpoints are omitted. The count is the number of direct connections.
+
+### `@seikika/ui/tokens.css`
+
+Import the token sheet once, or import `@seikika/ui/theme.css`, which includes it. The sheet sets these colors on `:root`. Inside `.seikika-ui`, a dark color scheme remaps each name to its dark value. Override a name on `.seikika-ui` after the sheet.
+
+| Tokens | Controls |
+|---|---|
+| `--color-bg`, `--color-fg`, `--color-muted` | Page background, main text, and secondary text. |
+| `--color-line`, `--color-card`, `--color-tint` | Borders, card surfaces, and tinted surfaces. |
+| `--color-accent`, `--color-accent-bg` | The shared accent and its tinted background. |
+| `--color-success`, `--color-danger`, `--color-warning` | Outcome colors. The theme aliases `--pass`, `--fail`, and `--unknown` point at these. |
+
+`--brand-mark` is the logo image. The default is `url("/brand/mark.svg")`. A rebrand sets that variable. The class `.sk-mark` paints it.
 
 ### `@seikika/ui/theme.css`
 

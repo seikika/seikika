@@ -1,17 +1,19 @@
+@import "./tokens.css";
+
 .seikika-ui {
   color-scheme: light dark;
-  --bg: #f7f6f2;
-  --fg: #1d1d1b;
-  --muted: #5f5f5a;
+  --bg: var(--color-bg);
+  --fg: var(--color-fg);
+  --muted: var(--color-muted);
   --faint: #8a8a84;
-  --line: #e4e2dc;
-  --card: #fff;
-  --tint: #f1efe9;
-  --accent: #2f5d8a;
-  --accent-bg: #e8eff6;
-  --pass: #21683e;
-  --fail: #b23a2f;
-  --unknown: #7a6420;
+  --line: var(--color-line);
+  --card: var(--color-card);
+  --tint: var(--color-tint);
+  --accent: var(--color-accent);
+  --accent-bg: var(--color-accent-bg);
+  --pass: var(--color-success);
+  --fail: var(--color-danger);
+  --unknown: var(--color-warning);
   --none: #d0493d;
   --none-ink: #a8352a;
   --bronze: #bf7b3a;
@@ -31,22 +33,11 @@
   --shadow: 0 1px 2px rgba(30, 30, 25, .06), 0 4px 14px rgba(30, 30, 25, .05);
   background: var(--bg);
   color: var(--fg);
-  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: var(--font-size-body) / var(--font-line-height-body) var(--font-body);
 }
 @media (prefers-color-scheme: dark) {
   .seikika-ui {
-    --bg: #141413;
-    --fg: #ecebe7;
-    --muted: #b0afa8;
     --faint: #8b8a84;
-    --line: #2f2f2c;
-    --card: #1d1d1b;
-    --tint: #252523;
-    --accent: #8fbbe6;
-    --accent-bg: #1e2a36;
-    --pass: #6fc493;
-    --fail: #f08a80;
-    --unknown: #d6c177;
     --none: #e0665b;
     --none-ink: #f39a91;
     --bronze: #d39a5c;
@@ -71,7 +62,7 @@
 :where(.seikika-ui) .seikika-page-header :is(h1, h2) { margin: 0; overflow-wrap: anywhere; }
 :where(.seikika-ui) .seikika-page-heading { min-width: 0; }
 :where(.seikika-ui) .seikika-page-description, :where(.seikika-ui) .seikika-meta { color: var(--muted); margin: 4px 0; overflow-wrap: anywhere; }
-:where(.seikika-ui) .seikika-section { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-block: 12px; }
+:where(.seikika-ui) .seikika-section { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-section); background: var(--card); margin-block: var(--space-3); }
 :where(.seikika-ui) .seikika-section h3 { margin-block-start: 0; }
 :where(.seikika-ui) .seikika-entity-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-block: 8px; }
 :where(.seikika-ui) .seikika-entity-meta a { display: inline-flex; align-items: center; min-block-size: 24px; }

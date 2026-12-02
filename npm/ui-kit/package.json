@@ -11,6 +11,7 @@
   "exports": {
     "./components/*.vue": "./src/*.vue",
     "./theme.css": "./src/theme.css",
+    "./tokens.css": "./src/tokens.css",
     "./entity": "./src/entity.ts",
     "./relations": "./src/relations.ts",
     "./hierarchy": "./src/hierarchy.ts",
