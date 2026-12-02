@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 // seikika binary. pilot.test.mts and scripts/github-emulate need that binary.
 export const SUITES = [
   "npm/report-ui/scripts/review-map.test.mjs",
+  "npm/report-ui/scripts/cascade-filter.test.mjs",
   "scripts/check-coupling.test.mjs",
   "scripts/js-coverage.test.mjs",
 ];

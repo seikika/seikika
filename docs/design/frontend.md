@@ -1,6 +1,6 @@
 # Frontend: Delightful Self-Service UIs Defined in Code
 
-*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). Design token documents live in `@seikika/design`. The CSS sheet ships in `@seikika/ui` so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). `@seikika/ui` aliases the existing CSS variables onto that sheet. The site, docs, portal, and reports share `color.accent`. Zag.js is reserved for a dialog, menu, or listbox (D01M8TRQXY3Z6QWG3SY26BZPKKE).
+*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). Design token documents live in `@seikika/design`. The CSS sheet ships in `@seikika/ui` so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). `@seikika/ui` aliases the existing CSS variables onto that sheet. The site, docs, portal, and reports share `color.accent`. Zag.js cascade select is the hierarchical listbox. The machine ships in `@seikika/ui` (D01M8TTFW0T8VQJPAX7NJAGEJG2, following D01M8TRQXY3Z6QWG3SY26BZPKKE).
 
 ## Current architecture
 

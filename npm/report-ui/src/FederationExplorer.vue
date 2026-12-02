@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import CascadeSelect from "@seikika/ui/components/CascadeSelect.vue";
+import type { CascadeNode } from "@seikika/ui/cascade-select";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import RelationTable from "@seikika/ui/components/RelationTable.vue";
 import type { RelationRow } from "@seikika/ui/relations";
@@ -7,6 +9,7 @@ import type { CatalogReport } from "./types";
 import { relationHierarchy } from "@seikika/ui/hierarchy";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import { catalogColumns, catalogRowKey, catalogRows } from "./lib/catalog-grid";
+import { commitCascadeFilter } from "./lib/cascade-filter";
 import { dimensions, explorerEntries, filterChoices, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
 import { entitySourceKeys } from "./lib/federation";
 
@@ -23,10 +26,10 @@ const columnOrder = ref<string[]>([]);
 const columnVisibility = ref<Record<string, boolean>>({});
 const pinnedColumns = ref<string[]>(["name"]);
 const filters = ref<{ field: string; value: string; key?: string }[]>([]);
-const filterField = ref("");
+const filterSelection = ref<string[][]>([]);
 const thisPage = ref(false);
 function reset() {
-  thisPage.value = false; filters.value = []; filterField.value = ""; search.value = ""; kind.value = "";
+  thisPage.value = false; filters.value = []; filterSelection.value = []; search.value = ""; kind.value = "";
   groups.value = ["kind"]; columnOrder.value = []; columnVisibility.value = {}; pinnedColumns.value = ["name"];
   relation.value = ""; reverse.value = false;
 }
@@ -109,12 +112,28 @@ const activeFilters = computed(() => filters.value.map(filter => {
 const list = computed(() => matching.value.filter(entry => activeFilters.value.every(filter =>
   groupKey(props.scoped, entry, filter.field) === filter.key)));
 const options = computed(() => dimensions(entries.value));
-const filterValues = computed(() => filterChoices(props.scoped, list.value, filterField.value));
-function addFilter(event: Event) {
-  const key = (event.target as HTMLSelectElement).value;
-  const choice = filterValues.value.find(option => option.key === key);
-  if (choice) filters.value = [...filters.value, { field: filterField.value, key, value: choice.label }];
-  filterField.value = "";
+const filterNodes = computed<CascadeNode[]>(() => {
+  const taken = new Set(filters.value.map(filter => filter.field));
+  return options.value.filter(([key]) => !taken.has(key)).map(([key, title]) => {
+    const choices = filterChoices(props.scoped, list.value, key);
+    return {
+      label: title,
+      value: key,
+      disabled: choices.length === 0,
+      children: choices.map(choice => ({ label: choice.label, value: choice.key })),
+    };
+  });
+});
+function addCascadeFilter(paths: string[][]) {
+  // Show the path, then clear it. A controlled value that stays [] does not reset the machine.
+  commitCascadeFilter(
+    filters.value,
+    paths,
+    (field, key) => filterChoices(props.scoped, list.value, field).find(option => option.key === key),
+    next => { filters.value = next; },
+    selection => { filterSelection.value = selection; },
+    nextTick,
+  );
 }
 const history = computed(() => reviewHistory(props.scoped));
 const relations = computed(() => [...new Set(entries.value.flatMap(entry => Object.keys(entry.relations)))].sort());
@@ -182,11 +201,7 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
         <div class="explorer-filters">
           <label>Find in view <input v-model="search" type="search" /></label>
           <label>Kind <select v-model="kind"><option value="">All kinds</option><option v-for="k in kinds" :key="k">{{ k }}</option></select></label>
-          <label>Filter by <select v-model="filterField"><option value="">Choose property…</option>
-            <option v-for="[key, title] in options.filter(([key]) => !filters.some(f => f.field === key))" :key="key" :value="key">{{ title }}</option>
-          </select></label>
-          <label v-if="filterField">Value <select @change="addFilter"><option disabled selected>Choose value…</option>
-            <option v-for="value in filterValues" :key="value.key" :value="value.key">{{ value.label }}</option></select></label>
+          <CascadeSelect label="Filter by" placeholder="Choose a property" :nodes="filterNodes" :model-value="filterSelection" @update:model-value="addCascadeFilter" />
           <label>Group by <select aria-label="Add grouping" @change="addGroup"><option value="">Add property…</option>
             <option v-for="[key, title] in options.filter(([key]) => !groups.includes(key))" :key="key" :value="key">{{ title }}</option>
           </select></label>

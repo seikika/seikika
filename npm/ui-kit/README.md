@@ -96,6 +96,20 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text.
 
+### `@seikika/ui/components/CascadeSelect.vue`
+
+Pass `label` and `nodes`. Each node has a `label`, a `value`, and optional `children`. A node with children opens the next column. Set `disabled` on a node to keep it visible and skip it. `modelValue` is the selected paths, each path a list of values from the root to a leaf. `multiple` keeps the list open for another path. `error` is the recovery text for an invalid field. `placeholder` shows before a path is chosen. An empty `nodes` list says "No options."
+
+The component is the Zag.js cascade-select machine with Seikika markup. The columns use `--cascade-surface`, `--cascade-text`, `--cascade-muted`, `--cascade-border`, `--cascade-highlight`, `--cascade-selected`, and `--cascade-danger`, which alias the semantic colors. Use a native select for a short flat list. The catalog grid uses this for a property and then one of its values.
+
+### `@seikika/ui/cascade-select`
+
+`CascadeNode` is one option in the tree. `label` is the visible name. `value` is stable among its siblings. Set `disabled` to keep the option visible and skip it. `children` opens the next column. Omit `children` for a leaf.
+
+### `@seikika/ui/components/CascadeSelectLevel.vue`
+
+One column of the cascade select, plus the next column when a branch is highlighted. `CascadeSelect` renders this column. Pass `node`, `indexPath`, `value`, `api`, and `collection`. The root column uses the synthetic root and empty paths. A disabled node stays in the column and does not open its children. The column mounts the options near its scrollport, the same way the data grid mounts rows. Options outside that window stay in the list and are not mounted. The highlighted option stays mounted.
+
 ### `@seikika/ui/components/DataGrid.vue`
 
 Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
@@ -138,6 +152,10 @@ Import the token sheet once, or import `@seikika/ui/theme.css`, which includes i
 | `--color-line`, `--color-card`, `--color-tint` | Borders, card surfaces, and tinted surfaces. |
 | `--color-accent`, `--color-accent-bg` | The shared accent and its tinted background. |
 | `--color-success`, `--color-danger`, `--color-warning` | Outcome colors. The theme aliases `--pass`, `--fail`, and `--unknown` point at these. |
+| `--cascade-surface`, `--cascade-text`, `--cascade-muted` | Cascade select surface, item text, and placeholder, label, and disabled text. |
+| `--cascade-border`, `--cascade-highlight`, `--cascade-selected`, `--cascade-danger` | Cascade select border, highlighted option, selected option text, and invalid border. |
+
+These `--cascade-*` names are set on `.seikika-ui` and alias the semantic colors, so a dark color scheme recomputes them.
 
 `--brand-mark` is the logo image. The default is `url("/brand/mark.svg")`. A rebrand sets that variable. The class `.sk-mark` paints it.
 

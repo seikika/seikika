@@ -153,7 +153,7 @@ export const Layers = {
         h("li", "Add a token in the DTCG file and in tokens.css when the decision is a new color, size, or duration."),
         h("li", "Style the element with those variables. Write the values in a story in this folder."),
         h("li", "Put page composition in @seikika/ui, the portal, the report, or the site."),
-        h("li", "Use Zag.js only for a dialog, menu, or listbox. This UI does not have one yet."),
+        h("li", "Use Zag.js for a dialog, menu, or listbox. The cascade select is the listbox for a path of choices."),
       ]),
     ]),
   }),

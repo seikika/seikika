@@ -657,7 +657,9 @@ jobs:
           chromium
       - run: pnpm storybook:build
       - name: Verify review map check
-        run: node --test npm/report-ui/scripts/review-map.test.mjs
+        run: >-
+          node --test npm/report-ui/scripts/review-map.test.mjs
+          npm/report-ui/scripts/cascade-filter.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode
         run: pnpm storybook:probe
       - name: Record assessment evidence for changed report states
