@@ -130,6 +130,18 @@ impl Out {
         self.lines.push(m);
     }
 
+    /// Reports a record as [`Self::record`] does, with the time the source was read.
+    ///
+    /// Pass whole Unix seconds. The time goes in the envelope's `observed_at`, not in `data`,
+    /// so reading an unchanged source twice yields identical data. Mappings read it as
+    /// `observedAt`.
+    pub fn record_observed(&mut self, kind: &str, external_id: &str, data: Value, unix_secs: u64) {
+        self.record(kind, external_id, data);
+        if let Some(m) = self.lines.last_mut() {
+            m["observed_at"] = json!(crate::hub::rfc3339(unix_secs));
+        }
+    }
+
     /// Reports an explicit deletion of a known record in the source.
     ///
     /// Use [`Self::not_found`] when reporting a lookup miss during a scoped refresh.
@@ -328,5 +340,39 @@ pub async fn push(
         Ok(body)
     } else {
         Err(format!("{status}: {body}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_observation_time_goes_in_the_envelope_not_the_data() {
+        let data = json!({"target": "checkout@production"});
+        let mut first = Out::new(Some("cmd_1".into()));
+        first.record_observed(
+            "worker-deployments",
+            "worker-deployments:a",
+            data.clone(),
+            1,
+        );
+        let mut second = Out::new(Some("cmd_1".into()));
+        second.record_observed(
+            "worker-deployments",
+            "worker-deployments:a",
+            data.clone(),
+            2,
+        );
+        let (a, b) = (&first.lines[0], &second.lines[0]);
+        assert_eq!(a["observed_at"], "1970-01-01T00:00:01Z");
+        assert_eq!(b["observed_at"], "1970-01-01T00:00:02Z");
+        assert_eq!(a["data"], data);
+        assert_eq!(
+            a["data"], b["data"],
+            "reads a second apart yield identical data"
+        );
+        assert_eq!(a["command_id"], "cmd_1");
+        assert_eq!(first.records, 1);
     }
 }

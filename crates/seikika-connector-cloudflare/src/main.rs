@@ -141,7 +141,8 @@ impl Cloudflare {
         Ok(self.http.get(url).bearer_auth(token))
     }
 
-    async fn record(&self, kind: &str, target: &str, worker: &str) -> Result<Value, String> {
+    /// The record's data and the Unix second the response arrived.
+    async fn record(&self, kind: &str, target: &str, worker: &str) -> Result<(Value, u64), String> {
         let (field, values) = match kind {
             DEPLOYMENTS => {
                 let request = self
@@ -164,7 +165,10 @@ impl Cloudflare {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| "system time precedes the Unix epoch")?
             .as_secs();
-        Ok(json!({"target": target, "worker": worker, "observedAt": observed_at, (field): values}))
+        Ok((
+            json!({"target": target, "worker": worker, (field): values}),
+            observed_at,
+        ))
     }
 }
 
@@ -239,8 +243,8 @@ impl Source for Cloudflare {
                             ));
                         }
                     }
-                    for (id, record) in records {
-                        out.record(kind, &id, record);
+                    for (id, (record, observed_at)) in records {
+                        out.record_observed(kind, &id, record, observed_at);
                     }
                     out.snapshot_complete(kind);
                 }
@@ -263,7 +267,8 @@ impl Source for Cloudflare {
                         })
                         .and_then(|(_, target)| self.config.targets.get_key_value(target));
                     if let Some((target, worker)) = target {
-                        out.record(kind, id, self.record(kind, target, worker).await?);
+                        let (record, observed_at) = self.record(kind, target, worker).await?;
+                        out.record_observed(kind, id, record, observed_at);
                     } else {
                         out.not_found(kind, id);
                     }

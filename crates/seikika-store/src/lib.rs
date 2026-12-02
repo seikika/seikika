@@ -20,6 +20,10 @@ pub struct Record {
     pub kind: String,
     pub external_id: String,
     pub data: Value,
+    /// When the connector observed `data`, from the message envelope's `observed_at` (RFC 3339).
+    /// Kept out of `data` so that re-reading an unchanged source yields identical data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_at: Option<String>,
 }
 
 /// One native value revision (a field whose source of truth is Seikika, D13).
@@ -101,7 +105,7 @@ impl Store for SharedMem {
 #[derive(Debug, Clone, Default)]
 pub struct MemStore {
     version: u64,
-    records: BTreeMap<(String, String, String), Value>,
+    records: BTreeMap<(String, String, String), (Value, Option<String>)>,
     native: BTreeMap<(String, String), NativeValue>,
 }
 
@@ -124,8 +128,12 @@ impl MemStore {
             let key = (connector.to_owned(), field("kind"), field("externalId"));
             match msg.get("type").and_then(Value::as_str) {
                 Some("record") => {
-                    self.records
-                        .insert(key, msg.get("data").cloned().unwrap_or(Value::Null));
+                    let observed_at = msg
+                        .get("observed_at")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned);
+                    let data = msg.get("data").cloned().unwrap_or(Value::Null);
+                    self.records.insert(key, (data, observed_at));
                 }
                 Some("delete") => {
                     self.records.remove(&key);
@@ -184,11 +192,12 @@ impl MemStore {
             records: self
                 .records
                 .iter()
-                .map(|((c, k, id), data)| Record {
+                .map(|((c, k, id), (data, observed_at))| Record {
                     connector: c.clone(),
                     kind: k.clone(),
                     external_id: id.clone(),
                     data: data.clone(),
+                    observed_at: observed_at.clone(),
                 })
                 .collect(),
             native: self.native.values().cloned().collect(),

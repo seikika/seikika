@@ -683,12 +683,12 @@ fn repinned(text: &str, subject: &str, rubric_hash: &str, today: &str, by: &str)
             in_contributors = false;
         }
         if top(line, "subjectHash").is_some() {
-            out.push(format!("subjectHash: {subject}"));
+            out.push(format!("subjectHash: {}", flow_scalar(subject)));
             if !has_rubric_hash {
-                out.push(format!("rubricHash: {rubric_hash}"));
+                out.push(format!("rubricHash: {}", flow_scalar(rubric_hash)));
             }
         } else if top(line, "rubricHash").is_some() {
-            out.push(format!("rubricHash: {rubric_hash}"));
+            out.push(format!("rubricHash: {}", flow_scalar(rubric_hash)));
         } else if top(line, "at").is_some() {
             if !has_contributors {
                 out.push(contributors_line.clone());
@@ -737,7 +737,15 @@ fn contributors(lines: &[&str]) -> Vec<String> {
 
 /// A name as a YAML flow-sequence item, quoted when plain style would change its meaning.
 fn flow_scalar(name: &str) -> String {
-    let plain = !name.is_empty()
+    // A plain scalar YAML would read as a number, boolean or null must be quoted to stay a
+    // string: a hex hash such as `892756835991` or `1234e5678901` is all digits or a float.
+    let typed = name.parse::<f64>().is_ok()
+        || matches!(
+            name.to_ascii_lowercase().as_str(),
+            "true" | "false" | "yes" | "no" | "on" | "off" | "null" | "~"
+        );
+    let plain = !typed
+        && !name.is_empty()
         && !name.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c) || c.is_whitespace())
         && !name.contains([',', '[', ']', '{', '}', '#'])
         && !name.contains(": ")
@@ -894,6 +902,17 @@ mod refresh_tests {
     use super::*;
 
     const FLOW: &str = "apiVersion: seikika.com/assessment/v1\nentity: crate:demo\nrubric: crate-design\nsubjectHash: aaaaaaaaaaaa\nrubricHash: old\nassessor: {kind: agent, name: first}\ncontributors: [Codex release 0.5 assessor]\nat: 2026-11-01\nverdicts:\n  - criterion: useful\n    verdict: pass\n    reason: >-\n      It cites src/lib.rs. # kept\nsummary: kept\n";
+
+    #[test]
+    fn a_hash_yaml_would_read_as_a_number_stays_a_string() {
+        for subject in ["892756835991", "1234e5678901"] {
+            let out = repinned(FLOW, subject, "new", "2026-12-02", "claude-code");
+            let doc: serde_json::Value = serde_norway::from_str(&out).unwrap();
+            assert_eq!(doc["subjectHash"], subject, "{out}");
+        }
+        let plain = repinned(FLOW, "bbbbbbbbbbbb", "new", "2026-12-02", "claude-code");
+        assert!(plain.contains("subjectHash: bbbbbbbbbbbb\n"), "{plain}");
+    }
 
     #[test]
     fn repins_versions_and_attributes_without_touching_verdicts() {

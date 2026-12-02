@@ -235,7 +235,9 @@ impl Store for PgStore {
                 .await
                 .map_err(err)?;
         let rows = sqlx::query(
-            "SELECT connector, kind, external_id, data FROM seikika.raw_records ORDER BY connector, kind, external_id",
+            "SELECT connector, kind, external_id, data,
+                    to_char(observed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
+             FROM seikika.raw_records ORDER BY connector, kind, external_id",
         )
         .fetch_all(&mut *tx)
         .await
@@ -247,6 +249,7 @@ impl Store for PgStore {
                 kind: r.get(1),
                 external_id: r.get(2),
                 data: r.get(3),
+                observed_at: r.get(4),
             })
             .collect();
         let rows = sqlx::query(
