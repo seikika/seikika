@@ -8,6 +8,7 @@ contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
+  - cursor-agent
 at: 2026-12-02
 verdicts:
   - criterion: risk-coverage
