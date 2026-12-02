@@ -104,6 +104,11 @@ class ReleaseTest(unittest.TestCase):
             self.assertIn(message, self.cli(*args, success=False).stderr)
             self.assertEqual(snapshot(self.root), before)
 
+    def assert_no_sha(self, text):
+        # changelog-git adds a short SHA only when the stage lookup finds a commit.
+        self.assertNotRegex(text, r"[0-9a-f]{7}: ")
+        self.assertNotRegex(text, r"\[[0-9a-f]{7}\]")
+
     def graph(self, edges, **extra):
         path = self.changes / "config.json"
         write_json(path, {**load(path), "releaseGraph": {"edges": edges, **extra}})
@@ -126,6 +131,15 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("@fixture/core", plan["waves"][1])
         self.assertEqual(plan["requested"], {"@fixture/core": "minor"})
         self.assertIn("Consumes bundle", (self.root / "modules/core/CHANGELOG.md").read_text())
+        changelog = (self.root / "CHANGELOG.md").read_text()
+        self.assertIn("- Release dependency changes.\n", changelog)
+        self.assert_no_sha(changelog)
+        self.assertIn('version = "0.4.0"', (self.root / "Cargo.toml").read_text())
+        for name in ("alpha", "beta"):
+            text = (
+                self.root / "packages" / name / "seikika-package.yaml"
+            ).read_text()
+            self.assertIn("version: 0.4.0", text)
 
     def test_embedded_output_bytes_select_rust_and_pin_the_next_comparison(self):
         import hashlib
@@ -288,6 +302,10 @@ assert.equal(fromAdapter('@fixture/core'), '0.3.0');
                 "modules/core/CHANGELOG.md",
             },
         )
+        adapter = load(self.root / "modules/adapter/package.json")
+        self.assertEqual(adapter["version"], "1.0.0")
+        self.assertEqual(adapter["dependencies"]["@fixture/core"], "^0.2.0")
+        self.assertFalse((self.root / "modules/adapter/CHANGELOG.md").exists())
 
     def test_upstream_peer_range_keeps_explicit_minor(self):
         self.pkg("adapter", "1.0.0", peerDependencies={"@fixture/core": "~0.2.3"})
@@ -380,6 +398,99 @@ assert.equal(fromAdapter('@fixture/core'), '0.3.0');
         write_json(self.root / "package-lock.json", lock)
         self.intent("patch", '"@fixture/core": patch')
         self.rejected("stale package-lock.json for @fixture/adapter dependencies")
+
+    def test_in_range_peer_range_moves_when_both_release(self):
+        # Peer flag false rewrites an in-range peer when that package is also
+        # released. True would leave ^0.2.0 unchanged.
+        self.pkg("adapter", "1.0.0", peerDependencies={"@fixture/core": "^0.2.0"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("peers", '"@fixture/core": patch\n"@fixture/adapter": patch')
+        self.parity()
+        adapter = load(self.root / "modules/adapter/package.json")
+        self.assertEqual(adapter["version"], "1.0.1")
+        self.assertEqual(adapter["peerDependencies"]["@fixture/core"], "^0.2.4")
+        changelog = (self.root / "modules/core/CHANGELOG.md").read_text()
+        self.assertIn("- peers\n", changelog)
+        self.assert_no_sha(changelog)
+        self.npm(self.root, "ci")
+
+    def test_in_range_dev_dependency_stays_without_release(self):
+        # A dev range that still matches is left alone when the dependent is
+        # not released. An out-of-range dev pin is rewritten without a release
+        # by test_upstream_dev_dependency_edit_without_release.
+        self.pkg("adapter", "1.0.0", devDependencies={"@fixture/core": "^0.2.0"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("fix", '"@fixture/core": patch')
+        self.parity()
+        adapter = load(self.root / "modules/adapter/package.json")
+        self.assertEqual(adapter["version"], "1.0.0")
+        self.assertEqual(adapter["devDependencies"]["@fixture/core"], "^0.2.0")
+        self.assertFalse((self.root / "modules/adapter/CHANGELOG.md").exists())
+        self.assert_no_sha((self.root / "modules/core/CHANGELOG.md").read_text())
+        self.npm(self.root, "ci")
+
+    def test_dev_dependency_range_advances_when_both_release(self):
+        self.pkg("adapter", "1.0.0", devDependencies={"@fixture/core": "^0.2.0"})
+        self.npm(self.root, "install", "--package-lock-only")
+        self.intent("together", '"@fixture/core": patch\n"@fixture/adapter": patch')
+        self.parity()
+        adapter = load(self.root / "modules/adapter/package.json")
+        self.assertEqual(adapter["version"], "1.0.1")
+        self.assertEqual(adapter["devDependencies"]["@fixture/core"], "^0.2.4")
+        self.assert_no_sha((self.root / "modules/adapter/CHANGELOG.md").read_text())
+        self.npm(self.root, "ci")
+
+    def test_workspace_protocols_release_only_out_of_range(self):
+        # workspace:* is the current exact version, so a patch releases the
+        # dependent. workspace:^ and workspace:~ include that patch and do not.
+        shutil.rmtree(self.root / "modules/adapter")
+        shutil.rmtree(self.root / "modules/app")
+        (self.root / "package-lock.json").unlink()
+        self.pkg("star", "1.0.0", dependencies={"@fixture/core": "workspace:*"})
+        self.pkg("caret", "1.0.0", dependencies={"@fixture/core": "workspace:^"})
+        self.pkg("tilde", "1.0.0", dependencies={"@fixture/core": "workspace:~"})
+        lock = self.root / "pnpm-lock.yaml"
+        lock.write_text(
+            "lockfileVersion: '9.0'\n"
+            "importers:\n"
+            "  modules/caret:\n"
+            "    dependencies:\n"
+            "      '@fixture/core':\n"
+            "        specifier: workspace:^\n"
+            "        version: link:../core\n"
+            "  modules/core: {}\n"
+            "  modules/star:\n"
+            "    dependencies:\n"
+            "      '@fixture/core':\n"
+            "        specifier: workspace:*\n"
+            "        version: link:../core\n"
+            "  modules/tilde:\n"
+            "    dependencies:\n"
+            "      '@fixture/core':\n"
+            "        specifier: workspace:~\n"
+            "        version: link:../core\n"
+        )
+        initial = lock.read_bytes()
+        self.intent("core-patch", '"@fixture/core": patch')
+        preview = self.parity()
+        self.assertIn("star -> 1.0.1", preview)
+        self.assertNotIn("caret ->", preview)
+        self.assertNotIn("tilde ->", preview)
+        self.assertEqual(lock.read_bytes(), initial)
+        star = load(self.root / "modules/star/package.json")
+        self.assertEqual(star["version"], "1.0.1")
+        self.assertEqual(star["dependencies"]["@fixture/core"], "workspace:*")
+        star_log = (self.root / "modules/star/CHANGELOG.md").read_text()
+        self.assertIn("Updated dependencies", star_log)
+        self.assert_no_sha(star_log)
+        for name, spec in (("caret", "workspace:^"), ("tilde", "workspace:~")):
+            package = load(self.root / "modules" / name / "package.json")
+            self.assertEqual(package["version"], "1.0.0")
+            self.assertEqual(package["dependencies"]["@fixture/core"], spec)
+            self.assertFalse((self.root / "modules" / name / "CHANGELOG.md").exists())
+        self.assertEqual(
+            load(self.root / "modules/core/package.json")["version"], "0.2.4"
+        )
 
     def test_pnpm_shorthand_preserves_source_links(self):
         (self.root / "package-lock.json").unlink()
