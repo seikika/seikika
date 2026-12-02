@@ -29,7 +29,7 @@ targets:
   seikika-demo@production: seikika
 ```
 
-A successful deployment read emits `target`, `worker`, `observedAt` and `recent`. Each deployment has an ID, creation time, version IDs and traffic percentages. The service catalog checks the Worker name against the environment declaration. When a request fails, the snapshot does not replace the previous observation. If the card is empty, compare the target key and Worker name with your inventory, then check the account and token. [Workers deployments endpoint](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/) · [Service catalog package](https://github.com/seikika/seikika/tree/main/packages/service-catalog)
+A successful deployment read emits `target`, `worker` and `recent`. The read time goes in the message's `observed_at`, which a mapping reads as `observedAt`. Each deployment has an ID, creation time, version IDs and traffic percentages. The service catalog checks the Worker name against the environment declaration. When a request fails, the snapshot does not replace the previous observation. If the card is empty, compare the target key and Worker name with your inventory, then check the account and token. [Workers deployments endpoint](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/) · [Service catalog package](https://github.com/seikika/seikika/tree/main/packages/service-catalog)
 
 ## Audit a scheduled Worker
 

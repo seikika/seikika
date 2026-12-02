@@ -166,7 +166,7 @@ prose and the model disagree, fix one of them in the same commit.
 
 | Stage | Input | Output | CEL variables |
 |---|---|---|---|
-| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record` |
+| 1. Map | Records | Fragments per `(entity id, source)`; relation edges | `record`, `observedAt` (the envelope's `observed_at`, or null; D01M8VRYSQN2FXT38V61ZXJZSGP) |
 | 2. Native | Native values | Fragments with source `native` | — |
 | 3. Existence | Fragments | Entities (only if a source in `identityFrom` has a fragment); orphans | — |
 | 4. Merge | Fragments | Field values + provenance per field | — |

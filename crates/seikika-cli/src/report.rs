@@ -2520,6 +2520,7 @@ scorecards:
             kind: kind.into(),
             external_id: data["id"].as_str().unwrap().into(),
             data,
+            observed_at: None,
         };
         let inputs = seikika_store::InputSnapshot {
             version: 1,
