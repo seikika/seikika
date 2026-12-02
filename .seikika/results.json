@@ -4986,6 +4986,9 @@
       "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8T5AEMQYHB9YY2TMV9PYG49.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md": {
         "level": "skipped"
       },
@@ -5470,6 +5473,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-entity/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-refresh/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-submit/SKILL.md": {
@@ -6658,6 +6664,9 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/assess-entity": {
+        "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/assess-refresh": {
         "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/assess-submit": {
@@ -13601,6 +13610,9 @@
       "command:assess-check": {
         "level": "silver"
       },
+      "command:assess-refresh": {
+        "level": "silver"
+      },
       "command:assess-submit": {
         "level": "silver"
       },
@@ -13949,6 +13961,9 @@
         "level": "skipped"
       },
       "command:assess-check": {
+        "level": "skipped"
+      },
+      "command:assess-refresh": {
         "level": "skipped"
       },
       "command:assess-submit": {
