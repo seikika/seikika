@@ -4,6 +4,7 @@ import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { ROLE, roleFromId, scorecardRole, type ScorecardShape } from "@seikika/ui/standard-role";
 import { usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
@@ -11,6 +12,7 @@ const props = defineProps<{
   visibleEntities: Record<string, string>;
   snapshot?: string | number | null;
   scorecardTitles?: Record<string, string>;
+  scorecards?: Record<string, ScorecardShape>;
   portal?: string;
   viewer?: string;
 }>();
@@ -50,8 +52,13 @@ const rows = computed<TeamRow[]>(() => (owned.value ?? []).map(entity => ({
   failing: entity.failing.length ? entity.failing.join(", ") : "No failing rules",
   levels: Object.fromEntries(Object.entries(entity.levels).flatMap(([name, level]) => typeof level === "string" ? [[name, level]] : [])),
 })).sort((a, b) => levelRank(a.worst) - levelRank(b.worst) || a.id.localeCompare(b.id)));
+function cardLabel(name: string) {
+  const title = props.scorecardTitles?.[name] ?? name;
+  const role = scorecardRole(props.scorecards?.[name]);
+  return role ? title + " (" + ROLE[role].label.toLowerCase() + ")" : title;
+}
 const weakestLine = computed(() => rows.value.filter(row => row.worst === "none").slice(0, 3).map(row => {
-  const cards = Object.entries(row.levels).filter(([, level]) => level === "none").map(([name]) => props.scorecardTitles?.[name] ?? name);
+  const cards = Object.entries(row.levels).filter(([, level]) => level === "none").map(([name]) => cardLabel(name));
   return row.id + (cards.length ? " is none on " + cards.join(" and ") : " has no level");
 }).join(". "));
 const scorecards = computed(() => {
@@ -59,11 +66,18 @@ const scorecards = computed(() => {
   for (const entity of owned.value ?? []) for (const name of Object.keys(entity.levels)) names.add(name);
   return [...names].sort((a, b) => (props.scorecardTitles?.[a] ?? a).localeCompare(props.scorecardTitles?.[b] ?? b));
 });
+const mixedScorecards = computed(() => {
+  const roles = scorecards.value.map(name => scorecardRole(props.scorecards?.[name]));
+  return roles.includes("standard") && roles.includes("meta");
+});
 const columns = computed<DataGridColumn<TeamRow>[]>(() => {
   const defined: DataGridColumn<TeamRow>[] = [
     {
       id: "entity", header: "Entity", group: "Identity", size: 220, groupable: false,
-      value: row => row.id, href: row => row.href, context: row => row.kind,
+      value: row => row.id, href: row => row.href, context: row => {
+        const role = row.kind === "Scorecard" || row.kind === "Rule" ? roleFromId(props.scorecards ?? {}, row.id) : null;
+        return [row.kind, role ? ROLE[role].label : ""].filter(Boolean).join(" · ");
+      },
     },
     {
       id: "worst", header: "Weakest level", group: "Standing", size: 140,
@@ -77,7 +91,7 @@ const columns = computed<DataGridColumn<TeamRow>[]>(() => {
   for (const name of scorecards.value) {
     defined.push({
       id: "level:" + name,
-      header: props.scorecardTitles?.[name] || name,
+      header: cardLabel(name),
       group: "Scorecards",
       size: 140,
       value: row => row.levels[name] ?? "",
@@ -104,6 +118,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
     <template v-else>
       <p v-if="weakestLine" class="sub">{{ weakestLine }}.</p>
       <p class="sub">Weakest level first. Hide scorecards you are not working on; this browser keeps that layout.</p>
+      <p v-if="mixedScorecards" class="sub">A column marked meta-standard scores a standard. Gold there means well-formed, not that the work passed. A column marked standard scores the work.</p>
       <button type="button" class="portal-reset" @click="reset">Reset columns</button>
       <DataGrid :columns="columns" :rows="rows" :row-key="row => row.id"
         :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
