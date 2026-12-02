@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 6abfc2cc9372
+subjectHash: e54959b45f16
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer, claude-code]
@@ -14,7 +14,8 @@ verdicts:
       approvals on separate replicas, injects a persistence failure, then
       stops the dispatch owner after a marker appears.
       crates/seikika-api/src/actions/storage.rs also exercises a cancelled
-      file write and reacquisition of its locks.
+      file write and reacquisition of its locks, and that a released run lease
+      is free while child processes are being spawned.
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -29,5 +30,6 @@ verdicts:
       On #295 the acceptance job 142981144810 and Rust workspace job
       142981144638 passed. The PostgreSQL-backed scripts/m2-acceptance.sh and
       scripts/m5-acceptance.sh steps in .github/workflows/ci.yml still
-      exercise action authorization. This change did not address the lock
-      timing failure previously seen on main.
+      exercise action authorization. The intermittent lock failure in the Rust
+      job came from spawned children briefly holding the lease's descriptor;
+      FileLease::acquire now retries briefly and a test reproduces the race.

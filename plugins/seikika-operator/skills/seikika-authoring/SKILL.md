@@ -30,4 +30,12 @@ Work test-first. Pass the portal repo root as `workspace` to every `seikika-dev`
 6. **PR:** open a pull request with the plan summary. Never merge it yourself. Review is routed to the
    owners of every touched definition.
 
+In a Seikika source checkout with `openfga` installed, validate and test the
+reference portal before comparing a change:
+
+```sh
+seikika validate examples/reference-portal
+seikika test examples/reference-portal
+```
+
 Never put secrets in code; reference them as `${secret:<name>}`. Never weaken a test to make it pass.

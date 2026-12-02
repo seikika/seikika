@@ -1,39 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: f6101d04899d
+subjectHash: e84f2ffac2a8
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release 0.5 assessor, Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs tests reversed arrival and a
-      lost authorization tuple. It never runs a plan that grants a membership
-      and requires the grant to appear. Omitting a new permission from the
-      plan would hide a change from the reviewer.
-    suggestion: >-
-      Reverse the membership-removal fixture and require the original user,
-      relation and group to appear in the added tuples.
+      crates/seikika-derive/tests/reference.rs compares the reference outputs
+      for forward and reversed arrival and now for every rotation of an
+      interleaved arrival of each unique fixture record. Its plan test covers
+      field, score and option changes, a lost membership and, reversed, the
+      gained membership (user:alice member of group:payments), so omitting a
+      new permission from a plan is now tested.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs checks five exact output files,
-      23 handwritten expectations and an empty plan after reordering. Those
-      checks and the assertion on tuples_removed can all pass if
-      crates/seikika-derive/src/plan.rs always returns empty tuples_added.
-    suggestion: >-
-      Assert the exact gained set and an empty removed set in the reverse
-      plan. Confirm that suppressing or reversing the reported gain fails this
-      test.
+      The interleaving test compares the five reference files and requires an
+      empty plan against the expected state for each rotation. The reverse
+      plan in crates/seikika-derive/tests/reference.rs requires no removed
+      tuples and exactly the set the forward plan removed. Making
+      crates/seikika-derive/src/plan.rs suppress gains, or report every tuple
+      as gained, failed that assertion; main's tests passed with gains
+      suppressed.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      Job 142981144823 on #295 passed the strengthened
-      .github/workflows/ci.yml reference check. It requires a successful test
-      exit, zero fixture failures, fixture results and a configured
-      authorization suite before comparing five generated files.
-      crates/seikika-derive/tests/reference.rs still omits the
-      gained-permission case described above.
+      .github/workflows/ci.yml runs the workspace's cargo test, which includes
+      crates/seikika-derive/tests/reference.rs, and separately validates,
+      tests and derives examples/reference-portal and compares five generated
+      files byte for byte. Locally all five reference tests passed.
+summary: >-
+  Derivation is checked against the reference outputs under many arrival
+  orders, and planning is checked for lost and gained permissions with an
+  exact-set oracle that suppressed or inflated gains break. Reassessed
+  after porting #253 and adding the gained-membership case; the verdicts
+  that changed need an independent review.

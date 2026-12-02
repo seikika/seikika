@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 18942c891be3
+subjectHash: 1b549ae4b103
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [Codex]
+contributors: [Codex, claude-code]
 at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
@@ -37,5 +37,6 @@ verdicts:
     verdict: pass
     reason: >-
       crates/seikika-derive/tests/reference.rs compares output bytes with the
-      reference model, reverses record arrival order and asserts the exact
-      field, tuple and option changes in a semantic plan.
+      reference model, reverses and interleaves record arrival order and
+      asserts the exact field, tuple and option changes in a semantic plan,
+      including the tuples a reverted manifest change grants back.

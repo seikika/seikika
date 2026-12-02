@@ -20,3 +20,11 @@ metadata:
    OpenFGA engine.
 4. **Run `plan`** and read the authorization diff: who gains or loses which permission. A large loss
    trips the `authzLoss` gate, which needs an owner's acknowledgement.
+
+In a Seikika source checkout with `fga` and `openfga` installed, these
+commands exercise the reference portal's model and portal tests:
+
+```sh
+fga model test --tests examples/reference-portal/authz/model.fga.yaml
+seikika test examples/reference-portal
+```

@@ -1,0 +1,51 @@
+apiVersion: seikika.com/assessment/v1
+entity: release:seikika/seikika/293
+rubric: release-learning
+subjectHash: 60dc7d4b0cb7
+rubricHash: bc7047206041af47954ba7ba0fe031e3f55d753ec31a69f043f1b13f96915a74
+assessor: {kind: agent, name: Codex release operator, model: GPT-6}
+at: 2026-12-01
+verdicts:
+  - criterion: intervention
+    inputHash: a61924e4fc4958dd6207c0f37ee04c501c8f97ec0f6cc656afae0fcf3097ba21
+    verdict: pass # pass | fail | unsure
+    reason: >-
+      The candidate was open 207 minutes, including the wait for approval to
+      remove an old Cloudflare preview app. Both the GitLab fixture on #296
+      and the Rust file-lock test on #293 needed a retry. After merge,
+      delivery took 69 minutes. GitHub could not assign the Apple Silicon
+      archive job a runner. Retrying that job reused four successful builds.
+      The release workflow needed no code or upload repair. Both publication
+      workflows in archive/293.json finished successfully.
+  - criterion: next-release
+    inputHash: 19d06280353071ca00f0f134f4367258861e2ebabb8de5c7e0f457cb28db81fc
+    verdict: pass # pass | fail | unsure
+    reason: >-
+      After merge, Cloudflare removed the branch preview but retained
+      container app a03c8e9a-2cbe-45b9-99ce-09915bc11c87. Before the next
+      candidate, the release maintainer should verify ownership, arrange
+      cleanup and confirm that preview name is free. Track the file-lock
+      finding in https://github.com/seikika/seikika/pull/297. For
+      https://github.com/seikika/seikika/issues/285, use #295 as a held-out
+      case. The reference test gained an assertion, while interrupted-upload
+      recovery tests were untouched. Require evidence that a narrower
+      freshness check distinguishes those cases before adopting it.
+  - criterion: prior-learning
+    inputHash: 1daef3bb190977bd432d372b70f35c7597dd2ec1d15f10d39b874d8cf74b564b
+    verdict: pass # pass | fail | unsure
+    reason: >-
+      The #271 retrospective asked us to compare evidence repairs and
+      candidate time. Both releases needed two repair PRs. #293 was open 207
+      minutes versus 963 for #271. https://github.com/seikika/seikika/pull/294
+      and https://github.com/seikika/seikika/pull/296 refreshed the same 13
+      primary and 13 independent records twice. All 11 testing contracts cite
+      the entire CI workflow changed in #295. That amounts to 52 file changes
+      across the two reviews. Active labor was unmeasured.
+summary: >-
+  Delivery took 69 minutes after merge versus 53 for #271. I confirmed 19
+  public crates, counted 112 uploaded GitHub assets, checked the 46
+  checksum-list entries, ran the installed starter and validated it with
+  the public image. The released CLI reported 1/2 evaluated with ui.js
+  missing. Both new package reference pages display 0.5.0 alongside source
+  links to 0.4.0 manifests. The docs maintainer should align their pins
+  with the published tag.
