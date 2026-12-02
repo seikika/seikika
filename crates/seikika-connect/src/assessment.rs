@@ -277,11 +277,22 @@ fn known_id(root: &std::path::Path, id: &str) -> bool {
     word(&read("docs/questions.md"))
 }
 
-/// Returns the first 12 lowercase hex digits of the SHA-256 of the serialized assessment.
+/// The top-level keys `seikika assess refresh` rewrites without changing a judgment.
+const BOOKKEEPING: [&str; 4] = ["subjectHash", "rubricHash", "at", "contributors"];
+
+/// Returns the first 12 lowercase hex digits of the SHA-256 of the serialized judgment.
 ///
-/// Use this value as the subject hash when writing a review of the assessment.
+/// Use this value as the subject hash when writing a review of the assessment. It leaves out
+/// the version pins, date and contributor list that `assess refresh` rewrites, so re-pinning an assessment
+/// whose verdicts still hold keeps its review current (D01M8VWHQNYQF2KWY07D1WS0X6V).
 pub fn hash(doc: &Value) -> String {
-    let text = serde_json::to_string(doc).unwrap_or_default();
+    let mut judgment = doc.clone();
+    if let Some(map) = judgment.as_object_mut() {
+        for key in BOOKKEEPING {
+            map.remove(key);
+        }
+    }
+    let text = serde_json::to_string(&judgment).unwrap_or_default();
     Sha256::digest(text.as_bytes())
         .iter()
         .take(6)
@@ -486,6 +497,26 @@ pub fn link_reviews(records: &mut [(String, Value)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_review_fingerprint_ignores_re_pinning_but_not_judgment() {
+        let doc = json!({"entity": "crate:demo", "rubric": "crate-design",
+            "subjectHash": "aaaaaaaaaaaa", "rubricHash": "r1", "at": "2026-11-01",
+            "contributors": ["first"], "assessor": {"kind": "agent", "name": "first"},
+            "verdicts": [{"criterion": "useful", "verdict": "pass", "reason": "src/lib.rs"}]});
+        let mut repinned = doc.clone();
+        repinned["subjectHash"] = json!("bbbbbbbbbbbb");
+        repinned["rubricHash"] = json!("r2");
+        repinned["at"] = json!("2026-12-02");
+        repinned["contributors"] = json!(["first", "claude-code"]);
+        assert_eq!(hash(&doc), hash(&repinned));
+        let mut rejudged = doc.clone();
+        rejudged["verdicts"][0]["verdict"] = json!("fail");
+        assert_ne!(hash(&doc), hash(&rejudged));
+        let mut reassigned = doc.clone();
+        reassigned["assessor"]["name"] = json!("second");
+        assert_ne!(hash(&doc), hash(&reassigned));
+    }
 
     #[test]
     fn verdict_rolls_up() {

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-supply-chain
 rubric: assessment-quality
-subjectHash: 6657da99cf9e
+subjectHash: ecbd47b7954c
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
 at: 2026-11-30

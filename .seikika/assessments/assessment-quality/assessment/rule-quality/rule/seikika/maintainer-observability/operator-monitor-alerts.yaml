@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-observability/operator-monitor-alerts
 rubric: assessment-quality
-subjectHash: b11936e2a866
+subjectHash: 9bc95b48e316
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
 at: 2026-11-30

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/maintainer-agent-doc/links-resolve
 rubric: assessment-quality
-subjectHash: 61122f441038
+subjectHash: 9eaffb377b33
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
 at: 2026-11-30

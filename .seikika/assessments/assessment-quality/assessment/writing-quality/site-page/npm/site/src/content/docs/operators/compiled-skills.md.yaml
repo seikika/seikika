@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:writing-quality/site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: assessment-quality
-subjectHash: 20b417035d79
+subjectHash: d5c94e2b0e2b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent

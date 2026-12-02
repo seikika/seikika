@@ -1,8 +1,12 @@
 {
   "evals": [
     {
-      "prompt": "I refactored a helper in crates/seikika-api and now crate:seikika-api's assessment is stale. Nothing about its contract changed.",
+      "prompt": "Release preflight lists crate:seikika-api as stale after a helper refactor. Nothing about its contract changed. Make it current.",
       "expected": "Briefs crate:seikika-api, re-reads the sources each reason cites, confirms every verdict still holds, then runs seikika assess refresh crate:seikika-api --portal .seikika --by <name> and seikika assess check."
+    },
+    {
+      "prompt": "My feature PR refactored a helper in crates/seikika-api and crate:seikika-api's assessment is now stale. Nothing about its contract changed.",
+      "expected": "Leaves the assessment stale for release preflight: pull-request CI reports staleness without failing and no verdict is falsified, so it neither refreshes nor edits the assessment in this PR."
     },
     {
       "prompt": "My change fixed the gap one failing verdict describes. Refresh the assessment so it is fresh again.",
