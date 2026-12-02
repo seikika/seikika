@@ -2,6 +2,14 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## JavaScript line coverage on the maintainer portal (2026-12-02)
+
+On Linux with Node v22.23.4, `node --test --experimental-test-coverage` is the coverage tool CI's `node --test` steps already have. Rust 1.97.0 has clippy and rustfmt only: no `llvm-tools`, `cargo llvm-cov`, grcov or tarpaulin. Python 3.12 has no `coverage` module. Shell CI runs bats, shellcheck and shfmt, not kcov or bashcov.
+
+Before a test of the review-map CLI, `npm/report-ui/scripts/review-map.mjs` was at 85.00% lines (uncovered 35-40), 90.00% branches and 50.00% functions. The new test `a missing Storybook index is reported without a stack trace` failed on an uncaught `ENOENT`. After reporting that missing file, the same command reported 100.00% lines and 100.00% functions. `scripts/check-coupling.mjs`, run with the workspace dependencies installed, was at 97% lines with 9 uncovered lines (`59-60`, `120-121`, `128`, `209-210`, `251-252`). A partial run of `scripts/retrospectives/pilot.test.mts` (the cohort test only; the second test needs the seikika binary) covered `scripts/retrospectives/github.mts` at 40.77% lines. That suite is not in `maintainer-js-coverage`.
+
+`seikika campaign --portal .seikika --baseline .seikika/results.json raise-js-line-coverage --skip runner,github-actions` printed `1 of 2 meet it` and a measure of 9 uncovered lines. [Decision](decisions/D01M8T50NH1A2WY0S56PBH44PE2.md)
+
 ## Team capability coverage (2026-12-01)
 
 Compared open-source and commercial coverage tools, existing policy tools and multi-linter runners. Earlier trials ran Repo Standards, Qlty, pre-commit, Ruff and reviewdog. The source CLI now reads the Qlty pair of SARIF and invocation traces, native MegaLinter JSON reporter serialization of controlled file results and trusted CI outcomes. The six-team consumer builds both the offline web report and JSON. A change from a full to a partial Qlty invocation moves only that team from 2/2 to 1/2 and names the missing file. The same file with an active finding counts as evaluated. On a clean staged Seikika checkout, native Ruff evaluated 73/73 maintained Python files, Stylelint 10/10 standalone stylesheets, and npm-package-json-lint 14/14 maintained manifests. The live pre-commit hook trial kept Ruff’s excluded file open at 2/3, then reported 1/3 when invoked on the clean file only. [Coverage study](audits/test-coverage-market.md) · [Provider trials](audits/meta-linter-interoperability.md) · [Reproduce the consumer and repository checks](../experiments/capability-coverage)

@@ -51,6 +51,13 @@
       "short": 2,
       "start": "2026-11-29"
     },
+    "raise-js-line-coverage": {
+      "inScope": 2,
+      "measure": 9,
+      "recorded": "2026-12-02",
+      "short": 1,
+      "start": "2026-12-02"
+    },
     "reduce-module-coupling": {
       "inScope": 23,
       "measure": 0,
@@ -4984,6 +4991,9 @@
       "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5900,6 +5910,17 @@
       },
       "example:experiments/writing-skills/README.md": {
         "level": "gold"
+      }
+    },
+    "maintainer-js-coverage": {
+      "js-coverage:npm/report-ui/scripts/review-map.mjs": {
+        "level": "silver"
+      },
+      "js-coverage:scripts/check-coupling.mjs": {
+        "failing": {
+          "lines-covered": 9
+        },
+        "level": "bronze"
       }
     },
     "maintainer-module-coupling": {},
@@ -9218,6 +9239,9 @@
       "connector:seikika/github-actions": {
         "level": "gold"
       },
+      "connector:seikika/js-coverage": {
+        "level": "gold"
+      },
       "connector:seikika/maintainer-advisories": {
         "level": "gold"
       },
@@ -10311,6 +10335,21 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/JsCoverage.linePercent": {
+        "level": "gold"
+      },
+      "field:seikika/JsCoverage.path": {
+        "level": "gold"
+      },
+      "field:seikika/JsCoverage.tool": {
+        "level": "gold"
+      },
+      "field:seikika/JsCoverage.uncoveredLineCount": {
+        "level": "gold"
+      },
+      "field:seikika/JsCoverage.uncoveredLines": {
+        "level": "gold"
       },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
@@ -11824,6 +11863,9 @@
         },
         "level": "silver"
       },
+      "kind:seikika/JsCoverage": {
+        "level": "gold"
+      },
       "kind:seikika/JsonSchema": {
         "failing": {
           "fields-described": 10
@@ -12352,6 +12394,12 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-example/says-how-to-check": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-js-coverage/lines-covered": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-js-coverage/reported": {
         "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/acyclic": {
@@ -13169,6 +13217,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-js-coverage": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-module-coupling": {
         "level": "gold"

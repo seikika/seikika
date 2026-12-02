@@ -77,6 +77,7 @@ kindGroups:
     - PackageJson
     - PythonScript
     - ShellScript
+    - JsCoverage
     - File
     - JsonSchema
   - name: surfaces

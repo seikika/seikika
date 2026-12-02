@@ -1942,3 +1942,26 @@ assert:
       'storybook-review:bad').rules['evidence-resolves'] == 'fail' &&
       score('maintainer-storybook-review',
       'storybook-review:bad').rules['limits-declared'] == 'fail'
+  - name: measured JavaScript with every line covered reaches silver
+    expect: >-
+      score('maintainer-js-coverage', 'js-coverage:npm/covered.mjs').level ==
+      'silver' && score('maintainer-js-coverage',
+      'js-coverage:npm/covered.mjs').rules['lines-covered'] == 'pass' &&
+      entity('js-coverage:npm/covered.mjs').linePercent == 100
+  - name: uncovered lines keep a measured file at bronze
+    expect: >-
+      score('maintainer-js-coverage', 'js-coverage:scripts/partial.mjs').level
+      == 'bronze' && score('maintainer-js-coverage',
+      'js-coverage:scripts/partial.mjs').rules['reported'] == 'pass' &&
+      score('maintainer-js-coverage',
+      'js-coverage:scripts/partial.mjs').rules['lines-covered'] == 'fail' &&
+      score('maintainer-js-coverage',
+      'js-coverage:scripts/partial.mjs').evidence['lines-covered'] ==
+      ['12-14'] &&
+      entity('js-coverage:scripts/partial.mjs').uncoveredLineCount == 3
+  - name: a file with no Node coverage tool fails bronze
+    expect: >-
+      score('maintainer-js-coverage',
+      'js-coverage:scripts/unmeasured.mjs').rules['reported'] == 'fail' &&
+      score('maintainer-js-coverage',
+      'js-coverage:scripts/unmeasured.mjs').level == 'none'

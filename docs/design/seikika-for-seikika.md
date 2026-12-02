@@ -45,7 +45,7 @@ What the experiment showed:
 
 | Layer | What is catalogued | Scorecards here |
 |---|---|---|
-| 1. Maintainer | Crates, docs, scripts and tests of this repository, the agent skills it ships, its first-party connectors, the libraries it builds against, the instruction files agents load, the npm manifests it builds, the JSON Schemas it compiles, the examples it asks agents to copy, the agent plugin packages it ships, the public docs pages it publishes, and the repository's own supply-chain config | `maintainer-crate`, `maintainer-docs`, `maintainer-skill`, `maintainer-connector`, `maintainer-dependency`, `maintainer-agent-doc`, `maintainer-package`, `maintainer-schema`, `maintainer-example`, `maintainer-plugin`, `maintainer-site`, `maintainer-supply-chain`, `maintainer-repo` |
+| 1. Maintainer | Crates, docs, scripts and tests of this repository, the agent skills it ships, its first-party connectors, the libraries it builds against, the instruction files agents load, the npm manifests it builds, the JSON Schemas it compiles, the examples it asks agents to copy, the agent plugin packages it ships, the public docs pages it publishes, the repository's own supply-chain config, and JavaScript line coverage from the test runner CI already uses | `maintainer-crate`, `maintainer-docs`, `maintainer-skill`, `maintainer-connector`, `maintainer-dependency`, `maintainer-agent-doc`, `maintainer-package`, `maintainer-schema`, `maintainer-example`, `maintainer-plugin`, `maintainer-site`, `maintainer-supply-chain`, `maintainer-repo`, `maintainer-js-coverage` |
 | 2. Operator | The commands and docs operators use to build portals (and, through the [meta catalog](./meta-catalog.md), a portal's own configuration) | `operator-cli` |
 | 3. User | The contracts apps and agents rely on: MCP tools and read commands | `user-mcp`, `user-cli` |
 
@@ -225,7 +225,7 @@ The original findings follow.
    - acceptance scenarios (A1–A12) as entities, with status from the scripts;
    - decisions and open questions as entities, so an agent can ask "which decisions have no owning
      design doc?";
-   - coverage through a runner job (`cargo llvm-cov`) once the toolchain component is available in CI.
+   - JavaScript line coverage from `node --test --experimental-test-coverage`, the runner CI already uses (`maintainer-js-coverage`, D01M8T50NH1A2WY0S56PBH44PE2). Rust stays on `cargo test` until `llvm-tools` is in the toolchain. Python and shell have no coverage tool in CI.
 4. Offer the two connectors to operators and users as built-ins (`builtin:workspace`,
    `builtin:runner`), with a starter manifest for "score this repo locally".
 
