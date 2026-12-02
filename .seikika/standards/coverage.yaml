@@ -1,23 +1,8 @@
 # JavaScript line coverage on npm packages (D01M8T71FV7XFSARYGJJPGX4AHK).
 # Included by .seikika/seikika.yaml. The counts are fields on PackageJson, not a
 # separate kind. Rust, Python and shell are not here: CI does not run a
-# coverage tool for them.
-
-connectors:
-  - name: js-coverage
-    package: builtin:runner
-    runtime: in-image
-    config:
-      name: js-coverage
-      root: .
-      jobs:
-        - name: js-coverage
-          command: [node, scripts/js-coverage.mjs]
-          parse: ndjson
-          kinds: [js-coverage]
-    records: [js-coverage]
-    refresh: {js-coverage: [external_ids]}
-    freshness: {js-coverage: 5m}
+# coverage tool for them. The connector is declared in packages.yaml, next to
+# the PackageJson map.
 
 scorecards:
   - name: maintainer-js-coverage

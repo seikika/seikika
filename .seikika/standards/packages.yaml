@@ -1,5 +1,24 @@
 # npm manifests (docs/design/package-standards.md).
 # Included by .seikika/seikika.yaml; see .seikika/README.md for the layout.
+# The coverage connector is declared here, beside the PackageJson map that reads
+# it. The package editing portal includes this file alone, so the record has to
+# be declared here or that portal fails xref.map-from.
+
+connectors:
+  - name: js-coverage
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: js-coverage
+      root: .
+      jobs:
+        - name: js-coverage
+          command: [node, scripts/js-coverage.mjs]
+          parse: ndjson
+          kinds: [js-coverage]
+    records: [js-coverage]
+    refresh: {js-coverage: [external_ids]}
+    freshness: {js-coverage: 5m}
 
 kinds:
   # npm manifests (docs/design/package-standards.md).
