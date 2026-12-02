@@ -65,6 +65,7 @@ OUT=$(run "$WORK/alpha" write-readme -i text='Alpha does one thing well.' --conf
 echo "   write-readme succeeded, verified: $(echo "$OUT" | field "['verification']['postcondition']")"
 
 echo "2. a stale preview and invalid inputs are refused"
+ALPHA_BEFORE_REFUSALS=$(git --git-dir "$WORK/origin-alpha.git" rev-parse refs/heads/main)
 TOKEN=$(run "$WORK/alpha" write-readme -i text='A second README for alpha.' | field "['confirm_token']")
 # Change the word-count fact used in the preview basis.
 echo "# changed meanwhile, by another local author" >"$WORK/alpha/README.md"
@@ -78,6 +79,8 @@ run "$WORK/alpha" write-readme -i text=short >/dev/null 2>&1
 CODE=$?
 set -e
 [ $CODE = 2 ] || fail "invalid inputs should exit 2, got $CODE"
+[ "$ALPHA_BEFORE_REFUSALS" = "$(git --git-dir "$WORK/origin-alpha.git" rev-parse refs/heads/main)" ] || fail "a refused request changed main"
+grep -qx '# changed meanwhile, by another local author' "$WORK/alpha/README.md" || fail "a refused request changed the local README"
 echo "   preview_stale (exit 1), invalid inputs (exit 2)"
 
 echo "3. a repo portal holds no approvals"
@@ -163,6 +166,10 @@ OUT=$(rest ann POST /v1/actions/set-owners/runs -d "{\"entity\":\"portal:gamma\"
 RID=$(echo "$OUT" | field "['id']")
 OUT=$(rest ann POST /v1/actions/set-owners/runs -d "{\"entity\":\"portal:gamma\",\"inputs\":{\"team\":\"@acme/gamma\"},\"confirm_token\":\"$TOKEN\"}")
 [ "$(echo "$OUT" | field "['code']")" = token-used ] || fail "a confirm token started a second run: $OUT"
+GAMMA_BEFORE_REFUSALS=$(git -C "$WORK/gamma" rev-parse HEAD)
+GAMMA_ORIGIN_BEFORE_REFUSALS=$(git --git-dir "$WORK/origin-gamma.git" rev-parse refs/heads/main)
+GAMMA_STATUS_BEFORE_REFUSALS=$(git -C "$WORK/gamma" status --porcelain=v1 --untracked-files=all)
+[ -z "$GAMMA_STATUS_BEFORE_REFUSALS" ] || fail "the child checkout must start clean before the refused approvals"
 [ "$(rest ann POST "/v1/runs/$RID/approvals" -d '{}' | field "['code']")" = not-an-approver ] || fail "self-approval accepted"
 [ "$(rest carol POST "/v1/runs/$RID/approvals" -d '{}' | field "['code']")" = not-an-approver ] || fail "an approval by someone not listed was accepted"
 set +e
@@ -170,6 +177,9 @@ OUT=$(cd "$WORK/gamma" && "$BIN/seikika" run set-owners -i team=@acme/gamma --ye
 CODE=$?
 set -e
 [ $CODE = 3 ] && echo "$OUT" | grep -q "approvals were refused" || fail "a forged grant was accepted ($CODE): $OUT"
+[ "$GAMMA_BEFORE_REFUSALS" = "$(git -C "$WORK/gamma" rev-parse HEAD)" ] || fail "a refused approval or forged grant changed the child branch"
+[ "$GAMMA_ORIGIN_BEFORE_REFUSALS" = "$(git --git-dir "$WORK/origin-gamma.git" rev-parse refs/heads/main)" ] || fail "a refused approval or forged grant changed the origin branch"
+[ "$GAMMA_STATUS_BEFORE_REFUSALS" = "$(git -C "$WORK/gamma" status --porcelain=v1 --untracked-files=all)" ] || fail "a refused approval or forged grant changed the child checkout"
 rest bob POST "/v1/runs/$RID/approvals" -d '{"note":"gamma is ours"}' >/dev/null
 for _ in $(seq 60); do
   STATE=$(rest ann GET "/v1/runs/$RID" | field "['state']")
@@ -351,6 +361,7 @@ DETACHED=
 rm "$WORK/hosts/mini.git/hooks/pre-receive"
 [ "$(run "$WORK/gitorg" --as ann | field "['approval_key']")" = "$KEY" ] || fail "the checkout should sign with the key the server kept"
 COC=(add-code-of-conduct --entity portal:mini -i contact=local@acme.dev)
+MAIN_BEFORE_REFUSALS=$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)
 set +e
 OUT=$(run "$WORK/gitorg" "${COC[@]}" --as ann --yes)
 CODE=$?
@@ -364,6 +375,7 @@ for who in ann carol; do
   set -e
   [ $CODE = 2 ] || fail "$who should not be able to approve in the checkout ($CODE)"
 done
+[ "$MAIN_BEFORE_REFUSALS" = "$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)" ] || fail "a refused approval changed main"
 git --git-dir "$WORK/hosts/mini.git" show main:CODE_OF_CONDUCT.md | grep -q local@acme.dev && fail "pushed before approval"
 OUT=$(run "$WORK/gitorg" --approve "$RID" --as bob --note "fine offline" --wait) || fail "approve in the checkout: $OUT"
 [ "$(echo "$OUT" | field "['state']")" = succeeded ] || fail "approved in the checkout: $OUT"
@@ -376,6 +388,7 @@ run "$WORK/gitorg" --approve "$RID" --as bob >/dev/null 2>&1
 CODE=$?
 set -e
 [ $CODE = 2 ] || fail "a finished run should not be approved again ($CODE)"
+MAIN_BEFORE_REJECTION=$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)
 set +e
 OUT=$(run "$WORK/gitorg" add-code-of-conduct --entity portal:mini -i contact=never@acme.dev --as ann --yes)
 set -e
@@ -385,6 +398,7 @@ OUT=$(run "$WORK/gitorg" --reject "$RID" --as bob)
 CODE=$?
 set -e
 [ $CODE = 1 ] && [ "$(echo "$OUT" | field "['state']")" = rejected ] || fail "reject in the checkout ($CODE): $OUT"
+[ "$MAIN_BEFORE_REJECTION" = "$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)" ] || fail "a rejected run changed main"
 git --git-dir "$WORK/hosts/mini.git" show main:CODE_OF_CONDUCT.md | grep -q never@acme.dev && fail "a rejected run landed"
 echo "   add-code-of-conduct on mini with no server: awaited bob (ann and carol refused, both recorded), signed with the kept key, pushed and verified; not approved twice; a rejected run did not land"
 

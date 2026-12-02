@@ -3,30 +3,54 @@ entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
 subjectHash: 8187eda819df
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
-at: 2026-12-01
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release 0.5 assessor, Codex release contract reviewer]
+at: 2026-12-02
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
+    verdict: fail
     reason: >-
-      The required Linux kernel case in crates/seikika-api/src/confine.rs
-      probes a fixture process inside a separate Landlock domain.
-      scripts/security-smoke.py separately simulates an unavailable kernel
-      feature under required and best-effort modes.
+      The contract in .seikika/testing/contracts.yaml says a confined
+      connector cannot inspect sibling credentials. The Linux case in
+      crates/seikika-api/src/confine.rs covers a sibling's /proc environ and
+      mem only. confine_thread there handles just AccessFs::MakeBlock, so a
+      connector keeps every file the server's user can read, and
+      crates/seikika-api/src/connectors.rs starts connectors as that user.
+      Secrets from the file backend (SEIKIKA_SECRETS_DIR in
+      docs/design/secret-vault.md) are such files, and no test checks that a
+      confined connector cannot read another connector's mounted secret.
+      scripts/security-smoke.py covers the required and best-effort refusal
+      paths.
+    suggestion: >-
+      Add a case that mounts two connectors' secrets under SEIKIKA_SECRETS_DIR
+      and requires a confined connector to fail to read the other's file, then
+      restrict file access in the Landlock domain so it passes; or narrow the
+      contract to process memory and environment and state the file-mount
+      limit.
   - criterion: meaningful-oracles
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-api/src/confine.rs checks the ordinary same-user control
-      first, then requires the protected operations to fail under confinement.
-      scripts/security-smoke.py distinguishes refusal from unconfined
-      execution using the exact readyz counters, which would detect silently
-      dropping a connector.
+      crates/seikika-api/src/confine.rs checks the same-user control first,
+      then requires a confined process to fail to open the sibling's environ
+      and mem, and scripts/security-smoke.py distinguishes refusal from
+      unconfined starts by the exact readyz counters. Those assertions still
+      pass for a confinement that lets a connector read a sibling's mounted
+      secret file, a plausible wrong outcome for "cannot inspect sibling
+      credentials".
+    suggestion: >-
+      Assert the outcome the contract names, a failed read of a sibling's
+      credential, for each place credentials live, including mounted secret
+      files.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      Job 142981144823 on #295 passed both the Landlock-dependent suite and
-      scripts/security-smoke.py. The new consumer policy in
-      crates/seikika-cli/src/authoring/preflight/consumer.rs reads and renders
-      recipes without executing them. Connector execution and sandbox
-      configuration are unchanged since the previous qualification.
+      .github/workflows/ci.yml runs the API tests with
+      SEIKIKA_REQUIRE_LANDLOCK set, so the confined case cannot skip silently,
+      and runs scripts/security-smoke.py with libseccomp to simulate an
+      unavailable kernel feature.
+summary: >-
+  Process memory and environment are isolated and tested, and both refusal
+  modes are exercised. File-mounted secrets are outside the Landlock
+  domain's restrictions and outside the tests, so the contract's broader
+  claim about sibling credentials is not yet protected. Reassessed with a
+  new finding; it needs an independent review.

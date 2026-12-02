@@ -1,40 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 1c6b81fc21c2
+subjectHash: 6bf3be703cc6
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
+assessor: {kind: agent, name: claude-code}
+contributors: [Codex release 0.5 assessor, Codex release contract reviewer]
 at: 2026-12-01
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh covers approval, unauthorized approvers,
-      explicit rejection and a server-side push refusal. The refused-push case
-      compares the main ref. The checkout tests for refused approvals and
-      explicit rejection search CODE_OF_CONDUCT.md for a single address in
-      each case. They would miss an unrelated change to main.
-    suggestion: >-
-      Record the mini origin main SHA before the unauthorized approval
-      attempts and require the same SHA after each refusal. Do the same around
-      explicit rejection of the pending checkout action.
+      scripts/m5-acceptance.sh covers the approved path (write-readme,
+      set-owners approved by bob, offline approval in the checkout) and each
+      refusal the contract names: a stale preview and invalid inputs (step 2),
+      self-approval, an unlisted approver and a forged federated grant (step
+      7), ann and carol refused in the checkout, a server-side push refusal
+      and an explicit rejection (step 10). Every refusal is now bracketed by a
+      ref comparison on the target origin, and the forged grant also compares
+      the child HEAD and its checkout status.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      The 752cc5d8 M5 run passed, including the expected rejected state in
-      scripts/m5-acceptance.sh. The checks for local@acme.dev after refused
-      approvals and never@acme.dev after rejection can both succeed even if a
-      different file was committed. The contract in
-      .seikika/testing/contracts.yaml explicitly requires the branch to stay
-      untouched.
-    suggestion: >-
-      Pair the refusal and rejection outcomes with ref assertions and confirm
-      that an unrelated commit breaks these negative controls.
+      The refusal checks in scripts/m5-acceptance.sh compare the origin's main
+      SHA before and after instead of searching one file for an address. Two
+      mutation runs that pushed an unrelated commit failed with "a rejected
+      run changed main" and "a refused approval or forged grant changed the
+      origin branch". The approved path still requires the succeeded state,
+      the landed file and the Requested-By and Approved-By trailers.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The acceptance job for #295 (142981144810) passed. Its
-      .github/workflows/ci.yml steps still run scripts/m5-acceptance.sh
-      against a disposable remote. The new Super-Linter fixture runs in a
-      different job and leaves the two refusal gaps above open.
+      The acceptance job in .github/workflows/ci.yml builds with cargo build
+      --locked and runs scripts/m5-acceptance.sh directly, with no network or
+      Postgres; the script runs under set -e and exits through fail on any
+      broken check. A local run passed all eleven steps.
+summary: >-
+  The M5 acceptance script now proves the contract's negative half:
+  refused, forged and rejected actions leave the target branch and
+  checkout as they were, checked by ref and status comparison that a
+  planted commit breaks. Reassessed after porting #251 and #252; the
+  verdicts that changed need an independent review.
