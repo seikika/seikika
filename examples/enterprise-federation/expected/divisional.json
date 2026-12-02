@@ -1,0 +1,72 @@
+{
+  "assertions": 4,
+  "portals": {
+    "business": {
+      "diagnostics": [],
+      "scores": {
+        "account-ownership": {
+          "account:globex": "bronze",
+          "account:initech": "none"
+        },
+        "business-compliance": {
+          "service:business/invoicing": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "consumer": {
+      "diagnostics": [],
+      "scores": {
+        "account-security": {
+          "account:ana": "bronze",
+          "account:ben": "none"
+        },
+        "consumer-privacy": {
+          "service:consumer/app-api": "bronze",
+          "service:consumer/feed": "none"
+        }
+      },
+      "valid": true
+    },
+    "group": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    }
+  },
+  "views": {
+    "group": {
+      "catalog": {
+        "Account@business": [
+          "account:globex",
+          "account:initech"
+        ],
+        "Account@consumer": [
+          "account:ana",
+          "account:ben"
+        ],
+        "Plan@business": [
+          "plan:2027-q1"
+        ],
+        "Plan@consumer": [
+          "plan:premium"
+        ],
+        "Service": [
+          "service:business/invoicing",
+          "service:consumer/app-api",
+          "service:consumer/feed"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "warning term.collision Plan",
+        "info term.steward Service"
+      ],
+      "terms": {
+        "Account": "distinct [\"business\",\"consumer\"]",
+        "Plan": "collision [\"business\",\"consumer\"]",
+        "Service": "shared [\"business\",\"consumer\"]"
+      }
+    }
+  }
+}

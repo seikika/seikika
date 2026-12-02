@@ -1,0 +1,68 @@
+{
+  "assertions": 5,
+  "portals": {
+    "fabrikam": {
+      "diagnostics": [],
+      "scores": {
+        "fabrikam-appsec": {
+          "service:fabrikam/edi": "bronze",
+          "service:fabrikam/orders": "silver",
+          "service:fabrikam/pricing": "none"
+        }
+      },
+      "valid": true
+    },
+    "group": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "northwind": {
+      "diagnostics": [],
+      "scores": {
+        "northwind-security": {
+          "service:northwind/loyalty": "none",
+          "service:northwind/shop": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "tailspin": {
+      "diagnostics": [],
+      "scores": {
+        "tailspin-edge-security": {
+          "service:tailspin/booking": "bronze"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "group": {
+      "catalog": {
+        "Customer@fabrikam": [
+          "customer:c-1"
+        ],
+        "Customer@northwind": [
+          "customer:c-1"
+        ],
+        "Service": [
+          "service:fabrikam/edi",
+          "service:fabrikam/orders",
+          "service:fabrikam/pricing",
+          "service:northwind/loyalty",
+          "service:northwind/shop",
+          "service:tailspin/booking"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info term.steward Service"
+      ],
+      "terms": {
+        "Customer": "distinct [\"fabrikam\",\"northwind\"]",
+        "Service": "shared [\"fabrikam\",\"northwind\",\"tailspin\"]"
+      }
+    }
+  }
+}

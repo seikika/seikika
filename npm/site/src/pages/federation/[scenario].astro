@@ -1,0 +1,74 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+import ScenarioView from '../../components/federation/ScenarioView.vue';
+import { CAPABILITIES, markdown, type Scenario } from '../../lib/federation';
+import { ordered } from '../../lib/federation-data';
+import '../../styles/federation.css';
+
+export function getStaticPaths() {
+  const list = ordered();
+  return list.map((s, i) => ({
+    params: { scenario: s.name },
+    props: { s, prev: list[i - 1], next: list[i + 1] },
+  }));
+}
+const { s, prev, next } = Astro.props as { s: Scenario; prev?: Scenario; next?: Scenario };
+const r = s.result;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const roots = r.order.filter((k) => !r.portals[k].parent && r.portals[k].children.length);
+---
+<StarlightPage frontmatter={{ title: r.title, description: r.summary }} headings={[
+  { depth: 2, slug: 'story', text: 'The organization' },
+  ...(r.highlights.length ? [{ depth: 2, slug: 'notice', text: 'What to notice' }] : []),
+  { depth: 2, slug: 'explore', text: 'Explore the result' },
+  { depth: 2, slug: 'run', text: 'Run it yourself' },
+  ...(r.references.length ? [{ depth: 2, slug: 'references', text: 'References' }] : []),
+]}>
+  <div class="fed">
+    <p class="fed-muted" style="text-transform: uppercase; letter-spacing: .04em; font-size: .75rem; margin: 0;">
+      <a href={`${base}/federation/`}>Federation</a> · {r.pattern}
+    </p>
+    <p style="font-size: 1.1rem;">{r.summary}</p>
+    <div class="fed-chips">{r.capabilities.map((c) => <span class="fed-chip plain">{CAPABILITIES[c] ?? c}</span>)}</div>
+
+    <h2 id="story">The organization</h2>
+    <Fragment set:html={markdown(r.story)} />
+
+    {r.highlights.length > 0 && (<>
+      <h2 id="notice">What to notice</h2>
+      <ul>{r.highlights.map((h) => <li set:html={markdown(h).replace(/^<p>|<\/p>$/g, '')} />)}</ul>
+    </>)}
+
+    <h2 id="explore">Explore the result</h2>
+    <p>
+      This is a fixture scenario, evaluated by Seikika's WebAssembly build when the site was built. Choose a tab, and
+      where there are several parents, the portal whose federated view to show.{' '}
+      <a href={`${base}/federation/playground/#${s.name}`}>Open it in the playground</a> to change it and watch the result update.
+    </p>
+    <ScenarioView client:visible result={r} id={s.name} />
+
+    <h2 id="run">Run it yourself</h2>
+    <p>From a Seikika checkout with the Rust toolchain. The first command evaluates the scenario and prints the result; the second
+      writes {roots[0] ? <code>{roots[0]}</code> : 'its root'}'s tree as an ordinary checkout that the <code>seikika</code> CLI can validate and report on.</p>
+    <Code lang="sh" code={`cargo run -p seikika-org --example org -- ${s.file}
+cargo run -p seikika-org --example org -- ${s.file} --export /tmp/${s.name} ${roots[0] ?? r.order[0]}
+cargo run -p seikika-cli -- validate /tmp/${s.name}/.seikika --tree
+cargo run -p seikika-cli -- report /tmp/${s.name}/.seikika --tree --fixtures -o web --out /tmp/${s.name}-report`} />
+
+    <details>
+      <summary>Scenario source: <code>{s.file}</code></summary>
+      <Code lang="yaml" code={s.yaml} />
+    </details>
+
+    {r.references.length > 0 && (<>
+      <h2 id="references">References</h2>
+      <ul>{r.references.map((ref) => <li>{ref.url ? <a href={ref.url}>{ref.title}</a> : ref.title}</li>)}</ul>
+    </>)}
+
+    <nav class="fed-toolbar" aria-label="More organizations" style="justify-content: space-between; margin-top: 2rem;">
+      {prev ? <a href={`${base}/federation/${prev.name}/`}>← {prev.result.title}</a> : <span />}
+      {next ? <a href={`${base}/federation/${next.name}/`}>{next.result.title} →</a> : <span />}
+    </nav>
+  </div>
+</StarlightPage>

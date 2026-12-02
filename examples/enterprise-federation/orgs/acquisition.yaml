@@ -1,0 +1,346 @@
+# The flagship: platform teams own horizontal standards, a division owns its services, an acquired
+# startup keeps its own stack, and the CTO's office sees all of it in one federated view.
+name: acquisition
+title: Platform teams, a division and an acquired startup
+pattern: Acquisition
+summary: >-
+  A CI/CD platform team and a design system team each run a portal for
+  their own standards across every repository, while a freshly acquired
+  startup keeps its own stack and the CTO's office compares them all.
+story: |
+  Large companies are rarely one shape. A **CI/CD platform team** sets pipeline standards for every
+  repository. A **design system team** sets front-end standards for every user interface. A
+  **commerce division** owns its services end to end. And last quarter the company **acquired
+  Kumo**, a startup with a dozen repositories and forty services on another cloud, its own build
+  standards and its own word for a service: a *workload*.
+
+  Each of these groups runs its own Seikika portal and changes it on its own schedule. The CI/CD team's
+  portal shows the CI baseline for every service and nothing else. The design system team's portal
+  scores only front ends. Neither has to read, approve or wait for anyone else's standards.
+
+  The CTO's office runs the portal above them. It declares one thing: Kumo's `Workload` and the
+  company's `Service` are the same concept. Seikika merges the two catalogs into one list of
+  services, keeps each team's fields in that team's namespace (`ci.*`, `design.*`, `build.*`), and
+  lays the enterprise CI baseline beside Kumo's own delivery standard. That comparison is the start
+  of a path to one set of standards, and nobody had to migrate first.
+highlights:
+  - >-
+    One `Service` kind, three owners. The CI and design teams add fields
+    under `ci` and `design`, and neither can overwrite the other.
+  - >-
+    Horizontal portals. The CI/CD team scores every service. The commerce
+    division scores only its own.
+  - >-
+    The CTO's office declares `Workload` and `Service` one concept, so the
+    startup's catalog joins without a rename.
+  - >-
+    The startup's `build` namespace and its delivery scorecard sit beside
+    the enterprise baseline for comparison.
+capabilities:
+  - kind-extensions
+  - horizontal-portals
+  - shared-terms
+  - term-aliases
+  - rollup
+references:
+  - title: Team Topologies (Skelton & Pais, 2019)
+    url: https://teamtopologies.com/key-concepts
+  - title: Conway's law
+    url: https://www.melconway.com/Home/Conways_Law.html
+teams:
+  - {id: cto, title: Office of the CTO, type: leadership}
+  - {id: ci-platform, title: CI/CD platform, type: platform, parent: cto}
+  - {id: design-system, title: Design system, type: platform, parent: cto}
+  - {id: commerce, title: Commerce division, type: division, parent: cto}
+  - id: checkout
+    title: Checkout
+    type: stream-aligned
+    parent: commerce
+    interactions:
+    - {with: ci-platform, mode: x-as-a-service}
+    - {with: design-system, mode: x-as-a-service}
+  - id: kumo
+    title: Kumo (acquired)
+    type: acquired
+    parent: cto
+    interactions: [{with: ci-platform, mode: collaboration}]
+packages:
+  catalog:
+    owner: cto
+    version: 3.0.0
+    description: The company catalog. A service is a GitLab project.
+    manifest:
+      connectors:
+        - name: gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+      kinds:
+        - name: Service
+          description: A deployable service, one per GitLab project.
+          identityFrom: [connector:gitlab]
+          fields:
+            path: {type: string}
+            tier: {type: enum, values: ["1", "2", "3"]}
+            surface: {type: enum, values: [backend, frontend]}
+          sources: {default: [connector:gitlab]}
+          map:
+          - from: gitlab/project
+            id: "'service:' + record.path"
+            set: "{'path': record.path, 'tier': record.tier, 'surface': record.surface}"
+  ci:
+    owner: ci-platform
+    version: 2.1.0
+    description: Pipeline standards for every service.
+    manifest:
+      connectors:
+        - name: gitlab-ci
+          package: builtin:gitlab
+          runtime: remote
+          records: [pipeline]
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          description: Pipeline facts from GitLab CI.
+          fields:
+            template: {type: string}
+            signed: {type: boolean}
+            minutes: {type: integer}
+          map:
+          - from: gitlab-ci/pipeline
+            id: "'service:' + record.project"
+            set: >-
+              {'template': record.template, 'signed': record.signed, 'minutes':
+              record.minutes}
+      scorecards:
+        - name: ci-baseline
+          title: CI/CD baseline
+          kind: Service
+          levels: [bronze, silver, gold]
+          rules:
+          - name: has-pipeline
+            level: bronze
+            check: has(entity.ci.template)
+          - name: signed-artifacts
+            level: silver
+            check: has(entity.ci.signed) && entity.ci.signed
+          - name: fast-feedback
+            level: gold
+            check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+  design:
+    owner: design-system
+    version: 4.2.0
+    description: Front-end standards for every user interface.
+    manifest:
+      connectors:
+        - name: design-lint
+          package: builtin:runner
+          runtime: remote
+          records: [bundle]
+      kindExtensions:
+        - kind: Service
+          namespace: design
+          description: What the design system's lint finds in a front end's bundle.
+          fields:
+            library: {type: string}
+            tokens: {type: number}
+            rawColors: {type: integer}
+          map:
+          - from: design-lint/bundle
+            id: "'service:' + record.project"
+            set: >-
+              {'library': record.library, 'tokens': record.tokens, 'rawColors':
+              record.rawColors}
+      scorecards:
+        - name: design-system
+          title: Design system adoption
+          kind: Service
+          levels: [bronze, silver, gold]
+          appliesTo: has(entity.surface) && entity.surface == 'frontend'
+          rules:
+          - name: uses-library
+            level: bronze
+            check: has(entity.design.library)
+          - name: uses-tokens
+            level: silver
+            check: has(entity.design.tokens) && entity.design.tokens >= 0.8
+          - name: no-raw-colors
+            level: gold
+            check: has(entity.design.rawColors) && entity.design.rawColors == 0
+  kumo:
+    owner: kumo
+    version: 0.9.0
+    description: The startup's own catalog and delivery standard.
+    manifest:
+      connectors:
+        - name: kumo-cloud
+          package: builtin:cloudflare
+          runtime: remote
+          records: [workload]
+        - name: kumo-ci
+          package: builtin:github
+          runtime: remote
+          records: [build]
+      kinds:
+        - name: Workload
+          description: Anything Kumo deploys.
+          identityFrom: [connector:kumo-cloud]
+          fields:
+            name: {type: string}
+            frontend: {type: boolean}
+            deploysPerWeek: {type: integer}
+          sources: {default: [connector:kumo-cloud]}
+          map:
+          - from: kumo-cloud/workload
+            id: "'workload:' + record.name"
+            set: >-
+              {'name': record.name, 'frontend': record.frontend, 'deploysPerWeek':
+              record.deploysPerWeek}
+      kindExtensions:
+        - kind: Workload
+          namespace: build
+          fields: {provider: {type: string}, cached: {type: boolean}}
+          map:
+          - from: kumo-ci/build
+            id: "'workload:' + record.workload"
+            set: "{'provider': record.provider, 'cached': record.cached}"
+      scorecards:
+        - name: kumo-delivery
+          title: Kumo delivery
+          kind: Workload
+          levels: [bronze, silver]
+          rules:
+          - name: builds-in-ci
+            level: bronze
+            check: has(entity.build.provider)
+          - name: ships-weekly
+            level: silver
+            check: >-
+              entity.deploysPerWeek >= 5 && has(entity.build.cached) &&
+              entity.build.cached
+world:
+  gitlab/project:
+    - {path: acme/commerce/checkout-api, tier: "1", surface: backend}
+    - {path: acme/commerce/checkout-web, tier: "1", surface: frontend}
+    - {path: acme/commerce/catalog-api, tier: "2", surface: backend}
+    - {path: acme/commerce/storefront, tier: "2", surface: frontend}
+    - {path: acme/platform/deploy-api, tier: "1", surface: backend}
+  gitlab-ci/pipeline:
+    - project: acme/commerce/checkout-api
+      template: acme/ci@v3
+      signed: true
+      minutes: 8
+    - project: acme/commerce/checkout-web
+      template: acme/ci@v3
+      signed: true
+      minutes: 14
+    - project: acme/commerce/catalog-api
+      template: acme/ci@v2
+      signed: false
+      minutes: 22
+    - project: acme/platform/deploy-api
+      template: acme/ci@v3
+      signed: true
+      minutes: 6
+  design-lint/bundle:
+    - project: acme/commerce/checkout-web
+      library: 4.2.0
+      tokens: 0.92
+      rawColors: 0
+    - project: acme/commerce/storefront
+      library: 3.9.1
+      tokens: 0.55
+      rawColors: 14
+  kumo-cloud/workload:
+    - {name: ingest, frontend: false, deploysPerWeek: 20}
+    - {name: dashboard, frontend: true, deploysPerWeek: 9}
+    - {name: billing, frontend: false, deploysPerWeek: 1}
+  kumo-ci/build:
+    - {workload: ingest, provider: github-actions, cached: true}
+    - {workload: dashboard, provider: github-actions, cached: false}
+portals:
+  enterprise:
+    owner: cto
+    title: Enterprise (CTO office)
+    include: [catalog]
+    terms:
+      Service:
+        meaning: shared
+        steward: group:cto
+        aliases: {kumo: Workload}
+        note: Kumo calls a service a workload. Same concept, one catalog.
+  ci-platform:
+    owner: ci-platform
+    title: CI/CD standards
+    parent: enterprise
+    include: [catalog, ci]
+  design-system:
+    owner: design-system
+    title: Design system standards
+    parent: enterprise
+    include: [catalog, design]
+  commerce:
+    owner: commerce
+    title: Commerce division
+    parent: enterprise
+    include: [catalog, ci, design]
+    scope: {gitlab: "record.path.startsWith('acme/commerce/')"}
+  kumo: {owner: kumo, title: Kumo, parent: enterprise, include: [kumo]}
+assert:
+  - name: >-
+      the CI/CD team's portal scores every service, the platform's own
+      included
+    expect: >-
+      portals['ci-platform'].scores['ci-baseline'].size() == 5 &&
+      portals['ci-platform'].scores['ci-baseline']['service:acme/platform/deploy-api']
+      == 'gold'
+  - name: the commerce division sees only its own services
+    expect: >-
+      portals.commerce.scores['ci-baseline'].size() == 4 &&
+      !('service:acme/platform/deploy-api' in portals.commerce.entities)
+  - name: two teams that run the same package agree on a service's level
+    expect: >-
+      portals.commerce.scores['ci-baseline']['service:acme/commerce/checkout-web']
+      ==
+      portals['ci-platform'].scores['ci-baseline']['service:acme/commerce/checkout-web']
+  - name: the design team scores front ends only
+    expect: >-
+      portals['design-system'].scores['design-system']['service:acme/commerce/checkout-web']
+      == 'gold' &&
+      portals['design-system'].scores['design-system']['service:acme/commerce/storefront']
+      == 'bronze' &&
+      portals['design-system'].scores['design-system']['service:acme/commerce/checkout-api']
+      == 'skipped'
+  - name: >-
+      one Service carries the CI team's and the design team's fields side by
+      side
+    expect: >-
+      views.enterprise.catalog.Service['service:acme/commerce/checkout-web'].fields.ci.signed
+      &&
+      views.enterprise.catalog.Service['service:acme/commerce/checkout-web'].fields.design.tokens
+      > 0.9
+  - name: the CTO's view merges Kumo's workloads into the one Service catalog
+    expect: >-
+      views.enterprise.terms.Service.meaning == 'shared' && 'kumo' in
+      views.enterprise.terms.Service.sources && 'workload:ingest' in
+      views.enterprise.catalog.Service &&
+      views.enterprise.catalog.Service.size() == 8
+  - name: >-
+      Kumo keeps its own build namespace, apart from the enterprise ci
+      namespace
+    expect: >-
+      views.enterprise.catalog.Service['workload:ingest'].fields.build.provider
+      == 'github-actions' &&
+      !has(views.enterprise.catalog.Service['workload:ingest'].fields.ci)
+  - name: the enterprise baseline and Kumo's delivery standard sit side by side
+    expect: >-
+      views.enterprise.scores.exists(s, s.scorecard == 'ci-baseline' &&
+      s.source == 'ci-platform') && views.enterprise.scores.exists(s,
+      s.scorecard == 'kumo-delivery' && s.term == 'Service' && s.passing == 2)
+  - name: >-
+      nothing blocks the merge, and the startup's own definition is noted for
+      convergence
+    expect: >-
+      !views.enterprise.findings.exists(f, f.severity == 'error') &&
+      views.enterprise.findings.exists(f, f.code == 'term.steward' && 'kumo'
+      in f.sources)

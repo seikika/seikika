@@ -65,6 +65,9 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
             return (None, v.errors);
         }
     };
+    for c in &manifest.extension_conflicts {
+        v.push(c.code, c.path.clone(), c.message.clone());
+    }
     v.cross_references(&manifest);
     v.report_federation(&manifest);
     v.form_subset(&manifest);
@@ -298,12 +301,8 @@ impl Checker {
             "/connectors",
             m.connectors.iter().map(|c| c.name.as_str()),
         );
-        self.duplicates("kind", "/kinds", m.kinds.iter().map(|k| k.name.as_str()));
-        self.duplicates(
-            "scorecard",
-            "/scorecards",
-            m.scorecards.iter().map(|s| s.name.as_str()),
-        );
+        self.kind_collisions(m);
+        self.scorecard_collisions(m);
         self.duplicates("track", "/tracks", m.tracks.iter().map(|t| t.name.as_str()));
         self.duplicates(
             "campaign",
@@ -710,6 +709,52 @@ impl Checker {
                     }
                 }
             }
+        }
+    }
+
+    /// Two scorecards with one name: name both owners, since a scorecard has one.
+    fn scorecard_collisions(&mut self, m: &Manifest) {
+        let mut cards: BTreeMap<&str, &str> = BTreeMap::new();
+        for (i, s) in m.scorecards.iter().enumerate() {
+            match cards.get(s.name.as_str()) {
+                Some(prior) => self.push(
+                    "xref.duplicate",
+                    format!("/scorecards/{i}"),
+                    format!(
+                        "duplicate scorecard name {}: declared by {prior} and by {}. A scorecard \
+                     has one owner; rename one, or include the owner's package instead of a copy",
+                        s.name, s.owner
+                    ),
+                ),
+                None => {
+                    cards.insert(&s.name, &s.owner);
+                }
+            }
+        }
+    }
+
+    /// Two kinds with one name: the same word claimed twice (docs/design/enterprise-federation.md
+    /// §2). Name both owners and the two ways out, since only they can say which they meant.
+    fn kind_collisions(&mut self, m: &Manifest) {
+        let mut first: BTreeMap<&str, &crate::manifest::Kind> = BTreeMap::new();
+        for (i, k) in m.kinds.iter().enumerate() {
+            let Some(prior) = first.get(k.name.as_str()) else {
+                first.insert(&k.name, k);
+                continue;
+            };
+            let who = |o: &Option<String>| o.clone().unwrap_or_else(|| "an unnamed owner".into());
+            self.push(
+                "xref.duplicate",
+                format!("/kinds/{i}"),
+                format!(
+                    "duplicate kind name {}: declared by {} and by {}. If both mean the same \
+                     thing, keep one owner and add the other's fields with kindExtensions; if \
+                     not, give one a distinct name",
+                    k.name,
+                    who(&prior.owner),
+                    who(&k.owner)
+                ),
+            );
         }
     }
 

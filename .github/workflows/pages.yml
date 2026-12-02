@@ -49,6 +49,10 @@ jobs:
           export PATH="$RUNNER_TEMP/tools:$PATH"
           install -D -m 0644 npm/site/.generated/report.json examples/github-org-federation/publications/seikika.json
           target/debug/seikika report examples/github-org-federation/public.yaml -o web --out npm/site/.generated/organization
+      # The federation playground's engine (crates/seikika-org-wasm); `pnpm docs:build` builds it
+      # and evaluates the organization scenarios with it.
+      - name: WebAssembly target for the federation playground
+        run: rustup target add wasm32-unknown-unknown
       - run: pnpm check:packages
       # CLI reference is built from clap (`seikika describe` + --help) in Astro;
       # fail if the committed fingerprint is stale.

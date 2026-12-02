@@ -1,0 +1,208 @@
+name: spotify
+title: Squads, tribes, chapters and a grassroots guild
+pattern: Squads and guilds
+summary: >-
+  Squads own services, chapters own their craft inside a tribe, and a
+  voluntary accessibility guild measures the whole company without
+  anyone's permission.
+story: |
+  The "Spotify model" was a 2012 snapshot of one company, not a framework, but its vocabulary
+  stuck. **Squads** are small autonomous teams that own services. A **tribe** groups squads in one
+  area. A **chapter** gathers people of one craft within a tribe, and its lead owns how that craft
+  is practised. A **guild** is a voluntary community of interest across tribes. Anyone can join,
+  and there is no formal leader.
+
+  Seikika maps those roles onto standards:
+
+  - Each **chapter** publishes a package for its craft (`backend` and `web` namespaces on
+    `Service`), and each squad in the tribe includes the chapters it has people in.
+  - The **tribe** portal composes its squads.
+  - The **accessibility guild** publishes an *advisory* package and runs its own portal across
+    every web service in the company. Only one squad has opted in so far, but the guild doesn't
+    need permission to measure, and its portal shows where the gaps are.
+highlights:
+  - >-
+    Chapters are owners of namespaces, so craft standards travel with the
+    people, not the reporting line.
+  - >-
+    A guild runs a horizontal portal over the whole company with no mandate
+    and no permission needed.
+  - >-
+    Opting in is just an include, so the tribe's view shows exactly who
+    adopted the guild's standard.
+capabilities: [kind-extensions, horizontal-portals, grassroots, inherited-terms]
+references:
+  - title: Kniberg & Ivarsson, Scaling Agile @ Spotify (2012)
+    url: https://www.jfokus.se/jfokus13/preso/jf13_ScalingAgile.pdf
+  - title: Atlassian, Discover the Spotify model
+    url: https://www.atlassian.com/agile/agile-at-scale/spotify
+teams:
+  - {id: rnd, title: R&D, type: leadership}
+  - {id: listening, title: Listening tribe, type: division, parent: rnd}
+  - {id: player, title: Player squad, type: stream-aligned, parent: listening}
+  - id: playlists
+    title: Playlists squad
+    type: stream-aligned
+    parent: listening
+  - id: backend-chapter
+    title: Back-end chapter
+    type: community
+    parent: listening
+  - {id: web-chapter, title: Web chapter, type: community, parent: listening}
+  - {id: discovery, title: Discovery tribe, type: division, parent: rnd}
+  - {id: home, title: Home squad, type: stream-aligned, parent: discovery}
+  - id: a11y-guild
+    title: Accessibility guild
+    type: community
+    interactions: [{with: player, mode: member}, {with: home, mode: member}]
+packages:
+  catalog:
+    owner: rnd
+    version: 1.0.0
+    manifest:
+      connectors:
+        - {name: git, package: builtin:github, runtime: remote, records: [repo]}
+        - name: facts
+          package: builtin:runner
+          runtime: remote
+          records: [backend, web, a11y]
+      kinds:
+        - name: Service
+          identityFrom: [connector:git]
+          fields: {squad: {type: string}, frontend: {type: boolean}}
+          sources: {default: [connector:git]}
+          map:
+          - from: git/repo
+            id: "'service:' + record.name"
+            set: "{'squad': record.squad, 'frontend': record.web}"
+  backend-chapter:
+    owner: backend-chapter
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: backend
+          fields: {structuredLogs: {type: boolean}}
+          map:
+          - from: facts/backend
+            id: "'service:' + record.service"
+            set: "{'structuredLogs': record.structuredLogs}"
+      scorecards:
+        - name: backend-chapter
+          kind: Service
+          levels: [bronze]
+          appliesTo: "!entity.frontend"
+          rules:
+          - name: structured-logs
+            level: bronze
+            check: has(entity.backend.structuredLogs) && entity.backend.structuredLogs
+  web-chapter:
+    owner: web-chapter
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: web
+          fields: {typescriptStrict: {type: boolean}}
+          map:
+          - from: facts/web
+            id: "'service:' + record.service"
+            set: "{'typescriptStrict': record.strict}"
+      scorecards:
+        - name: web-chapter
+          kind: Service
+          levels: [bronze]
+          appliesTo: entity.frontend
+          rules:
+          - name: strict-types
+            level: bronze
+            check: has(entity.web.typescriptStrict) && entity.web.typescriptStrict
+  a11y:
+    owner: a11y-guild
+    version: 0.4.0
+    description: Advisory. Join the guild to help shape it.
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: a11y
+          fields: {axeViolations: {type: integer}}
+          map:
+          - from: facts/a11y
+            id: "'service:' + record.service"
+            set: "{'axeViolations': record.violations}"
+      scorecards:
+        - name: accessibility
+          kind: Service
+          levels: [bronze]
+          appliesTo: entity.frontend
+          rules:
+          - name: no-axe-violations
+            level: bronze
+            check: has(entity.a11y.axeViolations) && entity.a11y.axeViolations == 0
+world:
+  git/repo:
+    - {name: player-api, squad: player, web: false}
+    - {name: player-web, squad: player, web: true}
+    - {name: playlists-api, squad: playlists, web: false}
+    - {name: playlists-web, squad: playlists, web: true}
+    - {name: home-web, squad: home, web: true}
+  facts/backend:
+    - {service: player-api, structuredLogs: true}
+    - {service: playlists-api, structuredLogs: false}
+  facts/web:
+    - {service: player-web, strict: true}
+    - {service: playlists-web, strict: true}
+  facts/a11y:
+    - {service: player-web, violations: 0}
+    - {service: playlists-web, violations: 7}
+    - {service: home-web, violations: 2}
+portals:
+  rnd: {owner: rnd, include: [catalog]}
+  listening:
+    owner: listening
+    parent: rnd
+    include: [catalog]
+    scope: {git: "record.squad in ['player', 'playlists']"}
+  player:
+    owner: player
+    parent: listening
+    include: [catalog, backend-chapter, web-chapter, a11y]
+    scope: {git: "record.squad == 'player'"}
+  playlists:
+    owner: playlists
+    parent: listening
+    include: [catalog, backend-chapter, web-chapter]
+    scope: {git: "record.squad == 'playlists'"}
+  home:
+    owner: home
+    parent: rnd
+    include: [catalog]
+    scope: {git: "record.squad == 'home'"}
+  a11y-guild: {owner: a11y-guild, parent: rnd, include: [catalog, a11y]}
+assert:
+  - name: the guild measures every web service in the company, opted in or not
+    expect: >-
+      portals['a11y-guild'].scores.accessibility.size() == 5 &&
+      portals['a11y-guild'].scores.accessibility.filter(id,
+      portals['a11y-guild'].scores.accessibility[id] == 'none').size() == 2
+  - name: only the squad that opted in is scored on the guild's standard
+    expect: >-
+      'accessibility' in portals.player.scores && !('accessibility' in
+      portals.playlists.scores)
+  - name: chapters own their craft across squads
+    expect: >-
+      portals.playlists.scores['backend-chapter']['service:playlists-api'] ==
+      'none' && portals.player.scores['web-chapter']['service:player-web'] ==
+      'bronze'
+  - name: the tribe's view shows two squads and both chapters' namespaces
+    expect: >-
+      views.listening.catalog.Service.size() == 4 &&
+      has(views.listening.catalog.Service['service:playlists-web'].fields.web.typescriptStrict)
+  - name: >-
+      the company's view sees every squad, chapter and the guild without
+      declarations
+    expect: >-
+      views.rnd.terms.Service.meaning == 'inherited' &&
+      views.rnd.findings.size() == 0 &&
+      views.rnd.catalog.Service['service:home-web'].fields.a11y.axeViolations
+      == 2

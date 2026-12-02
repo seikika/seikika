@@ -1,0 +1,59 @@
+{
+  "assertions": 4,
+  "portals": {
+    "amer": {
+      "diagnostics": [],
+      "scores": {
+        "ccpa": {
+          "service:checkout": "bronze",
+          "service:loyalty": "skipped",
+          "service:rewards-jp": "skipped"
+        }
+      },
+      "valid": true
+    },
+    "apac": {
+      "diagnostics": [],
+      "scores": {
+        "pdpa": {
+          "service:checkout": "bronze",
+          "service:loyalty": "skipped",
+          "service:rewards-jp": "none"
+        }
+      },
+      "valid": true
+    },
+    "emea": {
+      "diagnostics": [],
+      "scores": {
+        "gdpr": {
+          "service:checkout": "silver",
+          "service:loyalty": "bronze",
+          "service:rewards-jp": "skipped"
+        }
+      },
+      "valid": true
+    },
+    "global": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    }
+  },
+  "views": {
+    "global": {
+      "catalog": {
+        "Service": [
+          "service:checkout",
+          "service:loyalty",
+          "service:rewards-jp"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Service": "inherited [\"self\",\"amer\",\"apac\",\"emea\"]"
+      }
+    }
+  }
+}

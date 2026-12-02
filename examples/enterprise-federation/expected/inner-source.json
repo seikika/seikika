@@ -1,0 +1,78 @@
+{
+  "assertions": 4,
+  "portals": {
+    "checkout-last-year": {
+      "diagnostics": [],
+      "scores": {
+        "codeowners-quality": {
+          "repo:pay/checkout": "none"
+        }
+      },
+      "valid": true
+    },
+    "checkout-upgrade": {
+      "diagnostics": [
+        "xref.duplicate /scorecards/1"
+      ],
+      "scores": null,
+      "valid": false
+    },
+    "company": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "payments": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "refunds": {
+      "diagnostics": [],
+      "scores": {
+        "codeowners-quality": {
+          "repo:pay/refunds": "none"
+        }
+      },
+      "valid": true
+    },
+    "search": {
+      "diagnostics": [],
+      "scores": {
+        "codeowners-quality": {
+          "repo:web/search": "none"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "company": {
+      "catalog": {
+        "Repository": [
+          "repo:pay/checkout",
+          "repo:pay/refunds",
+          "repo:web/search"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Repository": "inherited [\"self\",\"payments\",\"payments/checkout-last-year\",\"payments/refunds\",\"search\"]"
+      }
+    },
+    "payments": {
+      "catalog": {
+        "Repository": [
+          "repo:pay/checkout",
+          "repo:pay/refunds"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Repository": "inherited [\"self\",\"checkout-last-year\",\"refunds\"]"
+      }
+    }
+  }
+}

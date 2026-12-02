@@ -1,0 +1,142 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code, LinkButton } from '@astrojs/starlight/components';
+import { CAPABILITIES } from '../../lib/federation';
+import { ordered } from '../../lib/federation-data';
+import '../../styles/federation.css';
+
+const list = ordered();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const tests = list.reduce((n, s) => n + s.result.assertions.length, 0);
+const portals = list.reduce((n, s) => n + Object.keys(s.result.portals).length, 0);
+const caps = [...new Set(list.flatMap((s) => s.result.capabilities))].sort((a, b) => (CAPABILITIES[a] ?? a).localeCompare(CAPABILITIES[b] ?? b));
+---
+<StarlightPage headings={[
+  { depth: 2, slug: 'problems', text: 'Four problems, one model' },
+  { depth: 2, slug: 'how', text: 'How it fits together' },
+  { depth: 2, slug: 'proof', text: 'Tested the way Seikika is built' },
+  { depth: 2, slug: 'catalog', text: 'Organization catalog' },
+]} frontmatter={{
+  title: 'Federation for every organization',
+  description: 'Run one Seikika portal per team, platform, guild or acquisition, and compose them into one view. Sixteen tested organization structures, and a playground that runs Seikika in your browser.',
+}}>
+  <div class="fed">
+    <p style="font-size: 1.15rem;">
+      Large organizations aren't one shape. Platform teams own standards across every repository, divisions own
+      their services end to end, guilds grow standards from the grassroots, and acquisitions arrive with their own stack
+      and their own words. Seikika lets each of them run a portal for exactly their slice, on their own schedule,
+      and composes the portals into one view, without anyone migrating first.
+    </p>
+    <div class="fed-toolbar" style="margin: 1rem 0 2rem;">
+      <LinkButton href={`${base}/federation/playground/`} icon="right-arrow">Open the playground</LinkButton>
+      <a href="#catalog">Browse {list.length} organization structures</a>
+      <a href={`${base}/concepts/federation/`}>How federation works in a manifest</a>
+    </div>
+
+    <h2 id="problems">Four problems, one model</h2>
+    <div class="fed-grid">
+      <section class="fed-card">
+        <h3>Many teams, one kind</h3>
+        <p>The CI/CD team, the design system team and the observability team all have something to say about a
+          <code>Service</code>. Each adds fields under a namespace it owns. CEL reads <code>entity.ci.minutes</code>,
+          and no team can overwrite another's.</p>
+        <div class="fed-kind" aria-label="A Service kind with fields from three owners">
+          <div class="fed-band" data-c="7"><span class="ns">Service</span><span class="fields"><span>path</span><span>tier</span></span></div>
+          <div class="fed-band" data-c="0"><span class="ns">ci.*</span><span class="fields"><span>ci.signed</span><span>ci.minutes</span></span></div>
+          <div class="fed-band" data-c="1"><span class="ns">design.*</span><span class="fields"><span>design.tokens</span></span></div>
+        </div>
+        <p><a href={`${base}/federation/functional/`}>Five departments extend one kind</a></p>
+      </section>
+      <section class="fed-card">
+        <h3>Same word, different meaning</h3>
+        <p>A web monorepo's <code>Component</code> is a React component, and the platform's is a deployable. Seikika never
+          merges catalogs on a word nobody decided about. A parent declares each word <em>shared</em> or <em>distinct</em>,
+          and decisions made lower in the tree travel up.</p>
+        <table>
+          <tbody>
+            <tr><td><span class="fed-meaning" data-m="shared">Shared</span></td><td>one concept, one merged list</td></tr>
+            <tr><td><span class="fed-meaning" data-m="distinct">Distinct</span></td><td>kept apart, labelled by source</td></tr>
+            <tr><td><span class="fed-meaning" data-m="collision">Collision</span></td><td>undecided: flagged, or blocked when strict</td></tr>
+          </tbody>
+        </table>
+        <p><a href={`${base}/federation/monorepo-components/`}>Two meanings of "component"</a></p>
+      </section>
+      <section class="fed-card">
+        <h3>Two owners, one field</h3>
+        <p>An acquired startup's build sub-team names its namespace <code>ci</code>. In its own portal that's fine.
+          Where its services merge with the company's, it would overwrite the CI/CD team's data, so Seikika
+          reports a <code>namespace.clash</code> naming both owners before the merge ships.</p>
+        <p><span class="fed-status" data-s="error">✗ error</span> <code>namespace.clash</code>: Service.ci has two owners</p>
+        <p><a href={`${base}/federation/namespace-clash/`}>Catch the clash before it merges</a></p>
+      </section>
+      <section class="fed-card">
+        <h3>Standards that evolve at their own speed</h3>
+        <p>Teams upgrade a standard when they're ready. Additive changes merge across versions, and Seikika reports who is
+          still behind. A breaking change, such as a published field changing type, is caught across the whole fleet
+          before anyone adopts it.</p>
+        <p><span class="fed-status" data-s="info">i note</span> <code>namespace.skew</code>: ci.provenance in 2 of 3 sources<br />
+          <span class="fed-status" data-s="error">✗ error</span> <code>namespace.breaking</code>: ci.minutes changed type</p>
+        <p><a href={`${base}/federation/version-skew/`}>Roll out a standard across versions</a></p>
+      </section>
+    </div>
+
+    <h2 id="how">How it fits together</h2>
+    <ol>
+      <li><strong>Each owner publishes a package.</strong> Kinds, kind extensions and scorecards, owned by a team, a guild,
+        a division or a compliance function.</li>
+      <li><strong>Each group runs a portal for its slice.</strong> A portal includes the packages it adopts and reads the
+        records its connectors see. A horizontal team's portal spans every repository; a division's spans its own.</li>
+      <li><strong>A parent composes its children.</strong> It names its children, declares what shared words mean, and gets
+        a federated view: one catalog, every owner's fields, every scorecard side by side.</li>
+      <li><strong>Seikika checks the composition.</strong> <code>seikika validate --tree</code> reports collisions, clashes,
+        skew and breaking changes; with <code>strictTerms</code> an undecided word fails the build.</li>
+    </ol>
+
+    <h2 id="proof">Tested the way Seikika is built</h2>
+    <p>
+      {`Every organization below is a fixture scenario in the Seikika repository: ${list.length} scenarios, ${portals} portals and ${tests} assertions, all passing.`} Each one runs the real manifest model: schema validation, the include rules, kind extensions,
+      derivation and the vocabulary checks. The numbers on this site were computed by the same WebAssembly build the playground
+      runs. Nine scenario roots are also written out as ordinary checkouts, with GitLab-style record fixtures, and replayed
+      through the <code>seikika</code> CLI, which must produce identical scores and findings.
+    </p>
+    <Code lang="sh" code={`# every scenario, its assertions and its golden summary
+cargo test -p seikika-org
+# the same scenarios through validate --tree and report --tree
+cargo test -p seikika-cli --test org_full_stack`} />
+
+    <h2 id="catalog">Organization catalog</h2>
+    <p>Filter by what you want to see. Each page explains the structure, shows its organization chart and federated view, and
+      opens in the playground.</p>
+    <div class="fed-chips" id="fed-filter" role="group" aria-label="Filter scenarios by capability" style="margin-bottom: 1rem;">
+      <button type="button" class="fed-chip plain" data-cap="" aria-pressed="true">All</button>
+      {caps.map((c) => <button type="button" class="fed-chip plain" data-cap={c} aria-pressed="false">{CAPABILITIES[c] ?? c}</button>)}
+    </div>
+    <div class="fed-grid" id="fed-catalog">
+      {list.map((s) => (
+        <article class="fed-card" data-caps={s.result.capabilities.join(' ')} style="display: grid; gap: .5rem; align-content: start;">
+          <div class="fed-muted" style="text-transform: uppercase; letter-spacing: .04em; font-size: .75rem;">{s.result.pattern}</div>
+          <h3 style="margin: 0; font-size: 1.05rem;"><a href={`${base}/federation/${s.name}/`}>{s.result.title}</a></h3>
+          <p style="margin: 0;">{s.result.summary}</p>
+          <div class="fed-chips">{s.result.capabilities.map((c) => <span class="fed-chip plain">{CAPABILITIES[c] ?? c}</span>)}</div>
+          <div class="fed-muted">
+            {s.result.teamOrder.length} teams · {Object.keys(s.result.portals).length} portals ·
+            <span class="fed-status" data-s="pass">✓ {s.result.assertions.length} tests</span> ·
+            <a href={`${base}/federation/playground/#${s.name}`}>playground</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</StarlightPage>
+
+<script>
+  const filter = document.getElementById('fed-filter');
+  const cards = [...document.querySelectorAll<HTMLElement>('#fed-catalog > article')];
+  filter?.addEventListener('click', (e) => {
+    const button = (e.target as HTMLElement).closest('button');
+    if (!button) return;
+    const cap = button.dataset.cap ?? '';
+    for (const b of filter.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+    for (const card of cards) card.hidden = !!cap && !(card.dataset.caps ?? '').split(' ').includes(cap);
+  });
+</script>

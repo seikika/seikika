@@ -2603,6 +2603,7 @@ dependencies = [
  "seikika-exec",
  "seikika-expr",
  "seikika-model",
+ "seikika-org",
  "seikika-store",
  "seikika-telemetry",
  "serde",
@@ -2774,6 +2775,28 @@ dependencies = [
  "serde_norway",
  "sha2",
  "thiserror",
+]
+
+[[package]]
+name = "seikika-org"
+version = "0.5.0"
+dependencies = [
+ "seikika-derive",
+ "seikika-expr",
+ "seikika-model",
+ "seikika-store",
+ "serde",
+ "serde_json",
+ "serde_norway",
+]
+
+[[package]]
+name = "seikika-org-wasm"
+version = "0.5.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "seikika-org",
+ "serde_json",
 ]
 
 [[package]]

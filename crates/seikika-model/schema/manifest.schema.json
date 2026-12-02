@@ -68,6 +68,13 @@
         "$ref": "#/$defs/kind"
       }
     },
+    "kindExtensions": {
+      "type": "array",
+      "description": "Fields a team adds to a kind another team owns, under a namespace it owns (D01M8W1HS7H5R80QYAAWY2MXASE). They fold into the kind as `<namespace>.<field>`; CEL reads `entity.<namespace>.<field>`. Two owners can't share a namespace on one kind.",
+      "items": {
+        "$ref": "#/$defs/kindExtension"
+      }
+    },
     "scorecards": {
       "type": "array",
       "items": {
@@ -464,6 +471,30 @@
             }
           }
         },
+        "terms": {
+          "type": "object",
+          "description": "What kind names mean across this portal and the portals below it (D01M8W1HS7H5R80QYAAWY2MXASE). A shared term merges into one kind in this view; a distinct term keeps homonyms apart. Undeclared words two owners use are reported as collisions.",
+          "propertyNames": {"$ref": "#/$defs/kindName"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["meaning"],
+            "properties": {
+              "meaning": {"enum": ["shared", "distinct"]},
+              "steward": {"$ref": "#/$defs/entityRef"},
+              "aliases": {
+                "type": "object",
+                "description": "Source path → that source's kind name for this concept.",
+                "additionalProperties": {"$ref": "#/$defs/kindName"}
+              },
+              "note": {"type": "string"}
+            }
+          }
+        },
+        "strictTerms": {
+          "type": "boolean",
+          "description": "Report an undeclared collision as an error instead of a warning."
+        },
         "catalogAliases": {
           "type": "array",
           "description": "Approved catalog aliases from a child record to a parent record of the same kind.",
@@ -832,6 +863,42 @@
         }
       }
     },
+    "kindExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "namespace", "fields"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/kindName"},
+        "namespace": {
+          "$ref": "#/$defs/fieldName",
+          "description": "The extension's namespace on the kind, e.g. `ci`. Its fields read as `entity.ci.<field>`."
+        },
+        "owner": {"$ref": "#/$defs/entityRef"},
+        "description": {"type": "string"},
+        "fields": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/fieldName"},
+          "additionalProperties": {"$ref": "#/$defs/field"}
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "default": {"type": "array", "items": {"$ref": "#/$defs/sourceId"}},
+            "fields": {
+              "type": "object",
+              "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceId"}}
+            }
+          },
+          "description": "Precedence for the extension's fields; default: the sources of its map rules, in order."
+        },
+        "map": {
+          "type": "array",
+          "description": "Rules that set the extension's fields (keys without the namespace). They decorate entities the kind's identity sources create, never create entities.",
+          "items": {"$ref": "#/$defs/mapRule"}
+        }
+      }
+    },
     "kind": {
       "type": "object",
       "additionalProperties": false,
@@ -844,6 +911,14 @@
       "properties": {
         "name": {
           "$ref": "#/$defs/kindName"
+        },
+        "owner": {
+          "$ref": "#/$defs/entityRef",
+          "description": "Who owns this kind's meaning: its identity and base fields. Other teams add fields with kindExtensions."
+        },
+        "extensible": {
+          "type": "boolean",
+          "description": "false closes the kind to kindExtensions (default open)."
         },
         "title": {
           "type": "string",

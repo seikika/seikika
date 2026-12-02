@@ -1,0 +1,184 @@
+name: holacracy
+title: Self-governing circles with strict vocabulary
+pattern: Holacracy
+summary: >-
+  Circles own their roles' standards, sub-circles govern themselves, and
+  the anchor circle requires every shared word to be declared somewhere in
+  the tree.
+story: |
+  **Holacracy** replaces a management hierarchy with nested *circles*. Each circle governs its own
+  roles. The *lead link* represents the super-circle's needs inside a circle, and the *rep link*
+  carries the circle's needs up. Authority is distributed, but the structure is explicit and
+  written down.
+
+  That suits Seikika well. Standards are owned by circles (`group:circle-...`), not by managers.
+  A sub-circle declares its own vocabulary in its own portal, which is its governance record, and
+  those decisions travel up through the rep link to every super-circle.
+
+  The **anchor circle** runs with `strictTerms`, so no two circles' catalogs merge on a word nobody
+  declared. Here the product circle and the infrastructure circle both say `Incident`. The
+  infrastructure circle's governance record declares it shared, because it is one on-call
+  process. The anchor's view merges the incidents and stays green.
+highlights:
+  - >-
+    Standards are owned by circles, so ownership survives a reorganisation
+    of people.
+  - >-
+    Each circle's terms are its governance record, and they travel up like a
+    rep link.
+  - >-
+    Strict vocabulary at the anchor holds the whole tree to explicit
+    decisions.
+capabilities: [strict-terms, inherited-decisions, shared-terms, kind-extensions]
+references:
+  - title: Holacracy Constitution v4.1 (circles, lead link, rep link)
+    url: https://www.holacracy.org/constitution/4-1/
+teams:
+  - {id: anchor, title: Anchor circle, type: leadership}
+  - id: circle-product
+    title: Product circle
+    type: community
+    parent: anchor
+    interactions: [{with: anchor, mode: reports-to}]
+  - id: circle-infra
+    title: Infrastructure circle
+    type: community
+    parent: anchor
+    interactions: [{with: anchor, mode: reports-to}]
+  - id: circle-observability
+    title: Observability circle
+    type: community
+    parent: circle-infra
+packages:
+  services:
+    owner: anchor
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: git
+          package: builtin:git-files
+          runtime: remote
+          records: [repo]
+        - name: pager
+          package: builtin:runner
+          runtime: remote
+          records: [incident, telemetry]
+      kinds:
+        - name: Service
+          identityFrom: [connector:git]
+          fields: {circle: {type: string}}
+          sources: {default: [connector:git]}
+          map:
+          - from: git/repo
+            id: "'service:' + record.name"
+            set: "{'circle': record.circle}"
+  product-incidents:
+    owner: circle-product
+    version: 1.0.0
+    manifest:
+      kinds:
+        - name: Incident
+          identityFrom: [connector:pager]
+          fields: {severity: {type: integer}, postmortem: {type: boolean}}
+          sources: {default: [connector:pager]}
+          map:
+          - from: pager/incident
+            id: "'incident:' + record.id"
+            set: "{'severity': record.severity, 'postmortem': record.postmortem}"
+      scorecards:
+        - name: learning-from-incidents
+          kind: Incident
+          levels: [bronze]
+          appliesTo: entity.severity <= 2
+          rules:
+          - name: postmortem-written
+            level: bronze
+            check: entity.postmortem
+  infra-incidents:
+    owner: circle-infra
+    version: 1.0.0
+    manifest:
+      kinds:
+        - name: Incident
+          identityFrom: [connector:pager]
+          fields: {severity: {type: integer}, postmortem: {type: boolean}}
+          sources: {default: [connector:pager]}
+          map:
+          - from: pager/incident
+            id: "'incident:' + record.id"
+            set: "{'severity': record.severity, 'postmortem': record.postmortem}"
+  telemetry:
+    owner: circle-observability
+    version: 0.5.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: otel
+          fields: {traces: {type: boolean}}
+          map:
+          - from: pager/telemetry
+            id: "'service:' + record.service"
+            set: "{'traces': record.traces}"
+      scorecards:
+        - name: traced
+          kind: Service
+          levels: [bronze]
+          rules:
+          - name: emits-traces
+            level: bronze
+            check: has(entity.otel.traces) && entity.otel.traces
+world:
+  git/repo: [{name: app, circle: product}, {name: gateway, circle: infra}]
+  pager/incident:
+    - {id: "101", severity: 1, postmortem: true}
+    - {id: "102", severity: 2, postmortem: false}
+    - {id: "103", severity: 4, postmortem: false}
+  pager/telemetry:
+    - {service: app, traces: true}
+    - {service: gateway, traces: false}
+portals:
+  anchor: {owner: anchor, include: [services], strictTerms: true}
+  product:
+    owner: circle-product
+    parent: anchor
+    include: [services, product-incidents]
+    scope: {git: "record.circle == 'product'"}
+  infra:
+    owner: circle-infra
+    parent: anchor
+    include: [services, infra-incidents]
+    scope: {git: "record.circle == 'infra'"}
+    terms:
+      Incident:
+        meaning: shared
+        steward: group:circle-infra
+        note: "Governance record 2026-11: one on-call process, one incident register."
+  observability:
+    owner: circle-observability
+    parent: infra
+    include: [services, telemetry]
+assert:
+  - name: >-
+      the anchor's strict view merges incidents because a circle declared them
+      shared
+    expect: >-
+      views.anchor.terms.Incident.meaning == 'shared' &&
+      views.anchor.catalog.Incident.size() == 3 &&
+      !views.anchor.findings.exists(f, f.severity == 'error')
+  - name: the product circle's learning standard runs on severe incidents only
+    expect: >-
+      portals.product.scores['learning-from-incidents']['incident:102'] ==
+      'none' &&
+      portals.product.scores['learning-from-incidents']['incident:103'] ==
+      'skipped'
+  - name: >-
+      the observability sub-circle measures every service from inside the
+      infra circle
+    expect: >-
+      portals.observability.scores.traced.size() == 2 &&
+      views.anchor.catalog.Service['service:app'].fields.otel.traces
+  - name: the steward note records which circle owns the merged word
+    expect: >-
+      views.anchor.terms.Incident.steward == 'group:circle-infra' &&
+      views.anchor.findings.exists(f, f.code == 'term.steward' && f.sources ==
+      ['product'])

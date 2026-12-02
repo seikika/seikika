@@ -9,6 +9,7 @@ pub mod artifacts;
 pub mod ci;
 pub mod diagnostics;
 pub mod executors;
+pub mod extend;
 pub mod federation;
 pub mod forge;
 pub mod load;
@@ -18,6 +19,7 @@ pub mod package;
 pub mod rebellion;
 pub mod schema;
 pub mod validate;
+pub mod vocabulary;
 
 pub use diagnostics::{Diagnostic, Report};
 pub use load::{LoadError, Source};

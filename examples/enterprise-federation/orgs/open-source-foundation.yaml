@@ -1,0 +1,187 @@
+name: open-source-foundation
+title: A foundation and its independently governed projects
+pattern: Open source foundation
+summary: >-
+  A foundation's technical oversight committee sets maturity standards for
+  every project. Each project governs itself, extends the foundation's
+  `Project` kind with its own fields, and keeps its own release
+  vocabulary.
+story: |
+  An **open source foundation** has no managers over its projects. Each project has its own
+  maintainers and governance. The foundation's technical oversight committee (TOC) defines what
+  *sandbox*, *incubating* and *graduated* mean: a security policy, a published governance
+  document, enough independent maintainers.
+
+  In Seikika the TOC owns the `Project` kind and a maturity scorecard. Each project includes the
+  foundation package, so the TOC's portal shows every project's maturity without asking anyone
+  for a spreadsheet. Projects extend `Project` with their own fields (the Helm chart project
+  tracks chart lint, the operator project tracks its CRD versions) and keep their own `Release`
+  kinds, which the TOC declares distinct because each project releases differently.
+highlights:
+  - >-
+    The TOC sees every project's maturity, because each project includes the
+    same foundation package.
+  - >-
+    Projects extend the foundation's kind for their own needs, with no
+    request to the TOC.
+  - Each project's `Release` stays its own.
+capabilities: [kind-extensions, distinct-terms, inherited-terms, rollup]
+references:
+  - title: CNCF TOC, project maturity levels
+    url: https://github.com/cncf/toc/blob/main/process/README.md
+  - {title: OpenSSF Scorecard, url: https://github.com/ossf/scorecard}
+teams:
+  - {id: toc, title: Technical oversight committee, type: leadership}
+  - id: helm-charts
+    title: Charts project maintainers
+    type: community
+    parent: toc
+  - id: operator
+    title: Operator project maintainers
+    type: community
+    parent: toc
+  - id: tracing
+    title: Tracing project maintainers
+    type: community
+    parent: toc
+packages:
+  foundation:
+    owner: toc
+    version: 1.2.0
+    manifest:
+      connectors:
+        - name: github
+          package: builtin:github
+          runtime: remote
+          records: [repo, chart, crd, tag]
+      kinds:
+        - name: Project
+          identityFrom: [connector:github]
+          fields:
+            securityPolicy: {type: boolean}
+            governance: {type: boolean}
+            maintainerOrgs: {type: integer}
+          sources: {default: [connector:github]}
+          map:
+          - from: github/repo
+            id: "'project:' + record.name"
+            set: >-
+              {'securityPolicy': record.securityPolicy, 'governance':
+              record.governance, 'maintainerOrgs': record.maintainerOrgs}
+      scorecards:
+        - name: maturity
+          kind: Project
+          levels: [sandbox, incubating, graduated]
+          rules:
+          - name: security-policy
+            level: sandbox
+            check: entity.securityPolicy
+          - name: governance-documented
+            level: incubating
+            check: entity.governance
+          - name: three-maintainer-orgs
+            level: graduated
+            check: entity.maintainerOrgs >= 3
+  charts:
+    owner: helm-charts
+    version: 3.0.0
+    manifest:
+      kindExtensions:
+        - kind: Project
+          namespace: charts
+          fields: {lintClean: {type: boolean}}
+          map:
+          - from: github/chart
+            id: "'project:' + record.project"
+            set: "{'lintClean': record.lintClean}"
+      kinds:
+        - name: Release
+          identityFrom: [connector:github]
+          fields: {chartVersion: {type: string}}
+          sources: {default: [connector:github]}
+          map:
+          - from: github/tag
+            id: "'release:' + record.name"
+            set: "{'chartVersion': record.name}"
+  operator:
+    owner: operator
+    version: 0.9.0
+    manifest:
+      kindExtensions:
+        - kind: Project
+          namespace: operator
+          fields: {crdVersion: {type: string}}
+          map:
+          - from: github/crd
+            id: "'project:' + record.project"
+            set: "{'crdVersion': record.version}"
+      kinds:
+        - name: Release
+          identityFrom: [connector:github]
+          fields: {signed: {type: boolean}}
+          sources: {default: [connector:github]}
+          map:
+          - from: github/tag
+            id: "'release:' + record.name"
+            set: "{'signed': record.signed}"
+world:
+  github/repo:
+    - {name: charts, securityPolicy: true, governance: true, maintainerOrgs: 4}
+    - name: operator
+      securityPolicy: true
+      governance: false
+      maintainerOrgs: 1
+    - name: tracing
+      securityPolicy: false
+      governance: false
+      maintainerOrgs: 2
+  github/chart: [{project: charts, lintClean: true}]
+  github/crd: [{project: operator, version: v1beta2}]
+  github/tag: [{name: v1.0.0, signed: true}]
+portals:
+  toc:
+    owner: toc
+    include: [foundation]
+    terms:
+      Release:
+        meaning: distinct
+        note: Each project cuts releases its own way.
+  charts:
+    owner: helm-charts
+    parent: toc
+    include: [foundation, charts]
+    scope:
+      github: >-
+        !has(record.name) || record.name == 'charts' ||
+        record.name.startsWith('v')
+  operator:
+    owner: operator
+    parent: toc
+    include: [foundation, operator]
+    scope:
+      github: >-
+        !has(record.name) || record.name == 'operator' ||
+        record.name.startsWith('v')
+  tracing:
+    owner: tracing
+    parent: toc
+    include: [foundation]
+    scope: {github: "!has(record.name) || record.name == 'tracing'"}
+assert:
+  - name: the TOC sees every project's maturity in its own portal
+    expect: >-
+      portals.toc.scores.maturity == {'project:charts': 'graduated',
+      'project:operator': 'sandbox', 'project:tracing': 'none'}
+  - name: projects extend the foundation's kind without asking
+    expect: >-
+      views.toc.catalog.Project['project:charts'].fields.charts.lintClean &&
+      views.toc.catalog.Project['project:operator'].fields.operator.crdVersion
+      == 'v1beta2'
+  - name: the same tag is a different release in each project
+    expect: >-
+      'release:v1.0.0' in views.toc.catalog['Release@charts'] &&
+      'release:v1.0.0' in views.toc.catalog['Release@operator']
+  - name: every project agrees with the TOC on maturity
+    expect: >-
+      views.toc.scores.filter(s, s.scorecard == 'maturity' && s.source != 'self').all(s,
+        s.results.all(id, s.results[id] == portals.toc.scores.maturity[id]))

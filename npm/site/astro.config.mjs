@@ -48,6 +48,14 @@ export default defineConfig({
           ],
         },
         { label: 'Examples', items: ['examples'] },
+        {
+          label: 'Federation',
+          items: [
+            { label: 'Organization catalog', link: '/federation/' },
+            { label: 'Playground', link: '/federation/playground/' },
+            'concepts/federation',
+          ],
+        },
         { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
         {
           label: 'Reference',

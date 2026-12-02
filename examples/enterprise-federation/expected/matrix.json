@@ -1,0 +1,69 @@
+{
+  "assertions": 5,
+  "portals": {
+    "cto": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "lending-mobile": {
+      "diagnostics": [
+        "xref.duplicate /scorecards/1"
+      ],
+      "scores": null,
+      "valid": false
+    },
+    "lending-mobile-upgraded": {
+      "diagnostics": [],
+      "scores": {
+        "mobile-release": {
+          "service:lend/android": "none"
+        },
+        "release-readiness": {
+          "service:lend/android": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "payments-api": {
+      "diagnostics": [],
+      "scores": {
+        "backend-craft": {
+          "service:pay/api": "bronze"
+        },
+        "pci": {
+          "service:pay/api": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "payments-mobile": {
+      "diagnostics": [],
+      "scores": {
+        "mobile-release": {
+          "service:pay/ios": "bronze"
+        },
+        "pci": {
+          "service:pay/ios": "none"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "cto": {
+      "catalog": {
+        "Service": [
+          "service:lend/android",
+          "service:pay/api",
+          "service:pay/ios"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Service": "inherited [\"self\",\"lending-mobile-upgraded\",\"payments-api\",\"payments-mobile\"]"
+      }
+    }
+  }
+}

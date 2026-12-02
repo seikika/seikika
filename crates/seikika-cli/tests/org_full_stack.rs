@@ -1,0 +1,188 @@
+//! Organization scenarios, full stack (docs/design/enterprise-federation.md §5). Each case writes a
+//! scenario's tree out as a checkout (component portals, package directories, GitLab-style record
+//! fixtures) and runs the real `seikika validate --tree` and `seikika report --tree --fixtures`.
+//! Every portal's scores and the root's vocabulary findings must equal what the in-memory harness
+//! computed. The harness is fast to iterate on; this keeps it honest.
+
+use serde_json::Value;
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::process::Command;
+
+fn scenario(name: &str) -> (seikika_org::scenario::Scenario, Value) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/enterprise-federation/orgs")
+        .join(format!("{name}.yaml"));
+    let text = std::fs::read_to_string(path).unwrap();
+    let s = seikika_org::scenario::Scenario::parse(&text).unwrap();
+    let result = seikika_org::evaluate(&s);
+    (s, result)
+}
+
+fn write(
+    dir: &Path,
+    s: &seikika_org::scenario::Scenario,
+    root: &str,
+) -> Vec<seikika_org::export::Placed> {
+    let (files, placed) = seikika_org::export::files(s, root).unwrap();
+    for (rel, contents) in files {
+        let target = dir.join(rel);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(target, contents).unwrap();
+    }
+    placed
+}
+
+fn seikika(args: &[&str]) -> (bool, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        o.status.success(),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+    )
+}
+
+/// `{scorecard: {entity: level}}` from a publication's `scores`.
+fn levels(scores: &Value) -> Value {
+    let mut out = serde_json::Map::new();
+    for (card, by) in scores.as_object().into_iter().flatten() {
+        let m: serde_json::Map<String, Value> = by
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(id, s)| (id.clone(), s["level"].clone()))
+            .collect();
+        out.insert(card.clone(), m.into());
+    }
+    out.into()
+}
+
+/// The publication of the portal at `source` (`""` is the root).
+fn find<'a>(report: &'a Value, source: &str) -> Option<&'a Value> {
+    let mut at = report;
+    for key in source.split('/').filter(|k| !k.is_empty()) {
+        at = at["children"]
+            .as_array()?
+            .iter()
+            .find(|c| c["key"] == key)
+            .map(|c| &c["report"])?;
+    }
+    Some(at)
+}
+
+fn findings(list: &Value) -> BTreeSet<(String, String, String)> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .map(|f| {
+            (
+                f["severity"].as_str().unwrap_or_default().to_owned(),
+                f["code"].as_str().unwrap_or_default().to_owned(),
+                f["term"].as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect()
+}
+
+fn full_stack(name: &str, root: &str) {
+    let (s, result) = scenario(name);
+    let dir = tempfile::tempdir().unwrap();
+    let placed = write(dir.path(), &s, root);
+    let manifest = dir.path().join(".seikika");
+    let manifest = manifest.to_str().unwrap();
+
+    let (ok, out) = seikika(&["validate", manifest, "--tree", "--format", "json"]);
+    let validation: Value =
+        serde_json::from_str(&out).unwrap_or_else(|e| panic!("{name}: {e}: {out}"));
+    let expected_ok = !result["views"][root]["findings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|f| f["severity"] == "error");
+    assert_eq!(ok, expected_ok, "{name}: validate --tree: {out}");
+    let cli_root = validation["vocabulary"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|v| v["source"] == ".")
+        .map_or(Value::Null, |v| v["findings"].clone());
+    assert_eq!(
+        findings(&cli_root),
+        findings(&result["views"][root]["findings"]),
+        "{name}: vocabulary findings differ between the CLI and the harness"
+    );
+    if !ok {
+        return; // report --tree refuses a tree that doesn't validate
+    }
+
+    let out_file = dir.path().join("report.json");
+    let (ok, _) = seikika(&[
+        "report",
+        manifest,
+        "--tree",
+        "--fixtures",
+        "--out",
+        out_file.to_str().unwrap(),
+    ]);
+    assert!(ok, "{name}: report --tree --fixtures failed");
+    let report: Value = serde_json::from_str(&std::fs::read_to_string(out_file).unwrap()).unwrap();
+    for p in &placed {
+        let publication = find(&report, &p.source)
+            .unwrap_or_else(|| panic!("{name}: no publication for {}", p.source));
+        assert_eq!(
+            levels(&publication["scores"]),
+            result["portals"][&p.key]["scores"],
+            "{name}: portal {} scores differ between the CLI and the harness",
+            p.key
+        );
+    }
+}
+
+#[test]
+fn acquisition_matches_the_cli() {
+    full_stack("acquisition", "enterprise");
+}
+
+#[test]
+fn deep_hierarchy_matches_the_cli() {
+    full_stack("deep-hierarchy", "company");
+}
+
+#[test]
+fn monorepo_components_matches_the_cli() {
+    full_stack("monorepo-components", "company");
+}
+
+#[test]
+fn version_skew_and_its_breaking_preview_match_the_cli() {
+    full_stack("version-skew", "company");
+    full_stack("version-skew", "preview");
+}
+
+#[test]
+fn namespace_clash_is_blocked_by_validate_tree() {
+    full_stack("namespace-clash", "company");
+    let (s, _) = scenario("namespace-clash");
+    let dir = tempfile::tempdir().unwrap();
+    // Leave out the portal that also fails on its own, so the clash is the only error.
+    let mut s = s;
+    s.portals.remove("proposal-kumo-with-ci");
+    write(dir.path(), &s, "proposal");
+    let (ok, out) = seikika(&[
+        "validate",
+        dir.path().join(".seikika").to_str().unwrap(),
+        "--tree",
+    ]);
+    assert!(
+        !ok && out.contains("namespace.clash") && out.contains("group:kumo-build"),
+        "{out}"
+    );
+}
+
+#[test]
+fn geographic_and_holding_company_match_the_cli() {
+    full_stack("geographic", "global");
+    full_stack("holding-company", "group");
+}

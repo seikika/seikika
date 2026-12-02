@@ -116,8 +116,50 @@ fn plan(path: &Path) -> Result<Vec<Node>, String> {
     Ok(nodes)
 }
 
+/// The vocabulary each portal with components sees below it, under its own `federation.terms`.
+fn vocabularies(nodes: &[Node]) -> Vec<(String, seikika_model::vocabulary::Vocabulary)> {
+    use seikika_model::vocabulary::{Participant, TermDecl, analyse, inherit};
+    let mut out = Vec::new();
+    for (i, node) in nodes.iter().enumerate() {
+        let below: Vec<Participant> = nodes
+            .iter()
+            .filter(|n| {
+                n.source == node.source || n.source.starts_with(&format!("{}/", node.source))
+            })
+            .map(|n| Participant {
+                source: n.source[node.source.len()..]
+                    .trim_start_matches('/')
+                    .to_owned(),
+                manifest: &n.manifest,
+            })
+            .collect();
+        if below.len() < 2 && i != 0 {
+            continue;
+        }
+        let federation = node.manifest.federation.clone().unwrap_or_default();
+        let decided: Vec<(String, &BTreeMap<String, TermDecl>)> = below
+            .iter()
+            .filter(|p| !p.source.is_empty())
+            .filter_map(|p| {
+                p.manifest
+                    .federation
+                    .as_ref()
+                    .map(|f| (p.source.clone(), &f.terms))
+            })
+            .collect();
+        let terms = inherit(&federation.terms, &decided);
+        let v = analyse(&below, &terms, federation.strict_terms);
+        if !v.findings.is_empty() {
+            out.push((node.source.clone(), v));
+        }
+    }
+    out
+}
+
 pub(crate) fn validate(path: &Path, format: Format) -> ExitCode {
+    let mut vocab = Vec::new();
     let result = plan(path).and_then(|nodes| {
+        vocab = vocabularies(&nodes);
         nodes
             .into_iter()
             .map(|node| {
@@ -137,12 +179,15 @@ pub(crate) fn validate(path: &Path, format: Format) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let ok = rows.iter().all(|(_, report)| report.ok());
+    let ok = rows.iter().all(|(_, report)| report.ok())
+        && vocab.iter().all(|(_, v)| v.errors().next().is_none());
     match format {
         Format::Json => println!(
             "{}",
             json!({"ok": ok, "portals": rows.into_iter().map(|(source, report)|
-            json!({"source": source, "validation": report})).collect::<Vec<_>>() })
+            json!({"source": source, "validation": report})).collect::<Vec<_>>(),
+            "vocabulary": vocab.iter().map(|(source, v)|
+            json!({"source": source, "findings": v.findings})).collect::<Vec<_>>() })
         ),
         Format::Text => {
             for (source, report) in rows {
@@ -153,6 +198,15 @@ pub(crate) fn validate(path: &Path, format: Format) -> ExitCode {
                 );
                 for error in report.errors {
                     println!("ERROR {source}: {error}");
+                }
+            }
+            for (source, v) in &vocab {
+                for f in &v.findings {
+                    let level = format!("{:?}", f.severity).to_uppercase();
+                    println!(
+                        "{level} {source} terms.{} [{}]: {}",
+                        f.term, f.code, f.message
+                    );
                 }
             }
         }

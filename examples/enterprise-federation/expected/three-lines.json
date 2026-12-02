@@ -1,0 +1,112 @@
+{
+  "assertions": 4,
+  "portals": {
+    "audit": {
+      "diagnostics": [],
+      "scores": {
+        "change-management": {
+          "service:onboarding/kyc": "skipped",
+          "service:trading/engine": "bronze",
+          "service:trading/risk-limits": "none"
+        },
+        "control-testing": {
+          "control:AC-3": "none",
+          "control:CM-1": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "compliance": {
+      "diagnostics": [],
+      "scores": {
+        "change-management": {
+          "service:onboarding/kyc": "skipped",
+          "service:trading/engine": "bronze",
+          "service:trading/risk-limits": "none"
+        },
+        "control-testing": {
+          "control:AC-3": "none",
+          "control:CM-1": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "onboarding": {
+      "diagnostics": [],
+      "scores": {
+        "change-management": {
+          "service:onboarding/kyc": "skipped"
+        },
+        "control-testing": {
+          "control:AC-3": "none",
+          "control:CM-1": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "trading": {
+      "diagnostics": [],
+      "scores": {
+        "change-management": {
+          "service:trading/engine": "bronze",
+          "service:trading/risk-limits": "none"
+        },
+        "control-testing": {
+          "control:AC-3": "none",
+          "control:CM-1": "bronze"
+        },
+        "trading-safety": {
+          "service:trading/engine": "bronze",
+          "service:trading/risk-limits": "none"
+        }
+      },
+      "valid": true
+    },
+    "trading-sandbox": {
+      "diagnostics": [
+        "extension.closed /kindExtensions/1/kind"
+      ],
+      "scores": null,
+      "valid": false
+    }
+  },
+  "views": {
+    "audit": {
+      "catalog": {
+        "Control": [
+          "control:AC-3",
+          "control:CM-1"
+        ],
+        "Service": [
+          "service:onboarding/kyc",
+          "service:trading/engine",
+          "service:trading/risk-limits"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Control": "inherited [\"self\",\"compliance\",\"onboarding\",\"trading\"]",
+        "Service": "inherited [\"self\",\"compliance\",\"onboarding\",\"trading\"]"
+      }
+    },
+    "trading": {
+      "catalog": {
+        "Control": [
+          "control:AC-3",
+          "control:CM-1"
+        ],
+        "Service": [
+          "service:trading/engine",
+          "service:trading/risk-limits"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Control": "unique [\"self\"]",
+        "Service": "unique [\"self\"]"
+      }
+    }
+  }
+}

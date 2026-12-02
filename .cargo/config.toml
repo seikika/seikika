@@ -1,0 +1,5 @@
+# The federation playground (crates/seikika-org-wasm) runs in the browser without wasm-bindgen.
+# jsonschema's hash maps seed from getrandom; on this target, use getrandom's `custom` backend,
+# which seikika-org-wasm implements with one import, `env.seikika_random`.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="custom"']

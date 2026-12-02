@@ -1,0 +1,82 @@
+{
+  "assertions": 5,
+  "portals": {
+    "ci-platform": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:acme/checkout": "bronze",
+          "service:kumo/ingest": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "company": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "kumo": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "proposal": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "proposal-ci-platform": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:acme/checkout": "bronze",
+          "service:kumo/ingest": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "proposal-kumo": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "proposal-kumo-with-ci": {
+      "diagnostics": [
+        "extension.namespace /kindExtensions/1/namespace"
+      ],
+      "scores": null,
+      "valid": false
+    }
+  },
+  "views": {
+    "company": {
+      "catalog": {
+        "Service": [
+          "service:acme/checkout",
+          "service:kumo/ingest"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Service": "inherited [\"self\",\"ci-platform\",\"kumo\"]"
+      }
+    },
+    "proposal": {
+      "catalog": {
+        "Service": [
+          "service:acme/checkout",
+          "service:kumo/ingest"
+        ]
+      },
+      "conflicts": 1,
+      "findings": [
+        "error namespace.clash Service"
+      ],
+      "terms": {
+        "Service": "inherited [\"self\",\"proposal-ci-platform\",\"proposal-kumo\"]"
+      }
+    }
+  }
+}

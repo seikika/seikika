@@ -13,9 +13,13 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 async-trait.workspace = true
-sqlx.workspace = true
+sqlx = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
 
-tokio.workspace = true
+[features]
+# PgStore. Off for the in-memory pipeline, which also builds for wasm32 (the federation playground).
+default = ["postgres"]
+postgres = ["dep:sqlx", "dep:tokio"]
 
 [lints]
 workspace = true

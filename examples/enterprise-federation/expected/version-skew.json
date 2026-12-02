@@ -1,0 +1,91 @@
+{
+  "assertions": 4,
+  "portals": {
+    "company": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "ledger": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:fin/ledger": "silver"
+        }
+      },
+      "valid": true
+    },
+    "preview": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "preview-ledger": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:fin/ledger": "silver"
+        }
+      },
+      "valid": true
+    },
+    "preview-storefront": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "search": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:shop/search": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "storefront": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:shop/storefront": "gold"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "company": {
+      "catalog": {
+        "Service": [
+          "service:fin/ledger",
+          "service:shop/search",
+          "service:shop/storefront"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info namespace.skew Service"
+      ],
+      "terms": {
+        "Service": "inherited [\"self\",\"ledger\",\"search\",\"storefront\"]"
+      }
+    },
+    "preview": {
+      "catalog": {
+        "Service": [
+          "service:fin/ledger",
+          "service:shop/search",
+          "service:shop/storefront"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "error namespace.breaking Service",
+        "info namespace.skew Service"
+      ],
+      "terms": {
+        "Service": "inherited [\"self\",\"preview-ledger\",\"preview-storefront\"]"
+      }
+    }
+  }
+}

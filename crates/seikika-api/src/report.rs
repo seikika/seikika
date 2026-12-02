@@ -732,9 +732,12 @@ fn entity_details(
                 children_kind == Some(&entity.kind),
                 audience,
             );
-            let provenance: Map<String, Value> = fields
-                .keys()
-                .filter_map(|k| Some((k.clone(), json!(entity.provenance.get(k)?))))
+            // A namespaced field's provenance (`ci.minutes`) travels with its namespace (`ci`).
+            let provenance: Map<String, Value> = entity
+                .provenance
+                .iter()
+                .filter(|(k, _)| fields.contains_key(k.split('.').next().unwrap_or(k.as_str())))
+                .map(|(k, v)| (k.clone(), json!(v)))
                 .collect();
             (
                 id.clone(),

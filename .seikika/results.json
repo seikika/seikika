@@ -322,6 +322,13 @@
       }
     },
     "maintainer-dependency": {
+      "dependency:cargo:getrandom": {
+        "one-version": [
+          "7980dec6",
+          "7980dec6",
+          "7980dec6"
+        ]
+      },
       "dependency:cargo:syn": {
         "one-version": [
           "7980dec6",
@@ -4061,6 +4068,20 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-org": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-org-wasm": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-secrets": {
         "level": "gold",
         "unknown": [
@@ -4098,6 +4119,12 @@
       },
       "dependency:cargo:clap": {
         "level": "gold"
+      },
+      "dependency:cargo:getrandom": {
+        "failing": {
+          "one-version": 3
+        },
+        "level": "bronze"
       },
       "dependency:cargo:jsonschema": {
         "level": "gold"
@@ -5022,6 +5049,9 @@
       "doc:docs/decisions/D01M8VRYSQN2FXT38V61ZXJZSGP.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8W1HS7H5R80QYAAWY2MXASE.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5089,6 +5119,9 @@
         "level": "silver"
       },
       "doc:docs/design/dx-benchmarks.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/enterprise-federation.md": {
         "level": "silver"
       },
       "doc:docs/design/example-standards.md": {
@@ -5341,6 +5374,9 @@
         "level": "silver"
       },
       "doc:examples/connector-scaffold/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/enterprise-federation/README.md": {
         "level": "silver"
       },
       "doc:examples/federated-actions/README.md": {
@@ -5694,6 +5730,9 @@
         "level": "gold"
       },
       "example:examples/connector-scaffold/README.md": {
+        "level": "gold"
+      },
+      "example:examples/enterprise-federation/README.md": {
         "level": "gold"
       },
       "example:examples/federated-actions/README.md": {
@@ -6196,6 +6235,12 @@
       "crate:seikika-model": {
         "level": "skipped"
       },
+      "crate:seikika-org": {
+        "level": "skipped"
+      },
+      "crate:seikika-org-wasm": {
+        "level": "skipped"
+      },
       "crate:seikika-secrets": {
         "level": "silver"
       },
@@ -6278,6 +6323,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/dx-benchmarks.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/concepts/federation.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/concepts/glossary.md": {

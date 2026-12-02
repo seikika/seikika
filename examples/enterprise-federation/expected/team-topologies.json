@@ -1,0 +1,108 @@
+{
+  "assertions": 6,
+  "portals": {
+    "engineering": {
+      "diagnostics": [],
+      "scores": {
+        "golden-path": {
+          "service:payments/api": "silver",
+          "service:payments/ledger": "bronze",
+          "service:platform/runner": "silver",
+          "service:search/indexer": "silver",
+          "service:search/web": "none"
+        }
+      },
+      "valid": true
+    },
+    "fraud": {
+      "diagnostics": [],
+      "scores": {
+        "model-quality": {
+          "model:chargeback-risk": "none",
+          "model:fraud-score": "silver"
+        }
+      },
+      "valid": true
+    },
+    "payments": {
+      "diagnostics": [],
+      "scores": {
+        "golden-path": {
+          "service:payments/api": "silver",
+          "service:payments/ledger": "bronze"
+        },
+        "threat-model": {
+          "service:payments/api": "bronze",
+          "service:payments/ledger": "none"
+        }
+      },
+      "valid": true
+    },
+    "platform": {
+      "diagnostics": [],
+      "scores": {
+        "golden-path": {
+          "service:payments/api": "silver",
+          "service:payments/ledger": "bronze",
+          "service:platform/runner": "silver",
+          "service:search/indexer": "silver",
+          "service:search/web": "none"
+        }
+      },
+      "valid": true
+    },
+    "search": {
+      "diagnostics": [],
+      "scores": {
+        "golden-path": {
+          "service:search/indexer": "silver",
+          "service:search/web": "none"
+        }
+      },
+      "valid": true
+    },
+    "search-ranking": {
+      "diagnostics": [
+        "extension.closed /kindExtensions/0/kind"
+      ],
+      "scores": null,
+      "valid": false
+    }
+  },
+  "views": {
+    "engineering": {
+      "catalog": {
+        "Model": [
+          "model:chargeback-risk",
+          "model:fraud-score"
+        ],
+        "Service": [
+          "service:payments/api",
+          "service:payments/ledger",
+          "service:platform/runner",
+          "service:search/indexer",
+          "service:search/web"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Model": "unique [\"fraud\"]",
+        "Service": "inherited [\"self\",\"payments\",\"platform\",\"search\"]"
+      }
+    },
+    "search": {
+      "catalog": {
+        "Service": [
+          "service:search/indexer",
+          "service:search/web"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Service": "unique [\"self\"]"
+      }
+    }
+  }
+}
