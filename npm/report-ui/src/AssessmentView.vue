@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { useGridView } from "@seikika/ui/grid-view";
 import AssessmentScores from "./AssessmentScores.vue";
+import { assessmentColumns, assessmentRowKey, assessmentRows } from "./lib/assessment-grid";
 import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, ruleProgress, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
 import { writingCoverage, writingLabels } from "./lib/writing-review";
 import { kindTitle } from "./lib/kind-title";
@@ -47,16 +50,17 @@ const filteredHref = (id: string) => view("assessments") + "?rubric=" + encode(i
 const selected = ref("");
 const selectedVerdict = ref("");
 const query = ref("");
-const pageSize = 12;
-const limit = ref(pageSize);
 const verdictFilter = ["pass", "fail", "unsure"] as const;
+const layoutKey = computed(() => "seikika.grid.assessments:" + location.pathname + ":" + props.data.portal + ":" + (props.data.viewer ?? ""));
+const { grouping, columnOrder, columnVisibility, pinned, reset: resetColumns } = useGridView(() => layoutKey.value, () => ({
+  grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["subject"],
+}));
 watch(() => [props.mode, props.filters], () => {
   selected.value = props.filters?.rubric ?? "";
   selectedVerdict.value = verdictFilter.find(item => item === props.filters?.verdict) ?? "";
   query.value = props.filters?.q ?? "";
 }, { immediate: true });
 watch([selected, selectedVerdict, query], () => {
-  limit.value = pageSize;
   if (props.mode !== "assessments") return;
   const current = new URL(location.href);
   const params = new URLSearchParams();
@@ -78,6 +82,32 @@ const filtered = computed(() => {
 function clear() {
   selected.value = selectedVerdict.value = query.value = "";
 }
+const gridRows = computed(() => assessmentRows(filtered.value, id => view("assessment", id)));
+const gridColumns = computed(() => assessmentColumns(gridRows.value));
+const failingSummary = computed(() => {
+  const rows = gridRows.value;
+  const failing = rows.filter(row => row.resultStatus === "fail");
+  const passing = rows.filter(row => row.resultStatus === "pass").length;
+  const parts: string[] = [];
+  if (failing.length) {
+    const first = failing[0];
+    const rest = failing.slice(1);
+    const assessors = [...new Set(rest.map(row => row.assessor).filter(Boolean))];
+    const more = !rest.length ? ""
+      : assessors.length === 1 ? ", and " + rest.length + " more assessed by " + assessors[0]
+        : ", and " + rest.length + " more";
+    parts.push((failing.length === 1 ? "Failing run: " : failing.length + " failing runs: ")
+      + first.subject + (first.assessor ? ", assessed by " + first.assessor : "") + more);
+  }
+  if (passing) parts.push(passing + (passing === 1 ? " current pass" : " current passes"));
+  return parts.join(". ") + (parts.length ? "." : "");
+});
+const latestSummary = computed(() => {
+  const row = gridRows.value[0];
+  if (!row) return "";
+  const when = row.when && row.when !== "Date unavailable" ? ", recorded " + row.when : "";
+  return "Latest: " + row.subject + " on " + row.rubric + " is " + row.result + when + ".";
+});
 const order = { fail: 0, unsure: 1, pass: 2, unknown: 3 };
 const results = computed(() => [...(run.value?.criteria ?? [])].sort((a, b) => order[a.verdict] - order[b.verdict]));
 const passed = computed(() => results.value.filter(result => result.verdict === "pass").length);
@@ -120,7 +150,8 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
         <a v-if="rubrics.length" :href="view('rubrics')">Browse rubrics</a>
       </SectionCard>
       <section v-else class="seikika-section" aria-label="Recent runs">
-        <p class="assessment-muted">Latest published result for each subject and rubric, newest first. Times appear when recorded.</p>
+        <p v-if="failingSummary" class="assessment-tally">{{ failingSummary }}</p>
+        <p v-if="latestSummary" class="assessment-muted">{{ latestSummary }}</p>
         <div class="assessment-filters">
           <label>Search runs <input v-model="query" type="search" placeholder="Subject, rubric or assessor"></label>
           <label v-if="rubrics.length">Rubric
@@ -135,26 +166,16 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
               <option v-for="item in verdictFilter" :key="item" :value="item">{{ verdictLabel(item) }}</option>
             </select>
           </label>
+          <button type="button" class="assessment-button" @click="resetColumns">Reset columns</button>
         </div>
-        <p class="assessment-muted assessment-count" role="status">Showing {{ Math.min(limit, filtered.length) }} of {{ filtered.length }} runs</p>
-        <ul v-if="filtered.length" class="assessment-list assessment-runs">
-          <li v-for="item in filtered.slice(0, limit)" :key="item.id" class="assessment-row">
-            <div class="assessment-row-main">
-              <a class="assessment-primary" :href="view('assessment', item.id)">{{ item.subjectTitle || item.id }}</a>
-              <p class="assessment-muted">{{ item.rubricName ? rubricTitle(item.rubricName) : 'Rubric unavailable' }}<template v-if="item.isReview"> · {{ item.reviewProvenance?.stale ? 'Historical review' : 'Review' }}</template><template v-if="item.source"> · Published by {{ item.source }}</template></p>
-            </div>
-            <div class="assessment-run-status">
-              <span v-if="reviewQualification(item)" class="assessment-review-qualification">{{ reviewQualification(item) }}</span>
-              <span class="assessment-verdict" :data-verdict="reviewQualification(item) ? 'recorded' : item.verdict">
-                {{ reviewQualification(item) ? 'Recorded ' : '' }}{{ verdictLabel(item.verdict) }}
-              </span>
-              <time v-if="item.at" :datetime="item.at">{{ runDate(item.at) }}</time>
-              <span v-else class="assessment-muted">Date unavailable</span>
-            </div>
-          </li>
-        </ul>
+        <div v-if="filtered.length" class="assessment-runs">
+          <DataGrid :columns="gridColumns" :rows="gridRows" :row-key="assessmentRowKey"
+            :caption="filtered.length.toLocaleString() + (filtered.length === 1 ? ' assessment run' : ' assessment runs')"
+            leaf-noun="runs" :height="filtered.length > 30 ? 'min(70vh, 36rem)' : 'none'"
+            v-model:grouping="grouping" v-model:column-order="columnOrder"
+            v-model:column-visibility="columnVisibility" v-model:pinned="pinned" />
+        </div>
         <p v-else>No runs match your filters. <button type="button" class="assessment-button" @click="clear">Clear filters</button></p>
-        <button v-if="limit < filtered.length" type="button" class="assessment-button" @click="limit += pageSize">Show more runs</button>
       </section>
     </template>
 

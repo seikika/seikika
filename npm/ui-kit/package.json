@@ -14,9 +14,10 @@
     "./entity": "./src/entity.ts",
     "./relations": "./src/relations.ts",
     "./hierarchy": "./src/hierarchy.ts",
-    "./data-grid": "./src/data-grid.ts"
+    "./data-grid": "./src/data-grid.ts",
+    "./grid-view": "./src/grid-view.ts"
   },
-  "scripts": { "check": "vue-tsc --noEmit" },
+  "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs grid-view.test.mjs" },
   "peerDependencies": { "vue": "^3.5.0" },
   "dependencies": {
     "@tanstack/vue-table": "^9.3.1",

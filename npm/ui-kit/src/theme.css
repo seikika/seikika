@@ -82,4 +82,12 @@
 :where(.seikika-ui) .seikika-level[data-level="bronze"] { --level-color: var(--bronze-ink); }
 :where(.seikika-ui) .seikika-level[data-level="silver"] { --level-color: var(--silver-ink); }
 :where(.seikika-ui) .seikika-level[data-level="gold"] { --level-color: var(--gold-ink); }
+:where(.seikika-ui) .seikika-status {
+  display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--tint);
+  color: var(--muted); font-size: .85rem; font-weight: 650;
+}
+:where(.seikika-ui) .seikika-status[data-status="pass"] { color: var(--pass); }
+:where(.seikika-ui) .seikika-status[data-status="fail"] { color: var(--fail); }
+:where(.seikika-ui) .seikika-status:is([data-status="unsure"], [data-status="unknown"]) { color: var(--unknown); }
+:where(.seikika-ui) .seikika-status[data-status="recorded"] { color: var(--muted); }
 @media (max-width: 600px) { :where(.seikika-ui) .seikika-frame { padding-inline: 12px; } }

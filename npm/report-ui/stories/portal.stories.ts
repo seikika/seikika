@@ -27,7 +27,7 @@ const report: ReportData = {
   catalog: { Group: ["group:payments"], Service: [id] },
   entityOverview: { [id]: fields },
   entities: { [id]: { fields, provenance: { title: "git:catalog", grafanaUrl: "git:catalog" } } },
-  scorecards: { readiness: {
+  scorecards: {     readiness: {
     title: "Production readiness", kind: "Service", levels: ["silver"],
     rules: { runbook: { title: "Runbook", level: "silver", check: "has(entity.runbookUrl)", basis: "measured" } },
   } },
@@ -36,7 +36,7 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
@@ -55,7 +55,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
           const report = data as ReportData | null;
           return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
         }
-        return json({ owned: [{ id, levels: { readiness: "silver" }, failing: [] }] });
+        return json({ owned: options.owned ?? [{ id, levels: { readiness: "silver" }, failing: [] }] });
       }
       if (url.pathname === "/v1/views/ops" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
       if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
@@ -111,6 +111,39 @@ function story(route: string, data: unknown = report, status = 200, options: { p
 
 const entityRoute = "entity/" + encodeURIComponent(id);
 export const Home = story("overview");
+const refunds = "service:refunds";
+const ledger = "service:ledger";
+const teamReport: ReportData = {
+  ...report,
+  catalog: { Group: ["group:payments"], Service: [id, refunds, ledger] },
+  scorecards: {
+    ...report.scorecards,
+    readiness: { ...report.scorecards.readiness, levels: ["bronze", "silver", "gold"] },
+    recovery: {
+      title: "Recovery", kind: "Service", levels: ["bronze", "silver", "gold"],
+      rules: { backup: { title: "Backup", level: "bronze", check: "true", basis: "measured" } },
+    },
+  },
+  scores: {
+    readiness: {
+      [id]: { level: "silver", rules: { runbook: "pass" } },
+      [refunds]: { level: "none", rules: { runbook: "fail" } },
+      [ledger]: { level: "gold", rules: { runbook: "pass" } },
+    },
+    recovery: {
+      [id]: { level: "none", rules: { backup: "fail" } },
+      [refunds]: { level: "bronze", rules: { backup: "pass" } },
+      [ledger]: { level: "gold", rules: { backup: "pass" } },
+    },
+  },
+};
+export const OwnedEntities = story("overview", teamReport, 200, {
+  owned: [
+    { id, levels: { readiness: "silver", recovery: "none" }, failing: ["recovery:backup"] },
+    { id: refunds, levels: { readiness: "none", recovery: "bronze" }, failing: ["readiness:runbook"] },
+    { id: ledger, levels: { readiness: "gold", recovery: "gold" }, failing: [] },
+  ],
+});
 export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
 export const SearchEmpty = story("search?q=missing");

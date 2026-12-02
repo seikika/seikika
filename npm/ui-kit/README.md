@@ -98,11 +98,17 @@ Pass a `value` from a catalog field. The component shows nullish values as a das
 
 Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
 
-`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. The grid mounts only the rows near that scrollport. The column menu adds, hides, reorders, pins, and groups columns. Header grips reorder with the pointer or the left and right arrow keys. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
+`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `initialSort` is applied once; later header clicks replace it. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. Pass `none` when the list should grow with the page instead of scrolling inside the card. The grid mounts only the rows near that scrollport. The column menu adds, hides, reorders, pins, and groups columns. Header grips reorder with the pointer or the left and right arrow keys. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
+
+`sortValue` compares a column when the displayed text would sort in the wrong order, such as a formatted date or a level name. Missing sort values sort last. `sortDescFirst` makes the first header click descending. `presentation` is `text`, `level`, or `status`. A level cell uses `LevelBadge`. A status cell uses the theme's tinted word and reads `status` for the key (`pass`, `fail`, `unsure`, `unknown`, or `recorded`). `time` supplies the `datetime` attribute while the cell still shows `value`. `leafNoun` is the plural word in the status line when grouping changes the row count. It defaults to `entities`.
 
 ### `@seikika/ui/data-grid`
 
-`DataGridColumn` is the column definition passed to `DataGrid`. `DataGridAggregate` is `count` or `sum-series`.
+`DataGridColumn` is the column definition passed to `DataGrid`. `DataGridAggregate` is `count` or `sum-series`. `DataGridPresentation` is `text`, `level`, or `status`. `DataGridSort` is one entry in `initialSort`.
+
+### `@seikika/ui/grid-view`
+
+`useGridView(storageKey, defaults)` keeps grouping, column order, visibility, and pinned columns for one browser storage key. The first render uses `defaults`. A saved layout replaces it after mount. `reset` restores `defaults`. `readGridView` and `writeGridView` are the storage helpers. Storage failures leave the current view usable.
 
 ### `@seikika/ui/components/RelationTable.vue`
 

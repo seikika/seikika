@@ -24,7 +24,9 @@ import {
   type Row,
   type Updater,
 } from "@tanstack/vue-table";
-import type { DataGridColumn } from "./data-grid";
+import DataValue from "./DataValue.vue";
+import LevelBadge from "./LevelBadge.vue";
+import { gridSort, type DataGridColumn, type DataGridSort } from "./data-grid";
 
 /**
  * Virtualized table for a catalog: grouped rows, column bands, and a saved
@@ -48,6 +50,10 @@ interface Props {
   columnVisibility?: Record<string, boolean>;
   /** Column ids pinned to the start edge. */
   pinned?: string[];
+  /** Sort applied on the first render. Header clicks replace it. */
+  initialSort?: DataGridSort[];
+  /** Plural noun for the leaf total in the status line. */
+  leafNoun?: string;
   /** Scrollport block size. Virtualization measures rows inside it. */
   height?: string;
 }
@@ -56,6 +62,8 @@ const props = withDefaults(defineProps<Props>(), {
   columnOrder: () => [],
   columnVisibility: () => ({}),
   pinned: () => [],
+  initialSort: () => [],
+  leafNoun: "entities",
   height: "min(70vh, 32rem)",
 });
 const emit = defineEmits<{
@@ -106,7 +114,17 @@ const order = ref<string[]>([]);
 const visibility = ref<Record<string, boolean>>({});
 const pinning = ref<string[]>([]);
 const grouping = ref<string[]>([]);
-const sorting = ref<{ id: string; desc: boolean }[]>([]);
+const sorting = ref<{ id: string; desc: boolean }[]>(
+  props.initialSort.map(item => ({ id: item.id, desc: item.desc === true })),
+);
+function leafNoun(count: number) {
+  const plural = props.leafNoun;
+  if (count === 1) {
+    if (plural === "entities") return "entity";
+    if (plural.endsWith("s")) return plural.slice(0, -1);
+  }
+  return plural;
+}
 const expanded = ref<true | Record<string, boolean>>({});
 const sizing = ref<Record<string, number>>({});
 const notice = ref("");
@@ -153,14 +171,21 @@ const orderedColumns = computed(() => order.value.flatMap(id => {
 }));
 
 function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, Record<string, any>> {
+  const sort = gridSort(column);
   return {
     id: column.id,
-    accessorFn: row => column.value(row as T),
-    getGroupingValue: column.groupKey ? row => column.groupKey!(row as T) : undefined,
+    accessorFn: row => sort.accessorFn(row as T),
+    getGroupingValue: column.groupKey
+      ? row => column.groupKey!(row as T)
+      : column.sortValue
+        ? row => column.value(row as T)
+        : undefined,
     header: column.header,
     enableGrouping: column.groupable !== false && !column.aggregate,
     enableSorting: column.aggregate !== "sum-series",
-    sortFn: "alphanumeric",
+    sortDescFirst: column.sortDescFirst === true,
+    sortUndefined: sort.sortUndefined,
+    sortFn: sort.sortFn,
     aggregationFn: column.aggregate === "count" ? "count" : column.aggregate === "sum-series" ? seriesAggregation : undefined,
     maxAggregationDepth: 8,
     size: column.size ?? 160,
@@ -249,6 +274,9 @@ const renderedRows = computed(() => virtualRows.value.flatMap(item => {
 function meta(columnId: string) {
   return columnById.value.get(columnId);
 }
+function shown(columnId: string, row: T) {
+  return meta(columnId)?.value(row);
+}
 function groupText(row: Row<typeof features, Record<string, any>>) {
   const id = row.groupingColumnId;
   if (!id) return "";
@@ -264,6 +292,17 @@ function groupText(row: Row<typeof features, Record<string, any>>) {
 function display(value: unknown) {
   if (value == null || value === "") return "—";
   return String(value);
+}
+function groupColumn(row: Row<typeof features, Record<string, any>>) {
+  const id = row.groupingColumnId;
+  return id ? meta(id) : undefined;
+}
+function isLevel(value: unknown) {
+  return typeof value === "string" && value !== "" && value !== "not scored";
+}
+function statusOf(column: DataGridColumn<T> | undefined, row: T | undefined) {
+  if (!column || !row) return "unknown";
+  return column.status?.(row) || "unknown";
 }
 function seriesOf(value: unknown) {
   return Array.isArray(value) && value.some(Boolean) ? value.map(Number) : undefined;
@@ -335,9 +374,9 @@ function columnVisible(id: string) {
         </ul>
       </details>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <p class="grid-count" role="status">Showing {{ renderedRows.length.toLocaleString() }} of {{ visibleRows.length.toLocaleString() }} rows in the document<span v-if="rows.length !== visibleRows.length"> · {{ rows.length.toLocaleString() }} entities</span></p>
+      <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: {{ visibleRows.length.toLocaleString() }} of {{ rows.length.toLocaleString() }} rows</p>
     </div>
-    <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="{ maxBlockSize: height }">
+    <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }">
       <table :style="{ width: table.getTotalSize() + 'px' }">
         <caption>{{ caption }}</caption>
         <thead>
@@ -359,7 +398,10 @@ function columnVisible(id: string) {
               <div v-if="row.getIsGrouped() && cell.column.id === row.getVisibleCells()[0]?.column.id" class="group-label" :style="{ paddingInlineStart: Math.min(row.depth, 12) * .85 + 'rem' }">
                 <span v-if="row.depth" class="grid-level">Level {{ row.depth + 1 }}. </span>
                 <button type="button" :aria-expanded="row.getIsExpanded()" :aria-label="groupText(row)" @click="row.toggleExpanded()">
-                  <span aria-hidden="true">{{ row.getIsExpanded() ? "▾" : "▸" }}</span> {{ groupText(row) }}
+                  <span aria-hidden="true">{{ row.getIsExpanded() ? "▾" : "▸" }}</span>
+                  <LevelBadge v-if="groupColumn(row)?.presentation === 'level' && isLevel(row.groupingValue)" :level="row.groupingValue" />
+                  <span v-else-if="groupColumn(row)?.presentation === 'status'" class="seikika-status" :data-status="statusOf(groupColumn(row), row.getLeafRows()[0]?.original as T)">{{ groupText(row) }}</span>
+                  <template v-else> {{ groupText(row) }}</template>
                 </button>
               </div>
               <template v-else-if="cell.getIsGrouped()">{{ groupText(row) }}</template>
@@ -368,12 +410,19 @@ function columnVisible(id: string) {
                   <template v-if="seriesOf(cell.getValue())"><i v-for="(n, index) in seriesOf(cell.getValue())" :key="index" :style="{ height: Math.min(n, 8) / 8 * 100 + '%' }"></i></template>
                   <template v-else>—</template>
                 </span>
-                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.href">
-                  <a v-if="meta(cell.column.id)?.href?.(row.original as T)" :href="meta(cell.column.id)!.href!(row.original as T)">{{ display(cell.getValue()) }}</a>
-                  <span v-else>{{ display(cell.getValue()) }}</span>
+                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.catalog">
+                  <DataValue :value="meta(cell.column.id)!.catalog!(row.original as T)" :entity-href="meta(cell.column.id)?.catalogHref" />
                   <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
                 </template>
-                <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(cell.getValue()) }}</template>
+                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.href">
+                  <a v-if="meta(cell.column.id)?.href?.(row.original as T)" :href="meta(cell.column.id)!.href!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</a>
+                  <span v-else>{{ display(shown(cell.column.id, row.original as T)) }}</span>
+                  <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
+                </template>
+                <LevelBadge v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'level' && isLevel(shown(cell.column.id, row.original as T))" :level="shown(cell.column.id, row.original as T)" />
+                <span v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'status' && shown(cell.column.id, row.original as T)" class="seikika-status" :data-status="statusOf(meta(cell.column.id), row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</span>
+                <time v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.time?.(row.original as T)" :datetime="meta(cell.column.id)!.time!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</time>
+                <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(shown(cell.column.id, row.original as T)) }}</template>
               </template>
             </td>
           </tr>
@@ -404,10 +453,11 @@ th, td { border-bottom: 1px solid var(--line); padding: .4rem .55rem; text-align
 thead th { position: sticky; top: 0; z-index: 2; background: var(--tint, var(--card)); font-weight: 500; color: var(--muted); }
 th.pin, td.pin { position: sticky; z-index: 3; }
 thead th.pin { z-index: 4; }
+thead th { white-space: nowrap; }
 .head-cell { display: flex; align-items: center; gap: .25rem; min-block-size: 1.5rem; }
-.head-cell > button:first-child, .head-cell > span { flex: 1; text-align: start; background: transparent; border-color: transparent; color: inherit; }
-.grip, .resize { flex: none; }
-.resize { inline-size: 1.5rem; cursor: col-resize; background: linear-gradient(var(--line), var(--line)) center / 2px 60% no-repeat; }
+.head-cell > button:first-child, .head-cell > span { flex: 1; text-align: start; background: transparent; border-color: transparent; color: inherit; white-space: nowrap; }
+.head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.5rem; block-size: 1.5rem; min-inline-size: 1.5rem; min-block-size: 1.5rem; }
+.resize { cursor: col-resize; background: linear-gradient(var(--line), var(--line)) center / 2px 60% no-repeat; }
 .group-label button { text-align: start; }
 .grid-level { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 small { display: block; color: var(--muted); font-weight: 400; }

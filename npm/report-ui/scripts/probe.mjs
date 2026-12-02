@@ -247,10 +247,11 @@ const contracts = {
       ? [] : ["an unmeasured comparison track must report that it has no measurements"];
   },
   "pages-assessments--recent-runs": async (page) => {
-    await page.getByRole("button", { name: "Show more runs" }).click();
-    assert.ok(await page.locator(".assessment-runs li").count() > 12);
+    const status = await page.locator(".assessment-runs .grid-count").innerText();
+    const total = Number(status.match(/of ([\d,]+) rows/)?.[1]?.replaceAll(",", ""));
+    assert.ok(total > 12, status);
     await page.getByRole("searchbox", { name: "Search runs" }).fill("seikika-expr");
-    await page.locator(".assessment-runs li").filter({ hasText: "Historical review" }).getByText("Stale · same assessor").waitFor();
+    await page.locator(".assessment-runs tr").filter({ hasText: "Historical review" }).getByText("Stale · same assessor").waitFor();
     const run = page.locator(".assessment-runs").getByRole("link", { name: "seikika-expr", exact: true });
     await run.click();
     await page.getByRole("heading", { name: "Criterion results" }).waitFor();
@@ -303,7 +304,7 @@ const contracts = {
     await page.getByRole("region", { name: "Recent runs" }).waitFor();
   },
   "pages-assessments--timed-run": async (page) => {
-    const first = page.locator(".assessment-runs li").first();
+    const first = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first();
     assert.match(await first.innerText(), /seikika-expr/i);
     assert.equal(await first.locator("time").innerText(), "Nov 27, 2026, 20:42 UTC");
     assert.equal(await first.locator("time").getAttribute("datetime"), "2026-11-27T21:42:00+01:00");
@@ -368,7 +369,7 @@ const contracts = {
   },
   "hosted-portal--assessments": async (page) => {
     await page.getByRole("tab", { name: "Assessments", exact: true }).waitFor();
-    const run = page.locator(".assessment-runs li").first().getByRole("link");
+    const run = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first().getByRole("link");
     assert.match(await run.getAttribute("href"), /^#assessment\//);
   },
   "hosted-portal--assessment-run": async (page) => {

@@ -503,12 +503,14 @@ export const overviewViews = {
     var clearLine = el(
       "span",
       {},
-      "Of " + plural(accounted, "scorecard") + ", " + (attention.length ? plural(attention.length, "has an entity at none", "have an entity at none") : "none has an entity at none") + ". ",
-      clean
+      (attention.length
+        ? "Of " + plural(accounted, "scorecard") + ", " + plural(attention.length, "has an entity at the none level", "have an entity at the none level") + ". "
+        : "No scorecard has an entity at the none level. "),
+      clean && (attention.length || clearBelow.length || clearHollow.length)
         ? el(
             "span",
             {},
-            plural(clean, "has no entity at none", "have no entity at none"),
+            plural(clean, "has no entity at the none level", "have no entity at the none level"),
             clearBelow.length
               ? el("span", {}, " (", plural(clearBelow.length, "of which still has entities below its top level", "of which still have entities below their top level"), ": ", ...named(clearBelow), ")")
               : null,
@@ -516,7 +518,7 @@ export const overviewViews = {
           )
         : null,
       clearHollow.length
-        ? el("span", { className: "unjudged-n" }, plural(clearHollow.length, "has no entity at none only because no agent has assessed it yet", "have no entity at none only because no agent has assessed them yet"), " (", ...named(clearHollow), "). ")
+        ? el("span", { className: "unjudged-n" }, plural(clearHollow.length, "has no entity at the none level only because no agent has assessed it yet", "have no entity at the none level only because no agent has assessed them yet"), " (", ...named(clearHollow), "). ")
         : null,
       unscored.length ? plural(unscored.length, "is not scored yet", "are not scored yet") + ". " : null,
     );

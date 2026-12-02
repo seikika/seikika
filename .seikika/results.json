@@ -4254,6 +4254,9 @@
       "doc:docs/audits/astro-vue-portal-2026-11-25.md": {
         "level": "silver"
       },
+      "doc:docs/audits/catalog-grid-screens-2026-12-02.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/connector-directory.md": {
         "level": "silver"
       },
