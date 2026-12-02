@@ -513,8 +513,13 @@ fn rubric_examples_not_real_verdicts_supply_the_decision_boundary() {
     let report = String::from_utf8_lossy(&blank.stdout).into_owned()
         + &String::from_utf8_lossy(&blank.stderr);
     assert!(report.contains("examples/1/case"), "{report}");
+    // Tokens on both sides are not fixtures: a case needs 8 words and a reason 3.
     with(
-        "          - {verdict: pass, case: It does what its description says.}\n          - {verdict: fail, case: It duplicates another thing, reason: Nothing new is offered.}\n",
+        "          - {verdict: pass, case: good, reason: ok}\n          - {verdict: fail, case: bad, reason: no}\n",
+    );
+    assert_eq!(describe()["oneSided"], serde_json::json!(["useful"]));
+    with(
+        "          - {verdict: pass, case: It does what its description says for every caller., reason: It meets its description.}\n          - {verdict: fail, case: It duplicates another thing that already does the same job., reason: Nothing new is offered.}\n",
     );
     let after = describe();
     assert_eq!(after["oneSided"], serde_json::json!([]));
@@ -530,11 +535,13 @@ fn rubric_examples_not_real_verdicts_supply_the_decision_boundary() {
         "--fixtures",
     ]));
     assert!(
-        brief.contains("  Passes: It does what its description says.\n"),
+        brief.contains("  Passes: It does what its description says for every caller. (It meets its description.)\n"),
         "{brief}"
     );
     assert!(
-        brief.contains("  Fails: It duplicates another thing (Nothing new is offered.)\n"),
+        brief.contains(
+            "  Fails: It duplicates another thing that already does the same job. (Nothing new is offered.)\n"
+        ),
         "{brief}"
     );
     assert_eq!(after["assessments"], serde_json::json!(3));
