@@ -102,7 +102,13 @@ Pass `label` and `nodes`. Each node has a `label`, a `value`, and optional `chil
 
 The component is the Zag.js cascade-select machine with Seikika markup. The columns use `--cascade-surface`, `--cascade-text`, `--cascade-muted`, `--cascade-border`, `--cascade-highlight`, `--cascade-selected`, and `--cascade-danger`, which alias the semantic colors. Use a native select for a short flat list. The catalog grid uses this for a property and then one of its values.
 
-`CascadeNode` is exported from `@seikika/ui/cascade-select`.
+### `@seikika/ui/cascade-select`
+
+`CascadeNode` is one option in the tree. `label` is the visible name. `value` is stable among its siblings. Set `disabled` to keep the option visible and skip it. `children` opens the next column. Omit `children` for a leaf.
+
+### `@seikika/ui/components/CascadeSelectLevel.vue`
+
+One column of the cascade select, plus the next column when a branch is highlighted. `CascadeSelect` renders this column. Pass `node`, `indexPath`, `value`, `api`, and `collection`. The root column uses the synthetic root and empty paths. A disabled node stays in the column and does not open its children.
 
 ### `@seikika/ui/components/DataGrid.vue`
 
@@ -146,6 +152,10 @@ Import the token sheet once, or import `@seikika/ui/theme.css`, which includes i
 | `--color-line`, `--color-card`, `--color-tint` | Borders, card surfaces, and tinted surfaces. |
 | `--color-accent`, `--color-accent-bg` | The shared accent and its tinted background. |
 | `--color-success`, `--color-danger`, `--color-warning` | Outcome colors. The theme aliases `--pass`, `--fail`, and `--unknown` point at these. |
+| `--cascade-surface`, `--cascade-text`, `--cascade-muted` | Cascade select surface, item text, and placeholder, label, and disabled text. |
+| `--cascade-border`, `--cascade-highlight`, `--cascade-selected`, `--cascade-danger` | Cascade select border, highlighted option, selected option text, and invalid border. |
+
+These `--cascade-*` names are set on `.seikika-ui` and alias the semantic colors, so a dark color scheme recomputes them.
 
 `--brand-mark` is the logo image. The default is `url("/brand/mark.svg")`. A rebrand sets that variable. The class `.sk-mark` paints it.
 

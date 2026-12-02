@@ -6,8 +6,9 @@ import CascadeSelectLevel from "./CascadeSelectLevel.vue";
 
 /**
  * One column of a cascade select, plus the next column when a branch is highlighted.
+ * `CascadeSelect` renders this. Callers use that component.
  */
-const props = defineProps<{
+interface Props {
   /** Parent node whose children this column lists. The root uses the synthetic root. */
   node: CascadeNode;
   /** Index path of `node` from the root. The root path is empty. */
@@ -18,7 +19,8 @@ const props = defineProps<{
   api: Api;
   /** Tree collection that owns `node`. */
   collection: Api["collection"];
-}>();
+}
+const props = defineProps<Props>();
 
 const nodeProps = computed(() => ({
   indexPath: props.indexPath,
