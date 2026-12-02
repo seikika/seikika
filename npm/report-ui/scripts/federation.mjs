@@ -256,8 +256,9 @@ try {
   await page.goto(live + "/report/?as=fixture#search?q=Match");
   const scope = page.getByRole("combobox", { name: "Federation scope" });
   await scope.selectOption("repository:org/last");
-  await page.locator(".portal-table").getByRole("link", { name: "repo:50", exact: true }).waitFor();
-  assert.equal(await page.locator(".portal-table tbody tr").count(), 1);
+  const results = page.getByRole("region", { name: "Search results" });
+  await results.getByRole("link", { name: "repo:50", exact: true }).waitFor();
+  assert.equal(await results.locator("tbody tr:not(.pad)").count(), 1);
   await scope.selectOption('child:["app"]');
   await page.getByRole("tab", { name: /^Catalog/ }).click();
   pending = true;
