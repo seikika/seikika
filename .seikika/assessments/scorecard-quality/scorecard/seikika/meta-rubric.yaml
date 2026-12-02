@@ -1,48 +1,47 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: c04747ac4d0b
-assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 63341a9b6a1d
+rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
+assessor: {kind: agent, name: claude-code}
+contributors: [cursor-assessor-03, Codex]
+at: 2026-12-02
 verdicts:
   - criterion: one-concern
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml concerns one audience and
-      one area: whether a rubric has defined guidance and observed use of its
-      decision boundaries.
+      Every rule of meta-rubric in
+      packages/meta-scoring/fragments/catalog.yaml asks whether a rubric lets
+      assessors judge consistently: described, used, guided and calibrated
+      with examples.
   - criterion: levels-are-a-ladder
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml orders description and use,
-      guidance, then multiple cases that supply both outcomes.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
-      records a representative rubric with silver prerequisites and one gold
-      criterion missing a decisive observation.
+      packages/meta-scoring/fragments/catalog.yaml puts a description and one
+      use at bronze, guidance on what counts as fail at silver, and a passing
+      and a failing example per criterion at gold.
+      .seikika/tests/standards.test.yaml pins a rubric at none, one at bronze,
+      one held at silver by a one-sided criterion and two at gold.
   - criterion: no-obvious-gap
     verdict: fail
     reason: >-
-      The current rule in packages/meta-scoring/fragments/catalog.yaml checks
-      verdict diversity from assessment counts.
       docs/design/meta-standards-review.md and
-      docs/design/scorecards-for-scorecards.md describe calibration across
-      independent assessors, which the card does not measure.
+      docs/design/scorecards-for-scorecards.md treat agreement between
+      independent assessors as the measure of a rubric's guidance. The card
+      checks that examples exist, not that assessors reproduce their verdicts
+      or agree on real subjects.
     suggestion: >-
-      Record two independent judgments per sampled subject, aggregate
-      agreement by criterion, and report the eligible-pair count and agreement
-      threshold separately from observed outcome diversity.
+      Add a rule that a second assessor's blind verdicts on the rubric's
+      examples, or on sampled subjects, match, reporting agreement per
+      criterion.
   - criterion: actionable
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml now directs the author to
-      assess representative cases with passing and failing outcomes.
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md
-      names fix-leads-to-pass as the absent contrast in the fixture, giving
-      the author a specific criterion to exercise.
+      Each rule's evidence names the rubric or criteria, and the fixes say
+      where to change them; the discriminates fix in
+      packages/meta-scoring/fragments/catalog.yaml names the examples key
+      under each listed criterion.
 summary: >-
-  Updated against the current source and pinned observations in
-  docs/audits/evidence/assessment-improvement-2026-11-28/batch-20/reproductions.md.
-  Attribution for the original judgment is retained. The revised
-  assessment requires independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+  One concern on a clear ladder, with fixes an agent can follow. Agreement
+  between independent assessors is still unmeasured. Reassessed for the
+  fixture-based discriminates rule; needs an independent review.

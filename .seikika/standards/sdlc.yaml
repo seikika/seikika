@@ -407,6 +407,17 @@ rubrics:
       guidance: >-
         Fail when nothing in `checks:` would fail if the exit criterion were not
         met.
+      examples:
+      - verdict: pass
+        case: >-
+          The build stage's exit is cargo build --locked and the embedded UI build
+          in CI, so a broken build stops the job.
+        reason: A check fails when the exit criterion is not met.
+      - verdict: fail
+        case: >-
+          The exit requires a recorded blind review panel, but no CI step checks
+          that the record exists.
+        reason: Only judgement enforces the exit.
     - name: agent-can-complete
       question: >-
         Could an agent complete the stage using only the listed commands,
@@ -414,6 +425,17 @@ rubrics:
       guidance: >-
         Fail and name the step that needs a person, a secret or tribal
         knowledge.
+      examples:
+      - verdict: pass
+        case: >-
+          The listed toolchain, pnpm and Cargo commands complete the stage with
+          public dependencies and no credentials.
+        reason: An agent needs nothing beyond the commands and docs.
+      - verdict: fail
+        case: >-
+          The stage needs a panel of independent human reviewers beyond the
+          implementing agent.
+        reason: A step needs a person the docs cannot supply.
     - name: reuses-artifacts
       question: >-
         Does the stage reuse released, pinned artifacts instead of rebuilding or
@@ -421,6 +443,17 @@ rubrics:
       guidance: >-
         Fail when consumers compile Seikika or install tools by hand; pass when
         nothing is built or installed in the stage.
+      examples:
+      - verdict: pass
+        case: >-
+          The stage runs the workspace's existing Storybook probes and committed
+          report fixtures.
+        reason: Nothing external is rebuilt or installed by hand.
+      - verdict: fail
+        case: >-
+          Several independent CI jobs rebuild the same embedded UI and overlapping
+          Rust targets.
+        reason: Built artifacts are recreated instead of reused.
     - name: decoupled-from-core
       question: >-
         Can someone outside this repository's maintainers carry out the stage
@@ -429,6 +462,17 @@ rubrics:
       guidance: >-
         Fail when the stage requires adding a crate, a builtin or a schema
         change to this repository.
+      examples:
+      - verdict: pass
+        case: >-
+          Anyone with a checkout can carry out the build stage from the tracked
+          Cargo and pnpm configuration.
+        reason: No change to Seikika's own crates is needed.
+      - verdict: fail
+        case: >-
+          Authenticated remote planning can only be added by changing Seikika, not
+          through a portal YAML edit.
+        reason: An operator outside the maintainers cannot complete the stage.
     - name: fast-feedback
       question: >-
         Does an agent learn whether its change passes the stage within minutes,
@@ -437,6 +481,17 @@ rubrics:
         Cite the measured time of the stage's fastest gate. Fail when the only
         gate is a CI run, a release or a person's review, or when no doc
         measures how long the gate takes.
+      examples:
+      - verdict: pass
+        case: >-
+          The design doc measures warm rebuilds of the touched crates at about two
+          seconds, run locally.
+        reason: The fastest gate is local and measured in seconds.
+      - verdict: fail
+        case: >-
+          The stage declares an exit but no runnable local check, so the first
+          signal is CI or a reviewer.
+        reason: There is no measured local gate.
     - name: beyond-one-reference
       question: >-
         Is the stage proven on more than one reference (portal, repository,
@@ -446,3 +501,12 @@ rubrics:
         as only Seikika's own portal, and name it. Pass and name the second
         reference otherwise, or when the stage produces something with no
         example to fit, such as a release tag.
+      examples:
+      - verdict: pass
+        case: >-
+          The build runs on the CI runner and is rehearsed as release archives on
+          x86_64 and aarch64 Linux.
+        reason: A second reference exercises the same stage.
+      - verdict: fail
+        case: Every check the stage runs uses only Seikika's own portal.
+        reason: The stage could pass by fitting that one example.

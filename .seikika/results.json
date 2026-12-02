@@ -2280,24 +2280,13 @@
     },
     "meta-rubric": {
       "rubric:seikika/storybook-review-quality": {
-        "discriminates": [
-          "e4209cbb"
-        ],
         "guided": [
           "09338c55",
           "b2d36adf",
           "c593304c"
         ]
       },
-      "rubric:seikika/testing-contract-quality": {
-        "discriminates": [
-          "bec0e3dd"
-        ]
-      },
       "rubric:seikika/writing-quality": {
-        "discriminates": [
-          "e4209cbb"
-        ],
         "guided": [
           "3ec10c19",
           "8fc7f1c1"
@@ -4982,6 +4971,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -11951,20 +11943,15 @@
       },
       "rubric:seikika/storybook-review-quality": {
         "failing": {
-          "discriminates": 1,
           "guided": 3
         },
         "level": "bronze"
       },
       "rubric:seikika/testing-contract-quality": {
-        "failing": {
-          "discriminates": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rubric:seikika/writing-quality": {
         "failing": {
-          "discriminates": 1,
           "guided": 2
         },
         "level": "bronze"

@@ -454,33 +454,90 @@ fn rubric_usage_requires_a_valid_unambiguous_assessment_of_the_current_rubric() 
 }
 
 #[test]
-fn uncertain_rubric_verdicts_do_not_supply_a_decision_boundary() {
+fn rubric_examples_not_real_verdicts_supply_the_decision_boundary() {
     let dir = portal_with("rubric-boundary", MANIFEST);
     let assessments = dir.join("assessments");
-    for (name, verdict) in [("a", "pass"), ("b", "unsure"), ("c", "unsure")] {
-        let body = ASSESSMENT
-            .replace("thing:a", &format!("thing:{name}"))
-            .replace("verdict: pass", &format!("verdict: {verdict}"));
-        std::fs::write(assessments.join(format!("{name}.yaml")), body).unwrap();
-    }
-    let coverage = || {
+    let describe = || {
         let output = stdout(&seikika(&["describe", "portal", dir.to_str().unwrap()]));
         output
             .lines()
             .map(|line| serde_json::from_str::<Value>(line).unwrap())
             .find(|record| record["externalId"] == "rubric:demo/thing-review")
-            .unwrap()["data"]["oneSided"]
+            .unwrap()["data"]
             .clone()
     };
-    assert_eq!(coverage(), serde_json::json!(["useful"]));
-    std::fs::write(
-        assessments.join("b.yaml"),
-        ASSESSMENT
-            .replace("thing:a", "thing:b")
-            .replace("verdict: pass", "verdict: fail"),
-    )
-    .unwrap();
-    assert_eq!(coverage(), serde_json::json!([]));
+    // Real subjects that pass and fail don't show the boundary: only the rubric's fixtures do.
+    for (name, verdict) in [("a", "pass"), ("b", "fail"), ("c", "unsure")] {
+        let body = ASSESSMENT
+            .replace("thing:a", &format!("thing:{name}"))
+            .replace("verdict: pass", &format!("verdict: {verdict}"));
+        std::fs::write(assessments.join(format!("{name}.yaml")), body).unwrap();
+    }
+    let rubric_hash = || {
+        let brief = stdout(&seikika(&[
+            "assess",
+            "brief",
+            "thing:a",
+            "--portal",
+            dir.to_str().unwrap(),
+            "--fixtures",
+            "-o",
+            "json",
+        ]));
+        serde_json::from_str::<Value>(&brief).unwrap()["rubricHash"].clone()
+    };
+    let before = describe();
+    let hash_before = rubric_hash();
+    assert!(hash_before.is_string(), "{hash_before}");
+    assert_eq!(before["oneSided"], serde_json::json!(["useful"]));
+    assert_eq!(before["assessments"], serde_json::json!(3));
+
+    let criterion = "      - {name: useful, question: Is it useful?}";
+    let with = |examples: &str| {
+        std::fs::write(
+            dir.join("seikika.yaml"),
+            MANIFEST.replace(
+                criterion,
+                &format!("      - name: useful\n        question: Is it useful?\n        examples:\n{examples}"),
+            ),
+        )
+        .unwrap();
+    };
+    with("          - {verdict: pass, case: It does what its description says.}\n");
+    assert_eq!(describe()["oneSided"], serde_json::json!(["useful"]));
+    with(
+        "          - {verdict: pass, case: It does what its description says.}\n          - {verdict: fail, case: \"  \"}\n",
+    );
+    let blank = seikika(&["validate", dir.to_str().unwrap()]);
+    assert!(!blank.status.success(), "a blank case is no fixture");
+    let report = String::from_utf8_lossy(&blank.stdout).into_owned()
+        + &String::from_utf8_lossy(&blank.stderr);
+    assert!(report.contains("examples/1/case"), "{report}");
+    with(
+        "          - {verdict: pass, case: It does what its description says.}\n          - {verdict: fail, case: It duplicates another thing, reason: Nothing new is offered.}\n",
+    );
+    let after = describe();
+    assert_eq!(after["oneSided"], serde_json::json!([]));
+    // Calibration fixtures don't change what a verdict answers, so assessments stay current.
+    assert_eq!(rubric_hash(), hash_before);
+    // Assessors see where the line is.
+    let brief = stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        dir.to_str().unwrap(),
+        "--fixtures",
+    ]));
+    assert!(
+        brief.contains("  Passes: It does what its description says.\n"),
+        "{brief}"
+    );
+    assert!(
+        brief.contains("  Fails: It duplicates another thing (Nothing new is offered.)\n"),
+        "{brief}"
+    );
+    assert_eq!(after["assessments"], serde_json::json!(3));
     std::fs::remove_dir_all(dir).unwrap();
 }
 

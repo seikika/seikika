@@ -22,6 +22,15 @@ rubrics:
         task. Accept precise technical prose that its intended reader can
         follow. A readability score by itself is insufficient evidence of
         failure.
+      examples:
+      - verdict: pass
+        case: >-
+          The page tells package authors what they own and operators what they
+          scope locally, in terms each already uses.
+        reason: The named reader recognises the task and its language.
+      - verdict: fail
+        case: An operator guide relies on an internal crate name it never explains.
+        reason: An unexplained prerequisite term impedes the task.
     - name: task-completion
       question: Can the reader follow the procedure and recognize success or failure?
       guidance: >-
@@ -29,6 +38,17 @@ rubrics:
         the stated starting point. Fail when an omitted step or prerequisite
         blocks completion. Cite the specific step and the observed consequence
         or counterexample.
+      examples:
+      - verdict: pass
+        case: >-
+          Following the guide end to end with the current CLI, the reader reaches
+          the documented result.
+        reason: Each step works from the stated starting point.
+      - verdict: fail
+        case: >-
+          The campaign procedure sends the reader to a quickstart whose default
+          output makes the next command stop with a validation error.
+        reason: An omitted step blocks completion.
     - name: example-accuracy
       question: >-
         Do the examples and availability claims agree with the relevant product
@@ -38,6 +58,17 @@ rubrics:
         observed run or authoritative contract for that revision. Fail a
         contradicted claim. Use unsure for missing, mismatched or irrelevant
         receipts. Name the command, version, outcome and limits.
+      examples:
+      - verdict: pass
+        case: >-
+          A replay of the page's commands at the stated revision produces the
+          outputs the page shows.
+        reason: Examples agree with an observed run.
+      - verdict: fail
+        case: >-
+          The guide says the quickstart generates one scorecard when it generates
+          another.
+        reason: A literal claim is contradicted by the product.
     - name: accessibility
       question: >-
         Can readers navigate and use the relevant instructions in the rendered
@@ -48,3 +79,14 @@ rubrics:
         input mode. Fail an observed barrier and cite its location. Use unsure
         when required rendered evidence is unavailable; do not infer
         accessibility from a passing build.
+      examples:
+      - verdict: pass
+        case: >-
+          At 375px in Chromium the reviewer reached every main link by keyboard
+          and activated the copy button.
+        reason: Rendered evidence shows the instructions are usable.
+      - verdict: fail
+        case: >-
+          A code block overflows the viewport at phone width, so its command
+          cannot be read or copied.
+        reason: An observed barrier blocks the instructions.

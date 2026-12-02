@@ -107,6 +107,17 @@ rubrics:
       guidance: >-
         Cite the starting point and the navigation used; fail when a reader must
         guess.
+      examples:
+      - verdict: pass
+        case: >-
+          A Start here map lists journeys with counts, and pressing Enter on a
+          journey moves focus to its section at phone and desktop widths.
+        reason: A designer finds the story without knowing fixture names.
+      - verdict: fail
+        case: >-
+          Stories are reachable only through the sidebar's fixture names, with no
+          journey or state index.
+        reason: A reader must guess which fixture shows the task.
     - name: task-and-state-coverage
       question: >-
         Do representative journeys show the meaningful states and transitions,
@@ -114,6 +125,17 @@ rubrics:
       guidance: >-
         Compare the map to the product; name missing states and do not count a
         label as proof.
+      examples:
+      - verdict: pass
+        case: >-
+          The map's journeys include restricted access, diagnostic recovery and
+          uncertain dispatch, and the probe exercises each story.
+        reason: Access and failure states are shown, not just labelled.
+      - verdict: fail
+        case: >-
+          A journey lists an error state in its map, but the linked story renders
+          only the populated view.
+        reason: A label stands in for a missing state.
     - name: responsive-and-accessible
       question: >-
         Can the reviewer inspect relevant viewports, keyboard behavior and
@@ -121,6 +143,17 @@ rubrics:
       guidance: >-
         Cite the rendered examples and manual checks; automated axe results
         alone are not a verdict.
+      examples:
+      - verdict: pass
+        case: >-
+          The reviewer checked keyboard focus and overflow at 390px and 1280px,
+          alongside the probe's axe runs.
+        reason: Manual viewport and keyboard evidence backs the automated checks.
+      - verdict: fail
+        case: >-
+          The only accessibility evidence is a passing axe run, with no viewport
+          or keyboard check.
+        reason: Automated results alone are not a verdict.
     - name: evidence-honesty
       question: >-
         Are fixture boundaries, simulated behavior and known gaps visible
@@ -128,3 +161,14 @@ rubrics:
       guidance: >-
         Cite the review map and identify any unsupported claim or missing
         limitation.
+      examples:
+      - verdict: pass
+        case: >-
+          The coverage note says real approvals and reader research are still
+          open, and the design doc says what fixtures and probes establish.
+        reason: Limits are visible.
+      - verdict: fail
+        case: >-
+          The map calls a journey validated with users when only synthetic
+          fixtures and probes back it.
+        reason: It implies user validation that does not exist.

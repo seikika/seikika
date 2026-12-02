@@ -108,6 +108,22 @@ rubrics:
         Trace the proposed intervention through the artifact to the observed
         outcome. Explain what could change the real outcome while leaving the
         observation unchanged. Narrow an unsupported claim or change the task.
+      examples:
+      - verdict: pass
+        case: >-
+          The claim is about authoring one kind of benchmark, and the task has
+          fresh authors write that benchmark and run it against held-out
+          implementations.
+        reason: >-
+          The observed outcome is the behaviour the claim names, on the population
+          it names.
+      - verdict: fail
+        case: >-
+          A checkout-correctness claim is graded by thresholding a saved page-load
+          report.
+        reason: >-
+          The report can stay unchanged while orders break, so the observation
+          cannot move with the outcome.
     - name: grader-validity
       question: >-
         Would the grader catch a task-relevant defect and reject a plausible
@@ -117,6 +133,18 @@ rubrics:
         two negative controls, including an unseen variation when appropriate.
         Passing a copied truth table is insufficient. Use unsure when access
         prevents an independent check.
+      examples:
+      - verdict: pass
+        case: >-
+          Replaying the grader, the positive control passes, an always-accept
+          program and stale or wrong-subject controls fail, and an empty slot
+          scores zero.
+        reason: Each planted defect and shortcut is rejected before the trial.
+      - verdict: fail
+        case: >-
+          The same report accepts both a slow working order and a fast order that
+          drops an item.
+        reason: A task-relevant defect passes the grader.
     - name: fairness-and-replay
       question: >-
         Could an independent reviewer reproduce the decision without advantaging
@@ -126,3 +154,19 @@ rubrics:
         budgets, stopping rule and artifact access. Distinguish blinded
         adjudication, open calibration and unblinded roles. Record missing or
         unequal evidence and the limits on generalization.
+      examples:
+      - verdict: pass
+        case: >-
+          Both arms get the same task, inputs, model, tool budget and mounted
+          binaries; only the treatment gets the standard, and the judge and hidden
+          subjects are kept separate.
+        reason: >-
+          A reviewer can replay the decision and neither arm gets an unrecorded
+          advantage.
+      - verdict: fail
+        case: >-
+          Only the treatment arm may read the hidden subjects, or the arms run
+          with different models or budgets and the record does not say so.
+        reason: >-
+          The difference could come from the advantage rather than the
+          intervention.

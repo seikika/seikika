@@ -15,6 +15,20 @@ When reviewing a verdict, distinguish the record and citations supplied by the a
 
 **Rubrics** lists the questions and guidance for assessing each kind. A rubric can include `links:` with a `title` and `url` for each supporting document.
 
+Give each criterion a representative passing and failing example. They show assessors where the criterion draws its line, and a brief lists them under the guidance. Gold on the `meta-rubric` scorecard requires both for every criterion. Examples don't change the rubric's version, so adding one leaves existing assessments current.
+
+```yaml
+criteria:
+- name: meaningful-oracles
+  question: Do the assertions distinguish correct outcomes from plausible wrong ones?
+  examples:
+  - verdict: pass
+    case: A refusal compares the target branch's commit before and after, and a planted commit fails it.
+  - verdict: fail
+    case: A refusal is checked by searching one file for an address.
+    reason: An unrelated commit to the branch still passes.
+```
+
 ## Get a brief
 
 For a worked example, use the [0.2 source CLI](/start/install/#build-from-source). From the Seikika source checkout, run this against its own portal. Use the required tools from [Build Seikika](/maintainers/#check-the-repository-standards).
