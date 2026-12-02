@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 269b268dc619
+subjectHash: 70f92ea812de
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
 contributors: [Codex release contract reviewer, claude-code]
-at: 2026-12-01
+at: 2026-12-02
 verdicts:
   - criterion: risk-coverage
     verdict: pass

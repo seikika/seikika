@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 874ce6719d21
+subjectHash: 87f5cae2bbd5
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer]
-at: 2026-12-01
+contributors: [Codex release contract reviewer, claude-code]
+at: 2026-12-02
 verdicts:
   - criterion: risk-coverage
     verdict: pass
