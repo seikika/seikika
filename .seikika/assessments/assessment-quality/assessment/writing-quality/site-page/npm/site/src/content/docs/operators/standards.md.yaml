@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:writing-quality/site-page:npm/site/src/content/docs/operators/standards.md
 rubric: assessment-quality
-subjectHash: 92293aa97ee5
+subjectHash: 1abb06d98a10
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor:
   kind: agent

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/tested
 rubric: assessment-quality
-subjectHash: ebfd46d47c5b
+subjectHash: 3e07d8e00154
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: codex-astra-self, model: gpt-6.2-astra}
 at: 2026-11-27
