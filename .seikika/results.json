@@ -694,6 +694,13 @@
         ]
       }
     },
+    "meta-assessment": {
+      "assessment:assessment-quality/assessment:crate-design/crate:seikika-secrets": {
+        "cites-everything": [
+          "ba345f2b"
+        ]
+      }
+    },
     "meta-connector": {
       "connector:acme/git-files": {
         "refreshable": [
@@ -5019,6 +5026,9 @@
       "doc:docs/decisions/D01M8VJY642P77N0NA8YQFRPZVC.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -7043,7 +7053,10 @@
         "level": "gold"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-secrets": {
-        "level": "gold"
+        "failing": {
+          "cites-everything": 1
+        },
+        "level": "silver"
       },
       "assessment:assessment-quality/assessment:crate-design/crate:seikika-store": {
         "level": "gold"
