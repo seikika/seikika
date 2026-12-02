@@ -64,6 +64,9 @@
     "maintainer-python:scripts/check-crates-release.py",
     "maintainer-python:scripts/check-mise.py",
     "maintainer-python:scripts/decision-id.py",
+    "maintainer-python:scripts/line_coverage.py",
+    "maintainer-python:scripts/py_coverage.py",
+    "maintainer-python:scripts/rust_coverage.py",
     "maintainer-python:scripts/scale-gate.py",
     "maintainer-python:scripts/security-smoke.py",
     "maintainer-python:scripts/take-it-out.py",
@@ -73,6 +76,7 @@
     "maintainer-python:scripts/test-npm-changesets.py",
     "maintainer-python:scripts/test-publication-integrity.py",
     "maintainer-python:scripts/test-version-packages.py",
+    "maintainer-python:scripts/test_line_coverage.py",
     "maintainer-python:scripts/validate-parity.py",
     "maintainer-python:sites/good-standard-bad-standard/public/evidence/lint-pair.py"
   ]

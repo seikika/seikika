@@ -104,6 +104,10 @@ class CollectorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.record(controls=wrong)
 
+    def test_observed_at_without_a_timezone_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "timezone-qualified observedAt"):
+            self.record(observedAt="2026-01-01T00:00:00")
+
     def test_duplicate_record(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "receipts.json"

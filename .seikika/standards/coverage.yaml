@@ -1,10 +1,177 @@
-# JavaScript line coverage on npm packages (D01M8T71FV7XFSARYGJJPGX4AHK).
-# Included by .seikika/seikika.yaml. The counts are fields on PackageJson, not a
-# separate kind. Rust, Python and shell are not here: CI does not run a
-# coverage tool for them. The connector is declared in packages.yaml, next to
-# the PackageJson map.
+# Line coverage on the packages themselves (D01M8T6JWZXH1X82H31Q5XWYMHC).
+# Included by .seikika/seikika.yaml. Counts are fields on the package, not a
+# separate kind. JavaScript is on PackageJson (D01M8T71FV7XFSARYGJJPGX4AHK);
+# its connector is declared in packages.yaml, beside that map. Rust and Python
+# connectors are here. Shell is not here: CI does not run a coverage tool for it.
+
+tools:
+  coverage:
+    version: 7.18.0
+    install: {pypi: coverage, mise: pipx:coverage}
+    versionArgs: [--version]
+
+connectors:
+  - name: rust-coverage
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: rust-coverage
+      root: .
+      jobs:
+        - name: crate-coverage
+          command: [python3, scripts/rust_coverage.py]
+          parse: ndjson
+          kinds: [crate-coverage]
+    records: [crate-coverage]
+    refresh: {crate-coverage: [external_ids]}
+    freshness: {crate-coverage: 5m}
+  - name: py-coverage
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: py-coverage
+      root: .
+      jobs:
+        - name: package-coverage
+          command: [python3, scripts/py_coverage.py]
+          parse: ndjson
+          kinds: [package-coverage]
+    records: [package-coverage]
+    refresh: {package-coverage: [external_ids]}
+    freshness: {package-coverage: 5m}
 
 scorecards:
+  - name: maintainer-rust-coverage
+    title: Rust crate line coverage
+    kind: Crate
+    owner: group:maintainers
+    track: maintainer
+    description: >-
+      Line coverage for a Rust crate, summed by llvm-cov over the sources
+      loaded by that crate's job. The job for seikika-secrets is the library
+      tests in scripts/rust_coverage.py. Remote backends are not in that job.
+      A crate with no coverage record is outside this card.
+    rationale: >-
+      A test count does not say which lines ran. llvm-cov, which the
+      llvm-tools component already installs with the toolchain, reports that
+      for the crate as one package. Bronze means the report exists. Silver
+      means every counted line in the crate ran. On 2026-12-02 decode("T===")
+      in crates/seikika-secrets/src/b64.rs accepted three padding characters;
+      rejects_padding_that_is_not_a_valid_suffix failed until that input
+      returned an error. A lower floor would have hidden it. Shell stays off
+      this card until CI runs a coverage tool for it (maintainer SDLC).
+    links:
+    - title: Rustc instrument-coverage
+      url: https://github.com/rust-lang/rust/blob/1.97.0/src/doc/rustc/src/instrument-coverage.md
+    - title: Decision
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md
+    levels: [bronze, silver]
+    appliesTo: has(entity.tool)
+    ratchet: {newEntitiesAtLeast: bronze}
+    rules:
+    - name: reported
+      level: bronze
+      check: >-
+        entity.tool == 'llvm-cov' && entity.linePercent >= 0 &&
+        entity.linePercent <= 100
+      evidence: >-
+        ['tool ' + entity.tool + ' reported ' + string(entity.linePercent) + '
+        percent of lines']
+      fix: >-
+        Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools
+        component listed in rust-toolchain.toml and records the total on the
+        crate.
+      rationale: >-
+        A coverage score with no report is a guess. The bronze check is only
+        that llvm-cov produced a line percent for this crate.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    - name: lines-covered
+      level: silver
+      check: entity.uncoveredLineCount == 0
+      measure: entity.uncoveredLineCount
+      dataFrom: rust-coverage
+      evidence: entity.uncoveredLines
+      fix: >-
+        Add a failing test for a path in the evidence, under
+        crates/seikika-secrets, run it, then make that test pass. The suite is
+        cargo test -p seikika-secrets --lib --no-default-features, as
+        scripts/rust_coverage.py runs it.
+      rationale: >-
+        Silver is every counted line in the crate, not a lower target. On
+        2026-12-02 decode("T===") returned Ok. After the fix the crate still had
+        counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and
+        57. A lower floor would have hidden the padding bug and those lines.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    facets: {summary: public, details: public}
+  - name: maintainer-py-coverage
+    title: Python package line coverage
+    kind: StandardPackage
+    owner: group:maintainers
+    track: maintainer
+    description: >-
+      Line coverage for a standards package, summed by coverage.py over the
+      sources loaded by that package's job. The job for infrastructure is the
+      collector tests in scripts/py_coverage.py. A package with no coverage
+      record is outside this card.
+    rationale: >-
+      A test count does not say which lines ran. coverage.py, pinned for the
+      portal, reports that for the package as one package. Bronze means the
+      report exists. Silver means every counted line in the package ran. On
+      2026-12-02 a collector receipt with observedAt 2026-01-01T00:00:00
+      raised TypeError instead of a timezone error;
+      test_observed_at_without_a_timezone_is_rejected failed until that path
+      raised ValueError. A lower floor would have hidden it. Shell stays off
+      this card until CI runs a coverage tool for it (maintainer SDLC).
+    links:
+    - {title: coverage.py, url: https://github.com/nedbat/coveragepy}
+    - title: Decision
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md
+    levels: [bronze, silver]
+    appliesTo: has(entity.tool)
+    ratchet: {newEntitiesAtLeast: bronze}
+    rules:
+    - name: reported
+      level: bronze
+      check: >-
+        entity.tool == 'coverage' && entity.linePercent >= 0 &&
+        entity.linePercent <= 100
+      evidence: >-
+        ['tool ' + entity.tool + ' reported ' + string(entity.linePercent) + '
+        percent of lines']
+      fix: >-
+        Run scripts/py_coverage.py. It calls coverage.py 7.18.0, pinned under
+        tools: in .seikika/standards/coverage.yaml, and records the total on the
+        standards package.
+      rationale: >-
+        A coverage score with no report is a guess. The bronze check is only
+        that coverage.py produced a line percent for this package.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    - name: lines-covered
+      level: silver
+      check: entity.uncoveredLineCount == 0
+      measure: entity.uncoveredLineCount
+      dataFrom: py-coverage
+      evidence: entity.uncoveredLines
+      fix: >-
+        Add a failing test for a path in the evidence, under
+        packages/infrastructure, run it, then make that test pass. The suite is
+        packages/infrastructure/tests/test_collector.py, as
+        scripts/py_coverage.py runs it.
+      rationale: >-
+        Silver is every counted line in the package, not a lower target. On
+        2026-12-02 a naive observedAt crashed the collector. After the fix the
+        package still had counted lines with no hit. A lower floor would have
+        hidden the crash and those lines.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    facets: {summary: public, details: public}
   - name: maintainer-js-coverage
     title: JavaScript line coverage
     kind: PackageJson
