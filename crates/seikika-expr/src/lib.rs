@@ -54,7 +54,8 @@ impl Site {
     /// The variables an expression at this site may read. `None` means any identifier is allowed.
     pub fn variables(self) -> Option<&'static [&'static str]> {
         match self {
-            Site::Map => Some(&["record"]),
+            // `observedAt` is the record envelope's `observed_at`, or null.
+            Site::Map => Some(&["record", "observedAt"]),
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.
