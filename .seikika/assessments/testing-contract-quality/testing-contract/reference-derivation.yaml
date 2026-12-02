@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 60a80fe36812
+subjectHash: 67ef7ff2c3b7
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: claude-code}
 contributors:

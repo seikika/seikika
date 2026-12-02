@@ -1,7 +1,6 @@
 //! Secret backend implementations.
 
 mod env;
-mod file;
 
 #[cfg(feature = "aws")]
 pub mod aws;
@@ -13,7 +12,6 @@ pub mod gcp;
 pub mod vault;
 
 pub use env::EnvBackend;
-pub use file::FileBackend;
 
 use crate::bytes::SecretBytes;
 use crate::error::SecretError;

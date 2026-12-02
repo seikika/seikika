@@ -9,7 +9,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-# Env + file always compile. Remote backends use reqwest only — no cloud SDKs in default CI.
+# Env always compiles. Remote backends use reqwest only — no cloud SDKs in default CI.
 default = ["vault", "aws", "gcp", "azure"]
 remote = ["dep:reqwest", "dep:tokio"]
 vault = ["remote"]

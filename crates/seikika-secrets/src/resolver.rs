@@ -4,7 +4,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde_json::{Map, Value};
 
-use crate::backends::{EnvBackend, FileBackend, SecretBackend};
+use crate::backends::{EnvBackend, SecretBackend};
 use crate::bytes::SecretBytes;
 use crate::config::{BackendConfig, SecretsConfig};
 use crate::error::{SecretError, warn_unresolved};
@@ -29,17 +29,13 @@ impl Default for SecretResolver {
     }
 }
 
-/// Construct one configured backend; a file backend without a directory is skipped.
+/// Construct one configured backend.
 fn configured_backend(
     config: &BackendConfig,
     #[cfg(feature = "remote")] _http: &SharedHttp,
 ) -> Result<Option<Arc<dyn SecretBackend>>, SecretError> {
     let backend: Option<Arc<dyn SecretBackend>> = match config {
         BackendConfig::Env => Some(Arc::new(EnvBackend::process())),
-        BackendConfig::File { dir } => dir
-            .clone()
-            .or_else(|| std::env::var("SEIKIKA_SECRETS_DIR").ok().map(Into::into))
-            .map(|dir| Arc::new(FileBackend::new(dir)) as Arc<dyn SecretBackend>),
         #[cfg(feature = "vault")]
         BackendConfig::Vault {
             address,
@@ -396,51 +392,44 @@ mod tests {
         assert!(std::thread::current().name().is_some());
     }
 
-    #[test]
-    fn env_before_file() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("my-secret"), "from-file").unwrap();
-        let with_env = SecretResolver::new(vec![
-            Arc::new(EnvBackend::from_map(BTreeMap::from([(
-                "my-secret".into(),
-                "from-env".into(),
-            )]))),
-            Arc::new(FileBackend::new(dir.path())),
-        ]);
-        assert_eq!(
-            with_env.get("my-secret").unwrap().unwrap().expose(),
-            "from-env"
-        );
-        let file_only = SecretResolver::new(vec![Arc::new(FileBackend::new(dir.path()))]);
-        assert_eq!(
-            file_only.get("my-secret").unwrap().unwrap().expose(),
-            "from-file"
-        );
+    fn memory(pairs: &[(&str, &str)]) -> Arc<dyn SecretBackend> {
+        Arc::new(EnvBackend::from_map(
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        ))
     }
 
     #[test]
-    fn configured_file_backends_keep_order_refs_and_required_policy() {
-        let first = tempfile::tempdir().unwrap();
-        let second = tempfile::tempdir().unwrap();
-        std::fs::write(first.path().join("key"), "first").unwrap();
-        std::fs::write(second.path().join("key"), "second").unwrap();
+    fn the_first_backend_with_a_value_wins() {
+        let both = SecretResolver::new(vec![
+            memory(&[("my-secret", "first")]),
+            memory(&[("my-secret", "second"), ("other", "only-second")]),
+        ]);
+        assert_eq!(both.get("my-secret").unwrap().unwrap().expose(), "first");
+        assert_eq!(both.get("other").unwrap().unwrap().expose(), "only-second");
+    }
+
+    fn child_configured_env_keeps_refs_and_required_policy() {
         let config = SecretsConfig {
             required: true,
-            backends: vec![
-                BackendConfig::File {
-                    dir: Some(first.path().to_owned()),
-                },
-                BackendConfig::File {
-                    dir: Some(second.path().to_owned()),
-                },
-            ],
-            refs: BTreeMap::from([("alias".into(), "file:key".into())]),
+            backends: vec![BackendConfig::Env],
+            refs: BTreeMap::from([("alias".into(), "env:key".into())]),
         };
         let resolver = SecretResolver::from_env_and_config(&config).unwrap();
         assert!(resolver.required());
         assert_eq!(resolver.get("key").unwrap().unwrap().expose(), "first");
         assert_eq!(resolver.get("alias").unwrap().unwrap().expose(), "first");
         assert!(resolver.get("missing").unwrap().is_none());
+    }
+
+    #[test]
+    fn configured_backends_keep_refs_and_required_policy() {
+        probe(
+            &[("SEIKIKA_SECRET_KEY", "first")],
+            child_configured_env_keeps_refs_and_required_policy,
+        );
     }
 
     #[test]
@@ -509,15 +498,10 @@ mod tests {
     }
 
     #[test]
-    fn with_refs_routes_a_logical_name_through_a_file_uri() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("key"), "from-file").unwrap();
-        let resolver = SecretResolver::new(vec![Arc::new(FileBackend::new(dir.path()))])
-            .with_refs(BTreeMap::from([("alias".into(), "file:key".into())]));
-        assert_eq!(
-            resolver.get("alias").unwrap().unwrap().expose(),
-            "from-file"
-        );
+    fn with_refs_routes_a_logical_name_through_a_backend_uri() {
+        let resolver = SecretResolver::new(vec![memory(&[("key", "from-env")])])
+            .with_refs(BTreeMap::from([("alias".into(), "env:key".into())]));
+        assert_eq!(resolver.get("alias").unwrap().unwrap().expose(), "from-env");
     }
 
     #[test]
@@ -619,16 +603,6 @@ mod tests {
             stub("file", Some("from-file"), None),
         ]);
         assert_eq!(resolver.get("key").unwrap().unwrap().expose(), "from-file");
-    }
-
-    #[test]
-    fn invalid_utf8_in_a_mounted_file_is_an_error_without_the_payload() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("raw-token"), b"raw-token-prefix-\xff-tail").unwrap();
-        let resolver = SecretResolver::new(vec![Arc::new(FileBackend::new(dir.path()))]);
-        let err = resolver.get("raw-token").unwrap_err();
-        assert!(matches!(err, SecretError::Io(_)));
-        assert!(!err.to_string().contains("raw-token-prefix"));
     }
 
     #[test]
