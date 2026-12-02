@@ -6,6 +6,7 @@ import { useGridView } from "@seikika/ui/grid-view";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ReportData } from "@seikika/astro-report/types";
+import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-role";
 import type { Json, PortalApi } from "../api";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
@@ -74,6 +75,7 @@ interface SearchRow {
   label: string;
   href: string;
   context?: string;
+  role: StandardRole | null;
   title: string;
   titleValue: unknown;
   source: string;
@@ -96,17 +98,21 @@ const searchHint = computed(() => {
   const beside = guest.value ? "" : "The owner is beside the entity. ";
   return beside + "Group by " + named + "; this browser keeps that layout.";
 });
+const catalog = computed(() => props.projected ?? props.guestReport);
 const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: string; label?: string; fields?: Record<string, unknown> }) => {
   const fields = entity.fields ?? {};
   const ownership = fields.ownership as { owner?: unknown; status?: unknown } | undefined;
   const ownerValue = ownership?.owner ?? fields.owner;
   const titleValue = fields.title ?? fields.displayName;
   const label = entity.label ?? entity.id;
+  const role = catalog.value ? roleForEntity(catalog.value, entity.id) : null;
+  const idContext = label === entity.id ? "" : entity.id;
   return {
     id: entity.id,
     label,
     href: entityLink(entity.id),
-    context: label === entity.id ? undefined : entity.id,
+    role,
+    context: [idContext, role ? ROLE[role].label : ""].filter(Boolean).join(" · ") || undefined,
     title: fieldText(titleValue),
     titleValue,
     source: props.projected?.sources?.[props.projected.entitySources?.[entity.id]?.source ?? "local"]?.title ?? props.projected?.portal ?? "",
@@ -115,6 +121,7 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
     ownerContext: typeof ownership?.status === "string" ? ownership.status : undefined,
   };
 }));
+const mixedRoles = computed(() => searchRows.value.some(row => row.role === "standard") && searchRows.value.some(row => row.role === "meta"));
 const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   const columns: DataGridColumn<SearchRow>[] = [
     { id: "entity", header: "Entity", group: "Match", size: 170, groupable: false, value: row => row.label, href: row => row.href, context: row => row.context },
@@ -140,6 +147,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
       <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? ". There may be more matches, so refine your search" : "" }}. {{ searchHint }}</p>
+      <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
       <button v-if="items.length" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
         <DataGrid :columns="searchColumns" :rows="searchRows" :row-key="row => row.id"

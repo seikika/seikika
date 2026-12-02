@@ -4,7 +4,8 @@
 on 2026-11-24 (D01M85MK7FCRXH2TRMRKXTNA5GT, [audit](../audits/seikika-report-2026-11-24.md)); tracks,
 kind groups, rationale and measured vs agent-judged results added after a second audit the same day
 (D01M868BY0KJNEYE9WBFZYEYFYH, [audit](../audits/seikika-report-2026-11-24-2.md)). This document is
-about the box: how it reports what the tools found.
+about the box: how it reports what the tools found. Standards and meta-standards are marked
+apart (D01M8VJY642P77N0NA8YQFRPZVC).
 Amends the static page in [repo-portals.md](./repo-portals.md) §4. The agent skill is
 [`report-ux`](../../plugins/seikika-operator/skills/report-ux/SKILL.md); changes are judged with
 [`design-audit`](./design-audit.md).*
@@ -421,6 +422,32 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
 Not built: a change since the last snapshot beside each track ring. The report carries one snapshot
 and the committed baseline, which equals it on every published build; a pages build that also scored
 the previous release would give it something to compare with.
+
+## 7. Standards and meta-standards
+
+A **standard** rates catalog work: a page, a crate, a skill, a workflow. A **meta-standard** rates a
+standard, or the model that standard reads (a rule, scorecard, kind, field, connector, rubric, or
+assessment). `maintainer-site` is a standard. `meta-rule` and `meta-scorecard` are meta-standards.
+Gold on a meta-standard means the standard is well-formed: explained, tested, and decided on
+fixtures. It does not mean the work passed, and it does not mean the standard is a good one
+(D01M831P5QWJQ4A2FT85N5MXJQF). A comparison is neither role.
+
+The mark lives in `@seikika/ui` (`RoleMark`, `.sk-role`). Report pages, the portal search, and the
+team grid compose it. They use the card, tint, line, and muted text already in the token sheet.
+They do not add a color. Medal color stays the level.
+
+| Cue | Standard | Meta-standard | Mixing them |
+|---|---|---|---|
+| Word | Standard | Meta-standard | Calling both "scorecard" on one list. `Public docs pages` at bronze beside `Rules are well-formed` at gold reads as "the standards are healthy," so a page with no title looks optional. The bronze is the page. The gold is the form of the rule `titled`. |
+| Icon | A ladder | The same ladder inside a frame | Two gold medals and no icon. The rule `titled` can be gold on `meta-rule` while site pages still fail `titled`. The author closes the rule thinking the pages passed. |
+| Surface | One line on the card color | A double line on the tint | Painting the meta-standard in a new hue, or letting gold stand for health. A new hue collides with medal colors and with the judged purple. The shape is the cue. |
+| Sentence | The level is about that work. | Gold means well-formed, not that the work passed. | "Rates every rule" with no second clause. A reader treats `meta-rule` at gold as the repository's rules succeeding at their job. |
+| Place | On each standard in a mixed list, and on that standard's page | On each meta-standard in that list, and on that meta-standard's page | The team grid's weakest level takes the minimum of `maintainer-site` and `meta-rule`. A rule at none makes the row look like the product failed. The column says which result it is. |
+
+Ordinary work, such as one site page, does not wear the mark. The scorecards on that page are
+standards about the work. A rule or scorecard page wears its own role, and each meta-standard that
+scores it wears the meta mark. Search shows the word under a scorecard or rule result. The icon
+is on the report rows and pages. The grid cells are text, so they carry the same words.
 
 ## Sources
 

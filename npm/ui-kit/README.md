@@ -88,6 +88,16 @@ Pass a `title` to group related content under a heading. The `heading` defaults 
 | `title` | Replacement for the title text, inside the heading element. |
 | `default` | Content below the heading. |
 
+### `@seikika/ui/components/RoleMark.vue`
+
+Pass `role="standard"` for a scorecard that rates catalog work, or `role="meta"` for a scorecard that rates a standard. The chip says **Standard** or **Meta-standard**. A ladder marks a standard. The same ladder inside a frame marks a meta-standard. The sentence for each is in the accessible name.
+
+The chip uses the card, tint, line, and muted text already in the token sheet. It does not add a color. Level medals stay on `LevelBadge`. Use `scorecardRole` from `@seikika/ui/standard-role` to choose the role from a scorecard's kind. A comparison is neither role.
+
+### `@seikika/ui/standard-role`
+
+`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` reads a scorecard's kind. Kinds in `META_SUBJECT_KINDS` (rule, scorecard, kind, field, portal connector, rubric, assessment) are meta-standards. Any other kind is a standard. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
+
 ### `@seikika/ui/components/LevelBadge.vue`
 
 Pass a `level`, such as `bronze` or `gold`, to display it using the theme's level colors. `null` and `undefined` display `none`. Object values use `DataValue`, including redaction markers.
