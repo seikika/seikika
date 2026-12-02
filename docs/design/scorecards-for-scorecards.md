@@ -463,7 +463,7 @@ The assessment record carries what the deterministic card needs (`seikika_connec
 
 **Not built:**
 - disagreement between assessors (assessment history keyed by assessor; today a newer file replaces
-  the older one);
+  the older one). Out of scope for the meta standards (D01M8W5WJYXSDWY5AP0FW580JQ3);
 - independence of the reviewer;
 - detecting a rubric criterion that a deterministic rule already answers.
 

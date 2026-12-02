@@ -160,7 +160,7 @@ the rubric on five samples.
 | # | Item | Source |
 |---|---|---|
 | M1 | **A sampled, adversarial review each release:** a fresh agent reviews a stratified random sample of meta-gold rules and scorecards. Track the fail rate; it should fall as findings close | §2.2; BetterBench and ABC ([dx-benchmarks.md](./dx-benchmarks.md) §5) |
-| M2 | **Calibration:** two independent assessors on the same subjects, plus a person's spot check. Report agreement (Cohen's kappa) per rubric criterion, and distrust criteria where it is low | Zheng et al.; Anthropic 2026 |
+| M2 | ~~**Calibration:** two independent assessors on the same subjects, plus a person's spot check. Report agreement (Cohen's kappa) per rubric criterion, and distrust criteria where it is low~~ Dropped: out of scope (D01M8W5WJYXSDWY5AP0FW580JQ3) | Zheng et al.; Anthropic 2026 |
 | M3 | **Goals for rules:** an optional `why:` naming the goal and question (GQM). `measures-intent` is then judged against it | Basili 1994; GSM |
 | M4 | **Killer items in the floor:** security detections such as hidden instructions and hard-coded secrets move to bronze, and their detection gaps are fixed | Gawande; this review |
 | M5 | **Sharpen or confirm `one-concern` and `actionable`** once ten scorecards are reviewed | §4 |
