@@ -401,3 +401,31 @@ fn install_git_package_tag_branch_and_commit() {
 
     let _ = std::fs::remove_dir_all(&base);
 }
+
+/// A missing built-in connector gets a way to obtain it and the `--skip` list that works until
+/// then (#316). Outside a Seikika checkout there is no crate to build, so the hint is a release.
+#[test]
+fn doctor_names_the_skip_list_and_how_to_get_a_missing_connector() {
+    let root = std::env::temp_dir().join(format!("seikika-doctor-missing-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(
+        root.join("seikika.yaml"),
+        "apiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: nowhere, package: \"builtin:nowhere\", runtime: in-image, records: [thing]}\n  - {name: elsewhere, package: \"builtin:elsewhere\", runtime: in-image, records: [thing]}\nkinds:\n  - name: Thing\n    identityFrom: [connector:nowhere]\n    fields: {name: {type: string}}\n    sources: {default: [connector:nowhere]}\n    map: [{from: nowhere/thing, id: \"'thing:' + record.name\", set: \"{'name': record.name}\"}]\n",
+    )
+    .unwrap();
+    let o = seikika(&["doctor", root.to_str().unwrap()], &[]);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}");
+    assert!(
+        out.contains("MISSING connector nowhere (builtin:nowhere): seikika-connector-nowhere not found; install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "until then, run commands that start connectors with --skip nowhere,elsewhere"
+        ),
+        "{out}"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

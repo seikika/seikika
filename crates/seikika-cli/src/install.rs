@@ -379,9 +379,31 @@ fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
     usize::from(problem)
 }
 
+/// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
+/// from the portal upward), otherwise a release that ships it or `SEIKIKA_CONNECTORS_DIR`.
+fn build_hint(root: &Path, package: &str) -> String {
+    let crate_name = package
+        .strip_prefix("builtin:")
+        .map(|name| format!("seikika-connector-{name}"));
+    let checkout = crate_name.as_ref().and_then(|name| {
+        root.canonicalize()
+            .ok()?
+            .ancestors()
+            .find(|dir| dir.join("crates").join(name).join("Cargo.toml").is_file())
+            .map(Path::to_path_buf)
+    });
+    match (crate_name, checkout) {
+        (Some(name), Some(dir)) => format!(
+            "build it with `cargo build -p {name}` in {}, or point SEIKIKA_CONNECTORS_DIR at a directory that has it",
+            dir.display()
+        ),
+        _ => "install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it".to_owned(),
+    }
+}
+
 /// `seikika doctor`: report connectors and tools (exit 1 on problems), or print the mise config.
 pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
-    let (_, m) = match manifest(portal) {
+    let (root, m) = match manifest(portal) {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
@@ -394,16 +416,18 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let mut problems = 0;
+    let mut missing = Vec::new();
     for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
         let bin = seikika_api::connectors::binary_for(&c.package);
         let found = Path::new(&bin).is_file() || which(&bin);
         if !found {
             problems += 1;
+            missing.push(c.name.as_str());
         }
         let hint = if artifacts::parse(&c.package).is_some() {
-            "run seikika install"
+            "run seikika install".to_owned()
         } else {
-            "build or install it"
+            build_hint(&root, &c.package)
         };
         println!(
             "{} connector {} ({}){}",
@@ -415,6 +439,12 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
             } else {
                 format!(": {bin} not found; {hint}")
             }
+        );
+    }
+    if !missing.is_empty() {
+        println!(
+            "        until then, run commands that start connectors with --skip {}",
+            missing.join(",")
         );
     }
     problems += doctor_confinement(&m);

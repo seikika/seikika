@@ -116,6 +116,27 @@ def main():
         "PATH": str(BIN) + os.pathsep + os.environ["PATH"],
     }
 
+    # GitLab grants a new access token's bot user its project access asynchronously, so the
+    # first report could list no projects. Wait until the audit token sees all three.
+    visible = set()
+    for _ in range(120):
+        listing = urllib.request.Request(
+            f"{url}/api/v4/groups/{group}/projects?include_subgroups=true&per_page=100",
+            headers={"PRIVATE-TOKEN": credential},
+        )
+        try:
+            with OPENER.open(listing, timeout=30) as response:
+                visible = {p["id"] for p in json.load(response)}
+        except urllib.error.HTTPError:
+            visible = set()
+        if {clean, broken, empty} <= visible:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError(
+            f"the audit token sees projects {sorted(visible)}, not all three"
+        )
+
     with tempfile.TemporaryDirectory() as temporary:
         temp = Path(temporary)
         env["SEIKIKA_STATE_DIR"] = str(temp / "state")
