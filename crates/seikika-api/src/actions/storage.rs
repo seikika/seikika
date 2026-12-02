@@ -46,6 +46,10 @@ async fn blocking<T: Send + 'static>(
     tokio::task::spawn_blocking(f).await.map_err(error)?
 }
 
+/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries.
+const LOCK_ATTEMPTS: u32 = 20;
+const LOCK_RETRY: std::time::Duration = std::time::Duration::from_millis(5);
+
 #[derive(Clone)]
 pub(super) struct FileLease {
     directory: PathBuf,
@@ -61,13 +65,25 @@ impl FileLease {
             .truncate(false)
             .open(directory.join(format!(".{id}.lock")))
             .map_err(error)?;
-        match lock.try_lock() {
-            Ok(()) => Ok(Some(Self {
-                directory,
-                _lock: Arc::new(lock),
-            })),
-            Err(std::fs::TryLockError::WouldBlock) => Ok(None),
-            Err(e) => Err(error(e)),
+        // A child this process is spawning holds a copy of every descriptor until it execs, so a
+        // lease dropped during that window stays locked for a moment. Retry briefly rather than
+        // report a released run as busy.
+        let mut attempts = 1;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => {
+                    return Ok(Some(Self {
+                        directory,
+                        _lock: Arc::new(lock),
+                    }));
+                }
+                Err(std::fs::TryLockError::WouldBlock) if attempts < LOCK_ATTEMPTS => {
+                    attempts += 1;
+                    std::thread::sleep(LOCK_RETRY);
+                }
+                Err(std::fs::TryLockError::WouldBlock) => return Ok(None),
+                Err(e) => return Err(error(e)),
+            }
         }
     }
 
@@ -364,5 +380,30 @@ mod tests {
             fs::read_to_string(tmp.path().join("receipt")).unwrap(),
             "committed"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_released_lease_is_free_while_children_are_spawned() {
+        let tmp = tempfile::tempdir().unwrap();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let spawner = std::thread::spawn({
+            let stop = stop.clone();
+            move || {
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    let mut child = std::process::Command::new("true").spawn().unwrap();
+                    child.wait().unwrap();
+                }
+            }
+        });
+        let free = (0..2000).all(|_| {
+            drop(FileLease::acquire(tmp.path().to_owned(), "run_test").unwrap());
+            FileLease::acquire(tmp.path().to_owned(), "run_test")
+                .unwrap()
+                .is_some()
+        });
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        spawner.join().unwrap();
+        assert!(free, "a dropped lease was still locked");
     }
 }

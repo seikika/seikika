@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: 2dc776109507
+subjectHash: 2e2bcb54e32e
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-19]
+contributors: [cursor-assessor-19, Claude Code]
 at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
@@ -41,5 +41,7 @@ verdicts:
     reason: >-
       crates/seikika-authz/tests/authn.rs checks issuer, audience and email
       verification during identity mapping. crates/seikika-authz/tests/fga.rs
-      verifies recovery after partial tuple publication against OpenFGA, and
-      crates/seikika-api/tests/authz.rs exercises revocation.
+      verifies recovery after partial tuple publication against OpenFGA and
+      compares the offline Local checker with OpenFGA for user IDs that differ
+      only in case, and crates/seikika-api/tests/authz.rs exercises
+      revocation.

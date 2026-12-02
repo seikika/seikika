@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: d1c8d8ea636d
+subjectHash: 1b01e58efa95
 rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-19, Codex]
+contributors: [cursor-assessor-19, Codex, Claude Code]
 at: 2026-12-01
 verdicts:
   - criterion: one-responsibility
@@ -42,6 +42,7 @@ verdicts:
     reason: >-
       crates/seikika-api/tests/authz.rs checks a protected read across
       publication. crates/seikika-api/src/actions/storage.rs tests
-      cancellation while a file write holds both locks, and
+      cancellation while a file write holds both locks and that a released
+      lease is free while child processes are being spawned, and
       crates/seikika-api/src/actions.rs checks which executor states fail on
       restart.
