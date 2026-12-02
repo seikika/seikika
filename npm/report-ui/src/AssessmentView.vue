@@ -2,6 +2,8 @@
 import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { useGridView } from "@seikika/ui/grid-view";
@@ -260,8 +262,9 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
         </div>
         <div>
           <span class="assessment-muted">Scorecard checks</span>
+          <p v-if="[metaScore, reviewScore].some(item => item && scorecardRole(item.definition) === 'meta')" class="assessment-muted">These levels are meta-standards. Gold means the assessment record is well-formed, not that its verdict is right.</p>
           <div v-for="item in [metaScore, reviewScore].filter(item => item != null)" :key="item.name" class="assessment-score-summary">
-            <span>{{ item.definition.title || rubricTitle(item.name) }}</span>
+            <span><RoleMark v-if="scorecardRole(item.definition)" :role="scorecardRole(item.definition) || 'standard'" /> {{ item.definition.title || rubricTitle(item.name) }}</span>
             <p><LevelBadge :level="item.score.level" /><span v-if="ruleProgress(item.score)" class="assessment-muted"> · {{ ruleProgress(item.score) }}</span></p>
           </div>
           <p v-if="!metaScore && !reviewScore">No scores available</p>

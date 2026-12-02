@@ -1,6 +1,8 @@
 import { h } from "vue";
 import PageFrame from "@seikika/ui/components/PageFrame.vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { ROLE } from "@seikika/ui/standard-role";
 
 // Token values are written here so a reader of this file sees them.
 // They are the same hexes as npm/design/tokens/seikika.tokens.json and seikika.dark.tokens.json.
@@ -140,6 +142,25 @@ export const Logo = {
       h("p", { style: "display: flex; align-items: center; gap: 8px" }, [
         h("span", { class: "sk-mark", style: '--brand-mark: url("/brand/mark-mono.svg")', "aria-hidden": "true" }),
         h("span", "Seikika"),
+      ]),
+    ]),
+  }),
+};
+
+export const Roles = {
+  name: "Standards and meta-standards",
+  parameters: {
+    docs: {
+      description: {
+        story: "Use RoleMark when a list or a page shows a scorecard or a rule. Standard rates the work. Meta-standard rates the standard. Gold on a meta-standard means well-formed. The chips use the card, tint, line, and muted text. They do not add a color. Leave comparisons unmarked.",
+      },
+    },
+  },
+  render: () => ({
+    setup: () => () => frame("Standards and meta-standards", "The word is the cue. The icon repeats it. The medal color stays the level.", [
+      h("div", { class: "sk-role-key" }, [
+        h("p", {}, [h(RoleMark, { role: "standard" }), h("span", ROLE.standard.detail)]),
+        h("p", {}, [h(RoleMark, { role: "meta" }), h("span", ROLE.meta.detail)]),
       ]),
     ]),
   }),

@@ -14,6 +14,8 @@ import { blockers, isPassing } from "../lib/status";
 import { rich } from "../lib/text";
 import { standingChip, unassessedIn } from "../lib/tracks";
 import { firstSentence, plural } from "../lib/words";
+import { roleMark } from "../lib/role-mark";
+import { roleForEntity, scorecardRole } from "@seikika/ui/standard-role";
 
 function evidenceItems(score, name) {
   var ev = (score.evidence || {})[name];
@@ -284,7 +286,7 @@ export const entityViews = {
         el(
           "div",
           { className: "head" },
-          el("div", {}, el("h3", { className: "sct" }, link("scorecard/" + enc(name), "", title(D, name))), " ", score.level === "skipped" ? badge(score.level) : unrunIn(sc, score).length ? el("span", { className: "lvl none", title: unrunWords(sc, unrunIn(sc, score)) }, "not established") : levelPill(score.level, unassessedIn(D, name, id), unrunIn(sc, score))),
+          el("div", {}, el("h3", { className: "sct" }, cards.some(function (n) { return scorecardRole(D.scorecards[n]) === "meta"; }) ? roleMark(scorecardRole(sc)) : null, link("scorecard/" + enc(name), "", title(D, name))), " ", score.level === "skipped" ? badge(score.level) : unrunIn(sc, score).length ? el("span", { className: "lvl none", title: unrunWords(sc, unrunIn(sc, score)) }, "not established") : levelPill(score.level, unassessedIn(D, name, id), unrunIn(sc, score))),
           el("span", { className: "sub" }, name, here.measured || here.judged ? " · " : "", here.measured ? el("span", {}, basisIcon("measured"), " " + here.measured + " measured") : null, here.measured && here.judged ? " · " : "", here.judged ? el("span", { className: "judged-n" }, basisIcon("judged"), " " + here.judged + " agent-judged") : null),
         ),
         !score.rules && score.level !== "skipped" ? el("p", { className: "sub", textContent: "Rule details require access." }) : score.level === "skipped" ? el("div", { className: "sub", textContent: "Not in this scorecard's scope." }) : self.nextStep(sc, score),
@@ -418,7 +420,7 @@ export const entityViews = {
       el(
         "div",
         { className: "ehead" },
-        el("div", {}, el("h2", { textContent: short }), short !== id ? el("code", { textContent: id }) : null, el("div", { className: "sub", textContent: (kind ? kindTitle(D, kind) : "unknown kind") + " · " + plural(cards.length, "scorecard") })),
+        el("div", {}, el("h2", { textContent: short }), short !== id ? el("code", { textContent: id }) : null, el("div", { className: "sub" }, (kind === "Scorecard" || kind === "Rule") ? roleMark(roleForEntity(D, id)) : null, (kind === "Scorecard" || kind === "Rule") && roleForEntity(D, id) ? " " : "", (kind ? kindTitle(D, kind) : "unknown kind") + " · " + plural(cards.length, "scorecard")), (kind === "Scorecard" || kind === "Rule") && roleForEntity(D, id) === "meta" ? el("p", { textContent: "This is a meta-standard. Gold means it is well-formed, not that the work has passed." }) : (kind === "Scorecard" || kind === "Rule") && roleForEntity(D, id) === "standard" ? el("p", { textContent: "This is a standard. Its own medal, below, is a meta-standard result about this standard." }) : null),
         shown || whollyUnset
           ? el(
               "div",

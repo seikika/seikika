@@ -7,7 +7,10 @@
 The box's first-party UI uses Astro and Vue under one PNPM workspace. `@seikika/design` holds the token documents. `@seikika/ui` ships the CSS sheet and the Vue components, and points `--bg`, `--accent`, `--pass`, and the other theme names at those tokens. The hosted portal builds into
 the Rust release. The hosted portal and the `@seikika/astro-report` integration mount the same Vue
 app, with the `@seikika/ui` theme and components. The shared app renders catalogs, scorecards,
-rules, campaigns, tracks, comparisons, assessments, and actions. Publish the component and page
+rules, campaigns, tracks, comparisons, assessments, and actions. A standard and a meta-standard
+use `RoleMark` from this kit. The mark is a word and an icon on the existing card, tint, line, and
+muted text. It does not add a color (D01M8VJY642P77N0NA8YQFRPZVC,
+[report UX](./report-ux.md#7-standards-and-meta-standards)). Publish the component and page
 stories with the Astro docs.
 
 The hosted portal loads the viewer's authorized snapshot and uses slots and callbacks to attach

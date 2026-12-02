@@ -16,6 +16,8 @@ import { scoredKinds } from "../lib/summary";
 import { rich } from "../lib/text";
 import { unassessedIn } from "../lib/tracks";
 import { firstSentence, fmt, plural, unscoredWhy } from "../lib/words";
+import { roleMark, roleNote } from "../lib/role-mark";
+import { roleForEntity } from "@seikika/ui/standard-role";
 
 // What sizes an entity's failure: the first line of evidence on its first failing measured rule.
 function worstEvidence(D: ReportData, cols: string[], id: string) {
@@ -173,7 +175,7 @@ export const catalogViews = {
       var rowOf = function (id) {
         var short = (D.metaDetails[id] && D.entityOverview?.[id]?.title as string | undefined) || shortId(id);
         var r = link(catalogEntityPath(D, id), "erow cols", [
-          el("div", { className: "name" }, short, short !== id ? el("small", { textContent: id, title: id }) : null),
+          el("div", { className: "name" }, short, (selected === "Scorecard" || selected === "Rule") ? roleMark(roleForEntity(D, id)) : null, short !== id ? el("small", { textContent: id, title: id }) : null),
           ...(cols.length
             ? cols.map(function (n) {
                 var sc = D.scores[n] && D.scores[n][id];
@@ -400,6 +402,7 @@ export const catalogViews = {
       el("nav", { className: "crumb", ariaLabel: "Breadcrumb" }, link("catalog", "", "Catalog"), " / " + (groupOf[selected] && groupOf[selected].name ? groupOf[selected].title + " / " : "") + kindTitle(D, selected)),
       el("div", { className: "head" }, el("div", {}, el("h2", { textContent: kindTitle(D, selected), tabIndex: -1 }), kindTitle(D, selected) !== selected ? el("code", { className: "kid", textContent: selected }) : null), el("span", { className: "sub", textContent: (groupOf[selected] && groupOf[selected].name ? groupOf[selected].title + " · " : "") + plural(nAll, "entity", "entities") + scorecardSplit(D, selected) + (scored[selected] && nScored < nAll ? " · " + fmt(nScored) + " scored · " + fmt(nAll - nScored) + " not scored" : "") })),
       kindDescription(D, selected) ? el("p", { className: "lede" }, ...rich(kindDescription(D, selected))) : null,
+      (selected === "Scorecard" || selected === "Rule") ? roleNote((catalog[selected] || []).map(function (id) { return roleForEntity(D, id); })) : null,
       scored[selected] && nScored < nAll ? this.scopeNote(D, selected, nAll - nScored) : null,
       levels.length
         ? el("div", {}, barEl(levels), legendEl(levels))

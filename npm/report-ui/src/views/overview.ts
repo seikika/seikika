@@ -14,6 +14,8 @@ import { blockers, daysLeft } from "../lib/status";
 import { campaignNamesSorted, healthVerdict, noFacts, share as shareOf } from "../lib/summary";
 import { furthestTrack, trackStats, trackTitle, tracksSorted } from "../lib/tracks";
 import { andList, fmt, plural, scPurpose } from "../lib/words";
+import { roleMark, roleNote } from "../lib/role-mark";
+import { scorecardRole } from "@seikika/ui/standard-role";
 
 // The entity furthest from its own top level, outside the standards that set the repository medal.
 // The overview names it, with the rule that holds it, so a reader does not have to search the catalog.
@@ -460,8 +462,8 @@ export const overviewViews = {
       wrap.append(
         link("scorecard/" + enc(r.name), "row", [
           floors
-            ? el("div", { className: "medal-col" }, medal(floorOf(D, r.name) || "not scored", 30), el("div", {}, ...cardName(D, r.name), el("span", { className: "weakest" }, "weakest ", floorOf(D, r.name) ? floorPill(D, r.name) : "not scored", topNote(D, r.name, floorOf(D, r.name)))))
-            : el("div", {}, ...cardName(D, r.name)),
+            ? el("div", { className: "medal-col" }, medal(floorOf(D, r.name) || "not scored", 30), el("div", {}, ...cardName(D, r.name), roleMark(scorecardRole(r.sc)), el("span", { className: "weakest" }, "weakest ", floorOf(D, r.name) ? floorPill(D, r.name) : "not scored", topNote(D, r.name, floorOf(D, r.name)))))
+            : el("div", {}, ...cardName(D, r.name), roleMark(scorecardRole(r.sc))),
           el("div", { className: "dist" }, barEl(splitUnassessed(D, r.name, r.parts)), el("div", { className: "sub", style: "font-size:12px;margin-top:4px" }, ...scCaption(D, r, true))),
           el("div", { className: "num" + (r.none ? " bad" : "") }, el("strong", { textContent: r.scored ? String(r.none) : "—" }), el("span", { textContent: r.scored ? "at none" : "not scored" })),
           why(r, floors),
@@ -634,6 +636,7 @@ export const overviewViews = {
           attention.length ? el("span", { className: "sub", textContent: "Most entities at none first" }) : null,
         ),
         el("p", { className: "lede", textContent: noFacts(S) ? "No entity has a level yet, so these scorecards have nothing to show." : "Each scorecard rates every entity of one kind against levels of rules. An entity is at none until it passes every rule of the first level." }),
+        roleNote(S.rows.filter(function (r) { return !r.compare; }).map(function (r) { return scorecardRole(r.sc); })),
         unscored.length === S.rows.length ? null : levelLegend(D, S.rows),
         attTable,
         attMore,
