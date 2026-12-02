@@ -31,6 +31,10 @@ highlights:
     The fix is the craft package's next version. Teams pick it up when they
     upgrade.
 capabilities: [kind-extensions, diamond-includes, duplicate-detection, versions]
+recognize: >-
+  Engineers answer to a craft lead and to a product line, and both publish
+  standards.
+grouping: [matrix]
 references:
   - title: Galbraith, Designing Organizations (matrix structures)
   - title: >-

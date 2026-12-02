@@ -39,6 +39,10 @@ capabilities:
   - near-names
   - inherited-decisions
   - nested-components
+recognize: >-
+  A monorepo team catalogs its own components, and a word like "component"
+  means different things in different places.
+grouping: [code-structure]
 references:
   - title: Backstage system model (Component, API, Resource)
     url: https://backstage.io/docs/features/software-catalog/system-model/

@@ -30,6 +30,10 @@ highlights:
     Strict vocabulary at the anchor holds the whole tree to explicit
     decisions.
 capabilities: [strict-terms, inherited-decisions, shared-terms, kind-extensions]
+recognize: >-
+  Work is organized into self-governing circles and roles rather than a
+  management chain.
+grouping: [self-managed]
 references:
   - title: Holacracy Constitution v4.1 (circles, lead link, rep link)
     url: https://www.holacracy.org/constitution/4-1/

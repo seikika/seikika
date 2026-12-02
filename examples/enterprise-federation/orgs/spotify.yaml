@@ -31,6 +31,10 @@ highlights:
     Opting in is just an include, so the tribe's view shows exactly who
     adopted the guild's standard.
 capabilities: [kind-extensions, horizontal-portals, grassroots, inherited-terms]
+recognize: >-
+  You have squads and tribes, craft chapters, and volunteer guilds that
+  set good practice.
+grouping: [community, product]
 references:
   - title: Kniberg & Ivarsson, Scaling Agile @ Spotify (2012)
     url: https://www.jfokus.se/jfokus13/preso/jf13_ScalingAgile.pdf

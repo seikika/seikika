@@ -31,7 +31,8 @@ cargo run -p seikika-org --example org -- examples/enterprise-federation/orgs/ac
 target/debug/seikika validate /tmp/acquisition/.seikika --tree
 ```
 
-To add a structure, copy the closest scenario, rename `name` to match the file, and write
+To add a structure, copy the closest scenario, rename `name` to match the file, write a
+`recognize` sentence and its `grouping` tags (the gallery's search and filters use them), and write
 assertions for what the structure should show. Every invalid portal must be named in an
 assertion. See the [enterprise federation design](../../docs/design/enterprise-federation.md)
 for the model and the scenario format.

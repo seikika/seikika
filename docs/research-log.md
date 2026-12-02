@@ -752,3 +752,9 @@ as books). The scenarios are fixtures, not observations of real organizations, a
 operator trial has measured whether the playground shortens an operator's design loop. In this
 container `seikika-api`'s `confine::a_confined_connector_cannot_read_a_sibling` fails because the
 tests run as root; it fails identically on unmodified `main`.
+
+The gallery that opens `/federation/` was checked in Chromium the same way: the "Matrix: craft ×
+product" filter left one card and wrote `?shape=matrix` to the address, a search for "audit" left
+the three-lines scenario, an unmatched search showed the empty-state link, `?shape=platform` on
+load showed four, a click anywhere on a card opened its scenario, and neither theme nor the
+390-pixel phone width scrolled sideways or logged a console error.

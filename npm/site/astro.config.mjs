@@ -51,7 +51,7 @@ export default defineConfig({
         {
           label: 'Federation',
           items: [
-            { label: 'Organization catalog', link: '/federation/' },
+            { label: 'Find your organization', link: '/federation/' },
             { label: 'Playground', link: '/federation/playground/' },
             'concepts/federation',
           ],

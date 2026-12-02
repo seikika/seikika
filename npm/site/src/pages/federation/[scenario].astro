@@ -30,6 +30,7 @@ const roots = r.order.filter((k) => !r.portals[k].parent && r.portals[k].childre
       <a href={`${base}/federation/`}>Federation</a> · {r.pattern}
     </p>
     <p style="font-size: 1.1rem;">{r.summary}</p>
+    {r.recognize && <p class="fed-muted"><strong>You'll recognize this if:</strong> {r.recognize}</p>}
     <div class="fed-chips">{r.capabilities.map((c) => <span class="fed-chip plain">{CAPABILITIES[c] ?? c}</span>)}</div>
 
     <h2 id="story">The organization</h2>

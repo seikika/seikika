@@ -35,6 +35,10 @@ highlights:
     homes.
   - The company view shows which stage each team is on.
 capabilities: [graduation, duplicate-detection, versions, inherited-terms]
+recognize: >-
+  Good practices start in one team and spread until the company adopts
+  them.
+grouping: [community, rollout]
 references:
   - title: InnerSource Commons patterns
     url: https://patterns.innersourcecommons.org/

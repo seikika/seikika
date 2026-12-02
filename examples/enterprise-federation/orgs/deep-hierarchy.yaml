@@ -28,6 +28,10 @@ highlights:
     A term decided three levels down is honoured all the way up, unless an
     ancestor decides otherwise.
 capabilities: [deep-trees, inherited-decisions, term-aliases, kind-extensions]
+recognize: >-
+  Five or more management layers sit between the CTO and a repository, and
+  each wants its own view.
+grouping: [hierarchy]
 references:
   - title: GitLab subgroups (up to 20 levels)
     url: https://docs.gitlab.com/user/group/subgroups/

@@ -782,6 +782,7 @@ pub fn evaluate(s: &Scenario) -> Value {
     let mut out = json!({
         "name": s.name, "title": s.title, "pattern": s.pattern, "summary": s.summary,
         "story": s.story, "highlights": s.highlights, "capabilities": s.capabilities,
+        "recognize": s.recognize, "grouping": s.grouping,
         "references": s.references, "teams": teams, "teamOrder": s.teams.iter().map(|t| &t.id).collect::<Vec<_>>(),
         "packages": packages, "order": order, "portals": portals, "views": views,
     });

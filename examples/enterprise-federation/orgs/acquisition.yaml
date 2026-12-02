@@ -42,6 +42,10 @@ capabilities:
   - shared-terms
   - term-aliases
   - rollup
+recognize: >-
+  You have central CI/CD and design system teams, product divisions, and a
+  recent acquisition still on its own stack.
+grouping: [platform, product, acquisition]
 references:
   - title: Team Topologies (Skelton & Pais, 2019)
     url: https://teamtopologies.com/key-concepts

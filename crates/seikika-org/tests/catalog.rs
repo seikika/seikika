@@ -8,6 +8,24 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/enterprise-federation")
 }
 
+/// The organization shapes the gallery's finder offers (npm/site/src/lib/federation.ts).
+const GROUPINGS: &[&str] = &[
+    "platform",
+    "product",
+    "function",
+    "matrix",
+    "community",
+    "hierarchy",
+    "self-managed",
+    "assurance",
+    "portfolio",
+    "acquisition",
+    "region",
+    "open-source",
+    "code-structure",
+    "rollout",
+];
+
 #[test]
 fn every_scenario_holds() {
     let write = std::env::var_os("SEIKIKA_ORG_WRITE").is_some();
@@ -29,6 +47,23 @@ fn every_scenario_holds() {
         let result = seikika_org::evaluate_text(&text);
         if result["name"] != name.as_str() {
             failures.push(format!("{name}: `name` must match the file name"));
+        }
+        // The gallery finds a scenario by these, so every scenario needs them.
+        if result["recognize"].as_str().is_none_or(str::is_empty) {
+            failures.push(format!(
+                "{name}: add `recognize`, one sentence for the gallery"
+            ));
+        }
+        let groupings = result["grouping"].as_array().cloned().unwrap_or_default();
+        if groupings.is_empty() {
+            failures.push(format!("{name}: add at least one `grouping`"));
+        }
+        for g in groupings.iter().filter_map(|g| g.as_str()) {
+            if !GROUPINGS.contains(&g) {
+                failures.push(format!(
+                    "{name}: unknown grouping {g}; use one of {GROUPINGS:?}"
+                ));
+            }
         }
         for e in result["scenarioErrors"].as_array().into_iter().flatten() {
             failures.push(format!("{name}: {e}"));

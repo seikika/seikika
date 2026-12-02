@@ -25,6 +25,10 @@ highlights:
     The global view carries all three regions' evidence on one service,
     attributed to each owner.
 capabilities: [kind-extensions, horizontal-portals, inherited-terms]
+recognize: >-
+  Regional leadership or regional law (GDPR, PDPA, CCPA) shapes what each
+  region must check.
+grouping: [region]
 references:
   - title: >-
       Galbraith, Designing Organizations (geographic and front-back

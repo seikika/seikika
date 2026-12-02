@@ -37,6 +37,10 @@ capabilities:
   - kind-extensions
   - plan-before-merge
   - inherited-terms
+recognize: >-
+  An acquired or semi-independent team is adopting your platform but keeps
+  its own tooling.
+grouping: [acquisition, platform]
 references:
   - title: >-
       Apollo Federation, entity field ownership (a field is resolved by one

@@ -31,6 +31,14 @@ pub struct Scenario {
     /// Federation capabilities this scenario exercises (for the catalog's filters).
     #[serde(default)]
     pub capabilities: Vec<String>,
+    /// One sentence for the gallery: how a leader recognizes their own organization in this one.
+    #[serde(default)]
+    pub recognize: String,
+    /// How the organization groups its people, for the gallery's finder: `platform`, `product`,
+    /// `function`, `matrix`, `community`, `hierarchy`, `self-managed`, `assurance`, `portfolio`,
+    /// `acquisition`, `region`, `open-source`, `code-structure` or `rollout`.
+    #[serde(default)]
+    pub grouping: Vec<String>,
     /// Where the structure comes from.
     #[serde(default)]
     pub references: Vec<Reference>,

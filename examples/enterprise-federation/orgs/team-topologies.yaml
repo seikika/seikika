@@ -32,6 +32,10 @@ highlights:
     A closed kind turns an unwanted extension into a validation error that
     names the owner.
 capabilities: [kind-extensions, closed-kinds, inherited-terms, pilots]
+recognize: >-
+  Your teams are stream-aligned, a platform team serves them, and
+  specialists or enabling teams help out.
+grouping: [platform, product]
 references:
   - title: Team Topologies key concepts
     url: https://teamtopologies.com/key-concepts

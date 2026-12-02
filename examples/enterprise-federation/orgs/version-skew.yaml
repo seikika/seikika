@@ -35,6 +35,10 @@ capabilities:
   - breaking-changes
   - plan-before-merge
   - kind-extensions
+recognize: >-
+  A platform team ships new versions of a standard, and teams upgrade on
+  their own schedule.
+grouping: [platform, rollout]
 references:
   - {title: Semantic Versioning 2.0.0, url: https://semver.org/}
   - title: Confluent Schema Registry compatibility types

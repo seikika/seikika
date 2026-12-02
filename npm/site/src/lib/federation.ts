@@ -26,7 +26,7 @@ export interface Portal {
 }
 export interface Result {
   ok: boolean; name: string; title: string; pattern: string; summary: string; story: string; highlights: string[];
-  capabilities: string[]; references: { title: string; url?: string }[];
+  capabilities: string[]; references: { title: string; url?: string }[]; recognize: string; grouping: string[];
   teams: Record<string, Team>; teamOrder: string[];
   packages: Record<string, { name: string; owner: string; team: string; version: string; description: string; kinds: string[]; extensions: { kind: string; namespace: string }[]; scorecards: string[] }>;
   order: string[]; portals: Record<string, Portal>; views: Record<string, View>;
@@ -63,6 +63,37 @@ export const CAPABILITIES: Record<string, string> = {
   comparison: 'Comparisons',
   versions: 'Package versions',
   independence: 'Independent assurance',
+};
+
+/** How an organization groups its people: the gallery's finder, in a leader's words. */
+export const GROUPINGS: Record<string, string> = {
+  platform: 'Platform teams serving product teams',
+  product: 'Product lines or divisions',
+  function: 'Departments by craft',
+  matrix: 'Matrix: craft × product',
+  community: 'Guilds, chapters and communities',
+  hierarchy: 'Deep management hierarchy',
+  'self-managed': 'Self-managing circles',
+  assurance: 'Regulated, with risk and audit',
+  portfolio: 'Portfolio of companies or brands',
+  acquisition: 'Acquisitions and mergers',
+  region: 'Regions and local law',
+  'open-source': 'Open source foundation',
+  'code-structure': 'Monorepos and code ownership',
+  rollout: 'Rolling out standards over time',
+};
+
+/** Team types, in legend order. Colours come from `.fed-type[data-type]` in federation.css. */
+export const TEAM_TYPES: Record<string, string> = {
+  leadership: 'Leadership',
+  platform: 'Platform',
+  'stream-aligned': 'Stream-aligned or product',
+  enabling: 'Enabling',
+  'complicated-subsystem': 'Complicated subsystem',
+  division: 'Division or brand',
+  function: 'Function or department',
+  community: 'Guild, chapter or circle',
+  acquired: 'Acquired',
 };
 
 export const MEANINGS: Record<string, { label: string; help: string }> = {

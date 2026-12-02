@@ -26,6 +26,10 @@ highlights:
     request to the TOC.
   - Each project's `Release` stays its own.
 capabilities: [kind-extensions, distinct-terms, inherited-terms, rollup]
+recognize: >-
+  You steward independent projects with their own maintainers under one
+  set of maturity rules.
+grouping: [community, open-source]
 references:
   - title: CNCF TOC, project maturity levels
     url: https://github.com/cncf/toc/blob/main/process/README.md

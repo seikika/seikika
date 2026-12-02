@@ -109,8 +109,8 @@ In the parent's view, the namespace merges across versions:
 Org designs should be cheap to add and fast to check. The harness is the `seikika-org` crate,
 which has no IO, no clock and no network, so it also compiles to WebAssembly.
 
-**A scenario** (`examples/enterprise-federation/orgs/<name>.yaml`) holds the teams (with Team
-Topologies types and interaction modes), the packages each team owns (ordinary manifest
+**A scenario** (`examples/enterprise-federation/orgs/<name>.yaml`) holds a `recognize` sentence
+and `grouping` tags for the gallery, the teams (with Team Topologies types and interaction modes), the packages each team owns (ordinary manifest
 fragments), the portals (owner, parent, includes, terms, scope), a shared *world* of connector
 records, and CEL assertions over the result. The harness fills in what every portal would repeat,
 such as `apiVersion`, the `portal` block and owners, and builds each manifest with the same
@@ -152,7 +152,12 @@ one. Each says what Seikika does for that shape, and its assertions are the clai
 
 ## 6. The playground
 
-The [federation catalog](https://seikika.com/federation/) explains each scenario and renders its
+The [federation gallery](https://seikika.com/federation/) is built for a leader looking for their
+own organization: a search box, filters by how the organization groups its people ("Matrix: craft
+× product", "Regulated, with risk and audit"), and a card per scenario with a build-time org chart
+coloured by team type, the sentence that says who will recognize it, and the teams its standards
+come from. The catalog test rejects a scenario without a `recognize` sentence or with an unknown
+grouping, so every new structure lands in the gallery findable. Each scenario's page renders its
 organization chart, portal tree, kinds by owner, vocabulary, scores and tests. The
 [playground](https://seikika.com/federation/playground/) is a YAML editor beside the same views,
 re-evaluated as you type. It follows the [OpenFGA playground](https://play.fga.dev/)'s model:

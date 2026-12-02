@@ -31,6 +31,10 @@ highlights:
     both divisions' scorecards.
   - An undecided word is flagged as a warning, not silently merged.
 capabilities: [shared-terms, distinct-terms, collisions]
+recognize: >-
+  Each product line or business unit runs its own engineering, and their
+  vocabularies have drifted apart.
+grouping: [product]
 references:
   - title: >-
       Galbraith, Designing Organizations (divisional and front-back
