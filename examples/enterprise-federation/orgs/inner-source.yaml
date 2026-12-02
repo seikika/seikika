@@ -1,0 +1,186 @@
+name: inner-source
+title: A standard that graduates from one team to the company
+pattern: Inner source
+summary: >-
+  A CODEOWNERS rule starts as one team's experiment, moves into the
+  payments organization's package, and then into the company's. When a
+  portal still carries the old copy beside the new one, Seikika names both
+  homes.
+story: |
+  Good standards rarely start at the top. The checkout team writes a scorecard that checks
+  CODEOWNERS names teams rather than people. Neighbours copy it, the payments organization adopts
+  it, and eventually the company mandates it. The open source way to do this inside a company is
+  **inner source**: anyone can propose, trusted committers review, and the work moves to the owner
+  best placed to keep it.
+
+  Seikika makes each step a change of *home* for the same rule, and each home is a package owned
+  by a group:
+
+  | Stage | Home | Who includes it |
+  |---|---|---|
+  | Experiment | `checkout-experiments` (checkout team) | checkout only |
+  | Adopted | `payments-standards` (payments org) | every payments team |
+  | Mandated | `company-standards` (company) | everyone |
+
+  The rule keeps its name, `codeowners-quality`, through every stage, so its history and its
+  results stay comparable. If a team upgrades to the company package but forgets to drop the old
+  include, validation stops it and names both owners. A copied rule is a fork with a new owner, and
+  one rule should have one home.
+highlights:
+  - >-
+    Graduation is a change of owner for the same rule name, so results stay
+    comparable across stages.
+  - >-
+    Leaving the old copy in place is a validation error that names both
+    homes.
+  - The company view shows which stage each team is on.
+capabilities: [graduation, duplicate-detection, versions, inherited-terms]
+recognize: >-
+  Good practices start in one team and spread until the company adopts
+  them.
+grouping: [community, rollout]
+references:
+  - title: InnerSource Commons patterns
+    url: https://patterns.innersourcecommons.org/
+  - title: Seikika federation design, graduation worked example
+    url: https://github.com/seikika/seikika/blob/main/docs/design/federation.md#6-graduation-a-worked-example-codeowners-quality
+squads:
+  template: refunds
+  token: refunds
+  stack: [repo:pay/refunds, repo:pay/refunds-web]
+teams:
+  - {id: company, title: Company, type: leadership}
+  - id: payments
+    title: Payments organization
+    type: division
+    parent: company
+  - {id: checkout, title: Checkout team, type: stream-aligned, parent: payments}
+  - {id: refunds, title: Refunds team, type: stream-aligned, parent: payments}
+  - {id: search, title: Search team, type: stream-aligned, parent: company}
+  - id: trusted-committers
+    title: Standards trusted committers
+    type: community
+    parent: company
+    interactions: [{with: checkout, mode: collaboration}]
+packages:
+  catalog:
+    owner: company
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project, codeowners]
+      kinds:
+        - name: Repository
+          identityFrom: [connector:gitlab]
+          fields: {team: {type: string}, owners: {type: list, items: string}}
+          sources: {default: [connector:gitlab]}
+          map:
+          - from: gitlab/project
+            id: "'repo:' + record.path"
+            set: "{'team': record.team}"
+          - from: gitlab/codeowners
+            id: "'repo:' + record.project"
+            set: "{'owners': record.owners}"
+  checkout-experiments:
+    owner: checkout
+    version: 0.1.0
+    manifest:
+      scorecards:
+        - name: codeowners-quality
+          kind: Repository
+          levels: [bronze]
+          rules:
+          - name: owners-are-teams
+            level: bronze
+            check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+  payments-standards:
+    owner: payments
+    version: 1.0.0
+    manifest:
+      scorecards:
+        - name: codeowners-quality
+          kind: Repository
+          levels: [bronze]
+          rules:
+          - name: owners-are-teams
+            level: bronze
+            check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+  company-standards:
+    owner: company
+    version: 1.0.0
+    manifest:
+      scorecards:
+        - name: codeowners-quality
+          kind: Repository
+          levels: [bronze, silver]
+          rules:
+          - name: owners-are-teams
+            level: bronze
+            check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+          - name: two-owners
+            level: silver
+            check: has(entity.owners) && entity.owners.size() >= 2
+world:
+  gitlab/project:
+    - {path: pay/checkout, team: checkout}
+    - {path: pay/refunds, team: refunds}
+    - {path: pay/refunds-web, team: refunds}
+    - {path: web/search, team: search}
+  gitlab/codeowners:
+    - {project: pay/checkout, owners: ["@acme/checkout", "@acme/payments-sre"]}
+    - {project: pay/refunds, owners: ["@dana"]}
+    - {project: pay/refunds-web, owners: ["@acme/refunds"]}
+    - {project: web/search, owners: ["@acme/search"]}
+portals:
+  company: {owner: company, include: [catalog]}
+  payments:
+    owner: payments
+    parent: company
+    include: [catalog]
+    scope: {gitlab: "record.path.startsWith('pay/')"}
+  checkout-last-year:
+    owner: checkout
+    title: Checkout (experiment stage)
+    parent: payments
+    include: [catalog, checkout-experiments]
+    scope: {gitlab: "record.team == 'checkout'"}
+  refunds:
+    owner: refunds
+    title: Refunds (adopted stage)
+    parent: payments
+    include: [catalog, payments-standards]
+    scope: {gitlab: "record.team == 'refunds'"}
+  search:
+    owner: search
+    title: Search (mandated stage)
+    parent: company
+    include: [catalog, company-standards]
+    scope: {gitlab: "record.team == 'search'"}
+  checkout-upgrade:
+    owner: checkout
+    title: Checkout, upgraded but still carrying the old copy
+    parent: payments
+    include: [catalog, payments-standards, company-standards]
+    scope: {gitlab: "record.team == 'checkout'"}
+assert:
+  - name: each stage runs the same rule name from a different home
+    expect: >-
+      portals['checkout-last-year'].scorecards[0].owner == 'group:checkout' &&
+      portals.refunds.scorecards[0].owner == 'group:payments' &&
+      portals.search.scorecards[0].owner == 'group:company'
+  - name: the old copy beside the new home is an error naming both owners
+    expect: >-
+      !portals['checkout-upgrade'].valid &&
+      portals['checkout-upgrade'].diagnostics.exists(d, d.code == 'xref.duplicate' &&
+        d.message.contains('group:payments') && d.message.contains('group:company'))
+  - name: the company view shows which stage each team is on
+    expect: >-
+      views.company.scores.filter(s, s.scorecard == 'codeowners-quality').map(s, s.owner) ==
+        ['group:checkout', 'group:payments', 'group:company']
+  - name: a personal CODEOWNERS entry fails at every stage
+    expect: >-
+      portals.refunds.scores['codeowners-quality']['repo:pay/refunds'] ==
+      'none'

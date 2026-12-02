@@ -1,0 +1,63 @@
+// Build the federation playground's engine and the catalog's data.
+//
+// 1. Build crates/seikika-org-wasm for wasm32 (skip with SEIKIKA_ORG_WASM=<path to a built .wasm>).
+// 2. Copy it to public/federation/seikika-org.wasm, which the playground fetches.
+// 3. Evaluate every examples/enterprise-federation/orgs/*.yaml with that same module, so the
+//    static catalog pages show exactly what the playground computes, and write
+//    .generated/federation.json.
+//
+// Run from anywhere: `node npm/site/scripts/federation-data.mjs`. Fails if a scenario's own
+// assertions fail, because the catalog advertises them as passing.
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = join(dirname(fileURLToPath(import.meta.url)), '..');
+const repo = join(site, '../..');
+const orgs = join(repo, 'examples/enterprise-federation/orgs');
+
+let wasm = process.env.SEIKIKA_ORG_WASM;
+if (!wasm) {
+  execFileSync('cargo', ['build', '--locked', '-p', 'seikika-org-wasm', '--target', 'wasm32-unknown-unknown', '--profile', 'wasm'],
+    { cwd: repo, stdio: 'inherit' });
+  wasm = join(repo, 'target/wasm32-unknown-unknown/wasm/seikika_org_wasm.wasm');
+}
+mkdirSync(join(site, 'public/federation'), { recursive: true });
+copyFileSync(wasm, join(site, 'public/federation/seikika-org.wasm'));
+
+const module = await WebAssembly.compile(readFileSync(wasm));
+
+/** Evaluate one scenario in a fresh instance, as the playground does. */
+async function evaluate(text) {
+  let memory;
+  const env = { seikika_random: (ptr, len) => crypto.getRandomValues(new Uint8Array(memory.buffer, ptr, len)) };
+  const instance = await WebAssembly.instantiate(module, { env });
+  memory = instance.exports.memory;
+  const { seikika_alloc, seikika_free, seikika_evaluate } = instance.exports;
+  const input = new TextEncoder().encode(text);
+  const ptr = seikika_alloc(input.length);
+  new Uint8Array(memory.buffer, ptr, input.length).set(input);
+  const packed = seikika_evaluate(ptr, input.length);
+  const out = Number(packed >> 32n);
+  const len = Number(packed & 0xffffffffn);
+  const result = JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer, out, len)));
+  seikika_free(out, len);
+  return result;
+}
+
+const scenarios = [];
+const failures = [];
+for (const file of readdirSync(orgs).filter((f) => f.endsWith('.yaml')).sort()) {
+  const yaml = readFileSync(join(orgs, file), 'utf8');
+  const result = await evaluate(yaml);
+  if (result.ok !== true) failures.push(`${file}: ${JSON.stringify(result.scenarioErrors ?? result.assertions?.filter((a) => !a.passed))}`);
+  scenarios.push({ name: result.name, file: `examples/enterprise-federation/orgs/${file}`, yaml, result });
+}
+if (failures.length) {
+  console.error(`federation scenarios failed:\n${failures.join('\n')}`);
+  process.exit(1);
+}
+mkdirSync(join(site, '.generated'), { recursive: true });
+writeFileSync(join(site, '.generated/federation.json'), JSON.stringify({ scenarios }));
+console.log(`federation: ${scenarios.length} scenarios, engine ${(readFileSync(wasm).length / 1e6).toFixed(1)} MB`);

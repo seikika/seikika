@@ -281,7 +281,10 @@ jobs:
         with: {python-version: "3.13"}
       - name: Verify the crates.io archives
         run: |
-          cargo package --workspace --locked --allow-dirty
+          # Unpublished members (publish = false), such as the playground engine, aren't packaged.
+          mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
+            jq -r '.packages[] | select(.publish == []) | .name')
+          cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
           python3 scripts/check-crates-release.py sdk target/package
   otel-testbed:
     # Local Collector + score.sh (design §13 / experiments/otel-testbed). No SaaS backends.

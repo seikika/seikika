@@ -258,12 +258,13 @@ impl<'m> Pipeline<'m> {
 
     fn run(&self, inputs: &InputSnapshot) -> Derived {
         let timings = std::env::var_os("SEIKIKA_TIMINGS").is_some();
-        let mut clock = std::time::Instant::now();
+        // Read the clock only when asked: wasm32 (the federation playground) has none.
+        let mut clock = timings.then(std::time::Instant::now);
         let mut lap = |label: &str| {
-            if timings {
-                eprintln!("  {label:<22} {:>8.2?}", clock.elapsed());
+            if let Some(c) = clock.as_mut() {
+                eprintln!("  {label:<22} {:>8.2?}", c.elapsed());
+                *c = std::time::Instant::now();
             }
-            clock = std::time::Instant::now();
         };
         let mut d = Derived {
             snapshot: inputs.version.to_string(),
@@ -275,6 +276,17 @@ impl<'m> Pipeline<'m> {
         // 1. Map raw records to fragments per source, plus relation edges.
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, String> = HashMap::new();
+        // An extension's rules decorate entities and never create them, even when they read an
+        // identity source. For a kind with extensions, record which of its own rules' sources saw
+        // each entity; a kind without extensions keeps the plain check, at no cost.
+        let extended: std::collections::HashSet<&str> = self
+            .m
+            .kinds
+            .iter()
+            .filter(|k| k.map.iter().any(|r| r.namespace.is_some()))
+            .map(|k| k.name.as_str())
+            .collect();
+        let mut identified: HashMap<String, Vec<String>> = HashMap::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
         // borrow the manifest, so an edge allocates only its target.
@@ -309,7 +321,14 @@ impl<'m> Pipeline<'m> {
                                     }
                                 };
                                 let values = match self.json_in(&rule.set, ctx)? {
-                                    Value::Object(m) => m,
+                                    // An extension's rule sets its own namespace's fields.
+                                    Value::Object(m) => match &rule.namespace {
+                                        Some(ns) => m
+                                            .into_iter()
+                                            .map(|(k, v)| (format!("{ns}.{k}"), v))
+                                            .collect(),
+                                        None => m,
+                                    },
                                     other => {
                                         return Err(format!(
                                             "{}: set must be a map, got {other}",
@@ -342,6 +361,12 @@ impl<'m> Pipeline<'m> {
                     match item {
                         Ok((id, values, rels)) => {
                             kind_of.insert(id.clone(), kind.name.clone());
+                            if rule.namespace.is_none() && extended.contains(kind.name.as_str()) {
+                                let sources = identified.entry(id.clone()).or_default();
+                                if !sources.contains(&source) {
+                                    sources.push(source.clone());
+                                }
+                            }
                             records_of.entry(id.clone()).or_default().push((
                                 rec.connector.clone(),
                                 rec.kind.clone(),
@@ -391,11 +416,28 @@ impl<'m> Pipeline<'m> {
                 else {
                     return (id, None);
                 };
-                if !kind.identity_from.iter().any(|s| by_source.contains_key(s)) {
+                let checked = extended.contains(kind.name.as_str());
+                let established = |s: &String| {
+                    if !checked || s == "native" {
+                        by_source.contains_key(s)
+                    } else {
+                        identified
+                            .get(&id)
+                            .is_some_and(|sources| sources.contains(s))
+                    }
+                };
+                if !kind.identity_from.iter().any(established) {
                     return (id, None);
                 }
                 let mut fields = Map::new();
                 let mut provenance = BTreeMap::new();
+                // Each extension namespace is an object, empty without data, so CEL can ask
+                // `has(entity.ci.coverage)` of any entity of the kind.
+                for ns in kind.fields.values().filter_map(|f| f.namespace.as_ref()) {
+                    fields
+                        .entry(ns.clone())
+                        .or_insert_with(|| Value::Object(Map::new()));
+                }
                 for (name, spec) in &kind.fields {
                     if spec.computed.is_some() || spec.authority.is_some() {
                         continue;
@@ -411,7 +453,7 @@ impl<'m> Pipeline<'m> {
                             .and_then(|f| f.remove(name))
                             .map(|v| (s, v))
                     }) {
-                        fields.insert(name.clone(), v);
+                        seikika_model::extend::put(&mut fields, name, v);
                         provenance.insert(name.clone(), src.clone());
                     }
                 }
@@ -558,7 +600,7 @@ impl<'m> Pipeline<'m> {
             match r {
                 Ok(v) => {
                     let e = d.entities.get_mut(&ids[i]).unwrap();
-                    e.fields.insert(field.clone(), v);
+                    seikika_model::extend::put(&mut e.fields, &field, v);
                     e.provenance.insert(field, "computed".into());
                 }
                 Err(msg) => d.diagnostics.push(Diagnostic {

@@ -1,0 +1,188 @@
+name: holding-company
+title: Independent brands under a light-touch group
+pattern: Holding company
+summary: >-
+  Three brands run their own stacks, catalogs and security standards. The
+  group shares one word, `Service`, compares the brands' security
+  standards side by side, and leaves everything else to the brands.
+story: |
+  A **holding company** owns businesses that stay largely independent: separate brands, separate
+  engineering leadership, sometimes separate clouds. The group's technology office doesn't want to
+  run their portals. It wants to answer a few questions across all of them: how many services do
+  we run, and how does each brand's security standard compare?
+
+  The group's portal is deliberately thin. It owns no packages and declares one term: `Service` is
+  **shared**, stewarded by the group, so all three brands' services land in one list. Each brand's
+  own definition stays the brand's, and the view notes that the definitions differ (useful if the
+  group ever wants to converge, harmless if it doesn't). Each brand's `Customer` means something
+  different, and the group declares it **distinct**.
+
+  The comparison is the point: three security scorecards with three owners and three different
+  bars, shown side by side with their pass rates.
+highlights:
+  - A group portal can own nothing and still see everything it needs.
+  - >-
+    One shared word gives one list of services, and each brand keeps its own
+    definition.
+  - >-
+    Three brands' security standards are compared side by side, with no
+    standard imposed on anyone.
+capabilities: [shared-terms, distinct-terms, rollup, comparison]
+recognize: >-
+  You own several brands or companies that keep their own engineering, and
+  the group wants a light-touch view.
+grouping: [portfolio]
+references:
+  - title: >-
+      Goold & Campbell, Strategies and Styles (1987), parenting styles from
+      financial control to strategic planning
+squads:
+  template: orders
+  token: orders
+  stack: [service:fabrikam/orders, service:fabrikam/orders-portal]
+teams:
+  - {id: group, title: Group technology office, type: leadership}
+  - {id: northwind, title: Northwind (brand), type: division, parent: group}
+  - {id: fabrikam, title: Fabrikam (brand), type: division, parent: group}
+  - {id: tailspin, title: Tailspin (brand), type: division, parent: group}
+  - {id: orders, title: Orders squad, type: stream-aligned, parent: fabrikam}
+packages:
+  northwind:
+    owner: northwind
+    version: 5.0.0
+    manifest:
+      connectors:
+        - name: nw-git
+          package: builtin:github
+          runtime: remote
+          records: [repo, customer]
+      kinds:
+        - name: Service
+          identityFrom: [connector:nw-git]
+          fields: {repo: {type: string}, dependabot: {type: boolean}}
+          sources: {default: [connector:nw-git]}
+          map:
+          - from: nw-git/repo
+            id: "'service:northwind/' + record.name"
+            set: "{'repo': record.name, 'dependabot': record.dependabot}"
+        - name: Customer
+          description: A retail shopper.
+          identityFrom: [connector:nw-git]
+          fields: {loyalty: {type: boolean}}
+          sources: {default: [connector:nw-git]}
+          map:
+          - from: nw-git/customer
+            id: "'customer:' + record.id"
+            set: "{'loyalty': record.loyalty}"
+      scorecards:
+        - name: northwind-security
+          kind: Service
+          levels: [bronze]
+          rules: [{name: dependabot, level: bronze, check: entity.dependabot}]
+  fabrikam:
+    owner: fabrikam
+    version: 2.3.0
+    manifest:
+      connectors:
+        - name: fb-gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project, customer]
+      kinds:
+        - name: Service
+          identityFrom: [connector:fb-gitlab]
+          fields:
+            project: {type: string}
+            sastCritical: {type: integer}
+            pentested: {type: boolean}
+          sources: {default: [connector:fb-gitlab]}
+          map:
+          - from: fb-gitlab/project
+            id: "'service:fabrikam/' + record.name"
+            set: >-
+              {'project': record.name, 'sastCritical': record.critical, 'pentested':
+              record.pentested}
+        - name: Customer
+          description: A wholesale distributor.
+          identityFrom: [connector:fb-gitlab]
+          fields: {creditLimit: {type: number}}
+          sources: {default: [connector:fb-gitlab]}
+          map:
+          - from: fb-gitlab/customer
+            id: "'customer:' + record.id"
+            set: "{'creditLimit': record.limit}"
+      scorecards:
+        - name: fabrikam-appsec
+          kind: Service
+          levels: [bronze, silver]
+          rules:
+          - name: no-critical-sast
+            level: bronze
+            check: entity.sastCritical == 0
+          - {name: pentested, level: silver, check: entity.pentested}
+  tailspin:
+    owner: tailspin
+    version: 0.8.0
+    manifest:
+      connectors:
+        - name: ts-cloud
+          package: builtin:cloudflare
+          runtime: remote
+          records: [worker]
+      kinds:
+        - name: Service
+          identityFrom: [connector:ts-cloud]
+          fields: {worker: {type: string}, waf: {type: boolean}}
+          sources: {default: [connector:ts-cloud]}
+          map:
+          - from: ts-cloud/worker
+            id: "'service:tailspin/' + record.name"
+            set: "{'worker': record.name, 'waf': record.waf}"
+      scorecards:
+        - name: tailspin-edge-security
+          kind: Service
+          levels: [bronze]
+          rules: [{name: waf, level: bronze, check: entity.waf}]
+world:
+  nw-git/repo:
+    - {name: shop, dependabot: true}
+    - {name: loyalty, dependabot: false}
+  nw-git/customer: [{id: c-1, loyalty: true}]
+  fb-gitlab/project:
+    - {name: orders, critical: 0, pentested: true}
+    - {name: orders-portal, critical: 0, pentested: true}
+    - {name: pricing, critical: 2, pentested: false}
+    - {name: edi, critical: 0, pentested: false}
+  fb-gitlab/customer: [{id: c-1, limit: 50000}]
+  ts-cloud/worker: [{name: booking, waf: true}]
+portals:
+  group:
+    owner: group
+    terms:
+      Service: {meaning: shared, steward: group:group}
+      Customer:
+        meaning: distinct
+        note: A Northwind customer is a shopper; a Fabrikam customer is a distributor.
+  northwind: {owner: northwind, parent: group, include: [northwind]}
+  fabrikam: {owner: fabrikam, parent: group, include: [fabrikam]}
+  tailspin: {owner: tailspin, parent: group, include: [tailspin]}
+assert:
+  - name: one list of services across three brands and two forges and a cloud
+    expect: views.group.catalog.Service.size() == 7
+  - name: customer c-1 is two different customers
+    expect: >-
+      'customer:c-1' in views.group.catalog['Customer@northwind'] &&
+      'customer:c-1' in views.group.catalog['Customer@fabrikam']
+  - name: three security standards side by side, with their pass rates
+    expect: >-
+      views.group.scores.map(s, s.scorecard + '=' + string(s.passing) + '/' + string(s.scored)) ==
+        ['fabrikam-appsec=3/4', 'northwind-security=1/2', 'tailspin-edge-security=1/1']
+  - name: the group owns no standard and imposes none
+    expect: >-
+      portals.group.includes.size() == 0 && views.group.scores.all(s, s.owner
+      != 'group:group')
+  - name: the brands' own definitions are noted, not forced to converge
+    expect: >-
+      views.group.findings.all(f, f.severity == 'info') &&
+      views.group.findings.exists(f, f.code == 'term.steward' &&
+      f.sources.size() == 3)

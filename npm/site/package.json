@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm --filter @seikika/astro-report build-storybook && astro build && node scripts/copy-storybook.mjs",
+    "build": "node scripts/federation-data.mjs && pnpm --filter @seikika/astro-report build-storybook && astro build && node scripts/copy-storybook.mjs",
+    "federation:data": "node scripts/federation-data.mjs",
     "preview": "astro preview",
     "generate:cli-docs": "node scripts/check-cli-docs.mjs --write",
     "check:cli-docs": "node scripts/check-cli-docs.mjs"

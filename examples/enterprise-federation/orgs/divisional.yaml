@@ -1,0 +1,201 @@
+name: divisional
+title: Product divisions with their own vocabulary
+pattern: Divisional
+summary: >-
+  A consumer division and a business division each run their whole stack.
+  Both say "account" and mean different things, and both say "service" and
+  mean the same thing.
+story: |
+  A **divisional organization** splits by product line or market. Each division has its own
+  engineering, its own catalog and its own words. The consumer division's `Account` is a person
+  who signs in. The business division's `Account` is a company that pays invoices. Merging the two
+  would put people and companies in one list with one set of fields, and both divisions'
+  scorecards would be wrong.
+
+  The group's portal is where the two meet, so it is where the group declares what each word
+  means:
+
+  - `Account` is **distinct**. The view keeps `Account@consumer` and `Account@business` apart,
+    labelled by source.
+  - `Service` is **shared**. Both divisions run services, and the group wants one list.
+
+  Nobody has declared `Plan` yet. To consumer it is a subscription tier, and to business it is a
+  quarterly roadmap. Seikika flags the word as a collision and keeps the two apart until someone
+  decides.
+highlights:
+  - >-
+    Homonyms stay apart. The view labels `Account@consumer` and
+    `Account@business` by source.
+  - >-
+    Shared concepts merge. Both divisions' services appear in one list, with
+    both divisions' scorecards.
+  - An undecided word is flagged as a warning, not silently merged.
+capabilities: [shared-terms, distinct-terms, collisions]
+recognize: >-
+  Each product line or business unit runs its own engineering, and their
+  vocabularies have drifted apart.
+grouping: [product]
+references:
+  - title: >-
+      Galbraith, Designing Organizations (divisional and front-back
+      structures)
+  - title: Backstage entity references (kind, namespace, name)
+    url: https://backstage.io/docs/features/software-catalog/references/
+squads:
+  template: growth
+  token: growth
+  stack: [service:consumer/growth-web, service:consumer/growth-api]
+teams:
+  - {id: group, title: Group technology, type: leadership}
+  - {id: consumer, title: Consumer division, type: division, parent: group}
+  - {id: business, title: Business division, type: division, parent: group}
+  - {id: growth, title: Growth squad, type: stream-aligned, parent: consumer}
+packages:
+  consumer:
+    owner: consumer
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: consumer-git
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+        - name: consumer-idp
+          package: builtin:scim
+          runtime: remote
+          records: [user]
+        - name: consumer-billing
+          package: builtin:runner
+          runtime: remote
+          records: [tier]
+      kinds:
+        - name: Service
+          identityFrom: [connector:consumer-git]
+          fields: {path: {type: string}, encryptsPii: {type: boolean}}
+          sources: {default: [connector:consumer-git]}
+          map:
+          - from: consumer-git/project
+            id: "'service:' + record.path"
+            set: "{'path': record.path, 'encryptsPii': record.encryptsPii}"
+        - name: Account
+          description: A person who signs in to the consumer app.
+          identityFrom: [connector:consumer-idp]
+          fields: {mfa: {type: boolean}}
+          sources: {default: [connector:consumer-idp]}
+          map:
+          - from: consumer-idp/user
+            id: "'account:' + record.login"
+            set: "{'mfa': record.mfa}"
+        - name: Plan
+          description: A subscription tier.
+          identityFrom: [connector:consumer-billing]
+          fields: {price: {type: number}}
+          sources: {default: [connector:consumer-billing]}
+          map:
+          - from: consumer-billing/tier
+            id: "'plan:' + record.name"
+            set: "{'price': record.price}"
+      scorecards:
+        - name: consumer-privacy
+          kind: Service
+          levels: [bronze]
+          rules:
+          - {name: encrypts-pii, level: bronze, check: entity.encryptsPii}
+        - name: account-security
+          kind: Account
+          levels: [bronze]
+          rules: [{name: mfa, level: bronze, check: entity.mfa}]
+  business:
+    owner: business
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: business-git
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+        - name: crm
+          package: builtin:runner
+          runtime: remote
+          records: [company, roadmap]
+      kinds:
+        - name: Service
+          identityFrom: [connector:business-git]
+          fields: {path: {type: string}, soc2: {type: boolean}}
+          sources: {default: [connector:business-git]}
+          map:
+          - from: business-git/project
+            id: "'service:' + record.path"
+            set: "{'path': record.path, 'soc2': record.soc2}"
+        - name: Account
+          description: A company that pays invoices.
+          identityFrom: [connector:crm]
+          fields: {arr: {type: number}, owner: {type: string}}
+          sources: {default: [connector:crm]}
+          map:
+          - from: crm/company
+            id: "'account:' + record.name"
+            set: "{'arr': record.arr, 'owner': has(record.owner) ? record.owner : null}"
+        - name: Plan
+          description: A quarterly roadmap.
+          identityFrom: [connector:crm]
+          fields: {quarter: {type: string}}
+          sources: {default: [connector:crm]}
+          map:
+          - from: crm/roadmap
+            id: "'plan:' + record.quarter"
+            set: "{'quarter': record.quarter}"
+      scorecards:
+        - name: business-compliance
+          kind: Service
+          levels: [bronze]
+          rules: [{name: soc2-scope, level: bronze, check: entity.soc2}]
+        - name: account-ownership
+          kind: Account
+          levels: [bronze]
+          rules: [{name: has-owner, level: bronze, check: has(entity.owner)}]
+world:
+  consumer-git/project:
+    - {path: consumer/app-api, encryptsPii: true}
+    - {path: consumer/feed, encryptsPii: false}
+    - {path: consumer/growth-web, encryptsPii: true}
+    - {path: consumer/growth-api, encryptsPii: true}
+  consumer-idp/user: [{login: ana, mfa: true}, {login: ben, mfa: false}]
+  consumer-billing/tier: [{name: premium, price: 9.99}]
+  business-git/project: [{path: business/invoicing, soc2: true}]
+  crm/company:
+    - {name: globex, arr: 120000, owner: kim}
+    - {name: initech, arr: 40000}
+  crm/roadmap: [{quarter: 2027-q1}]
+portals:
+  group:
+    owner: group
+    terms:
+      Account:
+        meaning: distinct
+        note: A consumer account is a person; a business account is a company.
+      Service: {meaning: shared, steward: group:group}
+  consumer: {owner: consumer, parent: group, include: [consumer]}
+  business: {owner: business, parent: group, include: [business]}
+assert:
+  - name: homonyms stay apart, labelled by source
+    expect: >-
+      views.group.terms.Account.meaning == 'distinct' && 'account:ana' in
+      views.group.catalog['Account@consumer'] && 'account:globex' in
+      views.group.catalog['Account@business'] && !('Account' in
+      views.group.catalog)
+  - name: shared services merge into one list, each division's fields intact
+    expect: >-
+      views.group.catalog.Service.size() == 5 &&
+      views.group.catalog.Service['service:business/invoicing'].fields.soc2
+  - name: an undecided word is a warning, and both meanings stay apart
+    expect: >-
+      views.group.findings.exists(f, f.code == 'term.collision' && f.term ==
+      'Plan' && f.severity == 'warning') && 'Plan@consumer' in
+      views.group.catalog && 'Plan@business' in views.group.catalog
+  - name: each division's account scorecard scores only its own accounts
+    expect: >-
+      views.group.scores.exists(s, s.scorecard == 'account-security' && s.term
+      == 'Account@consumer' && s.passing == 1) && views.group.scores.exists(s,
+      s.scorecard == 'account-ownership' && s.term == 'Account@business' &&
+      s.passing == 1)

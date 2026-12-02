@@ -1,0 +1,183 @@
+name: geographic
+title: Regional privacy offices on global services
+pattern: Geographic
+summary: >-
+  EMEA, APAC and the Americas each have a privacy office with its own law
+  to enforce. All three extend the same global services, and each scores
+  only the services deployed in its region.
+story: |
+  A **geographic organization** gives regions their own leadership, usually because the law, the
+  market or the time zone differs. Privacy is the sharpest case: GDPR in Europe, PDPA in
+  Singapore, CCPA in California. Each region's privacy office owns its interpretation and answers
+  for it to its own regulator.
+
+  The services are global, though. One checkout service is deployed in all three regions. In
+  Seikika each privacy office extends the global `Service` with its own namespace (`gdpr`, `pdpa`,
+  `ccpa`) and a scorecard that applies only where the service is deployed in its region. A
+  regional portal shows the region's office exactly its obligations. The global view shows one
+  service carrying all three regions' evidence, each attributed to the office that owns it.
+highlights:
+  - Three regional owners extend one global kind without coordinating.
+  - >-
+    Each regional scorecard applies only to services deployed in that
+    region.
+  - >-
+    The global view carries all three regions' evidence on one service,
+    attributed to each owner.
+capabilities: [kind-extensions, horizontal-portals, inherited-terms]
+recognize: >-
+  Regional leadership or regional law (GDPR, PDPA, CCPA) shapes what each
+  region must check.
+grouping: [region]
+references:
+  - title: >-
+      Galbraith, Designing Organizations (geographic and front-back
+      structures)
+squads:
+  template: checkout
+  token: checkout
+  stack: [service:checkout, service:checkout-web]
+teams:
+  - {id: global, title: Global engineering, type: leadership}
+  - id: emea-privacy
+    title: EMEA privacy office
+    type: function
+    parent: global
+  - id: apac-privacy
+    title: APAC privacy office
+    type: function
+    parent: global
+  - id: amer-privacy
+    title: Americas privacy office
+    type: function
+    parent: global
+  - {id: checkout, title: Checkout squad, type: stream-aligned, parent: global}
+packages:
+  catalog:
+    owner: global
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: deploy
+          package: builtin:runner
+          runtime: remote
+          records: [service, gdpr, pdpa, ccpa]
+      kinds:
+        - name: Service
+          identityFrom: [connector:deploy]
+          fields: {regions: {type: list, items: string}}
+          sources: {default: [connector:deploy]}
+          map:
+          - from: deploy/service
+            id: "'service:' + record.name"
+            set: "{'regions': record.regions}"
+  gdpr:
+    owner: emea-privacy
+    version: 2018.5.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: gdpr
+          fields: {ropa: {type: boolean}, euResidency: {type: boolean}}
+          map:
+          - from: deploy/gdpr
+            id: "'service:' + record.service"
+            set: "{'ropa': record.ropa, 'euResidency': record.residency}"
+      scorecards:
+        - name: gdpr
+          kind: Service
+          levels: [bronze, silver]
+          appliesTo: "'emea' in entity.regions"
+          rules:
+          - name: records-of-processing
+            level: bronze
+            check: has(entity.gdpr.ropa) && entity.gdpr.ropa
+          - name: data-in-eu
+            level: silver
+            check: has(entity.gdpr.euResidency) && entity.gdpr.euResidency
+  pdpa:
+    owner: apac-privacy
+    version: 2012.1.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: pdpa
+          fields: {dpoNamed: {type: boolean}}
+          map:
+          - from: deploy/pdpa
+            id: "'service:' + record.service"
+            set: "{'dpoNamed': record.dpo}"
+      scorecards:
+        - name: pdpa
+          kind: Service
+          levels: [bronze]
+          appliesTo: "'apac' in entity.regions"
+          rules:
+          - name: dpo-named
+            level: bronze
+            check: has(entity.pdpa.dpoNamed) && entity.pdpa.dpoNamed
+  ccpa:
+    owner: amer-privacy
+    version: 2020.1.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ccpa
+          fields: {optOut: {type: boolean}}
+          map:
+          - from: deploy/ccpa
+            id: "'service:' + record.service"
+            set: "{'optOut': record.optOut}"
+      scorecards:
+        - name: ccpa
+          kind: Service
+          levels: [bronze]
+          appliesTo: "'amer' in entity.regions"
+          rules:
+          - name: do-not-sell-link
+            level: bronze
+            check: has(entity.ccpa.optOut) && entity.ccpa.optOut
+world:
+  deploy/service:
+    - {name: checkout, regions: [emea, apac, amer]}
+    - {name: checkout-web, regions: [emea, apac, amer]}
+    - {name: loyalty, regions: [emea]}
+    - {name: rewards-jp, regions: [apac]}
+  deploy/gdpr:
+    - {service: checkout, ropa: true, residency: true}
+    - {service: checkout-web, ropa: true, residency: true}
+    - {service: loyalty, ropa: true, residency: false}
+  deploy/pdpa:
+    - {service: checkout, dpo: true}
+    - {service: checkout-web, dpo: true}
+  deploy/ccpa:
+    - {service: checkout, optOut: true}
+    - {service: checkout-web, optOut: true}
+portals:
+  global: {owner: global, include: [catalog]}
+  emea: {owner: emea-privacy, parent: global, include: [catalog, gdpr]}
+  apac: {owner: apac-privacy, parent: global, include: [catalog, pdpa]}
+  amer: {owner: amer-privacy, parent: global, include: [catalog, ccpa]}
+assert:
+  - name: each office scores only services in its region
+    expect: >-
+      portals.emea.scores.gdpr['service:rewards-jp'] == 'skipped' &&
+      portals.apac.scores.pdpa['service:rewards-jp'] == 'none' &&
+      portals.amer.scores.ccpa['service:loyalty'] == 'skipped'
+  - name: residency is a GDPR silver gap for loyalty only
+    expect: >-
+      portals.emea.scores.gdpr['service:loyalty'] == 'bronze' &&
+      portals.emea.scores.gdpr['service:checkout'] == 'silver'
+  - name: >-
+      one global service carries three regions' evidence, each owned by its
+      office
+    expect: >-
+      views.global.catalog.Service['service:checkout'].fields.gdpr.ropa &&
+      views.global.catalog.Service['service:checkout'].fields.pdpa.dpoNamed &&
+      views.global.catalog.Service['service:checkout'].fields.ccpa.optOut &&
+      views.global.catalog.Service['service:checkout'].provenance['pdpa.dpoNamed']
+      == 'apac'
+  - name: no coordination needed between the three offices
+    expect: >-
+      views.global.findings.size() == 0 && views.global.terms.Service.meaning
+      == 'inherited'

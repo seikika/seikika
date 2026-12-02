@@ -13,6 +13,12 @@
 > combined catalog, scores, campaigns, tracks, and action forms with source labels. See the
 > [organization federation example](../../examples/github-org-federation/README.md).
 
+> **One kind, many owners (D01M8W1HS7H5R80QYAAWY2MXASE):** teams extend a kind they don't own
+> under their own namespace, and the parent where catalogs meet declares whether a word is
+> shared or distinct. `validate --tree` reports collisions, namespace clashes, version skew and
+> breaking changes. Sixteen organization structures test it. See
+> [enterprise federation](./enterprise-federation.md).
+
 > **Report composition and catalog identity (D01M8FRFDEKE0F5XHG7ZSNEJ9S8):** the parent can
 > also stage complete report artifacts at build time. Source paths qualify the data, and the
 > parent can explicitly alias a child observation to one canonical catalog entity. See the

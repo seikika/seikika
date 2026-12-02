@@ -4,8 +4,10 @@
 //! snapshots and authorization tuples, personal access tokens, action runs, and spent confirmation
 //! tokens.
 
+#[cfg(feature = "postgres")]
 pub mod pg;
 
+#[cfg(feature = "postgres")]
 pub use pg::{PgStore, Publication, PublicationHead};
 
 use serde::{Deserialize, Serialize};

@@ -26,7 +26,7 @@ seikika-expr.workspace = true
 seikika-model.workspace = true
 seikika-derive.workspace = true
 seikika-exec.workspace = true
-seikika-store.workspace = true
+seikika-store = { workspace = true, features = ["postgres"] }
 seikika-api.workspace = true
 seikika-authz.workspace = true
 seikika-connect.workspace = true
@@ -58,3 +58,7 @@ pkg-fmt = "txz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
 pkg-fmt = "zip"
+
+[dev-dependencies]
+seikika-org.workspace = true
+tempfile.workspace = true

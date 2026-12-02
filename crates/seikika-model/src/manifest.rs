@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-/// The complete portal configuration after includes have been merged.
+/// The complete portal configuration after includes have been merged, with kind extensions folded
+/// into the kinds they extend (`crate::extend`).
 #[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", remote = "Self")]
 pub struct Manifest {
     pub api_version: String,
     pub portal: Portal,
@@ -54,6 +55,46 @@ pub struct Manifest {
     pub mcp: Option<Value>,
     #[serde(default)]
     pub tests: Vec<String>,
+    /// Fields other owners add to a kind under their namespace. Already folded into `kinds`; kept
+    /// to describe who owns what. Not serialized, so a serialized manifest never folds twice.
+    #[serde(default, skip_serializing)]
+    pub kind_extensions: Vec<KindExtension>,
+    /// Conflicts found while folding `kind_extensions`; `validate` reports them.
+    #[serde(skip)]
+    pub extension_conflicts: Vec<crate::extend::Conflict>,
+}
+
+impl<'de> Deserialize<'de> for Manifest {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let mut doc = Value::deserialize(d)?;
+        let conflicts = crate::extend::fold(&mut doc);
+        let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
+        m.extension_conflicts = conflicts;
+        Ok(m)
+    }
+}
+
+impl Serialize for Manifest {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Manifest::serialize(self, s)
+    }
+}
+
+/// One `kindExtensions` entry: fields a team owns on a kind another team owns.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KindExtension {
+    /// The kind extended.
+    pub kind: String,
+    /// The extension's namespace on the kind: its fields read as `entity.<namespace>.<field>`.
+    pub namespace: String,
+    /// Who owns the namespace.
+    pub owner: Option<String>,
+    /// What the extension is for.
+    pub description: Option<String>,
+    /// The extension's fields, without the namespace.
+    #[serde(default)]
+    pub fields: BTreeMap<String, Field>,
 }
 
 /// `federation:` (docs/design/federated-actions.md §5).
@@ -74,6 +115,13 @@ pub struct Federation {
     /// Parent-approved equivalences between a child catalog record and a parent record.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub catalog_aliases: Vec<CatalogAlias>,
+    /// What words mean across this portal and the portals below it: `shared` concepts merge,
+    /// `distinct` homonyms stay apart (`crate::vocabulary`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub terms: BTreeMap<String, crate::vocabulary::TermDecl>,
+    /// An undeclared collision is an error rather than a warning.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub strict_terms: bool,
     /// The relation a caller needs on a child portal entity (default `can_run_actions`).
     pub permission: Option<String>,
     /// How a parent may dispatch this portal's actions: `{type: local}` or `{type: github-workflow, …}`.
@@ -215,6 +263,12 @@ pub struct Connector {
 #[serde(rename_all = "camelCase")]
 pub struct Kind {
     pub name: String,
+    /// Who owns the kind's meaning: its base fields and identity. Others extend it by namespace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// `false` closes the kind to `kindExtensions`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extensible: Option<bool>,
     /// The name readers see; reports fall back to the kind name split into words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -244,6 +298,12 @@ pub struct Field {
     pub authority: Option<Authority>,
     /// What the field means, for people and agents.
     pub description: Option<String>,
+    /// The extension namespace that added this field (`ci` for `ci.pipeline`), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
+    /// The owner of the extension that added this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
 }
 
 /// Configuration for resolving an authoritative field value.
@@ -281,6 +341,9 @@ pub struct Sources {
 pub struct MapRule {
     pub from: String,
     pub source: Option<String>,
+    /// The extension namespace whose fields this rule sets: derive prefixes each key it sets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
     pub id: String,
     pub set: String,
     #[serde(default)]

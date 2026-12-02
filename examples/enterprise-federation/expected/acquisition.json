@@ -1,0 +1,88 @@
+{
+  "assertions": 9,
+  "portals": {
+    "ci-platform": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:acme/commerce/catalog-api": "bronze",
+          "service:acme/commerce/checkout-api": "gold",
+          "service:acme/commerce/checkout-web": "silver",
+          "service:acme/commerce/storefront": "none",
+          "service:acme/platform/deploy-api": "gold"
+        }
+      },
+      "valid": true
+    },
+    "commerce": {
+      "diagnostics": [],
+      "scores": {
+        "ci-baseline": {
+          "service:acme/commerce/catalog-api": "bronze",
+          "service:acme/commerce/checkout-api": "gold",
+          "service:acme/commerce/checkout-web": "silver",
+          "service:acme/commerce/storefront": "none"
+        },
+        "design-system": {
+          "service:acme/commerce/catalog-api": "skipped",
+          "service:acme/commerce/checkout-api": "skipped",
+          "service:acme/commerce/checkout-web": "gold",
+          "service:acme/commerce/storefront": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "design-system": {
+      "diagnostics": [],
+      "scores": {
+        "design-system": {
+          "service:acme/commerce/catalog-api": "skipped",
+          "service:acme/commerce/checkout-api": "skipped",
+          "service:acme/commerce/checkout-web": "gold",
+          "service:acme/commerce/storefront": "bronze",
+          "service:acme/platform/deploy-api": "skipped"
+        }
+      },
+      "valid": true
+    },
+    "enterprise": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "kumo": {
+      "diagnostics": [],
+      "scores": {
+        "kumo-delivery": {
+          "workload:billing": "none",
+          "workload:dashboard": "bronze",
+          "workload:ingest": "silver"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "enterprise": {
+      "catalog": {
+        "Service": [
+          "service:acme/commerce/catalog-api",
+          "service:acme/commerce/checkout-api",
+          "service:acme/commerce/checkout-web",
+          "service:acme/commerce/storefront",
+          "service:acme/platform/deploy-api",
+          "workload:billing",
+          "workload:dashboard",
+          "workload:ingest"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [
+        "info term.steward Service"
+      ],
+      "terms": {
+        "Service": "shared [\"self\",\"ci-platform\",\"commerce\",\"design-system\",\"kumo\"]"
+      }
+    }
+  }
+}

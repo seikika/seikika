@@ -304,6 +304,48 @@ fn missing_decisions(text: &str, known: &BTreeSet<String>, rel: &str) -> Vec<Str
     missing
 }
 
+fn kinds_of(t: &Value) -> Vec<&str> {
+    t["kind"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect()
+}
+
+/// A package's target kinds (`lib` for any library crate type, `bin`) and its entry file: the
+/// library root, else the first binary's.
+fn crate_targets(p: &Value) -> (BTreeSet<&str>, Option<PathBuf>) {
+    let targets: Vec<&Value> = p["targets"].as_array().into_iter().flatten().collect();
+
+    let kinds = targets
+        .iter()
+        .flat_map(|t| kinds_of(t))
+        .filter_map(|k| {
+            if library_kind(k) {
+                Some("lib")
+            } else {
+                (k == "bin").then_some("bin")
+            }
+        })
+        .collect();
+    let entry = targets
+        .iter()
+        .find(|t| kinds_of(t).into_iter().any(library_kind))
+        .or_else(|| targets.iter().find(|t| kinds_of(t).contains(&"bin")))
+        .and_then(|t| t["src_path"].as_str())
+        .map(PathBuf::from);
+    (kinds, entry)
+}
+
+/// Cargo target kinds that build a library (`crate-type = ["cdylib", "rlib"]` lists two).
+fn library_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "lib" | "rlib" | "dylib" | "cdylib" | "staticlib" | "proc-macro"
+    )
+}
+
 /// Relative Markdown links in `text` (the document at `rel`): how many, and the targets that don't
 /// resolve to a file. A target resolves as a reader would follow it: as written, or as a page
 /// (`x.md`, `x.mdx`, `x/index.md`, `x/README.md`). A link starting with `/` is relative to the
@@ -696,32 +738,7 @@ impl Workspace {
                 .unwrap_or(&dir)
                 .to_string_lossy()
                 .into_owned();
-            let kinds: BTreeSet<&str> = p["targets"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .flat_map(|t| t["kind"].as_array().into_iter().flatten())
-                .filter_map(Value::as_str)
-                .filter(|k| matches!(*k, "lib" | "bin"))
-                .collect();
-            let entry = p["targets"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .find(|t| {
-                    t["kind"]
-                        .as_array()
-                        .is_some_and(|k| k.contains(&json!("lib")))
-                })
-                .or_else(|| {
-                    p["targets"].as_array().into_iter().flatten().find(|t| {
-                        t["kind"]
-                            .as_array()
-                            .is_some_and(|k| k.contains(&json!("bin")))
-                    })
-                })
-                .and_then(|t| t["src_path"].as_str())
-                .map(PathBuf::from);
+            let (kinds, entry) = crate_targets(p);
             let deps = p["dependencies"].as_array().cloned().unwrap_or_default();
             let normal = |d: &&Value| d["kind"].is_null();
             let internal: BTreeSet<&str> = deps
@@ -1912,5 +1929,16 @@ mod decision_ids {
         );
         assert!(missing_decisions("cites D999", &known, "docs/decisions/README.md").is_empty());
         let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod library_kinds {
+    #[test]
+    fn every_library_crate_type_is_a_library() {
+        for kind in ["lib", "rlib", "cdylib", "staticlib", "dylib", "proc-macro"] {
+            assert!(super::library_kind(kind), "{kind}");
+        }
+        assert!(!super::library_kind("bin") && !super::library_kind("test"));
     }
 }

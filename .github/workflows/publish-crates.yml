@@ -72,7 +72,10 @@ jobs:
       - name: Verify the crates.io archives and downstream SDK
         env: {CARGO_PROFILE_DEV_DEBUG: "0", CARGO_INCREMENTAL: "0"}
         run: |
-          cargo package --workspace --locked --allow-dirty
+          # Unpublished members (publish = false), such as the playground engine, aren't packaged.
+          mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
+            jq -r '.packages[] | select(.publish == []) | .name')
+          cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
           python3 scripts/check-crates-release.py sdk target/package
       - name: Preserve the verified embedded assets
         if: needs.gate.outputs.publish == 'true'

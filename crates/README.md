@@ -22,6 +22,8 @@ from the repository root.
 | [seikika-exec](seikika-exec/README.md) | Runs Seikika self-service actions. |
 | [seikika-expr](seikika-expr/README.md) | Checks and evaluates Common Expression Language (CEL) expressions for Seikika manifests and catalog queries. |
 | [seikika-model](seikika-model/README.md) | Defines and validates the portal manifest, which is the configuration that tells Seikika what to collect, map, and check. |
+| [seikika-org](seikika-org/README.md) | Runs organization scenarios: many portals composed in memory, with their federated vocabulary, scores and assertions. |
+| [seikika-org-wasm](seikika-org-wasm/README.md) | Compiles the organization scenario harness to WebAssembly for the federation playground. |
 | [seikika-secrets](seikika-secrets/README.md) | Resolves connector secret references when a portal runs. |
 | [seikika-store](seikika-store/README.md) | Stores raw connector records and values that Seikika manages. |
 | [seikika-telemetry](seikika-telemetry/README.md) | Sets up telemetry and exposes metrics. |

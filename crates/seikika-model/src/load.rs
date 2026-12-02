@@ -340,6 +340,19 @@ fn merge(
     }
 }
 
+/// Merge `doc` into `document` with the `include` rules, for sources held in memory (the org
+/// scenario harness and the browser playground). `a` and `file` label the two sides of a conflict.
+pub fn merge_document(
+    document: &mut Value,
+    doc: Value,
+    a: &str,
+    file: &str,
+) -> Result<Vec<Origin>, LoadError> {
+    let mut origins = Vec::new();
+    merge_file(document, doc, a, file, &mut origins)?;
+    Ok(origins)
+}
+
 /// Merge one included document into `document`, recording where its values landed.
 fn merge_file(
     document: &mut Value,
