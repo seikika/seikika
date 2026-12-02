@@ -98,5 +98,44 @@
       "$description": "Duration when prefers-reduced-motion is reduce. Non-essential motion uses this.",
       "$value": { "value": 0, "unit": "ms" }
     }
+  },
+  "component": {
+    "cascade-select": {
+      "surface": {
+        "$type": "color",
+        "$description": "Trigger and panel surface. Aliases color.card. No separate dark value: color.card already changes with the color scheme.",
+        "$value": "{color.card}"
+      },
+      "text": {
+        "$type": "color",
+        "$description": "Item and trigger text. Aliases color.fg.",
+        "$value": "{color.fg}"
+      },
+      "muted": {
+        "$type": "color",
+        "$description": "Placeholder, label, and disabled option text. Aliases color.muted.",
+        "$value": "{color.muted}"
+      },
+      "border": {
+        "$type": "color",
+        "$description": "Trigger and panel border. Aliases color.line.",
+        "$value": "{color.line}"
+      },
+      "highlight": {
+        "$type": "color",
+        "$description": "Highlighted option surface. Aliases color.accent-bg.",
+        "$value": "{color.accent-bg}"
+      },
+      "selected": {
+        "$type": "color",
+        "$description": "Selected option text, paired with a check mark. Aliases color.accent.",
+        "$value": "{color.accent}"
+      },
+      "danger": {
+        "$type": "color",
+        "$description": "Invalid trigger border. Aliases color.danger.",
+        "$value": "{color.danger}"
+      }
+    }
   }
 }

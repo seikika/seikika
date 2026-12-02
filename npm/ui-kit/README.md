@@ -96,6 +96,14 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text.
 
+### `@seikika/ui/components/CascadeSelect.vue`
+
+Pass `label` and `nodes`. Each node has a `label`, a `value`, and optional `children`. A node with children opens the next column. Set `disabled` on a node to keep it visible and skip it. `modelValue` is the selected paths, each path a list of values from the root to a leaf. `multiple` keeps the list open for another path. `error` is the recovery text for an invalid field. `placeholder` shows before a path is chosen. An empty `nodes` list says "No options."
+
+The component is the Zag.js cascade-select machine with Seikika markup. The columns use `--cascade-surface`, `--cascade-text`, `--cascade-muted`, `--cascade-border`, `--cascade-highlight`, `--cascade-selected`, and `--cascade-danger`, which alias the semantic colors. Use a native select for a short flat list. The catalog grid uses this for a property and then one of its values.
+
+`CascadeNode` is exported from `@seikika/ui/cascade-select`.
+
 ### `@seikika/ui/components/DataGrid.vue`
 
 Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.

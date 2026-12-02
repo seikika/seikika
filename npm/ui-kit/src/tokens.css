@@ -157,3 +157,167 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Cascade select. Component tokens alias the semantic colors on the themed root,
+   so a dark color scheme recomputes them with the dark semantic values. */
+.seikika-ui {
+  --cascade-surface: var(--color-card);
+  --cascade-text: var(--color-fg);
+  --cascade-muted: var(--color-muted);
+  --cascade-border: var(--color-line);
+  --cascade-highlight: var(--color-accent-bg);
+  --cascade-selected: var(--color-accent);
+  --cascade-danger: var(--color-danger);
+}
+
+.sk-cascade {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="label"] {
+  color: var(--cascade-muted);
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="control"] {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="trigger"] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  color: var(--cascade-text);
+  background: var(--cascade-surface);
+  border: 1px solid var(--cascade-border);
+  border-radius: var(--radius-section);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="trigger"][data-placeholder-shown],
+.sk-cascade [data-scope="cascade-select"][data-part="trigger"][data-disabled] {
+  color: var(--cascade-muted);
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="trigger"][data-disabled] {
+  cursor: not-allowed;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="trigger"][data-invalid] {
+  border-color: var(--cascade-danger);
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="value-text"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="clear-trigger"] {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  color: var(--cascade-text);
+  background: var(--cascade-surface);
+  border: 1px solid var(--cascade-border);
+  border-radius: var(--radius-section);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sk-cascade [data-scope="cascade-select"][data-part="clear-trigger"][hidden] {
+  display: none;
+}
+
+.sk-cascade-positioner {
+  z-index: 30;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="content"] {
+  display: flex;
+  align-items: stretch;
+  max-width: min(36rem, calc(100vw - 1rem));
+  background: var(--cascade-surface);
+  color: var(--cascade-text);
+  border: 1px solid var(--cascade-border);
+  border-radius: var(--radius-section);
+  box-shadow: var(--shadow);
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="content"][hidden] {
+  display: none;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="list"] {
+  margin: 0;
+  padding: var(--space-1);
+  min-width: 11rem;
+  max-width: 16rem;
+  max-height: min(18rem, 70vh);
+  overflow: auto;
+  list-style: none;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="list"] + [data-scope="cascade-select"][data-part="list"] {
+  border-inline-start: 1px solid var(--cascade-border);
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--space-1);
+  cursor: pointer;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item"][data-highlighted] {
+  background: var(--cascade-highlight);
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item"][data-state="checked"] {
+  color: var(--cascade-selected);
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item"][data-disabled] {
+  color: var(--cascade-muted);
+  cursor: not-allowed;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item-text"] {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-cascade-branch,
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item-indicator"] {
+  flex: none;
+}
+
+.sk-cascade-positioner [data-scope="cascade-select"][data-part="item-indicator"][hidden] {
+  display: none;
+}
+
+.sk-cascade-empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--cascade-muted);
+  font-size: var(--font-size-label);
+}

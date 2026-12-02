@@ -122,6 +122,26 @@ const contracts = {
     await page.getByText("Operations unavailable", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).waitFor();
   },
+  "design-system-cascade-select--keyboard": async (page) => {
+    const trigger = page.getByRole("combobox", { name: "Location" });
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.getByRole("listbox", { name: "Location" }).waitFor();
+    await page.getByRole("option", { name: "North America" }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("option", { name: "Canada" }).waitFor();
+    await page.keyboard.press("Enter");
+    await page.getByText("Selected North America / Canada").waitFor();
+  },
+  "design-system-cascade-select--disabled-options": async (page) => {
+    const closed = page.getByRole("option", { name: "Closed" });
+    assert.equal(await closed.getAttribute("aria-disabled"), "true");
+    // Playwright skips an aria-disabled option. Force the click to show it does not select.
+    await closed.click({ force: true });
+    await page.getByText("Selected nothing").waitFor();
+    await page.getByRole("option", { name: "Open" }).click();
+    await page.getByText("Selected Open").waitFor();
+  },
   "pages-relationships--team-ownership": async page => {
     const nav = page.getByRole("navigation", { name: "Federation explorer" });
     const scope = nav.getByRole("combobox", { name: "Federation scope" });
@@ -134,8 +154,10 @@ const contracts = {
     await scope.selectOption(child);
     await nav.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
     await nav.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
-    await nav.getByRole("combobox", { name: "Filter by" }).selectOption("field:assessorName");
-    await nav.getByRole("combobox", { name: "Value", exact: true }).selectOption("Ada");
+    const filter = nav.getByRole("combobox", { name: "Filter by" });
+    await filter.click();
+    await page.getByRole("option", { name: "assessorName", exact: true }).click();
+    await page.getByRole("option", { name: "Ada", exact: true }).click();
     await nav.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
     await nav.getByRole("button", { name: "Assessment", exact: true }).press("Space");
     await nav.getByRole("button", { name: "Ada", exact: true }).waitFor();

@@ -2,7 +2,7 @@
 
 Tokens and the brand mark for Seikika. Page components stay in `@seikika/ui`, the portal, the report, and the site. They read CSS variables. They do not carry their own palette.
 
-This package stores the token documents. The CSS sheet that applies them ships in `@seikika/ui`. It is not a component factory. Interaction machines stay out until a component needs one.
+This package stores the token documents. The CSS sheet that applies them ships in `@seikika/ui`. It is not a component factory. The cascade select is the first Zag.js machine, and it ships in `@seikika/ui` because the public package cannot depend on this private one.
 
 ## Layers
 
@@ -27,6 +27,6 @@ This package stores the token documents. The CSS sheet that applies them ships i
 
 1. If it only needs paint, add a class in `@seikika/ui` `src/tokens.css` that uses the variables, and a story in `npm/report-ui/stories/` with the token values written in the story source.
 2. If it is a page or a catalog view, add it to `@seikika/ui` or the app that owns the page. Do not add a hex accent there.
-3. Add a Zag.js machine only when the component needs a focus trap or a composite widget such as a dialog, menu, or listbox. The first-party UI does not have one of those yet, so this package does not depend on Zag.
+3. Add a Zag.js machine only when the component needs a composite widget such as a dialog, menu, or listbox. The cascade select is that listbox for a path of choices. Depend on Zag from `@seikika/ui`, not from this package.
 
-Run `pnpm --filter @seikika/design check` after editing a token. The check fails if the CSS or the design-kit story drifts from the JSON.
+Run `pnpm --filter @seikika/design check` after editing a token. The check fails if the CSS, the design-kit story, or the cascade-select story drifts from the JSON.
