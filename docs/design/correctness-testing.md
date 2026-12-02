@@ -62,8 +62,11 @@ based on workflow steps and test conventions. `review-testing` is advisory and
 asks an agent to read the tests, specifications and CI steps for risk coverage,
 meaningful oracles and reliable execution. The review distinguishes failed,
 uncertain, missing and stale evidence. Changes to the declaration or its
-listed files invalidate a review. List critical fixtures and dependencies in
-the contract when a change to those files would invalidate the conclusions.
+listed specification, implementation, tests and fixtures invalidate a review.
+The shared CI workflow does not: every contract names it, so any CI edit would
+stale them all. Whether CI still runs the tests is checked by `notInCi`
+instead (D01M8T5JVWYE01JCDHEEK56YB71). List critical fixtures and dependencies
+in the contract when a change to those files would invalidate the conclusions.
 
 Use `seikika assess brief testing-contract:<id> --portal .seikika` and
 `seikika assess check .seikika` for review. Run the cited suite, record

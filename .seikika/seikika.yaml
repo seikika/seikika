@@ -242,7 +242,10 @@ connectors:
         - kind: testing-contract
           globs: [.seikika/testing/*.yaml]
           paths: [specification, implementation, tests, fixtures, ci]
-          hashPaths: [specification, implementation, tests, fixtures, ci]
+          # Not `ci`: one workflow serves every contract, so any CI edit would stale them all.
+          # `notInCi` (ci-discovers-tests) still fails a test no workflow runs
+          # (D01M8T5JVWYE01JCDHEEK56YB71).
+          hashPaths: [specification, implementation, tests, fixtures]
           ci: [tests]
         - kind: storybook-review
           globs: [.seikika/storybook/*.yaml]
