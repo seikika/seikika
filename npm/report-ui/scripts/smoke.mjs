@@ -247,7 +247,7 @@ try {
       await page.getByRole("button", { name: "View source fields" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent === "Inventory fields");
       await page.getByRole("tab", { name: "Assessments", exact: true }).click();
-      await page.locator(".assessment-runs li").filter({ hasText: "Published by Seikika for Seikika" }).first().getByRole("link").click();
+      await page.locator(".assessment-runs tr").filter({ hasText: "Seikika for Seikika" }).getByRole("link").first().click();
       await page.getByRole("link", { name: "Publication details for Seikika for Seikika" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent?.includes("Artifact SHA-256"));
     }
