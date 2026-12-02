@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check the files CI regenerates and diffs, before pushing. Each check mirrors a step in
-# .github/workflows/ci.yml; a mismatch there fails a job after the push.
+# .github/workflows/ci.yml or pages.yml; a mismatch there fails a job after the push.
 #
 #   scripts/check-generated.sh          check; exit 1 and list the stale files
 #   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
@@ -74,6 +74,17 @@ skill .seikika/writing-skill.json .agents/skills/write-seikika-docs/SKILL.md
 for domain in package schema; do
   skill ".seikika/edit-$domain/recipe.json" ".agents/skills/edit-seikika-$domain/SKILL.md"
 done
+
+# The site's CLI reference, fingerprinted against the binary's command tree (pages workflow).
+if (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs >"$tmp/cli" 2>&1); then
+  echo "ok      npm/site/src/data/cli-catalog.fingerprint.json"
+elif $write; then
+  (cd npm/site && SEIKIKA_BIN="$OLDPWD/$seikika" node scripts/check-cli-docs.mjs --write >/dev/null)
+  echo "wrote   npm/site/src/data/cli-catalog.fingerprint.json"
+else
+  stale+=("npm/site/src/data/cli-catalog.fingerprint.json")
+  echo "STALE   npm/site/src/data/cli-catalog.fingerprint.json (regenerate: pnpm --dir npm/site generate:cli-docs)"
+fi
 
 # YAML formatting (D97), on the files CI checks.
 mapfile -t yaml < <(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
