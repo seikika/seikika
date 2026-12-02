@@ -94,6 +94,16 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text.
 
+### `@seikika/ui/components/DataGrid.vue`
+
+Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
+
+`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. The grid mounts only the rows near that scrollport. The column menu adds, hides, reorders, pins, and groups columns. Header grips reorder with the pointer or the left and right arrow keys. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
+
+### `@seikika/ui/data-grid`
+
+`DataGridColumn` is the column definition passed to `DataGrid`. `DataGridAggregate` is `count` or `sum-series`.
+
 ### `@seikika/ui/components/RelationTable.vue`
 
 Pass a forest of `rows` and a descriptive `caption`. Each branch is a keyboard-operable disclosure inside a native table. Set `expandRoots` to show the first level on entry. Supply `countLabel` for a numeric column and `seriesLabel` for dated bins. Include the units and window in the series label. All rows share a vertical scale. Missing observations display a dash. The table progressively reveals long lists.

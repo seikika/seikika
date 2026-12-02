@@ -8,8 +8,19 @@
   "repository": { "type": "git", "url": "https://github.com/seikika/seikika.git", "directory": "npm/ui-kit" },
   "publishConfig": { "access": "public" },
   "files": ["src"],
-  "exports": { "./components/*.vue": "./src/*.vue", "./theme.css": "./src/theme.css", "./entity": "./src/entity.ts", "./relations": "./src/relations.ts", "./hierarchy": "./src/hierarchy.ts" },
+  "exports": {
+    "./components/*.vue": "./src/*.vue",
+    "./theme.css": "./src/theme.css",
+    "./entity": "./src/entity.ts",
+    "./relations": "./src/relations.ts",
+    "./hierarchy": "./src/hierarchy.ts",
+    "./data-grid": "./src/data-grid.ts"
+  },
   "scripts": { "check": "vue-tsc --noEmit" },
   "peerDependencies": { "vue": "^3.5.0" },
+  "dependencies": {
+    "@tanstack/vue-table": "^9.3.1",
+    "@tanstack/vue-virtual": "^3.13.57"
+  },
   "devDependencies": { "typescript": "5.9.3", "vue": "^3.5.0", "vue-tsc": "^3.0.0" }
 }
