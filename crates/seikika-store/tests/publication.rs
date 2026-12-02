@@ -426,3 +426,29 @@ async fn reconciliation_skips_terminal_and_other_portal_records() {
     assert_eq!(ids, [json!("run_local_observe")]);
     assert_eq!(db.portal_runs("history", false).await.unwrap().len(), 3);
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_observation_time_round_trips_beside_the_data() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let observed = json!({"type": "record", "kind": "document", "externalId": "observed-test",
+        "data": {"v": 1}, "observed_at": "2026-12-02T12:00:05Z"});
+    let unobserved =
+        json!({"type": "record", "kind": "document", "externalId": "unobserved-test", "data": {}});
+    db.ingest("observed-test", &[observed, unobserved])
+        .await
+        .unwrap();
+    let snapshot = db.snapshot().await.unwrap();
+    let find = |id: &str| {
+        snapshot
+            .records
+            .iter()
+            .find(|r| r.connector == "observed-test" && r.external_id == id)
+            .unwrap()
+            .clone()
+    };
+    let record = find("observed-test");
+    assert_eq!(record.observed_at.as_deref(), Some("2026-12-02T12:00:05Z"));
+    assert_eq!(record.data, json!({"v": 1}));
+    assert_eq!(find("unobserved-test").observed_at, None);
+}
