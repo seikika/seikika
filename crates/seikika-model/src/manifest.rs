@@ -509,6 +509,23 @@ pub struct Criterion {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub evidence_fields: Vec<String>,
+    /// Representative cases with the verdict each should get. A passing and a failing example
+    /// show assessors where the criterion draws its line; they are calibration fixtures, not
+    /// assessments, so they don't change the rubric's hash.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<CriterionExample>,
+}
+
+/// One representative case for a criterion and the verdict it should get.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CriterionExample {
+    /// `pass` or `fail`.
+    pub verdict: String,
+    /// The situation, described so an assessor can recognise it in a real subject.
+    pub case: String,
+    /// Why that situation gets this verdict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// A scorecard check and its optional evidence, measure, and guidance.

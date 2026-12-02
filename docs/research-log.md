@@ -701,3 +701,15 @@ passed 23 assertions and the OpenFGA tests (3/3 tests, 16/16 checks, 3/3 list-ob
 unchanged manifest reported "No changes", and the `has-tests` rule brief returned its rubric. All
 52 operator skills passed `skills-ref validate`. The 15 evaluation cases are authored fixtures, not
 results of paired agent runs; their effectiveness and routing accuracy remain unmeasured.
+
+## Rubric fixture examples (2026-12-02)
+
+`meta-rubric`'s `discriminates` now reads a passing and a failing example per criterion from the
+rubric (D01M8T3DM5SCP2P655X354E65MY). Adding `examples:` to all 39 criteria of the 10 rubrics in
+`.seikika` and the first-party packages left every rubric hash unchanged: `seikika assess check`
+reported no assessment made stale by the examples. The manifest schema accepted a criterion with a
+pass and a fail example and rejected a blank `case`, a missing `case`, `verdict: unsure` and an
+unknown key. The YAML example on the public assessments page validated. `pnpm verify:package`
+passed every stage for `meta-scoring` and `release-retrospective`. The browser stage needed
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` here because the pinned Playwright expected a different Chromium
+build than this container provides.

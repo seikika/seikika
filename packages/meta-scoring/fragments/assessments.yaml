@@ -377,6 +377,15 @@ rubrics:
       guidance: >-
         Open each cited file, decision or number. Fail when a cited source
         doesn't say what the reason claims.
+      examples:
+      - verdict: pass
+        case: Each reason cites a file whose code does what the reason says.
+        reason: Every cited source supports its verdict.
+      - verdict: fail
+        case: >-
+          A verdict cites the manifest for a per-repository condition that the
+          cited rule never checks.
+        reason: The source does not say what the reason claims.
     - name: complete
       question: >-
         Did the assessment get every criterion right, missing no failure the
@@ -384,6 +393,17 @@ rubrics:
       guidance: >-
         Fail and name the criterion that should have failed or been unsure, with
         the evidence.
+      examples:
+      - verdict: pass
+        case: >-
+          The review finds the same failures as the assessment, plus nothing the
+          sources show it missed.
+        reason: No criterion should have failed or been unsure.
+      - verdict: fail
+        case: >-
+          The assessment passes measures-intent although the rule's stated intent
+          covers only list membership.
+        reason: A criterion that should have failed or been unsure passed.
     - name: reproducible
       question: >-
         Would a second assessor, reading the same sources, reach the same
@@ -391,6 +411,17 @@ rubrics:
       guidance: >-
         Unsure when a verdict rests on taste rather than on something the
         sources state.
+      examples:
+      - verdict: pass
+        case: >-
+          A second assessor tracing the same calls and tests reaches the same
+          verdicts.
+        reason: The verdicts rest on what the sources state.
+      - verdict: fail
+        case: >-
+          A second assessor reading the same rule and rationale reaches a
+          different measures-intent verdict.
+        reason: The verdict depends on the assessor, not the sources.
     - name: actionable
       question: >-
         Would following the suggestions change the verdicts they are attached
@@ -398,3 +429,14 @@ rubrics:
       guidance: >-
         Fail when a suggestion improves something else (another rule, the
         scorecard) but leaves this entity's verdict as it is.
+      examples:
+      - verdict: pass
+        case: >-
+          The suggestion names the interface that would remove the internal
+          imports behind the failing verdict.
+        reason: Following it would change that verdict.
+      - verdict: fail
+        case: >-
+          A fail carries no corrective suggestion, or one that improves a sibling
+          rule while this entity keeps failing.
+        reason: Following the suggestion would leave the verdict as it is.

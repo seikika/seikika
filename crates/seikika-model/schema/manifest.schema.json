@@ -167,6 +167,20 @@
                 },
                 "guidance": {
                   "type": "string"
+                },
+                "examples": {
+                  "type": "array",
+                  "description": "Representative cases with the verdict each should get: calibration fixtures that show where the criterion draws its line. meta-rubric's discriminates rule asks for a passing and a failing example. They are not assessments and don't change the rubric's hash.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["verdict", "case"],
+                    "properties": {
+                      "verdict": {"enum": ["pass", "fail"], "description": "The verdict an assessor should give this case."},
+                      "case": {"type": "string", "pattern": "\\S", "description": "The situation, described so an assessor can recognise it in a real subject."},
+                      "reason": {"type": "string", "description": "Why the case gets this verdict."}
+                    }
+                  }
                 }
               }
             }

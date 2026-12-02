@@ -68,15 +68,50 @@ rubrics:
         Cite observed timing, retries or repairs and explain the operator
         experience. A difficult release can earn pass for a candid account.
       evidenceFields: [source, openedAt, mergedAt, delivery]
+      examples:
+      - verdict: pass
+        case: >-
+          The account cites the publication runs, the repair PRs before them, and
+          says waiting for human approval was intended.
+        reason: >-
+          It cites observed timing and repairs and explains the operator
+          experience.
+      - verdict: fail
+        case: >-
+          The retrospective says the release went fine without citing a run, retry
+          or repair.
+        reason: Nothing observed supports the account.
     - name: next-release
       question: What should we repeat or change on the next release, and why?
       guidance: >-
         Name an owner for an action or explain why continuing the current
         practice makes sense.
       evidenceFields: [revision, delivery]
+      examples:
+      - verdict: pass
+        case: >-
+          It keeps the approval and consumer smoke checks and names who compares
+          repair PRs with the previous release before proposing a faster check.
+        reason: An action with an owner and a reason.
+      - verdict: fail
+        case: It says the team should improve releases next time.
+        reason: No owner, no specific action and no reason to continue current practice.
     - name: prior-learning
       question: Did the previous improvement help this release?
       guidance: >-
         Cite the previous action and its outcome, or explain why comparison is
         unavailable.
       evidenceFields: [source, delivery]
+      examples:
+      - verdict: pass
+        case: >-
+          It cites the previous release's upload-recovery repair and explains that
+          this release's clean first attempt did not exercise recovery.
+        reason: >-
+          It cites the previous action and its outcome, or why comparison is
+          unavailable.
+      - verdict: fail
+        case: >-
+          It says the previous improvement helped without naming that improvement
+          or any outcome.
+        reason: No previous action or outcome is cited.

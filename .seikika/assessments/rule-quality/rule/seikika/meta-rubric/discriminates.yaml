@@ -1,42 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: rule:seikika/meta-rubric/discriminates
 rubric: rule-quality
-subjectHash: da2b4dc1400f
-assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 986bdc35f854
+rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
+assessor: {kind: agent, name: claude-code}
+contributors: [cursor-assessor-03, Codex]
+at: 2026-12-02
 verdicts:
   - criterion: measures-intent
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml asks for three usable
-      assessments and both decisive verdicts for every criterion.
-      crates/seikika-cli/tests/assess.rs shows that unsure does not stand in
-      for fail.
+      D01M8T3DM5SCP2P655X354E65MY defines the rule as every criterion showing
+      its boundary with a passing and a failing fixture. rubric_record in
+      crates/seikika-cli/src/model.rs lists a criterion in oneSided unless its
+      examples include a non-blank pass and fail, and
+      crates/seikika-cli/tests/assess.rs shows real pass and fail assessments
+      no longer satisfy it while examples do.
   - criterion: hard-to-game
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/model.rs rejects ambiguous duplicate files and
-      recorded rubric mismatches but also admits valid files without
-      rubricHash and does not check the current subject hash. A historical
-      verdict may remain in the count.
+      crates/seikika-model/schema/manifest.schema.json requires only a
+      non-blank case, and the reason is optional. Two token examples such as
+      "case: good" and "case: bad" pass the rule without calibrating anyone.
     suggestion: >-
-      Differentiate historical usage from examples with verified current
-      subject and rubric versions, while keeping legacy usage visible.
+      Give examples a lexical floor like guided's (a minimum word count and a
+      reason), or have an assessor apply the rubric to its own examples blind
+      and require the recorded verdicts back.
   - criterion: fix-leads-to-pass
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml directs the assessor to
-      record representative pass and fail examples and improve guidance if
-      assessors remain unsure. crates/seikika-cli/tests/assess.rs exercises
-      the boundary.
+      The fix in packages/meta-scoring/fragments/catalog.yaml says to add
+      examples under each listed criterion in the rubric's YAML with a pass
+      and a fail case, and the evidence names those criteria. Doing that is
+      what clears oneSided in crates/seikika-cli/src/model.rs.
   - criterion: threshold-justified
     verdict: pass
     reason: >-
-      docs/design/thresholds.md now explains why a third example is required
-      and distinguishes sample coverage from agreement among assessors.
+      docs/design/thresholds.md gives one passing and one failing example per
+      criterion as a principle, with the regression it replaced, and cites
+      D01M8T3DM5SCP2P655X354E65MY.
 summary: >-
-  Updated this assessment against the current meta-standard and its
-  retained tests. The original scope and credit are preserved. The
-  remaining finding names a limit that still needs repair.
-rubricHash: 696a7d3fef1c024786016ca0a353e402b5c1a7aaf7644da6825b20e218dc4a96
-contributors: [Codex]
+  The rule now asks for a passing and a failing fixture example per
+  criterion, as the decision states, and its fix leads straight to a pass.
+  The cheapest pass is still two token examples. Reassessed for the new
+  definition; needs an independent review.

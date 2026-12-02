@@ -110,7 +110,7 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
         .criteria
         .iter()
         .map(|c| {
-            let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance});
+            let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance, "examples": c.examples});
             if !r.lifecycle.is_empty() {
                 row["inputHash"] = json!(input_for(c));
                 row["evidenceFields"] = if c.evidence_fields.is_empty() {
@@ -184,6 +184,9 @@ pub fn markdown(b: &Value) -> String {
         if let Some(g) = c["guidance"].as_str() {
             let _ = writeln!(s, "  {g}");
         }
+        for line in example_lines(&c["examples"]) {
+            let _ = writeln!(s, "  {line}");
+        }
     }
     let facts = serde_json::to_string_pretty(&b["facts"]).unwrap_or_default();
     let _ = writeln!(s, "\n## Facts\n\n```json\n{facts}\n```\n");
@@ -202,4 +205,25 @@ pub fn markdown(b: &Value) -> String {
         b["template"].as_str().unwrap_or("")
     );
     s
+}
+
+/// A criterion's calibration examples as brief lines: `Passes: <case> (<reason>)`.
+fn example_lines(examples: &Value) -> Vec<String> {
+    examples
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|example| {
+            let outcome = match example["verdict"].as_str()? {
+                "pass" => "Passes",
+                "fail" => "Fails",
+                _ => return None,
+            };
+            let case = example["case"].as_str()?;
+            Some(match example["reason"].as_str() {
+                Some(reason) => format!("{outcome}: {case} ({reason})"),
+                None => format!("{outcome}: {case}"),
+            })
+        })
+        .collect()
 }

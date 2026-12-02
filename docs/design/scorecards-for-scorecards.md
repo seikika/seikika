@@ -424,7 +424,7 @@ one level, the same way §1's does.
 |---|---|---|---|
 | Rules, scorecards, crates | `review-rule`, `review-scorecard`, `review-crate` (rubrics `rule-quality`, `scorecard-quality`, `crate-design`) | — | No (advisory) |
 | Every assessment | **`meta-assessment`** (deterministic): bronze, every fail or unsure has a `suggestion` and the assessor is named; silver, findings cite something checkable (a path, `D71`, `§4`, a number); gold, every reason does | `Assessment` | Yes (ratchet; new assessments must reach bronze) |
-| Every rubric | **`meta-rubric`** (deterministic, from `rubric` records in `describe portal`): bronze, described and used; silver, every criterion has guidance; gold, three or more assessments and no criterion that all of them passed | `Rubric` | Yes |
+| Every rubric | **`meta-rubric`** (deterministic, from `rubric` records in `describe portal`): bronze, described and used; silver, every criterion has guidance; gold, every criterion has a representative passing and a failing example in the rubric (`examples:`, D01M8T3DM5SCP2P655X354E65MY) | `Rubric` | Yes |
 | Assessments made with other rubrics | **`review-assessment`**, from an agent's assessment against **`assessment-quality`**: supported by its citations, complete, reproducible by a second assessor, suggestions that would change the verdict | `Assessment` | No (advisory) |
 | Assessments made with `assessment-quality` | Only `meta-assessment` | — | **The stop:** `review-assessment` skips them (`appliesTo`) |
 

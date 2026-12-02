@@ -151,6 +151,19 @@ rubrics:
       guidance: >-
         Fail when a plausible high-impact regression has no direct test. Cite
         the case that protects each high-consequence outcome or name the gap.
+      examples:
+      - verdict: pass
+        case: >-
+          Every refusal the contract names (stale preview, unlisted approver,
+          forged grant, rejection) has its own case, each bracketed by a ref
+          comparison.
+        reason: Each high-consequence outcome has a direct test.
+      - verdict: fail
+        case: >-
+          The contract promises a connector cannot inspect sibling credentials,
+          but the tests cover only process memory and environment, not mounted
+          secret files.
+        reason: A plausible high-impact regression has no direct test.
     - name: meaningful-oracles
       question: >-
         Do the assertions distinguish correct outcomes from plausible wrong
@@ -158,6 +171,15 @@ rubrics:
       guidance: >-
         Fail when the test can pass despite a wrong result or unintended side
         effect. Cite the output, state or independent reference it checks.
+      examples:
+      - verdict: pass
+        case: >-
+          A refusal compares the target branch's commit before and after, and
+          planting an unrelated commit makes it fail.
+        reason: The assertion separates the correct outcome from a plausible wrong one.
+      - verdict: fail
+        case: A refusal is checked by searching one file for an address.
+        reason: An unrelated commit to the branch still passes.
     - name: reliable-execution
       question: >-
         Will CI exercise these cases with controlled dependencies and visible
@@ -167,3 +189,14 @@ rubrics:
         unprovisioned services. Cite the workflow step and how it runs the case.
         Mark unsure when the workflow hides execution behind unavailable
         tooling.
+      examples:
+      - verdict: pass
+        case: >-
+          A named CI job builds the binaries and runs the acceptance script
+          directly, with set -e and no external services.
+        reason: CI runs the case and a failure fails the job.
+      - verdict: fail
+        case: >-
+          The test returns early when a required binary is missing, and CI never
+          sets the variable that makes that skip an error.
+        reason: CI can skip the case silently.

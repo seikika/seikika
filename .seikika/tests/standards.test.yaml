@@ -1124,18 +1124,27 @@ assert:
       && score('meta-rubric', 'rubric:seikika/crate-design').level == 'bronze'
       && score('meta-rubric', 'rubric:seikika/crate-design').rules['guided']
       == 'fail' && score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
-  - name: a criterion without both decisive verdicts keeps a rubric from gold
+  - name: >-
+      a criterion without a passing and a failing fixture example keeps a
+      rubric from gold, however many assessments use it
     expect: >-
       score('meta-rubric', 'rubric:seikika/rule-quality').level == 'silver' &&
       score('meta-rubric',
       'rubric:seikika/rule-quality').evidence['discriminates'] ==
-      ['fix-leads-to-pass needs a passing and a failing example'] &&
+      ['fix-leads-to-pass needs a passing and a failing fixture example'] &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['guided'] ==
       'pass' && score('meta-rubric',
       'rubric:demo/sharp').rules['discriminates'] == 'pass' &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['described']
       == 'pass' && score('meta-rubric',
       'rubric:seikika/rule-quality').rules['in-use'] == 'pass'
+  - name: >-
+      a rubric with fixture examples for every criterion needs only one
+      assessment for gold
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').level == 'gold' &&
+      score('meta-rubric', 'rubric:demo/calibrated').rules['discriminates'] ==
+      'pass'
   - name: >-
       assessments are reviewed against assessment-quality, and the reviews are
       not

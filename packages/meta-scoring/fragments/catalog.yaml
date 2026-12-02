@@ -403,7 +403,9 @@ kinds:
       oneSided:
         type: list
         items: string
-        description: Criteria missing a pass or a fail among valid assessments of the rubric.
+        description: >-
+          Criteria without both a passing and a failing fixture example in the
+          rubric.
       hash: {type: string, description: Content hash of the rubric.}
     sources: {default: [connector:meta-catalog]}
     map:
@@ -1134,12 +1136,14 @@ scorecards:
     kind: Rubric
     description: >-
       Each rubric agents judge with: described, used, guided with what counts
-      as fail, and shown to discriminate on real assessments (D80).
+      as fail, and shown to discriminate by a passing and a failing fixture
+      example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY).
     rationale: >-
       A rubric decides what agents judge, so a vague one yields reviews that
       disagree or pass everything. Described and used once is the floor for a
       new rubric; guidance on what counts as fail lets assessors agree; gold
-      needs three assessments to show that each criterion can fail.
+      needs representative fixtures showing each criterion both passing and
+      failing.
     links:
     - title: Assessments and rubrics
       url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80
@@ -1186,19 +1190,25 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
     - name: discriminates
       level: gold
-      check: entity.assessments >= 3 && entity.oneSided.size() == 0
+      check: entity.oneSided.size() == 0
       evidence: >-
-        entity.assessments < 3 ? ['only ' + string(entity.assessments) + '
-        assessment(s); 3 show whether criteria discriminate'] :
-        entity.oneSided.map(c, c + ' needs a passing and a failing example')
+        entity.oneSided.map(c, c + ' needs a passing and a failing fixture
+        example')
       fix: >-
-        Assess representative examples of each listed criterion, including a
-        case that should pass and one that should fail. Revise guidance when the
-        evidence leaves assessors unsure.
+        Under each listed criterion in the rubric's YAML, add `examples:` with a
+        representative `case` whose `verdict` is pass and one whose verdict is
+        fail, each with a `reason`.
       rationale: >-
-        Passing and failing examples show the decision boundary in use. An
-        unsure outcome identifies a question to resolve about the evidence or
-        guidance.
+        Representative fixtures show where a criterion draws its line, and
+        assessment briefs show them to assessors. Counting real assessments
+        instead made the rule regress when a team fixed its last failing
+        subject, so a standard had to keep a known gap open to stay green
+        (D01M8T3DM5SCP2P655X354E65MY).
+      links:
+      - title: 'Decision: a rubric shows each boundary with fixtures'
+        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
     facets: {summary: public, details: public}
 
 rubrics:
@@ -1216,11 +1226,33 @@ rubrics:
       guidance: >-
         Fail when an entity could pass while missing the intent (e.g. any test
         counts as tested), or fail while meeting it.
+      examples:
+      - verdict: pass
+        case: >-
+          A claim counts as verified only when the claimed group owns the catalog
+          file under the CODEOWNERS rule that matches it, as the rationale states.
+        reason: Passing means what the name says.
+      - verdict: fail
+        case: >-
+          A permissions check uses map equality, so an app that drops a permission
+          fails as if it asked for more.
+        reason: An entity can fail while meeting the intent.
     - name: hard-to-game
       question: Is the cheapest way to pass the rule to do the right thing?
       guidance: >-
         Fail when an empty doc comment, a renamed item, a trivial test or a
         suppression would pass it.
+      examples:
+      - verdict: pass
+        case: >-
+          The cheapest pass is to make the ownership claim and the code owner
+          agree.
+        reason: Doing the right thing is also the easiest way to pass.
+      - verdict: fail
+        case: >-
+          Adding an app's slug to the approved list passes even when its
+          permission snapshot is incomplete.
+        reason: A trivial edit passes without meeting the intent.
     - name: fix-leads-to-pass
       question: >-
         Would following the fix text alone, with the evidence, make the rule
@@ -1228,6 +1260,17 @@ rubrics:
       guidance: >-
         Fail when the fix is vague, names the wrong place, or the rule needs
         data the fix doesn't mention.
+      examples:
+      - verdict: pass
+        case: >-
+          The fix says to enable a ruleset on the default branch, and the
+          connector reads exactly the field that sets.
+        reason: Following the fix makes the rule pass.
+      - verdict: fail
+        case: >-
+          The rule has no evidence and its fix names a team but not the snapshot
+          to update.
+        reason: The reader cannot tell what to change.
     - name: threshold-justified
       question: >-
         Are its thresholds and its level (bronze, silver or gold) justified by a
@@ -1235,6 +1278,17 @@ rubrics:
       guidance: >-
         Pass for rules with no threshold. Cite the source; unsure when no source
         states the number.
+      examples:
+      - verdict: pass
+        case: >-
+          The rule has no number, and its scorecard's rationale and design doc
+          explain why it is the only level.
+        reason: Its level is justified by a cited source.
+      - verdict: fail
+        case: >-
+          A decision places the rule at silver but no document gives a reason, and
+          its rationale describes a floor-level risk.
+        reason: No source states why that level.
 
   - name: scorecard-quality
     kind: Scorecard
@@ -1249,6 +1303,17 @@ rubrics:
       guidance: >-
         Fail when its rules serve two audiences or layers (e.g. security and
         speed); name the split.
+      examples:
+      - verdict: pass
+        case: >-
+          Every rule compares an approved app's permission snapshot with its
+          current permissions.
+        reason: One concern for one audience.
+      - verdict: fail
+        case: >-
+          A CI security scorecard also fails on workflow syntax errors with no
+          security consequence.
+        reason: It mixes basic CI correctness with security.
     - name: levels-are-a-ladder
       question: >-
         Does each level build on the one below, with bronze reachable now and
@@ -1256,6 +1321,15 @@ rubrics:
       guidance: >-
         Fail when a level mixes unrelated rules or a gold rule is cheaper than a
         bronze one.
+      examples:
+      - verdict: pass
+        case: A single yes-or-no comparison has a single level.
+        reason: Each level means one step up.
+      - verdict: fail
+        case: >-
+          Silver combines a licence file with CODEOWNERS coverage, so a repository
+          with good review ownership misses silver for lack of a licence.
+        reason: A level mixes unrelated rules.
     - name: no-obvious-gap
       question: >-
         Is there no obvious standard for this concern that the scorecard leaves
@@ -1263,6 +1337,17 @@ rubrics:
       guidance: >-
         Fail and name the missing rule; compare with the research its design doc
         cites.
+      examples:
+      - verdict: pass
+        case: >-
+          A lint scorecard scopes its claim to the configured rule set over every
+          tracked file, and tests both a finding and a missing subject.
+        reason: Nothing obvious for that concern is missing.
+      - verdict: fail
+        case: >-
+          An approval scorecard records review dates but has no rule that an
+          approval must be reviewed again.
+        reason: An obvious rule for the concern is missing.
     - name: actionable
       question: >-
         Can an agent raise an entity one level using only the scorecard's fixes,
@@ -1270,3 +1355,14 @@ rubrics:
       guidance: >-
         Fail when a rule's fix names no place to change, or it has no evidence;
         try raising one entity yourself.
+      examples:
+      - verdict: pass
+        case: >-
+          The evidence names the broken link target, so the reader repairs it in
+          the scored document and re-runs.
+        reason: An agent can raise the entity from the fixes and evidence alone.
+      - verdict: fail
+        case: >-
+          A mismatch produces a generic re-approval instruction without saying
+          which permissions changed.
+        reason: The fix names no place to change.

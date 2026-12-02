@@ -513,6 +513,17 @@ rubrics:
       guidance: >-
         Fail when the crate docs are missing, stale, or describe several
         unrelated jobs.
+      examples:
+      - verdict: pass
+        case: >-
+          The crate docs say it hosts the REST, MCP and browser server, and its
+          modules publish snapshots and serve runs for that server.
+        reason: One job, stated, matching its v1-spec role.
+      - verdict: fail
+        case: >-
+          A connector runtime crate also fingerprints assessment evidence for
+          offline lifecycle planning.
+        reason: A second, unrelated job that its crate docs do not state.
     - name: small-contract
       question: >-
         Do other crates use it through a small, documented public API rather
@@ -520,6 +531,17 @@ rubrics:
       guidance: >-
         Search other crates for `use <crate>::`; fail when they reach internals
         or receive third-party types.
+      examples:
+      - verdict: pass
+        case: >-
+          The only dependent uses the crate through a documented trait object and
+          module-level public functions.
+        reason: Callers reach no internals and receive no third-party types.
+      - verdict: fail
+        case: >-
+          Another crate imports a host-only helper module to reuse fingerprinting
+          and report internals.
+        reason: It depends on internals outside the documented interface.
     - name: replaceable-defaults
       question: >-
         If it wraps a default (cel-rust, OpenFGA, DBOS, Postgres, React), could
@@ -529,6 +551,17 @@ rubrics:
         Pass when it wraps no third-party default. Fail when a public signature
         names the default's types, or a caller depends on the default directly
         (its Cargo.toml), so swapping it would change other crates.
+      examples:
+      - verdict: pass
+        case: >-
+          The crate keeps OpenFGA behind a Seikika-owned trait, and callers hold
+          only that trait.
+        reason: Swapping the engine changes no other crate.
+      - verdict: fail
+        case: >-
+          A public function takes a sqlx pool, or a caller constructs the concrete
+          store type directly.
+        reason: Replacing the default would change the callers.
     - name: tests-match-risk
       question: >-
         Are its riskiest paths (parsing, authorization, persistence, protocol
@@ -536,3 +569,14 @@ rubrics:
       guidance: >-
         List the riskiest paths first, then find a test for each; unsure when
         coverage is only indirect.
+      examples:
+      - verdict: pass
+        case: >-
+          The parsing, authorization and persistence paths each have a direct
+          test, including cancellation while a write holds its locks.
+        reason: Each listed risky path is found with a test.
+      - verdict: fail
+        case: >-
+          A connector tests history bounds but has no case for malformed
+          configuration or an authorization failure from its API.
+        reason: A risky protocol path is covered only indirectly or not at all.

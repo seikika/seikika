@@ -276,7 +276,7 @@ fn assessments(local: &Local) -> Vec<Value> {
     subjects.into_values().flatten().collect()
 }
 
-/// Report the rubric's usage and whether each criterion has both decisive outcomes.
+/// Report the rubric's usage and whether each criterion has a passing and a failing example.
 fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Value]) -> Value {
     let used: Vec<&Value> = docs
         .iter()
@@ -297,16 +297,19 @@ fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Valu
     } else {
         vec![]
     };
+    // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
+    // score: a standard whose subjects all pass is a success, not a weaker rubric.
     let one_sided: Vec<_> = r
         .criteria
         .iter()
-        .map(|c| &c.name)
-        .filter(|name| {
-            let verdicts = verdicts_for(name);
-            !["pass", "fail"]
-                .iter()
-                .all(|outcome| verdicts.iter().any(|v| v["verdict"] == *outcome))
+        .filter(|c| {
+            !["pass", "fail"].iter().all(|outcome| {
+                c.examples
+                    .iter()
+                    .any(|e| e.verdict == *outcome && !e.case.trim().is_empty())
+            })
         })
+        .map(|c| &c.name)
         .collect();
     json!({
         "portal": portal, "name": r.name, "kind": r.kind, "subject": r.subject(),

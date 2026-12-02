@@ -951,9 +951,9 @@ Applies when `entity.portal == 'seikika'`.
 
 ## Rubrics are well-formed
 
-Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate on real assessments (D80).
+Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate by a passing and a failing fixture example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY).
 
-**Why:** A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs three assessments to show that each criterion can fail.
+**Why:** A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each criterion both passing and failing.
 
 See [Assessments and rubrics](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80), [Decision: rubrics are scored](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md).
 
@@ -964,7 +964,7 @@ Scorecard `meta-rubric` over `Rubric` entities, owned by group:maintainers. `sei
 | `described` | bronze | measured | `entity.described` | The assessor reads the description to learn what to judge and which sources to read; without it, two assessors judge different things. | Describe what the rubric judges and which sources the assessor should read. |
 | `in-use` | bronze | measured | `entity.assessments > 0` | A rubric no assessment has used is untried configuration: nobody knows whether its questions can be answered from the sources it names. | Assess one entity with it (`seikika assess brief <id> --rubric <name>`), or remove the rubric. |
 | `guided` | silver | measured | `entity.unguided.size() == 0` | Without guidance on what counts as fail, assessors draw the line in different places and their verdicts can't be compared. Blank guidance used to pass (D01M831P5QWJQ4A2FT85N5MXJQF). [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Give each listed criterion `guidance:` saying what counts as fail, so assessors agree. |
-| `discriminates` | gold | measured | `entity.assessments >= 3 && entity.oneSided.size() == 0` | Passing and failing examples show the decision boundary in use. An unsure outcome identifies a question to resolve about the evidence or guidance. | Assess representative examples of each listed criterion, including a case that should pass and one that should fail. Revise guidance when the evidence leaves assessors unsure. |
+| `discriminates` | gold | measured | `entity.oneSided.size() == 0` | Representative fixtures show where a criterion draws its line, and assessment briefs show them to assessors. Counting real assessments instead made the rule regress when a team fixed its last failing subject, so a standard had to keep a known gap open to stay green (D01M8T3DM5SCP2P655X354E65MY). [Decision: a rubric shows each boundary with fixtures](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md), [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail, each with a `reason`. |
 
 ## CI security
 
