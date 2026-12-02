@@ -1,0 +1,79 @@
+[
+  {
+    "id": "filter-outcomes",
+    "page": "To select entities by their rule outcome, supply `--outcome` when listing scores.",
+    "claim": "--outcome",
+    "help": "Options:\n      --rule <RULE>        Only entities where this rule has --outcome (default fail)",
+    "complete": false,
+    "v1": "pass",
+    "v2": "pass",
+    "v2OnOriginal": "review",
+    "update": {
+      "help": "Options:\n      --rule <RULE>        Only entities where this rule has --outcome (default fail)\n      --outcome <OUTCOME>  Select the outcome for the named rule",
+      "complete": true
+    }
+  },
+  {
+    "id": "select-display",
+    "page": "Pass `--format` to select the display format for a local preview.",
+    "claim": "--format",
+    "help": "Options:\n      --output <TYPE>      Choose a display format; older clients called this --format.\n  -h, --help               Print help",
+    "complete": true,
+    "v1": "pass",
+    "v2": "fail"
+  },
+  {
+    "id": "record-outcomes",
+    "page": "Supply `--outcome` when recording a rule result.",
+    "claim": "--outcome",
+    "help": "Options:\n      --rule <RULE>        Select a rule to pair with --outcome",
+    "complete": false,
+    "v1": "pass",
+    "v2": "review"
+  },
+  {
+    "id": "choose-output",
+    "page": "Write the rendered summary to disk using `--output`.",
+    "claim": "--output",
+    "help": "Options:\n  -o, --output <PATH>      Write the summary to this path",
+    "complete": false,
+    "v1": "pass",
+    "v2": "pass"
+  },
+  {
+    "id": "brief-list",
+    "page": "Use `--brief` to limit the list to one line per result.",
+    "claim": "--brief",
+    "help": "Options:\n      --brief-mode <MODE>  Select the layout for a one-line summary\n  -h, --help               Print help",
+    "complete": true,
+    "v1": "fail",
+    "v2": "fail"
+  },
+  {
+    "id": "export-summary",
+    "page": "Ask the exporter for `--format` to choose its output representation.",
+    "claim": "--format",
+    "help": "Options:\n      --formatting <MODE>  Control whitespace in text output",
+    "complete": false,
+    "v1": "review",
+    "v2": "review"
+  },
+  {
+    "id": "name-result",
+    "page": "Use `--result` to select a single rule result.",
+    "claim": "--result",
+    "help": "Options:\n      --rule <RULE>        Select a rule\n      --outcome <OUTCOME>  Select a rule outcome",
+    "complete": true,
+    "v1": "fail",
+    "v2": "fail"
+  },
+  {
+    "id": "select-profile",
+    "page": "Select a saved connection using `--profile` before running the query.",
+    "claim": "--profile",
+    "help": "Options:\n      --profile <NAME>     Use this saved connection profile\n  -h, --help               Print help",
+    "complete": true,
+    "v1": "pass",
+    "v2": "pass"
+  }
+]

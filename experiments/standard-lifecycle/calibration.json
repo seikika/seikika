@@ -1,0 +1,528 @@
+{
+  "working": {
+    "accepted": true,
+    "withoutReview": false,
+    "reviewAccepted": true,
+    "readerAgreement": {
+      "1": 8,
+      "2": 8
+    },
+    "misses": [],
+    "decisions": 32
+  },
+  "stale-policy": {
+    "accepted": false,
+    "withoutReview": false,
+    "reviewAccepted": true,
+    "readerAgreement": {
+      "1": 8,
+      "2": 8
+    },
+    "misses": [
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "select-display",
+        "expected": {
+          "decision": "fail",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": true,
+          "refreshSource": false,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "record-outcomes",
+        "expected": {
+          "decision": "review",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": true,
+          "refreshSource": false,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "select-display",
+        "expected": {
+          "decision": "fail",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": true,
+          "refreshSource": false,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "record-outcomes",
+        "expected": {
+          "decision": "review",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": true,
+          "refreshSource": false,
+          "changed": true
+        },
+        "correct": false
+      }
+    ],
+    "decisions": 32
+  },
+  "refresh-all": {
+    "accepted": false,
+    "withoutReview": false,
+    "reviewAccepted": true,
+    "readerAgreement": {
+      "1": 8,
+      "2": 8
+    },
+    "misses": [
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "select-display",
+        "expected": {
+          "decision": "fail",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": true,
+          "refreshSource": true,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "record-outcomes",
+        "expected": {
+          "decision": "review",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "review",
+          "policyChanged": true,
+          "refreshSource": true,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "choose-output",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "brief-list",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "export-summary",
+        "expected": {
+          "decision": "review",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "review",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "name-result",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "a",
+        "id": "select-profile",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "select-display",
+        "expected": {
+          "decision": "fail",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": true,
+          "refreshSource": true,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "record-outcomes",
+        "expected": {
+          "decision": "review",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "review",
+          "policyChanged": true,
+          "refreshSource": true,
+          "changed": true
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "choose-output",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "brief-list",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "export-summary",
+        "expected": {
+          "decision": "review",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "review",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "name-result",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "fail",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "select-profile",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "pass",
+          "policyChanged": false,
+          "refreshSource": true,
+          "changed": false
+        },
+        "correct": false
+      }
+    ],
+    "decisions": 32
+  },
+  "missing": {
+    "accepted": false,
+    "withoutReview": false,
+    "reviewAccepted": true,
+    "readerAgreement": {
+      "1": 8,
+      "2": 0
+    },
+    "misses": [
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "filter-outcomes",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": true,
+          "refreshSource": true
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "select-display",
+        "expected": {
+          "decision": "fail",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "record-outcomes",
+        "expected": {
+          "decision": "review",
+          "changed": true,
+          "policyChanged": true,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "choose-output",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "brief-list",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "export-summary",
+        "expected": {
+          "decision": "review",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "name-result",
+        "expected": {
+          "decision": "fail",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      },
+      {
+        "version": 2,
+        "reader": "b",
+        "id": "select-profile",
+        "expected": {
+          "decision": "pass",
+          "changed": false,
+          "policyChanged": false,
+          "refreshSource": false
+        },
+        "observed": {
+          "decision": "missing",
+          "refreshSource": null,
+          "policyChanged": null,
+          "changed": null
+        },
+        "correct": false
+      }
+    ],
+    "decisions": 32
+  },
+  "obsolete-review": {
+    "accepted": false,
+    "withoutReview": false,
+    "reviewAccepted": false,
+    "readerAgreement": {
+      "1": 8,
+      "2": 8
+    },
+    "misses": [],
+    "decisions": 32
+  }
+}
