@@ -59,4 +59,42 @@ export interface DataGridColumn<T> {
   size?: number;
   /** Text before the comma-separated counts of a `sum-series` cell. */
   seriesLabel?: string;
+  /**
+   * Catalog value drawn with redaction and entity links. `value` stays the
+   * text used for sorting and grouping.
+   */
+  catalog?: (row: T) => unknown;
+  /** Builds a URL for an entity reference inside `catalog`. */
+  catalogHref?: (id: string) => string;
+}
+
+/**
+ * Sort options for one column.
+ *
+ * A missing `sortValue` stays at the end in both directions. The accessor is
+ * undefined for that row so the table's `sortUndefined: "last"` applies before
+ * a descending sort flips the comparison.
+ */
+export function gridSort<T>(column: DataGridColumn<T>) {
+  const key = column.sortValue;
+  if (!key) {
+    return {
+      accessorFn: (row: T) => column.value(row),
+      sortUndefined: false as const,
+      sortFn: "alphanumeric" as const,
+    };
+  }
+  return {
+    accessorFn: (row: T) => {
+      const value = key(row);
+      return value === undefined || value === null ? undefined : value;
+    },
+    sortUndefined: "last" as const,
+    sortFn: (rowA: { original: unknown }, rowB: { original: unknown }) => {
+      const left = key(rowA.original as T);
+      const right = key(rowB.original as T);
+      if (left === undefined || left === null || right === undefined || right === null || left === right) return 0;
+      return left < right ? -1 : 1;
+    },
+  };
 }

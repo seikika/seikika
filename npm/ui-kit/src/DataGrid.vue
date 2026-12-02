@@ -24,8 +24,9 @@ import {
   type Row,
   type Updater,
 } from "@tanstack/vue-table";
+import DataValue from "./DataValue.vue";
 import LevelBadge from "./LevelBadge.vue";
-import type { DataGridColumn, DataGridSort } from "./data-grid";
+import { gridSort, type DataGridColumn, type DataGridSort } from "./data-grid";
 
 /**
  * Virtualized table for a catalog: grouped rows, column bands, and a saved
@@ -170,25 +171,21 @@ const orderedColumns = computed(() => order.value.flatMap(id => {
 }));
 
 function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, Record<string, any>> {
+  const sort = gridSort(column);
   return {
     id: column.id,
-    accessorFn: row => column.value(row as T),
-    getGroupingValue: column.groupKey ? row => column.groupKey!(row as T) : undefined,
+    accessorFn: row => sort.accessorFn(row as T),
+    getGroupingValue: column.groupKey
+      ? row => column.groupKey!(row as T)
+      : column.sortValue
+        ? row => column.value(row as T)
+        : undefined,
     header: column.header,
     enableGrouping: column.groupable !== false && !column.aggregate,
     enableSorting: column.aggregate !== "sum-series",
     sortDescFirst: column.sortDescFirst === true,
-    sortUndefined: column.sortValue ? "last" : false,
-    sortFn: column.sortValue
-      ? (rowA, rowB) => {
-          const left = column.sortValue!(rowA.original as T);
-          const right = column.sortValue!(rowB.original as T);
-          if (left === right) return 0;
-          if (left == null) return 1;
-          if (right == null) return -1;
-          return left < right ? -1 : 1;
-        }
-      : "alphanumeric",
+    sortUndefined: sort.sortUndefined,
+    sortFn: sort.sortFn,
     aggregationFn: column.aggregate === "count" ? "count" : column.aggregate === "sum-series" ? seriesAggregation : undefined,
     maxAggregationDepth: 8,
     size: column.size ?? 160,
@@ -276,6 +273,9 @@ const renderedRows = computed(() => virtualRows.value.flatMap(item => {
 
 function meta(columnId: string) {
   return columnById.value.get(columnId);
+}
+function shown(columnId: string, row: T) {
+  return meta(columnId)?.value(row);
 }
 function groupText(row: Row<typeof features, Record<string, any>>) {
   const id = row.groupingColumnId;
@@ -410,15 +410,19 @@ function columnVisible(id: string) {
                   <template v-if="seriesOf(cell.getValue())"><i v-for="(n, index) in seriesOf(cell.getValue())" :key="index" :style="{ height: Math.min(n, 8) / 8 * 100 + '%' }"></i></template>
                   <template v-else>—</template>
                 </span>
-                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.href">
-                  <a v-if="meta(cell.column.id)?.href?.(row.original as T)" :href="meta(cell.column.id)!.href!(row.original as T)">{{ display(cell.getValue()) }}</a>
-                  <span v-else>{{ display(cell.getValue()) }}</span>
+                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.catalog">
+                  <DataValue :value="meta(cell.column.id)!.catalog!(row.original as T)" :entity-href="meta(cell.column.id)?.catalogHref" />
                   <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
                 </template>
-                <LevelBadge v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'level' && isLevel(cell.getValue())" :level="cell.getValue()" />
-                <span v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'status' && cell.getValue()" class="seikika-status" :data-status="statusOf(meta(cell.column.id), row.original as T)">{{ display(cell.getValue()) }}</span>
-                <time v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.time?.(row.original as T)" :datetime="meta(cell.column.id)!.time!(row.original as T)">{{ display(cell.getValue()) }}</time>
-                <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(cell.getValue()) }}</template>
+                <template v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.href">
+                  <a v-if="meta(cell.column.id)?.href?.(row.original as T)" :href="meta(cell.column.id)!.href!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</a>
+                  <span v-else>{{ display(shown(cell.column.id, row.original as T)) }}</span>
+                  <small v-if="meta(cell.column.id)?.context?.(row.original as T)">{{ meta(cell.column.id)!.context!(row.original as T) }}</small>
+                </template>
+                <LevelBadge v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'level' && isLevel(shown(cell.column.id, row.original as T))" :level="shown(cell.column.id, row.original as T)" />
+                <span v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.presentation === 'status' && shown(cell.column.id, row.original as T)" class="seikika-status" :data-status="statusOf(meta(cell.column.id), row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</span>
+                <time v-else-if="!row.getIsGrouped() && meta(cell.column.id)?.time?.(row.original as T)" :datetime="meta(cell.column.id)!.time!(row.original as T)">{{ display(shown(cell.column.id, row.original as T)) }}</time>
+                <template v-else>{{ cell.getIsAggregated() && meta(cell.column.id)?.aggregate === "count" ? Number(cell.getValue()).toLocaleString() : display(shown(cell.column.id, row.original as T)) }}</template>
               </template>
             </td>
           </tr>
