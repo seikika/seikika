@@ -518,7 +518,7 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
 | `SEIKIKA_SECRET_<NAME>` | Env backend for `${secret:…}` (uppercase, `-` → `_`) |
-| `SEIKIKA_SECRETS_DIR` | Mounted secrets directory (files named by logical secret); first hit after env |
+| `SEIKIKA_SECRETS_DIR` | Refused: Seikika reads no secret from a file, which every connector could read (D01M8VTR44WHRZXHKDKCWYZ7JP0). Use `SEIKIKA_SECRET_<NAME>` or a secret manager |
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path (or inline JSON) listing backends: env, file, Vault KV, AWS/GCP/Azure secret managers, plus logical→provider maps ([secret-vault.md](./design/secret-vault.md)) |
 | `SEIKIKA_SECRETS_REQUIRED` | When `1`/`true`, fail if a `${secret:…}` cannot be resolved (default: omit key + warn) |
 | `SEIKIKA_ROLE` | `all` (default), `api`, `worker` |

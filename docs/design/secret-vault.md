@@ -1,12 +1,12 @@
 # Secret vault for connector auth
 
-**Layer:** operator SDLC (runtime binding) and package author SDLC (local env/file for connector authors).  
+**Layer:** operator SDLC (runtime binding) and package author SDLC (local env for connector authors).  
 **Box vs tools:** this is the **box** — carrying and resolving secret *references* into connector
 config. Cloud secret managers and Vault remain external **tools**; Seikika fits them behind one
 trait.  
 **Decision:** [D01M8174KFJCBKKG37B9SS8P9RF](../decisions/D01M8174KFJCBKKG37B9SS8P9RF.md) (extends D55).  
 **Crate:** `crates/seikika-secrets`.
-**Status:** implemented for env, file mount, Vault KV v2, AWS Secrets Manager, GCP Secret Manager,
+**Status:** implemented for env, Vault KV v2, AWS Secrets Manager, GCP Secret Manager,
 Azure Key Vault.
 
 ## 1. Summary
@@ -22,8 +22,14 @@ provider resources without editing connector code.
 2. `${env:NAME}` → process environment.
 3. `${secret:NAME}` → backend chain:
    1. **Env** — `SEIKIKA_SECRET_<NAME>` (`-` → `_`, uppercased)
-   2. **File** — `SEIKIKA_SECRETS_DIR/<name>` (also `NAME`, `*.txt`) — v1-spec §10.2
-   3. **Configured remotes** — Vault, AWS SM, GCP SM, Azure KV (order from config)
+   2. **Configured remotes** — Vault, AWS SM, GCP SM, Azure KV (order from config)
+
+Values stay in memory (D01M8VTR44WHRZXHKDKCWYZ7JP0). In-image connectors run as the server's
+user, so a mounted secrets file would be readable by every connector, not only the one it is
+for. The server clears each connector's environment, sends it only its own resolved config over
+the control channel, and confines it from other processes' memory and environment
+(`confine.rs`). There is therefore no file backend: `SEIKIKA_SECRETS_DIR` and a configured
+`{type: file}` backend are refused, and `seikika serve` stops with the reason.
 
 Nesting: string leaves that are exactly `${…}` resolve recursively through objects and arrays.
 Partial-string interpolation is unsupported.
@@ -35,7 +41,7 @@ fails instead.
 
 | Source | Purpose |
 |---|---|
-| `SEIKIKA_SECRETS_DIR` | Mounted secrets directory |
+| `SEIKIKA_SECRETS_DIR` | Refused at start-up: there is no file backend (D01M8VTR44WHRZXHKDKCWYZ7JP0) |
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path or inline JSON (`backends`, `map`, `required`, `refs`) |
 | `SEIKIKA_SECRETS_REFS` | JSON logical → URI (`gcp-sm:projects/…/secrets/…`) |
 | `SEIKIKA_GCP_SECRETS_PROJECT` + `SEIKIKA_GCP_SECRETS_MAP` | Opt-in GCP SM |
@@ -64,9 +70,9 @@ Seikika’s own access to SM should use ADC / Workload Identity. The GCP connect
 
 | Mode | Typical backends |
 |---|---|
-| Package author local | Env + file under gitignored `.secrets/` |
-| CI | Env / file from the CI secret store; fakes in unit tests |
-| Operator prod | GCP/AWS/Azure/Vault (+ optional CSI file mount) |
+| Package author local | Env (`SEIKIKA_SECRET_<NAME>`) |
+| CI | Env from the CI secret store; fakes in unit tests |
+| Operator prod | GCP/AWS/Azure/Vault, or env from the platform's secret store |
 
 ## 6. Tests
 

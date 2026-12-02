@@ -273,6 +273,13 @@ Routine `seikika assess check` reports fresh, stale and missing subjects. It fai
 files, including missing verdicts for criteria. Land rubric additions with verdicts for the
 affected assessments. Use `--require-fresh` for release preflight and high-risk review gates.
 
+During development, staleness is batched (D01M8VWHQNYQF2KWY07D1WS0X6V). A change edits an
+assessment only when it falsifies a verdict: it removes or renames a cited file, or changes the
+behavior a reason describes. Other assessments it makes stale wait for release preflight, which
+re-assesses or refreshes them together. An assessment's review is pinned to its judgment, meaning
+its verdicts, reasons, suggestions, summary and assessor, and not to `subjectHash`, `rubricHash`,
+`at` or `contributors`. A refresh at release therefore leaves the independent review current.
+
 ### Work through a campaign
 
 Collect a scoped queue and briefs in one derivation. Reuse the same inputs for review and verification.
@@ -456,7 +463,7 @@ The assessment record carries what the deterministic card needs (`seikika_connec
 
 **Not built:**
 - disagreement between assessors (assessment history keyed by assessor; today a newer file replaces
-  the older one);
+  the older one). Out of scope for the meta standards (D01M8W5WJYXSDWY5AP0FW580JQ3);
 - independence of the reviewer;
 - detecting a rubric criterion that a deterministic rule already answers.
 

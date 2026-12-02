@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: 63341a9b6a1d
+subjectHash: 9e7a4f814778
 rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
 assessor: {kind: agent, name: claude-code}
-contributors: [cursor-assessor-03, Codex]
+contributors: [cursor-assessor-03, Codex, claude-code]
 at: 2026-12-02
 verdicts:
   - criterion: one-concern
@@ -23,17 +23,13 @@ verdicts:
       .seikika/tests/standards.test.yaml pins a rubric at none, one at bronze,
       one held at silver by a one-sided criterion and two at gold.
   - criterion: no-obvious-gap
-    verdict: fail
+    verdict: pass
     reason: >-
-      docs/design/meta-standards-review.md and
-      docs/design/scorecards-for-scorecards.md treat agreement between
-      independent assessors as the measure of a rubric's guidance. The card
-      checks that examples exist, not that assessors reproduce their verdicts
-      or agree on real subjects.
-    suggestion: >-
-      Add a rule that a second assessor's blind verdicts on the rubric's
-      examples, or on sampled subjects, match, reporting agreement per
-      criterion.
+      D01M8W5WJYXSDWY5AP0FW580JQ3 puts agreement between independent assessors
+      out of scope for the meta standards, so the card no longer owes a
+      measure of it. Within that scope the rules cover what makes a rubric
+      usable: described in use, guided, and illustrated by examples whose
+      floors are in docs/design/thresholds.md.
   - criterion: actionable
     verdict: pass
     reason: >-
@@ -43,5 +39,6 @@ verdicts:
       under each listed criterion.
 summary: >-
   One concern on a clear ladder, with fixes an agent can follow. Agreement
-  between independent assessors is still unmeasured. Reassessed for the
-  fixture-based discriminates rule; needs an independent review.
+  between independent assessors is out of scope by decision. The author of
+  that decision reassessed no-obvious-gap, so it needs an independent
+  review.

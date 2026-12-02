@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:seikika/meta-rule/decided-on-fixtures
 rubric: assessment-quality
-subjectHash: ea5e2ba95b09
+subjectHash: e5d2df8eb24b
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
 at: 2026-11-30

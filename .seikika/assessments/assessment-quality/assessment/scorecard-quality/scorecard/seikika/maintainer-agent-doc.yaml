@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:scorecard-quality/scorecard:seikika/maintainer-agent-doc
 rubric: assessment-quality
-subjectHash: 44b367f587d8
+subjectHash: b63a20265b99
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release assessor B, model: GPT-6}
 at: 2026-11-30

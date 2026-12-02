@@ -102,15 +102,20 @@
     On supported Linux hosts, an in-image connector runs in its own Landlock
     domain and cannot inspect peer credentials. Required mode refuses to
     start the connector if confinement is unavailable. Best-effort mode
-    makes an unconfined start visible.
+    makes an unconfined start visible. Secrets stay in memory: the server
+    reads none from a file and refuses to start when one is mounted.
   specification: docs/design/security-operations.md#product-security
   implementation:
   - crates/seikika-api/src/connectors.rs
   - crates/seikika-api/src/confine.rs
   - crates/seikika-cli/src/install.rs
+  - crates/seikika-cli/src/server.rs
+  - crates/seikika-secrets/src/config.rs
   tests:
   - crates/seikika-api/src/confine.rs
   - crates/seikika-cli/src/install.rs
+  - crates/seikika-cli/tests/serve.rs
+  - crates/seikika-secrets/src/config.rs
   - scripts/security-smoke.py
   fixtures: [examples/reference-portal/authz/model.fga]
   ci: .github/workflows/ci.yml

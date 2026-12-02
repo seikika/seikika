@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 202a41d30b5d
+subjectHash: 2e3607ca56fc
 rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
 assessor: {kind: agent, name: claude-code}
 contributors:
@@ -12,39 +12,33 @@ contributors:
 at: 2026-12-02
 verdicts:
   - criterion: risk-coverage
-    verdict: fail
+    verdict: pass
     reason: >-
-      The contract in .seikika/testing/contracts.yaml says a confined
-      connector cannot inspect sibling credentials. The Linux case in
-      crates/seikika-api/src/confine.rs covers a sibling's /proc environ and
-      mem only. confine_thread there handles just AccessFs::MakeBlock, so a
-      connector keeps every file the server's user can read, and
-      crates/seikika-api/src/connectors.rs starts connectors as that user.
-      Secrets from the file backend (SEIKIKA_SECRETS_DIR in
-      docs/design/secret-vault.md) are such files, and no test checks that a
-      confined connector cannot read another connector's mounted secret.
+      The contract in .seikika/testing/contracts.yaml covers the three places
+      a sibling's credentials could be read. Process memory and environment:
+      the Linux case in crates/seikika-api/src/confine.rs requires a confined
+      process to fail to open a sibling's environ and mem, and
+      crates/seikika-cli/tests/serve.rs requires the server's own environ to
+      be unreadable. Files: Seikika reads no secret from a file
+      (D01M8VTR44WHRZXHKDKCWYZ7JP0); crates/seikika-secrets/src/config.rs
+      rejects SEIKIKA_SECRETS_DIR and a file backend, and serve.rs requires
+      seikika serve to stop before any connector starts when one is mounted.
+      OpenFGA's datastore config is a private file deleted once OpenFGA is
+      healthy (crates/seikika-authz/src/openfga.rs), before
+      crates/seikika-api/src/lib.rs spawns connectors.
       scripts/security-smoke.py covers the required and best-effort refusal
       paths.
-    suggestion: >-
-      Add a case that mounts two connectors' secrets under SEIKIKA_SECRETS_DIR
-      and requires a confined connector to fail to read the other's file, then
-      restrict file access in the Landlock domain so it passes; or narrow the
-      contract to process memory and environment and state the file-mount
-      limit.
   - criterion: meaningful-oracles
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-api/src/confine.rs checks the same-user control first,
-      then requires a confined process to fail to open the sibling's environ
-      and mem, and scripts/security-smoke.py distinguishes refusal from
-      unconfined starts by the exact readyz counters. Those assertions still
-      pass for a confinement that lets a connector read a sibling's mounted
-      secret file, a plausible wrong outcome for "cannot inspect sibling
-      credentials".
-    suggestion: >-
-      Assert the outcome the contract names, a failed read of a sibling's
-      credential, for each place credentials live, including mounted secret
-      files.
+      Each case asserts the outcome the contract names. confine.rs checks the
+      same-user control first, so a host that blocks every read cannot pass
+      it, then requires the confined read of a sibling to fail. serve.rs
+      plants a readable secret file and requires a non-zero exit, the refusal
+      message, no listener and no file contents in the output, so a server
+      that read the directory or started anyway fails.
+      scripts/security-smoke.py distinguishes refusal from unconfined starts
+      by the exact readyz counters.
   - criterion: reliable-execution
     verdict: pass
     reason: >-
@@ -53,8 +47,8 @@ verdicts:
       and runs scripts/security-smoke.py with libseccomp to simulate an
       unavailable kernel feature.
 summary: >-
-  Process memory and environment are isolated and tested, and both refusal
-  modes are exercised. File-mounted secrets are outside the Landlock
-  domain's restrictions and outside the tests, so the contract's broader
-  claim about sibling credentials is not yet protected. Reassessed with a
-  new finding; it needs an independent review.
+  Process memory and environment are isolated and tested, both refusal
+  modes are exercised, and secrets no longer reach disk, so the contract's
+  claim about sibling credentials is protected. Reassessed by the author
+  of the change that closed the file-mount gap; it needs an independent
+  review.

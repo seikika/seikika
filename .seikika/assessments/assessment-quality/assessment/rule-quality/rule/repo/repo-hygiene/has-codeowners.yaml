@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: assessment:rule-quality/rule:repo/repo-hygiene/has-codeowners
 rubric: assessment-quality
-subjectHash: 88a2a44657ec
+subjectHash: 410a8f8875e6
 rubricHash: e30700fc6322cf9f05a301bb4638d6708e9f5eb5aea0281911229ce75bd37bf7
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
 at: 2026-11-30

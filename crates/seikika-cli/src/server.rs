@@ -188,6 +188,7 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
         ..Default::default()
     };
+    seikika_api::connectors::init_secrets()?;
     if let Ok(repositories) = env::var("SEIKIKA_PUBLIC_REPOSITORIES") {
         if c.auth_mode != "cloudflare-access" {
             return Err("SEIKIKA_PUBLIC_REPOSITORIES requires cloudflare-access mode".into());
