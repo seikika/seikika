@@ -870,8 +870,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
                                    "authz_tests": authz_tests});
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
     } else {
+        let source = seikika_model::load::load(path).ok();
         for d in &derived.diagnostics {
-            println!("WARN  {}: {} [{}]", d.location, d.message, d.code);
+            let defined = source
+                .as_ref()
+                .and_then(|src| computed_field_file(src, &local.manifest, &derived, d))
+                .unwrap_or_default();
+            println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
         }
         for r in &results {
             let err = r
@@ -879,8 +884,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
                 .as_ref()
                 .map(|e| format!("  ({e})"))
                 .unwrap_or_default();
+            let file = if r.passed {
+                String::new()
+            } else {
+                format!("  [{}]", r.file)
+            };
             println!(
-                "{}  {}: {}{err}",
+                "{}  {}: {}{err}{file}",
                 if r.passed { "PASS" } else { "FAIL" },
                 r.suite,
                 r.name
@@ -894,6 +904,24 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
     } else {
         ExitCode::from(1)
     }
+}
+
+/// For a computed field that failed on an entity (`<id>.<field>`), where that field is declared:
+/// ` (Kind.field in <file>)`, so the reader knows which portal file to edit.
+fn computed_field_file(
+    src: &seikika_model::load::Source,
+    manifest: &seikika_model::Manifest,
+    derived: &seikika_derive::Derived,
+    d: &seikika_derive::Diagnostic,
+) -> Option<String> {
+    if d.code != "computed.error" {
+        return None;
+    }
+    let (id, field) = d.location.rsplit_once('.')?;
+    let kind = &derived.entities.get(id)?.kind;
+    let index = manifest.kinds.iter().position(|k| &k.name == kind)?;
+    let (file, _) = src.locate(&format!("/kinds/{index}/fields/{field}"));
+    Some(format!(" ({kind}.{field} in {file})"))
 }
 
 /// Run the `.fga.yaml` files through the Authorizer, printing each; how many failed.
