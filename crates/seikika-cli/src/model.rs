@@ -298,7 +298,9 @@ fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Valu
         vec![]
     };
     // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
-    // score: a standard whose subjects all pass is a success, not a weaker rubric.
+    // score: a standard whose subjects all pass is a success, not a weaker rubric. An example
+    // counts when its case describes a subject and its reason says why it lands on that side, so
+    // a pair of tokens such as "good" and "bad" does not.
     let one_sided: Vec<_> = r
         .criteria
         .iter()
@@ -306,7 +308,7 @@ fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Valu
             !["pass", "fail"].iter().all(|outcome| {
                 c.examples
                     .iter()
-                    .any(|e| e.verdict == *outcome && !e.case.trim().is_empty())
+                    .any(|e| e.verdict == *outcome && illustrates(&e.case, e.reason.as_deref()))
             })
         })
         .map(|c| &c.name)
@@ -340,6 +342,17 @@ fn model_description(name: &str, description: &Option<String>) -> bool {
 /// Guidance that tells assessors when to give a verdict: at least ten words, an outcome as a word
 /// (fail, pass or unsure, not "failure"), and a condition (`when`, `if`, `unless`, or "and name"),
 /// so a blank line, a restated question or "Fail when the answer is no." doesn't count as guided.
+/// Words an example's `case` and `reason` need to count toward `discriminates`. The shortest
+/// examples in Seikika's own rubrics were an 8-word case and a 3-word reason (thresholds.md §2).
+const EXAMPLE_CASE_WORDS: usize = 8;
+const EXAMPLE_REASON_WORDS: usize = 3;
+
+/// Whether a rubric example describes a subject and says why it gets its verdict.
+fn illustrates(case: &str, reason: Option<&str>) -> bool {
+    case.split_whitespace().count() >= EXAMPLE_CASE_WORDS
+        && reason.is_some_and(|r| r.split_whitespace().count() >= EXAMPLE_REASON_WORDS)
+}
+
 fn guides(text: &Option<String>) -> bool {
     static OUTCOME: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     static CONDITION: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
