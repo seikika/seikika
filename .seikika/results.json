@@ -4269,6 +4269,9 @@
       "doc:docs/audits/design-loop-efficiency-2026-11-24.md": {
         "level": "silver"
       },
+      "doc:docs/audits/design-surfaces-2026-12-02.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/evidence/assessment-improvement-2026-11-28/batch-01/README.md": {
         "level": "silver"
       },
@@ -5002,6 +5005,12 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8TKEN9QQQ2K44P9369Z47GJ.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8TRQXY3Z6QWG3SY26BZPKKE.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -5941,6 +5950,9 @@
       "package-json:extensions/connectors/node/package.json": {
         "level": "skipped"
       },
+      "package-json:npm/design/package.json": {
+        "level": "skipped"
+      },
       "package-json:npm/report-ui/package.json": {
         "level": "silver"
       },
@@ -6024,6 +6036,9 @@
         "level": "gold"
       },
       "package-json:extensions/connectors/node/package.json": {
+        "level": "gold"
+      },
+      "package-json:npm/design/package.json": {
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {
