@@ -327,9 +327,15 @@ from the release commit. CI and the publishing workflow both run these checks.
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-cargo package --workspace --locked --allow-dirty
+mapfile -t unpublished < <(cargo metadata --no-deps --format-version 1 --locked |
+  jq -r '.packages[] | select(.publish == []) | .name')
+cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
 python3 scripts/check-crates-release.py sdk target/package
 ```
+
+Workspace members with `publish = false` (the federation playground's `seikika-org` and
+`seikika-org-wasm`) are left out of packaging. A published crate may use them only as
+path-only dev-dependencies, which Cargo strips from the archive.
 
 Cargo includes the generated portal and report assets in the crates that embed them.
 The packaging command needs `--allow-dirty` because those files are Git-ignored.

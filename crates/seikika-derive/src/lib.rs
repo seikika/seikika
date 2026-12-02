@@ -276,8 +276,16 @@ impl<'m> Pipeline<'m> {
         // 1. Map raw records to fragments per source, plus relation edges.
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, String> = HashMap::new();
-        // (entity, source) pairs that may establish identity: the kind's own map rules. An
-        // extension's rules decorate entities and never create them, even from an identity source.
+        // An extension's rules decorate entities and never create them, even when they read an
+        // identity source. For a kind with extensions, record which of its own rules' sources saw
+        // each entity; a kind without extensions keeps the plain check, at no cost.
+        let extended: std::collections::HashSet<&str> = self
+            .m
+            .kinds
+            .iter()
+            .filter(|k| k.map.iter().any(|r| r.namespace.is_some()))
+            .map(|k| k.name.as_str())
+            .collect();
         let mut identified: HashMap<String, Vec<String>> = HashMap::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
@@ -353,7 +361,7 @@ impl<'m> Pipeline<'m> {
                     match item {
                         Ok((id, values, rels)) => {
                             kind_of.insert(id.clone(), kind.name.clone());
-                            if rule.namespace.is_none() {
+                            if rule.namespace.is_none() && extended.contains(kind.name.as_str()) {
                                 let sources = identified.entry(id.clone()).or_default();
                                 if !sources.contains(&source) {
                                     sources.push(source.clone());
@@ -408,8 +416,9 @@ impl<'m> Pipeline<'m> {
                 else {
                     return (id, None);
                 };
+                let checked = extended.contains(kind.name.as_str());
                 let established = |s: &String| {
-                    if s == "native" {
+                    if !checked || s == "native" {
                         by_source.contains_key(s)
                     } else {
                         identified

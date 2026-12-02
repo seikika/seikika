@@ -19,8 +19,9 @@ seikika-model = { path = "crates/seikika-model", version = "=0.5.0" }
 seikika-expr = { path = "crates/seikika-expr", version = "=0.5.0" }
 seikika-store = { path = "crates/seikika-store", version = "=0.5.0", default-features = false }
 seikika-derive = { path = "crates/seikika-derive", version = "=0.5.0" }
-seikika-org = { path = "crates/seikika-org", version = "=0.5.0" }
-seikika-org-wasm = { path = "crates/seikika-org-wasm", version = "=0.5.0" }
+# Unpublished (`publish = false`): path-only, so `cargo package` strips seikika-cli's dev-dependency.
+seikika-org = { path = "crates/seikika-org" }
+seikika-org-wasm = { path = "crates/seikika-org-wasm" }
 seikika-exec = { path = "crates/seikika-exec", version = "=0.5.0" }
 cel = "0.16"
 clap = { version = "4.6", features = ["derive", "env"] }
