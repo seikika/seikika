@@ -128,6 +128,19 @@ Pass the focused entity’s `subject` label and visible `edges`. The reader can 
 
 Call `relationHierarchy(nodes, edges)` with visible `HierarchyNode` records and directed `{parent, child}` pairs to produce rows for `RelationTable`. An additional parent or a cycle creates a reference to the existing entity. Missing endpoints are omitted. The count is the number of direct connections.
 
+### `@seikika/ui/tokens.css`
+
+Import the token sheet once, or import `@seikika/ui/theme.css`, which includes it. The sheet sets these colors on `:root`. Inside `.seikika-ui`, a dark color scheme remaps each name to its dark value. Override a name on `.seikika-ui` after the sheet.
+
+| Tokens | Controls |
+|---|---|
+| `--color-bg`, `--color-fg`, `--color-muted` | Page background, main text, and secondary text. |
+| `--color-line`, `--color-card`, `--color-tint` | Borders, card surfaces, and tinted surfaces. |
+| `--color-accent`, `--color-accent-bg` | The shared accent and its tinted background. |
+| `--color-success`, `--color-danger`, `--color-warning` | Outcome colors. The theme aliases `--pass`, `--fail`, and `--unknown` point at these. |
+
+`--brand-mark` is the logo image. The default is `url("/brand/mark.svg")`. A rebrand sets that variable. The class `.sk-mark` paints it.
+
 ### `@seikika/ui/theme.css`
 
 Import the stylesheet once. Override custom properties on `.seikika-ui` after the default stylesheet. The defaults follow the reader's light or dark color preference.
