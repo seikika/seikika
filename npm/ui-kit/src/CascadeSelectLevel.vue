@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Api } from "@zag-js/cascade-select";
-import { computed } from "vue";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/vue-virtual";
+import { computed, ref, watch } from "vue";
 import type { CascadeNode } from "./cascade-select";
 import CascadeSelectLevel from "./CascadeSelectLevel.vue";
 
@@ -56,15 +57,52 @@ function optionAttrs(item: CascadeNode, index: number) {
   attrs.role = "option";
   return attrs;
 }
+
+const scroller = ref<HTMLElement | null>(null);
+const highlightedIndex = computed(() => {
+  const index = nodeState.value.highlightedIndex;
+  return typeof index === "number" && index >= 0 && index < children.value.length ? index : -1;
+});
+const virtualizer = useVirtualizer(computed(() => ({
+  count: children.value.length,
+  getScrollElement: () => scroller.value,
+  estimateSize: () => 44,
+  overscan: 12,
+  initialRect: { width: 176, height: 288 },
+  getItemKey: (index: number) => props.collection.getNodeValue(children.value[index]!) ?? index,
+  rangeExtractor: (range) => {
+    const pin = highlightedIndex.value;
+    if (pin < 0 || (pin >= range.startIndex && pin <= range.endIndex)) return defaultRangeExtractor(range);
+    const span = Math.max(range.endIndex - range.startIndex, 1);
+    const start = Math.max(0, Math.min(pin - Math.floor(span / 2), Math.max(0, range.count - span - 1)));
+    const end = Math.min(range.count - 1, start + span);
+    return defaultRangeExtractor({ ...range, startIndex: start, endIndex: end });
+  },
+})));
+watch(highlightedIndex, index => {
+  if (index >= 0) virtualizer.value.scrollToIndex(index, { align: "auto" });
+});
+const virtualRows = computed(() => virtualizer.value.getVirtualItems().flatMap(row => {
+  const item = children.value[row.index];
+  return item ? [{ row, item }] : [];
+}));
+const padStart = computed(() => virtualRows.value[0]?.row.start ?? 0);
+const padEnd = computed(() => {
+  const last = virtualRows.value.at(-1)?.row;
+  if (!last) return 0;
+  return Math.max(0, virtualizer.value.getTotalSize() - last.end);
+});
 </script>
 
 <template>
-  <ul v-bind="listAttrs()">
-    <li v-for="(item, index) in children" :key="collection.getNodeValue(item)" v-bind="optionAttrs(item, index)">
-      <span v-bind="api.getItemTextProps(itemProps(item, index))">{{ item.label }}</span>
-      <span v-if="itemState(item, index).hasChildren" class="sk-cascade-branch" aria-hidden="true">›</span>
-      <span v-bind="api.getItemIndicatorProps(itemProps(item, index))" aria-hidden="true">✓</span>
+  <ul ref="scroller" v-bind="listAttrs()">
+    <li v-if="padStart" class="sk-cascade-pad" aria-hidden="true" :style="{ height: padStart + 'px' }"></li>
+    <li v-for="{ row, item } in virtualRows" :key="collection.getNodeValue(item)" v-bind="optionAttrs(item, row.index)" :data-index="row.index" :ref="node => node && virtualizer.measureElement(node as Element)">
+      <span v-bind="api.getItemTextProps(itemProps(item, row.index))">{{ item.label }}</span>
+      <span v-if="itemState(item, row.index).hasChildren" class="sk-cascade-branch" aria-hidden="true">›</span>
+      <span v-bind="api.getItemIndicatorProps(itemProps(item, row.index))" aria-hidden="true">✓</span>
     </li>
+    <li v-if="padEnd" class="sk-cascade-pad" aria-hidden="true" :style="{ height: padEnd + 'px' }"></li>
   </ul>
   <CascadeSelectLevel v-if="nodeState.highlightedChild && collection.isBranchNode(nodeState.highlightedChild)"
     :node="nodeState.highlightedChild as CascadeNode" :api="api" :collection="collection"

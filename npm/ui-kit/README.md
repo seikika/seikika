@@ -108,7 +108,7 @@ The component is the Zag.js cascade-select machine with Seikika markup. The colu
 
 ### `@seikika/ui/components/CascadeSelectLevel.vue`
 
-One column of the cascade select, plus the next column when a branch is highlighted. `CascadeSelect` renders this column. Pass `node`, `indexPath`, `value`, `api`, and `collection`. The root column uses the synthetic root and empty paths. A disabled node stays in the column and does not open its children.
+One column of the cascade select, plus the next column when a branch is highlighted. `CascadeSelect` renders this column. Pass `node`, `indexPath`, `value`, `api`, and `collection`. The root column uses the synthetic root and empty paths. A disabled node stays in the column and does not open its children. The column mounts the options near its scrollport, the same way the data grid mounts rows. Options outside that window stay in the list and are not mounted. The highlighted option stays mounted.
 
 ### `@seikika/ui/components/DataGrid.vue`
 

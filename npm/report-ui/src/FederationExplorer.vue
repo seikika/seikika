@@ -9,6 +9,7 @@ import type { CatalogReport } from "./types";
 import { relationHierarchy } from "@seikika/ui/hierarchy";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import { catalogColumns, catalogRowKey, catalogRows } from "./lib/catalog-grid";
+import { commitCascadeFilter } from "./lib/cascade-filter";
 import { dimensions, explorerEntries, filterChoices, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
 import { entitySourceKeys } from "./lib/federation";
 
@@ -124,15 +125,15 @@ const filterNodes = computed<CascadeNode[]>(() => {
   });
 });
 function addCascadeFilter(paths: string[][]) {
-  const path = paths[0];
-  if (!path || path.length < 2) return;
-  const [field, key] = path;
-  const choice = filterChoices(props.scoped, list.value, field).find(option => option.key === key);
-  if (!choice || filters.value.some(filter => filter.field === field)) return;
-  filters.value = [...filters.value, { field, key, value: choice.label }];
   // Show the path, then clear it. A controlled value that stays [] does not reset the machine.
-  filterSelection.value = [path];
-  nextTick(() => { filterSelection.value = []; });
+  commitCascadeFilter(
+    filters.value,
+    paths,
+    (field, key) => filterChoices(props.scoped, list.value, field).find(option => option.key === key),
+    next => { filters.value = next; },
+    selection => { filterSelection.value = selection; },
+    nextTick,
+  );
 }
 const history = computed(() => reviewHistory(props.scoped));
 const relations = computed(() => [...new Set(entries.value.flatMap(entry => Object.keys(entry.relations)))].sort());

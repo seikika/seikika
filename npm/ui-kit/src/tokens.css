@@ -273,6 +273,11 @@
   list-style: none;
 }
 
+.sk-cascade-pad {
+  padding: 0;
+  border: 0;
+}
+
 .sk-cascade-positioner [data-scope="cascade-select"][data-part="list"] + [data-scope="cascade-select"][data-part="list"] {
   border-inline-start: 1px solid var(--cascade-border);
 }
