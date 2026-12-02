@@ -1202,6 +1202,9 @@ fn campaign_lines(n: &str, c: &Value) {
             c["meeting"], c["inScope"], c["percent"]
         );
     }
+    for line in short_lines(c) {
+        println!("{line}");
+    }
     let since = &c["sinceStart"];
     for (label, key) in [("entities short", "entitiesShort"), ("measure", "measure")] {
         if let Some(x) = since.get(key) {
@@ -1219,6 +1222,44 @@ fn campaign_lines(n: &str, c: &Value) {
     if since.is_null() {
         println!("  no recorded start: pass --baseline (written by report --update)");
     }
+}
+
+/// How many short entities a campaign's text names before pointing at `-o json` for the rest.
+const SHORT_SHOWN: usize = 10;
+
+/// The entities still short of a campaign, each with the gaps that keep it short: the first
+/// [`SHORT_SHOWN`], then how many more `-o json` lists.
+fn short_lines(c: &Value) -> Vec<String> {
+    let short: Vec<(&String, &Value)> = c["entities"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, e)| e["meeting"] == false)
+        .collect();
+    let mut lines: Vec<String> = short
+        .iter()
+        .take(SHORT_SHOWN)
+        .map(|(id, e)| {
+            let gaps: Vec<&str> = e["gaps"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            if gaps.is_empty() {
+                format!("  short: {id}")
+            } else {
+                format!("  short: {id} ({})", gaps.join("; "))
+            }
+        })
+        .collect();
+    if short.len() > SHORT_SHOWN {
+        lines.push(format!(
+            "  and {} more short (-o json lists every entity)",
+            short.len() - SHORT_SHOWN
+        ));
+    }
+    lines
 }
 
 /// A portal's manifest and derived state from one run of its in-image connectors (or its fixtures),
@@ -2498,5 +2539,33 @@ scorecards:
             Value::Object(unassessed(&m, &d)),
             json!({"crate": ["crate:b"]})
         );
+    }
+
+    /// A campaign's text names the entities still short with their gaps, the first ten of them,
+    /// and points at `-o json` for the rest (#317).
+    #[test]
+    fn campaign_text_names_the_entities_still_short() {
+        let mut entities = serde_json::Map::new();
+        entities.insert("thing:done".into(), json!({"meeting": true}));
+        for i in 0..12 {
+            entities.insert(
+                format!("thing:t{i:02}"),
+                json!({"meeting": false, "gaps": ["testing:atLeast bronze (none)"]}),
+            );
+        }
+        entities.insert("thing:quiet".into(), json!({"meeting": false}));
+        let lines = short_lines(&json!({"entities": entities}));
+        assert_eq!(lines.len(), SHORT_SHOWN + 1, "{lines:#?}");
+        assert_eq!(lines[0], "  short: thing:quiet");
+        assert_eq!(
+            lines[1],
+            "  short: thing:t00 (testing:atLeast bronze (none))"
+        );
+        assert!(!lines.iter().any(|l| l.contains("thing:done")));
+        assert_eq!(
+            lines[SHORT_SHOWN],
+            "  and 3 more short (-o json lists every entity)"
+        );
+        assert!(short_lines(&json!({"entities": {"thing:done": {"meeting": true}}})).is_empty());
     }
 }
