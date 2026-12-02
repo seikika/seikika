@@ -304,6 +304,23 @@ Scorecard `maintainer-connector` over `Connector` entities, owned by group:maint
 | `exercised-in-ci` | gold | measured | `entity.conformanceMentions > 0 \|\| (entity.pushOnly && entity.ciMentions > 0)` | The conformance kit is the run that proves the protocol shapes the static rules infer; a connector CI never starts can drift from the protocol unnoticed. | Run seikika connector test on this binary from CI. A push-only connector has no resync for that kit; an acceptance script must start it instead. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Connectors are open source and carry tokens for systems such as GitHub, so a credential in the tree is published with it. It sits at bronze so such a connector cannot pass the ratchet. [Thresholds: why credentials sit at bronze](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Read tokens from the environment or from SEIKIKA_CONNECTOR_CONFIG. |
 
+## JavaScript line coverage
+
+Line coverage for each npm package, summed from the source files Node's test runner loaded in that package. The suites are the ones listed in scripts/js-coverage.mjs, which do not need the seikika binary.
+
+**Why:** A test count does not say which lines ran. Node's test runner, which CI already uses, reports that per file; this card adds those lines up to the package that owns them. Bronze means the report exists. Silver means every counted line in the package ran. Rust, Python and shell stay off this card until CI runs a coverage tool for them (maintainer SDLC).
+
+See [Node.js test coverage](https://nodejs.org/api/test.html#collecting-code-coverage), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md).
+
+Scorecard `maintainer-js-coverage` over `PackageJson` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `has(entity.coverageTool)`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `reported` | bronze | measured | `entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that Node's runner produced a line percent for this package. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run the package's suite with node --test --experimental-test-coverage, as .github/workflows/ci.yml already runs node --test. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the package, not a lower target. On 2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one test closed that gap. A lower floor would have hidden it. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a line range in the evidence, run it, then make that test pass. The suite is the node --test command in .github/workflows/ci.yml. |
+
 ## Rust crates
 
 Each Rust crate: documented, tested with assertions and enough tests for its size, passing, clippy-clean, and kept small and simple (D65, docs/design/seikika-for-seikika.md).
@@ -1112,6 +1129,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
 - **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
+- **Raise JavaScript line coverage** (`raise-js-line-coverage`): Every npm package measured by Node's test runner reaches silver on maintainer-js-coverage: every counted line in that package ran. The campaign's measure is the uncovered lines summed across those packages. Rust, Python and shell stay out until CI runs a coverage tool for them.
 - **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
 - **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.
 - **No unexplained advisories in Cargo.lock: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.

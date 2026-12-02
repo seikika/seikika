@@ -1,0 +1,66 @@
+# JavaScript line coverage on npm packages (D01M8T71FV7XFSARYGJJPGX4AHK).
+# Included by .seikika/seikika.yaml. The counts are fields on PackageJson, not a
+# separate kind. Rust, Python and shell are not here: CI does not run a
+# coverage tool for them. The connector is declared in packages.yaml, next to
+# the PackageJson map.
+
+scorecards:
+  - name: maintainer-js-coverage
+    title: JavaScript line coverage
+    kind: PackageJson
+    appliesTo: has(entity.coverageTool)
+    owner: group:maintainers
+    track: maintainer
+    description: >-
+      Line coverage for each npm package, summed from the source files Node's
+      test runner loaded in that package. The suites are the ones listed in
+      scripts/js-coverage.mjs, which do not need the seikika binary.
+    rationale: >-
+      A test count does not say which lines ran. Node's test runner, which CI
+      already uses, reports that per file; this card adds those lines up to
+      the package that owns them. Bronze means the report exists. Silver means
+      every counted line in the package ran. Rust, Python and shell stay off
+      this card until CI runs a coverage tool for them (maintainer SDLC).
+    links:
+    - title: Node.js test coverage
+      url: https://nodejs.org/api/test.html#collecting-code-coverage
+    - title: Decision
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md
+    levels: [bronze, silver]
+    ratchet: {newEntitiesAtLeast: bronze}
+    rules:
+    - name: reported
+      level: bronze
+      check: >-
+        entity.coverageTool == 'node:test' && entity.linePercent >= 0 &&
+        entity.linePercent <= 100
+      evidence: >-
+        ['tool ' + entity.coverageTool + ' reported ' +
+        string(entity.linePercent) + ' percent of lines']
+      fix: >-
+        Run the package's suite with node --test --experimental-test-coverage,
+        as .github/workflows/ci.yml already runs node --test.
+      rationale: >-
+        A coverage score with no report is a guess. The bronze check is only
+        that Node's runner produced a line percent for this package.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    - name: lines-covered
+      level: silver
+      check: entity.uncoveredLineCount == 0
+      measure: entity.uncoveredLineCount
+      dataFrom: js-coverage
+      evidence: entity.uncoveredLines
+      fix: >-
+        Add a failing test for a line range in the evidence, run it, then make
+        that test pass. The suite is the node --test command in
+        .github/workflows/ci.yml.
+      rationale: >-
+        Silver is every counted line in the package, not a lower target. On
+        2026-12-02 review-map.mjs was at 85 percent with lines 35-40 unrun; one
+        test closed that gap. A lower floor would have hidden it.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    facets: {summary: public, details: public}

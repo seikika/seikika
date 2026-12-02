@@ -51,6 +51,13 @@
       "short": 2,
       "start": "2026-11-29"
     },
+    "raise-js-line-coverage": {
+      "inScope": 2,
+      "measure": 9,
+      "recorded": "2026-12-02",
+      "short": 1,
+      "start": "2026-12-02"
+    },
     "reduce-module-coupling": {
       "inScope": 23,
       "measure": 0,
@@ -4984,6 +4991,12 @@
       "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5900,6 +5913,53 @@
       },
       "example:experiments/writing-skills/README.md": {
         "level": "gold"
+      }
+    },
+    "maintainer-js-coverage": {
+      "package-json:examples/catalog-ui-extensions/package.json": {
+        "level": "skipped"
+      },
+      "package-json:examples/catalog-ui-extensions/performance/package.json": {
+        "level": "skipped"
+      },
+      "package-json:examples/cloudflare-containers/package.json": {
+        "level": "skipped"
+      },
+      "package-json:experiments/typescript-builder/package.json": {
+        "level": "skipped"
+      },
+      "package-json:extensions/connectors/node/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/report-ui/package.json": {
+        "level": "silver"
+      },
+      "package-json:npm/site/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/ui-kit/package.json": {
+        "level": "skipped"
+      },
+      "package-json:npm/ui/package.json": {
+        "level": "skipped"
+      },
+      "package-json:package.json": {
+        "failing": {
+          "lines-covered": 9
+        },
+        "level": "bronze"
+      },
+      "package-json:scripts/github-emulate/package.json": {
+        "level": "skipped"
+      },
+      "package-json:scripts/playwright-ci/package.json": {
+        "level": "skipped"
+      },
+      "package-json:scripts/release/package.json": {
+        "level": "skipped"
+      },
+      "package-json:sites/good-standard-bad-standard/package.json": {
+        "level": "skipped"
       }
     },
     "maintainer-module-coupling": {},
@@ -9218,6 +9278,9 @@
       "connector:seikika/github-actions": {
         "level": "gold"
       },
+      "connector:seikika/js-coverage": {
+        "level": "gold"
+      },
       "connector:seikika/maintainer-advisories": {
         "level": "gold"
       },
@@ -10624,6 +10687,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/PackageJson.coverageTool": {
+        "level": "gold"
+      },
       "field:seikika/PackageJson.descriptionChars": {
         "failing": {
           "described": 1
@@ -10641,6 +10707,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.linePercent": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.lockfile": {
         "failing": {
@@ -10683,6 +10752,12 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.uncoveredLineCount": {
+        "level": "gold"
+      },
+      "field:seikika/PackageJson.uncoveredLines": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.version": {
         "failing": {
@@ -12354,6 +12429,12 @@
       "rule:seikika/maintainer-example/says-how-to-check": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-js-coverage/lines-covered": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-js-coverage/reported": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-module-coupling/acyclic": {
         "failing": {
           "pins-both-outcomes": 1
@@ -13169,6 +13250,9 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-js-coverage": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-module-coupling": {
         "level": "gold"
