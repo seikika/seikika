@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seikika.com/schema/entity-view.schema.json",
+  "title": "Seikika entity view",
+  "description": "One entity as a page, an agent or a terminal shows it (seikika.com/view/v1, docs/design/entity-pages.md): what it is, who owns it, where its source lives, its facts and its standings with the next step on each scorecard. Served by GET /v1/entities/{id}/view and the MCP entity_view tool, shaped by what the caller may see. A report embeds the compact `facts` ($defs/facts) per entity under `views`.",
+  "type": "object",
+  "required": ["apiVersion", "id", "name", "kind", "owner", "facts", "fields", "standings"],
+  "properties": {
+    "apiVersion": {"const": "seikika.com/view/v1"},
+    "id": {"type": "string", "minLength": 1, "description": "The entity id, e.g. crate:seikika-api."},
+    "name": {"description": "The entity's title or name field, else its id."},
+    "kind": {
+      "type": "object",
+      "required": ["name", "title"],
+      "properties": {
+        "name": {"type": "string"},
+        "title": {"type": "string"},
+        "description": {"type": ["string", "null"]}
+      }
+    },
+    "owner": {"$ref": "#/$defs/owner"},
+    "location": {"anyOf": [{"$ref": "#/$defs/location"}, {"type": "null"}]},
+    "facts": {
+      "type": "array",
+      "description": "The kind's display facts with their values, in order.",
+      "items": {
+        "type": "object",
+        "required": ["field"],
+        "properties": {
+          "field": {"type": "string"},
+          "label": {"type": ["string", "null"]},
+          "unit": {"type": ["string", "null"]},
+          "value": true
+        }
+      }
+    },
+    "fields": {"type": "object", "description": "Every field the caller may see; hidden facets are redaction markers."},
+    "standings": {"type": "array", "items": {"$ref": "#/$defs/standing"}},
+    "relations": {"description": "Relations in and out, as {in: [{relation, from}], out: [{relation, to}]}."},
+    "snapshot": {"type": "string"}
+  },
+  "$defs": {
+    "owner": {
+      "type": "object",
+      "description": "Who owns the entity and where the answer came from: its ownership field, the kind's owner, or the portal's owner.",
+      "required": ["source"],
+      "properties": {
+        "owner": {"type": "string"},
+        "status": {"type": ["string", "null"], "description": "The ownership claim's status, e.g. verified."},
+        "source": {"enum": ["ownership", "kind", "portal"]},
+        "hidden": {"type": "object", "description": "The redaction marker when the caller may not see the ownership field."}
+      }
+    },
+    "location": {
+      "type": "object",
+      "description": "Where the entity's source lives.",
+      "required": ["url", "from"],
+      "properties": {
+        "url": {"type": "string", "pattern": "^https?://"},
+        "repository": {"type": "string"},
+        "path": {"type": ["string", "null"]},
+        "from": {"enum": ["sourceUrl", "repositoryUrl", "policy"]}
+      }
+    },
+    "next": {
+      "type": "object",
+      "description": "The next step on one scorecard: unrun (the held level rests on checks that did not run, listed in rules), top, blocked (rules stand between the entity and level), or none.",
+      "required": ["state"],
+      "properties": {
+        "state": {"enum": ["unrun", "top", "blocked", "none"]},
+        "level": {"type": "string"},
+        "rules": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "standing": {
+      "type": "object",
+      "required": ["scorecard", "title", "owner", "levels", "level"],
+      "properties": {
+        "scorecard": {"type": "string"},
+        "title": {"type": "string"},
+        "owner": {"type": "string"},
+        "track": {"type": ["string", "null"]},
+        "levels": {"type": "array", "items": {"type": "string"}},
+        "level": {"description": "The level held, or a redaction marker."},
+        "provisional": {"type": "array", "items": {"type": "string"}, "description": "Checks at or below the held level that did not run."},
+        "next": {"$ref": "#/$defs/next"},
+        "rules": {
+          "description": "Each rule with its outcome, or a redaction marker.",
+          "anyOf": [
+            {"type": "array", "items": {"type": "object", "required": ["name", "outcome", "basis"], "properties": {
+              "name": {"type": "string"},
+              "title": {"type": ["string", "null"]},
+              "level": {"type": ["string", "null"]},
+              "outcome": {"type": "string"},
+              "basis": {"enum": ["measured", "judged"]},
+              "fix": {"type": ["string", "null"]},
+              "evidence": true
+            }}},
+            {"type": "object"}
+          ]
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "description": "The compact view facts a report embeds per entity under `views`.",
+      "required": ["owner"],
+      "additionalProperties": false,
+      "properties": {
+        "owner": {"$ref": "#/$defs/owner"},
+        "location": {"$ref": "#/$defs/location"},
+        "next": {"type": "object", "additionalProperties": {"$ref": "#/$defs/next"}}
+      }
+    }
+  }
+}

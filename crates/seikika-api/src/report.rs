@@ -438,6 +438,7 @@ fn compose_snapshot(
         "campaigns": campaign_defs(m, d, starts),
         "scorecards": scorecard_defs(m),
         "scores": own_scores(d),
+        "views": crate::view::report_views(m, d),
         "assessmentKinds": judged::assessment_kinds(m),
         "rubrics": rubric_defs(m, namespace),
         "unassessed": unassessed(m, d),

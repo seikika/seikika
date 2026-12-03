@@ -56,6 +56,20 @@ export interface Score {
   evidence?: Record<string, string | string[]>;
 }
 
+/** The next step on one scorecard, decided in the core (crates/seikika-api/src/view/next.rs). */
+export interface ViewNext {
+  state: "unrun" | "top" | "blocked" | "none";
+  level?: Level;
+  rules?: string[];
+}
+
+/** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
+export interface EntityViewFacts {
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" };
+  location?: { url: string; repository?: string; path?: string | null; from: string };
+  next?: Record<string, ViewNext>;
+}
+
 export interface Comparison {
   subject: string;
   peers: string[];
@@ -209,6 +223,8 @@ export interface ReportData {
   campaigns?: Record<string, Campaign>;
   scorecards: Record<string, ScorecardDef>;
   scores: Record<string, Record<string, Score>>;
+  /** Owner, location and next steps per entity, from the core. Older reports leave it out. */
+  views?: Record<string, EntityViewFacts>;
   unassessed?: Record<string, string[]>;
   comparisons?: Record<string, Comparison>;
   repoRollup?: string[] | null;

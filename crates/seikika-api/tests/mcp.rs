@@ -135,6 +135,7 @@ async fn tools_list_describes_every_input() {
             "query",
             "graph",
             "owner_of",
+            "entity_view",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
@@ -301,6 +302,34 @@ async fn read_tools_over_tools_call() {
         v["scorecards"].as_object().unwrap().len(),
         1,
         "the structured result is narrowed too: {v}"
+    );
+
+    let (v, text) = ok(
+        &url,
+        json!({"name": "entity_view", "arguments": {"id": "repository:checkout-web"}}),
+    )
+    .await;
+    assert_eq!(v["apiVersion"], "seikika.com/view/v1");
+    let ownership = v["standings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["scorecard"] == "ownership")
+        .unwrap();
+    assert_eq!(ownership["level"], "bronze");
+    assert_eq!(ownership["next"]["state"], "blocked");
+    assert!(
+        ownership["next"]["rules"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("branch-protected")),
+        "{ownership}"
+    );
+    assert!(text.starts_with("**"), "{text}");
+    assert!(text.contains("\nOwner: "), "{text}");
+    assert!(
+        text.contains("**ownership**: bronze — next silver needs"),
+        "{text}"
     );
 
     let (v, text) = ok(

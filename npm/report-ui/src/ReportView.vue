@@ -6,6 +6,7 @@ import { entitySourceKeys, sourceLabel } from "./lib/federation";
 import EntityPage from "@seikika/ui/components/EntityPage.vue";
 import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
+import { withViewFacts } from "./lib/view";
 import type { CatalogFilter, CatalogReport } from "./types";
 import { kindTitle } from "./lib/kinds";
 import { plural } from "./lib/words";
@@ -41,7 +42,7 @@ const entity = computed(() => {
   const fields = {
     ...props.data.entities?.[id]?.fields, ...props.data.entityOverview?.[id],
   };
-  const overview = entityOverview(id, props.summary.kindOf[id], fields);
+  const overview = withViewFacts(entityOverview(id, props.summary.kindOf[id], fields), props.data.views?.[id]);
   if (props.data.entityObservations?.[id]?.length) {
     overview.links = overview.links.map(link => ({ ...link, label: link.label !== "Source" ? link.label
       : link.href === fields.repositoryUrl ? "Repository" : link.href === fields.sourceUrl ? "Scanned revision" : link.label }));
