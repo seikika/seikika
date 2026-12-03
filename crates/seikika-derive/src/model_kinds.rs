@@ -1,14 +1,14 @@
 //! Which kinds hold the portal's own model rather than the work (D01M8Y7GGW77FDT9PYVJ3GN129S).
 //!
-//! A portal describes itself through records: `seikika describe portal` sends `scorecard`, `rule`,
-//! `kind`, `field`, `connector`, `rubric`, `track` and `campaign` records, and `seikika assess`
-//! sends `assessment` records. A kind mapped from one of those holds that part of the model. This
+//! A portal describes itself through records: `seikika describe portal` sends `portal`,
+//! `scorecard`, `rule`, `kind`, `field`, `connector`, `rubric`, `track` and `campaign` records, and
+//! `seikika assess` sends `assessment` records. A kind mapped from one of those holds that part of the model. This
 //! is the one place that decides it: meta-standards are the scorecards that rate a model kind, and
 //! reports mark both, so no reader has to guess from a kind's name.
 
 use seikika_model::Manifest;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The part of a portal's own model a kind holds. `Assessment` comes first: a kind that takes
 /// assessment records holds judgement whatever else feeds it, so judged rules still find it.
@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 #[serde(rename_all = "camelCase")]
 pub enum ModelPart {
     Assessment,
+    /// The root of the standards graph: one record per portal that rolls up the rest.
+    Portal,
     Scorecard,
     Rule,
     Kind,
@@ -30,6 +32,7 @@ impl ModelPart {
     /// The part a describer's record name carries, if any.
     fn of_record(record: &str) -> Option<Self> {
         Some(match record {
+            "portal" => Self::Portal,
             "scorecard" => Self::Scorecard,
             "rule" => Self::Rule,
             "kind" => Self::Kind,
@@ -45,6 +48,7 @@ impl ModelPart {
     /// The name reports write for this part.
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::Portal => "portal",
             Self::Scorecard => "scorecard",
             Self::Rule => "rule",
             Self::Kind => "kind",
@@ -58,13 +62,12 @@ impl ModelPart {
     }
 }
 
-/// Each kind that holds part of the portal's own model, with that part.
+/// Every part of the model each kind is fed, as `(kind, part)` pairs.
 ///
 /// `assessment` records count from any connector. The describer's record names are common words
 /// (a `connector` record can be a connector crate), so they count only from a connector that also
-/// sends `scorecard` records: the one running `describe portal`. A kind mapped from several parts
-/// takes the first in [`ModelPart`] order.
-pub fn model_kinds(m: &Manifest) -> BTreeMap<&str, ModelPart> {
+/// sends `scorecard` records: the one running `describe portal`.
+fn fed_parts(m: &Manifest) -> impl Iterator<Item = (&str, ModelPart)> {
     let describers: Vec<&str> = m
         .kinds
         .iter()
@@ -72,25 +75,42 @@ pub fn model_kinds(m: &Manifest) -> BTreeMap<&str, ModelPart> {
         .filter(|r| r.from_parts().1 == "scorecard")
         .map(|r| r.from_parts().0)
         .collect();
-    m.kinds
-        .iter()
-        .filter_map(|k| {
-            k.map
-                .iter()
-                .filter_map(|r| {
-                    let (conn, rec) = r.from_parts();
-                    if rec == "assessment" {
-                        Some(ModelPart::Assessment)
-                    } else if describers.contains(&conn) {
-                        ModelPart::of_record(rec)
-                    } else {
-                        None
-                    }
-                })
-                .min()
-                .map(|part| (k.name.as_str(), part))
+    m.kinds.iter().flat_map(move |k| {
+        let describers = describers.clone();
+        k.map.iter().filter_map(move |r| {
+            let (conn, rec) = r.from_parts();
+            let part = if rec == "assessment" {
+                Some(ModelPart::Assessment)
+            } else if describers.contains(&conn) {
+                ModelPart::of_record(rec)
+            } else {
+                None
+            };
+            part.map(|p| (k.name.as_str(), p))
         })
-        .collect()
+    })
+}
+
+/// Each kind that holds part of the portal's own model, with that part. A kind mapped from
+/// several parts takes the first in [`ModelPart`] order.
+pub fn model_kinds(m: &Manifest) -> BTreeMap<&str, ModelPart> {
+    let mut out: BTreeMap<&str, ModelPart> = BTreeMap::new();
+    for (kind, part) in fed_parts(m) {
+        out.entry(kind)
+            .and_modify(|p| *p = (*p).min(part))
+            .or_insert(part);
+    }
+    out
+}
+
+/// The kinds that hold each part of the model; a kind fed several parts is under each of them.
+/// The standards graph counts its nodes by part from this.
+pub fn model_families(m: &Manifest) -> BTreeMap<ModelPart, BTreeSet<&str>> {
+    let mut out: BTreeMap<ModelPart, BTreeSet<&str>> = BTreeMap::new();
+    for (kind, part) in fed_parts(m) {
+        out.entry(part).or_default().insert(kind);
+    }
+    out
 }
 
 /// Whether a scorecard on `kind` is a meta-standard: it rates part of the portal's own model.
@@ -136,5 +156,9 @@ kinds:
         assert_eq!(parts.get("Review"), Some(&ModelPart::Assessment));
         assert!(is_meta_kind(&parts, "Program"));
         assert!(!is_meta_kind(&parts, "Service"));
+        // Families keep every part a kind is fed.
+        let families = model_families(&m);
+        assert!(families[&ModelPart::Scorecard].contains("Review"));
+        assert!(families[&ModelPart::Assessment].contains("Review"));
     }
 }

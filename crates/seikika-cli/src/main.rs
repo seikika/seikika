@@ -9,6 +9,7 @@ mod connector_snapshot;
 mod coverage;
 #[cfg(unix)]
 mod detach;
+mod determinism;
 mod find;
 mod init;
 mod install;
@@ -21,6 +22,7 @@ mod rebellion;
 mod report;
 mod run;
 mod server;
+mod standards_graph;
 mod tools;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};

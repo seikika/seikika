@@ -5,7 +5,7 @@ export type StandardRole = "standard" | "meta";
  * The part of the portal's own model a kind holds. Reports from `seikika report` mark each such kind
  * with its part (`kinds[kind].model`), worked out from the records that feed it.
  */
-export type ModelPart = "scorecard" | "rule" | "kind" | "field" | "connector" | "rubric" | "track" | "campaign" | "assessment";
+export type ModelPart = "portal" | "scorecard" | "rule" | "kind" | "field" | "connector" | "rubric" | "track" | "campaign" | "assessment";
 
 /**
  * The model's kinds by the names the meta-scoring package gives them, for snapshots that predate

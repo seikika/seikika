@@ -34,10 +34,10 @@ criteria:
 For a worked example, use the [0.2 source CLI](/start/install/#build-from-source). From the Seikika source checkout, run this against its own portal. Use the required tools from [Build Seikika](/maintainers/#check-the-repository-standards).
 
 ```bash
-seikika assess brief rule:seikika/meta-rule/tested --portal .seikika --skip runner,github-actions
+seikika assess brief scorecard:seikika/meta-rule --portal .seikika --skip runner,github-actions
 ```
 
-Look for the rule's facts, rubric criteria, the `subjectHash`, and the path and template for an assessment file. The subject hash identifies the version you review. If your portal has more than one rubric for the kind, add `--rubric NAME`.
+Look for the scorecard's facts, rubric criteria, the `subjectHash`, and the path and template for an assessment file. The subject hash identifies the version you review. If your portal has more than one rubric for the kind, add `--rubric NAME`.
 
 ## Write and check the assessment
 

@@ -34,16 +34,19 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// Lowercase hex only: `from_str_radix` alone also takes `A` and a leading `+`, which would give
+/// one grant many spellings, each a new one to a ledger of spent grants.
 fn unhex(s: &str) -> Option<Vec<u8>> {
-    s.len()
-        .is_multiple_of(2)
-        .then(|| {
-            (0..s.len())
-                .step_by(2)
-                .map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok())
-                .collect()
-        })
-        .flatten()
+    (s.len().is_multiple_of(2)
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+    .then(|| {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok())
+            .collect()
+    })
+    .flatten()
 }
 
 /// The digest a grant names a preview's effects by.
@@ -82,6 +85,15 @@ pub fn sign(g: &Grant, seed_hex: &str) -> Result<String, String> {
     Ok(format!("{}.{}", hex(&body), hex(kp.sign(&body).as_ref())))
 }
 
+/// What identifies a grant however it is written: a digest of the statement the parent signed
+/// (which run, what, for whom, until when), for a child's record of the grants it has spent
+/// (threat model F2). The signature is left out, so another valid signature over the same
+/// statement is the same grant.
+pub fn digest(token: &str) -> Option<String> {
+    let (body, _) = token.split_once('.')?;
+    Some(hex(&Sha256::digest(unhex(body)?)))
+}
+
 /// The grant, if `token` is signed by `key` (`ed25519:<hex>`) and has not expired.
 pub fn open(token: &str, key: &str, now: u64) -> Result<Grant, String> {
     let (body, sig) = token
@@ -90,7 +102,8 @@ pub fn open(token: &str, key: &str, now: u64) -> Result<Grant, String> {
         .ok_or("the approval grant is malformed")?;
     let pk = key
         .strip_prefix("ed25519:")
-        .and_then(unhex)
+        // A pinned key may be written in either case; only a grant must have one spelling.
+        .and_then(|k| unhex(&k.to_ascii_lowercase()))
         .ok_or("the pinned key must be ed25519:<64 hex>")?;
     UnparsedPublicKey::new(&ED25519, pk)
         .verify(&body, &sig)

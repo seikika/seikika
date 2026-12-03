@@ -968,47 +968,6 @@ assert:
       score('meta-connector',
       'connector:seikika/surfaces').rules['refreshable'] == 'pass'
   # Judgement: agent assessments (D79)
-  - name: an assessment file becomes an entity related to what it assesses
-    expect: >-
-      entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').verdict
-      == 'fail' &&
-      entity('rule:seikika/maintainer-ci-security/least-privilege-token').reviewFailing
-      == ['hard-to-game']
-  - name: >-
-      a fresh, all-pass assessment is gold; an open finding is none; doubts
-      stop at silver; a stale review's failing criteria stay open
-    expect: >-
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').level ==
-      'none' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').evidence['no-open-findings']
-      == ['hard-to-game'] && score('review-rule',
-      'rule:seikika/meta-rule/tested').level == 'none' && score('review-rule',
-      'rule:seikika/meta-rule/tested').evidence['no-open-findings'] ==
-      ['hard-to-game (from a stale review: re-assess to close it)'] &&
-      score('review-rule',
-      'rule:seikika/user-cli/has-help').rules['no-open-findings'] == 'pass' &&
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').level ==
-      'gold' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').rules['passes-review']
-      == 'fail' && score('review-rule',
-      'rule:seikika/user-cli/has-help').level == 'silver' &&
-      score('review-rule',
-      'rule:seikika/user-cli/has-help').rules['no-doubts'] == 'fail'
-  - name: an assessment of an older version is stale, not current
-    expect: >-
-      entity('rule:seikika/meta-rule/tested').reviewState == 'stale' &&
-      score('review-rule', 'rule:seikika/meta-rule/tested').rules['assessed']
-      == 'fail' && score('review-rule',
-      'rule:seikika/meta-rule/tested').evidence['assessed'] == ['the rule
-      changed since it was assessed']
-  - name: only our own rules are reviewed
-    expect: >-
-      score('review-rule', 'rule:demo/sprawling/everything').level ==
-      'skipped' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['assessed']
-      == 'pass'
   - name: >-
       user CLI structured output requires a format flag except for the stdio
       bridge
@@ -1025,11 +984,12 @@ assert:
       'scorecard:seikika/maintainer-ci-security').level == 'silver' &&
       score('review-scorecard',
       'scorecard:seikika/maintainer-ci-security').evidence['passes-review'] ==
-      ['actionable cites nothing that resolves'] && score('review-scorecard',
+      ['fixes-lead-to-pass cites nothing that resolves'] &&
+      score('review-scorecard',
       'scorecard:seikika/meta-rule').rules['no-open-findings'] == 'fail' &&
       score('review-scorecard',
       'scorecard:seikika/meta-rule').evidence['passes-review'] ==
-      ['no-obvious-gap'] && score('review-scorecard',
+      ['covers-the-concern'] && score('review-scorecard',
       'scorecard:seikika/user-cli').rules['assessed'] == 'fail' &&
       score('review-scorecard',
       'scorecard:seikika/meta-rule').rules['assessed'] == 'pass' &&
@@ -1039,13 +999,42 @@ assert:
       'scorecard:seikika/user-cli').rules['no-doubts'] == 'fail' &&
       score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
       'gold'
+  # Rules are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX), so the review
+  # ladder is pinned on scorecards.
+  - name: an assessment file becomes an entity related to the scorecard it judges
+    expect: >-
+      entity('assessment:scorecard-quality/scorecard:seikika/meta-rule').verdict
+      == 'fail' && entity('scorecard:seikika/meta-rule').reviewFailing ==
+      ['covers-the-concern']
+  - name: >-
+      a fresh, clean, cited scorecard review is gold, and one with no
+      assessment and no finding is bronze
+    expect: >-
+      score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
+      'gold' && score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['passes-review'] == 'pass' &&
+      score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['no-doubts'] == 'pass' &&
+      score('review-scorecard', 'scorecard:seikika/user-cli').level ==
+      'bronze' && score('review-scorecard',
+      'scorecard:seikika/user-cli').rules['no-open-findings'] == 'pass'
+  - name: >-
+      a scorecard review of an older version is stale, and other portals' are
+      skipped
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').rules['assessed'] == 'fail' &&
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').evidence['assessed'] == ['the
+      scorecard changed since it was assessed'] && score('review-scorecard',
+      'scorecard:demo/sprawling').level == 'skipped'
   - name: a stale scorecard assessment keeps its finding open
     expect: >-
       entity('scorecard:seikika/maintainer-docs').reviewState == 'stale' &&
       score('review-scorecard', 'scorecard:seikika/maintainer-docs').level ==
       'none' && score('review-scorecard',
       'scorecard:seikika/maintainer-docs').evidence['no-open-findings'] ==
-      ['no-obvious-gap (from a stale review: re-assess to close it)']
+      ['covers-the-concern (from a stale review: re-assess to close it)']
   - name: >-
       crates are reviewed against crate-design, and go stale when their
       sources change
@@ -1063,14 +1052,6 @@ assert:
       'crate:seikika-connector-git-files').rules['assessed'] == 'fail' &&
       score('review-crate', 'crate:seikika-derive').rules['assessed'] ==
       'pass'
-  - name: review rules pass where the assessment is current and clean
-    expect: >-
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['passes-review']
-      == 'pass' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['no-doubts']
-      == 'pass'
-  # Assessments and rubrics are standards too (D80)
   - name: an assessment that cites a source for every verdict reaches gold
     expect: >-
       score('meta-assessment',
@@ -1079,7 +1060,7 @@ assert:
       'assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security').level
       == 'silver' && score('meta-assessment',
       'assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security').evidence['cites-everything']
-      == ['actionable']
+      == ['fixes-lead-to-pass']
   - name: a fail without a suggestion, or an unnamed assessor, fails bronze
     expect: >-
       score('meta-assessment',
@@ -1708,8 +1689,8 @@ assert:
       score('vs-backstage-capabilities',
       'product:backstage').rules['community'] == 'fail'
   - name: >-
-      a campaign over two kinds scopes rules by review-rule and scorecards by
-      review-scorecard, rather than finding nothing in both
+      a campaign over the review-scorecard card scopes its scorecards, rather
+      than finding nothing
     expect: >-
       campaign('close-review-findings').inScope > 0 &&
       campaign('close-review-findings').meeting <
@@ -1837,10 +1818,6 @@ assert:
       score('meta-rule',
       'rule:seikika/maintainer-ci-security/no-medium-findings').rules['pins-both-outcomes']
       == 'pass'
-  - name: A rule with no assessment and no recorded finding reaches review bronze
-    expect: >-
-      score('review-rule', 'rule:seikika/meta-rule/pins-both-outcomes').level
-      == 'bronze'
   - name: a module with no coupling findings meets the policy
     expect: >-
       score('maintainer-module-coupling',

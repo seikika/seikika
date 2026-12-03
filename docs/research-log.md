@@ -969,6 +969,39 @@ The OCR rules on `== null` and nested ternaries were left as they are, matching 
 Not checked: screen-reader output of the meta rail labels beyond their accessible names, and the
 grid layouts at widths between the probe's two.
 
+## Federation threat model and exploits (2026-12-03)
+
+[The federation threat model](design/federation-threat-model.md) maps six trust boundaries:
+child to parent, parent to child, viewer to parent, runs down, org repositories, and state at
+rest. It rates 24 threats by likelihood and impact. Four rated 6 or higher. Each was first shown
+exploitable by a test that failed against the unpatched code, then patched until the test passed:
+
+- **F1, read amplification.** The probe served a parent with one path source and sent
+  conditional reads with oha 1.14.0 on 4 connections for 8 s, on a release build. A 14.3 MB
+  child publication of 240,000 decision rows took the parent from 28,237 to 9.5 req/s (p50 0.13
+  → 411 ms). After the patch: 36,216 req/s, p50 0.09 ms. The unit test counted three walks of
+  the child on three conditional reads; it now counts none.
+- **F2, grant replay.** A signed grant presented twice to `seikika run --parent-run … --grant …`
+  in a child checkout ran a non-idempotent command twice. The second presentation is now
+  refused as `already used`.
+- **F3, credential exfiltration.** A served parent whose source named `token: SEIKIKA_PATS` sent
+  `Authorization: Bearer alice=tbx_…` to a listener the test controlled. Validation and the
+  fetch now refuse it.
+- **F4, the parent's words.** A failing child's problem code put 1,048,668 bytes, including a
+  phishing URL, into the source's `error`. A `seikika-token-expires` header of prose reached
+  `tokenExpires`. Removing the token-expiry filter makes its test fail again (mutation check).
+
+Reading the sinks found no exploit in four places:
+- the report UI's links and text;
+- the offline HTML's embedded JSON;
+- git option handling;
+- the audience checks on `/children/{key}` and summaries.
+
+Sources: the OWASP Threat Modeling Project and cheat sheet, OWASP API Security Top 10 2023
+(API4, API10), MITRE CWE-294, RFC 7519 §4.1.7 and Backstage's threat model. They were read
+through search results and localized OWASP pages; the English OWASP pages were not fetched.
+[Decision](decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md)
+
 ## Rubrics reviewed like rules (2026-12-03)
 
 `meta-rubric` was the only standard for rubrics, and it saturated: 6 of the 8 rubrics in Seikika for
@@ -1127,3 +1160,51 @@ must-fix (the baseline, fixed by the update above) and three should-fixes:
 
 It also found four nits, all fixed: a `days >= 0` guard on the campaign rules, one shared
 rubric-hash helper, the `milestones` description, and a README note on the `track` parameter.
+
+## Standards graphs and the root assessment (2026-12-03)
+
+D01M8Y571ZWW2ETYM027VJ8N5AX, [design/standards-graph.md](./design/standards-graph.md).
+
+**Sources read** for the determinism grader and graph efficiency:
+- GitHub Agentic Workflows: the deterministic-ops pattern page, and `pkg/cli/audit_agentic_analysis.go` for the rule-based `overkill_for_agentic` and `partially_reducible` findings. The docs site was read through its repository's sources.
+- SlopSift's docs and rule index.
+- TypeSafe's Jev announcement. It is secondary: the model isn't public.
+- Open Code Review's rules, path map and delegate skill.
+- promptfoo's deterministic assertions.
+
+FrugalGPT is cited from memory.
+
+**Measured:**
+
+| What | Before | After |
+|---|---|---|
+| Verdicts to re-judge rules and scorecards | 1,148 (`rule-quality`) + 244 (`scorecard-quality`) | 366 (`scorecard-quality`, 6 criteria) |
+| The portal's total refresh cost | about 1,700 verdicts | 685 (`meta-portal/within-budget` holds it to 1,000) |
+| Rubric criteria a rule could decide, by the new grader | — | 1 (`sdlc-stage-quality/beyond-one-reference`, waived) |
+| Root brief (`seikika assess brief portal:seikika`) | — | 7.4 KB, then 15.2 KB with tracks, rubric findings, waivers and campaigns; about 21 s |
+
+**Four independent assessor runs**, two per round:
+- the root assessment;
+- `rubric-quality` on `portal-quality`.
+
+Their verdicts, costs and the convergence are in design/standards-graph.md §5.3. In short:
+- **The root's findings reproduced.** Both root rounds found the same three findings without seeing each other's verdicts: the charter's dissent goal has no scorecard, `sdlc-stage-quality` sits below its layer, and the `release.yml` waivers name no end condition.
+- **Cost.** Each run cost about 100k to 130k tokens. The richer brief cut what the assessor read beyond it from about 40k characters to about 26k.
+- **The rubric loop.** The rubric-for-rubrics loop on the new root rubric was stopped by rule after one revision. Its round-2 findings are listed in design/standards-graph.md §7.
+
+**Fixed points, checked:**
+- Writing the root assessment left `portal:seikika` fresh.
+- After the rubric edit, both earlier assessments read as stale, not invalid (`assess check` exit 0).
+- Unit tests pin that assessments and rubric text don't change the root hash, and that a waiver does.
+
+**Checks run:**
+
+| Check | Result |
+|---|---|
+| `cargo clippy --all-targets -- -D warnings` | Pass |
+| `cargo test --workspace` | Pass, except `seikika-api` `confine::a_confined_connector_cannot_read_a_sibling`, which can't hold as root (this container); untouched |
+| `seikika validate .seikika`, `seikika test .seikika` | Pass; 199 passed |
+| `seikika report … --baseline .seikika/results.json` | No regressions |
+| `pnpm verify:package meta-scoring` | Manifest, validate and fixtures pass. Site-build is blocked here because `federation-data.mjs` needs the `wasm32-unknown-unknown` target, which this container lacks |
+| `seikika skills check` on `packages/meta-scoring.md` | Gold, no findings |
+| `yamark format --check` on the touched YAML | Pass |

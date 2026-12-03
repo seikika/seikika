@@ -92,7 +92,13 @@ pub struct ReportPublications {
     sources: RwLock<Vec<Source>>,
     /// Held while a remembered publication is written, so writes land in the order accepted.
     writing: tokio::sync::Mutex<()>,
+    /// Decision rollups already worked out, by what they were worked out from (`etag::prepare`).
+    rollups: std::sync::Mutex<Vec<(String, Option<Value>)>>,
 }
+
+/// How many rollups are kept: one per combination of visible sources (an audience) read within a
+/// minute. A portal with more audiences than this walks its children again for the rest.
+const ROLLUPS: usize = 64;
 
 pub(crate) fn now() -> u64 {
     std::time::SystemTime::now()
@@ -132,6 +138,7 @@ impl ReportPublications {
             root: Some(root.to_owned()),
             sources: RwLock::new(sources),
             writing: Default::default(),
+            rollups: Default::default(),
         };
         let now = now();
         for source in publications.sources.write().unwrap().iter_mut() {
@@ -292,6 +299,27 @@ impl ReportPublications {
                 children.push(source.entry(now));
             }
         }
+    }
+
+    /// The decision rollup worked out from `key`'s inputs, computing it with `work` only when no
+    /// read has yet. A child's publication can hold up to 16 MiB of decisions, and every read
+    /// of the parent, conditional ones included, needs the rollup for its ETag: without this,
+    /// one large child made each read walk it again (threat model F1).
+    pub(super) fn rollup(
+        &self,
+        key: String,
+        work: impl FnOnce() -> Option<Value>,
+    ) -> Option<Value> {
+        if let Some((_, value)) = self.rollups.lock().unwrap().iter().find(|(k, _)| *k == key) {
+            return value.clone();
+        }
+        let value = work();
+        let mut rollups = self.rollups.lock().unwrap();
+        if rollups.len() >= ROLLUPS {
+            rollups.remove(0);
+        }
+        rollups.push((key, value.clone()));
+        value
     }
 
     /// The entry of the source with this key, with its report, if this viewer may see it.

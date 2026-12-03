@@ -886,44 +886,105 @@ fn organization(m: &Manifest) -> Option<&str> {
 }
 
 fn children(m: &Manifest, d: &Derived, audience: Option<&Audience<'_>>) -> Vec<Value> {
+    static_children(m, d, audience)
+        .iter()
+        .map(StaticChild::to_value)
+        .collect()
+}
+
+/// A child this portal publishes from one of its own entities (a `Portal`, or a repository in a
+/// GitHub organization), borrowed from the snapshot: a read that ends in 304 never copies the
+/// report, which a repository in the organization controls (threat model F1).
+pub(super) struct StaticChild<'a> {
+    /// The entity it is published from: two children can share a key, never an entity.
+    pub(super) id: &'a str,
+    pub(super) key: &'a str,
+    title: &'a str,
+    pub(super) commit: Option<&'a str>,
+    pub(super) report: Option<&'a Value>,
+    pub(super) error: Option<&'static str>,
+    guest: bool,
+}
+
+impl StaticChild<'_> {
+    fn to_value(&self) -> Value {
+        let mut child = json!({
+            "key": self.key,
+            "title": self.title,
+            "commit": self.commit,
+            "report": self.report,
+            "error": self.error,
+        });
+        if self.guest {
+            remove_child_actions(&mut child["report"]);
+        }
+        child
+    }
+}
+
+/// The children this portal publishes from its own entities that this audience may see, borrowed
+/// from the snapshot.
+pub(super) fn static_children<'a>(
+    m: &Manifest,
+    d: &'a Derived,
+    audience: Option<&Audience<'_>>,
+) -> Vec<StaticChild<'a>> {
     let kind = m.federation.as_ref().and_then(|f| f.portals.as_deref());
     let github = organization(m).is_some();
     let guest = audience.is_some_and(|a| a.guest);
     let own = format!("portal:{}", m.portal.name);
-    d.entities.iter().filter(|(id, _)| audience.is_none_or(|a| {
-        let v = a.visibility(id);
-        v.view && (v.details || a.admin || guest)
-    }))
-    .filter_map(|(id, e)| {
-        let f = &e.fields;
-        let published = |field| {
-            (if guest { public_child_field(m, e, field) } else { f.get(field) })
+    d.entities
+        .iter()
+        .filter(|(id, _)| {
+            audience.is_none_or(|a| {
+                let v = a.visibility(id);
+                v.view && (v.details || a.admin || guest)
+            })
+        })
+        .filter_map(|(id, e)| {
+            let f = &e.fields;
+            let published = |field| {
+                (if guest {
+                    public_child_field(m, e, field)
+                } else {
+                    f.get(field)
+                })
                 .filter(|value| !value.is_null())
-        };
-        let report = published("report").filter(|value| value.is_object());
-        let error = published("reportError").and_then(Value::as_str);
-        let github_report = github && e.kind == "Repository" && (report.is_some() || error.is_some());
-        let child_portal = !guest && kind == Some(&e.kind) && *id != own;
-        if !github_report && !child_portal {
-            return None;
-        }
-        let name = f.get("key").or_else(|| f.get("name")).and_then(Value::as_str).unwrap_or(id);
-        let mut child = json!({
-            "key": name,
-            "title": f.get("title").and_then(Value::as_str).unwrap_or(name),
-            "commit": f.get("git").and_then(|git| git["commit"].as_str())
-                .or_else(|| f.get("commit").and_then(Value::as_str)),
-            "report": report,
-            "error": error
-                .or_else(|| f.get("error").and_then(Value::as_str))
-                .map(|_| "The child snapshot could not be read.")
-                .or_else(|| report.is_none().then_some("No child snapshot has been published.")),
-        });
-        if guest {
-            remove_child_actions(&mut child["report"]);
-        }
-        Some(child)
-    }).collect()
+            };
+            let report = published("report").filter(|value| value.is_object());
+            let error = published("reportError").and_then(Value::as_str);
+            let github_report =
+                github && e.kind == "Repository" && (report.is_some() || error.is_some());
+            let child_portal = !guest && kind == Some(&e.kind) && *id != own;
+            if !github_report && !child_portal {
+                return None;
+            }
+            let key = f
+                .get("key")
+                .or_else(|| f.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or(id);
+            Some(StaticChild {
+                id,
+                key,
+                title: f.get("title").and_then(Value::as_str).unwrap_or(key),
+                commit: f
+                    .get("git")
+                    .and_then(|git| git["commit"].as_str())
+                    .or_else(|| f.get("commit").and_then(Value::as_str)),
+                report,
+                error: error
+                    .or_else(|| f.get("error").and_then(Value::as_str))
+                    .map(|_| "The child snapshot could not be read.")
+                    .or_else(|| {
+                        report
+                            .is_none()
+                            .then_some("No child snapshot has been published.")
+                    }),
+                guest,
+            })
+        })
+        .collect()
 }
 
 fn public_child_field<'a>(
@@ -1335,7 +1396,7 @@ fn live_report(
     if if_none_match.is_some_and(|v| v.as_bytes() == prepared.etag.as_bytes()) {
         return (StatusCode::NOT_MODIFIED, cache).into_response();
     }
-    let mut children = prepared.statics;
+    let mut children = children(&state.manifest, &published.derived, Some(audience));
     state
         .report_publications
         .append(&mut children, &viewer_of(Some(audience)), now);

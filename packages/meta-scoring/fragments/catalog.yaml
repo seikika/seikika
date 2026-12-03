@@ -185,48 +185,8 @@ kinds:
       hash:
         type: string
         description: >-
-          Content hash of the rule's definition: assessments of it go stale when
-          it changes.
-      reviewRubricHash:
-        type: string
-        description: Version of the rule-quality rubric declared by the portal.
-      reviewState:
-        type: string
-        description: "rule-quality assessment: fresh, stale or missing."
-        computed: >-
-          inbound.assessesRule.size() == 0 ? 'missing' :
-          (inbound.assessesRule[0].subjectHash == entity.hash &&
-          inbound.assessesRule[0].rubricValid &&
-          (!has(inbound.assessesRule[0].rubricHash) ||
-          (has(entity.reviewRubricHash) && inbound.assessesRule[0].rubricHash ==
-          entity.reviewRubricHash)) ? 'fresh' : 'stale')
-      reviewVerified:
-        type: boolean
-        description: >-
-          The assessment is complete on the current rubric: the connector matched
-          its rubric hash and it gives a reason for each criterion. Nothing
-          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
-        computed: >-
-          inbound.assessesRule.size() > 0 && inbound.assessesRule[0].rubricCurrent
-          && inbound.assessesRule[0].reasons.size() > 0
-      reviewFailing:
-        type: list
-        items: string
-        description: Criteria the rule-quality assessment failed.
-        computed: "inbound.assessesRule.size() == 0 ? [] : inbound.assessesRule[0].failing"
-      reviewUnsure:
-        type: list
-        items: string
-        description: Criteria the assessor was unsure of.
-        computed: "inbound.assessesRule.size() == 0 ? [] : inbound.assessesRule[0].unsure"
-      reviewUncited:
-        type: list
-        items: string
-        description: >-
-          Criteria whose reasons in the current review cite nothing that resolves
-          in the repository: a review that can't be checked.
-        computed: >-
-          inbound.assessesRule.size() == 0 ? [] : inbound.assessesRule[0].uncited
+          Content hash of the rule's definition. Rules are judged as part of their
+          scorecard, whose hash covers this one (D01M8Y571ZWW2ETYM027VJ8N5AX).
     relations: {ruleOf: {to: Scorecard, many: false}}
     sources: {default: [connector:meta-catalog]}
     map:
@@ -240,7 +200,6 @@ kinds:
          'live': has(record.live) ? record.live : null, 'hash': record.hash,
          'checkCel': record.definition.check, 'evidenceCel': record.definition.evidence, 'fixText': record.definition.fix,
          'explained': has(record.explained) ? record.explained : false,
-         'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null,
          'links': has(record.links) ? record.links : 0,
          'basis': has(record.basis) ? record.basis : 'measured'}
       relations: {ruleOf: "['scorecard:' + record.card]"}
@@ -438,6 +397,19 @@ kinds:
         description: >-
           Verdicts a full re-assessment costs: its committed assessments times its
           criteria.
+      deterministicCandidates:
+        type: list
+        items: string
+        description: >-
+          Criteria whose question a rule or tool could decide (something present,
+          a count or limit, a pattern, a field the kind already has, a tool's
+          output), as `criterion: code ('phrase')`.
+      determinismHints:
+        type: list
+        items: string
+        description: >-
+          Criteria with such a signal that also ask for judgement (intent,
+          adequacy, whether two assessors agree): worth a look, not a finding.
       hash: {type: string, description: Content hash of the rubric.}
       reviewRubricHash:
         type: string
@@ -494,6 +466,8 @@ kinds:
          'assessments': record.assessments, 'alwaysPass': record.alwaysPass, 'oneSided': has(record.oneSided) ? record.oneSided : record.criteria, 'hash': record.hash,
          'notOneQuestion': has(record.notOneQuestion) ? record.notOneQuestion : [],
          'refreshVerdicts': has(record.refreshVerdicts) ? record.refreshVerdicts : 0,
+         'deterministicCandidates': has(record.deterministicCandidates) ? record.deterministicCandidates : [],
+         'determinismHints': has(record.determinismHints) ? record.determinismHints : [],
          'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null}
 
 scorecards:
@@ -1097,99 +1071,6 @@ scorecards:
 
   # Advisory: reported, never gating. An assessment goes stale when its subject changes, and the
   # agent that changed it should re-assess — but a stale review must not block the change.
-  - name: review-rule
-    title: Rules, reviewed by agents
-    kind: Rule
-    description: >-
-      Agents' judgement of each rule against rule-quality, advisory: an open
-      finding is none, a current review is silver, a clean, cited one with no
-      doubts is gold (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
-    rationale: >-
-      Form checks can't tell whether a rule measures its intent or can be
-      gamed: of 19 rules and scorecards that reached gold on the form checks
-      and that agents reviewed, none passed. Open findings rank lowest so they
-      head the report; the card is advisory because a review goes stale
-      whenever its subject changes, and gating on it would block every edit.
-    links:
-    - title: Judgement pushed by agents
-      url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#6-judgement-pushed-by-coding-agents-d79
-    - title: 'Decision: judgement is pushed'
-      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md
-    - title: Meta standards review
-      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md
-    owner: ${param:owner}
-    track: ${param:track}
-    levels: [bronze, silver, gold]
-    ratchet: {advisory: true}
-    appliesTo: ${param:reviewScope}
-    rules:
-    - name: no-open-findings
-      level: bronze
-      check: entity.reviewFailing.size() == 0
-      evidence: >-
-        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
-        a stale review: re-assess to close it)') : entity.reviewFailing
-      fix: >-
-        A current rule-quality assessment failed the listed criteria: act on its
-        suggestions in the assessment file, then re-assess. If the finding is
-        wrong, say why in a new assessment by another assessor.
-      rationale: >-
-        A failing review names a way the rule misleads or can be gamed. Two such
-        findings sat unacted for three days, buried among unreviewed rules, so
-        an open finding now drops the rule to none.
-    - name: assessed
-      level: silver
-      check: entity.reviewState == 'fresh'
-      evidence: >-
-        [entity.reviewState == 'stale' ? 'the rule changed since it was
-        assessed' : 'not assessed against rule-quality']
-      fix: >-
-        Run `seikika assess brief <rule id> --portal <manifest>`, have your
-        agent write the assessment file it names, then `seikika assess check
-        <manifest>`.
-      rationale: >-
-        Without a current review, nobody has judged whether the rule as it now
-        stands measures its intent; a verdict on an earlier version may not
-        apply to the check.
-    - name: passes-review
-      level: gold
-      check: >-
-        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
-        entity.reviewUncited.size() == 0 && entity.reviewVerified
-      evidence: >-
-        entity.reviewState != 'fresh' ? ['no current assessment'] :
-        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
-        that resolves') + (entity.reviewVerified ? [] : ['need a complete
-        assessment, with a reason for each criterion, on the current rubric'])
-      fix: >-
-        Act on each finding in the assessment file under `assessments/`. Add
-        resolving citations for uncited reasons. If the assessment predates the
-        current rubric, run `seikika assess brief <id> --portal <manifest>` and
-        re-assess.
-      rationale: >-
-        A review that fails a criterion found a problem, and one whose reasons
-        cite nothing that resolves can't be checked; either way the rule isn't
-        known to be good.
-    - name: no-doubts
-      level: gold
-      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
-      evidence: >-
-        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
-        assessment']
-      fix: >-
-        Read the unsure criteria and suggestions in the rule's assessment file.
-        Add the missing threshold source or clarify the rule's rationale in its
-        scorecard. Then run `seikika assess brief <rule id> --portal <manifest>`
-        and reassess using the updated evidence.
-      rationale: >-
-        An unsure verdict usually marks a threshold with no source or an intent
-        nobody wrote down, which is where a rule drifts into a proxy (lesson
-        L9).
-      links:
-      - title: Thresholds and levels
-        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
-    facets: {summary: public, details: public}
-
   - name: review-scorecard
     title: Scorecards, reviewed by agents
     kind: Scorecard
@@ -1202,8 +1083,10 @@ scorecards:
       Form checks can't tell whether a scorecard measures one concern, climbs
       a real ladder or leaves an obvious gap; an adversarial review failed
       every scorecard it sampled that had reached gold on the form checks. The
-      ladder and advisory status match review-rule: open findings first, and
+      ladder and advisory status match review-rubric: open findings first, and
       never gating, because a review goes stale when the scorecard changes.
+      Its rules are judged as parts of it, so a finding names the rule to fix
+      and one assessment covers them all (D01M8Y571ZWW2ETYM027VJ8N5AX).
     links:
     - title: Judgement pushed by agents
       url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#6-judgement-pushed-by-coding-agents-d79
@@ -1486,6 +1369,30 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
       - title: 'Decision: a rubric for rubrics, not for assessments'
         url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
+    - name: judgement-only
+      level: silver
+      check: entity.deterministicCandidates.size() == 0
+      evidence: >-
+        entity.deterministicCandidates.map(c, c + ': a rule or tool could decide
+        this; make it one, or ask only what it leaves open')
+      fix: >-
+        For each listed criterion in the rubric's `criteria:`, write the check
+        as a rule on a scorecard for the same kind (adding the fact to the
+        connector if the kind lacks it) and delete the criterion, or reword its
+        question to ask only the judgement the check leaves open. If the signal
+        is wrong, waive the rule for this rubric with a decision.
+      rationale: >-
+        An agent's verdict costs tokens every time the subject changes and can
+        disagree with the next agent's; a rule costs nothing and always agrees.
+        Candidates are found deterministically and judged by people, as GitHub
+        Agentic Workflows' audit flags agentic steps a script could replace and
+        SlopSift's rules propose what a model then grades. The signal is a
+        phrase in the question, so a question that also asks about meaning,
+        intent or adequacy is only a hint (meta-standards B8,
+        D01M8Y571ZWW2ETYM027VJ8N5AX).
+      links:
+      - title: Standards graphs
+        url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
     - name: discriminates
       level: gold
       check: entity.oneSided.size() == 0
@@ -1665,89 +1572,17 @@ rubrics:
           The subject hash covers a whole specification while its criteria read
           one section of it.
         reason: Unrelated edits make every assessment stale.
-  - name: rule-quality
-    kind: Rule
-    description: >-
-      Is this rule a good standard? Read its check, evidence and fix in the
-      portal's seikika.yaml, its tests, and the design doc its scorecard
-      cites.
-    criteria:
-    - name: measures-intent
-      question: >-
-        Does passing the check mean what the rule's name and fix say it means,
-        rather than a proxy that can drift from it?
-      guidance: >-
-        Fail when an entity could pass while missing the intent (e.g. any test
-        counts as tested), or fail while meeting it.
-      examples:
-      - verdict: pass
-        case: >-
-          A claim counts as verified only when the claimed group owns the catalog
-          file under the CODEOWNERS rule that matches it, as the rationale states.
-        reason: Passing means what the name says.
-      - verdict: fail
-        case: >-
-          A permissions check uses map equality, so an app that drops a permission
-          fails as if it asked for more.
-        reason: An entity can fail while meeting the intent.
-    - name: hard-to-game
-      question: Is the cheapest way to pass the rule to do the right thing?
-      guidance: >-
-        Fail when an empty doc comment, a renamed item, a trivial test or a
-        suppression would pass it.
-      examples:
-      - verdict: pass
-        case: >-
-          The cheapest pass is to make the ownership claim and the code owner
-          agree.
-        reason: Doing the right thing is also the easiest way to pass.
-      - verdict: fail
-        case: >-
-          Adding an app's slug to the approved list passes even when its
-          permission snapshot is incomplete.
-        reason: A trivial edit passes without meeting the intent.
-    - name: fix-leads-to-pass
-      question: >-
-        Would following the fix text alone, with the evidence, make the rule
-        pass?
-      guidance: >-
-        Fail when the fix is vague, names the wrong place, or the rule needs
-        data the fix doesn't mention.
-      examples:
-      - verdict: pass
-        case: >-
-          The fix says to enable a ruleset on the default branch, and the
-          connector reads exactly the field that sets.
-        reason: Following the fix makes the rule pass.
-      - verdict: fail
-        case: >-
-          The rule has no evidence and its fix names a team but not the snapshot
-          to update.
-        reason: The reader cannot tell what to change.
-    - name: threshold-justified
-      question: >-
-        Are its thresholds and its level (bronze, silver or gold) justified by a
-        design doc, a decision or evidence?
-      guidance: >-
-        Pass for rules with no threshold. Cite the source; unsure when no source
-        states the number.
-      examples:
-      - verdict: pass
-        case: >-
-          The rule has no number, and its scorecard's rationale and design doc
-          explain why it is the only level.
-        reason: Its level is justified by a cited source.
-      - verdict: fail
-        case: >-
-          A decision places the rule at silver but no document gives a reason, and
-          its rationale describes a floor-level risk.
-        reason: No source states why that level.
-
+  # Rules are judged as parts of their scorecard, not one by one: the scorecard is the coarsest
+  # subject that still gives each finding one place to act (the rule it names), and its hash
+  # covers every rule's definition (D01M8Y571ZWW2ETYM027VJ8N5AX).
   - name: scorecard-quality
     kind: Scorecard
     description: >-
-      Is this scorecard a good standard? Read its definition, fixture tests
-      and the design or operator guide that states who uses it and why.
+      Is this scorecard, with its rules, a good standard? Read its definition
+      in the portal's YAML (description, rationale, links, and each rule's
+      check, evidence, fix and level), its fixture tests, the design doc or
+      decision it links, and the connector code that computes the fields its
+      checks read. Name the rule in every finding about one.
     criteria:
     - name: one-concern
       question: >-
@@ -1767,56 +1602,99 @@ rubrics:
           A CI security scorecard also fails on workflow syntax errors with no
           security consequence.
         reason: It mixes basic CI correctness with security.
-    - name: levels-are-a-ladder
+    - name: rules-measure-intent
       question: >-
-        Does each level build on the one below, with bronze reachable now and
-        gold worth reaching?
+        Does passing each rule mean what its name and fix say it means, rather
+        than a proxy that can drift from it?
       guidance: >-
-        Fail when a level mixes unrelated rules or a gold rule is cheaper than a
-        bronze one.
-      examples:
-      - verdict: pass
-        case: A single yes-or-no comparison has a single level.
-        reason: Each level means one step up.
-      - verdict: fail
-        case: >-
-          Silver combines a licence file with CODEOWNERS coverage, so a repository
-          with good review ownership misses silver for lack of a licence.
-        reason: A level mixes unrelated rules.
-    - name: no-obvious-gap
-      question: >-
-        Is there no obvious standard for this concern that the scorecard leaves
-        out?
-      guidance: >-
-        Fail and name the missing rule; compare with the research its design doc
-        cites.
+        Fail and name the rule when an entity could pass it while missing the
+        intent (any test counts as tested), or fail it while meeting the intent.
+        Read the connector code for the fields the check reads, not only the
+        CEL.
       examples:
       - verdict: pass
         case: >-
-          A lint scorecard scopes its claim to the configured rule set over every
-          tracked file, and tests both a finding and a missing subject.
-        reason: Nothing obvious for that concern is missing.
+          A claim counts as verified only when the claimed group owns the catalog
+          file under the CODEOWNERS rule that matches it, as the rationale states.
+        reason: Passing means what the name says.
       - verdict: fail
         case: >-
-          An approval scorecard records review dates but has no rule that an
-          approval must be reviewed again.
-        reason: An obvious rule for the concern is missing.
-    - name: actionable
-      question: >-
-        Can an agent raise an entity one level using only the scorecard's fixes,
-        evidence and the portal's tools?
+          A permissions rule uses map equality, so an app that drops a permission
+          fails as if it asked for more.
+        reason: An entity can fail the rule while meeting its intent.
+    - name: hard-to-game
+      question: Is the cheapest way to pass each rule to do the right thing?
       guidance: >-
-        Fail when a rule's fix names no place to change, or it has no evidence;
-        try raising one entity yourself.
+        Fail and name the rule when an empty doc comment, a renamed item, a
+        trivial test, a suppression or an edit to a list the rule trusts would
+        pass it.
       examples:
       - verdict: pass
         case: >-
-          The evidence names the broken link target, so the reader repairs it in
-          the scored document and re-runs.
-        reason: An agent can raise the entity from the fixes and evidence alone.
+          The cheapest way to pass the ownership rule is to make the claim and the
+          code owner agree.
+        reason: Doing the right thing is also the easiest way to pass.
       - verdict: fail
         case: >-
-          A mismatch produces a generic re-approval instruction without saying
-          which permissions changed.
-        reason: The fix names no place to change.
-
+          Adding an app's slug to the approved list passes the rule even when its
+          permission snapshot is incomplete.
+        reason: A trivial edit passes without meeting the intent.
+    - name: fixes-lead-to-pass
+      question: >-
+        Would following a failing rule's fix, with its evidence, make that rule
+        pass?
+      guidance: >-
+        meta-rule already checks that a fix names a place and that a failure
+        explains itself; this asks whether the named change is enough. Fail and
+        name the rule when following its fix leaves it failing, or when it needs
+        data the fix doesn't mention. Try one failing entity where there is one.
+      examples:
+      - verdict: pass
+        case: >-
+          The fix says to enable a ruleset on the default branch, and the
+          connector reads exactly the field that sets.
+        reason: Following the fix makes the rule pass.
+      - verdict: fail
+        case: >-
+          A mismatch rule's fix says to re-approve the app, but the check also
+          needs the permission snapshot updated, which the fix doesn't mention.
+        reason: Following the fix leaves the rule failing.
+    - name: levels-justified
+      question: >-
+        Is each rule's level, and any number in its check, justified by a source
+        the scorecard links or its rationale states?
+      guidance: >-
+        Fail and name the rule when its level or threshold has no stated reason,
+        or the reason given describes a risk of another level (a floor-level
+        risk at gold). A rule with no number passes on a level its rationale
+        explains.
+      examples:
+      - verdict: pass
+        case: >-
+          The rationale says bronze is the floor for a new subject and silver
+          needs the measurement the linked design doc argues for.
+        reason: Each level has a stated reason.
+      - verdict: fail
+        case: >-
+          A rule sits at silver with a limit of 30 and nothing the scorecard links
+          says where 30 comes from.
+        reason: The number has no source.
+    - name: covers-the-concern
+      question: >-
+        Does it check every risk that its own description, rationale or linked
+        design names for its concern?
+      guidance: >-
+        Fail and name the risk when one of those sources names it and no rule on
+        the scorecard checks it. A risk no named source raises is not a gap
+        here; propose it in the scorecard's design doc instead.
+      examples:
+      - verdict: pass
+        case: >-
+          The linked design names stale approvals and widened permissions, and a
+          rule checks each.
+        reason: Every risk its sources name is checked.
+      - verdict: fail
+        case: >-
+          The rationale says approvals must be renewed yearly, and no rule reads
+          the approval date.
+        reason: A risk its own sources name goes unchecked.

@@ -99,6 +99,13 @@ parameters:
     description: >-
       Most verdicts a rubric's full re-assessment should cost: its assessments
       times its criteria (meta-rubric within-budget).
+  portalVerdictBudget:
+    type: integer
+    default: 1000
+    description: >-
+      Most verdicts re-judging every assessed subject in the portal should
+      cost: the sum of its rubrics' refreshVerdicts (meta-portal
+      within-budget).
   openCampaigns:
     type: integer
     default: 3
