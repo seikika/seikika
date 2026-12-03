@@ -407,6 +407,48 @@ kinds:
           Criteria without both a passing and a failing fixture example in the
           rubric.
       hash: {type: string, description: Content hash of the rubric.}
+      reviewState:
+        type: string
+        description: "rubric-quality assessment: fresh, stale or missing."
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? 'missing' :
+          (inbound.assessesRubric[0].subjectHash == entity.hash &&
+          inbound.assessesRubric[0].rubricValid &&
+          (!has(inbound.assessesRubric[0].rubricHash) ||
+          inbound.assessesRubric[0].rubricCurrent) ? 'fresh' : 'stale')
+      reviewVerified:
+        type: boolean
+        description: >-
+          Complete assessment on the current rubric with a passing independent
+          review.
+        computed: >-
+          inbound.assessesRubric.size() > 0 &&
+          inbound.assessesRubric[0].rubricCurrent &&
+          inbound.assessesRubric[0].reasons.size() > 0 &&
+          inbound.assessesRubric[0].independentReview == 'pass'
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the rubric-quality assessment failed.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the assessor was unsure of.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].unsure
+      reviewUncited:
+        type: list
+        items: string
+        description: >-
+          Criteria whose reasons in the current review cite nothing that resolves
+          in the repository: a review that can't be checked.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].uncited
     sources: {default: [connector:meta-catalog]}
     map:
     - from: meta-catalog/rubric
@@ -1212,6 +1254,104 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
     facets: {summary: public, details: public}
 
+  - name: review-rubric
+    title: Rubrics, reviewed by agents
+    kind: Rubric
+    description: >-
+      An agent reviews whether each rubric lets assessors agree: answerable
+      questions, one per criterion, guidance that draws the line and examples
+      that calibrate. No open finding is bronze, a current review is silver,
+      and a clean, cited one with no doubts is gold. The card advises rather
+      than gates (D80, D01M831P5QWJQ4A2FT85N5MXJQF).
+    rationale: >-
+      meta-rubric counts guidance and examples but can't tell whether the
+      guidance draws a line or an example is a strawman: when this card was
+      added, 6 of the 8 rubrics in Seikika's own portal were gold on
+      meta-rubric and none had been reviewed. A rubric decides every verdict
+      made with it, so its gaps repeat in each assessment. The ladder and
+      advisory status match review-rule: open findings first, and never
+      gating, because a review goes stale when the rubric changes.
+    links:
+    - title: Assessments and rubrics are standards too
+      url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80
+    - title: 'Decision: judgement is pushed'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md
+    - title: Meta standards review
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    appliesTo: ${param:reviewScope}
+    rules:
+    - name: no-open-findings
+      level: bronze
+      check: entity.reviewFailing.size() == 0
+      evidence: >-
+        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
+        a stale review: re-assess to close it)') : entity.reviewFailing
+      fix: >-
+        A current rubric-quality assessment failed the listed criteria: act on
+        its suggestions in the assessment file, usually by editing the rubric's
+        `criteria:`, then re-assess. If the finding is wrong, say why in a new
+        assessment by another assessor.
+      rationale: >-
+        A failing review names a question assessors can't answer or a line they
+        will draw in different places, and every assessment made with the rubric
+        inherits it; dropping the rubric to none keeps the finding at the top of
+        the report until someone acts on it.
+    - name: assessed
+      level: silver
+      check: entity.reviewState == 'fresh'
+      evidence: >-
+        [entity.reviewState == 'stale' ? 'the rubric changed since it was
+        assessed' : 'not assessed against rubric-quality']
+      fix: >-
+        Run `seikika assess brief <rubric id> --portal <manifest>`, have your
+        agent write the assessment file it names, then `seikika assess check
+        <manifest>`.
+      rationale: >-
+        A review is tied to the rubric's content hash; once its criteria or
+        guidance change, the old verdict may no longer describe the questions
+        assessors are asked.
+    - name: passes-review
+      level: gold
+      check: >-
+        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
+        entity.reviewUncited.size() == 0 && entity.reviewVerified
+      evidence: >-
+        entity.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
+        that resolves') + (entity.reviewVerified ? [] : ['need a complete
+        versioned assessment and a passing independent review'])
+      fix: >-
+        Act on each finding in the assessment file. Add resolving citations for
+        uncited reasons. Run seikika assess brief for the current rubric and
+        obtain a passing independent assessment-quality review.
+      rationale: >-
+        A review that fails a criterion found a problem, and one whose reasons
+        cite nothing that resolves can't be checked; either way the rubric isn't
+        known to be good.
+    - name: no-doubts
+      level: gold
+      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
+      evidence: >-
+        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
+        assessment']
+      fix: >-
+        Read the unsure criteria and suggestions in the rubric's assessment
+        under `assessments/rubric-quality/`. Name the sources or the risks the
+        rubric's description leaves implicit, then run `seikika assess brief
+        <rubric id> --portal <manifest>` and reassess.
+      rationale: >-
+        An unsure verdict usually marks a rubric whose sources or risks nobody
+        wrote down, so a second assessor can't tell whether its criteria cover
+        what matters.
+      links:
+      - title: Thresholds and levels
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
+    facets: {summary: public, details: public}
+
 rubrics:
   - name: rule-quality
     kind: Rule
@@ -1367,3 +1507,161 @@ rubrics:
           A mismatch produces a generic re-approval instruction without saying
           which permissions changed.
         reason: The fix names no place to change.
+
+  - name: rubric-quality
+    kind: Rubric
+    description: >-
+      Is this rubric a good instrument for agents' judgement? Read its
+      definition in the portal's YAML (description, criteria, guidance and
+      examples), the design doc or decision it links, the scorecards that
+      score the same kind, and the assessments made with it under the portal's
+      assessments/ directory.
+    links:
+    - title: Assessments and rubrics are standards too
+      url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80
+    - title: 'Decision: a rubric shows each boundary with fixtures'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md
+    criteria:
+    - name: answerable
+      question: >-
+        Can an assessor answer every criterion from sources the rubric names,
+        without knowledge only its author has?
+      guidance: >-
+        Pass when the description, links or guidance point each criterion at a
+        file, command or document to read. Fail and name the criterion when no
+        named source would settle it, or when it needs access assessors lack,
+        such as a person's memory or a private dashboard.
+      examples:
+      - verdict: pass
+        case: >-
+          The description says to read the rule's check, evidence and fix in the
+          manifest, its tests and the design doc its scorecard cites.
+        reason: Each criterion can be settled from named sources.
+      - verdict: fail
+        case: >-
+          A criterion asks whether the subject matches the team's intent, and
+          nothing in the rubric says where that intent is written.
+        reason: Only the author knows what settles it.
+    - name: one-question
+      question: >-
+        Does each criterion ask one question, so a subject cannot deserve pass
+        on one part and fail on another?
+      guidance: >-
+        Fail and name a criterion whose question joins two independent checks
+        with "and" or "or", where a real subject could meet one and miss the
+        other. A list of instances of one property (parsing, authorization,
+        persistence) is one question.
+      examples:
+      - verdict: pass
+        case: >-
+          A criterion asks whether the tests protect the main case and the
+          highest-risk failure outcomes, which are instances of one property.
+        reason: One verdict answers the whole question.
+      - verdict: fail
+        case: >-
+          A criterion asks whether the reviewer can inspect viewports, keyboard
+          behaviour and accessibility evidence, and a story can meet one but not
+          another.
+        reason: Two independent checks share one verdict.
+    - name: draws-the-line
+      question: >-
+        Does each criterion's guidance say what counts as fail, not only where
+        to look?
+      guidance: >-
+        Fail and name a criterion whose guidance only lists what to read or
+        cite, so two assessors reading the same evidence could disagree on the
+        verdict. meta-rubric's guided rule checks only for an outcome word and a
+        condition word; this asks whether the condition decides the verdict.
+      examples:
+      - verdict: pass
+        case: >-
+          The guidance says to fail when a public signature names the default's
+          types or a caller depends on the default directly.
+        reason: It states what counts as fail.
+      - verdict: fail
+        case: >-
+          The guidance says to cite the review map and identify any unsupported
+          claim, without saying which gap is enough to fail.
+        reason: It names where to look, not the line.
+    - name: examples-calibrate
+      question: >-
+        Would the criterion's examples help two assessors draw the line in the
+        same place?
+      guidance: >-
+        Fail and name the criterion when its fail example is a strawman no
+        careful author would ship (an empty file, a missing section), or when an
+        example's verdict does not follow from the guidance. Pass when each fail
+        example is a plausible subject close to the passing one.
+      examples:
+      - verdict: pass
+        case: >-
+          The fail example is a reasonable-looking connector test suite that
+          covers history bounds but no malformed configuration.
+        reason: A careful author could ship it, so it marks the line.
+      - verdict: fail
+        case: >-
+          The fail example is a crate with no tests at all, for a criterion about
+          whether the riskiest paths are tested.
+        reason: Nobody would argue it, so it calibrates nothing.
+    - name: covers-the-risks
+      question: >-
+        Do the criteria cover the main ways this kind of subject goes wrong, as
+        its design doc, decisions or review findings describe them?
+      guidance: >-
+        Fail and name a risk the subject kind's design doc, decisions or past
+        findings raise that no criterion and no deterministic rule on the same
+        kind asks about. Unsure when the rubric names no source for the risks.
+      examples:
+      - verdict: pass
+        case: >-
+          The design names gaming, proxies and unactionable fixes as the ways a
+          rule fails, and each has a criterion.
+        reason: Every named risk is asked about.
+      - verdict: fail
+        case: >-
+          A rubric for public guides asks about audience and examples, but the
+          design's main risk, stale availability claims, has no criterion.
+        reason: A named risk goes unasked.
+    - name: fails-when-it-should
+      question: >-
+        Where real assessments passed a criterion every time, is that because
+        the subjects meet it rather than because the criterion is too soft to
+        fail?
+      guidance: >-
+        Read the rubric's alwaysPass fact: criteria every one of three or more
+        assessments passed. Pass when it is empty. For each listed criterion,
+        read at least two of the passing assessments and their sources. Fail and
+        name the criterion when a subject passed that the question, read
+        plainly, should have failed; unsure when the sources can't show either
+        way.
+      examples:
+      - verdict: pass
+        case: >-
+          Every assessment passed meaningful-oracles, and the two read each cite a
+          planted fault that made the test fail.
+        reason: The subjects meet it, so the passes are earned.
+      - verdict: fail
+        case: >-
+          All eleven assessments passed every criterion, and one passed reliable
+          execution for a test that returns early when its binary is missing.
+        reason: A subject that should fail passed.
+    - name: not-redundant
+      question: >-
+        Does each criterion ask something no other criterion and no
+        deterministic rule on the same kind already decides?
+      guidance: >-
+        Fail and name the pair when two criteria would get the same verdict on
+        every plausible subject, or when a scorecard rule's check already
+        answers the criterion; that question belongs in the rule
+        (docs/design/scorecards-for-scorecards.md §6).
+      examples:
+      - verdict: pass
+        case: >-
+          A criterion asks whether a stage's exit can be met by an agent, while
+          the stage scorecard only checks that the exit has a command.
+        reason: Judgement adds what the check cannot decide.
+      - verdict: fail
+        case: >-
+          A criterion asks whether every rule has a fix text, which meta-rule's
+          explains-fix already checks on every rule.
+        reason: A deterministic rule already decides it.

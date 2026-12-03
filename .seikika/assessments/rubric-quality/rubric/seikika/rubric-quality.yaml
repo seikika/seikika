@@ -1,0 +1,72 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/rubric-quality
+rubric: rubric-quality
+subjectHash: 139d2ad626f5
+rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
+assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+at: 2026-12-03
+verdicts:
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description (packages/meta-scoring/fragments/catalog.yaml:1513-1518)
+      names the rubric's YAML, the doc it links, the scorecards on the same
+      kind and its assessments, and fails-when-it-should names the brief's
+      alwaysPass fact (:1630-1631).
+  - criterion: one-question
+    verdict: pass
+    reason: >-
+      Each criterion asks one question. not-redundant
+      (packages/meta-scoring/fragments/catalog.yaml:1648-1651) names two
+      places a question can already be decided, another criterion or a
+      deterministic rule, which are instances of one property under the
+      one-question guidance (:1549-1553).
+  - criterion: draws-the-line
+    verdict: pass
+    reason: >-
+      Every guidance opens with "Fail and name" and a condition
+      (packages/meta-scoring/fragments/catalog.yaml:1529-1655), and
+      covers-the-risks and fails-when-it-should also state when to be unsure.
+  - criterion: examples-calibrate
+    verdict: pass
+    reason: >-
+      Three fail examples are real criteria from this portal: storybook's
+      responsive-and-accessible question and evidence-honesty guidance
+      (.seikika/standards/storybook.yaml), and a test that returns early as in
+      testing-contract-quality (.seikika/standards/testing.yaml). The others
+      are plausible near-misses.
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The rubric risks the meta-rubric card already names (no guidance, a
+      criterion nothing fails: packages/meta-scoring/fragments/catalog.yaml
+      :399 and :1176, D01M8T3DM5SCP2P655X354E65MY) and the one it can't check
+      (a criterion a deterministic rule already answers) map to
+      draws-the-line, fails-when-it-should and not-redundant; disagreement
+      between assessors is out of scope (D01M8W5WJYXSDWY5AP0FW580JQ3).
+  - criterion: fails-when-it-should
+    verdict: unsure
+    reason: >-
+      The brief's alwaysPass is empty because nothing had used the rubric. In
+      this first batch of nine (.seikika/assessments/rubric-quality/),
+      answerable and fails-when-it-should passed every rubric; the second
+      passed eight trivially because their alwaysPass was empty, so nine
+      assessments can't yet show whether either is soft.
+    suggestion: >-
+      After an independent assessor re-runs the batch, read the answerable
+      passes for storybook-review-quality and testing-contract-quality, the
+      two thinnest descriptions; if either should fail, sharpen answerable's
+      guidance to fail a rubric that names no source itself.
+  - criterion: not-redundant
+    verdict: pass
+    reason: >-
+      draws-the-line and examples-calibrate judge what meta-rubric's guided
+      and discriminates rules only count
+      (crates/seikika-cli/src/model.rs:351-367); writing-quality passes
+      draws-the-line while failing guided
+      (.seikika/assessments/rubric-quality/rubric/seikika/writing-quality.yaml).
+summary: >-
+  Self-assessed by the rubric's author, so an independent assessment is
+  needed before trusting it. The criteria found problems in seven of eight
+  rubrics, but two of them (answerable and fails-when-it-should) passed
+  every rubric in the first batch.

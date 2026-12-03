@@ -171,6 +171,22 @@ campaigns:
     includes:
     - {scorecard: meta-assessment, atLeast: gold}
     - {scorecard: review-assessment, atLeast: gold}
+  - name: sharpen-rubrics
+    title: Rubrics that let assessors agree
+    track: standards
+    owner: group:maintainers
+    description: >-
+      Every rubric agents judge with is well-formed on meta-rubric and passes
+      an independent rubric-quality review: answerable questions, one per
+      criterion, guidance that draws the fail line and examples that calibrate
+      (docs/design/scorecards-for-scorecards.md §6.1).
+    start: 2026-12-03
+    end: 2027-03-31
+    targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
+    includes:
+    - {scorecard: meta-rubric, atLeast: gold}
+    - {scorecard: review-rubric, atLeast: gold}
   - name: ci-security-gold
     title: Workflows with no unexplained zizmor finding
     track: delivery

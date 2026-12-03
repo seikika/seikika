@@ -59,3 +59,15 @@ Start with one published rule and the decision a consumer uses it to make. Ask a
 Use the existing **rule-quality** rubric to review the match between the check and its intent, how easily it can be gamed, whether the fix works, and why the threshold was chosen. Use **scorecard-quality** to review the audience, progression between levels, missing requirements and whether a reader can act on the evidence. A generated skill can make the procedure easier to find. The saved examples and their results support the judgment. [Assessment workflow](/operators/assessments/)
 
 For a package intended for reuse, ask separately what has been demonstrated outside its own fixtures. Good Standard, Bad Standard publishes evidence for definition, measurement, conformance, CI enforcement, first run, independent adoption, agent guidance and agent portability. Its public rubric even scores itself. It leaves adoption and portability unknown until there is independent evidence for each claim. Package authors can use these questions to plan a consumer trial and record the limits of their evidence. [Community rubric self-assessment](https://goodstandardbadstandard.com/standards/community-rubric/) · [Compatibility cases and grader](https://goodstandardbadstandard.com/compatibility/)
+
+## Review the rubrics agents judge with
+
+A rubric decides every verdict made with it, so review it like a rule. `meta-rubric` checks what a tool can see: a description, at least one assessment, guidance that names an outcome and a condition, and a passing and a failing example for each criterion. The **rubric-quality** rubric asks what it cannot see. Can an assessor answer each criterion from the sources the rubric names? Does each criterion ask one question, with guidance that says what counts as fail and examples near that line? Do the criteria cover the subject’s known risks without repeating a deterministic rule? When real assessments pass a criterion every time, is that because the subjects meet it? `review-rubric` reports those reviews the way `review-rule` does: an open finding is none, a current review is silver, and gold needs a clean, cited review that another assessor has checked.
+
+From the Seikika checkout root, brief a rubric review in Seikika for Seikika:
+
+```sh
+seikika assess brief rubric:seikika/rule-quality --portal .seikika --skip runner,github-actions
+```
+
+The brief lists the criteria, the rubric’s facts (including `unguided`, `oneSided` and `alwaysPass`) and the file to write under `assessments/rubric-quality/`. Run `seikika assess check .seikika` after saving it. If the brief reports that the entity is not found, check that the portal includes meta-scoring 0.6.0 or later.

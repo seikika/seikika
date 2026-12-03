@@ -1,0 +1,74 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/storybook-review-quality
+rubric: rubric-quality
+subjectHash: 4281e385a9cf
+rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
+assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+at: 2026-12-03
+verdicts:
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description (.seikika/standards/storybook.yaml:102-104) only says
+      "the rendered Storybook and its design-review context", but the
+      subject's guide, map and checker fields
+      (.seikika/standards/storybook.yaml) give the assessor the review map and
+      the probe to read, which settle each criterion.
+  - criterion: one-question
+    verdict: fail
+    reason: >-
+      responsive-and-accessible (.seikika/standards/storybook.yaml:142-145)
+      asks about viewports, keyboard behaviour and accessibility evidence in
+      one verdict; a story can hold at every width and still trap keyboard
+      focus. docs/design/storybook-review.md lists sizes and people as one
+      row, but they need different evidence.
+    suggestion: >-
+      Split it into a responsive criterion (viewports and overflow) and an
+      accessible criterion (keyboard, screen reader, beyond axe), each with
+      its own fail line.
+  - criterion: draws-the-line
+    verdict: fail
+    reason: >-
+      task-and-state-coverage, responsive-and-accessible and evidence-honesty
+      (.seikika/standards/storybook.yaml:128-131, :146-149, :164-167) say what
+      to compare and cite, never what counts as fail; meta-rubric's guided
+      rule flags the same three as unguided.
+    suggestion: >-
+      Give each a fail condition, e.g. "Fail when a journey's map lists a
+      state its linked story does not render" and "Fail when the map or guide
+      implies user validation that no session recorded."
+  - criterion: examples-calibrate
+    verdict: pass
+    reason: >-
+      The fail examples are plausible review maps near the line: an error
+      state listed but not rendered, a passing axe run as the only evidence, a
+      journey called validated with only fixtures
+      (.seikika/standards/storybook.yaml:137-178).
+  - criterion: covers-the-risks
+    verdict: unsure
+    reason: >-
+      The rubric names no source for its risks. Reading
+      docs/design/storybook-review.md, which the maintainer-storybook-review
+      card links, its five review questions map to the four criteria plus the
+      card's scope-declared rule, but a second assessor would not know to read
+      it from the rubric.
+    suggestion: >-
+      Add `links:` to docs/design/storybook-review.md to the rubric, and say
+      in the description that its review-standard table lists the risks.
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty: the rubric has one assessment
+      (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml),
+      fewer than the three the fact needs.
+  - criterion: not-redundant
+    verdict: pass
+    reason: >-
+      maintainer-storybook-review's limits-declared rule
+      (.seikika/standards/storybook.yaml:89) checks that limitations are
+      written; evidence-honesty judges whether they are honest, which the
+      check cannot decide.
+summary: >-
+  A useful map of what to review, without the lines that make verdicts
+  comparable: three criteria state no fail condition, one joins two kinds
+  of evidence, and the design doc that lists the risks is not linked.

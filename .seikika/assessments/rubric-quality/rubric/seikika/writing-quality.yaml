@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/writing-quality
+rubric: rubric-quality
+subjectHash: 7e23fbe83e37
+rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
+assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+at: 2026-12-03
+verdicts:
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description and link (.seikika/writing-rubric.yaml:7-14) send the
+      assessor to the style guide and ask for a cited passage, and
+      example-accuracy names what to compare against (an observed run or
+      contract for the revision).
+  - criterion: one-question
+    verdict: pass
+    reason: >-
+      Each criterion asks one question; example-accuracy covers examples and
+      availability claims with one test, agreement with the product version
+      (.seikika/writing-rubric.yaml:52-60).
+  - criterion: draws-the-line
+    verdict: pass
+    reason: >-
+      Every guidance states a fail line: "Fail for a misleading audience cue"
+      (.seikika/writing-rubric.yaml:20), "Fail a contradicted claim" (:58-59),
+      and unsure for missing receipts. meta-rubric's guided rule reports
+      audience-fit and example-accuracy as unguided only because they lack a
+      condition word: when, if, unless or "and name"
+      (crates/seikika-cli/src/model.rs:355-366).
+  - criterion: examples-calibrate
+    verdict: pass
+    reason: >-
+      The fail examples are realistic pages: an unexplained crate name, a
+      quickstart whose output breaks the next command, an overflowing code
+      block at phone width (.seikika/writing-rubric.yaml:28-90).
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The style guide's reader risks (audience, completion, accuracy,
+      accessibility) each have a criterion, and the form risks are
+      maintainer-site's rules (.agents/skills/write-seikika-docs/SKILL.md).
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty with two assessments under
+      .seikika/assessments/writing-quality/, fewer than the three the fact
+      needs.
+  - criterion: not-redundant
+    verdict: pass
+    reason: >-
+      maintainer-site checks titles, descriptions, links and secrets
+      (.agents/skills/write-seikika-docs/SKILL.md); none of the four criteria
+      repeats them.
+summary: >-
+  The best-guided rubric of the set. Its two meta-rubric guided failures
+  are false negatives of that rule's word check, not missing lines.

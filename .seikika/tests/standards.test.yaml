@@ -1147,6 +1147,45 @@ assert:
       score('meta-rubric', 'rubric:demo/calibrated').rules['discriminates'] ==
       'pass'
   - name: >-
+      rubrics are reviewed against rubric-quality: an open finding is none, a
+      clean, independently reviewed one is gold
+    expect: >-
+      entity('rubric:seikika/rule-quality').reviewFailing ==
+      ['draws-the-line'] && score('review-rubric',
+      'rubric:seikika/rule-quality').level == 'none' && score('review-rubric',
+      'rubric:seikika/rule-quality').evidence['no-open-findings'] ==
+      ['draws-the-line'] && score('review-rubric',
+      'rubric:seikika/rule-quality').rules['assessed'] == 'pass' &&
+      score('review-rubric', 'rubric:seikika/rule-quality').rules['no-doubts']
+      == 'pass' && score('review-rubric',
+      'rubric:seikika/rule-quality').rules['passes-review'] == 'fail' &&
+      score('review-rubric', 'rubric:seikika/crate-design').level == 'gold' &&
+      score('review-rubric',
+      'rubric:seikika/crate-design').rules['no-open-findings'] == 'pass' &&
+      score('review-rubric',
+      'rubric:seikika/crate-design').rules['passes-review'] == 'pass'
+  - name: >-
+      a stale rubric review stops at bronze, a doubtful one at silver, and
+      other portals' rubrics are not reviewed
+    expect: >-
+      entity('rubric:seikika/testing-contract-quality').reviewState == 'stale'
+      && score('review-rubric',
+      'rubric:seikika/testing-contract-quality').level == 'bronze' &&
+      score('review-rubric',
+      'rubric:seikika/testing-contract-quality').rules['assessed'] == 'fail'
+      && score('review-rubric',
+      'rubric:seikika/testing-contract-quality').evidence['assessed'] == ['the
+      rubric changed since it was assessed'] && score('review-rubric',
+      'rubric:seikika/sdlc-stage-quality').level == 'silver' &&
+      score('review-rubric',
+      'rubric:seikika/sdlc-stage-quality').rules['no-doubts'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/sdlc-stage-quality').rules['passes-review'] == 'fail' &&
+      score('review-rubric',
+      'rubric:seikika/sdlc-stage-quality').evidence['no-doubts'] ==
+      ['covers-the-risks'] && score('review-rubric',
+      'rubric:demo/vague').level == 'skipped'
+  - name: >-
       assessments are reviewed against assessment-quality, and the reviews are
       not
     expect: >-
