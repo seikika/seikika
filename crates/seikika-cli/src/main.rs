@@ -587,6 +587,13 @@ enum TokenCommand {
         /// A note to recognise the token by.
         #[arg(long)]
         label: Option<String>,
+        /// Narrow the token to one scope: `report:read` lets it read the report and nothing
+        /// else (a parent portal's reader token).
+        #[arg(long)]
+        scope: Option<String>,
+        /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
+        #[arg(long)]
+        expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
         #[arg(long, env = "DATABASE_URL")]
         database_url: String,
@@ -724,13 +731,25 @@ fn serve_command(o: ServeArgs) -> ExitCode {
     if o.stop {
         return detach::stop(&o.path);
     } else if o.detach {
-        return detach::start(&o.path, &listen, o.database_url, o.fixtures);
+        return detach::start(
+            &o.path,
+            &listen,
+            o.database_url,
+            o.store_command,
+            o.fixtures,
+        );
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
         return fail("--detach and --stop need a Unix host; use a service manager");
     }
-    server::serve(&o.path, &listen, o.database_url, o.fixtures)
+    server::serve(
+        &o.path,
+        &listen,
+        o.database_url,
+        o.store_command,
+        o.fixtures,
+    )
 }
 
 #[derive(clap::Args)]
@@ -746,6 +765,10 @@ struct ServeArgs {
     /// Postgres URL; without it the store is in memory and lost on exit.
     #[arg(long, env = "DATABASE_URL")]
     database_url: Option<String>,
+    /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
+    /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
+    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
     fixtures: bool,
@@ -804,37 +827,46 @@ fn main() -> ExitCode {
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
         Command::Mcp { remote } => client::bridge(&remote.target()),
-        Command::Connector {
-            command:
-                ConnectorCommand::Test {
-                    name,
-                    portal,
-                    config,
-                    program,
-                },
-        } => connector_test(&name, &portal, config.as_deref(), &program),
-        Command::Connector {
-            command: ConnectorCommand::Records { name, portal },
-        } => report::connector_records(&portal, &name),
-        Command::Connector {
-            command:
-                ConnectorCommand::Drive {
-                    kinds,
-                    config,
-                    format,
-                    out,
-                    program,
-                },
-        } => connector_drive(&kinds, config.as_deref(), &format, out.as_deref(), &program),
-        Command::Token {
-            command:
-                TokenCommand::Create {
-                    user,
-                    label,
-                    database_url,
-                },
-        } => server::create_token(&user, label.as_deref(), &database_url),
+        Command::Connector { command } => connector_command(command),
+        Command::Token { command } => token_command(command),
         _ => unreachable!("read commands are handled by read_call"),
+    }
+}
+
+fn connector_command(command: ConnectorCommand) -> ExitCode {
+    match command {
+        ConnectorCommand::Test {
+            name,
+            portal,
+            config,
+            program,
+        } => connector_test(&name, &portal, config.as_deref(), &program),
+        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Drive {
+            kinds,
+            config,
+            format,
+            out,
+            program,
+        } => connector_drive(&kinds, config.as_deref(), &format, out.as_deref(), &program),
+    }
+}
+
+fn token_command(command: TokenCommand) -> ExitCode {
+    match command {
+        TokenCommand::Create {
+            user,
+            label,
+            scope,
+            expires_in,
+            database_url,
+        } => server::create_token(
+            &user,
+            label.as_deref(),
+            scope.as_deref(),
+            expires_in.as_deref(),
+            &database_url,
+        ),
     }
 }
 

@@ -145,17 +145,67 @@ pub struct ComponentPortal {
     pub portal: Option<String>,
 }
 
-/// A snapshot artifact selected and staged by the receiving portal.
-#[derive(Debug, Clone, Deserialize, Serialize)]
+/// A child's published report that the receiving portal reads, from one of four transports:
+/// a staged file (`path`), a file at a git ref (`git` + `path`), a served portal (`url`), or a
+/// command that prints it (`command`). See docs/design/federated-storage.md.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportSource {
-    /// Artifact path relative to the parent manifest directory.
-    pub path: String,
+    /// Artifact path relative to the parent manifest directory, or within the repository with
+    /// `git`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     /// Source label shown in the report.
     pub title: String,
-    /// Permit inclusion in the guest report and offline publications.
+    /// Permit inclusion in the guest report and offline publications (`audience: public`).
     #[serde(default)]
     pub public: bool,
+    /// A served child portal's base URL; the parent reads its `/v1/views/report`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Environment variable holding the bearer token the parent reads a `url` source with. The
+    /// child shapes what it publishes for that token's principal, so this is the child's ceiling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+    /// A git repository (a path relative to the manifest directory, or a URL) holding `path`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub git: Option<String>,
+    /// The ref to read with `git` (default `HEAD`).
+    #[serde(default, rename = "ref", skip_serializing_if = "Option::is_none")]
+    pub git_ref: Option<String>,
+    /// A command whose standard output is the publication: a custom storage adapter.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub command: Vec<String>,
+    /// Environment variables passed to `command`; it starts with a cleared environment.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub env: Vec<String>,
+    /// Pin the artifact's bytes (`sha256:<hex>`); other bytes are refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
+    /// How old the source's data may be (`30s`, `15m`, `1h`, `1d`) before it shows as stale.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_staleness: Option<String>,
+    /// How often a server reads the source again (default `60s`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<String>,
+    /// Who in this portal sees the source: `public`, `members`, `admins` (the default) or
+    /// `group:<id>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+}
+
+/// Parse a duration written as a whole number and one unit: `s`, `m`, `h` or `d`.
+pub fn parse_duration(s: &str) -> Option<std::time::Duration> {
+    let (n, unit) = s.split_at(s.len().checked_sub(1)?);
+    let n: u64 = n.parse().ok()?;
+    let secs = match unit {
+        "s" => n,
+        "m" => n.checked_mul(60)?,
+        "h" => n.checked_mul(3600)?,
+        "d" => n.checked_mul(86_400)?,
+        _ => return None,
+    };
+    Some(std::time::Duration::from_secs(secs))
 }
 
 /// An approved mapping from a child observation to an existing parent entity.

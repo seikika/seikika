@@ -1,8 +1,7 @@
 //! Explicit component edges in a trusted checkout. Plan the whole tree before starting connectors.
 
-use super::{Options, ReportPublications, derive_live, inputs};
+use super::{Options, derive_live, inputs};
 use crate::Format;
-use seikika_api::report::component_snapshot;
 use seikika_derive::Derived;
 use seikika_model::{Manifest, load};
 use serde_json::{Map, Value, json};
@@ -221,6 +220,8 @@ pub(super) struct Evaluation {
     pub manifest: Manifest,
     pub derived: Derived,
     pub children: Vec<Value>,
+    /// The oldest observation among the root's own inputs.
+    pub as_of: Option<String>,
 }
 
 pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
@@ -236,7 +237,9 @@ pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
             Some(&node.directory),
         )
         .map_err(|e| format!("{}: {}", node.source, e.message))?;
-        let derived = derive_live(&node.manifest, &store.snapshot());
+        let inputs = store.snapshot();
+        let as_of = seikika_store::oldest_observation(&inputs);
+        let derived = derive_live(&node.manifest, &inputs);
         let mut nested = std::mem::take(&mut children[index]);
         nested.reverse();
         let Some(parent) = node.parent else {
@@ -245,12 +248,18 @@ pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
                 manifest: node.manifest,
                 derived,
                 children: nested,
+                as_of,
             });
         };
-        let publications = ReportPublications::load(root, &node.manifest);
-        let report =
-            component_snapshot(&node.manifest, &derived, &Map::new(), &publications, nested)
-                .map_err(|error| format!("{}: {error}", node.source))?;
+        let report = super::offline_snapshot(
+            root,
+            &node.manifest,
+            &derived,
+            &Map::new(),
+            nested,
+            as_of.as_deref(),
+        )
+        .map_err(|error| format!("{}: {error}", node.source))?;
         let mut child = json!({"key": node.key, "title": report["portal"]});
         child["report"] = report;
         children[parent].push(child);

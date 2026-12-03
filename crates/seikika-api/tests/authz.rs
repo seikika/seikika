@@ -108,10 +108,12 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
 }
 
+/// Send `request`, park it inside its handler, publish a new snapshot, then let it finish.
+/// Returns its response and the ids of the snapshots before and after.
 async fn request_across_publication(
     state: &Arc<seikika_api::AppState>,
     request: axum::extract::Request,
-) -> axum::response::Response {
+) -> (axum::response::Response, String, String) {
     use std::task::{Context, Waker};
     use tower::ServiceExt;
 
@@ -131,7 +133,11 @@ async fn request_across_publication(
         .await
         .unwrap();
     assert_ne!(before.snapshot_id, after.snapshot_id);
-    read.await.unwrap()
+    (
+        read.await.unwrap(),
+        before.snapshot_id.clone(),
+        after.snapshot_id.clone(),
+    )
 }
 
 async fn assert_synchronizing(response: axum::response::Response) {
@@ -144,16 +150,25 @@ async fn assert_synchronizing(response: axum::response::Response) {
 }
 
 #[tokio::test]
-async fn protected_read_straddling_publication_is_discarded() {
+async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot() {
     let Some((url, state)) = start_with_state(None, |_| {}).await else {
         return;
     };
     let request = axum::http::Request::builder()
-        .uri("/v1/me")
+        .uri("/v1/entities")
         .header("x-seikika-user", "reader")
         .body(axum::body::Body::empty())
         .unwrap();
-    assert_synchronizing(request_across_publication(&state, request).await).await;
+    // A read that a publication overtakes is answered from the snapshot that replaced it, rather
+    // than refused with 503. (That an answer built on the old snapshot is never served is tested
+    // in `routes::coherent_read_tests`, with a handler that holds the old snapshot.)
+    let (response, before, after) = request_across_publication(&state, request).await;
+    assert_eq!(response.status(), 200);
+    let served = response.headers()["x-seikika-snapshot"].to_str().unwrap();
+    assert_eq!(
+        served, after,
+        "answered from {served}; the old snapshot was {before}"
+    );
     let (status, me) = get(&format!("{url}/v1/me"), "reader").await;
     assert_eq!(status, 200);
     assert_eq!(me["user"], "user:reader");
@@ -175,7 +190,7 @@ async fn stale_preview_preparation_error_is_discarded() {
         .unwrap();
     // action_context captures the snapshot before the uncached caller check
     // yields. On resume, prepared returns Err because the action is absent.
-    assert_synchronizing(request_across_publication(&state, request).await).await;
+    assert_synchronizing(request_across_publication(&state, request).await.0).await;
     let fresh = reqwest::Client::new()
         .post(format!("{url}{path}"))
         .header("x-seikika-user", "previewer")
@@ -756,6 +771,8 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
                     "user:alice".into(),
                 )]
                 .into(),
+                pat_limits: Default::default(),
+                pat_errors: Vec::new(),
             },
             None,
         );

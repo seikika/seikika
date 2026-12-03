@@ -1374,6 +1374,11 @@
           "positional": false
         },
         {
+          "name": "store_command",
+          "long": "store-command",
+          "positional": false
+        },
+        {
           "name": "fixtures",
           "long": "fixtures",
           "positional": false
@@ -1491,6 +1496,16 @@
         {
           "name": "label",
           "long": "label",
+          "positional": false
+        },
+        {
+          "name": "scope",
+          "long": "scope",
+          "positional": false
+        },
+        {
+          "name": "expires_in",
+          "long": "expires-in",
           "positional": false
         },
         {

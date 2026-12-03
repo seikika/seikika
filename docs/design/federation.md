@@ -19,6 +19,12 @@
 > breaking changes. Sixteen organization structures test it. See
 > [enterprise federation](./enterprise-federation.md).
 
+> **Layers with their own storage (D01M8WVY9E7G9NKSNS232FAKY7T):** each portal keeps its inputs
+> in memory, Postgres, a store adapter or a committed report; parents read publications by path,
+> git, url or command on their own refresh. The child shapes what the parent's reader sees, the
+> parent decides which of its viewers see each source, and rewinds are refused. See
+> [federated storage](./federated-storage.md).
+
 > **Report composition and catalog identity (D01M8FRFDEKE0F5XHG7ZSNEJ9S8):** the parent can
 > also stage complete report artifacts at build time. Source paths qualify the data, and the
 > parent can explicitly alias a child observation to one canonical catalog entity. See the
