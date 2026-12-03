@@ -7,8 +7,10 @@
 //! real portal directories for the full CLI.
 
 pub mod corpus;
+pub mod evolve;
 pub mod export;
 pub mod issues;
+pub mod peers;
 pub mod scenario;
 pub mod squads;
 
@@ -64,6 +66,37 @@ pub fn evaluate_text(text: &str) -> Value {
                    "issues": [{"severity": "error", "code": "scenario.parse", "message": message}]})
         }
     }
+}
+
+/// Run a simulation request (JSON), for the evolution simulator: `{"kind": "change", "scenario":
+/// <yaml>, "change": <evolve::Change>, "planned": bool}` plans and steps through a change;
+/// `{"kind": "peers", "scenario": <yaml>, "without": [..], "events": [..], "rounds": n}` runs
+/// gossip between peers. The answer is `{"error": ...}` when the request can't run.
+pub fn simulate_text(text: &str) -> Value {
+    let run = || -> Result<Value, String> {
+        let req: Value = serde_json::from_str(text).map_err(|e| format!("request: {e}"))?;
+        let s = Scenario::parse(req["scenario"].as_str().ok_or("request: no scenario")?)
+            .map_err(|e| format!("scenario: {e}"))?;
+        match req["kind"].as_str() {
+            Some("change") => {
+                let change: evolve::Change = serde_json::from_value(req["change"].clone())
+                    .map_err(|e| format!("change: {e}"))?;
+                let plan = evolve::plan(&s, &change, req["planned"] == true)?;
+                let trace = evolve::simulate(&s, &plan)?;
+                Ok(json!({"plan": plan, "trace": trace}))
+            }
+            Some("peers") => {
+                let without: Vec<String> =
+                    serde_json::from_value(req["without"].clone()).unwrap_or_default();
+                let events: Vec<peers::Scheduled> = serde_json::from_value(req["events"].clone())
+                    .map_err(|e| format!("events: {e}"))?;
+                let rounds = req["rounds"].as_u64().unwrap_or(12).min(200);
+                peers::simulate(&s, &without, &events, rounds)
+            }
+            _ => Err("request: kind is change or peers".into()),
+        }
+    };
+    run().unwrap_or_else(|e| json!({"error": e}))
 }
 
 /// Portal keys in tree order: roots by key, each followed by its children by key, depth first.
