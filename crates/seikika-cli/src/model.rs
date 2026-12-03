@@ -354,7 +354,11 @@ fn rubric_record(
 /// Days since 1970-01-01 for a `YYYY-MM-DD` date, or `None` when it doesn't parse.
 fn day_number(ymd: &str) -> Option<i64> {
     let mut parts = ymd.splitn(3, '-').map(str::parse::<i64>);
-    let (y, m, d) = (parts.next()?.ok()?, parts.next()?.ok()?, parts.next()?.ok()?);
+    let (y, m, d) = (
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+    );
     if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
         return None;
     }
@@ -545,17 +549,27 @@ mod tests {
     fn a_criterion_is_one_question() {
         assert!(super::one_question("Does the rule measure its intent?"));
         assert!(!super::one_question("Is it cited? Is it fair?"));
-        assert!(!super::one_question("Describe how well it measures its intent."));
+        assert!(!super::one_question(
+            "Describe how well it measures its intent."
+        ));
         assert!(super::one_question("  Is it cited?  "));
     }
 
     #[test]
     fn day_numbers_count_days() {
         assert_eq!(super::day_number("1970-01-01"), Some(0));
-        assert_eq!(super::day_number("2026-12-31").zip(super::day_number("2026-11-01"))
-            .map(|(e, s)| e - s), Some(60));
-        assert_eq!(super::day_number("2024-03-01").zip(super::day_number("2024-02-01"))
-            .map(|(e, s)| e - s), Some(29));
+        assert_eq!(
+            super::day_number("2026-12-31")
+                .zip(super::day_number("2026-11-01"))
+                .map(|(e, s)| e - s),
+            Some(60)
+        );
+        assert_eq!(
+            super::day_number("2024-03-01")
+                .zip(super::day_number("2024-02-01"))
+                .map(|(e, s)| e - s),
+            Some(29)
+        );
         assert_eq!(super::day_number("2026-13-01"), None);
         assert_eq!(super::day_number("soon"), None);
         let today = seikika_derive::utc_ymd_today();
