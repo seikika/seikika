@@ -1,7 +1,8 @@
 # Meta scoring
 
 Use these standards to check a portal’s own configuration. The package derives catalog entities
-for the portal’s scorecards, rules, kinds, fields, connectors and rubrics. It reads assessment files
+for the portal’s scorecards, rules, kinds, fields, connectors, rubrics, tracks and campaigns, and
+one `Portal` entity at the root of that graph. It reads assessment files
 from the checkout and scores the review evidence. The package’s definitions are in scope too.
 It configures Seikika’s Runner and Workspace connectors for these checks.
 
@@ -30,14 +31,29 @@ seikika assess check .seikika
 
 The `meta-*` cards check properties a tool can observe, such as runnable fixtures, useful field
 descriptions, evidence attached to rule failures and, in `meta-rubric`, a rubric's guidance and
-passing and failing examples. Use `review-rule` and `review-scorecard` to judge the substance of
-those standards using cited reviews of the current definitions. Use `review-rubric` to judge each
+passing and failing examples, and that no criterion asks what a rule could decide
+(`judgement-only`). Use `review-scorecard` to judge the substance of each scorecard and its rules
+in one cited review of the current definition: rules are judged as parts of their scorecard, not
+one by one. Use `review-rubric` to judge each
 rubric once against `rubric-quality`, the rubric for rubrics, which judges itself too. It asks
 whether each criterion needs judgement at all, whether two assessors would agree, whether the
 criteria cover the subject's known risks, whether a criterion that always passes is earned, and
 whether the rubric judges the coarsest subject and goes stale only when what it reads changes.
 Assessments are not reviewed: `meta-assessment` checks their form, and the rubric that guided them
 is what gets judged. Use `seikika assess brief <id> --portal .seikika` to prepare each review.
+
+The root question, whether the portal has good meta-standards, is one assessment:
+
+```sh
+seikika assess brief portal:<name> --portal .seikika
+```
+
+Its facts roll up the whole graph: nodes per family, families no scorecard covers, tracks with
+their goal documents, rubrics with what they cost and found, the parents of each judged kind,
+waivers and campaigns, and, when `describeCommand` passes `--results`, each meta card's committed
+levels and each campaign's shortfall. `meta-portal` checks the structural part deterministically;
+`portal-quality` asks five questions it leaves open, and `review-portal` reports the answer. The
+root's subject is what those questions read, so judging it never makes it due again ([standards graphs](../../docs/design/standards-graph.md)).
 
 Gold on the review cards requires a complete assessment of the current definition and rubric,
 with no failing criterion and a citation in every reason.
