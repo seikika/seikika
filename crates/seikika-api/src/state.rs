@@ -440,6 +440,7 @@ impl AppState {
         let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
         let mut synced = BTreeSet::new();
+        let mut reported_policy: Option<Option<String>> = None;
         loop {
             let published = self.snapshot();
             let current = published.as_ref().map(|p| p.input_version);
@@ -457,6 +458,17 @@ impl AppState {
                 let current_policy = head.policy_hash();
                 let same_policy = current_policy == Some(&self.manifest_hash);
                 if !same_policy && current_policy != self.config.replaces_policy.as_deref() {
+                    if reported_policy.as_ref().map(|policy| policy.as_deref())
+                        != Some(current_policy)
+                    {
+                        tracing::warn!(
+                            active_policy = current_policy.unwrap_or("unknown"),
+                            candidate_policy = %self.manifest_hash,
+                            predecessor_configured = self.config.replaces_policy.is_some(),
+                            "permission publication waiting for an authorized predecessor"
+                        );
+                        reported_policy = Some(current_policy.map(str::to_owned));
+                    }
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.
                     if published.is_some() {
@@ -465,6 +477,7 @@ impl AppState {
                     tokio::time::sleep(self.config.poll).await;
                     continue;
                 }
+                reported_policy = None;
                 needs_publication |=
                     published.is_none_or(|p| p.permission_generation != head.generation);
             }

@@ -160,3 +160,12 @@ Use the same Durable Object name and a single container instance. The container'
 ## Publish the demo service
 
 The bundled seven-fork portal includes the [Seikika demo service](seikika-forks/seikika.yaml). Add the optional Worker secret `SEIKIKA_CLOUDFLARE_CATALOG_TOKEN` using an account-owned token with Metadata Read-Only access to the `seikika` Worker. It gives the catalog rollout history for the declared production Worker. The Grafana connector uses the already public demo endpoint. After a rollout, open `/e/service%3Aseikika-demo` as a guest, match the latest Worker version and traffic shares with Cloudflare, and compare recent metric values with the linked dashboard.
+
+
+When a deployment changes the portal manifest or OpenFGA model, follow the
+[shared policy rollout](../../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres).
+Set `SEIKIKA_REPLACES_POLICY` on the target Worker or Preview before starting
+its new container. Production container logs include a permission publication
+warning when the installed policy blocks startup. On a Preview, this warning
+is available when container logs are enabled. Verify the installed predecessor
+against the last approved policy before using the logged digest.
