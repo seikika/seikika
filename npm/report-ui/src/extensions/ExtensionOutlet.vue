@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { catalogRegions, type CatalogExtension, type FieldProps } from "./contract";
+import { catalogRegions, type CatalogExtension, type EntityViewProps, type FieldProps } from "./contract";
 
 const props = defineProps<{
   extension: CatalogExtension;
@@ -8,26 +8,66 @@ const props = defineProps<{
   kind: string;
   field?: string;
   value?: FieldProps["value"];
+  /** Version 2: the entity's fields and view facts. */
+  entity?: Pick<EntityViewProps, "fields" | "view">;
+  /** A block's parameters, `${…}` filled in by the core. */
+  params?: Record<string, unknown>;
+  /** A page's section ids, one native slot each. */
+  sections?: readonly string[];
 }>();
-function completeLayout(mount: HTMLElement) {
+/** The native slots a layout or page must render: v1's four regions, or the page's sections. */
+const slotNames = (extension: CatalogExtension, sections: readonly string[] = []) =>
+  extension.target === "layout" ? catalogRegions : extension.target === "page" ? sections : [""];
+function complete(mount: HTMLElement, names: readonly string[]) {
   const slots = [...mount.querySelectorAll("slot")];
-  const names = slots.filter(slot => slot instanceof HTMLSlotElement && !slot.parentElement?.closest("slot"))
+  const rendered = slots.filter(slot => slot instanceof HTMLSlotElement && !slot.parentElement?.closest("slot"))
     .map(slot => slot.name);
-  return slots.length === catalogRegions.length && catalogRegions.every(name => names.includes(name));
+  return slots.length === names.length && names.every(name => rendered.includes(name));
+}
+/** A number as the core's `num` writes one: whole numbers and those of 100 or more rounded half away
+ * from zero and grouped, others to one decimal place; nothing is a dash. Other values as `String`. */
+function formatNumber(value: unknown) {
+  if (value == null) return "—";
+  if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
+  if (!Number.isInteger(value) && Math.abs(value) < 100) return value.toFixed(1);
+  return (Math.sign(value) * Math.round(Math.abs(value))).toLocaleString("en-US");
+}
+/** A frozen copy, so an extension cannot change the report the rest of the page reads. Report
+ * data is JSON, and a JSON copy also unwraps nested reactive proxies. */
+function sealed<T>(value: T): T {
+  const copy = JSON.parse(JSON.stringify(value)) as T;
+  const freeze = (v: unknown) => {
+    if (v && typeof v === "object" && !Object.isFrozen(v)) {
+      Object.freeze(v);
+      Object.values(v).forEach(freeze);
+    }
+  };
+  freeze(copy);
+  return copy;
+}
+/** What a mount receives: v1 keeps its props; v2 adds fields, view facts and helpers. */
+function mountProps(extension: CatalogExtension, context: Record<string, unknown>) {
+  if (extension.target === "field") return { ...context, field: props.field!, value: props.value! };
+  if (extension.target === "layout") return context;
+  const v2 = { ...context, ...sealed({ fields: props.entity?.fields ?? {}, view: props.entity?.view ?? {} }), num: formatNumber };
+  return extension.target === "block" ? { ...v2, params: sealed(props.params ?? {}) } : { ...v2, sections: sealed([...props.sections ?? []]) };
 }
 
 const host = ref<HTMLElement>();
-watch(() => [host.value, props.extension, props.entityId, props.kind, props.field, props.value] as const,
-  ([element, extension, entityId, kind, field, value], _, onCleanup) => {
+// Remount when what the extension reads changes, not when a parent rebuilds an equal object.
+const contents = () => JSON.stringify([props.entity ?? null, props.params ?? null, props.sections ?? null]);
+watch(() => [host.value, props.extension, props.entityId, props.kind, props.field, props.value, contents()] as const,
+  ([element, extension, entityId, kind], _, onCleanup) => {
+    const sections = props.sections;
     if (!element) return;
-    const layout = extension.target === "layout";
+    const layout = extension.target === "layout" || extension.target === "page";
+    const names = slotNames(extension, sections);
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: "open" });
-    const mount = document.createElement(layout ? "div" : "span");
+    const mount = document.createElement(extension.target === "field" ? "span" : "div");
     const controller = new AbortController();
     const restore = () => {
       controller.abort();
       shadow.adoptedStyleSheets = [];
-      const names = layout ? catalogRegions : [""];
       shadow.replaceChildren(...names.map(name => Object.assign(document.createElement("slot"), { name })));
     };
     onCleanup(restore);
@@ -35,9 +75,9 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
     const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
     const context = { entityId, kind, locale, timeZone };
     try {
-      const result: unknown = extension.target === "layout"
-        ? extension.mount(mount, Object.freeze(context), controller.signal)
-        : extension.mount(mount, Object.freeze({ ...context, field: field!, value: value! }), controller.signal);
+      // Each target's mount takes its own props, which mountProps builds for it.
+      const result: unknown = (extension.mount as (element: HTMLElement, props: unknown, signal: AbortSignal) => unknown)(
+        mount, Object.freeze(mountProps(extension, context)), controller.signal);
       if (result === false) return restore();
       if (result !== undefined) {
         // Observe a rejected async mount even when its author omitted the contract types.
@@ -46,10 +86,11 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
       }
       if (!mount.childElementCount && !mount.textContent?.trim()) throw new Error("Empty mount");
       if (layout) {
-        if (!completeLayout(mount)) throw new Error("Expected one native slot for each catalog region");
+        if (!complete(mount, names)) throw new Error(extension.target === "page"
+          ? "Expected one native slot for each section of the page" : "Expected one native slot for each catalog region");
         // Stateful layouts may rerender after their initial synchronous mount.
         const observer = new MutationObserver(() => {
-          if (!completeLayout(mount)) {
+          if (!complete(mount, names)) {
             restore();
             console.warn("Restored catalog regions after an invalid layout update:", extension.id);
           }

@@ -1,6 +1,6 @@
-//! `seikika display show` and `seikika display preview`: a kind's display keys, the page they
-//! resolve to with the file that set each key, and one entity's page with its expressions
-//! evaluated (entity-pages.md §6).
+//! `seikika display show`, `preview` and `eject`: a kind's display keys, the page they resolve to
+//! with the file that set each key, one entity's page with its expressions evaluated, and the page
+//! as a component with one slot per section (entity-pages.md §5, §6).
 
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -183,4 +183,65 @@ fn preview_rejects_an_entity_of_another_kind() {
     let out = preview(dir.path(), &["Repository", "--entity", "nothing:here"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("no entity nothing:here"));
+}
+
+fn eject(portal: &Path, kind: &str) -> Output {
+    let invocation = "seikika display eject";
+    Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(invocation.split_whitespace().skip(1))
+        .arg(kind)
+        .arg("--portal")
+        .arg(portal)
+        .output()
+        .unwrap()
+}
+
+/// The `name` of each slot in an ejected component, in order.
+fn slots(component: &str) -> Vec<&str> {
+    component
+        .split("<component :is=\"'slot'\" name=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect()
+}
+
+#[test]
+fn eject_writes_one_slot_per_section_of_the_resolved_page() {
+    let dir = portal();
+    let out = eject(dir.path(), "Repository");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let sfc = String::from_utf8_lossy(&out.stdout);
+    // The added section follows `what`, and the hidden `act` has no slot.
+    assert_eq!(
+        slots(&sfc),
+        [
+            "what", "notes", "good", "better", "relate", "code", "fields"
+        ],
+        "{sfc}"
+    );
+    assert!(sfc.contains("<!-- What should I know? -->"), "{sfc}");
+    assert!(sfc.contains("kind: \"Repository\""), "{sfc}");
+
+    let out = eject(dir.path(), "Nothing");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no kind Nothing"));
+}
+
+/// The Storybook story for an ejected page renders this file; it must stay what eject prints.
+#[test]
+fn the_ejected_crate_story_matches_eject() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = eject(&root.join(".seikika"), "Crate");
+    assert!(out.status.success());
+    let committed =
+        std::fs::read_to_string(root.join("npm/report-ui/stories/ejected/CratePage.vue")).unwrap();
+    assert_eq!(
+        committed,
+        String::from_utf8_lossy(&out.stdout),
+        "regenerate with: seikika display eject Crate --portal .seikika > npm/report-ui/stories/ejected/CratePage.vue"
+    );
 }

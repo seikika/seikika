@@ -136,10 +136,11 @@ fn block_text(v: &Value, name: &str, params: &Value) -> Option<String> {
         ),
         "table" => table_text(params),
         "note" => params["text"].as_str().map(str::to_owned),
-        // An extension block brings its own text through the extension contract.
-        other if other.contains('/') => {
-            Some(format!("_{other}: shown on the page, with no text form_"))
-        }
+        // An extension block's text form is its `text` param, which the core evaluates like any other.
+        other if other.contains('/') => Some(params["text"].as_str().map_or_else(
+            || format!("_{other}: shown on the page, with no text form_"),
+            str::to_owned,
+        )),
         // The page's list of every field, its context panel and its actions have no short text form.
         _ => None,
     }

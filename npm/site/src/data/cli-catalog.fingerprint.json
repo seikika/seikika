@@ -404,6 +404,24 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "display eject",
+      "about": "Print a kind's page as a Vue component for a version 2 page extension: one slot per section of the resolved page, in order, so the component shows the same page until edited",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display eject [OPTIONS] <KIND>"
+    },
+    {
       "name": "display preview",
       "about": "Render one entity's page from the portal's own data: as Markdown (what MCP `entity_view` returns), as the view model with each display expression evaluated (json), or as the offline report opened on that page (html)",
       "mcpTool": null,

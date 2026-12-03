@@ -32,7 +32,7 @@ Every entity page is built from five parts. Each tier changes only some of them.
 | **0 · Inferred** | Nothing | The `guide` template filled from the core: facts the scorecards read, code links, next steps, relations, mentions | A label, summary or relation name reads wrong |
 | **1 · Light YAML** | `display:` keys on the kind (the crate example has 18 lines) | A different template, the right summary, a "what is this kind" text, featured facts, relation labels, section wording | They need a section the template lacks |
 | **2 · Heavy YAML** | `display.page:` (the crate example has 67 lines) | Sections patched by id, any built-in block, CEL values and conditions, tables over list fields | They need a new visual or interaction |
-| **3 · Code** | Vue SFCs in `ui/` plus one registration module | New blocks usable from YAML, or a whole page for a kind, still reading the same view model | — (or they fork from `seikika ui eject`) |
+| **3 · Code** | Vue SFCs in `ui/` plus one registration module | New blocks usable from YAML, or a whole page for a kind, still reading the same view model | — (or they arrange the page in code from `seikika display eject`) |
 
 Federation adds no tier and no operator work. In the nine federated examples the operator writes
 between zero and three lines. The rest comes from the packages whose owners define each part
@@ -71,9 +71,10 @@ blocks. Three of its five panels are still built-in blocks.
 7. **People and agents read the same page.** Each block has a text rendering, and MCP `entity_view` returns
    the page as Markdown. A page tuned for people also improves agents' answers, and DX
    Benchmarks can measure it.
-8. **Forking is a supported exit.** `seikika ui eject Crate` writes the resolved page as a Vue SFC
-   built from `SkBlock`s. The view model and the block props are versioned contracts with a deprecation
-   window, so a fork keeps working as Seikika moves on.
+8. **Arranging in code is a supported exit.** `seikika display eject Crate` writes the resolved page
+   as a Vue SFC with one slot per section, which the host still draws from YAML
+   (D01M8YZ0QK5J44R9626NKAWVWNG). The view model and the block props are versioned contracts with a
+   deprecation window, so an ejected page keeps working as Seikika moves on.
 9. **The security model doesn't change.** YAML can't run code: values and conditions are CEL.
    Code is reviewed and bundled at build time, with no remote modules at runtime. The view model is
    built per viewer, after hidden sources are removed. No block, template or extension can show what
@@ -186,20 +187,34 @@ cards and grids as well as pages ([kind-display.md](./kind-display.md)).
 
 ## 5. Tier 3: the extension contract, version 2
 
+*Built* (D01M8YZ0QK5J44R9626NKAWVWNG; the types are in
+[`contract.ts`](../../npm/report-ui/src/extensions/contract.ts)):
+
 ```ts
 { apiVersion: 2, id: "acme/function-treemap", target: "block", kind?: "Crate",
-  params?: JSONSchema, requires?: ["fields.functions"],
-  mount: vue(FunctionTreemap),           // or any framework through mount(element, props, signal)
-  text?: (view, params) => string }      // for MCP entity_view and Markdown
-{ apiVersion: 2, id: "acme/crate-console", target: "page", kind: "Crate", mount: vue(CrateConsole) }
+  requires?: ["fields.functions"],
+  mount: vueComponent(FunctionTreemap) }  // or any framework through mount(element, props, signal)
+{ apiVersion: 2, id: "acme/crate-console", target: "page", kind: "Crate", mount: vueComponent(CrateConsole) }
 ```
 
-- **Version 1 stays as it is.** `field` and `layout` keep their meaning. A v1 `layout` becomes a
-  page that only arranges the four host regions.
-- **New in version 2:**
-  - block and page props carry the view model and helpers (`source`, `tree`, `num`);
-  - `requires` lets `validate` reject a block placed on a kind without that data;
-  - `text` keeps the page readable by agents.
+- **Version 1 stays as it is.** `field` and `layout` keep their meaning. A kind takes a page or a
+  v1 layout, not both; when both are registered, both are dropped.
+- **A block** is placed by a page spec as `{acme/function-treemap: params}`. It mounts in its own
+  shadow root and receives the entity id, kind, locale, time zone, the entity's `fields`, the view's
+  `owner` and `location`, `num`, and its `params` with each `${…}` already evaluated by the core.
+  The host leaves it out of an entity that lacks a `requires` field. `validate` cannot check
+  `requires`, because the module is bundled after the manifest is read, so the check is at runtime.
+- **A page** renders one native `<slot name="SECTION">` per section of the kind's resolved page,
+  and the host draws each section into its slot. It receives the block props plus `sections`. A
+  page that renders a missing, extra or duplicate slot falls back to the standard page, so a page
+  spec edit can never hide a section. To leave a section out, the kind's `hide` key removes it
+  from the page and from `sections`.
+- **The text form for agents is the block's `text` parameter.** The core evaluates it like any
+  other, and MCP `entity_view` and `display preview -o md` print it in the block's place. A block
+  without one shows as a placeholder naming it. There is no `text` function: it would run
+  extension code in the core. The core cannot see the UI's registry, so the text is printed even
+  where the UI leaves the block out (a build without the module, or an entity without a `requires`
+  field); a `when` on the block hides it in both.
 - **Packaging is unchanged.** The module is registered at build time, with `SEIKIKA_UI_EXTENSIONS` or
   the Astro integration's `extensions`. It works in the portal, the Astro report and the offline HTML.
 
@@ -207,15 +222,15 @@ cards and grids as well as pages ([kind-display.md](./kind-display.md)).
 
 | Command | Tier | Does |
 |---|---|---|
-| `seikika validate` | 1–3 | Checks block names, parameters and fields, type-checks CEL against the kind, and checks `requires` |
+| `seikika validate` | 1–3 | Checks block names, parameters and fields, and type-checks CEL against the kind, including `${…}` in an extension block's parameters |
 | `seikika display show KIND --resolved` | 0–2 | Prints the effective page spec, marking which layer set each key |
 | `seikika display preview KIND --entity ID [-o html\|md]` | 0–3 | Renders one page from the snapshot or fixtures, for review and diffs |
-| `seikika ui eject KIND` | 2→3 | Writes the resolved page as a Vue SFC of `SkBlock`s |
+| `seikika display eject KIND` | 2→3 | Writes the resolved page as a Vue SFC with one native slot per section, for a version 2 page |
 | Storybook | 0–3 | One story per kind and template from fixtures. Story tests assert that each journey question has a section |
 
 ## 7. Order of work, each with an exit check
 
-Steps 1 to 4 are built. Each later step lands as its own pull request on top of the last.
+Steps 1 to 5 are built. Each later step lands as its own pull request on top of the last.
 
 1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
    no visual change. *Exit:* contract tests and a round trip against the reference portal.
@@ -257,6 +272,12 @@ Steps 1 to 4 are built. Each later step lands as its own pull request on top of 
    `improve` and `map`, and the probe checks each template's journey sections and order.
 5. **Extension contract v2 and `eject` (tier 3).** *Exit:* the catalog-ui-extensions example adds one block
    used from YAML and one page, in Vue and React. An ejected page renders identically to its YAML source.
+   *Built:* the contract in §5. The example adds `example/permission-list`, a React block that the
+   GitHubApp page spec places in a new section with a `text` form, and `example/app-page`, a Vue
+   page that puts those sections in two columns; `catalog-extensions.mjs` checks both in the built
+   report. `seikika display eject KIND` prints the page as a component, and Seikika for Seikika's
+   Crate page is ejected into a Storybook story: a test keeps the file equal to what `eject`
+   prints, and the probe checks that each section lands in its own slot, in order.
 6. **Federated views (v2 keys, ownership-scoped display, the six federation blocks).** *Exit:* each
    `examples/enterprise-federation` scenario renders a page per view entity with no block errors.
    `validate` rejects an extension display outside its namespace. A structural test shows that no hidden
