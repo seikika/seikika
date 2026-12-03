@@ -21,7 +21,7 @@ systems have hard-won answers for changing configuration, and two of them carry 
 | Question | Answer | Evidence |
 |---|---|---|
 | Can portals federate without a top-level authority? | Yes. Portals link as peers. Each publishes a roster of the members it has heard of, and every portal composes its *own* view. Finding a portal is one-sided; federating with it takes links from both sides. A portal that goes quiet is suspected, then dropped, as in SWIM. | `peers.rs`, 5 property tests over the 16 organizations: convergence within the link graph's diameter, consent, departure, partition and heal, and views that agree (§3) |
-| What breaks when management reorganizes? | Done the usual way, by two owners on their own, every one of 206 possible moves in the 16 organizations broke the federation: the moved portal was orphaned between the two edits. 23 also added errors, through paths that named the old place and conflicts in the new parent's vocabulary. | `evolve.rs` with the real pipeline; `tests/evolution.rs` (§4.2) |
+| What breaks when management reorganizes? | Done the usual way, by two owners on their own, every one of 206 possible moves in the 16 organizations broke the federation: the moved portal was orphaned between the two edits. 32 also left errors, through paths that named the old place and conflicts in the new parent's vocabulary. | `evolve.rs` with the real pipeline; `tests/evolution.rs` (§4.2) |
 | How does a reorganization stay valid? | As Raft changes membership. First a **joint** state, in which the new parent reads the team beside the old one (C_old,new). Then one **commit** that lets go and moves every path and declaration with the team. Each step is checked before it runs. | 180 of 206 moves finished with all five invariants holding in every state. 26 stopped before an invalid state, each on a decision only people can make (§4.2) |
 | How do standards evolve without an invalid state? | No one can update every adopter at once, so a standard changes as a rollout: publish the new version beside the old, let each portal adopt it, retire the old one (expand, migrate, contract). Seikika's vocabulary check already has Protobuf-style compatibility rules: a changed field type is an error while both versions are in use, and a missing field is only skew. So a breaking change has to become an additive one first. | Presets `change-a-field-type` (stops at the first adopter), `rename-a-field` (every state valid) (§4.3) |
 | What about meta-standards, where nothing becomes invalid but levels fall? | Edited in place, every adopter's levels fall in one step and nobody accepted it: the ratchet goes red everywhere. Rolled out, each owner accepts their own drop when they adopt. | Preset `tighten-a-rule` (§4.4) |
@@ -151,10 +151,11 @@ the team, then the new one starts.
 | Stopped before an invalid state | 26: `namespace.breaking` (21), `namespace.clash` (11) and `schema` (2) only, never a path |
 
 **The finding behind the commit.** A commit can rewrite paths only because it is atomic across
-every manifest it touches: the old and new parents, and every ancestor that declared a term or a
-catalog alias by path. In deep-hierarchy that is four owners for one team's move. Raft needs a
-quorum of the old and new configurations; Seikika's path references make the quorum everyone on
-the path. Addressing a source by its portal's key instead of its path would shrink every commit to
+every manifest it touches: the old and new parents, and every portal that declared a term or a
+catalog alias for the team by path. Moving settlement under the company in deep-hierarchy edits
+two manifests, payments' and the company's, because only payments declares by path; a declaration
+further up would add its owner. Raft needs a quorum of the old and new configurations; Seikika's
+path references make the quorum everyone on the path who names the team. Addressing a source by its portal's key instead of its path would shrink every commit to
 the two parents (§6, P2).
 
 Where an ancestor no longer composes the team after the move, the commit treats its references in
@@ -164,7 +165,8 @@ catalog.
 
 A test checks that meaning survives the move. Before, the company read settlement's `Book` as
 the shared `Ledger` through `consumer/payments/settlement`. After the planned move it reads it
-through `settlement`. The naive move lost it: no error, a quieter failure.
+through `settlement`. The naive move lost it, and payments' declaration was left naming a source
+it no longer reads: `term.alias` errors at payments, consumer and the company.
 
 ### 4.3 Standards
 
@@ -228,7 +230,7 @@ The page takes RaftScope's lessons:
 | # | Proposal | Fixes | Evidence |
 |---|---|---|---|
 | P1 | `seikika plan --tree` for a change across portals: it takes a reorganization or a package change, prints the protocol's steps, the owners each step needs, and where it would stop | Changes made blind across many manifests | The planner exists (`evolve::plan`); the CLI would run it over checkouts, as `validate --tree` does |
-| P2 | Address `catalogAliases` and term aliases by portal key, resolved wherever the portal sits, as well as by path | A move's commit touching every ancestor; meaning silently lost | 6 of 32 moves that added errors added a path reference error; deep-hierarchy's commit touches four owners |
+| P2 | Address `catalogAliases` and term aliases by portal key, resolved wherever the portal sits, as well as by path | A move's commit touching every ancestor; meaning silently lost | 6 of 32 moves that added errors added a path reference error; a commit edits every manifest that names the team by path |
 | P3 | `federation.peers`, a roster on publications, mutual-link federation, suspicion from freshness | Adoption without a root | `peers.rs` and its five properties |
 | P4 | Serve two versions of a standard in a portal tree, and accept a ratchet regression by adoption (`report --accept` scoped to the version a portal adopted, recorded in the campaign) | The red-everywhere ratchet after a meta-standard change | Preset `tighten-a-rule` |
 | P5 | An impact preview before publishing a standard: the entities whose levels fall, by owner, from the fixtures and the last results | Discovering a meta-standard's cost after merging it | `evolve::regressions` computes it today |
