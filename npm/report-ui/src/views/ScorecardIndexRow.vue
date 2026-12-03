@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One scorecard on the scorecards index: its medal, name, entities by level, lowest level and purpose. */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -25,7 +26,7 @@ const purpose = computed(() => scPurpose(props.row.sc));
 </script>
 
 <template>
-  <a :href="'#scorecard/' + enc(row.name)" class="sc-row">
+  <a :href="hrefTo('scorecard/' + enc(row.name))" class="sc-row">
     <MedalIcon :level="floor || 'not scored'" :size="26" />
     <div class="sc-name"><CardName :data="data" :name="row.name" /><RoleMark v-if="role" :role="role" /></div>
     <div class="sc-dist"><LevelBar :parts="splitUnassessed(data, row.name, row.parts)" /><small><ScCaption :data="data" :row="row" /></small></div>

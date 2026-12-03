@@ -3,6 +3,7 @@
  * The overview after the group standings: standard decisions, campaigns and tracks, then the work an
  * owner acts on, and last the meta-standards an operator maintains and what is in the box (`overviewParts`, rest).
  */
+import { hrefTo } from "../lib/nav";
 import { computed, nextTick, ref } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -108,7 +109,7 @@ async function toggleAttention() {
       <div class="cards"><CampaignCard v-for="n in campaignNames" :key="n" :data="data" :name="n" /></div>
     </section>
     <section v-if="tracks.sorted.length">
-      <div class="head"><h2>Tracks</h2><a href="#tracks">All tracks →</a></div>
+      <div class="head"><h2>Tracks</h2><a :href="hrefTo('tracks')">All tracks →</a></div>
       <p class="lede">{{ tracks.lede }}</p>
       <TrackStrip :data="data" :summary="summary" :shown="tracks.sorted" label="Tracks" lead />
     </section>
@@ -134,17 +135,17 @@ async function toggleAttention() {
       <div v-if="rows.unscored.length"><p class="empty">{{ plural(rows.unscored.length, "scorecard has", "scorecards have") + " no scored entity yet:" }}</p><ScorecardTable :data="data" :rows="rows.unscored" /></div>
     </section>
     <section v-if="rows.metaRows.length" class="meta-standards">
-      <div class="head"><h2 id="meta-att"><RoleMark role="meta" />{{ " Meta-standards" }}</h2><a href="#scorecards?role=meta">{{ "All " + plural(rows.metaRows.length, "meta-standard") + " →" }}</a></div>
+      <div class="head"><h2 id="meta-att"><RoleMark role="meta" />{{ " Meta-standards" }}</h2><a :href="hrefTo('meta')">Meta-standard health →</a></div>
       <p class="lede">These rate the standards themselves: whether each rule, scorecard and field is tested, explained and decided. Portal operators act on them. A low level here means a standard may score work wrongly, not that the work failed.</p>
       <ScorecardTable v-if="rows.metaAttention.length" :data="data" :rows="rows.metaAttention.slice(0, 3)" />
       <p v-else class="empty good">No meta-standard has a rule, scorecard or field at the none level.</p>
-      <p v-if="rows.metaAttention.length > 3" class="more"><a href="#scorecards?role=meta">{{ "See the other " + fmt(rows.metaAttention.length - 3) + " meta-standards that need attention →" }}</a></p>
+      <p v-if="rows.metaAttention.length > 3" class="more"><a :href="hrefTo('scorecards?role=meta')">{{ "See the other " + fmt(rows.metaAttention.length - 3) + " meta-standards that need attention →" }}</a></p>
     </section>
     <section v-if="summary.entityCount">
-      <div class="head"><h2>What's in the box</h2><a href="#catalog">Browse the catalog →</a></div>
+      <div class="head"><h2>What's in the box</h2><a :href="hrefTo('catalog')">Browse the catalog →</a></div>
       <div v-for="(g, i) in kindGroupsOf(data)" :key="i" class="boxrow">
         <div class="bg">{{ g.title }}<small>{{ plural(g.count, "entity", "entities") }}</small></div>
-        <div class="box"><a v-for="k in g.kinds" :key="k" :href="'#catalog/' + enc(k)" :title="kindDescription(data, k) ? kindDescription(data, k).replace(/`/g, '') : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((data.catalog || {})[k].length) }}</b></a></div>
+        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo('catalog/' + enc(k))" :title="kindDescription(data, k) ? kindDescription(data, k).replace(/`/g, '') : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((data.catalog || {})[k].length) }}</b></a></div>
       </div>
     </section>
   </div>

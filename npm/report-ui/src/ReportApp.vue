@@ -14,6 +14,7 @@ import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
 import { canonicalDetailHash, parseHash, reportRoute } from "./lib/routes";
+import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
 import { ruleTitles } from "./lib/rules";
 import { campaignNamesSorted, summarize } from "./lib/summary";
@@ -23,7 +24,9 @@ import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
 import FederationExplorer from "./FederationExplorer.vue";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
-import { hasBothRoles, roleCounts, roleScoped } from "./lib/roles";
+import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, trackRole } from "./lib/roles";
+import { assessmentIndex } from "./lib/assessments";
+import { kindRole, ROLE_ICON } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
@@ -48,11 +51,14 @@ interface Props {
   pending?: boolean;
   /** Host callback for evaluating filters against the live catalog. */
   filterCatalog?: CatalogFilter;
+  /** Hash routes (the default) or path routes under a base, for hosts that serve a page at each route. */
+  routing?: Routing;
 }
 
 const props = defineProps<Props>();
+configureRouting(props.routing);
 const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
-const hash = ref(props.initialRoute === undefined ? location.hash : "#" + props.initialRoute);
+const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
 const tooltip = ref<HTMLElement>();
@@ -63,6 +69,7 @@ let tipTimer: ReturnType<typeof setTimeout> | undefined;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 let tabFocus = false;
 let lastHash: string | undefined;
+let stopRoutes: (() => void) | undefined;
 
 const federation = computed(() => aggregateReport(props.data));
 const scope = ref("");
@@ -90,11 +97,11 @@ watch([federation, storageKey, () => requested.value.query?.scope, () => props.p
 }, { immediate: true });
 function chooseScope(value: string) {
   setScope(value);
-  const [path, query] = location.hash.split("?");
+  const [path, query] = currentRoute().slice(1).split("?");
   const params = new URLSearchParams(query);
   params.set("scope", value);
-  history.replaceState(history.state, "", (path || "#overview") + "?" + params);
-  hash.value = location.hash;
+  replaceRoute((path || "overview") + "?" + params);
+  hash.value = currentRoute();
 }
 const scoped = computed(() => scopeReport(federation.value, scope.value));
 // A shared detail link opens its original entity, including when a saved list scope differs.
@@ -106,6 +113,12 @@ const located = computed(() => {
 const bothRoles = computed(() => hasBothRoles(located.value));
 const indexRole = computed(() => requested.value.mode === "scorecards" && bothRoles.value
   ? (requested.value.query?.role === "meta" ? "meta" : "standard") : undefined);
+// A list page split by role, so its banner says which side the reader is on.
+const listRole = computed(() => {
+  const r = route.value;
+  const list = ["scorecards", "tracks", "campaigns", "rubrics", "assessments"].includes(r.mode) && !r.name && !r.id || r.mode === "catalog" && !r.kind;
+  return list && bothRoles.value ? listSide(r) : undefined;
+});
 const data = computed(() => indexRole.value ? roleScoped(located.value, indexRole.value) : located.value);
 watch(data, data => {
   aliasLevels(data);
@@ -131,51 +144,96 @@ const assessmentMode = computed(() => {
   if (mode === "assessments" || mode === "assessment" || mode === "rubric" || mode === "rubrics") return mode;
 });
 const extra = computed(() => props.extraViews?.includes(route.value.mode));
+// Which side of the report each item sits on: the work's standards, or the meta-standards that rate them.
+const sides = computed(() => {
+  const full = located.value;
+  const kinds = kindsById(full);
+  const runs = assessmentIndex(full).runs;
+  return {
+    kinds,
+    track: (name: string) => sideOf(trackRole(full, name)),
+    campaign: (name: string) => sideOf(campaignRole(full, name)),
+    rubric: (id: string) => sideOf(rubricRole(full.rubrics?.[id])),
+    run: (id: string) => {
+      const run = runs.find(item => item.id === id);
+      return sideOf(run ? assessmentRole(full, run, kinds) : null);
+    },
+    runs: runs.map(run => sideOf(assessmentRole(full, run, kinds))),
+    kind: (kind: string | undefined) => sideOf(kindRole(kind)),
+  };
+});
+// Tabs on the meta side carry the same ids with a `meta-` prefix.
+const sided = (id: string, side: string) => bothRoles.value && side === "meta" ? (id === "catalog" ? "meta-catalog" : "meta-" + id) : id;
 const active = computed(() => {
   if (extra.value || props.pending) return null;
-  if (assessmentMode.value) return "assessments";
-  if (actionsMode.value) return "actions";
   const current = route.value;
+  const s = sides.value;
+  const side = listSide(current);
   if (current.mode === "missing") return null;
   if (current.bare && !data.value.scorecards[current.name ?? ""]) return null;
-  if (current.mode === "entity") return "catalog";
-  if (current.mode === "campaign") return "campaigns";
+  if (current.mode === "meta") return "meta";
+  if (current.mode === "actions" || current.mode === "action") return "actions";
+  if (current.mode === "compare") return "compare";
+  if (current.mode === "assessments" || current.mode === "rubrics") return sided(current.mode, side);
+  if (current.mode === "assessment") return sided("assessments", s.run(current.id ?? ""));
+  if (current.mode === "rubric") return sided("rubrics", s.rubric(current.id ?? ""));
+  if (current.mode === "entity") return sided("catalog", s.kind(s.kinds[current.id ?? ""]));
+  if (current.mode === "catalog") return sided("catalog", current.kind ? s.kind(current.kind) : side);
+  if (current.mode === "tracks") return sided("tracks", current.name ? s.track(current.name) : side);
+  if (current.mode === "campaign") return sided("campaigns", s.campaign(current.name ?? ""));
+  if (current.mode === "campaigns") return sided("campaigns", side);
   if (current.mode === "rule" || current.mode === "scorecard") {
     const card = located.value.scorecards[current.name ?? current.scorecard ?? ""];
-    return bothRoles.value && scorecardRole(card) === "meta" ? "meta-standards" : "scorecards";
+    return sided("scorecards", sideOf(scorecardRole(card)));
   }
-  if (current.mode === "scorecards" && indexRole.value === "meta") return "meta-standards";
+  if (current.mode === "scorecards") return sided("scorecards", indexRole.value ?? "standard");
   return current.mode;
 });
 const comparisons = computed(() => Object.keys(data.value.comparisons ?? {}).length);
 const levelCards = computed(() => summary.value.rows.filter(row => !row.compare).length);
-interface Tab { id: string; label: string; count?: number; path?: string }
-// The rail groups sections by the reader who needs them: everyone reads the summary, owners work in
-// the standards, operators in the meta-standards, and the evidence backs both.
+interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta" }
+// The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
+// owners work in the standards, operators in the meta-standards, and anyone can act or compare.
 const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   const full = located.value;
-  const catalog = { id: "catalog", label: "Catalog", count: summary.value.entityCount };
+  const s = sides.value;
+  const count = <T,>(items: T[], side: (item: T) => string, want: string) => items.filter(item => side(item) === want).length;
+  const both = bothRoles.value;
+  const catalogCount = (want: "standard" | "meta") => Object.keys(full.catalog ?? {}).reduce((n, kind) => n + (s.kind(kind) === want ? idsOnSide(full, kind, want).length : 0), 0);
+  const catalog = { id: "catalog", label: "Catalog", count: both ? catalogCount("standard") : summary.value.entityCount };
   if (full.publicCatalog) return [{ label: "Report", tabs: [catalog] }];
-  const tracks = tracksSorted(full, summary.value).length;
-  const campaigns = campaignNamesSorted(full).length;
+  const trackNames = tracksSorted(full, summary.value).map(t => t.name);
+  const campaignNames = campaignNamesSorted(full);
+  const rubricIds = Object.keys(full.rubrics ?? {});
   const roles = roleCounts(full);
-  const standards: Tab[] = bothRoles.value
-    ? [{ id: "scorecards", label: "Standards", count: roles.standard },
-      { id: "meta-standards", label: "Meta-standards", count: roles.meta, path: "scorecards?role=meta" }]
-    : [{ id: "scorecards", label: "Scorecards", count: levelCards.value }];
+  const side = (want: "standard" | "meta"): Tab[] => {
+    const meta = want === "meta";
+    const q = meta ? "?role=meta" : "";
+    const id = (base: string) => sided(base, want);
+    const tracks = both ? count(trackNames, s.track, want) : trackNames.length;
+    const campaigns = both ? count(campaignNames, s.campaign, want) : campaignNames.length;
+    const rubrics = both ? count(rubricIds, s.rubric, want) : rubricIds.length;
+    const runs = both ? s.runs.filter(r => r === want).length : s.runs.length;
+    const shown = (tab: Tab, keep: boolean) => keep || active.value === tab.id ? [tab] : [];
+    return [
+      ...(meta ? [{ id: "meta", label: "Health", path: "meta", role: "meta" as const },
+        { id: "meta-catalog", label: "Catalog", count: catalogCount("meta"), path: "catalog?role=meta", role: "meta" as const }] : []),
+      ...shown({ id: id("tracks"), label: "Tracks", count: tracks, path: "tracks" + q }, tracks > 0),
+      ...shown({ id: id("campaigns"), label: "Campaigns", count: campaigns, path: "campaigns" + q }, campaigns > 0),
+      { id: id("scorecards"), label: "Scorecards", count: both ? roles[want] : levelCards.value, path: "scorecards" + q },
+      ...shown({ id: id("rubrics"), label: "Rubrics", count: rubrics, path: "rubrics" + q }, rubrics > 0),
+      ...shown({ id: id("assessments"), label: "Assessments", count: runs || undefined, path: "assessments" + q }, !meta || runs > 0),
+    ].map(tab => meta ? { ...tab, role: "meta" as const } : tab);
+  };
+  const more: Tab[] = [
+    ...(full.actions?.length || active.value === "actions" ? [{ id: "actions", label: "Actions", count: full.actions?.length ?? 0 }] : []),
+    ...(comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []),
+  ];
   return [
-    { label: "Report", tabs: [
-      { id: "overview", label: "Overview" },
-      ...(tracks ? [{ id: "tracks", label: "Tracks", count: tracks }] : []),
-      ...(campaigns || active.value === "campaigns" ? [{ id: "campaigns", label: "Campaigns", count: campaigns }] : []),
-      catalog,
-    ] },
-    { label: bothRoles.value ? "Standards" : "Scores", tabs: standards },
-    { label: "Evidence", tabs: [
-      { id: "assessments", label: "Assessments" },
-      ...(full.actions?.length || active.value === "actions" ? [{ id: "actions", label: "Actions", count: full.actions?.length ?? 0 }] : []),
-      ...(comparisons.value ? [{ id: "compare", label: "Compare", count: comparisons.value }] : []),
-    ] },
+    { label: "Report", tabs: [{ id: "overview", label: "Overview" }, catalog] },
+    { label: "Standards", tabs: side("standard") },
+    ...(both ? [{ label: "Meta-standards", tabs: side("meta") }] : []),
+    ...(more.length ? [{ label: "More", tabs: more }] : []),
   ];
 });
 const tabs = computed(() => tabGroups.value.flatMap(group => group.tabs));
@@ -185,7 +243,7 @@ const reportSources = computed(() => Object.entries(data.value.sources ?? {}).fi
 const publication = computed(() => {
   const item = route.value.name || route.value.id || route.value.scorecard;
   const source = item && data.value.itemSources?.[item];
-  return source ? { title: data.value.sources?.[source]?.title, href: "#overview?" + new URLSearchParams({ source }) } : undefined;
+  return source ? { title: data.value.sources?.[source]?.title, href: hrefTo("overview?" + new URLSearchParams({ source })) } : undefined;
 });
 const selectedSource = computed(() => route.value.mode === "overview" ? route.value.query?.source : undefined);
 const sourceList = ref<HTMLDetailsElement>();
@@ -238,7 +296,7 @@ const origins = computed(() => {
   if (!id || !federation.value.sources) return [];
   const keys = entitySourceKeys(federation.value, id);
   return (keys.length ? keys : [federation.value.itemSources?.[id] ?? "local"]).map(key => ({
-    key, href: "#catalog?" + new URLSearchParams({ scope: key }),
+    key, href: hrefTo("catalog?" + new URLSearchParams({ scope: key })),
     path: lineage(federation.value, key).map(k => federation.value.sources?.[k]?.name || federation.value.sources?.[k]?.title).join(" › ") || federation.value.portal,
   }));
 });
@@ -274,15 +332,15 @@ function syncHash() {
   exploring.value = false;
   clearTimeout(scrollTimer);
   hideTip();
-  const current = location.hash;
+  const current = currentRoute();
   const canonical = canonicalDetailHash(data.value, current);
-  if (canonical !== current) history.replaceState(history.state, "", canonical);
+  if (canonical !== current) replaceRoute(canonical);
   hash.value = canonical;
 }
 function go(path: string) {
-  if (props.initialRoute === undefined) location.hash = path;
+  if (props.initialRoute === undefined) openRoute(path);
   else {
-    history.replaceState(null, "", "#" + path);
+    replaceRoute(path);
     syncHash();
   }
 }
@@ -393,9 +451,9 @@ watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], (
 }, { flush: "post" });
 
 onMounted(() => {
-  if (props.initialRoute !== undefined) history.replaceState(null, "", "#" + props.initialRoute);
+  if (props.initialRoute !== undefined) replaceRoute(props.initialRoute);
   syncHash();
-  window.addEventListener("hashchange", syncHash);
+  stopRoutes = onRouteChange(syncHash);
   window.addEventListener("click", rememberScroll, true);
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
@@ -405,7 +463,7 @@ onMounted(() => {
 onUnmounted(() => {
   clearTimeout(scrollTimer);
   clearTimeout(tipTimer);
-  window.removeEventListener("hashchange", syncHash);
+  stopRoutes?.();
   window.removeEventListener("click", rememberScroll, true);
   window.removeEventListener("scroll", onScroll, true);
   window.removeEventListener("keydown", escapeTip);
@@ -437,13 +495,13 @@ onUnmounted(() => {
       </template>
       <template v-if="!pending" #nav>
         <div ref="navigation" class="modes" @keydown="arrow" @scroll="scrollTabs">
-          <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group">
-            <p v-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">{{ group.label }}</p>
+          <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined">
+            <p v-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading"><svg v-if="group.label === 'Meta-standards'" class="rail-role" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect v-bind="ROLE_ICON.meta[0].attrs" /><path v-bind="ROLE_ICON.meta[1].attrs" /></svg>{{ group.label }}</p>
             <div role="tablist" aria-orientation="vertical" :aria-label="group.label === 'Report' ? 'Report views' : group.label">
               <button v-for="tab in group.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
                 :aria-selected="active === tab.id" aria-controls="report-body"
                 :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab)">
-                <span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
+                <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
               </button>
             </div>
           </div>
@@ -487,9 +545,11 @@ onUnmounted(() => {
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
-          <div v-if="indexRole" class="report-role-intro" :data-role="indexRole">
-            <p v-if="indexRole === 'meta'"><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a href="#scorecards">The standards that rate the work →</a></p>
-            <p v-else><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a href="#scorecards?role=meta">The meta-standards that rate these standards →</a></p>
+          <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
+            <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">The standards that rate the work →</a></p>
+          </div>
+          <div v-else-if="listRole && route.mode === 'scorecards'" class="report-role-intro" data-role="standard">
+            <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">The meta-standards that rate these standards →</a></p>
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
@@ -504,7 +564,7 @@ onUnmounted(() => {
             </template>
           </ReportActions>
           <div v-else-if="assessmentMode" class="view">
-            <AssessmentView :data="data" :mode="assessmentMode" :id="route.id" :filters="route.query" />
+            <AssessmentView :data="data" :mode="assessmentMode" :id="route.id" :filters="route.query" :role="route.query?.role" />
             <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId">
               <template v-if="$slots['entity-tools']" #entity-tools="context">
                 <slot name="entity-tools" :id="context.id" :source="context.source" :snapshot="context.snapshot" />

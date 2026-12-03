@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Comparison factors as cards, behind first: the standing, the rule tally as a bar and the widest lead (`factorCards`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import RichText from "../components/RichText.vue";
 import StandingChip from "../components/StandingChip.vue";
@@ -73,7 +74,7 @@ const cards = computed(() => {
 
 <template>
   <div class="factors">
-    <a v-for="card in cards" :key="card.n" :href="'#compare/' + enc(card.n)" class="factor" :style="{ '--st': standingColor(card.v) }" :aria-current="card.n === current ? 'true' : undefined">
+    <a v-for="card in cards" :key="card.n" :href="hrefTo('compare/' + enc(card.n))" class="factor" :style="{ '--st': standingColor(card.v) }" :aria-current="card.n === current ? 'true' : undefined">
       <div class="fh"><span>{{ card.name }}</span><StandingChip :standing="card.v" :text="card.chip" /></div>
       <div v-if="card.fx" class="fx"><b :class="card.fxClass">{{ card.fx }}</b><span v-if="card.widest">{{ card.widest }}</span></div>
       <p v-if="card.blurb"><RichText :text="card.blurb" /></p>

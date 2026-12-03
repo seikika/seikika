@@ -3,6 +3,7 @@
  * The scorecard page's list of every scorecard, most debt first, with a search and the open one marked.
  * Its parent supplies the enclosing section.
  */
+import { hrefTo } from "../lib/nav";
 import { computed, nextTick, onMounted, ref } from "vue";
 import BasisIcon from "../components/BasisIcon.vue";
 import JudgedMark from "../components/JudgedMark.vue";
@@ -105,8 +106,8 @@ onMounted(() => requestAnimationFrame(() => {
       <template v-else>
         <template v-for="item in shown" :key="item.row.name">
           <div v-if="item.head" class="rank-head">{{ item.head }}</div>
-          <div v-if="item.compareHead" class="rank-head">{{ item.compareHead }}<a href="#compare">the Compare tab →</a></div>
-          <a :href="'#scorecard/' + enc(item.row.name)" :title="item.row.name + ' · ' + item.row.sc.kind" :aria-current="item.row.name === active ? 'true' : undefined"><span><NowrapLast
+          <div v-if="item.compareHead" class="rank-head">{{ item.compareHead }}<a :href="hrefTo('compare')">the Compare tab →</a></div>
+          <a :href="hrefTo('scorecard/' + enc(item.row.name))" :title="item.row.name + ' · ' + item.row.sc.kind" :aria-current="item.row.name === active ? 'true' : undefined"><span><NowrapLast
             v-if="item.marked.judged || item.marked.measured" :text="title(data, item.row.name)"><JudgedMark :data="data" :name="item.row.name" icon-only /></NowrapLast><template
             v-else>{{ title(data, item.row.name) }}</template></span><span :class="item.cls"><template v-if="item.capped"><LockIcon />{{ " caps the repository" }}</template><template v-else>{{ item.debt }}</template></span></a>
         </template>

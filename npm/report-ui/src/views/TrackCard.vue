@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One track as a card: its ring, its scorecards' bars and medals, the next step and its weakest scorecard (`trackCard`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import BothCounts from "../components/BothCounts.vue";
 import LevelBadge from "../components/LevelBadge.vue";
@@ -21,12 +22,15 @@ import { prose } from "../lib/text";
 import { trackColor, type trackStats } from "../lib/tracks";
 import { firstSentence, plural } from "../lib/words";
 import type { ReportData } from "../types";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { trackRole } from "../lib/roles";
 
 type Track = ReturnType<typeof trackStats>;
 const props = defineProps<{ data: ReportData; track: Track; flag?: string | null }>();
 // TallyRing types its counts as a number record; the track's tally also carries the rule counts and both counting rules, which its words read.
 type RingTally = Record<string, number> & { ahead: number; unknown: number };
 const tally = computed(() => props.track.verdicts as unknown as RingTally);
+const role = computed(() => trackRole(props.data, props.track.name));
 
 // The ring is a share at the top level; entities still at none are the other half of the story.
 function atNone(t: Track) {
@@ -87,7 +91,7 @@ const view = computed(() => {
   return {
     name, slots, bothShown, shelf, shelfLabel, lead, wk, nm,
     color: trackColor(t),
-    href: "#" + trackPath(D, t.name),
+    href: hrefTo(trackPath(D, t.name)),
     sub: t.compare ? "factors ahead, a segment per factor" : (t.averaged > 1 ? ringWords(t) : "of entities at the top level") + atNone(t),
     blurb: def.description ? prose(firstSentence(def.description)) : null,
     chips: (["ahead", "parity", "behind", "unknown"] as const).filter(k => v[k]),
@@ -99,12 +103,12 @@ const view = computed(() => {
 </script>
 
 <template>
-  <div class="track" :style="{ '--tc': view.color }">
+  <div :class="['track', { 'sk-meta-surface': role === 'meta' }]" :data-role="role === 'meta' ? 'meta' : undefined" :style="{ '--tc': view.color }">
     <span v-if="flag" class="flag">{{ flag }}</span>
     <div class="th">
       <TallyRing v-if="track.compare" :v="tally" :n="track.rows.length" :size="60" />
       <ProgressRing v-else :pct="track.pct" :size="60" :color="view.color" :label="track.pct == null ? 'not scored' : track.pct + '% at the top level'" />
-      <div><div class="tt"><a :href="view.href" class="tlink" :aria-label="view.aria">{{ view.name }}</a></div><div class="sub">{{ view.sub }}</div></div>
+      <div><div class="tt"><a :href="view.href" class="tlink" :aria-label="view.aria">{{ view.name }}</a><RoleMark v-if="role === 'meta'" role="meta" /></div><div class="sub">{{ view.sub }}</div></div>
     </div>
     <div v-if="view.blurb" class="td">{{ view.blurb }}</div>
     <template v-if="view.slots">
@@ -123,9 +127,9 @@ const view = computed(() => {
           v-if="s.gloss" class="gloss" tabindex="0" :data-tip="s.gloss">{{ levelName(s.level) }}<span class="sr">{{ " (" + s.gloss + ")" }}</span></abbr><template v-else>{{ s.label }}</template>{{ s.suffix }}</span>
       </div>
       <div v-if="view.lead" class="tnext"><b>{{ "Next: " }}</b><MoverLine :data="data" :mover="view.lead" /></div>
-      <div v-if="view.wk && view.wk.floor && (!view.lead || view.lead.r.name !== view.wk.row.name)" class="tnext"><b>{{ "Lowest level: " }}</b><a :href="'#scorecard/' + enc(view.wk.row.name)">{{ title(data, view.wk.row.name) }}</a>{{ " at " }}<LevelBadge :level="view.wk.floor" />{{ view.lead ? ". Lifting it adds no points until those entities reach its top level." : "" }}</div>
+      <div v-if="view.wk && view.wk.floor && (!view.lead || view.lead.r.name !== view.wk.row.name)" class="tnext"><b>{{ "Lowest level: " }}</b><a :href="hrefTo('scorecard/' + enc(view.wk.row.name))">{{ title(data, view.wk.row.name) }}</a>{{ " at " }}<LevelBadge :level="view.wk.floor" />{{ view.lead ? ". Lifting it adds no points until those entities reach its top level." : "" }}</div>
       <template v-if="!view.lead">
-        <div v-if="view.nm" class="tnext"><b>{{ "Next medal: " }}</b><a :href="'#scorecard/' + enc(view.nm.name)">{{ title(data, view.nm.name) }}</a><span
+        <div v-if="view.nm" class="tnext"><b>{{ "Next medal: " }}</b><a :href="hrefTo('scorecard/' + enc(view.nm.name))">{{ title(data, view.nm.name) }}</a><span
           v-if="view.wk && view.wk.floor && view.nm.name === view.wk.row.name">{{ " at " }}<LevelBadge :level="view.wk.floor" />{{ " → " + view.nm.up }}</span><template v-else>{{ " to " + view.nm.up }}</template>{{ " · " + plural(view.nm.low, "entity", "entities") + " to lift" }}</div>
         <div v-else-if="track.scoredRows < track.cards.length" class="tnext sub">{{ plural(track.cards.length - track.scoredRows, "scorecard is", "scorecards are") + " not scored yet" }}</div>
         <div v-else class="tnext good">✓ Every scorecard is at its top level</div>

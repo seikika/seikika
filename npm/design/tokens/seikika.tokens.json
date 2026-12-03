@@ -326,6 +326,32 @@
         "hex": "#f1ecfb"
       }
     },
+    "meta": {
+      "$type": "color",
+      "$description": "Meta-standard ink, the same as muted: the frame and double line around anything about the standards themselves. Deliberately neutral, not a hue: a hue would collide with the medals and with judged purple (report-ux §7).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.337,
+          0.345,
+          0.31
+        ],
+        "hex": "#56584f"
+      }
+    },
+    "meta-bg": {
+      "$type": "color",
+      "$description": "Surface behind a meta-standard panel, card or banner: the same as tint, so the double line, not a color, is the cue.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.937,
+          0.922,
+          0.878
+        ],
+        "hex": "#efebe0"
+      }
+    },
     "medal": {
       "none": {
         "$type": "color",

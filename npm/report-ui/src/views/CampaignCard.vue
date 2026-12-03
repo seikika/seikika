@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One campaign as a card: its progress to target, its title, how many entities to go and the days left (`campaignCard`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import GoalBar from "../components/GoalBar.vue";
 import { campaignStanding, campaignState, includeProgress } from "../lib/campaigns";
@@ -7,8 +8,13 @@ import { enc } from "../lib/href";
 import { daysLeft } from "../lib/status";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
+import RoleMark from "@seikika/ui/components/RoleMark.vue";
+import { campaignRole } from "../lib/roles";
+import { trackTitle } from "../lib/tracks";
+import { firstSentence } from "../lib/words";
 
-const props = defineProps<{ data: ReportData; name: string; current?: boolean }>();
+const props = defineProps<{ data: ReportData; name: string; current?: boolean; detailed?: boolean }>();
+const role = computed(() => campaignRole(props.data, props.name));
 const view = computed(() => {
   const c = (props.data.campaigns || {})[props.name];
   const state = campaignState(c);
@@ -41,14 +47,17 @@ const view = computed(() => {
   return {
     drawn, drawnPct, drawnEach, target, status,
     title: c.title || props.name,
+    blurb: c.description ? firstSentence(c.description).replace(/`/g, "") : "",
+    track: c.track ? trackTitle(props.data, c.track) : "",
     tail: days != null && days >= 0 && c.status !== "ended" ? " · " + plural(days, "day") + " left" : c.status === "ended" ? " · ended" : "",
   };
 });
 </script>
 
 <template>
-  <a :href="'#campaign/' + enc(name)" class="card" :aria-current="current ? 'true' : undefined">
+  <a :href="hrefTo('campaign/' + enc(name))" :class="['card', { 'sk-meta-surface': role === 'meta' }]" :data-role="role === 'meta' ? 'meta' : undefined" :aria-current="current ? 'true' : undefined">
     <GoalBar :state="view.drawn" :pct="view.drawnPct" :target="view.target" :each="view.drawnEach" />
-    <div><div class="t">{{ view.title }}</div><div class="s"><span :class="view.status.cls">{{ view.status.text }}</span>{{ view.tail }}</div></div>
+    <div><div class="t">{{ view.title }}</div><div class="s"><span :class="view.status.cls">{{ view.status.text }}</span>{{ view.tail }}</div>
+      <template v-if="detailed"><p v-if="view.blurb" class="s card-blurb">{{ view.blurb }}</p><div v-if="view.track || role === 'meta'" class="s"><RoleMark v-if="role === 'meta'" role="meta" />{{ view.track ? "Track: " + view.track : "" }}</div></template></div>
   </a>
 </template>

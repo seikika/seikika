@@ -3,6 +3,7 @@
  * Every scorecard, grouped by track and weakest first, with a search over name, id, kind and basis
  * (`scorecardIndex`). Long groups show their weakest few; scorecards with every entity at the top fold.
  */
+import { currentRoute, hrefTo, replaceRoute } from "../lib/nav";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import BasisIcon from "../components/BasisIcon.vue";
@@ -21,9 +22,19 @@ import { trackStats, tracksSorted } from "../lib/tracks";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
 import ScorecardIndexRow from "./ScorecardIndexRow.vue";
+import CollectionView from "@seikika/ui/components/CollectionView.vue";
+import DataGrid from "@seikika/ui/components/DataGrid.vue";
+import type { DataGridColumn } from "@seikika/ui/data-grid";
+import { useListLayout } from "../lib/list-layout";
+import { trackTitle } from "../lib/tracks";
+import { scPurpose } from "../lib/words";
+import { enc } from "../lib/href";
 
 const props = defineProps<{ data: ReportData; summary: Summary; route: Route }>();
 interface Group { name: string | null; title: string; rows: Row[] }
+const meta = computed(() => props.route.query?.role === "meta");
+const layout = useListLayout(() => props.route, () => meta.value ? "meta-scorecards" : "scorecards");
+
 
 const standards = computed(() => props.summary.rows.filter(r => !r.compare));
 const factors = computed(() => props.summary.rows.length - standards.value.length);
@@ -44,6 +55,7 @@ const keyOpen = !matchMedia("(max-width:640px)").matches;
 
 // The list redraws on each search, as a fresh list: folds and show-more toggles start closed again.
 const search = ref("");
+watch(search, () => draw());
 const generation = ref(0);
 const restOpen = reactive<Record<string, boolean>>({});
 const restBuilt = reactive<Record<string, boolean>>({});
@@ -54,8 +66,14 @@ function draw() {
   for (const k of Object.keys(restOpen)) delete restOpen[k];
   for (const k of Object.keys(restBuilt)) delete restBuilt[k];
   for (const k of Object.keys(doneBuilt)) delete doneBuilt[k];
-  const want = "#scorecards" + (search.value ? "?q=" + encodeURIComponent(search.value) : "");
-  if (location.hash !== want && history.replaceState) history.replaceState(history.state, "", want);
+  // The meta-standards index keeps its role, and the list its layout, while the search changes.
+  const params = new URLSearchParams();
+  if (props.route.query?.role === "meta") params.set("role", "meta");
+  if (search.value) params.set("q", search.value);
+  // The layout switch writes `?view=` without a route event, so read it from the address itself.
+  const view = new URLSearchParams(currentRoute().split("?")[1] || "").get("view");
+  if (view) params.set("view", view);
+  replaceRoute("scorecards" + (params.size ? "?" + params : ""));
 }
 watch(() => props.route, route => {
   search.value = (route.query || {}).q || "";
@@ -153,26 +171,58 @@ async function toDebt() {
     heading.focus({ preventScroll: true });
   }
 }
+// The grid: one row per scorecard, every one listed, sortable and groupable.
+const gridRows = computed(() => shown.value.flatMap(x => [...x.open, ...x.rest, ...x.done]).map(r => {
+  const floor = floorOf(props.data, r.name);
+  const counts = basisCounts(r.sc.rules);
+  return {
+    name: r.name, title: title(props.data, r.name), href: hrefTo("scorecard/" + enc(r.name)),
+    purpose: scPurpose(r.sc) || "", kind: kindTitle(props.data, r.sc.kind || ""),
+    track: r.sc.track ? trackTitle(props.data, r.sc.track) : "Not in a track",
+    floor: floor || "", floorSort: floor ? LADDER.indexOf(floor) : 99,
+    top: r.scored ? r.topShare + "%" : "—", topSort: r.scored ? r.topShare : -1,
+    none: r.none, entities: r.scored,
+    basis: counts.judged && counts.measured ? "both" : counts.judged ? BASIS.judged.label : BASIS.measured.label,
+    rules: Object.keys(r.sc.rules || {}).length,
+  };
+}));
+type GridRow = (typeof gridRows.value)[number];
+const COLUMNS: DataGridColumn<GridRow>[] = [
+  { id: "scorecard", header: "Scorecard", value: r => r.title, href: r => r.href, context: r => r.purpose || undefined, groupable: false, size: 300 },
+  { id: "track", header: "Track", value: r => r.track, aggregate: "count", size: 180 },
+  { id: "kind", header: "Rates", value: r => r.kind, size: 150 },
+  { id: "floor", header: "Lowest level", value: r => r.floor, presentation: "level", sortValue: r => r.floorSort, size: 140 },
+  { id: "top", header: "At the top level", value: r => r.top, sortValue: r => r.topSort, groupable: false, size: 140 },
+  { id: "none", header: "At none", value: r => r.none, groupable: false, size: 100 },
+  { id: "entities", header: "Rated", value: r => r.entities, groupable: false, size: 90 },
+  { id: "rules", header: "Rules", value: r => r.rules, groupable: false, size: 80, visible: false },
+  { id: "basis", header: "Decided", value: r => r.basis, size: 140, visible: false },
+];
+const totalRows = computed(() => standards.value.length);
+const shownRows = computed(() => gridRows.value.length);
 </script>
 
 <template>
   <section :key="JSON.stringify(route.query ?? {})" class="sc-index">
-    <div class="head"><h2>Scorecards</h2><span class="sub">{{ plural(standards.length, "scorecard") + (groups.length > 1 ? " in " + plural(groups.length, "group") : "") }}</span></div>
+    <div class="head"><h2>{{ meta ? "Meta-scorecards" : "Scorecards" }}</h2><span class="sub">{{ plural(standards.length, "scorecard") + (groups.length > 1 ? " in " + plural(groups.length, "group") : "") }}</span></div>
     <p v-if="debt" class="sc-debt"><button type="button" class="link" @click="toDebt">{{ debt.group.title }}</button>{{ " has the most scorecards with an entity at none (" + debt.atNone + " of " + debt.group.rows.length + ")." }}</p>
     <p class="lede">{{ "Each scorecard rates every entity of one kind against levels of rules; the medal is its weakest entity's level, and the bar shows where the rest stand. A standard's medal is about that work. A meta-standard's medal is about whether the standard is well-formed. " + (Object.keys(data.tracks || {}).length ? "They are grouped by track, the line of work each one serves. " : "") + "Open one for its failures, entities and what each level needs." }}<span
-      v-if="factors">{{ " The " + plural(factors, "comparison factor") + " against a rival are on " }}<a href="#compare">the Compare tab</a>.</span></p>
+      v-if="factors">{{ " The " + plural(factors, "comparison factor") + " against a rival are on " }}<a :href="hrefTo('compare')">the Compare tab</a>.</span></p>
     <RoleNote :roles="standards.map(r => scorecardRole(r.sc))" />
     <div v-if="noFacts(summary)" class="next" style="margin:8px 0"><b>Nothing is scored yet. Next: </b>run <code>seikika doctor</code> to see which connector or tool is missing, then <code>seikika report</code> again.</div>
     <details v-if="anyScored" class="keyd" :open="keyOpen"><summary>How to read the bars</summary><LevelLegend :data="data" :rows="standards" /></details>
-    <label class="sc-search"><span class="sub">Filter scorecards</span><input ref="input" type="search" placeholder="Find a scorecard…" title="Matches a scorecard's name, id, kind, or how it's decided"
-      aria-label="Find a scorecard by name, id, kind, or how it's decided" v-model="search" @input="draw"></label>
-    <p v-if="mixedBases" class="sub" style="margin:6px 0 0">Show only: <button class="link" @click="only('judged')"><BasisIcon basis="judged" />{{ " " + BASIS.judged.label }}</button>{{ " · " }}<button class="link" @click="only('measured')"><BasisIcon basis="measured" />{{ " " + BASIS.measured.label }}</button></p>
+    <CollectionView v-model:layout="layout" v-model:query="search" noun="scorecards" :shown="shownRows" :total="totalRows" search-label="Find a scorecard by name, id, kind or how it's decided">
+      <template #filters>
+<p v-if="mixedBases" class="sub" style="margin:0">Show only: <button class="link" @click="only('judged')"><BasisIcon basis="judged" />{{ " " + BASIS.judged.label }}</button>{{ " · " }}<button class="link" @click="only('measured')"><BasisIcon basis="measured" />{{ " " + BASIS.measured.label }}</button></p>
+      </template>
+      <template #empty><div class="empty">{{ "No scorecards match “" + search + "”. " }}<button class="link" @click="clear">Clear search</button></div></template>
+      <template #grid><DataGrid :columns="COLUMNS" :rows="gridRows" :row-key="r => r.name" :caption="plural(gridRows.length, 'scorecard')" leaf-noun="scorecards" height="none" :initial-sort="[{ id: 'floor' }]" /></template>
+      <template #cards>
     <div ref="list">
       <template v-for="gen in [generation]" :key="gen">
-        <div v-if="!shown.length" class="empty">{{ "No scorecards match “" + search + "”. " }}<button class="link" @click="clear">Clear search</button></div>
-        <template v-else>
+        <template v-if="shown.length">
           <div v-for="x in shown" :key="x.key" class="sc-group">
-            <h3 v-if="!(groups.length === 1 && !x.g.name)"><a v-if="x.g.name" :href="'#' + trackPath(data, x.g.name)">{{ x.g.title }}</a><template v-else>{{ x.g.title }}</template><span class="sub">{{ x.sub }}</span></h3>
+            <h3 v-if="!(groups.length === 1 && !x.g.name)"><a v-if="x.g.name" :href="hrefTo(trackPath(data, x.g.name))">{{ x.g.title }}</a><template v-else>{{ x.g.title }}</template><span class="sub">{{ x.sub }}</span></h3>
             <div v-if="x.lead" class="tnext" style="margin:0 0 8px"><b>Next: </b><MoverLine :data="data" :mover="x.lead" /></div>
             <div class="sc-rows">
               <div class="sc-head" aria-hidden="true"><span></span><span>Scorecard</span><span>Entities by level</span><span>Lowest level</span></div>
@@ -188,5 +238,7 @@ async function toDebt() {
         </template>
       </template>
     </div>
+      </template>
+    </CollectionView>
   </section>
 </template>

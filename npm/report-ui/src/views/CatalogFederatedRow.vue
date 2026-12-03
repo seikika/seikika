@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One entity of a federated catalog list: its title, where it came from and its level on each scorecard. */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import LevelPill from "../components/LevelPill.vue";
 import { unrunIn } from "../lib/bars";
@@ -20,9 +21,9 @@ const scores = computed(() => props.kindCards.flatMap(name => {
 
 <template>
   <div class="federated-catalog-row">
-    <div><a :href="'#' + catalogEntityPath(data, entity)">{{ heading }}</a><small class="sub">{{ attribution }}</small></div>
+    <div><a :href="hrefTo(catalogEntityPath(data, entity))">{{ heading }}</a><small class="sub">{{ attribution }}</small></div>
     <ul :class="standard ? 'federated-catalog-score' : undefined">
-      <li v-for="s in scores" :key="s.name"><a v-if="!standard" :href="'#scorecard/' + enc(s.name)">{{ title(data, s.name) }}</a>{{ " " }}<span
+      <li v-for="s in scores" :key="s.name"><a v-if="!standard" :href="hrefTo('scorecard/' + enc(s.name))">{{ title(data, s.name) }}</a>{{ " " }}<span
         v-if="unavailable" class="sub">Audit unavailable</span><LevelPill v-else :level="s.level" :unrun="s.unrun" /></li>
     </ul>
   </div>

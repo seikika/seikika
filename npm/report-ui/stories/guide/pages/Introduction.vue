@@ -38,7 +38,7 @@ import Callout from "@seikika/ui/components/Callout.vue";
         ['Brand', 'Logo and mark · Brand in use'],
         ['Foundations', 'Color · Typography · Spacing and layout · Shape and elevation · Motion · Iconography · Data visualization'],
         ['Components', 'Actions · Badges and marks · Feedback · Stat tiles · Overlays · Navigation · Fields · Cascade select · Data grid · Scores and progress'],
-        ['Patterns', 'Standards and meta-standards · Filtering · Empty, loading and error · Exploring a federation'],
+        ['Patterns', 'Standards and meta-standards · Collections · Filtering · Empty, loading and error · Exploring a federation'],
       ]" />
     </GuideSection>
 

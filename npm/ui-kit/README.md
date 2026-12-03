@@ -176,6 +176,25 @@ One number a reader should remember. Pass `label` (what the number is, in a few 
 |---|---|
 | `visual` | An optional ring, bar or medal beside the number. |
 
+### `@seikika/ui/components/CollectionView.vue`
+
+One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass `noun`, the plural shown in the count and the switch, `shown` (items after filtering) and `total` (before). `v-model:layout` is `cards` or `grid` (see `@seikika/ui/collection-view`). `v-model:query` is the search text; pass `searchLabel` to show the search box, whose placeholder and accessible name it is. The host filters its own items with the query, so cards and grid show the same ones.
+
+| Slot | Content |
+|---|---|
+| `filters` | Selects that narrow this list, such as a side or a standing, beside the search. |
+| `cards` | The items as cards, shown when `layout` is `cards`. |
+| `grid` | The items as a `DataGrid`, shown when `layout` is `grid`. |
+| `empty` | Shown instead of either when `shown` is 0: why nothing is listed and how to change that. |
+
+### `@seikika/ui/components/ViewSwitch.vue`
+
+The cards-or-grid switch that `CollectionView` shows, for a page that lays out its own list. `v-model` is the layout. Pass `label`, the accessible name of the group, such as "Show tracks as". It is a `.sk-segmented` row of buttons with icons, the current one marked `aria-pressed`.
+
+### `@seikika/ui/collection-view`
+
+`CollectionLayout` is `cards` or `grid`. `COLLECTION_LAYOUTS` lists them with the words the switch shows. `isCollectionLayout(value)` says whether a value, such as a `view` query parameter, names one. `useCollectionLayout(key, fallback, requested)` keeps one list's layout in local storage under `key`; a `requested` layout wins, so a shared link opens as it was sent. Storage failures keep the choice in memory.
+
 ### `@seikika/ui/components/Tooltip.vue`
 
 A short hint on hover or focus. Pass `text`. `placement` is `top` (the default), `bottom`, `left` or `right`. Never put the only copy of information in a tooltip, because touch readers cannot hover. Built on the Ark UI tooltip.
@@ -194,6 +213,7 @@ The component skin. `@seikika/ui/theme.css` imports it, so most hosts do not imp
 | `.sk-segmented` | A row of mutually exclusive buttons, with `aria-pressed` on the current one. |
 | `.sk-rail-group`, `.sk-rail-heading`, `.sk-rail-item` | Navigation rail groups, their headings and their links. |
 | `.sk-stats` | A responsive row of `StatTile`s. |
+| `.sk-meta-surface`, `.sk-meta-banner` | A card or panel about the standards themselves: a double line on the tint. The banner is the same frame for a one-line note. |
 | `.sk-sr` | Visually hidden text that assistive technology still reads. |
 
 ### `@seikika/ui/components/LevelBadge.vue`
@@ -281,6 +301,7 @@ Import the stylesheet once. Override custom properties on `.seikika-ui` after th
 | `--none`, `--bronze`, `--silver`, `--gold`, `--skipped` | Scorecard level and skipped-state fills. |
 | `--none-ink`, `--bronze-ink`, `--silver-ink`, `--gold-ink`, `--skipped-ink` | Text colors for those states. |
 | `--judged`, `--judged-bg`, `--lock` | Judgment foreground and background, plus the lock color, which defaults to `--judged`. |
+| `--meta`, `--meta-bg` | Meta-standard ink and surface, the muted ink and the tint by default: anything about the standards themselves rather than the work. Keep them neutral; the double line, not a hue, is the cue. |
 
 ## Develop the package
 

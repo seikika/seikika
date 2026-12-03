@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo } from "./lib/nav";
 import { computed } from "vue";
 import CatalogField from "./extensions/CatalogField.vue";
 import RelationGraph from "@seikika/ui/components/RelationGraph.vue";
@@ -16,7 +17,7 @@ const details = computed(() => [
   ...(props.data.entityObservations?.[props.id] ?? []),
 ]);
 const primary = computed(() => props.data.entitySources?.[props.id]?.source);
-const entityLink = (id: string) => props.summary.kindOf[id] ? "#" + catalogEntityPath(props.data, id) : "";
+const entityLink = (id: string) => props.summary.kindOf[id] ? hrefTo(catalogEntityPath(props.data, id)) : "";
 function edges(detail: ReportEntity): RelationEdge[] {
   const target = (id: string) => ({ id, label: props.data.entitySources?.[id]?.original ?? id, href: entityLink(id) || undefined });
   return [

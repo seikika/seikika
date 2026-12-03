@@ -3,6 +3,7 @@
  * A track's next step: the one that moves its percentage most, then the next medal on its weakest
  * scorecard with its gain stated, because a step below a scorecard's top level adds nothing (`nextMedalEl`).
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import type { ReportData } from "../types";
 import { levelName, namedAtIds, nextMedal, ringMovers, ruleWords } from "../lib/campaigns";
@@ -29,9 +30,9 @@ const view = computed(() => {
   return {
     nm,
     medal: nm && {
-      href: "#scorecard/" + enc(nm.name),
+      href: hrefTo("scorecard/" + enc(nm.name)),
       title: title(D, nm.name),
-      rule: nm.rule ? { href: "#rule/" + enc(nm.name) + "/" + enc(nm.rule), text: ruleWords(nm.name, nm.rule) } : null,
+      rule: nm.rule ? { href: hrefTo("rule/" + enc(nm.name) + "/" + enc(nm.rule)), text: ruleWords(nm.name, nm.rule) } : null,
       up: nm.up,
       n: nm.n,
       exact: !!nm.rule && nm.n === nm.low,
@@ -43,9 +44,9 @@ const view = computed(() => {
     verified: leadVerified ? verified : undefined,
     unverified: unverified && {
       mover: unverified,
-      href: "#scorecard/" + enc(unverified.r.name),
+      href: hrefTo("scorecard/" + enc(unverified.r.name)),
       title: title(D, unverified.r.name),
-      waits: { href: "#rule/" + enc(unverified.r.name) + "/" + enc((unverified.waits as [string, number])[0]), text: ruleWords(unverified.r.name, (unverified.waits as [string, number])[0]) },
+      waits: { href: hrefTo("rule/" + enc(unverified.r.name) + "/" + enc((unverified.waits as [string, number])[0])), text: ruleWords(unverified.r.name, (unverified.waits as [string, number])[0]) },
     },
   };
 });

@@ -3,6 +3,7 @@
  * The overview's status card: the repository level with the standards that hold it and the ladder they
  * stand on; with no repository level, the verdict alone; before any facts, what to run first (`hero`).
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import LevelBadge from "../components/LevelBadge.vue";
 import LockIcon from "../components/LockIcon.vue";
@@ -182,8 +183,8 @@ function seeThem(event: MouseEvent) {
       <div class="badge-big"><MedalIcon :level="repo.level" :size="72" /><div><div class="kicker">Repository level</div><h2 class="levelword">{{ repo.level }}</h2></div></div>
       <p class="verdict">{{ repo.sentence }}</p>
       <p v-if="repo.wins.length" class="wins"><b>{{ "✓ Already: " }}</b>{{ repo.wins.join(" · ") }}</p>
-      <p v-if="repo.off" class="attn"><b>{{ "One entity, apart from the repository level: " }}</b><a :href="'#entity/' + enc(repo.off.id)">{{ shortId(repo.off.id) }}</a>{{ " on " }}<a :href="'#scorecard/' + enc(repo.off.name)">{{ title(data, repo.off.name) }}</a><span
-        v-if="repo.off.rule">{{ repo.off.fails ? ", held by " : ", waiting on " }}<a :href="'#rule/' + enc(repo.off.name) + '/' + enc(repo.off.rule)">{{ ruleTitle(repo.off.name, repo.off.rule) }}</a>{{ repo.off.fails ? ", which fails." : ", which was not run in this build." }}</span><template v-else>.</template></p>
+      <p v-if="repo.off" class="attn"><b>{{ "One entity, apart from the repository level: " }}</b><a :href="hrefTo('entity/' + enc(repo.off.id))">{{ shortId(repo.off.id) }}</a>{{ " on " }}<a :href="hrefTo('scorecard/' + enc(repo.off.name))">{{ title(data, repo.off.name) }}</a><span
+        v-if="repo.off.rule">{{ repo.off.fails ? ", held by " : ", waiting on " }}<a :href="hrefTo('rule/' + enc(repo.off.name) + '/' + enc(repo.off.rule))">{{ ruleTitle(repo.off.name, repo.off.rule) }}</a>{{ repo.off.fails ? ", which fails." : ", which was not run in this build." }}</span><template v-else>.</template></p>
       <div v-if="!repo.R.next" class="next"><b>{{ "Top of the ladder. " }}</b>Every repository standard is at its highest level.</div>
       <div v-else-if="!repo.capped.length" class="next"><b>{{ "Next: " }}</b>{{ "reach " }}<LevelBadge :level="repo.R.next" />{{ " by lifting " + plural(repo.holdingCount, "standard") + " to " + repo.R.next + ", listed below." }}</div>
       <div v-if="repo.climb && repo.R.next" :class="'climb' + (repo.climb.blockedBy ? ' blocked' : '')">
@@ -195,7 +196,7 @@ function seeThem(event: MouseEvent) {
         <div v-else class="climb-bar" role="img" :aria-label="repo.climb.label"><span :style="{ width: repo.climb.share + '%', background: ink(repo.R.next) }"></span></div>
         <ul>
           <li v-for="c in repo.R.holding" :key="c.name" :class="c.level === c.top ? 'stuck' : undefined"><span class="mark" aria-hidden="true">{{ c.level === c.top ? "⊘" : "↑" }}</span><span><a
-            :href="'#scorecard/' + enc(c.name)">{{ title(data, c.name) }}</a><StuckNote v-if="c.level === c.top" :data="data" :name="c.name" :next="repo.R.next" /><span v-else class="sub">{{ " lift from " + c.level + " to " + repo.R.next }}</span></span></li>
+            :href="hrefTo('scorecard/' + enc(c.name))">{{ title(data, c.name) }}</a><StuckNote v-if="c.level === c.top" :data="data" :name="c.name" :next="repo.R.next" /><span v-else class="sub">{{ " lift from " + c.level + " to " + repo.R.next }}</span></span></li>
         </ul>
       </div>
     </div>
@@ -208,7 +209,7 @@ function seeThem(event: MouseEvent) {
             <div v-if="rung.level === 'none'" class="empty good">✓ No repository standard at none</div>
             <div v-else class="empty">—</div>
           </template>
-          <a v-for="c in rung.here" :key="c.name" :href="'#scorecard/' + enc(c.name)" :class="c.cls" :title="c.title">{{ title(data, c.name) }}<span v-if="c.caps" class="capmark"><LockIcon />{{ " at its top level, so it caps the repository" }}</span><span
+          <a v-for="c in rung.here" :key="c.name" :href="hrefTo('scorecard/' + enc(c.name))" :class="c.cls" :title="c.title">{{ title(data, c.name) }}<span v-if="c.caps" class="capmark"><LockIcon />{{ " at its top level, so it caps the repository" }}</span><span
             v-else-if="c.done" class="topmark">✓ top level</span></a>
         </div>
       </div>

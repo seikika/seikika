@@ -76,3 +76,24 @@ export function roleForEntity(
   if ((meta?.kind === "Scorecard" || meta?.kind === "Rule") && meta.name) return scorecardRole(cards[meta.name]);
   return roleFromId(cards, id);
 }
+
+/**
+ * Kinds in the portal's own model: what meta-standards rate, plus the tracks and campaigns that
+ * organize standards. Catalogs and indexes mark and separate these from the work's kinds.
+ */
+export const META_KINDS = [...META_SUBJECT_KINDS, "Track", "Campaign"] as const;
+
+/** Whether a catalog kind is part of the portal's own model rather than the work. */
+export function kindRole(kind: string | undefined): StandardRole | null {
+  if (!kind) return null;
+  return (META_KINDS as readonly string[]).includes(kind) ? "meta" : "standard";
+}
+
+/**
+ * The role of a collection of scorecards, such as a track or a campaign: `meta` when every scorecard
+ * with a role is a meta-standard, `standard` when every one is a standard, otherwise `null`.
+ */
+export function collectionRole(cards: (ScorecardShape | undefined)[]): StandardRole | null {
+  const roles = new Set(cards.map(scorecardRole).filter(role => role !== null));
+  return roles.size === 1 ? [...roles][0] : null;
+}

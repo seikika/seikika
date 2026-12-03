@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One rule of one scorecard: why it exists, how it is decided, its outcomes and who is not passing. */
+import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -28,7 +29,7 @@ const basis = computed(() => basisOf(def.value) as "measured" | "judged");
 const role = computed(() => scorecardRole(sc.value));
 const heading = computed(() => ruleTitle(card.value, name.value));
 const cardTitle = computed(() => title(props.data, card.value));
-const cardHref = computed(() => "#scorecard/" + enc(card.value));
+const cardHref = computed(() => hrefTo("scorecard/" + enc(card.value)));
 const scores = computed(() => (props.data.scores || {})[card.value] || {});
 
 const outcomes = computed(() => {
@@ -80,7 +81,7 @@ const cardLinks = computed(() => sc.value.links || []);
 <template>
   <div>
     <section data-focus="">
-      <nav class="crumb" aria-label="Breadcrumb"><a href="#scorecards">Scorecards</a>{{ " / " }}<a :href="cardHref">{{ cardTitle }}</a>{{ " / " + heading }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " }}<a :href="cardHref">{{ cardTitle }}</a>{{ " / " + heading }}</nav>
       <div class="ehead">
         <div>
           <h2 tabindex="-1">{{ heading }}</h2>
@@ -122,7 +123,7 @@ const cardLinks = computed(() => sc.value.links || []);
         <span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") + (outcomes.measured ? ", furthest off first" : outcomes.allFail ? "" : ", failures first") }}</span>
       </div>
       <div>
-        <a v-for="row in shown" :key="row.id" :href="'#entity/' + enc(row.id)" class="erow">
+        <a v-for="row in shown" :key="row.id" :href="hrefTo('entity/' + enc(row.id))" class="erow">
           <div class="name">{{ row.label }}<span class="chev" aria-hidden="true">›</span><small>{{ row.detail }}</small></div>
           <span :class="'outcome ' + row.outcome">{{ row.outcome === "unknown" ? "not run in this build" : row.outcome }}</span>
         </a>

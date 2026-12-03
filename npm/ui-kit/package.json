@@ -19,6 +19,7 @@
     "./grid-view": "./src/grid-view.ts",
     "./cascade-select": "./src/cascade-select.ts",
     "./standard-role": "./src/standard-role.ts",
+    "./collection-view": "./src/collection-view.ts",
     "./scope-tree": "./src/scope-tree.ts",
     "./components.css": "./src/components.css"
   },

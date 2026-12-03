@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Tracks as a row of small rings; `lead` drops the separator and names each standing (`trackStrip`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import ProgressRing from "../components/ProgressRing.vue";
 import TallyRing from "../components/TallyRing.vue";
@@ -20,7 +21,7 @@ const items = computed(() => {
     const flag = Boolean(props.lead && o.name === furthest);
     return {
       o, standing, flag,
-      href: "#" + trackPath(props.data, o.name),
+      href: hrefTo(trackPath(props.data, o.name)),
       title: standing + (o.capped && o.capped.length ? ". " + ringWhy(props.data, o) : ""),
       small: (o.compare ? tallyShort(o.verdicts, o.rows.length) : o.pct == null ? "not scored" : o.pct + "%") + (flag ? " · furthest from goal" : ""),
     };

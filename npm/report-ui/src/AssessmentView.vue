@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo, replaceRoute } from "./lib/nav";
 import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
@@ -14,12 +15,19 @@ import { writingCoverage, writingLabels } from "./lib/writing-review";
 import { kindTitle } from "./lib/kind-title";
 import type { ReportData } from "./types";
 import "./assessments.css";
+import CollectionView from "@seikika/ui/components/CollectionView.vue";
+import type { DataGridColumn } from "@seikika/ui/data-grid";
+import { assessmentRole, hasBothRoles, kindsById, rubricRole, sideOf } from "./lib/roles";
+import { useListLayout } from "./lib/list-layout";
+import { matches } from "./lib/list-filter";
 
 const props = defineProps<{
   data: ReportData;
   mode: "assessments" | "assessment" | "rubrics" | "rubric";
   id?: string;
   filters?: AssessmentFilters;
+  /** `meta` lists the meta-standards' rubrics and runs when the report has both roles. */
+  role?: string;
 }>();
 
 const index = computed(() => assessmentIndex(props.data));
@@ -38,16 +46,31 @@ const reviewState = computed(() => {
   return run.value?.reviewState === "missing" ? "No review recorded" : "Review status unavailable";
 });
 const rubric = computed(() => rubrics.value.find(item => item.id === (props.mode === "assessment" ? run.value?.rubricId : props.id)));
+// Rubrics and runs about the portal's own standards are the meta-standards'; the rest are the work's.
+const split = computed(() => hasBothRoles(props.data));
+const kindOfId = computed(() => kindsById(props.data));
+const runSide = (item: { rubricId?: string; subjectId?: string }) => sideOf(assessmentRole(props.data, item, kindOfId.value));
+const rubricSide = (item: { definition: { kind?: string } }) => sideOf(rubricRole(item.definition));
+const side = computed(() => {
+  if (!split.value) return undefined;
+  if (props.mode === "assessment") return run.value ? runSide(run.value) : "standard";
+  if (props.mode === "rubric") return rubric.value ? rubricSide(rubric.value) : "standard";
+  return props.role === "meta" ? "meta" : "standard";
+});
+const sideRuns = computed(() => side.value ? runs.value.filter(item => runSide(item) === side.value) : runs.value);
+const sideRubrics = computed(() => side.value ? rubrics.value.filter(item => rubricSide(item) === side.value) : rubrics.value);
+const sideQuery = computed(() => side.value === "meta" ? "?role=meta" : "");
+const listTitle = (words: string) => side.value === "meta" ? "Meta-standard " + words.toLowerCase() : words;
 const encode = encodeURIComponent;
 function view(mode: "assessments" | "assessment" | "rubrics" | "rubric", id?: string) {
-  return "#" + mode + (id ? "/" + encode(id) : "");
+  return hrefTo(mode + (id ? "/" + encode(id) : mode === "assessments" || mode === "rubrics" ? sideQuery.value : ""));
 }
-const cardHref = (id: string) => "#scorecard/" + encode(id);
-const ruleHref = (card: string, rule: string) => "#rule/" + encode(card) + "/" + encode(rule);
+const cardHref = (id: string) => hrefTo("scorecard/" + encode(id));
+const ruleHref = (card: string, rule: string) => hrefTo("rule/" + encode(card) + "/" + encode(rule));
 const subjectHref = (id: string) => runs.value.some(item => item.id === id)
   ? view("assessment", id)
-  : "#entity/" + encode(id);
-const filteredHref = (id: string) => view("assessments") + "?rubric=" + encode(id);
+  : hrefTo("entity/" + encode(id));
+const filteredHref = (id: string) => hrefTo("assessments?" + new URLSearchParams({ ...(side.value === "meta" ? { role: "meta" } : {}), rubric: id }));
 
 const selected = ref("");
 const selectedVerdict = ref("");
@@ -64,18 +87,17 @@ watch(() => [props.mode, props.filters], () => {
 }, { immediate: true });
 watch([selected, selectedVerdict, query], () => {
   if (props.mode !== "assessments") return;
-  const current = new URL(location.href);
   const params = new URLSearchParams();
   for (const [key, value] of [["rubric", selected.value], ["verdict", selectedVerdict.value], ["q", query.value]]) {
     if (value) params.set(key, value);
     else params.delete(key);
   }
-  current.hash = "assessments" + (params.size ? "?" + params : "");
-  history.replaceState(history.state, "", current);
+  if (side.value === "meta") params.set("role", "meta");
+  replaceRoute("assessments" + (params.size ? "?" + params : ""));
 });
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase();
-  return runs.value.filter(item =>
+  return sideRuns.value.filter(item =>
     (!selected.value || item.rubricId === selected.value) &&
     (!selectedVerdict.value || item.verdict === selectedVerdict.value) &&
     (!term || [item.subjectTitle, item.subject, item.rubricName, item.assessor, item.source]
@@ -128,38 +150,52 @@ const runTitle = computed(() => {
   return (item.reviewProvenance?.stale ? "Historical review of " : "Review of ") + item.subjectTitle;
 });
 const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.rubricName) : "Rubric unavailable");
+const rubricLayout = useListLayout(() => ({ mode: props.mode, query: props.filters as Record<string, string> }), "rubrics", "cards", () => props.mode === "rubrics");
+const rubricQuery = ref(props.filters?.q ?? "");
+// The component is reused across modes and sides, so the search follows the address.
+watch(() => props.mode + "\u0000" + (props.role ?? "") + "\u0000" + (props.filters?.q ?? ""), () => { rubricQuery.value = props.filters?.q ?? ""; });
+const shownRubrics = computed(() => sideRubrics.value.filter(item =>
+  matches(rubricQuery.value, rubricTitle(item.definition.name), item.definition.description, kindTitle(props.data, item.definition.kind), item.source)));
+type RubricItem = (typeof rubrics.value)[number];
+const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
+  { id: "rubric", header: "Rubric", value: item => rubricTitle(item.definition.name), href: item => view("rubric", item.id), context: item => item.definition.description?.split(/(?<=\.)\s/)[0] || undefined, groupable: false, size: 320 },
+  { id: "kind", header: "Judges", value: item => kindTitle(props.data, item.definition.kind), aggregate: "count", size: 180 },
+  { id: "criteria", header: "Criteria", value: item => item.definition.criteria.length, groupable: false, size: 100 },
+  { id: "runs", header: "Runs", value: item => item.runs.length, groupable: false, size: 90 },
+  { id: "source", header: "Published by", value: item => item.source ?? "", size: 180, visible: false },
+];
 </script>
 
 <template>
   <section class="assessment-view">
     <nav v-if="mode === 'assessment' || mode === 'rubric'" aria-label="Assessment breadcrumb" class="assessment-breadcrumb">
-      <a :href="view('assessments')">Assessments</a>
+      <a :href="view('assessments')">{{ listTitle("Assessments") }}</a>
       <template v-if="mode === 'rubric'"><span aria-hidden="true">/</span><a :href="view('rubrics')">Rubrics</a></template>
     </nav>
 
     <template v-if="mode === 'assessments' || mode === 'rubrics'">
-      <PageHeader title="Assessments" heading="h2" />
+      <PageHeader :title="listTitle(mode === 'rubrics' ? 'Rubrics' : 'Assessments')" heading="h2" />
       <nav class="assessment-nav" aria-label="Assessment views">
-        <a :href="view('assessments')" :aria-current="mode === 'assessments' ? 'page' : undefined">Recent runs <span>{{ runs.length }}</span></a>
-        <a :href="view('rubrics')" :aria-current="mode === 'rubrics' ? 'page' : undefined">Rubrics <span>{{ rubrics.length }}</span></a>
+        <a :href="view('assessments')" :aria-current="mode === 'assessments' ? 'page' : undefined">Recent runs <span>{{ sideRuns.length }}</span></a>
+        <a :href="view('rubrics')" :aria-current="mode === 'rubrics' ? 'page' : undefined">Rubrics <span>{{ sideRubrics.length }}</span></a>
       </nav>
     </template>
 
     <template v-if="mode === 'assessments'">
-      <SectionCard v-if="!runs.length" title="No assessment runs yet" heading="h3">
-        <p v-if="rubrics.length">Browse the rubrics to see what this portal is ready to assess.</p>
+      <SectionCard v-if="!sideRuns.length" title="No assessment runs yet" heading="h3">
+        <p v-if="sideRubrics.length">Browse the rubrics to see what this portal is ready to assess.</p>
         <p v-else>This portal has no published assessment results or rubrics in this snapshot.</p>
-        <a v-if="rubrics.length" :href="view('rubrics')">Browse rubrics</a>
+        <a v-if="sideRubrics.length" :href="view('rubrics')">Browse rubrics</a>
       </SectionCard>
       <section v-else class="seikika-section" aria-label="Recent runs">
         <p v-if="failingSummary" class="assessment-tally">{{ failingSummary }}</p>
         <p v-if="latestSummary" class="assessment-muted">{{ latestSummary }}</p>
         <div class="assessment-filters">
           <label>Search runs <input v-model="query" type="search" placeholder="Subject, rubric or assessor"></label>
-          <label v-if="rubrics.length">Rubric
+          <label v-if="sideRubrics.length">Rubric
             <select v-model="selected">
               <option value="">All rubrics</option>
-              <option v-for="item in rubrics" :key="item.id" :value="item.id">{{ rubricTitle(item.definition.name) }}{{ item.source ? ' · ' + item.source : '' }}</option>
+              <option v-for="item in sideRubrics" :key="item.id" :value="item.id">{{ rubricTitle(item.definition.name) }}{{ item.source ? ' · ' + item.source : '' }}</option>
             </select>
           </label>
           <label>Result
@@ -182,21 +218,23 @@ const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.r
     </template>
 
     <template v-else-if="mode === 'rubrics'">
-      <SectionCard title="Rubrics" heading="h3">
-        <p v-if="!rubrics.length">This snapshot has no rubric definitions.</p>
-        <ul v-else class="assessment-list assessment-rubrics">
-          <li v-for="item in rubrics" :key="item.id">
-            <div class="assessment-row">
-              <div class="assessment-row-main">
-                <a class="assessment-primary" :href="view('rubric', item.id)">{{ rubricTitle(item.definition.name) }}</a>
-                <p class="assessment-muted">{{ kindTitle(data, item.definition.kind) }}<template v-if="item.source"> · {{ item.source }}</template></p>
+      <p v-if="!sideRubrics.length">This snapshot has no rubric definitions{{ side === "meta" ? " about the portal's own standards" : "" }}.</p>
+      <CollectionView v-else v-model:layout="rubricLayout" v-model:query="rubricQuery" noun="rubrics" :shown="shownRubrics.length" :total="sideRubrics.length" search-label="Search rubrics">
+        <template #cards>
+          <div class="cards rubric-cards">
+            <a v-for="item in shownRubrics" :key="item.id" :href="view('rubric', item.id)" :class="['card', 'rubric-card', { 'sk-meta-surface': side === 'meta' }]">
+              <div>
+                <div class="t">{{ rubricTitle(item.definition.name) }}</div>
+                <div class="s">{{ kindTitle(data, item.definition.kind) }}<template v-if="item.source"> · {{ item.source }}</template> · {{ item.definition.criteria.length }} criteria · {{ item.runs.length }} {{ item.runs.length === 1 ? 'run' : 'runs' }}</div>
+                <p v-if="item.definition.description" class="s card-blurb">{{ item.definition.description }}</p>
               </div>
-              <div class="assessment-muted">{{ item.definition.criteria.length }} criteria · {{ item.runs.length }} {{ item.runs.length === 1 ? 'run' : 'runs' }}</div>
-            </div>
-            <p v-if="item.definition.description">{{ item.definition.description }}</p>
-          </li>
-        </ul>
-      </SectionCard>
+            </a>
+          </div>
+        </template>
+        <template #grid>
+          <DataGrid :columns="RUBRIC_COLUMNS" :rows="shownRubrics" :row-key="item => item.id" :caption="shownRubrics.length + (shownRubrics.length === 1 ? ' rubric' : ' rubrics')" leaf-noun="rubrics" height="none" />
+        </template>
+      </CollectionView>
     </template>
 
     <template v-else-if="mode === 'rubric' && rubric">

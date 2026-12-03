@@ -1,6 +1,6 @@
 # Frontend: Delightful Self-Service UIs Defined in Code
 
-*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). The design system is Calibration: our own language and components, with Ark UI as the headless behavior layer (D01M8WNGJSMZMHNEKQ9V3H9J8H9; [design-system.md](./design-system.md)). Token documents live in `@seikika/design` and render into the CSS sheet that ships in `@seikika/ui`, so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). The site, docs, portal and reports share the brand palette. The Zag.js cascade select is the hierarchical listbox, with operators by field type (D01M8TTFW0T8VQJPAX7NJAGEJG2, D01M8WNGJWM5WFG1NWHH5SW32XS). The report and portal share one desktop-first shell (D01M8WNGJV4QYBRY621KEVSM8DA).
+*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). The design system is Calibration: our own language and components, with Ark UI as the headless behavior layer (D01M8WNGJSMZMHNEKQ9V3H9J8H9; [design-system.md](./design-system.md)). Token documents live in `@seikika/design` and render into the CSS sheet that ships in `@seikika/ui`, so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). The site, docs, portal and reports share the brand palette. The Zag.js cascade select is the hierarchical listbox, with operators by field type (D01M8TTFW0T8VQJPAX7NJAGEJG2, D01M8WNGJWM5WFG1NWHH5SW32XS). The report and portal share one desktop-first shell (D01M8WNGJV4QYBRY621KEVSM8DA), whose rail mirrors standards and meta-standards and whose lists are one cards-or-grid collection view (D01M8X97VNP9RWQ2N9CD8XBG9RP). Report addresses are hash routes by default and paths on hosts that serve a page per route (D01M8X6TNQA34YD06YRCKPH2WYX).
 
 ## Current architecture
 
@@ -12,6 +12,12 @@ use `RoleMark` from this kit. The mark is a word and an icon on the existing car
 muted text. It does not add a color (D01M8VJY642P77N0NA8YQFRPZVC,
 [report UX](./report-ux.md#7-standards-and-meta-standards)). Publish the component and page
 stories with the Astro docs.
+
+Report addresses are hash routes by default (`/report/#catalog/Crate`), so the offline file,
+Storybook and the hosted portal work on any host. A static site that serves a page per route can
+build the integration with `routing: "path"`: a small page for every report address and one shared
+`data.json`. seikika.com does, so its report reads `/report/catalog/Crate/`, and older `#` links
+open at the path address ([D01M8X6TNQA34YD06YRCKPH2WYX](../decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md)).
 
 The hosted portal loads the viewer's authorized snapshot and uses slots and callbacks to attach
 search, operations, CEL filters and entity refresh. The static integration loads a published

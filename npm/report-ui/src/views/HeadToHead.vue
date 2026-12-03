@@ -3,6 +3,7 @@
  * One row per factor: the share of its rules behind grows left of the axis, ahead grows right; parity is
  * the gap (`headToHead`).
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import { enc } from "../lib/href";
 import { title } from "../lib/rings";
@@ -40,7 +41,7 @@ const measured = computed(() => rows.value.some(r => r.c.ahead || r.c.behind || 
   <p v-if="!measured" class="empty">Not measured yet. No factor has a value, so there is no ahead, parity, or behind to chart.</p>
   <div v-else class="h2h">
     <div class="h2h-head" aria-hidden="true"><span></span><span class="behind">{{ STANDING_MARK.behind + " behind" }}</span><span class="ahead">{{ "ahead " + STANDING_MARK.ahead }}</span></div>
-    <a v-for="r in rows" :key="r.n" :href="'#compare/' + enc(r.n)" class="h2h-row" :aria-label="r.label" :title="r.tip" :aria-current="r.n === current ? 'true' : undefined"><span class="h2h-name">{{ r.name }}</span><span class="h2h-l"><span :style="'width:' + r.behind + '%'"></span></span><span class="h2h-r"><span :style="'width:' + r.ahead + '%'"></span></span></a>
+    <a v-for="r in rows" :key="r.n" :href="hrefTo('compare/' + enc(r.n))" class="h2h-row" :aria-label="r.label" :title="r.tip" :aria-current="r.n === current ? 'true' : undefined"><span class="h2h-name">{{ r.name }}</span><span class="h2h-l"><span :style="'width:' + r.behind + '%'"></span></span><span class="h2h-r"><span :style="'width:' + r.ahead + '%'"></span></span></a>
     <div class="h2h-foot">Share of each factor's rules; the gap is parity</div>
   </div>
 </template>

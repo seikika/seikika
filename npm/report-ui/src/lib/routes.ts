@@ -2,7 +2,6 @@ import { enc } from "./href";
 import type { CatalogReport, MetaDetail, ReportData } from "../types";
 import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
-import { campaignNamesSorted } from "./summary";
 
 export interface Query extends AssessmentFilters {
   level?: string;
@@ -13,8 +12,10 @@ export interface Query extends AssessmentFilters {
   source?: string;
   scope?: string;
   filter?: string;
-  /** `meta` lists the meta-standards on the scorecards index; anything else lists the standards. */
+  /** `meta` lists the meta-standards' items on a list page; anything else lists the standards'. */
   role?: string;
+  /** `cards` or `grid`: how a list page draws its items. */
+  view?: string;
 }
 
 export interface Route {
@@ -35,7 +36,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter", "role"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);
@@ -49,6 +50,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
 
 export function parsePath(h: string): Route {
   if (!h || h === "overview") return { mode: "overview" };
+  if (h === "meta") return { mode: "meta" };
   if (h === "actions") return { mode: "actions" };
   if (h.startsWith("action/")) return { mode: "action", id: decodeURIComponent(h.slice(7)) };
   if (h === "assessments" || h === "rubrics") return { mode: h };
@@ -130,8 +132,25 @@ export function catalogEntityPath(data: CatalogReport, id: string): string {
   }
 }
 
+/**
+ * Kinds whose entities have their own list page. The catalog's list of that kind opens the page, so a
+ * list has one address.
+ */
+export const KIND_LISTS: Record<string, string> = { Track: "tracks", Campaign: "campaigns", Rubric: "rubrics", Assessment: "assessments" };
+
+/** The address of the list of one kind: its own page where it has one, else the catalog's. */
+export function kindListPath(kind: string, role?: string): string {
+  const list = KIND_LISTS[kind];
+  return list ? list + (role === "meta" ? "?role=meta" : "") : "catalog/" + enc(kind);
+}
+
 /** Give old catalog detail links the same address as links from the report sections. */
 export function canonicalDetailHash(data: CatalogReport, hash: string): string {
+  if (!data.publicCatalog && hash.startsWith("#catalog/")) {
+    const query = hash.indexOf("?");
+    const kind = decodeURIComponent(hash.slice(9, query < 0 ? undefined : query));
+    if (KIND_LISTS[kind] && data.catalog[kind]) return "#" + KIND_LISTS[kind] + (/[?&]role=meta\b/.test(hash) ? "?role=meta" : "");
+  }
   if (data.publicCatalog || !hash.startsWith("#entity/")) return hash;
   const { id } = parseHash(hash);
   if (!id || !data.metaDetails[id] && !data.entityRedirects?.[id]) return hash;
@@ -148,10 +167,6 @@ export function reportRoute(data: CatalogReport, route: Route): Route {
     const legacy = /^repository:([^/]+)$/.exec(route.id);
     const id = legacy && `repository:${data.organization.toLowerCase()}/${legacy[1]}`;
     if (id && data.catalog.Repository?.includes(id)) route = { ...route, id };
-  }
-  if (route.mode === "campaigns") {
-    const name = campaignNamesSorted(data)[0];
-    if (name) route = { ...route, mode: "campaign", name };
   }
   if (route.mode === "tracks" && route.name) route = { ...route, name: trackByPath(data, route.name) };
   if (route.mode === "scorecard" && route.name && data.comparisons?.[route.name]) route = { ...route, mode: "compare" };

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo } from "./lib/nav";
 import { computed, nextTick, ref, watch } from "vue";
 import CascadeSelect from "@seikika/ui/components/CascadeSelect.vue";
 import type { CascadeNode } from "@seikika/ui/cascade-select";
@@ -58,7 +59,7 @@ watch([groups, kind, search, mode, relation, reverse, filters, columnOrder, colu
   })); } catch { /* Memory still works. */ }
 });
 const sources = computed(() => props.data.sources ?? { local: { title: props.data.portal, local: true } });
-const scopeHref = (key: string) => "#catalog?" + new URLSearchParams({ scope: key });
+const scopeHref = (key: string) => hrefTo("catalog?" + new URLSearchParams({ scope: key }));
 const map = computed(() => {
   const rows = new Map<string, RelationRow>();
   const roots: RelationRow[] = [];
@@ -133,7 +134,7 @@ const history = computed(() => reviewHistory(props.scoped));
 const relations = computed(() => [...new Set(entries.value.flatMap(entry => Object.keys(entry.relations)))].sort());
 const selectedRelation = computed(() => relations.value.includes(relation.value) ? relation.value : relations.value[0]);
 const relationshipRows = computed(() => {
-  const nodes = entries.value.map(entry => ({ id: entry.id, label: entry.label, href: "#" + catalogEntityPath(props.data, entry.id) }));
+  const nodes = entries.value.map(entry => ({ id: entry.id, label: entry.label, href: hrefTo(catalogEntityPath(props.data, entry.id)) }));
   const edges = entries.value.flatMap(entry => (entry.relations[selectedRelation.value] ?? []).map(other =>
     reverse.value ? { parent: entry.id, child: other } : { parent: other, child: entry.id }));
   return relationHierarchy(nodes, edges);

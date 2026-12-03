@@ -205,26 +205,37 @@ const contracts = {
     await body.getByRole("heading", { name: "Production readiness", exact: true }).waitFor();
     await body.getByRole("button", { name: "Refresh", exact: true }).waitFor();
     assert.equal(await body.locator(".report-catalog-details .asof code").textContent(), "demo-1");
+    // Campaigns have one home: the catalog's list of them opens the campaigns page.
     await page.evaluate(() => { location.hash = "catalog/Campaign"; });
-    await body.locator('#kind-list a[href="#campaign/production"]').click();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    await body.locator('#kind-list a[href="#campaign/production"]').waitFor();
+    await page.waitForURL(url => url.hash === "#campaigns");
+    await body.locator('a[href="#campaign/production"]').first().click();
+    await body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ }).click();
+    await page.waitForURL(url => url.hash.startsWith("#campaigns"));
+    await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
   },
   "pages-seikika-for-seikika--meta-catalog": async (page) => {
     const body = page.locator("#report-body");
     const navigate = path => page.evaluate(path => { location.hash = path; }, path);
+    // Kinds with their own list page link back to it ("All tracks"); the rest to the catalog's list of the kind.
+    const lists = { Campaign: "campaigns", Track: "tracks", Rubric: "rubrics", Assessment: "assessments" };
     const cases = [
       ["Scorecard", "scorecard:seikika/maintainer-skill", "scorecard/maintainer-skill", "How this scorecard is evaluated"],
       ["Rule", "rule:seikika/maintainer-skill/has-example", "rule/maintainer-skill/has-example", "How it is decided"],
-      ["Campaign", "campaign:seikika/cli-skill-coverage", "campaign/cli-skill-coverage", "CLI skills present"],
-      ["Track", "track:seikika/delivery", "track/ci-and-supply-chain", "CI and supply chain"],
+      ["Campaign", "cli skills", "campaign/cli-skill-coverage", "CLI skills present"],
+      ["Track", "supply chain", "track/ci-and-supply-chain", "CI and supply chain"],
       ["Scorecard", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor"],
-      ["Rubric", "rubric:seikika/testing-contract-quality", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
-      ["Assessment", "assessment:crate-design/crate:seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Criterion results"],
+      ["Rubric", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
+      ["Assessment", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Criterion results"],
       ["Action", "action:seikika/Review skill", "action/action%3Aseikika%2FReview%20skill", "Review skill"],
     ];
-    for (const [kind, id, path, heading] of cases) {
+    const entityIds = {
+      Campaign: "campaign:seikika/cli-skill-coverage", Track: "track:seikika/delivery",
+      Rubric: "rubric:seikika/testing-contract-quality", Assessment: "assessment:crate-design/crate:seikika-expr",
+    };
+    for (const [kind, search, path, heading] of cases) {
+      const own = lists[kind];
+      const id = entityIds[kind] ?? search;
       if (kind === "Action") {
         await page.getByRole("tab", { name: /^Actions/ }).click();
         await body.getByRole("combobox", { name: "Action" }).selectOption({ label: "Review skill" });
@@ -233,18 +244,21 @@ const contracts = {
         await navigate(path);
       }
       await body.getByRole("heading", { name: heading, exact: true }).waitFor();
-      const backToKind = body.getByRole("link", { name: `Browse ${kind} in Catalog`, exact: true });
+      const backToKind = own
+        ? body.getByRole("link", { name: new RegExp(`^All (meta-standard )?${own}$`) })
+        : body.getByRole("link", { name: new RegExp(`^Browse ${kind} in the (meta-)?catalog$`) });
       await backToKind.waitFor();
       const detail = await body.innerText();
       await backToKind.click();
-      const list = body.locator("#kind-list");
-      await list.getByRole("searchbox").fill(id);
-      await list.locator(`a[href="#${path}"]`).click();
+      if (own) await page.waitForURL(url => url.hash.startsWith("#" + own));
+      const list = own ? body : body.locator("#kind-list");
+      await list.getByRole("searchbox").first().fill(search);
+      await list.locator(`a[href="#${path}"]`).first().click();
       await body.getByRole("heading", { name: heading, exact: true }).waitFor();
       await backToKind.waitFor();
       assert.equal(await body.innerText(), detail, `${kind} detail from the catalog`);
       await backToKind.click();
-      await list.waitFor();
+      await (own ? page.waitForURL(url => url.hash.startsWith("#" + own)) : list.waitFor());
       const query = kind === "Rubric" ? "?q=testing%20contract" : "";
       await navigate("entity/" + encodeURIComponent(id) + query);
       await page.waitForURL(url => url.hash === "#" + path + query);
@@ -252,14 +266,14 @@ const contracts = {
       assert.equal(await body.innerText(), detail, `${kind} detail from an existing entity link`);
       if (kind === "Rubric") {
         await page.goBack();
-        await list.waitFor();
+        await page.waitForURL(url => url.hash.startsWith("#" + own));
         await page.goForward();
         await page.waitForURL(url => url.hash === "#" + path + query);
         await backToKind.waitFor();
       }
     }
     await page.getByRole("tab", { name: /^Campaigns/ }).click();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).waitFor();
+    await body.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
     await navigate("scorecard/maintainer-skill");
     const evaluated = "How this scorecard is evaluated";
     await body.getByRole("button", { name: evaluated, exact: true }).press("Enter");
@@ -413,7 +427,7 @@ const contracts = {
     await page.getByRole("row").filter({ hasText: "Checkout" }).first().waitFor();
   },
   "hosted-portal--assessments": async (page) => {
-    await page.getByRole("tab", { name: "Assessments", exact: true }).waitFor();
+    await page.getByRole("tab", { name: /^Assessments/ }).waitFor();
     const run = page.locator(".assessment-runs tbody tr").filter({ has: page.getByRole("link") }).first().getByRole("link");
     assert.match(await run.getAttribute("href"), /^#assessment\//);
   },

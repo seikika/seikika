@@ -1,3 +1,4 @@
+import { hrefTo } from "./nav";
 import { META_SUBJECT_KINDS } from "@seikika/ui/standard-role";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "./kind-title";
@@ -67,11 +68,11 @@ export function standings(data: CatalogReport, summary: SummaryLike, dimension: 
     } else if (dimension === "source") {
       key = data.entitySources?.[id]?.source ?? "local";
       label = data.sources?.[key]?.title ?? data.portal;
-      href = "#overview?" + new URLSearchParams({ scope: key });
+      href = hrefTo("overview?" + new URLSearchParams({ scope: key }));
     } else {
       key = summary.kindOf[id] ?? "";
       label = kindTitle(data, key);
-      href = "#catalog/" + encodeURIComponent(key);
+      href = hrefTo("catalog/" + encodeURIComponent(key));
     }
     let group = groups.get(key);
     if (!group) {

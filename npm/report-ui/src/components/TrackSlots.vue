@@ -3,6 +3,7 @@
  * One bar per scored scorecard on a track, its share at the top level, with their average dashed
  * (`trackSlots`). Point at, tap or arrow through a bar to name it under the strip; Enter opens it.
  */
+import { go } from "../lib/nav";
 import { computed, ref } from "vue";
 import type { ReportData } from "../types";
 import { levelName } from "../lib/campaigns";
@@ -28,7 +29,7 @@ const rest = computed(() => {
 const said = computed(() => cards.value.map(c => title(props.data, c.row.name) + ": " + c.row.topShare + "% at the top level (" + levelName(c.row.top || "top") + ")"));
 const on = ref(-1);
 const caption = computed(() => on.value < 0 ? rest.value : named(cards.value[on.value]) + " · bar " + (on.value + 1) + " of " + cards.value.length + " · click or Enter to open it");
-const open = (i: number) => { location.hash = "scorecard/" + enc(cards.value[i].row.name); };
+const open = (i: number) => { go("scorecard/" + enc(cards.value[i].row.name)); };
 function click(i: number) {
   if (on.value === i) open(i);
   else on.value = i;

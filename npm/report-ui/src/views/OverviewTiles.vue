@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The overview's numbers: checks passing, entities at the top level, scorecards with entities at none and campaigns on target (`tiles`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import CheckBar from "../components/CheckBar.vue";
 import KpiPips from "../components/KpiPips.vue";
@@ -57,11 +58,11 @@ const view = computed(() => {
 
 <template>
   <div v-if="view.total || view.scoredEntities || campaignNames.length" class="tiles">
-    <a v-if="view.total" href="#scorecards" class="tile good"><CheckBar :parts="view.checkParts" :label="view.checkLabel" /><div><strong>{{ view.pct + "%" }}</strong><span>{{ view.checkLine }}<small class="tile-note">{{ "of " + fmt(view.total) + " checks. The four counts add up to that total." }}</small></span></div></a>
-    <a v-if="view.scoredEntities" href="#catalog" class="tile "><MedalIcon :level="view.topMedal" :size="40" /><div><strong>{{ fmt(view.golden) }}</strong><span>{{ "of " + fmt(view.scoredEntities) + " scored entities are at the top level of every scorecard that rates them" }}<small
+    <a v-if="view.total" :href="hrefTo('scorecards')" class="tile good"><CheckBar :parts="view.checkParts" :label="view.checkLabel" /><div><strong>{{ view.pct + "%" }}</strong><span>{{ view.checkLine }}<small class="tile-note">{{ "of " + fmt(view.total) + " checks. The four counts add up to that total." }}</small></span></div></a>
+    <a v-if="view.scoredEntities" :href="hrefTo('catalog')" class="tile "><MedalIcon :level="view.topMedal" :size="40" /><div><strong>{{ fmt(view.golden) }}</strong><span>{{ "of " + fmt(view.scoredEntities) + " scored entities are at the top level of every scorecard that rates them" }}<small
       v-if="view.topList.length > 1" class="tile-note">{{ "Top levels differ by scorecard: " + andList(view.topList) + "." }}</small><small v-if="view.goldUnjudged" class="tile-note">{{ fmt(view.goldUnjudged) + " of those still await an agent's assessment" }}</small><small
       v-if="view.kindNote" class="tile-note">{{ view.kindNote }}</small></span></div></a>
-    <a v-if="view.scoredEntities" href="#scorecards" :class="'tile ' + (view.debt ? 'bad' : 'good')"><MedalIcon :level="view.debt ? 'none' : 'gold'" :size="40" /><div><strong>{{ String(view.debt) }}</strong><span>{{ view.debt === 1 ? "scorecard has entities at none" : view.debt ? "scorecards have entities at none" : "scorecards with entities at none" }}</span></div></a>
-    <a v-if="campaignNames.length" href="#campaigns" :class="'tile ' + (view.on === campaignNames.length ? 'good' : '')"><KpiPips :on="view.on" :total="campaignNames.length" :label="view.on + ' of ' + campaignNames.length + ' campaigns on target'" /><div><strong>{{ view.on + " of " + campaignNames.length }}</strong><span>campaigns on target</span></div></a>
+    <a v-if="view.scoredEntities" :href="hrefTo('scorecards')" :class="'tile ' + (view.debt ? 'bad' : 'good')"><MedalIcon :level="view.debt ? 'none' : 'gold'" :size="40" /><div><strong>{{ String(view.debt) }}</strong><span>{{ view.debt === 1 ? "scorecard has entities at none" : view.debt ? "scorecards have entities at none" : "scorecards with entities at none" }}</span></div></a>
+    <a v-if="campaignNames.length" :href="hrefTo('campaigns')" :class="'tile ' + (view.on === campaignNames.length ? 'good' : '')"><KpiPips :on="view.on" :total="campaignNames.length" :label="view.on + ' of ' + campaignNames.length + ' campaigns on target'" /><div><strong>{{ view.on + " of " + campaignNames.length }}</strong><span>campaigns on target</span></div></a>
   </div>
 </template>

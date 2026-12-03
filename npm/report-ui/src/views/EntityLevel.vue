@@ -3,6 +3,7 @@
  * The level an entity holds: its medal, the lowest established level, one line per scorecard so a level
  * is never blended with a scorecard that has none, and its checks by outcome.
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import MedalIcon from "../components/MedalIcon.vue";
 import { entityScores } from "../lib/entity-scores";
@@ -31,7 +32,7 @@ const totals = computed(() => {
 // The scorecard's block sits elsewhere on the page (in the scores beside this header), so it is found by its link.
 function jump(event: MouseEvent, name: string) {
   const scope = (event.currentTarget as HTMLElement).closest(".report-entity-details, .view") ?? document;
-  const href = "#scorecard/" + enc(name);
+  const href = hrefTo("scorecard/" + enc(name));
   const block = [...scope.querySelectorAll<HTMLElement>(".sc-block")].find(b => b.querySelector("h3 a")?.getAttribute("href") === href);
   if (!block) return;
   block.scrollIntoView({ behavior: "smooth", block: "start" });
