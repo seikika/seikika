@@ -1,0 +1,14 @@
+# The default entity page: one section per question, in the order a newcomer asks them.
+# Written in the page-spec YAML operators write (entity-pages.md §4). A block whose data the view
+# lacks is left out, and so is a section left empty.
+description: One section per question, in the order a newcomer asks them.
+sections:
+  - {id: what, question: What is it?, blocks: [{about: {}}, {facts: {}}]}
+  - {id: good, question: How good is it?, blocks: [{standings: {}}]}
+  - {id: better, question: How do I get it to good?, blocks: [{next-steps: {}}]}
+  - id: relate
+    question: How does it relate to the rest?
+    blocks: [{relations: {}}, {context: {}}]
+  - {id: code, question: Where does it live?, blocks: [{location: {}}]}
+  - {id: act, question: What can I do with it?, blocks: [{actions: {}}]}
+  - {id: fields, question: Every field, blocks: [{fields: {}}]}

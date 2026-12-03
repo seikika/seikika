@@ -56,17 +56,23 @@ pub fn entity_view() -> &'static Validator {
     V.get_or_init(|| compile(ENTITY_VIEW_SCHEMA))
 }
 
+/// The compiled schema of a page spec (`$defs/page` of the entity view).
+pub fn page_spec() -> &'static Validator {
+    static V: OnceLock<Validator> = OnceLock::new();
+    V.get_or_init(|| compile(&def_of(ENTITY_VIEW_SCHEMA, "page")))
+}
+
+/// A schema whose root is one `$defs` entry of `source`, keeping its sibling definitions.
+fn def_of(source: &str, def: &str) -> String {
+    let root: Value = serde_json::from_str(source).expect("embedded schema is valid JSON");
+    serde_json::json!({"$schema": root["$schema"], "$defs": root["$defs"], "$ref": format!("#/$defs/{def}")})
+        .to_string()
+}
+
 /// The compiled schema of a report's compact view facts (`$defs/facts` of the entity view).
 pub fn entity_view_facts() -> &'static Validator {
     static V: OnceLock<Validator> = OnceLock::new();
-    V.get_or_init(|| {
-        let root: Value =
-            serde_json::from_str(ENTITY_VIEW_SCHEMA).expect("embedded schema is valid JSON");
-        let facts = serde_json::json!({
-            "$schema": root["$schema"], "$defs": root["$defs"], "$ref": "#/$defs/facts"
-        });
-        compile(&facts.to_string())
-    })
+    V.get_or_init(|| compile(&def_of(ENTITY_VIEW_SCHEMA, "facts")))
 }
 
 /// Check the manifest against the published Agent Plugins 1.0.0 schema.
@@ -140,5 +146,6 @@ mod tests {
         assert!(!super::executor_messages().is_valid(&not_a_document));
         assert!(!super::entity_view().is_valid(&not_a_document));
         assert!(!super::entity_view_facts().is_valid(&not_a_document));
+        assert!(!super::page_spec().is_valid(&not_a_document));
     }
 }

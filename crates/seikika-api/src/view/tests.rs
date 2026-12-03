@@ -123,6 +123,7 @@ fn entity_view_uses_the_shaped_scores() {
         "readme": {"outcome": "fail", "fix": "Add a README."}, "ci": {"outcome": "fail", "fix": "Add CI."}}}}));
     let v = entity_view(&m, &entity, &scores, json!({"in": [], "out": []}));
     assert_eq!(v["apiVersion"], API_VERSION);
+    assert_eq!(v["page"]["sections"][0]["id"], "what");
     assert_eq!(v["name"], "app");
     assert_eq!(
         v["facts"],

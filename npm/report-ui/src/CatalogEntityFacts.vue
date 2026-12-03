@@ -11,7 +11,12 @@ import type { Summary } from "./lib/summary";
 import { catalogEntityPath } from "./lib/routes";
 import { sourceLabel } from "./lib/federation";
 
-const props = defineProps<{ data: CatalogReport; summary: Summary; id: string }>();
+const props = defineProps<{
+  data: CatalogReport; summary: Summary; id: string;
+  /** Only the fields or only the related entities. Both when left out. */
+  part?: "fields" | "relations";
+  heading?: "h2" | "h3" | "h4";
+}>();
 const details = computed(() => [
   { original: props.id, source: undefined, detail: props.data.entities?.[props.id] },
   ...(props.data.entityObservations?.[props.id] ?? []),
@@ -29,7 +34,7 @@ function edges(detail: ReportEntity): RelationEdge[] {
 
 <template>
   <div v-for="{ detail, original, source } in details" :key="source ?? original" class="report-entity-details">
-    <SectionCard v-if="detail && Object.keys(detail.fields).length || source"
+    <SectionCard v-if="part !== 'relations' && (detail && Object.keys(detail.fields).length || source)" :heading="heading"
       :title="source ? 'Fields from ' + data.sources?.[source]?.title : details.length > 1 ? 'Inventory fields' : 'Fields'">
       <p v-if="source" class="sub">{{ sourceLabel(data, source) }} · <code>{{ original }}</code></p>
       <p v-else-if="details.length > 1" class="sub">{{ sourceLabel(data, primary) }}</p>
@@ -40,7 +45,7 @@ function edges(detail: ReportEntity): RelationEdge[] {
         </template>
       </dl>
     </SectionCard>
-    <SectionCard v-if="detail?.relations?.in.length || detail?.relations?.out.length" title="Related entities">
+    <SectionCard v-if="part !== 'fields' && (detail?.relations?.in.length || detail?.relations?.out.length)" title="Related entities" :heading="heading">
       <RelationGraph :subject="data.entitySources?.[id]?.original ?? id" :edges="edges(detail)" />
     </SectionCard>
   </div>

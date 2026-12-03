@@ -51,6 +51,7 @@ function valid(data: unknown): data is ReportData {
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
     && optionalMap(data.views, viewFacts)
+    && optionalMap(data.pageTemplates, value => record(value) && Array.isArray(value.sections))
     && (data.kindGroups == null || Array.isArray(data.kindGroups) && data.kindGroups.every(group => record(group)
       && typeof group.name === "string" && textFields(group, ["title", "description"]) && strings(group.kinds)))
     && optionalMap(data.tracks, value => record(value) && textFields(value, ["title", "owner", "description"]) && links(value.links))

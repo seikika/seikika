@@ -230,7 +230,16 @@ pub fn entity_view(
         "fields": fields,
         "standings": standings,
         "relations": relations,
+        "page": page_for(kind),
     })
+}
+
+/// The page spec a kind's entities use: the default template until display keys choose another.
+fn page_for(_kind: Option<&Kind>) -> Value {
+    let mut templates = seikika_model::page::templates();
+    templates
+        .remove(seikika_model::page::DEFAULT_TEMPLATE)
+        .unwrap_or(Value::Null)
 }
 
 #[cfg(test)]

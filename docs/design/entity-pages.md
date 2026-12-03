@@ -197,12 +197,19 @@ display:                       # tier 1 keys
 
 ## 7. Order of work, each with an exit check
 
-Step 1 is built. Each later step lands as its own pull request on top of the last.
+Steps 1 and 2 are built. Each later step lands as its own pull request on top of the last.
 
 1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
    no visual change. *Exit:* contract tests and a round trip against the reference portal.
 2. **Blocks and the `guide` template replace the entity page (tier 0).** *Exit:* with no `display`, the S4S
    crate page has a section for each journey question, and the level shown matches the report.
+   *Built:* the `guide` template is YAML in [`crates/seikika-model/pages/`](../../crates/seikika-model/pages/guide.yaml),
+   checked against the page-spec schema (`$defs/page`). The report carries it as `pageTemplates`
+   and the full view as `page`. The report UI lays out the body from it with nine blocks (`about`,
+   `facts`, `standings`, `next-steps`, `relations`, `context`, `location`, `actions`, `fields`),
+   each with a `requires` test and its own error boundary. The existing components are wrapped,
+   not rewritten, so levels, unrun checks, comparisons and federated observations read as before.
+   A kind with a v1 `layout` extension, and a report from before page specs, keep the old layout.
 3. **Light keys and their validation (tier 1).** *Exit:* each key has a valid and an invalid fixture, and
    `display show --resolved` marks where each key came from.
 4. **Page specs, CEL display functions and preview (tier 2).** *Exit:* the `improve` and `map` templates are YAML

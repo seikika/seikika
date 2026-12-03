@@ -16,6 +16,7 @@ pub mod load;
 pub mod manifest;
 pub mod messages;
 pub mod package;
+pub mod page;
 pub mod rebellion;
 pub mod schema;
 pub mod sources;
