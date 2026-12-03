@@ -13,7 +13,7 @@ import { fmt, plural } from "./words";
 // The first scorecard on a track that can still rise, with the rule most of its lowest entities need.
 // A scorecard's own level name ("ten", "clean") is quoted so it reads as a name, not a stray word.
 // "Ten" is an OpenSSF check id. In a next-step sentence it reads as a stray word, and as a link it is under 24 px wide.
-function ruleWords(name, rule) {
+export function ruleWords(name, rule) {
   var t = ruleTitle(name, rule);
   return t === "Ten" ? "a score of 10" : t;
 }
@@ -87,20 +87,26 @@ export function nextMedal(D: ReportData, cards) {
 }
 
 // A decision file's basename is an id. The next step leads with what it is; the filename follows in small type.
-function entityLead(id) {
+export function entityLead(id) {
   var file = shortId(id);
   if (/^D0[0-9A-Z]{8,}\.md$/.test(file)) return { label: "Decision record", file: file };
   return { label: file, file: null };
 }
 
-// The entities sitting at `level` on a scorecard, named when a reader can hold the list (three or fewer).
-function namedAt(D: ReportData, name, level) {
+// The entities sitting at `level` on a scorecard, when a reader can hold the list (three or fewer).
+export function namedAtIds(D: ReportData, name, level): string[] | null {
   var ids = Object.keys((D.scores || {})[name] || {})
     .filter(function (id) {
       return D.scores[name][id].level === level;
     })
     .sort();
-  if (!ids.length || ids.length > 3) return null;
+  return ids.length && ids.length <= 3 ? ids : null;
+}
+
+// The same entities as links, for the views not yet on components.
+function namedAt(D: ReportData, name, level) {
+  var ids = namedAtIds(D, name, level) as string[];
+  if (!ids) return null;
   var bits: (HTMLElement | string)[] = [];
   ids.forEach(function (id, i) {
     if (i) bits.push(i === ids.length - 1 ? " and " : ", ");
@@ -167,11 +173,11 @@ export function nextMedalEl(D: ReportData, cards, label?, why?) {
   );
 }
 
-type Mover = { r: Row; n: number; below: string; top: string; gain: number; rule: [string, number] | undefined; waits: [string, number] | false | undefined };
+export type Mover = { r: Row; n: number; below: string; top: string; gain: number; rule: [string, number] | undefined; waits: [string, number] | false | undefined };
 
 // Steps that raise a track's ring, largest first: lifting a scorecard's entities one level below its
 // top to the top, since the ring averages each scorecard's share at its top level.
-function ringMovers(D: ReportData, cards): Mover[] {
+export function ringMovers(D: ReportData, cards): Mover[] {
   var rows: Row[] = cards
     .map(function (c) {
       return c.row;
@@ -218,7 +224,7 @@ function ringMovers(D: ReportData, cards): Mover[] {
   });
 }
 
-function points(g: number) {
+export function points(g: number) {
   var p = Math.round(g);
   return p + (p === 1 ? " point" : " points");
 }

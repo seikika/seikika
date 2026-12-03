@@ -140,7 +140,22 @@ export function cmpWord(rd, lower) {
   return lower ? "lower" : "higher";
 }
 
-// How far apart two measured values are, in the reader's terms ("8.6× faster").
+// How far apart two measured values are, in the reader's terms ("8.6× faster"), or null.
+export function magnitudeText(c, r, rd, who): string | null {
+  var peer = (c.peers || [])[0];
+  var a = ruleValue(c, r, c.subject);
+  var b = ruleValue(c, r, peer);
+  if (typeof a !== "number" || typeof b !== "number") return null;
+  if (a === b) return "same value";
+  if (a <= 0 || b <= 0) return null;
+  var ratio = Math.max(a, b) / Math.min(a, b);
+  var x = ratio >= 10 ? Math.round(ratio).toLocaleString("en-US") : ratio.toFixed(1);
+  var lead = rd.better === "lower" ? (a < b ? c.subject : peer) : rd.better === "higher" ? (a > b ? c.subject : peer) : c.subject;
+  var la = lead === c.subject ? a : b;
+  var lb = lead === c.subject ? b : a;
+  return who(lead) + ": " + x + "× " + cmpWord(rd, la < lb);
+}
+
 export function magnitude(c, r, rd, who) {
   var peer = (c.peers || [])[0];
   var a = ruleValue(c, r, c.subject);

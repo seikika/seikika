@@ -21,6 +21,7 @@ import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import ServiceRuntime from "./ServiceRuntime.vue";
 import CatalogEntityContext from "./CatalogEntityContext.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
+import { VIEW_COMPONENTS } from "./views";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; filterCatalog?: CatalogFilter }>();
 const emit = defineEmits<{ ready: [] }>();
@@ -82,6 +83,8 @@ const sidebar = shallowRef<Node[]>();
 const beforeScorecard = shallowRef<Node[]>();
 const detailClass = shallowRef("");
 const overviewLead = shallowRef<Node[]>();
+// A page on a Vue component renders in place of the built body.
+const page = computed(() => missingTarget(props.data, props.route) ? undefined : VIEW_COMPONENTS[props.route.mode]);
 
 watchPostEffect(() => {
   if (filtering.value || filterError.value) return;
@@ -94,8 +97,13 @@ watchPostEffect(() => {
     emit("ready");
     return;
   }
-  const content = buildView(props.data, props.summary, props.route, catalogIds.value);
   sidebar.value = undefined;
+  if (page.value) {
+    body.value = undefined;
+    emit("ready");
+    return;
+  }
+  const content = buildView(props.data, props.summary, props.route, catalogIds.value);
   if (entity.value) {
     const heading = content.querySelector(":scope > .ehead");
     headerActions.value = heading?.querySelector(":scope > .elevel") ?? undefined;
@@ -220,7 +228,8 @@ const scoredBy = computed(() => {
     <ReportContent v-else :build="() => body ?? null" />
   </div>
   <div v-else-if="route.catalogId" class="view">
-    <ReportContent :build="() => body ?? null" />
+    <component :is="page" v-if="page" :data="data" :summary="summary" :route="route" />
+    <ReportContent v-else :build="() => body ?? null" />
     <MetaCatalogDetails :data="data" :summary="summary" :id="route.catalogId" show-scores>
       <template v-if="$slots['entity-tools']" #entity-tools="context">
         <slot name="entity-tools" v-bind="context" />
@@ -232,5 +241,6 @@ const scoredBy = computed(() => {
     <GroupStandings :data="data" :summary="summary" />
     <ReportContent :build="() => body ?? null" />
   </div>
+  <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" /></div>
   <ReportContent v-else class="view" :build="() => body ?? null" />
 </template>

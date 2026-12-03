@@ -17,6 +17,17 @@ export function scPurpose(sc) {
 }
 
 // The sentence of a kind's description that says why some of it is not scored, when it says so.
+export function unscoredSentence(text): string | null {
+  var rest = String(text || "").trim();
+  var first = firstSentence(rest);
+  while (first && rest) {
+    if (/not scored/.test(first) && first !== firstSentence(text)) return first;
+    rest = rest.slice(first.length).trim();
+    first = firstSentence(rest);
+  }
+  return null;
+}
+
 export function unscoredWhy(text) {
   var rest = String(text || "").trim();
   var first = firstSentence(rest);

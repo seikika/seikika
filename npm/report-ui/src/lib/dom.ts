@@ -1,5 +1,6 @@
 export var SVGNS = "http://www.w3.org/2000/svg";
-export var KNOWN = ["none", "bronze", "silver", "gold", "skipped"];
+export { KNOWN } from "./levels";
+export { enc } from "./href";
 
 // What a view may hand to el(), svg() or link() as a child: falsy values and "" are skipped.
 export type Kid = Node | string | number | null | undefined | false;
@@ -38,6 +39,3 @@ export function link(path: string, cls?: string | null, kids?: Kid | Kid[]): HTM
   return a;
 }
 
-export function enc(s: string | number): string {
-  return encodeURIComponent(s);
-}
