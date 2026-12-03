@@ -576,6 +576,32 @@ mod tests {
         assert!(super::day_number(&today).is_some_and(|d| d > 20_000));
     }
 
+    /// Why judging rubrics terminates (D01M8XJEK8YFTC5R51AKQA6P33X): an assessment of a rubric
+    /// moves only its unhashed counts, never the hash its subject is pinned to, so writing one,
+    /// even the rubric for rubrics judging itself, makes no assessment due.
+    #[test]
+    fn assessing_a_rubric_leaves_its_hash_alone() {
+        let rubric: seikika_model::manifest::Rubric = serde_json::from_value(serde_json::json!({
+            "name": "rubric-quality", "kind": "Rubric", "description": "Judges rubrics.",
+            "criteria": [{"name": "answerable", "question": "Could two assessors agree?"}]
+        }))
+        .unwrap();
+        let assessment = serde_json::json!({
+            "rubric": "rubric-quality", "entity": "rubric:seikika/rubric-quality",
+            "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
+        });
+        let own = seikika_api::assess::rubric_hash(&rubric);
+        let before = super::rubric_record("seikika", &rubric, &[], Some(&own));
+        let after = super::rubric_record("seikika", &rubric, &[assessment], Some(&own));
+        assert_eq!(before["hash"], after["hash"]);
+        assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
+        assert_eq!(
+            (before["assessments"].clone(), after["assessments"].clone()),
+            (0.into(), 1.into())
+        );
+        assert_eq!(after["refreshVerdicts"], 1);
+    }
+
     #[test]
     fn guidance_must_say_what_fails() {
         assert!(super::guides(&Some(

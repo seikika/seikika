@@ -980,7 +980,8 @@ rubrics with `seikika assess brief` and wrote eight `rubric-quality` assessments
 `rubric-quality` itself. After writing, it re-ran the brief for `rubric-quality`: the subject hash
 was unchanged (`a85b19b4d528`), and only unhashed facts moved (`assessments` 0 → 8). On two more runs,
 `seikika assess check .seikika --skip runner,github-actions` reported
-`rubric-quality: 8 fresh, 0 stale, 0 missing`, and no subject of another rubric went stale. Seven
+`rubric-quality: 8 fresh, 0 stale, 0 missing`, and no subject of another rubric went stale. The property is pinned by `model.rs` `assessing_a_rubric_leaves_its_hash_alone`: an assessment
+of a rubric moves its unhashed counts, never the `hash` its subject is pinned to. Seven
 rubrics fail a criterion and `writing-quality` passes. The verdicts and findings are in
 [meta-standards.md §3.13](./design/meta-standards.md).
 
