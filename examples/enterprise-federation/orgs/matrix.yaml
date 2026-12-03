@@ -113,6 +113,9 @@ packages:
           - name: reversible-migrations
             level: bronze
             check: entity.backend.migrationsReversible
+            fix: >-
+              Give every database migration in the service a down step so it can be
+              rolled back.
   mobile@1:
     name: mobile
     owner: mobile-craft
@@ -135,6 +138,9 @@ packages:
           - name: crash-free
             level: bronze
             check: entity.mobile.crashFree >= 0.995
+            fix: >-
+              Fix the top crashes in the service's mobile app until at least 99.5% of
+              sessions are crash-free.
   mobile@2:
     name: mobile
     owner: mobile-craft
@@ -160,6 +166,9 @@ packages:
           - name: crash-free
             level: bronze
             check: entity.mobile.crashFree >= 0.995
+            fix: >-
+              Fix the top crashes in the service's mobile app until at least 99.5% of
+              sessions are crash-free.
   payments:
     owner: payments-line
     version: 4.0.0
@@ -177,7 +186,13 @@ packages:
           kind: Service
           levels: [bronze]
           appliesTo: has(entity.pci.inScope) && entity.pci.inScope
-          rules: [{name: tokenised, level: bronze, check: entity.pci.tokenised}]
+          rules:
+          - name: tokenised
+            level: bronze
+            check: entity.pci.tokenised
+            fix: >-
+              Replace stored card numbers in the service with tokens from the payments
+              line's vault.
   lending:
     owner: lending-line
     version: 1.1.0
@@ -199,6 +214,9 @@ packages:
           - name: fair-lending-reviewed
             level: bronze
             check: entity.lending.fairLendingReview
+            fix: >-
+              Get the release's fair-lending review signed off by the lending line
+              before shipping it.
 world:
   gitlab/project:
     - {path: pay/checkout-api, line: payments}

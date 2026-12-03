@@ -102,6 +102,9 @@ packages:
           - name: postmortem-written
             level: bronze
             check: entity.postmortem
+            fix: >-
+              Write and publish a postmortem for the incident, then mark it written in
+              the pager.
   infra-incidents:
     owner: circle-infra
     version: 1.0.0
@@ -135,6 +138,9 @@ packages:
           - name: emits-traces
             level: bronze
             check: has(entity.otel.traces) && entity.otel.traces
+            fix: >-
+              Instrument the service with OpenTelemetry so it sends traces that the
+              telemetry feed records.
 world:
   git/repo:
     - {name: product-web, circle: product}
