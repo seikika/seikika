@@ -1,5 +1,6 @@
 import type { Component } from "vue";
 import type { Route } from "../lib/routes";
+import CompareView from "./CompareView.vue";
 import RuleView from "./RuleView.vue";
 
 /**
@@ -8,4 +9,5 @@ import RuleView from "./RuleView.vue";
  */
 export const VIEW_COMPONENTS: Partial<Record<Route["mode"], Component>> = {
   rule: RuleView,
+  compare: CompareView,
 };
