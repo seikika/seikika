@@ -123,7 +123,7 @@ seikika report .seikika --skip runner,github-actions -o web --out report        
 pnpm check:coupling                                # architecture gate and evidence
 scripts/self-portal.sh serve                        # live portal on :8090 (API, MCP, UI)
 seikika test .seikika                                 # the standards' own tests, over the curated fixtures
-seikika assess brief rule:seikika/user-mcp/contract-tested --portal .seikika --skip runner,github-actions   # brief your agent
+seikika assess brief scorecard:seikika/user-mcp --portal .seikika --skip runner,github-actions   # brief your agent
 seikika assess check .seikika --skip runner,github-actions                       # validate assessments/: fresh, stale, missing
 ```
 

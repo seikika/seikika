@@ -220,7 +220,7 @@ jobs:
             args+=(--require-fresh)
           fi
           target/debug/seikika assess check .seikika --skip runner,github-actions "${args[@]}"
-          target/debug/seikika assess brief rule:seikika/meta-rule/tested --portal .seikika --fixtures -o json > /dev/null
+          target/debug/seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json > /dev/null
       - name: Plan PR assessments and run selected repository probes
         if: ${{ github.event_name == 'pull_request' }}
         env:
