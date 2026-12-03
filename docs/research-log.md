@@ -1263,3 +1263,21 @@ Their verdicts, costs and the convergence are in design/standards-graph.md §5.3
 | `pnpm verify:package meta-scoring` | Manifest, validate and fixtures pass. Site-build is blocked here because `federation-data.mjs` needs the `wasm32-unknown-unknown` target, which this container lacks |
 | `seikika skills check` on `packages/meta-scoring.md` | Gold, no findings |
 | `yamark format --check` on the touched YAML | Pass |
+
+## Public pages on federation evolution (2026-12-03)
+
+Two pages explain the federation evolution design to readers of the site:
+- [Changing a federation safely](../npm/site/src/content/docs/concepts/federation-evolution.md) is the concept page.
+- [Change without a coordinator](../npm/site/src/content/docs/philosophy/change-without-a-coordinator.md) is the philosophy page.
+
+The evolution simulator is now linked from the sidebar and from the federation concept page; before this, only a button on `/federation/` led to it.
+
+| Check | Result |
+|---|---|
+| `seikika skills check .seikika/writing-skill.json site-page:…` on both pages and `concepts/federation.md` | All six rules pass on each |
+| `astro build`, then both pages at 390 px in Chromium | Built; no horizontal overflow, no console errors, headings in order |
+| The accept flow the philosophy page names, on a scratch copy of `examples/repo-portal-starter` with `has-readme` tightened from 50 to 5000 words | `seikika report . --baseline results.json --update` exits 1 with one regression. Adding `--accept repo-hygiene` exits 0 and records it ("accepted 1 regression(s) in repo-hygiene"), and a later plain run exits 0 |
+
+Limits on the sources: martinfowler.com and raft.github.io are blocked in this container, for both curl and WebFetch. The philosophy page's statements about Raft's joint consensus (section 6 of the paper), Paxos, SWIM, Parallel Change and RaftScope rest on the secondary sources recorded in [federation-evolution.md](design/federation-evolution.md#sources), not on a fresh read of the originals. The page presents its organizational analogies as a design choice, not as findings about organizations.
+
+The design doc's summary table still said 23 moves added errors. It now says 32, which matches §4.2.
