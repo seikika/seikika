@@ -53,10 +53,12 @@ export default defineConfig({
           items: [
             { label: 'Find your organization', link: '/federation/' },
             { label: 'Playground', link: '/federation/playground/' },
+            { label: 'Evolution simulator', link: '/federation/evolution/' },
             'concepts/federation',
+            'concepts/federation-evolution',
           ],
         },
-        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
+        { label: 'Philosophy', items: ['philosophy', 'philosophy/dissent', 'philosophy/change-without-a-coordinator', 'philosophy/meta-standard-rebellion', 'philosophy/agent-trials'] },
         {
           label: 'Reference',
           items: [

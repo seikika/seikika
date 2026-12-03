@@ -6546,6 +6546,9 @@
       "site-page:npm/site/src/content/docs/concepts/dx-benchmarks.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/concepts/federation-evolution.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/concepts/federation.md": {
         "level": "gold"
       },
@@ -6850,6 +6853,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/philosophy/agent-trials.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/philosophy/change-without-a-coordinator.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/philosophy/dissent.md": {
