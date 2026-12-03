@@ -8,7 +8,10 @@ rules, scorecards, kinds, fields and connectors, and score themselves too. Judge
 coding agents' assessments, pushed as data (§6). Agent trials (§3.4) remain proposed.
 **Re-evaluated 2026-11-23 ([meta-standards-review.md](./meta-standards-review.md),
 D01M831P5QWJQ4A2FT85N5MXJQF): meta gold means well-formed, not good. Reviews now put open findings
-first and must be independent.***
+first and must be independent.** **Amended 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X,
+[meta-standards.md](./meta-standards.md)): assessments are no longer reviewed. `rubric-quality`
+judges each rubric once, itself included, and `review-assessment` and `assessment-quality` are
+removed; §6.1's table below records the design as it was.***
 
 ---
 
@@ -57,9 +60,11 @@ Seikika for Seikika stops at two levels. Two things keep L2 a fixed point:
 - **Determinism.** Meta rules read only the manifest, the CEL, the tests and the fixtures. Live
   outcomes on real data are attached for information but never scored, so describing scorecards
   never depends on its own previous output, and the ratchet converges after one `--update`.
-- **Assessments recurse once.** Assessments are scored deterministically (`meta-assessment`) and
-  reviewed by an agent against `assessment-quality` (`review-assessment`). Reviews made with
-  `assessment-quality` are excluded from that card, so there is no review of reviews (§6.1).
+- **Judgement recurses once, through rubrics.** Assessments are scored deterministically
+  (`meta-assessment`). The rubrics that guide them are judged by an agent against `rubric-quality`
+  (`review-rubric`), which judges itself as well; an assessment of a rubric is keyed to the
+  rubric's definition, so writing one makes no other due (D01M8XJEK8YFTC5R51AKQA6P33X). Until
+  2026-12-03, assessments were reviewed against `assessment-quality` instead (§6.1).
 
 **What our own standards scored on the first run:**
 

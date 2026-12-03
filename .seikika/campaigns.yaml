@@ -158,19 +158,20 @@ campaigns:
     includes:
     - {scorecard: review-rule, atLeast: gold}
     - {scorecard: review-scorecard, atLeast: gold}
-  - name: review-assessment-evidence
-    title: Verify assessment evidence
+  - name: review-rubrics
+    title: Review every rubric once
     track: standards
     owner: group:maintainers
     description: >-
-      Cite the evidence behind assessments and independently review their
-      findings.
-    start: 2026-11-27
-    end: 2027-03-31
+      Every rubric this portal declares, rubric-quality included, has a
+      current, cited rubric-quality assessment with no open finding. Judging
+      the rubric replaces reviewing each assessment written with it
+      (D01M8XJEK8YFTC5R51AKQA6P33X).
+    start: 2026-12-03
+    end: 2027-01-31
     targetPercent: 100
-    includes:
-    - {scorecard: meta-assessment, atLeast: gold}
-    - {scorecard: review-assessment, atLeast: gold}
+    milestones: [{name: half, targetPercent: 50}]
+    includes: [{scorecard: review-rubric, atLeast: silver}]
   - name: ci-security-gold
     title: Workflows with no unexplained zizmor finding
     track: delivery

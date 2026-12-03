@@ -529,7 +529,7 @@ include:
         - --lockfile
         - "{files}"
       files: [Cargo.lock]
-      title: No unexplained advisories in Cargo.lock
+      title: Cargo.lock advisories explained
       fix: >-
         Upgrade the crate past the advisory (`cargo update -p <crate>`), or,
         when no fix exists or it doesn't apply, ignore its id under
@@ -565,4 +565,4 @@ mcp:
     test or script contains a tools/call body (name and arguments) naming
     the tool, outside a comment.
 
-tests: [tests/standards.test.yaml]
+tests: [tests/standards.test.yaml, tests/meta-standards.test.yaml]

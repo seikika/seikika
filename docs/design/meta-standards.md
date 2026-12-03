@@ -1,6 +1,7 @@
 # The Default Meta-Standards: One Table, Shipped With Every Portal
 
-*Status: proposed, 2026-12-03. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
+*Status: partly built, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X): §3's rows marked **Built** are in
+`packages/meta-scoring` and run on this repository; rows marked **New** are proposed. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
 D01M7ZRAJT47W11X5X3FEJ6QTX8): how the box judges the standards it carries. Layers: **package author**
 (the meta-standards are a package) and **operator** (every operator gets them on `seikika init`).
 Builds on [scorecards-for-scorecards.md](./scorecards-for-scorecards.md) (D71, D79, D80),
@@ -16,16 +17,24 @@ one row per statement. Each row names the subject it judges, the cheapest reliab
 and whether Seikika already checks it. They ship as one package, `meta-scoring`, which
 `seikika init` includes by default (§4).
 
-**Most of the table is already built.** `packages/meta-scoring` scores rules, scorecards, kinds,
+**Judgement is spent on rubrics, not on assessments (D01M8XJEK8YFTC5R51AKQA6P33X).** The package no
+longer reviews each assessment (`assessment-quality`, `review-assessment`). A rubric for rubrics,
+`rubric-quality`, judges every rubric once, itself included (§3.8.1). This is the same move as
+judging a kind rather than each of its fields: the rubric decides what every assessment under it
+asks, so judging it covers them all at once. The recursion stops after one step, because an
+assessment of a rubric is keyed to the rubric's definition, and writing it changes no definition
+(§3.13).
+
+**Most of the table was already built.** `packages/meta-scoring` scores rules, scorecards, kinds,
 fields, connectors, rubrics and assessments. Four gaps stop it from being the out-of-the-box set the
 operator needs:
 
 | Gap | Today | Proposed |
 |---|---|---|
 | **Not out of the box** | An operator has to know the package exists and vendor it. `seikika init` doesn't offer it | `init` includes it, with a `portal-quality` track and a draft campaign (§4.3) |
-| **Subjects with no meta-standard** | Tracks, campaigns, waivers and the portal as a whole aren't scored | `meta-track`, `meta-campaign`, `meta-waiver`, `meta-portal` (§3) |
-| **Signals that need live data** | Meta rules read only the manifest, tests and fixtures. Dead kinds, empty fields, saturated levels, overdue campaigns and expensive rubrics aren't visible | `health-*` scorecards: observed on live results, advisory, never in the ratchet (§2.2) |
-| **Rubric cost** | Nothing estimates what a rubric costs to keep fresh | A token estimate per rubric, from scope × churn × brief size, against a budget (§3.8) |
+| **Subjects with no meta-standard** | Tracks, campaigns, waivers and the portal as a whole aren't scored | **Built:** `meta-track`, `meta-campaign`. Proposed: `meta-waiver`, `meta-portal` (§3) |
+| **Signals that need live data** | Meta rules read only the manifest, tests and fixtures. Dead kinds, empty fields, saturated levels, overdue campaigns and expensive rubrics aren't visible | `health-*` scorecards: observed, advisory, never in the ratchet (§2.2). **Built:** `health-campaign`. Proposed: the rest |
+| **Rubric cost** | Nothing estimates what a rubric costs to keep fresh | **Built:** `meta-rubric/within-budget`, verdicts per full refresh (committed assessments × criteria) against `verdictBudget`. Proposed: the token estimate (§3.8) |
 
 **What meta gold means doesn't change.** Gold on a meta-standard means *well-formed*, not *good*
 ([meta-standards-review.md](./meta-standards-review.md) §1). The new rows keep that line: form is
@@ -114,8 +123,8 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | K2 | A kind MUST have a description, and so MUST its fields | People and agents learn the model from it | Meta rule | `meta-kind/described` silver, `fields-described` gold | Built |
 | K3 | A kind SHOULD have at least one live entity | A kind with none is dead weight in every menu ([meta-catalog.md](./meta-catalog.md) §1) | Health rule | `health-kind/populated`, bronze | New |
 | K4 | A kind SHOULD have more than one live entity, or a waiver that says why one is right | One entity is usually a field or a config value modelled as a kind | Health rule | `health-kind/not-a-singleton`, silver | New |
-| K5 | A kind MUST have an owner and SHOULD declare `identityFrom` | Ownership of the meaning; stable identity across sources and portals | Meta rule | `meta-kind/owned` bronze, `identified` silver | New |
-| K6 | A kind SHOULD keep its non-computed fields within a budget (chosen default: 30) | Readability; the catalog page and the filter list grow with it | Meta rule | `meta-kind/fields-within-budget`, silver; `with: {fieldBudget}` | New |
+| K5 | A kind SHOULD declare `identityFrom`, and in a federation an owner | Ownership of the meaning; stable identity across sources and portals. Measured: none of the 45 kinds in the three described portals declares `owner:`, so an owner rule would fail everywhere and inform no one; it waits for federated portals | Meta rule | `meta-kind/identified` silver | New |
+| K6 | A kind SHOULD keep its non-computed fields within a budget (chosen default: 30) | Readability; the catalog page and the filter list grow with it | Meta rule | `meta-kind/fields-within-budget`, silver; `with: {fieldBudget}` | Built |
 | K7 | In a federation, a kind MUST have one owning portal; other teams add fields with `kindExtensions` under their own namespace and don't redefine the kind | One owner of meaning (D01M8W1HS7H5R80QYAAWY2MXASE); [federation.md](./federation.md) | Validate (namespace clash) and meta rule (redefinition in a child) | `meta-kind/single-definition`, bronze | Part built |
 | K8 | Related kinds SHOULD be grouped in a `kindGroup` | Navigation once there are more than a handful | Meta rule | `meta-portal/kinds-grouped`, gold (when kinds > 7) | New |
 | K9 | A kind's purpose SHOULD be clear from its description: what one entity is, and who acts on it | Judgement | Review criterion | `model-quality/kind-purpose` | New |
@@ -133,15 +142,15 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | F7 | A field SHOULD be filled on most live entities (chosen: ≥ 20%), or be removed | A mostly empty field is clutter (DAMA completeness) | Health rule | `health-field/filled`, silver | New |
 | F8 | A field that more than one source writes MUST declare its `authority` | Federation: who wins on conflict | Meta rule | `meta-field/authority-declared`, bronze | New |
 
-### 3.4 Track — new scorecard `meta-track`, kind `Track`
+### 3.4 Track — scorecard `meta-track` and kind `Track` (built)
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
 | T1 | A portal MUST have at least one track, and SHOULD keep them few (chosen: ≤ 7) | A track is a program; too many and none of them has focus | Meta rule | `meta-portal/has-standards` (P5); `meta-portal/tracks-within-budget`, silver | New |
-| T2 | A track MUST have an owner and a description | Someone answers for the program | Meta rule | `meta-track/owned`, `described`, bronze | New |
-| T3 | A track's description MUST state the goal (the *why*) its scorecards measure; it SHOULD name the outcome that would show the goal met | GQM: goal, question, metric | Meta rule (`rationale:` or `links:` present) and review criterion | `meta-track/states-goal` silver; `track-quality/goal-is-outcome` | New |
-| T4 | A track MUST hold at least one scorecard, and every scorecard SHOULD belong to a track | No empty programs, no orphan standards. "Track first" is checkable as "no orphans" | Meta rule | `meta-track/has-scorecards` bronze; `meta-scorecard/in-track` silver | New |
-| T5 | A track SHOULD have at most a few active campaigns at once (chosen: 3) | Focus | Health rule | `health-track/focused`, silver | New |
+| T2 | A track MUST have an owner and a description | Someone answers for the program | Validate (owner is required) and meta rule | `meta-track/described`, bronze | Built |
+| T3 | A track MUST state the goal (the *why*) its scorecards measure, and link where it was decided | GQM: goal, question, metric | Meta rule | `meta-track/explains-why` (a link), silver | Built |
+| T4 | A track MUST hold at least one scorecard, and every scorecard SHOULD belong to a track | No empty programs, no orphan standards. "Track first" is checkable as "no orphans" | Meta rule | `meta-track/has-scorecards` bronze; `meta-scorecard/in-track` silver | Built |
+| T5 | A track SHOULD have at most a few open campaigns at once (chosen: 3) | Focus | Meta rule over campaigns that are neither drafts nor declared ended, so no date is read | `meta-track/focused`, gold; `with: {openCampaigns}` | Built |
 
 ### 3.5 Scorecard — scorecards `meta-scorecard` (built), `health-scorecard` (new), `review-scorecard` (built)
 
@@ -151,8 +160,8 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | S2 | Its fixtures MUST reach every level, and every rule MUST be tested | Every rung is exercised | Meta rule | `fixtures-show-the-ladder`, `every-rule-tested` silver; `fixtures-reach-every-level` gold | Built |
 | S3 | A scorecard MUST be described | L2 | Meta rule | `meta-scorecard/described`, silver | Built |
 | S4 | A scorecard MUST explain why it exists (`rationale:` and `links:`) | GQM (D01M868BY0KJNEYE9WBFZYEYFYH) | Meta rule | `meta-scorecard/explains-why`, silver | Built |
-| S5 | A scorecard's title SHOULD be short (chosen: ≤ 4 words, ≤ 32 characters) and name a concern ("Security", "Release readiness"), not an abstraction ("Best practices") | It has to fit a column header and a chip | Meta rule (length); review criterion (concern) | `meta-scorecard/concise-title` silver; `scorecard-quality/one-concern` | New; criterion built |
-| S6 | A level SHOULD hold few rules (chosen: ≤ 7) | Checklists work when short | Meta rule | `meta-scorecard/short-levels`, gold | New |
+| S5 | A scorecard's title SHOULD be short (chosen: ≤ 32 characters) and name a concern ("Security", "Release readiness"), not an abstraction ("Best practices") | It has to fit a column header and a chip | Meta rule (length); review criterion (concern) | `meta-scorecard/concise-title` silver; `scorecard-quality/one-concern` | Built |
+| S6 | A level SHOULD hold few rules (chosen: ≤ 7) | Checklists work when short | Meta rule | `meta-scorecard/short-levels`, gold | Built |
 | S7 | Levels MUST form a ladder: a prerequisite below what depends on it, safety-critical rules at the floor | [thresholds.md](./thresholds.md) §1 | Review criterion | `scorecard-quality/levels-are-a-ladder` | Built |
 | S8 | Every level SHOULD be reached by some live entity; a level nobody reaches SHOULD be collapsed or made a campaign | A level must be worth achieving on its own | Health rule (no entity at or above the level) | `health-scorecard/no-dead-level`, silver | New |
 | S9 | A level SHOULD NOT be reached by every live entity, unless it is the floor | A saturated level decides nothing; graduate it into the floor or validate (Anthropic: graduate saturated evals into regression suites) | Health rule | `health-scorecard/no-saturated-level`, gold | New |
@@ -173,33 +182,49 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | R9 | A safety-critical rule (a credential, a hidden instruction) MUST sit at the floor | Killer items; [thresholds.md](./thresholds.md) | Review criterion | `rule-quality/placed-by-risk` | New |
 | R10 | A rule MUST measure its intent, be hard to game, have a fix that leads to a pass and a justified threshold | L3, L9 | Review criteria | `rule-quality/*` | Built |
 
-### 3.7 Campaign — new scorecards `meta-campaign` and `health-campaign`, kind `Campaign`
+### 3.7 Campaign — scorecards `meta-campaign` and `health-campaign`, kind `Campaign` (built)
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
-| C1 | A campaign MUST have an owner, a track, an end date, a `targetPercent` and a description of the outcome | Specific, owned and time-bound (Cortex initiatives, OpsLevel campaigns) | Meta rule | `meta-campaign/owned`, `dated`, `in-track`, bronze | New |
-| C2 | A campaign SHOULD last a bounded time (chosen: ≤ 120 days) and SHOULD have a milestone when it lasts longer than 30 | Achievable; progress is visible before the deadline | Meta rule | `meta-campaign/bounded` silver; `has-milestone` gold | New |
+| C1 | A campaign MUST have an owner, a track, an end date, a `targetPercent` and a description of the outcome | Specific, owned and time-bound (Cortex initiatives, OpsLevel campaigns) | Validate (owner and target) and meta rule | `meta-campaign/in-track`, `described`, `dated`, bronze | Built |
+| C2 | A campaign SHOULD last a bounded time (chosen: ≤ 120 days) and SHOULD have a milestone when it lasts longer than 30 | Achievable; progress is visible before the deadline | Meta rule | `meta-campaign/bounded` silver; `has-milestone` gold | Built |
 | C3 | A campaign MUST have a non-empty scope and SHOULD NOT start already met | A campaign that asks nothing is noise (`sinceStart`, [campaigns.md](./campaigns.md) §3.4) | Health rule | `health-campaign/asks-something`, bronze | New |
-| C4 | Within a grace period after its end (chosen: 14 days), a campaign MUST be re-dated, removed (git keeps it), or closed with `status: ended` and its outcome; a met campaign's goal SHOULD graduate into a scorecard level | No zombie campaigns; OpsLevel: a campaign can become a check | Health rule (wall clock) | `health-campaign/not-overdue`, bronze | New |
+| C4 | Within a grace period after its end (chosen: 14 days), a campaign MUST be re-dated, removed (git keeps it), or closed with `status: ended` and its outcome; a met campaign's goal SHOULD graduate into a scorecard level | No zombie campaigns; OpsLevel: a campaign can become a check | Health rule (wall clock) | `health-campaign/closed-on-time`, bronze | Built |
 | C5 | A campaign SHOULD be on pace: its percent no further behind a straight line from start to target than a chosen margin (25 points) | Early warning, not a surprise at the deadline | Health rule | `health-campaign/on-pace`, silver | New |
 
-`not-overdue` reads the wall clock, as campaign status already does, so it sits in the advisory
+`closed-on-time` reads the wall clock, as campaign status already does, so it sits in the advisory
 `health-campaign` card, not in the ratchet.
 
-### 3.8 Rubric — scorecards `meta-rubric` (built), `health-rubric` (new)
+### 3.8 Rubric — scorecards `meta-rubric` and `review-rubric` (built), `health-rubric` (new)
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
 | B1 | A rubric MUST be described, in use, and guided on every criterion | — | Meta rule | `meta-rubric/described`, `in-use` bronze; `guided` silver | Built |
 | B2 | A criterion SHOULD discriminate: not the same verdict on every assessment | A one-sided criterion measures nothing | Meta rule | `meta-rubric/discriminates`, gold | Built |
-| B3 | A criterion MUST be one answerable question: it ends with `?`, asks one thing (no "and"/"or" joining two asks) and is answered pass, fail or unsure | Binary criteria are applied more consistently than scales | Meta rule | `meta-rubric/binary-questions`, bronze | New |
-| B4 | A criterion SHOULD carry worked `examples`, at least one pass and one fail | Calibration for the judge | Meta rule | `meta-rubric/calibrated`, silver | New |
-| B5 | A criterion SHOULD declare `evidenceFields`, so that only a change to its evidence makes the assessment stale | Avoids re-assessment churn from unrelated edits | Meta rule | `meta-rubric/narrow-evidence`, gold | New |
-| B6 | A rubric SHOULD have few criteria (chosen: ≤ 6) | Each criterion multiplies the cost | Meta rule | `meta-rubric/short`, silver | New |
-| B7 | A rubric's estimated token cost MUST stay within the portal's budget, or it MUST sample | Rubrics are the only meta-standard that spends money | Health rule | `health-rubric/within-budget`, bronze; `with: {rubricTokenBudget}` | New |
-| B8 | A criterion that a CEL rule can decide SHOULD be that rule instead | Cheaper and deterministic (§2.2) | Review criterion | `rule-quality`'s sibling: `rubric-quality/needs-judgement` | New |
+| B3 | A criterion MUST be one answerable question, answered pass, fail or unsure | Binary criteria are applied more consistently than scales | Meta rule: exactly one `?`, at the end (a form proxy; whether it asks one thing is judged by B9) | `meta-rubric/one-question`, silver | Built |
+| B4 | A criterion SHOULD carry worked `examples`, at least one pass and one fail | Calibration for the judge | Meta rule | `meta-rubric/discriminates`, gold | Built |
+| B5 | An assessment SHOULD go stale only when what its criteria read changes | Avoids re-assessment churn from unrelated edits | Review criterion: what the subject hash covers is a judgement, not a field | `rubric-quality/stable-subject` | Built |
+| B6 | A rubric SHOULD have few criteria (chosen: ≤ 6) | Each criterion multiplies the cost | Meta rule | `meta-rubric/short`, silver; `with: {criteriaBudget}` | Built |
+| B7 | A rubric's full refresh MUST stay within the portal's budget, or it MUST judge coarser subjects or sample | Rubrics are the only meta-standard that spends money | Meta rule, measured: committed assessments × criteria, in verdicts | `meta-rubric/within-budget`, silver; `with: {verdictBudget}` | Built |
+| B8 | A criterion that a CEL rule can decide SHOULD be that rule instead | Cheaper and deterministic (§2.2) | Review criterion | `rubric-quality/needs-judgement` | Built |
+| B9 | Two assessors reading the sources the rubric names SHOULD reach the same verdict | Reproducible judgement | Review criterion | `rubric-quality/answerable` | Built |
+| B10 | A rubric SHOULD judge the coarsest subject that still gives each verdict one place to act: a kind rather than its fields, a rubric rather than its assessments | Grain sets the cost; the same move as the Field rubric this table doesn't have | Review criterion | `rubric-quality/right-grain` | Built |
 
-**The cost estimate (B7).** For a rubric with S in-scope entities, k criteria and a monthly churn c
+**What is built for B7** is the measured half: `refreshVerdicts`, committed assessments × criteria,
+the verdicts a full re-assessment costs. It needs no constants and reads only the repository. On
+this repository, before the change:
+
+| Rubric | Assessments | Criteria | Verdicts per refresh | Within 400? |
+|---|---|---|---|---|
+| `assessment-quality` (removed) | 385 | 4 | 1,540 | No |
+| `rule-quality` | 292 | 4 | 1,168 | No: a finding |
+| `scorecard-quality` | 62 | 4 | 248 | Yes |
+| `sdlc-stage-quality` | 27 | 6 | 162 | Yes |
+| `crate-design` | 19 | 4 | 76 | Yes |
+| `testing-contract-quality`, `writing-quality`, `storybook-review-quality` | 11, 2, 1 | 3–4 | 33, 8, 4 | Yes |
+| `rubric-quality` | 8 | 4 | 32 | Yes |
+
+**The token estimate, proposed.** For a rubric with S in-scope entities, k criteria and a monthly churn c
 (the share of subjects whose evidence hash changed in the last month):
 
 ```
@@ -219,9 +244,25 @@ k = 4, so 10,000 tokens an assessment):
 
 Above budget, the rubric SHOULD **sample**: a stratified random sample per release, as the
 adversarial review did ([meta-standards-review.md](./meta-standards-review.md) M1). This is why the
-table has no Field rubric: `kind-purpose` judges a kind's fields in one assessment per kind.
+table has no Field rubric (`kind-purpose` judges a kind's fields in one assessment per kind), and
+why it has no Assessment rubric.
 
-### 3.9 Assessment — scorecards `meta-assessment` and `review-assessment` (built)
+#### 3.8.1 The rubric for rubrics
+
+`rubric-quality` is declared in the package, on the `Rubric` kind, and reported by `review-rubric`
+(advisory: no open finding is bronze, a current assessment silver, a clean, cited one with no doubts
+gold). Its four criteria are the judged rows above:
+
+| Criterion | Question | Row |
+|---|---|---|
+| `needs-judgement` | Does every criterion ask something a CEL rule over the subject's fields could not decide? | B8 |
+| `answerable` | Could two assessors who read only the sources the rubric names reach the same verdict on each criterion? | B9 |
+| `right-grain` | Does the rubric judge the coarsest subject that still gives each verdict one place to act? | B10 |
+| `stable-subject` | Does an assessment under this rubric go stale only when something its criteria read has changed? | B5 |
+
+It judges itself: `rubric:seikika/rubric-quality` is one of its subjects.
+
+### 3.9 Assessment — scorecard `meta-assessment` (built); `review-assessment` removed
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
@@ -229,8 +270,8 @@ table has no Field rubric: `kind-purpose` judges a kind's fields in one assessme
 | A2 | An assessment MUST cite evidence for its findings, and SHOULD cite it for every verdict | Supported, reproducible | Meta rule | `cites-for-findings` silver; `cites-everything` gold | Built |
 | A3 | An assessment MUST be of the current subject (content hash) | Stale judgement is history, not evidence | Meta rule | `review-*/assessed`, silver | Built |
 | A4 | A failing finding MUST stay open until re-assessed, even when its subject changes | A trivial edit mustn't hide a finding (M7) | Meta rule | `review-*/no-open-findings`, bronze (extended to stale reviews) | Built; extend |
-| A5 | A review MUST be by a different assessor than the assessment, and SHOULD be by a different model family | Self-enhancement bias (Zheng et al.) | Meta rule | `review-assessment/assessed` (built); `review-assessment/cross-family`, gold | Built; extend |
-| A6 | An assessment SHOULD be supported, complete, reproducible and actionable | Judgement of judgement, recursing once | Review criteria | `assessment-quality/*` | Built |
+| A5 | ~~A review MUST be by a different assessor than the assessment~~ Assessments are not reviewed. The rubric that guides every assessor is judged instead (§3.8.1) | Reviewing each assessment doubled the judgement spent per subject (§3.8) | — | `review-assessment` removed | Removed (D01M8XJEK8YFTC5R51AKQA6P33X) |
+| A6 | ~~An assessment SHOULD be supported, complete, reproducible and actionable~~ Supported and actionable stay as form checks (A1, A2); reproducible moves to the rubric (B9) | As A5 | — | `assessment-quality` removed | Removed |
 
 ### 3.10 Declared connector — scorecards `meta-connector` (built), `health-connector` (new)
 
@@ -257,6 +298,56 @@ table has no Field rubric: `kind-purpose` judges a kind's fields in one assessme
 Actions, views, authorization modules and packages are owned meta-catalog entities
 ([meta-catalog.md](./meta-catalog.md)) with no meta-standards here. They get rows when there are
 enough of them in real portals to learn from, as rules and scorecards did (L1–L12).
+
+### 3.13 Why the recursion stops, measured
+
+An assessment's subject hash covers the subject's definition, and its rubric hash covers the rubric
+that guided it. For `rubric-quality` the subject is a rubric, so:
+
+| Event | What goes stale | Cost |
+|---|---|---|
+| A `rubric-quality` assessment is written | Nothing: no definition changed | 0 |
+| A rubric other than `rubric-quality` is edited | Its one `rubric-quality` assessment, and every assessment written under it | 1 + that rubric's assessments |
+| `rubric-quality` is edited | One assessment per rubric (8 here), its own included | 8 assessments, 32 verdicts |
+| An assessment of any kind is written | Nothing: no rubric judges `Assessment` | 0 |
+
+Before the change the last row cost an `assessment-quality` review per assessment, and each review
+was itself an assessment. That recursion ended only because `assessment-quality` was scoped to
+assessments of other rubrics.
+
+**Measured, 2026-12-03.** An independent agent assessed all eight rubrics with `rubric-quality`
+from `seikika assess brief`. It re-ran the brief after writing: `rubric-quality`'s own subject hash
+was unchanged, and `assess check` reported `rubric-quality: 8 fresh, 0 stale, 0 missing` on two
+more runs. No other subject went stale. The verdicts:
+
+| Rubric | needs-judgement | answerable | right-grain | stable-subject |
+|---|---|---|---|---|
+| `rubric-quality` (itself) | pass | fail | pass | pass |
+| `rule-quality` | pass | fail | fail | pass |
+| `scorecard-quality` | fail | unsure | pass | pass |
+| `crate-design` | pass | fail | pass | pass |
+| `sdlc-stage-quality` | pass | fail | pass | pass |
+| `storybook-review-quality` | pass | fail | pass | pass |
+| `testing-contract-quality` | pass | pass | pass | fail |
+| `writing-quality` | pass | pass | pass | pass |
+
+The findings are recorded, not yet acted on. Each is in its assessment under
+`.seikika/assessments/rubric-quality/`:
+- `rule-quality` judges 292 rules at 1,168 verdicts per refresh, which `meta-rubric/within-budget`
+  also flags deterministically;
+- `testing-contract-quality` hashes the whole specification file, though its criteria read one
+  section;
+- the other `answerable` failures are sources the rubric doesn't name, or guidance and examples
+  that draw different lines.
+
+Fixing a rubric stales its assessments through the rubric hash. That is the intended price of a
+change in judgement, and it is paid once per rubric edit, not per assessment.
+
+**Known gaps in `rubric-quality`, from its own assessment.** It has no criterion for overlapping
+criteria (`crate-design`'s `small-contract` and `replaceable-defaults` fail the same finding twice).
+`stable-subject` also catches only a hash that covers too much, not one that misses what the
+criteria read: `rubric-quality`'s own `right-grain` and `stable-subject` verdicts read files outside
+the rubric's hash. Both wait for the next edit of the rubric, which will stale its eight assessments.
 
 ## 4. How Seikika ships it
 
@@ -312,7 +403,7 @@ Each phase ends in an exit criterion that can be run.
 | Phase | Work | Exit criterion |
 |---|---|---|
 | 1 | This table, reviewed | A decision accepts or amends it |
-| 2 | `owner:` on rubrics and connectors and `expires:` on waivers in the manifest schema; `describe portal` emits `portal`, `track`, `campaign` and `waiver` records; `meta-portal`, `meta-track`, `meta-campaign`, `meta-waiver` and the new `meta-*` rows (K5, K6, F4, F6, F8, S5, S6, R6, B3–B6, D3, D4) | Each new rule decides both ways on fixtures and is pinned by a test; `seikika report .seikika` has no new regression after `--update` |
+| 2 | **Partly done** (`meta-track`, `meta-campaign`, K6, S4–S6, B3, B4, B6, B7 measured, `rubric-quality`). Remaining: `owner:` on rubrics and connectors and `expires:` on waivers in the manifest schema; `describe portal` emits `portal`, `track`, `campaign` and `waiver` records; `meta-portal`, `meta-track`, `meta-campaign`, `meta-waiver` and the new `meta-*` rows (K5, K6, F4, F6, F8, S5, S6, R6, B3–B6, D3, D4) | Each new rule decides both ways on fixtures and is pinned by a test; `seikika report .seikika` has no new regression after `--update` |
 | 3 | `describe portal --results` adds live facts; the `health-*` cards | The cards read Seikika's own results and the reference portal's, and stay out of the ratchet |
 | 4 | The rubric cost estimate (B7) in `describe` and `assess brief` | The estimate for `rule-quality` is within a factor of two of the measured cost of the last review round |
 | 5 | `seikika init` includes the package; the `author-standard` skill; a site page | A fresh `seikika init` portal reports all three families with no manual step |

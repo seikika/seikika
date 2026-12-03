@@ -3,7 +3,9 @@
 *Status: assessment and changes, 2026-11-23 (D01M831P5QWJQ4A2FT85N5MXJQF). This re-evaluates the
 top level of [scorecards-for-scorecards.md](./scorecards-for-scorecards.md) (D71, D79, D80). About the
 box ([seikika-and-tools.md](./seikika-and-tools.md)): how the box judges the standards it carries.
-Maintainer SDLC.*
+Maintainer SDLC. **Superseded in part, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X): assessments are no
+longer reviewed; `review-assessment` and `assessment-quality` (C1–C2 below) are replaced by
+`rubric-quality`, which judges each rubric once ([meta-standards.md](./meta-standards.md)).***
 
 ---
 

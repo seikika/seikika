@@ -71,9 +71,22 @@ kinds:
         {'path': record.path, 'title': record.title, 'brokenLinks':
         record.brokenLinks}
 
+# A track states the goal its scorecards measure (docs/design/meta-standards.md T3, T4).
+tracks:
+  - name: basics
+    title: Repository basics
+    owner: group:maintainers
+    description: >-
+      Anyone, person or agent, can tell what this repository is, who reviews
+      it and how to navigate its docs, with no build and no network.
+    links:
+    - title: Repo portals
+      url: https://github.com/seikika/seikika/blob/main/docs/design/repo-portals.md
+
 scorecards:
   - name: repo-hygiene
     title: Repository basics
+    track: basics
     kind: Repository
     description: >-
       This repository's basics: a README and CODEOWNERS, then a catch-all
@@ -166,6 +179,7 @@ scorecards:
 
   - name: docs
     title: Docs with working links
+    track: basics
     kind: Doc
     description: >-
       Each Markdown document in this repository: links that resolve.

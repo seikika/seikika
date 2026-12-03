@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/storybook-review-quality
+rubric: rubric-quality
+subjectHash: 4281e385a9cf
+rubricHash: 8efd56572f4d6bb6b0c024f60c804f22719e30e831ff7064c20fa553619c299e
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor
+  model: claude-opus-5-5
+at: 2026-12-03
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      Navigation, state coverage, viewport and keyboard behaviour, and honesty
+      about limits (.seikika/standards/storybook.yaml:97-174) need a reader of
+      the rendered stories. The mechanical part (declared links and labels
+      resolve) is already the maintainer-storybook-review scorecard in the
+      same file and npm/report-ui/scripts/review-map.mjs.
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      The description (.seikika/standards/storybook.yaml:99) says only
+      "independent review of the rendered Storybook". It names no source, not
+      the guide, the map or how to build and render the stories.
+      task-and-state-coverage says "compare the map to the product" without
+      naming the product's states. The brief reports three of four criteria as
+      unguided (no fail line). The one committed assessment rests on
+      npm/report-ui/scripts/probe.mjs, which the declaration in
+      .seikika/storybook/ does not list.
+    suggestion: >-
+      Name the sources in the description: the guide, map and stories fields,
+      the build command and the probe. Give each criterion a fail line, for
+      example "fail when a state the guide lists has no story that renders
+      it".
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One subject per declared review plan (a single entry in
+      .seikika/storybook/), 4 verdicts per refresh. Per-story assessments
+      would multiply that without a new place to act, since fixes land in the
+      map or the stories it lists.
+  - criterion: stable-subject
+    verdict: pass
+    reason: >-
+      The hash covers the entry plus its guide, map, checker and story files
+      (.seikika/seikika.yaml:253,
+      crates/seikika-connector-workspace/src/data.rs:70), all of which the
+      criteria read. It misses the Vue components the stories render and the
+      probe, so a regression in those leaves a pass fresh, but nothing unread
+      stales it.
+summary: >-
+  The right questions at the right grain, but an assessor gets no named
+  sources and, on three of four criteria, no fail line, so its one
+  assessment's all-pass can't be reproduced from what the rubric names.

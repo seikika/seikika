@@ -30,12 +30,14 @@ seikika assess check .seikika
 
 The `meta-*` cards check properties a tool can observe, such as runnable fixtures, useful field
 descriptions and evidence attached to rule failures. Use `review-rule` and `review-scorecard` to
-judge the substance of those standards using cited reviews of the current definitions. The
-`review-assessment` card follows independent review evidence for those judgements. Use
-`seikika assess brief <id> --portal .seikika` to prepare each review.
+judge the substance of those standards using cited reviews of the current definitions. Use
+`review-rubric` to judge each rubric once against `rubric-quality`, the rubric for rubrics, which
+judges itself too. Assessments are not reviewed: `meta-assessment` checks their form, and the
+rubric that guided them is what gets judged. Use `seikika assess brief <id> --portal .seikika` to
+prepare each review.
 
 Gold on the review cards requires a complete assessment of the current definition and rubric,
-with a passing review by a different named assessor citing the assessment or its sources.
+with no failing criterion and a citation in every reason.
 Assessor names are declared in the assessment files. An older assessment can still show its
 findings after the rubric changes, and one without a rubric hash can reach silver if its criteria
 and subject still match.
@@ -43,6 +45,7 @@ and subject still match.
 For layouts other than `.seikika`, set `manifest` to the portal path,
 `describeCommand` to the argument vector for `seikika describe portal <manifest>`,
 and `assessments` to globs. All paths are relative to `root`. If your
-portal has a quality track, set `track` to its name. Add a campaign with a concrete scope and target
+portal has a quality track, set `track` to its name. Without it, the package's own cards have no
+track and fail `meta-scorecard/in-track` at silver, as every other orphan scorecard does. Add a campaign with a concrete scope and target
 for the gaps you intend to close. The [organization portal](../../examples/github-org-federation/meta.yaml)
 tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings.
