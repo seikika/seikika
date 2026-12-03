@@ -1281,3 +1281,15 @@ The evolution simulator is now linked from the sidebar and from the federation c
 Limits on the sources: martinfowler.com and raft.github.io are blocked in this container, for both curl and WebFetch. The philosophy page's statements about Raft's joint consensus (section 6 of the paper), Paxos, SWIM, Parallel Change and RaftScope rest on the secondary sources recorded in [federation-evolution.md](design/federation-evolution.md#sources), not on a fresh read of the originals. The page presents its organizational analogies as a design choice, not as findings about organizations.
 
 The design doc's summary table still said 23 moves added errors. It now says 32, which matches §4.2.
+
+An independent review checked the pages against `evolve.rs`, the tests, the presets and the Vue components. It ran its own driver on the settle-under-company move, and I checked its two main claims against the simulator's trace data:
+- The usual move does report errors: `term.alias` at payments, consumer and the company. The pages and §4.2 had said "no error".
+- The commit edits two manifests, payments' and the company's. "Four owners" in the pages and in §4.2 and P2 had no test behind it.
+
+The review also corrected four descriptions:
+- The `cel.field` case is a test, not a simulator preset.
+- Peers learn their whole mutual-link component, not only their direct links.
+- Three of the five peer properties run on one organization each.
+- RaftScope shows elections and log replication, not membership changes.
+
+The simulator's outline styles are now described with their ✓, ✗ and ⌀ marks, not by colour alone. All of these are fixed.
