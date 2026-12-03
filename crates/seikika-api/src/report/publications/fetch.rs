@@ -35,11 +35,22 @@ pub(super) enum Fetched {
     Body(Vec<u8>, Option<String>, Option<String>),
 }
 
+/// Read a source; a served child also names when the parent's read token expires.
 pub(super) async fn fetch(
     source: &Source,
     root: &Path,
     state_dir: &Path,
-) -> Result<Fetched, String> {
+) -> (Result<Fetched, String>, Option<String>) {
+    if source.transport == Some(Transport::Url) {
+        return match url(source).await {
+            Ok((fetched, expires)) => (Ok(fetched), expires),
+            Err(e) => (Err(e), None),
+        };
+    }
+    (read_source(source, root, state_dir).await, None)
+}
+
+async fn read_source(source: &Source, root: &Path, state_dir: &Path) -> Result<Fetched, String> {
     let config = &source.config;
     match source.transport {
         Some(Transport::Path) => {
@@ -50,7 +61,7 @@ pub(super) async fn fetch(
                 .map_err(|e| e.to_string())??;
             Ok(Fetched::Body(bytes, None, None))
         }
-        Some(Transport::Url) => url(source).await,
+        Some(Transport::Url) => url(source).await.map(|(fetched, _)| fetched),
         Some(Transport::Git) => git(source, root, state_dir).await,
         Some(Transport::Command) => command(source, root).await,
         None => Err("the source declares no single transport".into()),
@@ -71,7 +82,7 @@ fn client() -> &'static reqwest::Client {
 /// A served child's report as the token's principal sees it. `partial` asks for what the child
 /// has while its own sources are still being read; a conditional request costs a 304 when
 /// nothing changed.
-async fn url(source: &Source) -> Result<Fetched, String> {
+async fn url(source: &Source) -> Result<(Fetched, Option<String>), String> {
     let base = source.config.url.as_deref().ok_or("no url")?;
     let endpoint = if base.contains("/v1/views/report") {
         base.to_owned()
@@ -92,8 +103,13 @@ async fn url(source: &Source) -> Result<Fetched, String> {
     }
     let mut response = request.send().await.map_err(|e| without_url(&e))?;
     let status = response.status();
+    let expires = response
+        .headers()
+        .get(crate::scope::TOKEN_EXPIRES)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     if status == reqwest::StatusCode::NOT_MODIFIED {
-        return Ok(Fetched::NotModified);
+        return Ok((Fetched::NotModified, expires));
     }
     let etag = response
         .headers()
@@ -117,7 +133,7 @@ async fn url(source: &Source) -> Result<Fetched, String> {
             .trim_end()
             .to_owned());
     }
-    Ok(Fetched::Body(bytes, etag, None))
+    Ok((Fetched::Body(bytes, etag, None), expires))
 }
 
 /// reqwest errors name the URL; drop it so a token in a query string never reaches a report.
@@ -131,23 +147,9 @@ fn without_url(e: &reqwest::Error) -> String {
 
 /// Run a bounded process with a cleared environment; returns stdout, or stderr's first line.
 async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
-    command.env_clear();
-    for name in BASE_ENV
-        .iter()
-        .copied()
-        .chain(keep.iter().map(String::as_str))
-    {
-        if let Some(value) = std::env::var_os(name) {
-            command.env(name, value);
-        }
-    }
-    command
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true);
+    confine(&mut command, keep);
     let mut child = command.spawn().map_err(|e| e.to_string())?;
+    let group = Group(child.id());
     let mut stdout = child.stdout.take().expect("piped");
     let mut stderr = child.stderr.take().expect("piped");
     // stderr is drained on its own, so a command that fills it never blocks; stdout stops at
@@ -159,19 +161,38 @@ async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
     });
     let work = async {
         let mut out = Vec::new();
-        (&mut stdout)
-            .take(MAX_BYTES + 1)
-            .read_to_end(&mut out)
-            .await
-            .map_err(|e| e.to_string())?;
+        let exited = {
+            let mut limited = (&mut stdout).take(MAX_BYTES + 1);
+            let read = limited.read_to_end(&mut out);
+            tokio::pin!(read);
+            tokio::select! {
+                read = &mut read => {
+                    read.map_err(|e| e.to_string())?;
+                    None
+                }
+                status = child.wait() => {
+                    let status = status.map_err(|e| e.to_string())?;
+                    // Whatever the command left running would keep its output open.
+                    group.kill();
+                    tokio::time::timeout(Duration::from_secs(1), &mut read)
+                        .await
+                        .map_err(|_| "its output stayed open after it exited".to_owned())?
+                        .map_err(|e| e.to_string())?;
+                    Some(status)
+                }
+            }
+        };
         if out.len() as u64 > MAX_BYTES {
-            let _ = child.start_kill();
             return Err("The report publication exceeds 16 MiB.".to_owned());
         }
-        let status = child.wait().await.map_err(|e| e.to_string())?;
+        let status = match exited {
+            Some(status) => status,
+            None => child.wait().await.map_err(|e| e.to_string())?,
+        };
         Ok::<_, String>((status, out))
     };
     let outcome = tokio::time::timeout(PROCESS_TIMEOUT, work).await;
+    group.kill();
     let (status, out) = match outcome {
         Ok(Ok(result)) => result,
         Ok(Err(e)) => {
@@ -179,7 +200,6 @@ async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
             return Err(e);
         }
         Err(_) => {
-            let _ = child.start_kill();
             errors.abort();
             return Err(format!("timed out after {}s", PROCESS_TIMEOUT.as_secs()));
         }
@@ -201,6 +221,51 @@ async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
         return Err(format!("exited with {status}: {line}"));
     }
     Ok(out)
+}
+
+/// Clear the environment but for `BASE_ENV` and `keep`, pipe the output, and give the command
+/// its own process group, so whatever it starts is killed with it (`Group`).
+fn confine(command: &mut Command, keep: &[String]) {
+    command.env_clear();
+    for name in BASE_ENV
+        .iter()
+        .copied()
+        .chain(keep.iter().map(String::as_str))
+    {
+        if let Some(value) = std::env::var_os(name) {
+            command.env(name, value);
+        }
+    }
+    command
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(unix)]
+    command.process_group(0);
+}
+
+/// A command's process group, killed when the read ends however it ends (done, failed, timed
+/// out or cancelled): a source is read, not run, so nothing it started may outlive the read.
+struct Group(Option<u32>);
+
+impl Group {
+    fn kill(&self) {
+        #[cfg(unix)]
+        if let Some(pid) = self
+            .0
+            .and_then(|id| rustix::process::Pid::from_raw(id as i32))
+        {
+            let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+        }
+    }
+}
+
+impl Drop for Group {
+    fn drop(&mut self) {
+        self.kill();
+    }
 }
 
 /// A custom storage adapter: the command prints the publication on standard output.
@@ -307,7 +372,7 @@ async fn git(source: &Source, root: &Path, state_dir: &Path) -> Result<Fetched, 
 
 /// A key as a directory name of fixed length that no other key shares (`a/b` and `a_b` stay
 /// apart, and a long key still fits a file name).
-fn hex(key: &str) -> String {
+pub(super) fn hex(key: &str) -> String {
     use sha2::Digest;
     sha2::Sha256::digest(key.as_bytes())
         .iter()

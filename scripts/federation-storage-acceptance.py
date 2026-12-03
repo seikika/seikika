@@ -7,11 +7,12 @@ script runs all of it for real (Postgres 16, OpenFGA, four `seikika serve` proce
 the adapters) and checks the edges of authorization, freshness, accuracy, performance and
 operations. Each case prints PASS or FAIL with what it measured; any FAIL exits 1.
 
-Needs: target/debug/seikika (cargo build -p seikika-cli), Postgres 16 binaries (PGBIN, default
+Needs: target/debug/seikika (cargo build -p seikika-cli; SEIKIKA_BIN names another build), Postgres 16 binaries (PGBIN, default
 /usr/lib/postgresql/16/bin), SEIKIKA_OPENFGA_BIN, git and python3. Ports 18081-18085 must be free.
 """
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -29,7 +30,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BIN = ROOT / "target" / "debug" / "seikika"
+BIN = Path(os.environ.get("SEIKIKA_BIN", ROOT / "target" / "debug" / "seikika"))
 PGBIN = Path(os.environ.get("PGBIN", "/usr/lib/postgresql/16/bin"))
 PORTS = {"payments": 18081, "data": 18082, "division": 18083, "company": 18084, "fleet": 18085}
 RUNAS = ["runuser", "-u", "postgres", "--"] if os.geteuid() == 0 else []
@@ -49,6 +50,7 @@ def case(name, layer):
     """Run a case function, record PASS/FAIL with its measurements."""
 
     def wrap(fn):
+        @functools.wraps(fn)
         def run(*args):
             started = time.monotonic()
             try:
@@ -121,7 +123,11 @@ class World:
         self.procs = {}
         self.tokens = {u: token() for u in [
             "pay-admin", "alice", "division-reader", "company-reader", "data-admin",
-            "div-admin", "cto", "dana", "erin", "gitlab", "idp"]}
+            "div-admin", "cto", "dana", "erin", "gitlab", "idp", "lapsed-reader"]}
+        # The division reads payments with a token limited to the report that expires in three
+        # days, so the division warns; one more token already expired.
+        self.limits = {"division-reader": f";scope=report:read;expires={now_rfc3339(3 * 86400)}",
+                       "lapsed-reader": f";scope=report:read;expires={now_rfc3339(-60)}"}
         self.pg_port = None
 
     # --- processes -----------------------------------------------------------------------------
@@ -152,7 +158,7 @@ class World:
                               text=True).stdout
 
     def pats(self, *users):
-        return ",".join(f"{u}={self.tokens[u]}" for u in users)
+        return ",".join(f"{u}={self.tokens[u]}{self.limits.get(u, '')}" for u in users)
 
     def serve(self, name, env, args=(), fixtures=False):
         log = open(self.work / f"{name}.log", "ab")
@@ -234,7 +240,7 @@ class World:
         (bucket / "report.json").write_bytes(self.offline_report("ml"))
         # Payments: Postgres and OpenFGA on the tuple view.
         self.serve("payments", {"DATABASE_URL": self.db_url(), "SEIKIKA_PATS": self.pats(
-            "pay-admin", "alice", "division-reader")})
+            "pay-admin", "alice", "division-reader", "lapsed-reader")})
         self.ingest("payments", "idp", [self.group("payments", ["alice"])])
         self.ingest("payments", "gitlab", [
             self.project("pay/checkout", "payments", 92),
@@ -313,6 +319,34 @@ def reader_cannot_write(w):
     refresh = http("POST", f"{url}/v1/entities/service:pay~1checkout/refresh", reader)[0]
     assert put in (403, 404, 405) and ingest == 401, (put, ingest, refresh)
     return f"native write {put}, ingest {ingest}, refresh {refresh}"
+
+
+@case("a scoped read token reads the report only, names its expiry, and the parent warns before it lapses", "auth")
+def scoped_token(w):
+    url = f"http://127.0.0.1:{PORTS['payments']}"
+    reader, lapsed = w.tokens["division-reader"], w.tokens["lapsed-reader"]
+    status, headers, _ = http("GET", f"{url}/v1/views/report?partial=true", reader)
+    expires = headers.get("seikika-token-expires")
+    assert status == 200 and expires, (status, headers)
+    elsewhere = {path: http("GET", f"{url}{path}", reader) for path in (
+        "/v1/entities/service:pay~1checkout", "/v1/entities/service:pay~1checkout/graph", "/v1/views/home",
+        "/v1/scorecards")}
+    elsewhere["/mcp"] = http("POST", f"{url}/mcp", reader, json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(), {"content-type": "application/json"})
+    for path, (code, _, body) in elsewhere.items():
+        assert code == 403 and b"insufficient-scope" in body, (path, code, body[:200])
+    code, _, body = http("GET", f"{url}/v1/views/report", lapsed)
+    assert code == 401 and b"token-expired" in body, (code, body[:200])
+    created = subprocess.run([BIN, "token", "create", "--user", "division", "--scope", "report:read",
+                              "--expires-in", "1h", "--database-url", w.db_url()], capture_output=True, text=True)
+    assert created.returncode == 0, f"token create: {created.stderr.strip()}"
+    issued = created.stdout.split()[-1]
+    stored = [http("GET", f"{url}{path}", issued)[0] for path in ("/v1/views/report", "/v1/views/home")]
+    assert stored == [200, 403], f"a stored report:read token: {stored}"
+    source = child(report("division", w.tokens["div-admin"])[0], "payments")["source"]
+    assert source.get("tokenExpires") == expires and "expires" in source.get("warning", ""), source
+    return (f"report 200 (expires {expires}); {len(elsewhere)} other reads and MCP 403 insufficient-scope; lapsed token 401 "
+            f"token-expired; a stored scoped token: report {stored[0]}, home {stored[1]}; the division warns: {source['warning']!r}")
 
 
 @case("a child that revokes the company's reader takes its data back; the other sources stay", "auth")
@@ -471,6 +505,30 @@ def memory_reset(w):
     return f"epoch {before['epoch'][:20]}… → {after['epoch'][:20]}…, resets {after['resets']}, no error"
 
 
+@case("a parent killed while its child is down comes back with the child's last publication", "operations")
+def parent_restart(w):
+    division = {"PAYMENTS_READ_TOKEN": w.tokens["division-reader"], "SEIKIKA_PATS": w.pats("div-admin", "company-reader")}
+    before = child(report("division", w.tokens["div-admin"])[0], "payments")
+    w.stop("payments")
+    w.stop("division", signal.SIGKILL)
+    started = time.monotonic()
+    w.serve("division", division)
+    back = wait(lambda: (lambda c: c if c["source"].get("error") else None)(
+        child(report("division", w.tokens["div-admin"])[0], "payments")), 20, what="the outage seen after restart")
+    served_in = time.monotonic() - started
+    assert back.get("digest") == before["digest"] and back.get("report") == before["report"], back.get("error")
+    assert back["source"]["inputVersion"] == before["source"]["inputVersion"], back["source"]
+    remembered = list((w.work / "state" / "division").rglob("publications/*"))
+    w.serve("payments", {"DATABASE_URL": w.db_url(), "SEIKIKA_PATS": w.pats(
+        "pay-admin", "alice", "division-reader", "lapsed-reader")})
+    up = wait(lambda: (lambda c: c if not c["source"].get("error") else None)(
+        child(report("division", w.tokens["div-admin"])[0], "payments")), 30, what="payments recovered")
+    assert not up["source"].get("resets"), up["source"]
+    return (f"after SIGKILL and restart, the division served payments' input version "
+            f"{back['source']['inputVersion']} from {len(remembered)} remembered file(s) within {served_in:.1f}s, "
+            f"with the error {back['source']['error']!r}; recovered with no reset")
+
+
 @case("restoring Postgres from a backup in place is refused as a rollback until it catches up", "accuracy")
 def pg_restore(w):
     dump = w.work / "payments.sql"
@@ -483,7 +541,7 @@ def pg_restore(w):
     w.stop("payments")
     w.psql("payments", "DROP SCHEMA seikika CASCADE")
     subprocess.run(["psql", w.db_url(), "-q", "-f", dump], check=True, capture_output=True)
-    w.serve("payments", {"DATABASE_URL": w.db_url(), "SEIKIKA_PATS": w.pats("pay-admin", "alice", "division-reader")})
+    w.serve("payments", {"DATABASE_URL": w.db_url(), "SEIKIKA_PATS": w.pats("pay-admin", "alice", "division-reader", "lapsed-reader")})
     refused = wait(lambda: (lambda s: s if "rewound" in s.get("error", "") else None)(
         child(report("division", w.tokens["div-admin"])[0], "payments")["source"]), 30, what="a rewound error")
     assert refused["inputVersion"] == newer["inputVersion"], refused
@@ -541,6 +599,30 @@ def synthetic(base, portal, services):
 PROBE = ("import os, json; leaked = [k for k in ('DIVISION_READ_TOKEN', 'SEIKIKA_PATS', 'SEIKIKA_CONNECTOR_TOKENS') "
          "if k in os.environ]; print(json.dumps({'portal': 'probe', 'leaked': leaked, "
          "'declared': os.environ.get('PROBE_ALLOWED'), 'catalog': {}, 'scorecards': {}, 'scores': {}}))")
+
+
+@case("a summary read names each child without its report; the full report is one read away", "performance")
+def summary_read(w):
+    url = f"http://127.0.0.1:{PORTS['company']}/v1/views/report"
+    cto = w.tokens["cto"]
+    _, _, full = http("GET", f"{url}?partial=true", cto)
+    status, headers, short = http("GET", f"{url}?partial=true&children=summary", cto)
+    assert status == 200, status
+    summary = json.loads(short)
+    for entry in summary["children"]:
+        assert "report" not in entry and entry["summary"].get("publication"), entry
+    again = http("GET", f"{url}?partial=true&children=summary", cto, headers={"If-None-Match": headers["etag"]})[0]
+    assert again == 304, again
+    whole = child(json.loads(full), "division")
+    status, _, one = http("GET", f"{url}/children/division", cto)
+    assert status == 200 and json.loads(one)["digest"] == whole["digest"], (status, one[:200])
+    hidden = http("GET", f"{url}/children/data", w.tokens["erin"])[0]
+    assert hidden == 404, f"erin, outside data-leads, read the data child: {hidden}"
+    bad = http("GET", f"{url}?children=some", cto)[0]
+    assert bad == 400, bad
+    return (f"full {len(full):,} bytes, summary {len(short):,} bytes ({len(summary['children'])} children), "
+            f"304 when unchanged; children/division {len(one):,} bytes with the same digest; "
+            f"a child outside erin's audience is 404")
 
 
 @case("sixty large children of every transport: read, composed and served", "performance")
@@ -604,18 +686,21 @@ def oversize(w):
     return entry["source"]["error"]
 
 
-@case("when Postgres stops, the division keeps payments' last publication and recovers after", "operations")
+@case("when Postgres stops, payments answers 503 at once and the division keeps its last publication", "operations")
 def pg_outage(w):
     before = child(report("division", w.tokens["div-admin"])[0], "payments")
     w.pg("stop")
     try:  # Postgres comes back even if this case fails, so the cases after it don't fail too
         t = time.monotonic()
         try:
-            answer = http("GET", f"http://127.0.0.1:{PORTS['payments']}/v1/views/report?partial=true",
-                          w.tokens["alice"], timeout=5)[0]
+            answer, headers, _ = http("GET", f"http://127.0.0.1:{PORTS['payments']}/v1/views/report?partial=true",
+                                      w.tokens["alice"], timeout=10)
+            retry = {k.lower(): v for k, v in headers.items()}.get("retry-after")
         except OSError as e:
-            answer = f"no answer ({type(e).__name__})"
+            answer, retry = f"no answer ({type(e).__name__})", None
         waited = time.monotonic() - t
+        assert answer == 503 and retry and waited < 4, \
+            f"payments answered {answer} (Retry-After {retry}) after {waited:.1f}s, not a prompt 503"
         during = wait(lambda: (lambda c: c if c["source"].get("error") else None)(
             child(report("division", w.tokens["div-admin"])[0], "payments")), 40, what="an error on payments")
         assert during["report"] == before["report"], "the division dropped the last publication"
@@ -624,7 +709,7 @@ def pg_outage(w):
     w.ingest("payments", "gitlab", [w.project("pay/after-outage", "payments", 90)])
     wait(lambda: "service:pay/after-outage" in nested_services(
         child(report("division", w.tokens["div-admin"])[0], "payments")), 40, what="recovery")
-    return (f"payments during the outage: {answer} after {waited:.1f}s; the division kept its last "
+    return (f"payments during the outage: {answer} with Retry-After {retry} after {waited:.1f}s; the division kept its last "
             f"publication with error {during['source']['error'][:60]!r}, then recovered")
 
 
@@ -643,6 +728,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--keep", action="store_true", help="keep the work directory")
     parser.add_argument("--out", type=Path, help="write the results as JSON")
+    parser.add_argument("--only", help="comma-separated case functions to run, e.g. pg_outage,fan_out")
     args = parser.parse_args()
     missing = [p for p in PORTS.values() if not free(p)]
     if missing:
@@ -655,11 +741,12 @@ def main():
         t0 = time.monotonic()
         world.setup()
         print(f"setup: 4 servers, Postgres, OpenFGA, git and two adapters in {time.monotonic() - t0:.1f}s", flush=True)
-        for run in [child_ceiling, details_redacted, parent_audience, reader_cannot_write, child_revokes,
+        for run in [child_ceiling, details_redacted, parent_audience, reader_cannot_write, scoped_token, child_revokes,
                     parent_revokes, offline_public, insecure_url, propagation, git_commit, watermark, stale,
-                    store_kinds, conditional, child_down, git_rewind, memory_reset, bad_object, oversize,
-                    pg_restore, pg_outage, adapter_crash, fan_out]:
-            run(world)
+                    store_kinds, conditional, child_down, git_rewind, memory_reset, parent_restart, bad_object, oversize,
+                    pg_restore, pg_outage, adapter_crash, summary_read, fan_out]:
+            if not args.only or run.__name__ in args.only.split(","):
+                run(world)
     finally:
         world.close()
         if args.keep:

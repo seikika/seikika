@@ -5086,6 +5086,9 @@
       "doc:docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8X0H9P09W6332VHGZZ5RQXN.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5498,6 +5501,9 @@
         "level": "silver"
       },
       "doc:experiments/durable-schema/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/federation-load/README.md": {
         "level": "silver"
       },
       "doc:experiments/file-size-authoring/README.md": {
@@ -5950,6 +5956,9 @@
         "level": "gold"
       },
       "example:experiments/durable-schema/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/federation-load/README.md": {
         "level": "gold"
       },
       "example:experiments/file-size-authoring/README.md": {

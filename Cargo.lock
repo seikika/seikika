@@ -2551,6 +2551,7 @@ dependencies = [
  "opentelemetry",
  "opentelemetry_sdk",
  "reqwest",
+ "rustix",
  "seikika-authz",
  "seikika-connect",
  "seikika-derive",

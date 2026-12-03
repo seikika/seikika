@@ -10,6 +10,7 @@ pub use seikika_model::artifacts;
 pub mod assess;
 pub mod confine;
 pub mod connectors;
+pub mod decisions;
 pub mod http_trace;
 pub mod mcp;
 mod public_catalog;
@@ -17,6 +18,7 @@ pub mod reads;
 mod rebellion;
 pub mod report;
 pub mod routes;
+pub mod scope;
 pub mod state;
 pub mod ui;
 

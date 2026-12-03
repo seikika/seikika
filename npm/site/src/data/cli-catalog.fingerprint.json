@@ -1499,6 +1499,16 @@
           "positional": false
         },
         {
+          "name": "scope",
+          "long": "scope",
+          "positional": false
+        },
+        {
+          "name": "expires_in",
+          "long": "expires-in",
+          "positional": false
+        },
+        {
           "name": "database_url",
           "long": "database-url",
           "positional": false

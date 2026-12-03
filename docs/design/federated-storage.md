@@ -1,6 +1,6 @@
 # Federated Storage: Layers That Keep Their Own Data
 
-*Status: built (D01M8WVY9E7G9NKSNS232FAKY7T). This document is about the box: how Seikika
+*Status: built (D01M8WVY9E7G9NKSNS232FAKY7T; load fixes D01M8X0H9P09W6332VHGZZ5RQXN). This document is about the box: how Seikika
 remembers inputs, carries publications between portals and reports how fresh they are. It adds no
 tool.*
 
@@ -21,12 +21,19 @@ by the other.
 | Who sees what? | **Effective visibility = child ceiling ∩ parent audience.** The child shapes its report for the principal behind the parent's token; the parent's `audience` (public, members, a group, admins) decides which of its own viewers see that source (§6). |
 | How is it kept fresh? | Each source refreshes on its own interval (`refresh`, default 60s) with conditional reads, so an unchanged child costs a 304. Every publication carries `asOf`; a parent's `asOf` is the oldest below it that the viewer can see, and `maxStaleness` marks old data stale even when the read just succeeded (§7). |
 | How is it kept accurate? | A parent refuses a publication that goes back: an older input version in the same store **epoch**, or a git commit that does not descend from the one it accepted. A new epoch is a reset, counted and shown. A `digest` pins exact bytes. A failed read keeps the last good publication and says why; a 401 or 403 withdraws it (§7). |
-| Did we test it? | `scripts/federation-storage-acceptance.py` builds a six-portal company over Postgres, SQLite through an adapter, memory, a git repository and a bucket, then runs 23 cases on auth, freshness, accuracy, performance and operations. All pass (§9). |
+| Did we test it? | `scripts/federation-storage-acceptance.py` builds a six-portal company over Postgres, SQLite through an adapter, memory, a git repository and a bucket, then runs 26 cases on auth, freshness, accuracy, performance and operations. All pass (§9). A load experiment holds it to ten bars set before the first run: seven pass (§9.1). |
 
-What is left: the parent serves the whole nested tree on every read, which is fine at 60 large
-children but grows with them; a Postgres-backed child stops answering reads while its database
-is down instead of answering 503; a parent's memory of what it accepted is lost when it restarts;
-and read tokens have neither scopes nor expiry (§10).
+Load testing found five limits, and the fixes for them are built (D01M8X0H9P09W6332VHGZZ5RQXN):
+- a child whose Postgres is down answers 503 with `Retry-After` within about 2 s;
+- a parent remembers what it accepted across a restart;
+- an unchanged report costs a 304 that is never built, and summaries are one query away;
+- a parent's read token can be limited to the report and can expire;
+- a command source's whole process group is killed.
+
+Under load, seven of ten pre-registered bars pass, up from four. The three that fail measure the
+bar's own flaws, shown by diagnostics (§9.1). What is left (§10): the propagation delay is the sum
+of the refresh intervals, command and git sources trust their bytes, and the first read of a new
+snapshot costs one authorization check per entity.
 
 ## 2. How data moves today
 
@@ -166,6 +173,25 @@ than loopback (`source.insecure`).
 at a time. `seikika report` reads the sources once, and only the public ones (an offline report
 has no viewer to check an audience against, so it neither publishes nor fetches the rest).
 
+A command runs in its own process group. When the read ends, the group is killed, so a process
+the command left behind neither outlives the read nor holds its output open.
+
+**Conditional reads cost nothing to build.** The report's ETag hashes what the body is made of:
+- the snapshot, store epoch and policy;
+- the viewer, their groups and what they may see of each entity;
+- the federation status;
+- each visible source's entry, with its digest in place of its report;
+- the decisions and their rollup, worked out from child reports read in place.
+
+A matching `If-None-Match` is answered 304 before any child report is copied or serialized. A
+wide parent (60 children, 9.6 MB) answers it in 1.47 ms at p95 under 16 connections, against
+681 ms when the tag was a hash of the body (§9.1).
+
+**Summaries are opt-in.** `?children=summary` returns each child's entry and its `publication`
+block without the report (12.7 kB → 3.3 kB for the company). `/v1/views/report/children/{key}`
+returns one child in full, under the same audience rule. The nested tree stays the default
+because the v1 report contract, the UI and parents of parents read it.
+
 ## 6. Permissions over the graph
 
 ### 6.1 What is built
@@ -206,9 +232,22 @@ company's reader, and the company shows the division source to that person.
 A child that is merely unreachable (network error, timeout, 5xx) does not withdraw anything: the
 parent keeps the last publication and says why. Refusal is a decision; an outage is not.
 
-**Reader tokens read.** The reader principal is a viewer in the child. Writes need connector
-tokens or admin rights: the measured reader got 404 on native writes and refresh, and 401 on
-ingest.
+**Reader tokens read the report and nothing else.** A parent's reader token is scoped to
+`report:read`, and expires:
+- **Stored tokens:** `seikika token create --scope report:read --expires-in 90d`.
+- **Static tokens:** `subject=token;scope=report:read;expires=<RFC 3339>` in `SEIKIKA_PATS`.
+
+Such a token authenticates only `GET`/`HEAD` on `/v1/views/report` and
+`/v1/views/report/children/{key}`. Anything else, MCP included, is 403 `insufficient-scope`
+(RFC 6750 §3.1), and an expired token is 401 `token-expired`.
+
+When the token store cannot be read (Postgres out of reach), the answer is 503
+`credentials-unavailable` rather than 401, so a parent keeps the last publication instead of
+withdrawing it.
+
+A response to an expiring token names the expiry in `seikika-token-expires`. The parent shows it
+as `source.tokenExpires`, with a `warning` from seven days before. Even an unscoped reader is
+only a viewer: writes need connector tokens or admin rights.
 
 ### 6.2 Options considered
 
@@ -251,9 +290,10 @@ sources can get a newer watermark, and it never leaks the age of a source the vi
 in payments after 0.57s, in the division after 2.02s and in the company after 2.86s with a 2s
 refresh per hop.
 
-**Conditional reads.** A report carries an ETag: the first 16 bytes of the SHA-256 of the body,
-which is shaped for the caller, so two principals get different ETags. An unchanged report
-answers 304 with no body (median 1.0 ms measured).
+**Conditional reads.** A report carries an ETag: the first 16 bytes of a SHA-256 over what the
+body is made of, including the caller (§5), so two principals get different ETags. An unchanged
+report answers 304 with no body (median 1.1 ms measured). A single child's report
+(`/v1/views/report/children/{key}`) carries a hash of its own body.
 
 ### 7.2 Accuracy
 
@@ -280,11 +320,13 @@ Each source's entry shows what the parent holds: transport, status, error, `acce
 | Concern | What happens |
 |---|---|
 | Child down | Parent keeps the last publication, marks the error, recovers on the next good read |
-| Parent restart | Path sources are read at start; the rest on their first tick. What the parent accepted before is forgotten, so the first read after a restart is accepted without the rewind check (§10) |
+| Parent restart | A served parent restores each source's accepted publication from `<state dir>/served/<portal>/publications/` (one metadata line, then the child's bytes; mode 0600, replaced by an atomic rename). It restores a file only if the digest matches, the source's identity (path, url, token variable, git, ref, command, env) is unchanged and any pinned digest still holds, so the rewind check survives the restart. Path sources are then read again; the rest on their first tick. A 401 or 403 deletes the file. Measured: a division killed with SIGKILL while payments was down served payments' last publication 0.8 s after restart |
+| Many readers of a new snapshot | Each snapshot caches its authorization decisions; with Postgres, only reads fenced to that snapshot and permission generation use them. The first read to miss a decision asks OpenFGA; concurrent reads of the same snapshot wait for that answer rather than asking again. A read that fails or is cancelled hands its tuples on |
+| Child's store down | A Postgres-backed child waits at most 2 s for a connection, then answers 503 with `Retry-After: 2`; the parent keeps the last publication with `HTTP 503 snapshot-not-ready` |
 | Adapter crash | Restarted on the next call; reads retried, writes not (§4) |
 | Command source | Runs in the manifest's directory with a cleared environment: in the 60-child test the probe saw none of the server's variables except the one it declared |
 | Remote git | One bare clone per source under the state directory, fetched each refresh |
-| Large trees | 60 children of 400 services (9.6 MB of publications) plus a remote git clone and a command source were all accepted 1.9s after start. The composed report is 7.4 MB, served in a median 660 ms, with the server at 374 MB RSS |
+| Large trees | 60 children of 400 services (9.6 MB of publications) plus a remote git clone and a command source were all accepted 1.7s after start. The composed report is 7.4 MB, served in a median 564 ms, with the server at 397 MB RSS; `?children=summary` serves the entries without the reports |
 
 To run the examples:
 
@@ -298,50 +340,78 @@ Python 3 and OpenFGA, and uses ports 18081–18085.
 
 ## 9. Measured results
 
-All 23 cases pass (five consecutive runs, the last two after the review fixes; timings below are from one run, and the 60-child median ranged 660–740 ms across them). The table lists each with what it measured.
+All 26 cases pass. The 23 cases of the first build passed five consecutive runs; the table below is from the run after the load fixes (D01M8X0H9P09W6332VHGZZ5RQXN), which added three cases and changed four results. The table lists each with what it measured.
 
 | Layer | Case | Result |
 |---|---|---|
 | auth | The child's policy is the ceiling | Owner sees 3 services; the division, even its admin, sees 2 |
 | auth | Owner-only rule details stay with the owner | The division sees the level without rules |
 | auth | The parent decides who sees each source | A member sees 2 sources, a data lead 3, the CTO 4; anonymous 401 |
-| auth | A read token can only read | Native write 404, ingest 401, refresh 404 |
+| auth | A read token can only read | Native write 403, ingest 401, refresh 403 |
+| auth | A scoped read token reads the report only, names its expiry, and the parent warns | Report 200; five other reads and MCP 403 `insufficient-scope`; a lapsed token 401 `token-expired`; a stored scoped token the same; the division warns three days ahead |
 | auth | A child that revokes the reader takes its data back | `HTTP 401 invalid-credentials`, publication withdrawn, three siblings untouched |
-| auth | A group change in the parent takes a source away | Gone from the person's view in 0.52s |
+| auth | A group change in the parent takes a source away | Gone from the person's view in 0.53s |
 | auth | An offline report carries and reads only public sources | One child; url, group and admin sources neither published nor fetched |
 | auth | A token over plain HTTP to another host | `seikika validate`: `source.insecure` |
-| freshness | Postgres change reaches division, then company | 0.57s, 2.02s, 2.86s (2s refresh per hop) |
-| freshness | A new git commit reaches the company | 2.10s |
+| freshness | Postgres change reaches division, then company | 0.56s, 2.01s, 2.74s (2s refresh per hop) |
+| freshness | A new git commit reaches the company | 2.12s |
 | freshness | The company's `asOf` is the oldest below it | Minimum over visible sources; a viewer with fewer sources gets their own minimum |
 | freshness | Old data is stale even when the read is fresh | Stale at 2h old with `maxStaleness: 1h`; fresh after the record was observed again |
 | operations | Each publication names its store | data `exec`, division `memory`, payments `postgres`, the two files none |
-| performance | An unchanged report costs a 304 | 3,447 bytes first, then 304 with no body, median 1.0 ms; ETag differs per principal |
+| performance | An unchanged report costs a 304 | 3,638 bytes first, then 304 with no body, median 1.1 ms; ETag differs per principal |
 | operations | A child that goes down | Last publication kept with the error; after restart the SQLite store kept its epoch at version 4 |
 | accuracy | Force-push back to an older commit | Refused as rewound; the newer report kept |
 | accuracy | A memory child restarts | Reset, `resets: 1`, no error |
+| operations | A parent killed while its child is down | After SIGKILL and restart, the division served payments' version 3 from one remembered file within 0.8s, with the child's error; recovered with no reset |
 | accuracy | A broken object in the bucket | `The report publication is invalid JSON.`; last good kept |
 | performance | An oversize publication | Refused at 16 MiB without reading the rest |
 | accuracy | Postgres restored in place from a backup | Kept version 6 while the child published 3; accepted 7 |
-| operations | Postgres stops under a served child | The child gave no answer within 5s; the division kept the last publication and recovered after |
+| operations | Postgres stops under a served child | Payments answered 503 with `Retry-After: 2` after 2.0s (before the fix: no answer within 5s); the division kept the last publication with `HTTP 503 snapshot-not-ready` and recovered after |
 | operations | The adapter process is killed | The next ingest landed in the same SQLite file |
-| performance | Sixty large children of every transport | Accepted in 1.9s; 7.4 MB composed report, median 660 ms, RSS 374 MB |
+| performance | A summary read | Full report 12,701 bytes, summary 3,253 bytes for four children, 304 when unchanged; one child 5,236 bytes with the same digest; a child outside the viewer's audience 404 |
+| performance | Sixty large children of every transport | Accepted in 1.7s; 7.4 MB composed report, median 564 ms, RSS 397 MB |
 
 Below the harness, `crates/seikika-store/tests/contract.rs` holds memory, the SQLite adapter and
 (with `SEIKIKA_TEST_DATABASE_URL`) Postgres to the same inputs and versions for one write script,
 and tests the adapter's restart and retry rules. `crates/seikika-api/src/report/publications/tests.rs`
 tests rewinds, resets, staleness, withdrawal, digest pins and audiences without a network.
 
+### 9.1 Under load
+
+`experiments/federation-load/load.py` drives the same company with oha and holds it to ten bars
+written before the first run ([results](../../experiments/federation-load/RESULTS.md)).
+
+| Bar | Before the load fixes | After |
+|---|---|---|
+| B1 `payments` report, p95 | 40.12 ms | 1.91 ms |
+| B4 wide parent, conditional read, p95 | 680.57 ms | 1.47 ms |
+| B7 `payments` p95 under 100 polling parents | 5,926 ms | 16.87 ms |
+| B8 slowest answer while Postgres is down | 15.02 s, client timeouts | 2.03 s, 503 with `Retry-After` |
+| B9 first 200 after Postgres returns | 12.53 s | 0.29 s |
+| Bars passed | 4 of 10 | 7 of 10 |
+
+The three that fail are published as failed:
+- **B5** is relative to B1, which got 21 times faster.
+- **B7** counts data older than `maxStaleness` as stale, though every read succeeded.
+- **B10** grows with the records its writer adds. With 20 records rewritten instead, no
+  server grew.
+
 ## 10. Limits and next steps
+
+The five limits of the first build are closed (D01M8X0H9P09W6332VHGZZ5RQXN): child summaries and
+cheap 304s, a 503 within 2 s while Postgres is down, persisted acceptance, scoped and expiring
+reader tokens, and process groups for commands.
 
 | Finding | Effect | Next step |
 |---|---|---|
-| A parent serves the whole nested tree on every read | Cost grows with the sum of children: 660 ms and 7.4 MB at 60 children of 400 services | Serve child summaries by default and the full report per child on request; parents of parents then read summaries |
-| A Postgres-backed child hangs reads while Postgres is down | Every read waits for a pool connection (sqlx's 30s default) before failing; a parent's read times out at 15s instead of getting a 503 | Set a short pool acquire timeout for reads and answer 503 with `Retry-After` |
-| A parent forgets what it accepted when it restarts | The first read after a restart is accepted without the rewind check | Persist each source's accepted epoch, version and commit under the state directory |
-| Read tokens have no scope or expiry | A leaked reader token reads until the child removes it | Scoped, expiring tokens for parent readers (a `report:read` scope) |
 | Every hop adds its refresh interval | Propagation through three layers is the sum of three intervals | Short intervals are cheap because of 304s; a push notification from child to parent is possible but would be the first runtime call up |
 | Command and git sources trust the bytes | A command can print anything | Pin a `digest` for staged artifacts; sign publications if a team needs provenance |
-| A command's descendants are not killed | A process the command leaves in the background outlives the read (Seikika stops waiting on its output after the read's deadline) | Run each command in its own process group and kill the group |
+| The first read of a new snapshot checks each entity | One OpenFGA check per entity shown, shared by concurrent readers: 0.3–0.6 s for about 600 services on the test machine | Warm the cache for frequent readers on publication, or check only the entities a page shows |
+| Summaries are opt-in | A parent of parents still reads the full nested tree | Make `?children=summary` the default in a v2 report contract |
+| A failing authorizer is asked again one reader at a time | When checks fail, the readers waiting on them take turns asking again, so the last of N readers waits about N failures. Failures of the local OpenFGA are usually immediate | Hand the failure to the waiting reads for one round |
+| The state directory is trusted | A remembered publication's digest catches damage, not forgery: whoever can write the state directory can plant a publication for an unpinned source | Keep the directory owned by the server's user; pin a `digest` where provenance matters |
+| A command's descendant can leave its group | A process that calls `setsid` escapes the group kill | Run command sources in a container or a cgroup where that matters |
+| Three load bars fail as written (B5, B7, B10) | The diagnostics show the bars' flaws, not a leak or a regression | Write the next bars with an absolute B5, a writer during B7 and fixed records for B10, before running them |
 
 ## Sources
 
@@ -355,6 +425,10 @@ tests rewinds, resets, staleness, withdrawal, digest pins and audiences without 
 - `scripts/federation-storage-acceptance.py`: the integration cases.
 - [federation.md](./federation.md), [federation-inventory.md](./federation-inventory.md),
   [federated-actions.md](./federated-actions.md), [authorization.md](../authorization.md).
-- RFC 9110 §8.8.3 and §13.1.2 (ETag, If-None-Match), https://www.rfc-editor.org/rfc/rfc9110.
+- RFC 9110 §8.8.3 and §13.1.2 (ETag, If-None-Match), §10.2.3 (Retry-After),
+  https://www.rfc-editor.org/rfc/rfc9110.
+- RFC 6750 §3.1 (`insufficient_scope`, `invalid_token`), https://www.rfc-editor.org/rfc/rfc6750.
+- OpenFGA v1.22.1 `openfga run --help` (`--request-timeout`, default 3s), read from the binary.
+- `experiments/federation-load/`: the load bars, harness and results.
 - sqlx `PoolOptions::acquire_timeout` (default 30s), https://docs.rs/sqlx/latest/sqlx/pool/struct.PoolOptions.html
-  (secondary: read from the crate's documentation, not measured beyond the 5s probe).
+  (secondary: read from the crate's documentation; the 2 s bound Seikika sets is measured in §9).

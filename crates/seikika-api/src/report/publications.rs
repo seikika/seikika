@@ -19,6 +19,7 @@ use std::sync::RwLock;
 use std::time::Duration;
 
 mod fetch;
+mod memory;
 
 pub(crate) const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const DEFAULT_REFRESH: Duration = Duration::from_secs(60);
@@ -56,6 +57,10 @@ struct Source {
     attempted: u64,
     /// How many times the source's store started a new epoch while this parent watched.
     resets: u64,
+    /// When the child says the parent's read token expires (RFC 3339), if it does.
+    token_expires: Option<String>,
+    /// Where a served portal keeps what this source accepted ([`ReportPublications::remember`]).
+    memory: Option<PathBuf>,
 }
 
 /// Who is reading the parent's report, for each source's audience.
@@ -85,6 +90,8 @@ impl Viewer<'_> {
 pub struct ReportPublications {
     pub(super) root: Option<PathBuf>,
     sources: RwLock<Vec<Source>>,
+    /// Held while a remembered publication is written, so writes land in the order accepted.
+    writing: tokio::sync::Mutex<()>,
 }
 
 pub(crate) fn now() -> u64 {
@@ -117,28 +124,85 @@ impl ReportPublications {
                 error: None,
                 attempted: 0,
                 resets: 0,
+                token_expires: None,
+                memory: None,
             })
             .collect();
         let publications = Self {
             root: Some(root.to_owned()),
             sources: RwLock::new(sources),
+            writing: Default::default(),
         };
         let now = now();
         for source in publications.sources.write().unwrap().iter_mut() {
             if source.transport == Some(Transport::Path) {
-                let read = source
-                    .config
-                    .path
-                    .as_deref()
-                    .ok_or_else(|| "no path".to_owned())
-                    .and_then(|p| read(root, Path::new(p)).map_err(str::to_owned));
-                source.settle(
-                    read.map(|bytes| fetch::Fetched::Body(bytes, None, None)),
-                    now,
-                );
+                source.settle(staged(root, source), now);
             }
         }
         publications
+    }
+
+    /// Keep what each source accepts under `<state_dir>/publications`, and take back what was
+    /// kept before a restart: the rewind check and the last good copy outlive the process. A
+    /// staged file is read again against what was remembered. A served portal calls this once,
+    /// before its first refresh.
+    pub async fn remember(&self, state_dir: &Path) {
+        let dir = state_dir.join("publications");
+        let now = now();
+        let mut changes = Vec::new();
+        {
+            let mut sources = self.sources.write().unwrap();
+            for source in sources.iter_mut() {
+                let file = dir.join(fetch::hex(&source.key));
+                source.memory = Some(file.clone());
+                source.accepted = None;
+                source.error = None;
+                match memory::restore(source, &file) {
+                    Ok(Some((accepted, resets))) => {
+                        source.accepted = Some(accepted);
+                        source.resets = resets;
+                    }
+                    Ok(None) => {}
+                    Err(why) => {
+                        tracing::warn!(source = source.key, why, "remembered publication dropped");
+                        changes.push(memory::Change::Remove {
+                            file,
+                            key: source.key.clone(),
+                        });
+                    }
+                }
+                if let (Some(root), Some(Transport::Path)) = (&self.root, source.transport) {
+                    let read = staged(root, source);
+                    changes.extend(source.settle(read, now));
+                }
+            }
+        }
+        for change in changes {
+            self.persist(change).await;
+        }
+    }
+
+    /// Write or remove a remembered publication, unless a newer accept has already overtaken it.
+    async fn persist(&self, change: memory::Change) {
+        let _writing = self.writing.lock().await;
+        let current = self
+            .sources
+            .read()
+            .unwrap()
+            .iter()
+            .find(|s| s.key == change.key())
+            .is_some_and(|s| change.current(s));
+        if !current {
+            return;
+        }
+        let key = change.key().to_owned();
+        match tokio::task::spawn_blocking(move || change.apply()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                tracing::warn!(source = key, error = %e, "could not remember a publication")
+            }
+            Err(e) => tracing::warn!(source = key, error = %e, "could not remember a publication"),
+        }
     }
 
     /// The groups named by source audiences, which a server resolves for each caller.
@@ -191,27 +255,37 @@ impl ReportPublications {
             let (root, dir, permit) = (root.clone(), state_dir.to_owned(), semaphore.clone());
             reads.spawn(async move {
                 let _permit = permit.acquire_owned().await;
-                let fetched = fetch::fetch(&source, &root, &dir).await;
-                (index, fetched)
+                let (fetched, expires) = fetch::fetch(&source, &root, &dir).await;
+                (index, fetched, expires)
             });
         }
         let mut count = 0;
         while let Some(joined) = reads.join_next().await {
-            let Ok((index, fetched)) = joined else {
+            let Ok((index, fetched, expires)) = joined else {
                 continue;
             };
             count += 1;
-            if let Some(source) = self.sources.write().unwrap().get_mut(index) {
-                source.settle(fetched, now);
+            let change = self
+                .sources
+                .write()
+                .unwrap()
+                .get_mut(index)
+                .and_then(|source| {
+                    if fetched.is_ok() {
+                        source.token_expires = expires;
+                    }
+                    source.settle(fetched, now)
+                });
+            if let Some(change) = change {
+                self.persist(change).await;
             }
         }
         count
     }
 
-    /// Add the publications this viewer may see to a report's children. An explicit source owns
-    /// its key even while it is unavailable.
-    pub(super) fn append(&self, children: &mut Vec<Value>, viewer: &Viewer<'_>) {
-        let now = now();
+    /// Add the publications this viewer may see to a report's children, as of `now`. An
+    /// explicit source owns its key even while it is unavailable.
+    pub(super) fn append(&self, children: &mut Vec<Value>, viewer: &Viewer<'_>, now: u64) {
         for source in self.sources.read().unwrap().iter() {
             if viewer.sees(&source.audience) {
                 children.retain(|child| child["key"] != source.key.as_str());
@@ -219,28 +293,69 @@ impl ReportPublications {
             }
         }
     }
+
+    /// The entry of the source with this key, with its report, if this viewer may see it.
+    pub(super) fn visible_entry(&self, key: &str, viewer: &Viewer<'_>, now: u64) -> Option<Value> {
+        let sources = self.sources.read().unwrap();
+        let source = sources.iter().find(|s| s.key == key)?;
+        viewer.sees(&source.audience).then(|| source.entry(now))
+    }
+
+    /// Call `f` with each source this viewer may see, as its entry without the report (the
+    /// digest stands for it) and the report itself, borrowed rather than copied.
+    pub(super) fn with_visible<R>(
+        &self,
+        viewer: &Viewer<'_>,
+        now: u64,
+        f: impl FnOnce(&[(Value, Option<&Value>)]) -> R,
+    ) -> R {
+        let sources = self.sources.read().unwrap();
+        let visible: Vec<_> = sources
+            .iter()
+            .filter(|s| viewer.sees(&s.audience))
+            .map(|s| (s.entry_meta(now), s.accepted.as_ref().map(|a| &a.report)))
+            .collect();
+        f(&visible)
+    }
 }
 
 impl Source {
     /// Accept a read, or record why not, keeping the last accepted publication either way.
-    fn settle(&mut self, fetched: Result<fetch::Fetched, String>, now: u64) {
+    /// Returns the change to what this source remembers, if it remembers and anything changed.
+    fn settle(
+        &mut self,
+        fetched: Result<fetch::Fetched, String>,
+        now: u64,
+    ) -> Option<memory::Change> {
         self.attempted = now;
         let outcome = fetched.and_then(|f| self.accept(f, now));
         match outcome {
-            Ok(()) => self.error = None,
+            Ok(accepted) => {
+                self.error = None;
+                accepted.and_then(|bytes| memory::record(self, &bytes))
+            }
             Err(error) => {
                 tracing::warn!(source = self.key, error, "report publication not accepted");
+                self.error = Some(error);
                 // The child refused this reader: it no longer lets the parent see what it once
-                // published, so the parent stops showing it. Other failures keep the last copy.
+                // published, so the parent stops showing it, and forgets it. Other failures keep
+                // the last copy.
+                let error = self.error.as_deref().unwrap_or_default();
                 if error.starts_with("HTTP 401") || error.starts_with("HTTP 403") {
                     self.accepted = None;
+                    return self.memory.clone().map(|file| memory::Change::Remove {
+                        file,
+                        key: self.key.clone(),
+                    });
                 }
-                self.error = Some(error);
+                None
             }
         }
     }
 
-    fn accept(&mut self, fetched: fetch::Fetched, now: u64) -> Result<(), String> {
+    /// Take a read in place of the last publication, unless it is unchanged or goes back in
+    /// time. Returns the bytes of a newly accepted publication.
+    fn accept(&mut self, fetched: fetch::Fetched, now: u64) -> Result<Option<Vec<u8>>, String> {
         let (bytes, etag, commit) = match fetched {
             fetch::Fetched::NotModified => {
                 let accepted = self
@@ -248,7 +363,7 @@ impl Source {
                     .as_mut()
                     .ok_or("the source answered 304 to a first read")?;
                 accepted.confirmed_at = now;
-                return Ok(());
+                return Ok(None);
             }
             fetch::Fetched::Body(bytes, etag, commit) => (bytes, etag, commit),
         };
@@ -268,7 +383,7 @@ impl Source {
                 let accepted = self.accepted.as_mut().expect("checked");
                 accepted.confirmed_at = now;
                 accepted.etag = etag;
-                return Ok(());
+                return Ok(None);
             }
             match (&previous.epoch, &epoch, previous.version, version) {
                 (Some(a), Some(b), Some(old), Some(new)) if a == b && new < old => {
@@ -291,7 +406,7 @@ impl Source {
             epoch,
             version,
         });
-        Ok(())
+        Ok(Some(bytes))
     }
 
     /// `fresh`, `stale` (older than `maxStaleness`, by its data or by its last confirmation) or
@@ -318,6 +433,16 @@ impl Source {
     /// The child entry a report carries. Only values that change with the data are included,
     /// so the report (and its ETag) stays the same between reads that confirm it.
     fn entry(&self, now: u64) -> Value {
+        let mut entry = self.entry_meta(now);
+        if let Some(a) = &self.accepted {
+            entry["report"] = a.report.clone();
+        }
+        entry
+    }
+
+    /// [`Self::entry`] without the report: everything else about the source, with the digest
+    /// that identifies the report.
+    fn entry_meta(&self, now: u64) -> Value {
         let mut entry = json!({"key": self.key, "title": self.config.title});
         let mut source = json!({
             "transport": self.transport.map(Transport::name),
@@ -331,6 +456,14 @@ impl Source {
         }
         if self.resets > 0 {
             source["resets"] = json!(self.resets);
+        }
+        if let Some(at) = &self.token_expires {
+            source["tokenExpires"] = json!(at);
+            if seikika_authz::authn::unix_seconds(at).is_some_and(|at| at <= now + TOKEN_WARNING) {
+                source["warning"] = json!(format!(
+                    "the read token for this source expires at {at}; issue a new one"
+                ));
+            }
         }
         match &self.accepted {
             Some(a) => {
@@ -347,7 +480,6 @@ impl Source {
                     }
                 }
                 entry["digest"] = json!(a.digest);
-                entry["report"] = a.report.clone();
             }
             None => {
                 entry["error"] = json!(self.error.as_deref().unwrap_or("not read yet"));
@@ -357,6 +489,20 @@ impl Source {
         entry
     }
 }
+
+/// A staged file's read, as the transports' reads are settled.
+fn staged(root: &Path, source: &Source) -> Result<fetch::Fetched, String> {
+    source
+        .config
+        .path
+        .as_deref()
+        .ok_or_else(|| "no path".to_owned())
+        .and_then(|p| read(root, Path::new(p)).map_err(str::to_owned))
+        .map(|bytes| fetch::Fetched::Body(bytes, None, None))
+}
+
+/// How long before a read token expires its source warns (seven days).
+const TOKEN_WARNING: u64 = 7 * 86_400;
 
 /// Size, shape and digest checks every transport shares. Child actions are removed here: a
 /// parent offers a child's actions only through the federated-actions path.

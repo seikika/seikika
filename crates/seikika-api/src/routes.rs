@@ -51,6 +51,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/v1/views/home", get(crate::reads::view_home))
         .route("/v1/views/report", get(crate::report::view))
+        .route(
+            "/v1/views/report/children/{key}",
+            get(crate::report::view_child),
+        )
         .route("/v1/views/entity/{id}", get(crate::reads::view_entity))
         .route(
             "/v1/views/scorecard/{name}",
@@ -91,12 +95,19 @@ pub fn router(state: Arc<AppState>) -> Router {
             state.clone(),
             coherent_read,
         ))
+        .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
 }
 
+use crate::state::Revision;
+
+/// How many times a read that races a publication is tried before it is refused with 503.
+const COHERENT_ATTEMPTS: usize = 4;
+
 /// Discard a protected read if publication changed while data and permissions were
-/// being read. MCP data tools go through this same REST router.
+/// being read, and build it again on the new snapshot. MCP data tools go through this same
+/// REST router.
 async fn coherent_read(
     State(s): S,
     req: axum::extract::Request,
@@ -124,11 +135,6 @@ async fn coherent_read(
                 .get("min_snapshot")
                 .and_then(|v| parse_min_snapshot(v))
         });
-    let snap = if let Some(version) = min {
-        s.wait_for(version, Duration::from_secs(10)).await
-    } else {
-        s.snapshot()
-    };
     let unavailable = || {
         problem(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -136,18 +142,46 @@ async fn coherent_read(
             "catalog and permissions are synchronizing; retry the read",
         )
     };
-    let Some(snap) = snap else {
-        return unavailable();
-    };
-    if !s.permission_revision_matches(&snap).await {
-        return unavailable();
+    // A read that races a publication is answered from the new snapshot rather than refused:
+    // the publication is moments from done, so wait for it (briefly) and read again. A GET has
+    // no body, so the request is rebuilt from its parts for each attempt.
+    let (parts, body) = req.into_parts();
+    let mut body = Some(body);
+    let mut published = s.current.subscribe();
+    let mut wait = Duration::from_millis(25);
+    for _ in 0..COHERENT_ATTEMPTS {
+        let snap = if let Some(version) = min {
+            s.wait_for(version, Duration::from_secs(10)).await
+        } else {
+            s.snapshot()
+        };
+        let Some(snap) = snap else {
+            return unavailable();
+        };
+        let mut revision = s.permission_revision(&snap).await;
+        if revision == Revision::Current {
+            let req = axum::extract::Request::from_parts(
+                parts.clone(),
+                body.take().unwrap_or_else(axum::body::Body::empty),
+            );
+            let fence = (snap.snapshot_id.clone(), snap.permission_generation);
+            let response = crate::access::FENCE
+                .scope(fence, next.clone().run(req))
+                .await;
+            revision = s.permission_revision(&snap).await;
+            if revision == Revision::Current {
+                return response;
+            }
+        }
+        // Postgres is out of reach: say so now (503 with Retry-After) rather than retry into it.
+        if revision == Revision::Unreachable {
+            return unavailable();
+        }
+        published.mark_unchanged();
+        let _ = tokio::time::timeout(wait, published.changed()).await;
+        wait *= 2;
     }
-    let response = next.run(req).await;
-    if s.permission_revision_matches(&snap).await {
-        response
-    } else {
-        unavailable()
-    }
+    unavailable()
 }
 
 pub(crate) fn synchronizing() -> Response {
@@ -167,6 +201,13 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/problem+json"),
     );
+    // A 503 is temporary (a snapshot still synchronizing, a database out of reach): say when to
+    // ask again (RFC 9110 §10.2.3), so a parent or a client backs off rather than hammering. A
+    // portal without an authorization model is misconfigured, and asking again won't help.
+    if status == StatusCode::SERVICE_UNAVAILABLE && code != "missing-authorization-model" {
+        r.headers_mut()
+            .insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
+    }
     r
 }
 
@@ -868,4 +909,117 @@ pub(crate) fn score_outcomes(shaped: serde_json::Map<String, Value>) -> Value {
         out.insert(card, json!({"level": c["level"], "rules": rules}));
     }
     Value::Object(out)
+}
+
+#[cfg(test)]
+mod coherent_read_tests {
+    use super::*;
+    use axum::body::Body;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tower::ServiceExt;
+
+    static NULL: Value = Value::Null;
+
+    /// Allows everything: the fence, not the answers, is under test.
+    struct Allow;
+
+    #[async_trait::async_trait]
+    impl seikika_authz::Authorizer for Allow {
+        async fn check(&self, _: &str, _: &str, _: &str) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn batch_check(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+            Ok(vec![true; checks.len()])
+        }
+        async fn list_objects(&self, _: &str, _: &str, _: &str) -> Result<Vec<String>, String> {
+            Ok(Vec::new())
+        }
+        fn model(&self) -> &Value {
+            &NULL
+        }
+        async fn sync_tuples(
+            &self,
+            _: &[seikika_authz::Tuple],
+            _: &[seikika_authz::Tuple],
+        ) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn published(id: &str) -> Arc<Published> {
+        Arc::new(Published {
+            snapshot_id: id.into(),
+            permission_generation: 0,
+            derived: Default::default(),
+            input_version: 1,
+            recompute: Default::default(),
+            published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
+            decisions: None,
+            by_field: Default::default(),
+        })
+    }
+
+    #[tokio::test]
+    async fn a_read_built_on_a_replaced_snapshot_is_built_again_on_the_new_one() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "kinds": [],
+        });
+        let state = crate::app_state_with(
+            serde_json::from_value(document.clone()).unwrap(),
+            &document,
+            Arc::new(seikika_store::SharedMem(Default::default())),
+            None,
+            Default::default(),
+            seikika_authz::authn::Authenticator::new(
+                seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
+                None,
+            ),
+            Some(Arc::new(Allow)),
+        );
+        state.current.send_replace(Some(published("1.old")));
+        // The first time through, the handler takes the snapshot, then waits while a newer one
+        // is published, and answers with what it took: a stale answer.
+        let (parked, on_parked) = tokio::sync::oneshot::channel();
+        let parked = Arc::new(Mutex::new(Some(parked)));
+        let go = Arc::new(tokio::sync::Notify::new());
+        let calls = Arc::new(AtomicUsize::new(0));
+        let handler = {
+            let (go, calls) = (go.clone(), calls.clone());
+            move |State(s): S| async move {
+                let p = s.snapshot().unwrap();
+                if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                    let _ = parked.lock().unwrap().take().unwrap().send(());
+                    go.notified().await;
+                }
+                p.snapshot_id.clone()
+            }
+        };
+        let app = Router::new()
+            .route("/v1/probe", get(handler))
+            .layer(axum::middleware::from_fn_with_state(
+                state.clone(),
+                coherent_read,
+            ))
+            .with_state(state.clone());
+        let request = axum::http::Request::get("/v1/probe")
+            .body(Body::empty())
+            .unwrap();
+        let read = tokio::spawn(app.oneshot(request));
+        on_parked.await.unwrap();
+        state.current.send_replace(Some(published("2.new")));
+        go.notify_one();
+        let response = read.await.unwrap().unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap();
+        assert_eq!(&body[..], b"2.new", "the answer built on 1.old was served");
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
 }

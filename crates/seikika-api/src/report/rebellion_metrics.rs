@@ -120,11 +120,12 @@ impl Inventory {
         }
     }
 
-    fn visit_children(&mut self, children: &[Value], now: u64) {
-        let mut pending: Vec<_> = children.iter().collect();
-        while let Some(child) = pending.pop() {
-            let report = &child["report"];
-            if !report.is_object() || !child["error"].is_null() {
+    /// Visit each child report and everything nested in it. A node is a child's report and
+    /// whether its entry carries an error.
+    fn visit<'a>(&mut self, nodes: impl IntoIterator<Item = (&'a Value, bool)>, now: u64) {
+        let mut pending: Vec<_> = nodes.into_iter().collect();
+        while let Some((report, error)) = pending.pop() {
+            if !report.is_object() || error {
                 self.missing += 1;
                 continue;
             }
@@ -135,7 +136,7 @@ impl Inventory {
             }
             for field in ["children", "sourceTree"] {
                 if let Some(nested) = report[field].as_array() {
-                    pending.extend(nested);
+                    pending.extend(nested.iter().map(node));
                 }
             }
         }
@@ -210,12 +211,26 @@ impl CaseMetrics {
     }
 }
 
+/// A child entry as a node to visit: its report, and whether the entry carries an error.
+pub(super) fn node(child: &Value) -> (&Value, bool) {
+    (&child["report"], !child["error"].is_null())
+}
+
 pub(super) fn rollup(local: Option<&Value>, children: &[Value], now: u64) -> Option<Value> {
+    rollup_nodes(local, children.iter().map(node), now)
+}
+
+/// [`rollup`] over child reports read in place, so a caller need not clone them into entries.
+pub(super) fn rollup_nodes<'a>(
+    local: Option<&Value>,
+    children: impl IntoIterator<Item = (&'a Value, bool)>,
+    now: u64,
+) -> Option<Value> {
     let mut inventory = Inventory::default();
     if let Some(section) = local.filter(|s| !s.is_null()) {
         inventory.read(section, now);
     }
-    inventory.visit_children(children, now);
+    inventory.visit(children, now);
     if !inventory.advertised {
         return None;
     }

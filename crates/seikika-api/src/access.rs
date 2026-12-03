@@ -20,6 +20,16 @@ pub struct Caller {
     pub admin: bool,
 }
 
+tokio::task_local! {
+    /// The snapshot (id and permission generation) a read was checked against before it ran, and
+    /// is checked against again after (`routes::coherent_read`). In a portal that shares Postgres,
+    /// the publication head only moves forward, so every authorization answer such a read gets
+    /// is one that snapshot's permissions give, and only such a read may use or keep the
+    /// snapshot's decisions. A read that raced a newer publication may keep a newer answer under
+    /// the old snapshot, but no later read can be fenced to that snapshot again.
+    pub(crate) static FENCE: (String, i64);
+}
+
 /// What a caller may see of one entity.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Visibility {
@@ -68,7 +78,27 @@ impl AppState {
             Err(AuthError::Invalid(m)) => {
                 return Err(problem(StatusCode::UNAUTHORIZED, "invalid-credentials", m));
             }
+            Err(AuthError::Expired(m)) => {
+                return Err(problem(StatusCode::UNAUTHORIZED, "token-expired", m));
+            }
+            // Not a refusal: a parent that read 401 here would withdraw a child's publication.
+            Err(AuthError::Unavailable(m)) => {
+                tracing::warn!(error = %m, "credentials could not be checked");
+                return Err(problem(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "credentials-unavailable",
+                    "the token store is out of reach; try again",
+                ));
+            }
         };
+        if !crate::scope::permits(&id.limits) {
+            let scope = id.limits.scope.map_or("", |s| s.name());
+            return Err(problem(
+                StatusCode::FORBIDDEN,
+                "insufficient-scope",
+                format!("this token is limited to {scope}"),
+            ));
+        }
         if self.authz.is_none()
             && !self.config.allow_unrestricted
             && (self.config.auth_mode != "dev"
@@ -146,7 +176,9 @@ impl AppState {
             .unwrap_or(false)
     }
 
-    /// Ask the authorizer, through the current snapshot's decisions when it keeps them.
+    /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A
+    /// portal that shares Postgres uses them only inside a read fenced to that same snapshot
+    /// ([`FENCE`]): its permissions can move on under it, and only the fence proves they had not.
     async fn decide(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
         let Some(authz) = &self.authz else {
             return Ok(vec![true; checks.len()]);
@@ -154,29 +186,26 @@ impl AppState {
         let p = self
             .snapshot()
             .ok_or("permission publication unavailable")?;
-        let Some(cache) = p.decisions.as_ref() else {
+        let fenced = || {
+            FENCE
+                .try_with(|(id, generation)| {
+                    *id == p.snapshot_id && *generation == p.permission_generation
+                })
+                .unwrap_or(false)
+        };
+        let Some(cache) = p
+            .decisions
+            .as_ref()
+            .filter(|_| self.pg.is_none() || fenced())
+        else {
             return authz.batch_check(checks).await;
         };
-        let mut out: Vec<Option<bool>> = checks.iter().map(|c| cache.get(c)).collect();
-        let misses: Vec<seikika_authz::Tuple> = checks
-            .iter()
-            .zip(&out)
-            .filter(|(_, o)| o.is_none())
-            .map(|(c, _)| c.clone())
-            .collect();
-        if !misses.is_empty() {
-            let mut answers = authz.batch_check(&misses).await?.into_iter();
-            for (c, o) in checks.iter().zip(out.iter_mut()) {
-                if o.is_none() {
-                    let a = answers
-                        .next()
-                        .ok_or("authorizer returned too few results")?;
-                    cache.put(c.clone(), a);
-                    *o = Some(a);
-                }
-            }
-        }
-        Ok(out.into_iter().map(|o| o.unwrap_or(false)).collect())
+        cache
+            .resolve(
+                checks,
+                |misses| async move { authz.batch_check(&misses).await },
+            )
+            .await
     }
 
     /// Which of `groups` the caller belongs to, by this portal's own model (`member` on
