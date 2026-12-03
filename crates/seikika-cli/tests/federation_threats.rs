@@ -46,7 +46,13 @@ fn child(dir: &Path, key: &str) {
         "-m",
         "init",
     ]);
-    std::fs::create_dir_all(dir.join(".seikika")).unwrap();
+    // The portal's own entity from a fixture, so the test needs no connector binary.
+    std::fs::create_dir_all(dir.join(".seikika/fixtures")).unwrap();
+    std::fs::write(
+        dir.join(".seikika/fixtures/self.ndjson"),
+        r#"{"type":"record","kind":"repo","externalId":"repo:child","data":{"name":"child"}}"#,
+    )
+    .unwrap();
     std::fs::write(
         dir.join(".seikika/seikika.yaml"),
         format!(
@@ -93,7 +99,15 @@ fn an_approval_grant_starts_one_run_not_one_per_presentation() {
         &dir,
         &state,
         &[
-            "run", "rotate", "-i", "reason=x", "--as", requester, "-o", "json",
+            "run",
+            "rotate",
+            "-i",
+            "reason=x",
+            "--as",
+            requester,
+            "--fixtures",
+            "-o",
+            "json",
         ],
     );
     assert_eq!(code, 0, "{out}");
@@ -125,6 +139,7 @@ fn an_approval_grant_starts_one_run_not_one_per_presentation() {
                 "-i",
                 "reason=x",
                 "--yes",
+                "--fixtures",
                 "--as",
                 requester,
                 "--parent-run",
@@ -170,6 +185,7 @@ fn an_approval_grant_starts_one_run_not_one_per_presentation() {
                 "-i",
                 "reason=x",
                 "--yes",
+                "--fixtures",
                 "--as",
                 requester,
                 "--parent-run",
