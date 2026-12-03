@@ -1,4 +1,5 @@
 import { enc } from "./href";
+import { modelPart, type ModelKinds, type ModelPart } from "@seikika/ui/standard-role";
 import type { CatalogReport, MetaDetail, ReportData } from "../types";
 import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
@@ -133,14 +134,26 @@ export function catalogEntityPath(data: CatalogReport, id: string): string {
 }
 
 /**
- * Kinds whose entities have their own list page. The catalog's list of that kind opens the page, so a
- * list has one address.
+ * Parts of the portal's own model whose entities have their own list page. The catalog's list of a
+ * kind holding that part opens the page, so a list has one address.
  */
-export const KIND_LISTS: Record<string, string> = { Track: "tracks", Campaign: "campaigns", Rubric: "rubrics", Assessment: "assessments" };
+export const PART_LISTS: Partial<Record<ModelPart, string>> = { track: "tracks", campaign: "campaigns", rubric: "rubrics", assessment: "assessments" };
+
+/**
+ * Parts of the model with a rail item of their own, by that item's id: the lists above, and the
+ * scorecards. Where the item is in the rail, the kinds list leaves the part out, so it is named once.
+ */
+export const RAIL_PARTS: Partial<Record<ModelPart, string>> = { track: "tracks", campaign: "campaigns", rubric: "rubrics", assessment: "assessments", scorecard: "scorecards" };
+
+/** The list page a kind's entities have of their own, if any. */
+export function kindList(kind: string, kinds?: ModelKinds): string | undefined {
+  const part = modelPart(kind, kinds);
+  return part ? PART_LISTS[part] : undefined;
+}
 
 /** The address of the list of one kind: its own page where it has one, else the catalog's. */
-export function kindListPath(kind: string, role?: string): string {
-  const list = KIND_LISTS[kind];
+export function kindListPath(kind: string, role?: string, kinds?: ModelKinds): string {
+  const list = kindList(kind, kinds);
   return list ? list + (role === "meta" ? "?role=meta" : "") : "catalog/" + enc(kind);
 }
 
@@ -149,7 +162,8 @@ export function canonicalDetailHash(data: CatalogReport, hash: string): string {
   if (!data.publicCatalog && hash.startsWith("#catalog/")) {
     const query = hash.indexOf("?");
     const kind = decodeURIComponent(hash.slice(9, query < 0 ? undefined : query));
-    if (KIND_LISTS[kind] && data.catalog[kind]) return "#" + KIND_LISTS[kind] + (/[?&]role=meta\b/.test(hash) ? "?role=meta" : "");
+    const list = kindList(kind, data.kinds);
+    if (list && data.catalog[kind]) return "#" + list + (/[?&]role=meta\b/.test(hash) ? "?role=meta" : "");
   }
   if (data.publicCatalog || !hash.startsWith("#entity/")) return hash;
   const { id } = parseHash(hash);

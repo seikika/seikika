@@ -8,7 +8,7 @@ use axum::{
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use seikika_derive::{Derived, judged};
+use seikika_derive::{Derived, judged, model_kinds};
 use seikika_model::Manifest;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -152,6 +152,7 @@ pub fn title_of<'a>(d: &'a Derived, id: &'a str) -> &'a str {
 
 fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
     let judged = judged::judged_rules(m);
+    let model = model_kinds::model_kinds(m);
     m.scorecards
         .iter()
         .map(|sc| {
@@ -200,6 +201,10 @@ fn scorecard_defs(m: &seikika_model::Manifest) -> Map<String, Value> {
             });
             if let Some(c) = &sc.compare {
                 def["compare"] = json!(c);
+            } else {
+                // A meta-standard rates part of the portal's own model; a standard rates the work.
+                let meta = model_kinds::is_meta_kind(&model, &sc.kind);
+                def["role"] = json!(if meta { "meta" } else { "standard" });
             }
             if let Some(a) = &sc.applies_to {
                 def["appliesTo"] = json!(a.trim());
@@ -540,6 +545,7 @@ fn local_decisions(
 
 /// Each kind's title, description and display hints, with the type of every field readers can show.
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
+    let model = model_kinds::model_kinds(m);
     m.kinds.iter().map(|kind| {
         let fields: Map<String, Value> = kind.fields.iter().map(|(name, f)| {
             let mut field = json!({"type": f.ty});
@@ -550,6 +556,9 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         }).collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
         if let Some(display) = &kind.display { def["display"] = json!(display); }
+        // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
+        // the model with the meta-standards, and a missing key marks a report from before this.
+        def["model"] = json!(model.get(kind.name.as_str()).map(|part| part.as_str()));
         (kind.name.clone(), def)
     }).collect()
 }
@@ -1478,6 +1487,47 @@ mod tests {
         assert_eq!(
             report["rubrics"]["rubric:review/design-quality"]["links"][0]["url"],
             "https://example.org/design"
+        );
+    }
+
+    #[test]
+    fn report_marks_model_kinds_and_scorecard_roles() {
+        let kind = |name: &str, from: &str| {
+            json!({"name": name, "identityFrom": ["c"],
+            "sources": {"default": ["c"]}, "fields": {}, "map": [{"from": from, "id": "x", "set": "{}"}]})
+        };
+        let card = |name: &str, kind: &str| {
+            json!({"name": name, "kind": kind, "owner": "group:a",
+            "levels": ["bronze"], "rules": [{"name": "r", "level": "bronze", "check": "true"}]})
+        };
+        let mut compare = card("vs", "Program");
+        compare["compare"] = json!({"subject": "x", "peers": ["y"]});
+        let manifest: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "p", "owner": "group:a", "seikika": "0.2"},
+            "kinds": [kind("Standard", "meta/scorecard"), kind("Program", "meta/campaign"), kind("Service", "github/repo")],
+            "scorecards": [card("program-quality", "Program"), card("service", "Service"), compare],
+        }))
+        .unwrap();
+        let report = snapshot(&manifest, &Derived::default(), &Map::new(), None);
+        assert_eq!(report["kinds"]["Standard"]["model"], "scorecard");
+        assert_eq!(report["kinds"]["Program"]["model"], "campaign");
+        // Work kinds carry the key as null, so readers know the report marked them.
+        assert!(
+            report["kinds"]["Service"]
+                .as_object()
+                .unwrap()
+                .contains_key("model")
+        );
+        assert_eq!(report["kinds"]["Service"]["model"], Value::Null);
+        assert_eq!(report["scorecards"]["program-quality"]["role"], "meta");
+        assert_eq!(report["scorecards"]["service"]["role"], "standard");
+        // A comparison is neither role.
+        assert!(
+            !report["scorecards"]["vs"]
+                .as_object()
+                .unwrap()
+                .contains_key("role")
         );
     }
 

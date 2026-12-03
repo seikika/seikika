@@ -5,13 +5,13 @@ import { entityOverview } from "@seikika/ui/entity";
 import EntityPage from "@seikika/ui/components/EntityPage.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { kindRole, roleForEntity, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
+import { kindRole, modelPart, roleForEntity, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
 import CatalogEntityContext from "./CatalogEntityContext.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import { entitySource } from "./lib/federation";
 import { kindTitle } from "./lib/kind-title";
 import { title } from "./lib/rings";
-import { catalogEntityPath, KIND_LISTS, kindListPath } from "./lib/routes";
+import { catalogEntityPath, kindList, kindListPath } from "./lib/routes";
 import { hasBothRoles, listedSide } from "./lib/roles";
 import type { Summary } from "./lib/summary";
 import type { CatalogReport } from "./types";
@@ -33,18 +33,18 @@ const offers = computed(() => props.data.actions?.some(action => action.entities
 function roleOf(name: string): StandardRole | null {
   return scorecardRole(props.data.scorecards[name]);
 }
-const entityRole = computed(() => (kind.value === "Scorecard" || kind.value === "Rule") ? roleForEntity(props.data, props.id) : null);
+const entityRole = computed(() => ["scorecard", "rule"].includes(modelPart(kind.value, props.data.kinds) ?? "") ? roleForEntity(props.data, props.id) : null);
 const metaScores = computed(() => scores.value.some(name => roleOf(name) === "meta"));
-const metaKind = (kind: string) => hasBothRoles(props.data) && kindRole(kind) === "meta";
+const metaKind = (kind: string) => hasBothRoles(props.data) && kindRole(kind, props.data.kinds) === "meta";
 // Tracks, campaigns, rubrics and assessments have their own lists, split by the item's own side.
 const browse = computed(() => {
   const k = kind.value;
-  const list = KIND_LISTS[k];
+  const list = kindList(k, props.data.kinds);
   if (list) {
     const meta = listedSide(props.data, props.id) === "meta";
-    return { href: hrefTo(kindListPath(k, meta ? "meta" : undefined)), label: "All " + (meta ? "meta-standard " : "") + list };
+    return { href: hrefTo(kindListPath(k, meta ? "meta" : undefined, props.data.kinds)), label: "All " + (meta ? "meta-standard " : "") + list };
   }
-  return { href: hrefTo(kindListPath(k, metaKind(k) ? "meta" : undefined)), label: "Browse " + kindTitle(props.data, k) + " in the " + (metaKind(k) ? "meta-catalog" : "catalog") };
+  return { href: hrefTo(kindListPath(k, metaKind(k) ? "meta" : undefined, props.data.kinds)), label: "Browse " + kindTitle(props.data, k) + " in the " + (metaKind(k) ? "meta-catalog" : "catalog") };
 });
 </script>
 

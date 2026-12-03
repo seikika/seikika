@@ -426,8 +426,10 @@ the previous release would give it something to compare with.
 ## 7. Standards and meta-standards
 
 A **standard** rates catalog work: a page, a crate, a skill, a workflow. A **meta-standard** rates a
-standard, or the model that standard reads (a rule, scorecard, kind, field, connector, rubric, or
-assessment). `maintainer-site` is a standard. `meta-rule` and `meta-scorecard` are meta-standards.
+standard, or the model that standard reads (a rule, scorecard, kind, field, connector, rubric,
+track, campaign or assessment). The core decides which kinds hold that model from the records
+that feed them, and reports carry the answer: `kinds[kind].model` and each scorecard's `role`
+(D01M8Y7GGW77FDT9PYVJ3GN129S). Readers never guess it from a kind's name. `maintainer-site` is a standard. `meta-rule` and `meta-scorecard` are meta-standards.
 Gold on a meta-standard means the standard is well-formed: explained, tested, and decided on
 fixtures. It does not mean the work passed, and it does not mean the standard is a good one
 (D01M831P5QWJQ4A2FT85N5MXJQF). A comparison is neither role.
@@ -457,7 +459,7 @@ for the three readers in [report-personas.md](./report-personas.md).
 | Region | Content | Narrow screens (under 1100px) |
 |---|---|---|
 | Brand bar (ink) | Mark, portal title, entity and scorecard counts, "Explore this page's N entities", "Explore catalog" or "Explore federation" | Wraps; actions below the title |
-| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds, with each kind listed under it, D01M8XGKQQY4MWEVQRZFPW3BR0E), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog, then the same collections), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
+| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds, with each kind listed under it, D01M8XGKQQY4MWEVQRZFPW3BR0E), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog with the model's other kinds under it, then the same collections; each part of the model appears once, D01M8Y7GGW77FDT9PYVJ3GN129S), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
 | Page | The view; prose at 68 characters, tables and charts at full width | Same |
 | Side sheet | The federation explorer: source map, entity browser with the cascade filter, relationships | Full width |
 

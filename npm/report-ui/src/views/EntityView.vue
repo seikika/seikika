@@ -2,7 +2,7 @@
 /** One entity across every scorecard that rates it: breadcrumb, heading with its level, then its results. */
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
-import { roleForEntity } from "@seikika/ui/standard-role";
+import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { kindTitle } from "../lib/kinds";
 import { shortId } from "../lib/rings";
 import type { Route } from "../lib/routes";
@@ -18,7 +18,7 @@ const id = computed(() => props.route.id as string);
 const kind = computed<string | undefined>(() => props.summary.kindOf[id.value]);
 const short = computed(() => shortId(id.value));
 const cards = computed(() => Object.keys(props.data.scorecards || {}).filter(name => props.data.scores[name] && props.data.scores[name][id.value]).length);
-const role = computed(() => kind.value === "Scorecard" || kind.value === "Rule" ? roleForEntity(props.data, id.value) : null);
+const role = computed(() => ["scorecard", "rule"].includes(modelPart(kind.value, props.data.kinds) ?? "") ? roleForEntity(props.data, id.value) : null);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 import { hrefTo } from "./nav";
-import { META_SUBJECT_KINDS } from "@seikika/ui/standard-role";
+import { kindRole, type ModelKinds } from "@seikika/ui/standard-role";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "./kind-title";
 
@@ -40,14 +40,13 @@ function ownerOf(data: CatalogReport, id: string): string | undefined {
 }
 
 /** Entities the work standards rate. Meta-standard subjects (rules, scorecards …) belong to operators. */
-export function workEntities(summary: SummaryLike): string[] {
-  const meta = new Set<string>(META_SUBJECT_KINDS);
-  return Object.keys(summary.worst).filter(id => !meta.has(summary.kindOf[id] ?? "")).sort();
+export function workEntities(summary: SummaryLike, kinds?: ModelKinds): string[] {
+  return Object.keys(summary.worst).filter(id => kindRole(summary.kindOf[id] ?? "", kinds) !== "meta").sort();
 }
 
 /** Dimensions with at least two groups among the work entities, most specific first. */
 export function standingDimensions(data: CatalogReport, summary: SummaryLike): StandingDimension[] {
-  const ids = workEntities(summary);
+  const ids = workEntities(summary, data.kinds);
   const distinct = (fn: (id: string) => string | undefined) => new Set(ids.map(fn).filter(Boolean)).size;
   const out: StandingDimension[] = [];
   if (distinct(id => ownerOf(data, id)) >= 2) out.push("owner");
@@ -60,7 +59,7 @@ export function standingDimensions(data: CatalogReport, summary: SummaryLike): S
 export function standings(data: CatalogReport, summary: SummaryLike, dimension: StandingDimension): Standing[] {
   const atTop = new Set(summary.atTop);
   const groups = new Map<string, Standing>();
-  for (const id of workEntities(summary)) {
+  for (const id of workEntities(summary, data.kinds)) {
     let key: string, label: string, href: string | undefined;
     if (dimension === "owner") {
       key = ownerOf(data, id) ?? "";

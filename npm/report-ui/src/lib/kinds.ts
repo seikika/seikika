@@ -2,6 +2,7 @@ import type { CatalogReport, ReportData } from "../types";
 import { catalogKindsSorted } from "./summary";
 import { fmt, plural } from "./words";
 import { kindTitle } from "./kind-title";
+import { modelPart } from "@seikika/ui/standard-role";
 export { kindTitle } from "./kind-title";
 
 // Kinds in their declared groups, then any kind no group names.
@@ -52,7 +53,7 @@ export function kindCount(D: ReportData, k, n) {
 
 // The Scorecard kind counts more than the Scorecards tab: say what the surplus is wherever its total appears.
 export function scorecardSplit(D: ReportData & Partial<Pick<CatalogReport, "metaDetails">>, k: string) {
-  if (k !== "Scorecard" || !D.metaDetails) return "";
+  if (modelPart(k, D.kinds) !== "scorecard" || !D.metaDetails) return "";
   const ids = D.catalog[k] ?? [];
   let standards = 0;
   let comparisons = 0;

@@ -151,14 +151,21 @@ try {
     const writes = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("request", request => { if (request.method() !== "GET") writes.push(request.url()); });
-    await page.goto(url + "#catalog/Workflow");
+    // A federated kind lists like any other: cards or the grid, each entity naming its source.
+    await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("link", { name: "alpha workflow", exact: true }).waitFor();
-    assert.equal(await page.locator(".federated-catalog-row").count(), 3);
-    await page.getByRole("combobox", { name: "Group entities" }).selectOption("repository");
-    assert.equal(await page.locator(".federated-catalog-group").count(), 3);
+    const cards = page.locator("#kind-list .kind-card");
+    assert.equal(await cards.count(), 3);
+    await cards.filter({ hasText: "alpha workflow" }).getByText("Child-defined · alpha portal", { exact: true }).waitFor();
+    // An older link grouped by source opens the grid grouped by the Source column.
+    await page.goto(url + "#catalog/Workflow?group=repository");
+    const groups = page.locator("#kind-list .group-label > button");
+    await groups.first().waitFor();
+    assert.equal(await groups.count(), 3);
+    await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("combobox", { name: "Catalog source" }).selectOption({ label: "Child-defined · alpha portal" });
-    assert.equal(await page.locator(".federated-catalog-row").count(), 1);
-    await page.locator(".federated-catalog-group summary").click();
+    assert.equal(await cards.count(), 1);
+    assert.match(new URL(page.url()).hash, /[?&]source=/);
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();
     await page.getByRole("tab", { name: /Campaigns/ }).click();

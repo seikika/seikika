@@ -54,3 +54,22 @@ test("tracks and campaigns take the role their scorecards share, and kinds follo
   assert.equal(kindRole("Crate"), "standard");
   assert.equal(kindRole(undefined), null);
 });
+
+test("a report's own marks decide the role, and names decide only without them", async () => {
+  const { kindRole, modelPart } = await import("./src/standard-role.ts");
+  // A scorecard on a campaign rates part of the model, as the core says.
+  assert.equal(scorecardRole({ kind: "Campaign" }), "meta");
+  assert.equal(scorecardRole({ kind: "Campaign", role: "standard" }), "standard");
+  assert.equal(scorecardRole({ kind: "Program", role: "meta" }), "meta");
+  assert.equal(scorecardRole({ kind: "Program", role: "meta", compare: {} }), null);
+  const kinds = { Program: { model: "campaign" }, Track: { model: null }, Crate: { model: null }, Scorecard: {} };
+  assert.equal(modelPart("Program", kinds), "campaign");
+  assert.equal(kindRole("Program", kinds), "meta");
+  // A portal's own kind named Track that no describer feeds is work.
+  assert.equal(kindRole("Track", kinds), "standard");
+  assert.equal(kindRole("Crate", kinds), "standard");
+  // A kind without the mark, from an older report or one the report adds itself, goes by name.
+  assert.equal(modelPart("Scorecard", kinds), "scorecard");
+  assert.equal(modelPart("Rule", kinds), "rule");
+  assert.equal(modelPart(undefined, kinds), null);
+});

@@ -13,9 +13,9 @@ import type { ReportData } from "../types";
 const props = defineProps<{ data: ReportData; summary: Summary; id: string }>();
 const kind = computed<string | undefined>(() => props.summary.kindOf[props.id]);
 // An entity of the portal's own model lives in the meta-catalog.
-const meta = computed(() => hasBothRoles(props.data) && kindRole(kind.value) === "meta");
+const meta = computed(() => hasBothRoles(props.data) && kindRole(kind.value, props.data.kinds) === "meta");
 </script>
 
 <template>
-  <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + shortId(id) }}</nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + shortId(id) }}</nav>
 </template>
