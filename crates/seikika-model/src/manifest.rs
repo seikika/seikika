@@ -333,6 +333,47 @@ pub struct Kind {
     pub write_back: BTreeMap<String, String>,
     #[serde(default)]
     pub map: Vec<MapRule>,
+    /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<KindDisplay>,
+}
+
+/// How a kind's entities are shown. Each named field must be a field of the kind.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KindDisplay {
+    /// A text field shown under the entity's name; reports fall back to `description`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The facts that matter most, in order: on cards, as grid columns, and atop the entity's page.
+    #[serde(default)]
+    pub facts: Vec<DisplayFact>,
+    /// The field a kind's grid groups by when a reader first opens it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_by: Option<String>,
+}
+
+/// One featured fact: a field name, or a field with the words and unit readers see.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum DisplayFact {
+    Field(String),
+    Labelled {
+        field: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        label: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unit: Option<String>,
+    },
+}
+
+impl DisplayFact {
+    /// The field this fact shows.
+    pub fn field(&self) -> &str {
+        match self {
+            DisplayFact::Field(f) | DisplayFact::Labelled { field: f, .. } => f,
+        }
+    }
 }
 
 /// The type and derivation or authority of an entity field.

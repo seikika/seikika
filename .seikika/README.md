@@ -81,7 +81,7 @@ If the report names a missing file that still belongs in scope, repair the selec
 The [meta-scoring package](../packages/meta-scoring/README.md) supplies the catalog and
 review scorecards. Seikika for Seikika also describes the starter and reference portals so
 their fixture evidence is visible. Its review campaign covers Seikika's own definitions.
-The assessment evidence campaign follows citations and independent reviews of those judgements.
+The rubric campaign, `sharpen-rubrics`, judges each rubric once, which covers every assessment written with it.
 
 A new standard goes in its topic's file, or a new file in `standards/`, which the glob picks up.
 `seikika validate .seikika` names the file and pointer of any problem (D95). Connectors stay in

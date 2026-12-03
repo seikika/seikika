@@ -158,20 +158,22 @@ campaigns:
     includes:
     - {scorecard: review-rule, atLeast: gold}
     - {scorecard: review-scorecard, atLeast: gold}
-  - name: review-rubrics
-    title: Review every rubric once
+  - name: sharpen-rubrics
+    title: Rubrics that let assessors agree
     track: standards
     owner: group:maintainers
     description: >-
-      Every rubric this portal declares, rubric-quality included, has a
-      current, cited rubric-quality assessment with no open finding. Judging
-      the rubric replaces reviewing each assessment written with it
+      Every rubric agents judge with, rubric-quality included, is well-formed
+      on meta-rubric and has a clean, cited rubric-quality assessment. Judging
+      each rubric once replaces reviewing each assessment written with it
       (D01M8XJEK8YFTC5R51AKQA6P33X).
     start: 2026-12-03
-    end: 2027-01-31
+    end: 2027-03-31
     targetPercent: 100
     milestones: [{name: half, targetPercent: 50}]
-    includes: [{scorecard: review-rubric, atLeast: silver}]
+    includes:
+    - {scorecard: meta-rubric, atLeast: gold}
+    - {scorecard: review-rubric, atLeast: gold}
   - name: ci-security-gold
     title: Workflows with no unexplained zizmor finding
     track: delivery

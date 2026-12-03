@@ -222,7 +222,7 @@ this repository, before the change:
 | `sdlc-stage-quality` | 27 | 6 | 162 | Yes |
 | `crate-design` | 19 | 4 | 76 | Yes |
 | `testing-contract-quality`, `writing-quality`, `storybook-review-quality` | 11, 2, 1 | 3–4 | 33, 8, 4 | Yes |
-| `rubric-quality` | 8 | 4 | 32 | Yes |
+| `rubric-quality` | 8 | 6 (4 when measured) | 48 | Yes |
 
 **The token estimate, proposed.** For a rubric with S in-scope entities, k criteria and a monthly churn c
 (the share of subjects whose evidence hash changed in the last month):
@@ -251,14 +251,17 @@ why it has no Assessment rubric.
 
 `rubric-quality` is declared in the package, on the `Rubric` kind, and reported by `review-rubric`
 (advisory: no open finding is bronze, a current assessment silver, a clean, cited one with no doubts
-gold). Its four criteria are the judged rows above:
+gold). It merges this design with D01M8XH5HSWCWZE1TZ53R3AHZA9's, which was built in parallel. Its six
+criteria are the judged rows above, and the two that decision added:
 
 | Criterion | Question | Row |
 |---|---|---|
-| `needs-judgement` | Does every criterion ask something a CEL rule over the subject's fields could not decide? | B8 |
-| `answerable` | Could two assessors who read only the sources the rubric names reach the same verdict on each criterion? | B9 |
+| `needs-judgement` | Does every criterion ask something only judgement can settle, which no rule, scanner or other criterion on the same kind already settles? | B8 |
+| `answerable` | Would two assessors who read only the sources the rubric names reach the same verdict on each criterion? Covers one ask per criterion, guidance that draws the line and examples that calibrate, whose form `meta-rubric` checks | B3, B4, B9 |
 | `right-grain` | Does the rubric judge the coarsest subject that still gives each verdict one place to act? | B10 |
-| `stable-subject` | Does an assessment under this rubric go stale only when something its criteria read has changed? | B5 |
+| `stable-subject` | Does an assessment under this rubric go stale exactly when something its criteria read has changed? | B5 |
+| `covers-the-risks` | Do the criteria cover the main ways this kind of subject goes wrong? | D01M8XH5HSWCWZE1TZ53R3AHZA9 |
+| `fails-when-it-should` | Where real assessments passed a criterion every time, is it earned? It reads the deterministic `alwaysPass` fact first | D01M8XH5HSWCWZE1TZ53R3AHZA9 |
 
 It judges itself: `rubric:seikika/rubric-quality` is one of its subjects.
 
@@ -308,7 +311,7 @@ that guided it. For `rubric-quality` the subject is a rubric, so:
 |---|---|---|
 | A `rubric-quality` assessment is written | Nothing: no definition changed | 0 |
 | A rubric other than `rubric-quality` is edited | Its one `rubric-quality` assessment, and every assessment written under it | 1 + that rubric's assessments |
-| `rubric-quality` is edited | One assessment per rubric (8 here), its own included | 8 assessments, 32 verdicts |
+| `rubric-quality` is edited | One assessment per rubric (8 here), its own included | 8 assessments, 48 verdicts |
 | An assessment of any kind is written | Nothing: no rubric judges `Assessment` | 0 |
 
 Before the change the last row cost an `assessment-quality` review per assessment, and each review
@@ -318,36 +321,44 @@ assessments of other rubrics.
 **Measured, 2026-12-03.** An independent agent assessed all eight rubrics with `rubric-quality`
 from `seikika assess brief`. It re-ran the brief after writing: `rubric-quality`'s own subject hash
 was unchanged, and `assess check` reported `rubric-quality: 8 fresh, 0 stale, 0 missing` on two
-more runs. No other subject went stale. The verdicts:
+more runs. No other subject went stale.
 
-| Rubric | needs-judgement | answerable | right-grain | stable-subject |
-|---|---|---|---|---|
-| `rubric-quality` (itself) | pass | fail | pass | pass |
-| `rule-quality` | pass | fail | fail | pass |
-| `scorecard-quality` | fail | unsure | pass | pass |
-| `crate-design` | pass | fail | pass | pass |
-| `sdlc-stage-quality` | pass | fail | pass | pass |
-| `storybook-review-quality` | pass | fail | pass | pass |
-| `testing-contract-quality` | pass | pass | pass | fail |
-| `writing-quality` | pass | pass | pass | pass |
+After merging with D01M8XH5HSWCWZE1TZ53R3AHZA9's rubric, a second assessor re-checked all eight
+against the six merged criteria. It started from both earlier assessments' verdicts rather than
+from nothing. The subject hash of `rubric-quality` was again the same before and after writing
+(`517c61110f87`). The current verdicts:
+
+| Rubric | needs-judgement | answerable | covers-the-risks | fails-when-it-should | right-grain | stable-subject |
+|---|---|---|---|---|---|---|
+| `crate-design` | pass | fail | pass | pass | pass | fail |
+| `rubric-quality` (itself) | pass | fail | pass | pass | pass | fail |
+| `rule-quality` | pass | fail | pass | pass | fail | fail |
+| `scorecard-quality` | fail | fail | fail | pass | pass | pass |
+| `sdlc-stage-quality` | pass | fail | fail | pass | pass | fail |
+| `storybook-review-quality` | pass | fail | unsure | pass | pass | fail |
+| `testing-contract-quality` | pass | pass | unsure | pass | pass | fail |
+| `writing-quality` | pass | pass | pass | pass | pass | pass |
 
 The findings are recorded, not yet acted on. Each is in its assessment under
 `.seikika/assessments/rubric-quality/`:
-- `rule-quality` judges 292 rules at 1,168 verdicts per refresh, which `meta-rubric/within-budget`
-  also flags deterministically;
-- `testing-contract-quality` hashes the whole specification file, though its criteria read one
-  section;
-- the other `answerable` failures are sources the rubric doesn't name, or guidance and examples
-  that draw different lines.
+- `rule-quality` judges 287 rules at 1,148 verdicts per refresh, which `meta-rubric/within-budget`
+  also flags deterministically. It is at the wrong grain.
+- `stable-subject` fails six times, and in each case the hash *misses* something a criterion reads.
+  Examples: callers' `use` sites for `crate-design`, the connector code for `rule-quality`, and the
+  `checks:` files for `sdlc-stage-quality`. Verdicts on those rubrics can stay fresh after they stop
+  being true.
+- The `answerable` failures are sources the rubric doesn't name, criteria that ask two things, and
+  guidance and examples that draw different lines.
 
 Fixing a rubric stales its assessments through the rubric hash. That is the intended price of a
 change in judgement, and it is paid once per rubric edit, not per assessment.
 
-**Known gaps in `rubric-quality`, from its own assessment.** It has no criterion for overlapping
-criteria (`crate-design`'s `small-contract` and `replaceable-defaults` fail the same finding twice).
-`stable-subject` also catches only a hash that covers too much, not one that misses what the
-criteria read: `rubric-quality`'s own `right-grain` and `stable-subject` verdicts read files outside
-the rubric's hash. Both wait for the next edit of the rubric, which will stale its eight assessments.
+**Known gaps in `rubric-quality`, from its own assessment.** It fails its own `answerable`:
+`stable-subject` draws no line for how much an unhashed input must matter before it counts, and its
+pass example (a crate hash) conflicts with the `crate-design` finding. It fails its own
+`stable-subject`: `needs-judgement` reads the scorecards on the subject's kind, which the rubric's
+hash doesn't cover. Both wait for the next edit of the rubric, which will stale its eight
+assessments.
 
 ## 4. How Seikika ships it
 

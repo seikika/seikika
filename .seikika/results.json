@@ -65,17 +65,23 @@
       "short": 0,
       "start": "2026-11-28"
     },
-    "review-rubrics": {
-      "inScope": 8,
-      "recorded": "2026-12-03",
-      "short": 7,
-      "start": "2026-12-03"
-    },
     "review-standard-coverage": {
       "inScope": 326,
       "recorded": "2026-11-27",
       "short": 319,
       "start": "2026-11-27"
+    },
+    "sharpen-rubrics": {
+      "inScope": 8,
+      "recorded": "2026-12-03",
+      "restartedFrom": {
+        "inScope": 9,
+        "recorded": "2026-12-03",
+        "short": 9,
+        "start": "2026-12-03"
+      },
+      "short": 8,
+      "start": "2026-12-03"
     },
     "skill-silver": {
       "inScope": 33,
@@ -698,23 +704,6 @@
       "skill:plugins/seikika-operator/skills/vendor": {
         "has-evals": [
           "6997dad5"
-        ]
-      }
-    },
-    "meta-assessment": {
-      "assessment:rubric-quality/rubric:seikika/crate-design": {
-        "cites-everything": [
-          "ec7b26fb"
-        ]
-      },
-      "assessment:rubric-quality/rubric:seikika/testing-contract-quality": {
-        "cites-everything": [
-          "ec7b26fb"
-        ]
-      },
-      "assessment:rubric-quality/rubric:seikika/writing-quality": {
-        "cites-everything": [
-          "ec7b26fb"
         ]
       }
     },
@@ -2784,11 +2773,6 @@
       "rule:seikika/review-crate/no-open-findings": {
         "pins-both-outcomes": [
           "8b74bfd7"
-        ]
-      },
-      "rule:seikika/review-rubric/no-open-findings": {
-        "pins-both-outcomes": [
-          "79ee308f"
         ]
       },
       "rule:seikika/review-scorecard/no-open-findings": {
@@ -5216,6 +5200,12 @@
       "doc:docs/decisions/D01M8X97VNP9RWQ2N9CD8XBG9RP.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8XGKQQY4MWEVQRZFPW3BR0E.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md": {
         "level": "skipped"
       },
@@ -5337,6 +5327,9 @@
         "level": "silver"
       },
       "doc:docs/design/incremental-computation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/kind-display.md": {
         "level": "silver"
       },
       "doc:docs/design/knowledge-graphs.md": {
@@ -7300,10 +7293,7 @@
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/crate-design": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/rubric-quality": {
         "level": "gold"
@@ -7321,16 +7311,10 @@
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/testing-contract-quality": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/writing-quality": {
-        "failing": {
-          "cites-everything": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:rule-quality/rule:acme/app-approval/permissions-match-snapshot": {
         "level": "gold"
@@ -8561,15 +8545,15 @@
         },
         "level": "none"
       },
-      "campaign:seikika/review-rubrics": {
-        "level": "gold"
-      },
       "campaign:seikika/review-standard-coverage": {
         "failing": {
           "bounded": 1,
           "has-milestone": 1
         },
         "level": "bronze"
+      },
+      "campaign:seikika/sharpen-rubrics": {
+        "level": "gold"
       },
       "campaign:seikika/skill-silver": {
         "level": "gold"
@@ -12381,10 +12365,7 @@
         "level": "gold"
       },
       "rule:seikika/review-rubric/no-open-findings": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/review-rubric/passes-review": {
         "level": "gold"

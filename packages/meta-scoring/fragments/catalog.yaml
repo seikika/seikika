@@ -1296,7 +1296,9 @@ scorecards:
       as judging a kind rather than each of its fields. The recursion stops
       after one step, because an assessment of a rubric is keyed to the
       rubric's definition and writing it changes nothing another assessment
-      reads.
+      reads. meta-rubric counts guidance and examples but can't tell whether
+      guidance draws a line: when this card was added, 6 of the 8 rubrics in
+      Seikika's own portal were gold on meta-rubric and none had been judged.
     links:
     - title: 'Decision: a rubric for rubrics, not for assessments'
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
@@ -1516,24 +1518,34 @@ rubrics:
     kind: Rubric
     requireRubricHash: true
     description: >-
-      Is this rubric worth its tokens? Read the rubric's YAML (`seikika get
-      rubric:<portal>/<name>` gives its criteria, assessments and
-      refreshVerdicts), two of the assessments written with it, and the
-      scorecard that reads them.
+      Is this rubric worth its tokens? Read its definition in the portal's
+      YAML (description, criteria, guidance and examples) and its facts from
+      `seikika assess brief rubric:<portal>/<name>` (assessments, alwaysPass,
+      refreshVerdicts and subject). Then read the scorecards on the same kind,
+      whose rules a criterion must not repeat, the design doc or decision it
+      links, and two of the assessments written with it. A subject's version
+      is the kind's `hash` field unless the rubric names another `subject:`;
+      the connector that maps the kind says what that hash covers.
     links:
     - title: 'Decision: a rubric for rubrics, not for assessments'
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
+    - title: 'Decision: rubrics are reviewed like rules'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md
     - title: Default meta-standards
       url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     criteria:
     - name: needs-judgement
       question: >-
-        Does every criterion ask something a CEL rule over the subject's fields
-        could not decide?
+        Does every criterion ask something only judgement can settle, which no
+        rule, scanner or other criterion on the same kind already settles?
       guidance: >-
-        Fail when a criterion could be a check (a field is present, a count is
-        under a limit, a name matches a pattern) and name the rule it should
-        become.
+        Fail and name the criterion and its replacement when a CEL rule over
+        existing fields could decide it (presence, a count, a limit, a pattern),
+        when an existing tool reports it in a standard slot such as SARIF or
+        JUnit, when a scorecard rule on the same kind already checks it, or when
+        another criterion would get the same verdict on every plausible subject.
+        Pass when what is left after those checks is a judgement of meaning,
+        intent or adequacy.
       examples:
       - verdict: pass
         case: >-
@@ -1542,28 +1554,75 @@ rubrics:
         reason: No field records intent, so a reader must judge it.
       - verdict: fail
         case: >-
-          A criterion asks whether every crate has a README file, which the
-          workspace connector already lists.
-        reason: A CEL rule over existing fields decides it.
+          A criterion asks whether every rule has a fix text, which meta-rule's
+          explains-fix already checks on every rule.
+        reason: A deterministic rule already decides it.
     - name: answerable
       question: >-
-        Could two assessors who read only the sources the rubric names reach the
+        Would two assessors who read only the sources the rubric names reach the
         same verdict on each criterion?
       guidance: >-
-        Fail when a criterion turns on taste or on a source the description
-        doesn't name; unsure when the guidance draws no line between pass and
-        fail.
+        Fail and name the criterion when it needs a source the rubric doesn't
+        name or assessors can't reach, when it joins two independent asks a
+        subject could split (a list of instances of one property is one ask),
+        when its guidance says where to look but not what fails, or when its
+        fail example is a strawman no careful author would ship. meta-rubric
+        checks the form of each (one-question, guided, discriminates); this asks
+        whether the form does its job.
       examples:
       - verdict: pass
         case: >-
-          The guidance says to fail when the cited source doesn't state the
-          threshold, and the description names that source.
+          The guidance says to fail when a public signature names the default's
+          types, and the description names the crate's sources as what to read.
         reason: The line is drawn in sources both assessors read.
       - verdict: fail
         case: >-
-          A criterion asks whether the design is elegant and its guidance says to
-          use judgement about the code.
-        reason: Two assessors can disagree without either being wrong.
+          A criterion asks whether the reviewer can inspect viewports, keyboard
+          behaviour and accessibility evidence, and a story can meet one but not
+          another.
+        reason: Two independent checks share one verdict, so assessors split.
+    - name: covers-the-risks
+      question: >-
+        Do the criteria cover the main ways this kind of subject goes wrong, as
+        its design doc, decisions or review findings describe them?
+      guidance: >-
+        Fail and name a risk the subject kind's design doc, decisions or past
+        findings raise that no criterion and no deterministic rule on the same
+        kind asks about. Unsure when the rubric names no source for the risks.
+      examples:
+      - verdict: pass
+        case: >-
+          The design names gaming, proxies and unactionable fixes as the ways a
+          rule fails, and each has a criterion.
+        reason: Every named risk is asked about.
+      - verdict: fail
+        case: >-
+          A rubric for public guides asks about audience and examples, but the
+          design's main risk, stale availability claims, has no criterion.
+        reason: A named risk goes unasked.
+    - name: fails-when-it-should
+      question: >-
+        Where real assessments passed a criterion every time, is that because
+        the subjects meet it rather than because the criterion is too soft to
+        fail?
+      guidance: >-
+        Read the rubric's alwaysPass fact: criteria every one of three or more
+        assessments passed. Pass when it is empty. For each listed criterion,
+        read at least two of the passing assessments and their sources. Fail and
+        name the criterion when a subject passed that the question, read
+        plainly, should have failed; unsure when the sources can't show either
+        way.
+      examples:
+      - verdict: pass
+        case: >-
+          Every assessment passed meaningful-oracles, and the two read each cite a
+          planted fault that made the test fail.
+        reason: The subjects meet it, so the passes are earned.
+      - verdict: fail
+        case: >-
+          All eleven assessments passed every criterion, and one passed reliable
+          execution for a test that returns early when its binary is missing.
+        reason: A subject that should fail passed.
     - name: right-grain
       question: >-
         Does the rubric judge the coarsest subject that still gives each verdict
@@ -1572,7 +1631,8 @@ rubrics:
         Fail when its subjects are parts a parent could cover in one assessment
         (fields of a kind, assessments of a rubric, rules a scorecard review
         already reads), and name the parent; pass when a finding needs the finer
-        subject to say where to fix it.
+        subject to say where to fix it. Judgement belongs near the root of a
+        standards graph and checks near its leaves.
       examples:
       - verdict: pass
         case: >-
@@ -1586,12 +1646,14 @@ rubrics:
         reason: Judging the rubric that wrote them covers them once.
     - name: stable-subject
       question: >-
-        Does an assessment under this rubric go stale only when something its
+        Does an assessment under this rubric go stale exactly when something its
         criteria read has changed?
       guidance: >-
         Fail when the subject hash covers content no criterion reads
         (formatting, bookkeeping, unrelated files), so re-assessments are spent
-        on nothing; name the narrower subject field or evidenceFields to use.
+        on nothing, or misses content a criterion reads, so a verdict stays
+        fresh after it stops being true; name the subject field or hashed paths
+        to change.
       examples:
       - verdict: pass
         case: >-
@@ -1600,10 +1662,9 @@ rubrics:
         reason: Only a change to judged content stales it.
       - verdict: fail
         case: >-
-          The subject hash covers a whole document directory while its criteria
-          read only one page's frontmatter and title.
+          The subject hash covers a whole specification while its criteria read
+          one section of it.
         reason: Unrelated edits make every assessment stale.
-
   - name: rule-quality
     kind: Rule
     description: >-
@@ -1758,3 +1819,4 @@ rubrics:
           A mismatch produces a generic re-approval instruction without saying
           which permissions changed.
         reason: The fix names no place to change.
+

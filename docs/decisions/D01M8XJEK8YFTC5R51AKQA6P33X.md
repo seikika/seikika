@@ -47,9 +47,19 @@ assessment, complete on the current rubric, with no failing criterion and every 
 
    Every number is chosen, labelled, and a package parameter.
 
+6. **Reconciled with D01M8XH5HSWCWZE1TZ53R3AHZA9**, which added a `rubric-quality` of its own in
+   parallel. There is one rubric, with six criteria (`criteriaBudget`). Three of that decision's
+   criteria, `one-question`, `draws-the-line` and `examples-calibrate`, each have a deterministic
+   form check on `meta-rubric`. What only judgement adds to them, whether two assessors would
+   agree, is `answerable`. Its `not-redundant` merges into `needs-judgement`, which now also
+   covers overlap between criteria and scanners in standard slots. `covers-the-risks` and
+   `fails-when-it-should` are kept as they were, and `right-grain` and `stable-subject` come from
+   this decision. `review-rubric`'s gold needs no independent review. Its campaign,
+   `sharpen-rubrics`, is kept.
+
 **Status:** ✅ amends D80 and D01M831P5QWJQ4A2FT85N5MXJQF (assessment reviews), D71 (the meta
-standard's scope)
+standard's scope) and D01M8XH5HSWCWZE1TZ53R3AHZA9 (the criteria and gold of `review-rubric`)
 
 **Where:** [docs/design/meta-standards.md](../design/meta-standards.md),
 `packages/meta-scoring/fragments/{assessments,catalog,programs}.yaml`, `crates/seikika-cli/src/{meta,model}.rs`,
-`.seikika/campaigns.yaml` (`review-rubrics` replaces `review-assessment-evidence`)
+`.seikika/campaigns.yaml` (`sharpen-rubrics` replaces `review-assessment-evidence`)

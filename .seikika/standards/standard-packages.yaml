@@ -3,6 +3,13 @@ kinds:
     title: Standards package
     description: A first-party package declared by a Seikika package manifest.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - version
+        - {field: linePercent, label: Line coverage, unit: "%"}
+        - {field: uncoveredLineCount, label: Uncovered lines}
+        - {field: publicGuide, label: Public guide}
     fields:
       path: {type: string, description: Path to the package manifest.}
       name: {type: string, description: Name declared in the package manifest.}

@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: meta-scoring
-version: 0.6.0
+version: 0.5.0
 description: >-
   Score a portal's catalog definitions, rule fixtures and assessment
   evidence.
@@ -37,8 +37,8 @@ parameters:
     type: string
     default: "true"
     description: >-
-      CEL predicate selecting rule and scorecard entities the operator is
-      responsible for reviewing.
+      CEL predicate selecting the rule, scorecard and rubric entities the
+      operator is responsible for reviewing.
   sdlcStageRelation:
     type: object
     default: null

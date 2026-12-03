@@ -7,6 +7,15 @@ kinds:
       A Rust crate in the Cargo workspace: its docs, size, functions, tests
       and lint results.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: codeLines, label: Code, unit: lines}
+        - {field: linePercent, label: Line coverage, unit: "%"}
+        - {field: testsPerKloc, label: Tests per 1k lines}
+        - {field: maxComplexity, label: Highest complexity}
+        - unwraps
+        - {field: docCoverage, label: Public API documented, unit: "%"}
+        - {field: reviewState, label: Design review}
     fields:
       path: {type: string}
       description: {type: string}

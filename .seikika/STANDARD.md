@@ -937,7 +937,7 @@ Applies when `entity.portal == 'seikika'`.
 
 Agents' judgement of each rubric against rubric-quality, the rubric for rubrics, which judges itself too. Advisory: an open finding is none, a current assessment is silver, a clean, cited one with no doubts is gold (D01M8XJEK8YFTC5R51AKQA6P33X).
 
-**Why:** A rubric decides what every assessment under it judges and what it costs, so judging the rubric once covers its assessments: the same move as judging a kind rather than each of its fields. The recursion stops after one step, because an assessment of a rubric is keyed to the rubric's definition and writing it changes nothing another assessment reads.
+**Why:** A rubric decides what every assessment under it judges and what it costs, so judging the rubric once covers its assessments: the same move as judging a kind rather than each of its fields. The recursion stops after one step, because an assessment of a rubric is keyed to the rubric's definition and writing it changes nothing another assessment reads. meta-rubric counts guidance and examples but can't tell whether guidance draws a line: when this card was added, 6 of the 8 rubrics in Seikika's own portal were gold on meta-rubric and none had been judged.
 
 See [Decision: a rubric for rubrics, not for assessments](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md), [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md).
 
@@ -1214,7 +1214,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - **CLI skills present** (`cli-skill-coverage`): Every CLI command that needs a skill has one (cli-skill bronze).
 - **Close the open review findings** (`close-review-findings`): Act on every open rule-quality and scorecard-quality finding: fix the standard, or answer the finding in a new, independent assessment (docs/design/meta-standards-review.md).
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews for the rules and scorecards maintained by Seikika.
-- **Review every rubric once** (`review-rubrics`): Every rubric this portal declares, rubric-quality included, has a current, cited rubric-quality assessment with no open finding. Judging the rubric replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).
+- **Rubrics that let assessors agree** (`sharpen-rubrics`): Every rubric agents judge with, rubric-quality included, is well-formed on meta-rubric and has a clean, cited rubric-quality assessment. Judging each rubric once replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).
 - **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
 - **Review product security guarantees** (`product-security-evidence`): Track executable checks and current reviews for authentication, connector isolation, shared authorization publication and action admission.
 - **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.

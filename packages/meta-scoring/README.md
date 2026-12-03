@@ -29,12 +29,15 @@ seikika assess check .seikika
 ```
 
 The `meta-*` cards check properties a tool can observe, such as runnable fixtures, useful field
-descriptions and evidence attached to rule failures. Use `review-rule` and `review-scorecard` to
-judge the substance of those standards using cited reviews of the current definitions. Use
-`review-rubric` to judge each rubric once against `rubric-quality`, the rubric for rubrics, which
-judges itself too. Assessments are not reviewed: `meta-assessment` checks their form, and the
-rubric that guided them is what gets judged. Use `seikika assess brief <id> --portal .seikika` to
-prepare each review.
+descriptions, evidence attached to rule failures and, in `meta-rubric`, a rubric's guidance and
+passing and failing examples. Use `review-rule` and `review-scorecard` to judge the substance of
+those standards using cited reviews of the current definitions. Use `review-rubric` to judge each
+rubric once against `rubric-quality`, the rubric for rubrics, which judges itself too. It asks
+whether each criterion needs judgement at all, whether two assessors would agree, whether the
+criteria cover the subject's known risks, whether a criterion that always passes is earned, and
+whether the rubric judges the coarsest subject and goes stale only when what it reads changes.
+Assessments are not reviewed: `meta-assessment` checks their form, and the rubric that guided them
+is what gets judged. Use `seikika assess brief <id> --portal .seikika` to prepare each review.
 
 Gold on the review cards requires a complete assessment of the current definition and rubric,
 with no failing criterion and a citation in every reason.
@@ -48,4 +51,5 @@ and `assessments` to globs. All paths are relative to `root`. If your
 portal has a quality track, set `track` to its name. Without it, the package's own cards have no
 track and fail `meta-scorecard/in-track` at silver, as every other orphan scorecard does. Add a campaign with a concrete scope and target
 for the gaps you intend to close. The [organization portal](../../examples/github-org-federation/meta.yaml)
-tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings.
+tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings
+and, in `sharpen-rubrics`, rubrics at gold on both `meta-rubric` and `review-rubric`.

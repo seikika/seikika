@@ -54,3 +54,18 @@ test("a storage failure while writing does not throw", () => {
     pinned: [],
   }));
 });
+
+test("saved filters and sort keep only well-formed entries", () => {
+  globalThis.localStorage = memoryStorage({
+    view: JSON.stringify({
+      filters: [{ column: "lines", op: "gt", value: "10" }, { column: "x", op: "explode" }, { op: "is" }, { column: "doc", op: "true", value: 3 }],
+      match: "any",
+      sorting: [{ id: "lines", desc: true }, { desc: true }, "name"],
+    }),
+  });
+  assert.deepEqual(readGridView("view"), {
+    filters: [{ column: "lines", op: "gt", value: "10" }, { column: "doc", op: "true" }],
+    match: "any",
+    sorting: [{ id: "lines", desc: true }],
+  });
+});

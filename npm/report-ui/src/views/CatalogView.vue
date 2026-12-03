@@ -19,7 +19,7 @@ import { kindListPath, type Route } from "../lib/routes";
 import { scoredKinds, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
-import CatalogEntityList from "./CatalogEntityList.vue";
+import CatalogKindCollection from "./CatalogKindCollection.vue";
 import CatalogFederatedList from "./CatalogFederatedList.vue";
 import CatalogKinds from "./CatalogKinds.vue";
 import CatalogScopeNote from "./CatalogScopeNote.vue";
@@ -63,9 +63,10 @@ watch(() => [props.route, props.data, props.catalogIds], () => {
 
 function search(value: string) {
   q.value = value;
-  const params = new URLSearchParams();
+  // Keep the rest of the address (the layout, a CEL filter) and change only the search.
+  const params = new URLSearchParams(Object.entries(props.route.query ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   if (q.value) params.set("q", q.value);
-  if (props.route.query?.filter) params.set("filter", props.route.query.filter);
+  else params.delete("q");
   replaceRoute("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""));
 }
 function pickKind(event: Event) {
@@ -122,8 +123,7 @@ const kind = computed(() => {
       <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" /><PartsLegend :parts="kind.levels" /></div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
-      <input type="search" placeholder="Filter by name…" :aria-label="'Filter ' + kind.title + ' entities by name'" :value="q" @input="search(($event.target as HTMLInputElement).value)" />
-      <CatalogEntityList :data="data" :kind="selected" :q="q" :catalog-ids="catalogIds" @clear="search('')" />
+      <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" @search="search" />
     </section>
   </div>
 </template>
