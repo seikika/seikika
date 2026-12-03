@@ -404,6 +404,44 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "display preview",
+      "about": "Render one entity's page from the portal's own data: as Markdown (what MCP `entity_view` returns), as the view model with each display expression evaluated (json), or as the offline report opened on that page (html)",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display preview [OPTIONS] <KIND>"
+    },
+    {
       "name": "display show",
       "about": "Print a kind's display keys, or with --resolved the page its entities get: the template with those keys applied, each key marked with the file that set it",
       "mcpTool": null,

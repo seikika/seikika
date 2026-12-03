@@ -68,7 +68,12 @@ export interface EntityViewFacts {
   owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" };
   location?: { url: string; repository?: string; path?: string | null; from: string };
   next?: Record<string, ViewNext>;
+  /** The page's display expressions evaluated for this entity, keyed `section/index`. */
+  blocks?: Record<string, BlockValue>;
 }
+
+/** One evaluated block: its parameters with every expression filled in, hidden by `when`, or the error. */
+export type BlockValue = { params: Record<string, unknown> } | { hidden: true } | { error: string };
 
 export interface Comparison {
   subject: string;

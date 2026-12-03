@@ -215,7 +215,7 @@ cards and grids as well as pages ([kind-display.md](./kind-display.md)).
 
 ## 7. Order of work, each with an exit check
 
-Steps 1 to 3 are built. Each later step lands as its own pull request on top of the last.
+Steps 1 to 4 are built. Each later step lands as its own pull request on top of the last.
 
 1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
    no visual change. *Exit:* contract tests and a round trip against the reference portal.
@@ -238,6 +238,23 @@ Steps 1 to 3 are built. Each later step lands as its own pull request on top of 
    Seikika for Seikika's Crate kind uses `questions` and `relations`.
 4. **Page specs, CEL display functions and preview (tier 2).** *Exit:* the `improve` and `map` templates are YAML
    and pass the same story tests.
+   *Built:* a kind's `display.page` extends a template and patches its sections by id (§4); the
+   core resolves it with the light keys and records which entry set each part, so
+   `display show --resolved` marks it. Two blocks read display expressions: `table` (`rows`,
+   `filter`, `sort`, `desc`, `limit` up to 50, and `columns` of `label`, `value` and `link`) and
+   `note` (text with `${…}`); `when` hides any block. `seikika validate` checks that each
+   expression parses, reads only `entity` and `view` (and `row` only in a table's `filter`, `sort`
+   and columns) and reads only the kind's declared fields, including `${…}` in a tier 1 `about`. It
+   also checks a table's and a note's parameters and rejects unknown templates, sections and blocks.
+   A `sort` orders numbers, then text, then nothing. The core
+   evaluates each page once per entity into the view's `blocks`, keyed `section/index`, as filled-in
+   `params`, `{hidden: true}` or an `error` the page shows in the block's place. The report UI,
+   MCP `entity_view` (the page as Markdown, one heading per section question) and
+   `seikika display preview KIND --entity ID [-o md|json|html]` all read those values. A table
+   link must be http(s); the UI drops any other, including from a federated report. Seikika for
+   Seikika's Crate kind adds a *Where is the code hardest to change?* section that lists its most
+   complex functions, each linked to its line. Storybook renders the same crate under `guide`,
+   `improve` and `map`, and the probe checks each template's journey sections and order.
 5. **Extension contract v2 and `eject` (tier 3).** *Exit:* the catalog-ui-extensions example adds one block
    used from YAML and one page, in Vue and React. An ejected page renders identically to its YAML source.
 6. **Federated views (v2 keys, ownership-scoped display, the six federation blocks).** *Exit:* each

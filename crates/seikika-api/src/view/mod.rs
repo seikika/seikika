@@ -7,6 +7,7 @@
 //! facts per entity; `GET /v1/entities/{id}/view` and the MCP `entity_view` tool serve the whole
 //! view as the caller may see it.
 
+pub mod expressions;
 mod markdown;
 pub mod next;
 
@@ -51,6 +52,17 @@ fn blob(repo: &str, branch: &str, path: &str) -> String {
     format!("{}/blob/{branch}/{path}", repo.trim_end_matches('/'))
 }
 
+/// The repository the portal's `repository` policy names, and its branch (`HEAD` when unset).
+fn repository(m: &Manifest) -> Option<(&str, &str)> {
+    let policy = m.policies.get("repository")?;
+    let repo = policy.get("url").and_then(Value::as_str).and_then(web)?;
+    let branch = policy
+        .get("branch")
+        .and_then(Value::as_str)
+        .unwrap_or("HEAD");
+    Some((repo, branch))
+}
+
 /// Where the entity's source lives: its `sourceUrl` field, its `repositoryUrl` (and `path`), or
 /// its `path` inside the repository the portal's `repository` policy names.
 pub fn location(m: &Manifest, fields: &Map<String, Value>) -> Option<Value> {
@@ -66,12 +78,7 @@ pub fn location(m: &Manifest, fields: &Map<String, Value>) -> Option<Value> {
             json!({"url": url, "repository": repo, "path": path, "from": "repositoryUrl"}),
         );
     }
-    let policy = m.policies.get("repository")?;
-    let repo = policy.get("url").and_then(Value::as_str).and_then(web)?;
-    let branch = policy
-        .get("branch")
-        .and_then(Value::as_str)
-        .unwrap_or("HEAD");
+    let (repo, branch) = repository(m)?;
     let path = path?;
     Some(
         json!({"url": blob(repo, branch, path), "repository": repo, "path": path, "from": "policy"}),
@@ -104,18 +111,65 @@ fn facts(m: &Manifest, d: &Derived, id: &str, kind: Option<&Kind>) -> Value {
     out
 }
 
-/// The compact view facts of every entity in a (possibly audience-restricted) derived state.
+/// The compact view facts of every entity in a (possibly audience-restricted) derived state, with
+/// the values of its page's display expressions as `blocks` when the kind's page has any.
 pub fn report_views(m: &Manifest, d: &Derived) -> Map<String, Value> {
     let kinds: BTreeMap<&str, &Kind> = m.kinds.iter().map(|k| (k.name.as_str(), k)).collect();
+    let programs: BTreeMap<&str, expressions::Program> = m
+        .kinds
+        .iter()
+        .filter_map(|k| {
+            Some((
+                k.name.as_str(),
+                expressions::Program::new(&page_for(Some(k)))?,
+            ))
+        })
+        .collect();
     d.entities
         .iter()
         .map(|(id, e)| {
-            (
-                id.clone(),
-                facts(m, d, id, kinds.get(e.kind.as_str()).copied()),
-            )
+            let mut out = facts(m, d, id, kinds.get(e.kind.as_str()).copied());
+            if let Some(program) = programs.get(e.kind.as_str()) {
+                let levels = d
+                    .scores
+                    .iter()
+                    .filter_map(|(card, rows)| Some((card.clone(), rows.get(id)?.level.clone())))
+                    .collect();
+                let next = out["next"].as_object().cloned().unwrap_or_default();
+                let view = expression_view(&out["owner"], &out["location"], next);
+                let subject = subject(m, d.entity_json(id).unwrap_or_default(), view, levels);
+                out["blocks"] = Value::Object(program.evaluate(&subject));
+            }
+            (id.clone(), out)
         })
         .collect()
+}
+
+/// The `view` a page's expressions read, the same in the report, REST and MCP: `owner`,
+/// `location` as `{url, from}`, and `next` by scorecard (empty when there is none).
+fn expression_view(owner: &Value, location: &Value, next: Map<String, Value>) -> Value {
+    let mut view = json!({"owner": owner, "next": next});
+    if let Some(url) = location["url"].as_str() {
+        view["location"] = json!({"url": url, "from": location["from"]});
+    }
+    view
+}
+
+/// What a page's expressions read about one entity: the entity, its view facts, its levels.
+fn subject(
+    m: &Manifest,
+    entity: Value,
+    view: Value,
+    standings: BTreeMap<String, String>,
+) -> expressions::Subject<'_> {
+    let base = entity["path"].as_str().map(str::to_owned);
+    expressions::Subject {
+        entity,
+        view,
+        standings,
+        repository: repository(m),
+        base,
+    }
 }
 
 /// The kind's display facts with their values, in the order the kind lists them.
@@ -197,6 +251,70 @@ fn standing(sc: &Scorecard, judged: &BTreeSet<(String, String)>, score: &Value) 
     out
 }
 
+/// The whole view of one entity with nothing withheld, for an operator previewing a page from
+/// their own checkout (`seikika display preview`). `None` when there is no such entity.
+pub fn local_view(m: &Manifest, d: &Derived, id: &str) -> Option<Value> {
+    let e = d.entities.get(id)?;
+    let entity = json!({"id": id, "kind": e.kind, "fields": e.fields});
+    let mut scores = Map::new();
+    for sc in &m.scorecards {
+        let Some(score) = d.scores.get(&sc.name).and_then(|rows| rows.get(id)) else {
+            continue;
+        };
+        let mut card = json!({"level": score.level});
+        if let Some(rules) = &score.rules {
+            let detailed: Map<String, Value> = rules
+                .iter()
+                .map(|(name, outcome)| {
+                    let fix = sc
+                        .rules
+                        .iter()
+                        .find(|r| &r.name == name)
+                        .and_then(|r| r.fix.clone())
+                        .filter(|_| outcome != "pass");
+                    (name.clone(), json!({"outcome": outcome, "fix": fix}))
+                })
+                .collect();
+            card["rules"] = Value::Object(detailed);
+        }
+        scores.insert(sc.name.clone(), card);
+    }
+    let inbound: Vec<Value> = e
+        .inbound
+        .iter()
+        .flat_map(|(rel, from)| {
+            from.iter()
+                .map(move |f| json!({"relation": rel, "from": f}))
+        })
+        .collect();
+    let mut outbound: Vec<Value> = d
+        .entities
+        .iter()
+        .flat_map(|(to, t)| {
+            t.inbound
+                .iter()
+                .filter(|(_, from)| from.iter().any(|f| f == id))
+                .map(move |(rel, _)| json!({"relation": rel, "to": to}))
+        })
+        .collect();
+    if let Some(kind) = m.kinds.iter().find(|k| k.name == e.kind) {
+        for (name, f) in &kind.fields {
+            if f.ty == "ref"
+                && let Some(to) = e.fields.get(name).and_then(Value::as_str)
+                && d.entities.contains_key(to)
+            {
+                outbound.push(json!({"relation": name, "to": to}));
+            }
+        }
+    }
+    Some(entity_view(
+        m,
+        &entity,
+        &scores,
+        json!({"in": inbound, "out": outbound}),
+    ))
+}
+
 /// The whole view of one entity, built from what the caller may see: `entity` as
 /// `shape_entity` returns it and `scores` as `shape_scores` does.
 pub fn entity_view(
@@ -215,7 +333,7 @@ pub fn entity_view(
         .iter()
         .filter_map(|sc| Some(standing(sc, &judged, scores.get(&sc.name)?)))
         .collect();
-    json!({
+    let mut view = json!({
         "apiVersion": API_VERSION,
         "id": entity["id"],
         "name": fields.get("title").or(fields.get("name")).unwrap_or(&entity["id"]),
@@ -231,7 +349,26 @@ pub fn entity_view(
         "standings": standings,
         "relations": relations,
         "page": page_for(kind),
-    })
+    });
+    if let Some(program) = expressions::Program::new(&view["page"]) {
+        let mut entity = fields.clone();
+        entity.insert("id".into(), view["id"].clone());
+        let levels = scores
+            .iter()
+            .filter_map(|(card, s)| Some((card.clone(), s["level"].as_str()?.to_owned())))
+            .collect();
+        let next: Map<String, Value> = view["standings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|s| !s["next"].is_null() && s["next"]["state"] != "none")
+            .filter_map(|s| Some((s["scorecard"].as_str()?.to_owned(), s["next"].clone())))
+            .collect();
+        let facts = expression_view(&view["owner"], &view["location"], next);
+        let subject = subject(m, Value::Object(entity), facts, levels);
+        view["blocks"] = Value::Object(program.evaluate(&subject));
+    }
+    view
 }
 
 /// The page spec a kind's entities use: its template with the kind's display keys applied.

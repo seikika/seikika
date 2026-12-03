@@ -107,6 +107,9 @@
     "page": {
       "$ref": "#/$defs/page",
       "description": "The page spec the kind's pages use: the template, with any display keys applied."
+    },
+    "blocks": {
+      "$ref": "#/$defs/blocks"
     }
   },
   "$defs": {
@@ -313,6 +316,9 @@
           "additionalProperties": {
             "$ref": "#/$defs/next"
           }
+        },
+        "blocks": {
+          "$ref": "#/$defs/blocks"
         }
       }
     },
@@ -393,6 +399,42 @@
       },
       "additionalProperties": {
         "type": "object"
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "description": "The values of the page's display expressions for this entity, keyed `section/index` (the block's position in the resolved page). A block a `when` hides is `{hidden: true}`; one whose expression fails carries the `error`; otherwise `params` replaces the block's parameters with every expression evaluated. Blocks without expressions are absent.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "type": "object"
+          },
+          "hidden": {
+            "const": true
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "params"
+            ]
+          },
+          {
+            "required": [
+              "hidden"
+            ]
+          },
+          {
+            "required": [
+              "error"
+            ]
+          }
+        ]
       }
     }
   }

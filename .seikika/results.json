@@ -549,6 +549,14 @@
           "6997dad5"
         ]
       },
+      "skill:plugins/seikika-operator/skills/display-preview": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
+        ]
+      },
       "skill:plugins/seikika-operator/skills/display-show": {
         "has-evals": [
           "6997dad5"
@@ -5803,6 +5811,9 @@
       "doc:plugins/seikika-operator/skills/design-standard-skill/SKILL.md": {
         "level": "silver"
       },
+      "doc:plugins/seikika-operator/skills/display-preview/SKILL.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/skills/display-show/SKILL.md": {
         "level": "silver"
       },
@@ -7053,6 +7064,13 @@
       },
       "skill:plugins/seikika-operator/skills/design-standard-skill": {
         "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/display-preview": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
+        },
+        "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/display-show": {
         "failing": {
@@ -12310,6 +12328,9 @@
       "command:describe-portal": {
         "level": "silver"
       },
+      "command:display-preview": {
+        "level": "silver"
+      },
       "command:display-show": {
         "level": "silver"
       },
@@ -12664,6 +12685,9 @@
         "level": "skipped"
       },
       "command:describe-portal": {
+        "level": "skipped"
+      },
+      "command:display-preview": {
         "level": "skipped"
       },
       "command:display-show": {

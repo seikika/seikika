@@ -16,8 +16,10 @@ import FactsBlock from "./blocks/FactsBlock.vue";
 import FieldsBlock from "./blocks/FieldsBlock.vue";
 import LocationBlock from "./blocks/LocationBlock.vue";
 import NextStepsBlock from "./blocks/NextStepsBlock.vue";
+import NoteBlock from "./blocks/NoteBlock.vue";
 import RelationsBlock from "./blocks/RelationsBlock.vue";
 import StandingsBlock from "./blocks/StandingsBlock.vue";
+import TableBlock from "./blocks/TableBlock.vue";
 
 export interface BlockDef {
   component: Component;
@@ -42,5 +44,7 @@ export const builtinBlocks: Record<string, BlockDef> = {
   context: { component: ContextBlock, requires: c => hasEntityContext(c.data, c.id) },
   location: { component: LocationBlock, requires: c => Boolean(c.data.views) },
   actions: { component: ActionsBlock, requires: c => Boolean(c.data.actions?.some(a => a.entities.includes(c.id))) },
+  table: { component: TableBlock, requires: (_, p) => Array.isArray(p.rows) },
+  note: { component: NoteBlock, requires: (_, p) => typeof p.text === "string" && p.text.trim() !== "" },
   fields: { component: FieldsBlock, requires: c => Boolean(c.service) || details(c).some(d => d && Object.keys(d.fields).length) || (c.data.entityObservations?.[c.id]?.length ?? 0) > 0 },
 };

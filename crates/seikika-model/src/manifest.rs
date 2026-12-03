@@ -366,6 +366,10 @@ pub struct KindDisplay {
     /// Page sections the kind's entities leave out, by id.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hide: Vec<String>,
+    /// A page spec patching the template (tier 2): sections by id, new sections and their blocks,
+    /// with display expressions (entity-pages.md §4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<serde_json::Value>,
 }
 
 impl KindDisplay {
@@ -376,6 +380,7 @@ impl KindDisplay {
             || !self.relations.is_empty()
             || !self.questions.is_empty()
             || !self.hide.is_empty()
+            || self.page.is_some()
     }
 }
 
