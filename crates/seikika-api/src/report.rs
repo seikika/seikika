@@ -557,7 +557,11 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
             (name.clone(), field)
         }).collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
-        if let Some(display) = &kind.display { def["display"] = json!(display); }
+        if let Some(display) = &kind.display {
+            def["display"] = json!(display);
+            // Readers use the template as it ships unless the kind's display keys change it.
+            if display.shapes_page() { def["page"] = seikika_model::page::resolve(kind).page; }
+        }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
         def["model"] = json!(model.get(kind.name.as_str()).map(|part| part.as_str()));

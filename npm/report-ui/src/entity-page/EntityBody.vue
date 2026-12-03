@@ -18,7 +18,7 @@ const sections = computed(() => props.spec.sections.flatMap(section => {
     if (!name) return [];
     const def = builtinBlocks[name];
     if (!def) return [{ name, params: params ?? {} }];
-    return def.requires(props.ctx) ? [{ name, def, params: params ?? {} }] : [];
+    return def.requires(props.ctx, params ?? {}) ? [{ name, def, params: params ?? {} }] : [];
   });
   return blocks.length ? [{ ...section, blocks }] : [];
 }));

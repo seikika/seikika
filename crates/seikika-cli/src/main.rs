@@ -10,6 +10,7 @@ mod coverage;
 #[cfg(unix)]
 mod detach;
 mod determinism;
+mod display;
 mod find;
 mod init;
 mod install;
@@ -134,6 +135,9 @@ enum Command {
     },
     /// Compile an agent skill or check one draft entity against its recipe.
     Skills(authoring::Options),
+    /// How a kind's entities are shown: `display show KIND` prints its display keys, and
+    /// `--resolved` the page its entities get, marking the file that set each key.
+    Display(display::Options),
     /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
     Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
@@ -824,6 +828,7 @@ fn main() -> ExitCode {
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
         Command::Skills(o) => authoring::run(o),
+        Command::Display(o) => display::run(&o),
         Command::Rebellion(o) => rebellion::run(o),
         Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),

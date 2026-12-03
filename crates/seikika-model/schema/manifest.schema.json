@@ -1048,7 +1048,35 @@
                 ]
               }
             },
-            "groupBy": {"$ref": "#/$defs/displayField", "description": "The field the grid groups by when a reader first opens it."}
+            "groupBy": {"$ref": "#/$defs/displayField", "description": "The field the grid groups by when a reader first opens it."},
+            "template": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The page template the kind's entities use: `guide` (the default)."},
+            "about": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "description": "What the kind is, in its owner's words, shown first on each entity's page.",
+              "properties": {
+                "text": {"type": "string", "minLength": 1, "description": "One or two sentences on what an entity of this kind is."},
+                "link": {"type": "string", "pattern": "^https?://", "description": "Where to read more: an absolute http(s) address."}
+              }
+            },
+            "relations": {
+              "type": "object",
+              "description": "The words readers see for each relation, by name; `^name` is the inbound side (entities of other kinds that point here). `false` leaves a relation off the page.",
+              "propertyNames": {"pattern": "^\\^?[A-Za-z][A-Za-z0-9_-]*$"},
+              "additionalProperties": {"oneOf": [{"type": "string", "minLength": 1}, {"const": false}]}
+            },
+            "questions": {
+              "type": "object",
+              "description": "The question a page section answers, by section id, in the kind's own words (`what: What does this crate do?`).",
+              "additionalProperties": {"type": "string", "minLength": 1}
+            },
+            "hide": {
+              "type": "array",
+              "uniqueItems": true,
+              "description": "Page sections to leave out, by id.",
+              "items": {"type": "string"}
+            }
           }
         }
       }

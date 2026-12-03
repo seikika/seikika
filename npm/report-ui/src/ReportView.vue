@@ -131,7 +131,7 @@ const service = computed(() => {
 // or the report predates page specs.
 const registry = useCatalogRegistry();
 const pageSpec = computed(() => entity.value && !registry?.value.layout(entity.value.kind)
-  ? props.data.pageTemplates?.guide : undefined);
+  ? props.data.kinds?.[entity.value.kind]?.page ?? props.data.pageTemplates?.guide : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
   title: entity.value.title, service: service.value,

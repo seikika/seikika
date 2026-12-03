@@ -1,0 +1,127 @@
+//! The light display keys (entity-pages.md §4, tier 1): each has a valid fixture here and an
+//! invalid one in `tests/failing/display-*.yaml`, and each lands where `page::resolve` says.
+
+use seikika_model::manifest::Manifest;
+use seikika_model::page;
+use serde_json::{Value, json};
+use std::path::PathBuf;
+
+fn base() -> Value {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/failing/_base.yaml");
+    serde_norway::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// The base portal with a self-relation on Service, so both sides of a relation can be labelled.
+fn with_display(display: Value) -> Value {
+    let mut doc = base();
+    doc["kinds"][0]["relations"] = json!({"partOf": {"to": "Service"}});
+    doc["kinds"][0]["display"] = display;
+    doc
+}
+
+fn errors(doc: &Value) -> Vec<String> {
+    let (_, errors) = seikika_model::validate_manifest(doc, "display.yaml");
+    errors
+        .iter()
+        .map(|d| format!("{} {}: {}", d.code, d.path, d.message))
+        .collect()
+}
+
+const VALID: &[(&str, &str)] = &[
+    ("template", r#"{"template": "guide"}"#),
+    (
+        "about",
+        r#"{"about": {"text": "A deployable service.", "link": "https://example.com/services"}}"#,
+    ),
+    (
+        "relations",
+        r#"{"relations": {"partOf": "Part of", "^partOf": "Parts"}}"#,
+    ),
+    ("relations hidden", r#"{"relations": {"^partOf": false}}"#),
+    (
+        "questions",
+        r#"{"questions": {"what": "What does this service do?"}}"#,
+    ),
+    ("hide", r#"{"hide": ["fields", "act"]}"#),
+];
+
+#[test]
+fn each_key_has_a_valid_fixture() {
+    for (name, display) in VALID {
+        let doc = with_display(serde_json::from_str(display).unwrap());
+        assert_eq!(errors(&doc), Vec::<String>::new(), "{name}");
+    }
+}
+
+#[test]
+fn each_key_has_an_invalid_fixture() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/failing");
+    for key in ["template", "about", "relations", "questions", "hide"] {
+        let found = std::fs::read_dir(&dir).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(&format!("display-{key}-"))
+        });
+        assert!(found, "no tests/failing/display-{key}-*.yaml");
+    }
+}
+
+fn kind(display: Value) -> seikika_model::manifest::Kind {
+    let m: Manifest = serde_json::from_value(with_display(display)).unwrap();
+    m.kinds.into_iter().next().unwrap()
+}
+
+#[test]
+fn resolve_applies_each_key_where_its_block_reads_it() {
+    let r = page::resolve(&kind(json!({
+        "about": {"text": "A deployable service."},
+        "relations": {"^partOf": "Parts"},
+        "questions": {"what": "What does this service do?"},
+        "hide": ["fields"],
+    })));
+    let ids: Vec<&str> = r.page["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert!(!ids.contains(&"fields"), "{ids:?}");
+    assert_eq!(r.hidden, vec![("fields".to_owned(), "hide/0".to_owned())]);
+    assert_eq!(r.page["template"], "guide");
+    assert_eq!(
+        r.page["sections"][0]["question"],
+        "What does this service do?"
+    );
+    assert_eq!(
+        r.page["sections"][0]["blocks"][0]["about"]["text"],
+        "A deployable service."
+    );
+    let relate = ids.iter().position(|id| *id == "relate").unwrap();
+    assert_eq!(
+        r.page["sections"][relate]["blocks"][0]["relations"]["labels"]["^partOf"],
+        "Parts"
+    );
+    assert_eq!(r.set_by["/sections/0/question"], "questions/what");
+    assert_eq!(r.set_by["/sections/0/blocks/0/about"], "about");
+    assert_eq!(
+        r.set_by[&format!("/sections/{relate}/blocks/0/relations")],
+        "relations"
+    );
+    assert!(
+        !r.set_by.contains_key("/template"),
+        "the template is the default"
+    );
+    assert_eq!(
+        seikika_model::schema::errors(seikika_model::schema::page_spec(), &r.page),
+        Vec::<(String, String)>::new()
+    );
+}
+
+#[test]
+fn a_kind_without_page_keys_gets_the_default_template() {
+    let r = page::resolve(&kind(json!({"facts": ["path"]})));
+    let guide = &page::templates()[page::DEFAULT_TEMPLATE];
+    assert_eq!(r.page["sections"], guide["sections"]);
+    assert!(r.set_by.is_empty() && r.hidden.is_empty());
+}

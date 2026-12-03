@@ -351,6 +351,50 @@ pub struct KindDisplay {
     /// The field a kind's grid groups by when a reader first opens it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_by: Option<String>,
+    /// The page template the kind's entities use (`guide` when unset).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
+    /// What the kind is, in the words its owner chooses, with a link to read more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<DisplayAbout>,
+    /// The words readers see for each relation (`^name` for the inbound side), or `false` to hide it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub relations: BTreeMap<String, RelationLabel>,
+    /// The question each page section answers, by section id, in the kind's own words.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub questions: BTreeMap<String, String>,
+    /// Page sections the kind's entities leave out, by id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hide: Vec<String>,
+}
+
+impl KindDisplay {
+    /// Whether any key changes the page from the default template.
+    pub fn shapes_page(&self) -> bool {
+        self.template.is_some()
+            || self.about.is_some()
+            || !self.relations.is_empty()
+            || !self.questions.is_empty()
+            || !self.hide.is_empty()
+    }
+}
+
+/// A kind's own description for its entity pages, and where to read more.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DisplayAbout {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+}
+
+/// How a relation reads on a page: the words readers see, or `false` to leave it out.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum RelationLabel {
+    Label(String),
+    Shown(bool),
 }
 
 /// One featured fact: a field name, or a field with the words and unit readers see.

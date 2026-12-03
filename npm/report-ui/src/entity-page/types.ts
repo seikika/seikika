@@ -16,6 +16,8 @@ export interface PageSection {
 export interface PageSpec {
   description?: string;
   extends?: string;
+  /** In a resolved page: the template it started from. */
+  template?: string;
   sections: PageSection[];
 }
 

@@ -404,6 +404,34 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "display show",
+      "about": "Print a kind's display keys, or with --resolved the page its entities get: the template with those keys applied, each key marked with the file that set it",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "resolved",
+          "long": "resolved",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display show [OPTIONS] <KIND>"
+    },
+    {
       "name": "doctor",
       "about": "Check that every in-image connector resolves, whether this host would confine it (Landlock), and that every declared tool is at its pinned version; exit 1 when something is missing",
       "mcpTool": null,

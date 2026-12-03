@@ -5,6 +5,9 @@
 import type { Component } from "vue";
 import { hasEntityContext } from "../lib/entity-context";
 import { kindDisplay } from "../lib/kind-display";
+import { blockLabels, labelEdges, type RelationLabels } from "../lib/relation-labels";
+import type { ReportEntity } from "../types";
+import { aboutOf } from "./about";
 import type { BlockContext } from "./types";
 import AboutBlock from "./blocks/AboutBlock.vue";
 import ActionsBlock from "./blocks/ActionsBlock.vue";
@@ -18,19 +21,24 @@ import StandingsBlock from "./blocks/StandingsBlock.vue";
 
 export interface BlockDef {
   component: Component;
-  requires: (c: BlockContext) => boolean;
+  /** Whether the entity has what the block shows, given the block's parameters. */
+  requires: (c: BlockContext, params: Record<string, unknown>) => boolean;
 }
 
 const details = (c: BlockContext) => [c.data.entities?.[c.id], ...(c.data.entityObservations?.[c.id] ?? []).map(o => o.detail)];
+const edgesOf = (d: ReportEntity | undefined, labels: RelationLabels | undefined) => labelEdges([
+  ...(d?.relations?.in ?? []).map(e => ({ direction: "incoming" as const, relation: e.relation })),
+  ...(d?.relations?.out ?? []).map(e => ({ direction: "outgoing" as const, relation: e.relation })),
+], labels);
 const scored = (c: BlockContext) => Object.keys(c.data.scores).some(name => c.data.scores[name]?.[c.id]);
 const steps = (c: BlockContext) => Object.values(c.data.views?.[c.id]?.next ?? {}).some(n => n.state === "blocked" || n.state === "unrun");
 
 export const builtinBlocks: Record<string, BlockDef> = {
-  about: { component: AboutBlock, requires: c => Boolean(c.data.kinds?.[c.kind]?.description) },
+  about: { component: AboutBlock, requires: (c, p) => Boolean(aboutOf(c, p).text) },
   facts: { component: FactsBlock, requires: c => kindDisplay(c.data, c.kind).facts.length > 0 },
   standings: { component: StandingsBlock, requires: c => !c.data.publicCatalog && scored(c) },
   "next-steps": { component: NextStepsBlock, requires: c => !c.data.publicCatalog && steps(c) },
-  relations: { component: RelationsBlock, requires: c => details(c).some(d => Boolean(d?.relations?.in.length || d?.relations?.out.length)) },
+  relations: { component: RelationsBlock, requires: (c, p) => details(c).some(d => edgesOf(d, blockLabels(p)).length > 0) },
   context: { component: ContextBlock, requires: c => hasEntityContext(c.data, c.id) },
   location: { component: LocationBlock, requires: c => Boolean(c.data.views) },
   actions: { component: ActionsBlock, requires: c => Boolean(c.data.actions?.some(a => a.entities.includes(c.id))) },

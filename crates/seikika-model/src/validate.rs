@@ -193,6 +193,79 @@ impl Checker {
         }
     }
 
+    /// A kind's page keys name a template that ships, its sections, and the kind's relations.
+    fn page_keys(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let at = |key: &str| format!("/kinds/{ki}/display/{key}");
+        let templates = crate::page::templates();
+        let name = d
+            .template
+            .as_deref()
+            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+        let Some(spec) = templates.get(name) else {
+            let known: Vec<&str> = templates.keys().map(String::as_str).collect();
+            self.push(
+                "xref.display",
+                at("template"),
+                format!(
+                    "kind {}: no page template {name} (templates: {})",
+                    k.name,
+                    known.join(", ")
+                ),
+            );
+            return;
+        };
+        let sections = crate::page::section_ids(spec);
+        let keyed = d
+            .questions
+            .keys()
+            .map(|id| (format!("questions/{id}"), id))
+            .chain(
+                d.hide
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| (format!("hide/{i}"), id)),
+            );
+        for (key, id) in keyed {
+            if !sections.contains(id) {
+                self.push(
+                    "xref.display",
+                    at(&key),
+                    format!(
+                        "kind {}: template {name} has no section {id} (sections: {})",
+                        k.name,
+                        sections.join(", ")
+                    ),
+                );
+            }
+        }
+        for key in d.relations.keys() {
+            let known = match key.strip_prefix('^') {
+                Some(r) => m
+                    .kinds
+                    .iter()
+                    .any(|o| o.relations.get(r).is_some_and(|rel| rel.to == k.name)),
+                None => k.relations.contains_key(key),
+            };
+            if !known {
+                let side = if key.starts_with('^') {
+                    "no kind relates to it as"
+                } else {
+                    "it has no relation"
+                };
+                self.push(
+                    "xref.display",
+                    at(&format!("relations/{key}")),
+                    format!(
+                        "kind {}: display labels {key}, but {side} {}",
+                        k.name,
+                        key.trim_start_matches('^')
+                    ),
+                );
+            }
+        }
+    }
+
     /// A kind's display names its own fields, each fact once, and a text field as its summary.
     fn display(&mut self, ki: usize, k: &crate::manifest::Kind) {
         let Some(d) = &k.display else { return };
@@ -511,6 +584,7 @@ impl Checker {
                 }
             }
             self.display(ki, k);
+            self.page_keys(m, ki, k);
         }
 
         self.rubrics(m, &kinds);
