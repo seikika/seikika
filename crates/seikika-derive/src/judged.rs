@@ -8,10 +8,10 @@ use std::collections::BTreeSet;
 
 /// The kinds whose entities are mapped from `assessment` records.
 pub fn assessment_kinds(m: &Manifest) -> BTreeSet<&str> {
-    m.kinds
-        .iter()
-        .filter(|k| k.map.iter().any(|r| r.from_parts().1 == "assessment"))
-        .map(|k| k.name.as_str())
+    crate::model_kinds::model_kinds(m)
+        .into_iter()
+        .filter(|(_, part)| *part == crate::model_kinds::ModelPart::Assessment)
+        .map(|(kind, _)| kind)
         .collect()
 }
 

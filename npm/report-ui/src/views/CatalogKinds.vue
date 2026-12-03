@@ -52,7 +52,7 @@ function tile(k: string, group: Group) {
     k, description, parts, scored, ids: ids.length, unscored,
     title: kindTitle(D.value, k),
     group: group.title,
-    href: hrefTo(kindListPath(k, props.side)),
+    href: hrefTo(kindListPath(k, props.side, props.data.kinds)),
     quiet: !scored && !props.compared[k],
     count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,

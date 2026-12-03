@@ -96,7 +96,13 @@ is open (§6).
 The rail lists each side's kinds under its Catalog item: a disclosure with the count, a filter when
 there are more than ten, and the kinds by kind group with their entity counts. It opens by itself
 inside that side's catalog and otherwise remembers the reader's choice. On narrow screens the
-rail is a tab row and the kind page keeps its picker.
+rail is a tab row and the kind page keeps its picker. Kinds holding tracks, campaigns, scorecards,
+rubrics or assessments are left out of the list: each has its own rail item, so the rail names it
+once (D01M8Y7GGW77FDT9PYVJ3GN129S).
+
+A federated report's kind page is the same cards and grid. A Source column, which can be grouped
+and filtered, names where each entity came from. A source picker keeps the choice in the
+address. Cards name the source when the kind spans more than one.
 
 An assessment page reads in the order a reader asks: *what was judged* (the subject, linked, with
 its facts and levels), *the verdict* (each criterion's question, verdict, reason and suggested

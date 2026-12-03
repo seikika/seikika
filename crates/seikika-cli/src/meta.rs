@@ -10,7 +10,6 @@
 //! records) are described like any other — so the meta scorecard scores itself — but their *live*
 //! outcomes are left out, so describing never depends on its own previous output.
 
-use seikika_model::Manifest;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -32,14 +31,6 @@ fn test_mentions(
         cards.insert(assertion.card);
     }
     (rules, cards)
-}
-
-/// Kinds that describe portals themselves (fed by `describe portal` records or assessments).
-fn meta_kinds(m: &Manifest) -> BTreeSet<String> {
-    crate::standards_graph::family_kinds(m)
-        .into_values()
-        .flatten()
-        .collect()
 }
 
 /// `[pass, fail, unknown]` (or `[entities, fail, unknown]` for live results) per (scorecard, rule).
@@ -169,11 +160,11 @@ fn describe_portal(
     )?;
     let (tested_rules, tested_cards) = test_mentions(coverage.scores);
     let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
-    let meta = meta_kinds(m);
+    let model = seikika_derive::model_kinds::model_kinds(m);
     let meta_cards: BTreeSet<String> = m
         .scorecards
         .iter()
-        .filter(|s| meta.contains(&s.kind))
+        .filter(|s| seikika_derive::model_kinds::is_meta_kind(&model, &s.kind))
         .map(|s| s.name.clone())
         .collect();
     let committed_results = results.map(read_results).transpose()?;

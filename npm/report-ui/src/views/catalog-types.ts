@@ -33,4 +33,8 @@ export interface KindRow {
   cells: CatalogCell[];
   /** Larger is further behind. */
   rank: number;
+  /** In a federated report: every source the entity came from, as readers see it. */
+  source?: string;
+  /** In a federated report: the source the entity is listed under. */
+  sourceKey?: string;
 }

@@ -44,12 +44,12 @@ const health = computed(() => {
   const share = scoredRows.length ? Math.round(scoredRows.reduce((n, r) => n + r.topShare, 0) / scoredRows.length) : null;
   const notAssessed = rows.reduce((n, r) => n + ((data.unassessed || {})[r.name] || []).length, 0);
 
-  const kinds = Object.keys(data.catalog || {}).filter(k => kindRole(k) === "meta" && idsOnSide(data, k, "meta").length)
+  const kinds = Object.keys(data.catalog || {}).filter(k => kindRole(k, data.kinds) === "meta" && idsOnSide(data, k, "meta").length)
     .map(k => {
       const ids = idsOnSide(data, k, "meta");
       const parts = kindParts(S, ids);
       const scored = ids.filter(id => S.worst[id]).length;
-      return { k, n: ids.length, scored, parts: scored ? parts : [], href: hrefTo(kindListPath(k, "meta")) };
+      return { k, n: ids.length, scored, parts: scored ? parts : [], href: hrefTo(kindListPath(k, "meta", data.kinds)) };
     })
     .sort((a, b) => b.n - a.n);
   const kindEntities = kinds.reduce((n, k) => n + k.n, 0);
@@ -61,7 +61,7 @@ const health = computed(() => {
   // Review state is published with each run's fields; older snapshots have none, and say nothing here.
   const reviewKnown = runs.some(run => run.reviewState || run.reviewVerdict);
   const unreviewed = runs.filter(run => !run.isReview && (run.reviewState === "missing" || run.reviewState === "stale" || run.sameAssessor)).length;
-  const rubrics = Object.entries(data.rubrics || {}).filter(([, r]) => rubricRole(r) === "meta")
+  const rubrics = Object.entries(data.rubrics || {}).filter(([, r]) => rubricRole(r, data.kinds) === "meta")
     .map(([id, r]) => ({ id, title: rubricTitle(r.name), kind: kindTitle(data, r.kind), runs: runs.filter(run => run.rubricId === id).length }));
 
   const tracks = tracksSorted(data, S).filter(t => trackRole(data, t.name) === "meta");

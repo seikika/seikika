@@ -2,10 +2,40 @@
 export type StandardRole = "standard" | "meta";
 
 /**
- * Kinds a meta-standard rates. These are the portal's own standards and the
- * model those standards read. A scorecard on any other kind rates the work.
+ * The part of the portal's own model a kind holds. Reports from `seikika report` mark each such kind
+ * with its part (`kinds[kind].model`), worked out from the records that feed it.
  */
-export const META_SUBJECT_KINDS = ["Rule", "Scorecard", "Kind", "Field", "PortalConnector", "Rubric", "Assessment"] as const;
+export type ModelPart = "portal" | "scorecard" | "rule" | "kind" | "field" | "connector" | "rubric" | "track" | "campaign" | "assessment";
+
+/**
+ * The model's kinds by the names the meta-scoring package gives them, for snapshots that predate
+ * `kinds[kind].model` and for the entities a report adds for its own scorecards, tracks and campaigns.
+ */
+export const MODEL_KIND_NAMES: Readonly<Record<string, ModelPart>> = {
+  Scorecard: "scorecard", Rule: "rule", Kind: "kind", Field: "field", PortalConnector: "connector",
+  Rubric: "rubric", Track: "track", Campaign: "campaign", Assessment: "assessment",
+};
+
+/**
+ * Kinds a meta-standard rates, by name: the portal's own model. A scorecard on any other kind rates
+ * the work. Only a fallback: a report's `role` on each scorecard decides.
+ */
+export const META_SUBJECT_KINDS = Object.keys(MODEL_KIND_NAMES) as readonly string[];
+
+/** A report's kind definitions, enough to read which part of the model each one holds. */
+export type ModelKinds = Readonly<Record<string, { model?: string | null } | undefined>>;
+
+/**
+ * The part of the portal's own model a kind holds, or null for a kind of the work. A report marks
+ * every kind it defines (`model: null` for the work's); a kind without the mark, from an older
+ * report or added by the report itself, falls back to its name.
+ */
+export function modelPart(kind: string | undefined, kinds?: ModelKinds): ModelPart | null {
+  if (!kind) return null;
+  const def = kinds?.[kind];
+  if (def && "model" in def) return (def.model as ModelPart | null | undefined) ?? null;
+  return MODEL_KIND_NAMES[kind] ?? null;
+}
 
 /** Words and the sentence a reader sees beside the mark. */
 export const ROLE = {
@@ -46,6 +76,8 @@ export const ROLE_ICON: Record<StandardRole, IconPart[]> = {
 export interface ScorecardShape {
   /** The catalog kind this scorecard rates. A missing kind has no role. */
   kind?: string;
+  /** The role the report gives it, from the kind it rates. Older reports leave it out. */
+  role?: StandardRole | string | null;
   /** Set when the scorecard compares products. Those cards have no role. */
   compare?: unknown;
 }
@@ -53,7 +85,8 @@ export interface ScorecardShape {
 /** The role of one scorecard. A comparison is neither a standard nor a meta-standard. */
 export function scorecardRole(card: ScorecardShape | undefined): StandardRole | null {
   if (!card?.kind || card.compare) return null;
-  return (META_SUBJECT_KINDS as readonly string[]).includes(card.kind) ? "meta" : "standard";
+  if (card.role === "meta" || card.role === "standard") return card.role;
+  return MODEL_KIND_NAMES[card.kind] ? "meta" : "standard";
 }
 
 /** The role of a scorecard or rule entity id. Other catalog ids have no role. */
@@ -78,15 +111,18 @@ export function roleForEntity(
 }
 
 /**
- * Kinds in the portal's own model: what meta-standards rate, plus the tracks and campaigns that
- * organize standards. Catalogs and indexes mark and separate these from the work's kinds.
+ * Kinds in the portal's own model, by name. The same list as {@link META_SUBJECT_KINDS}: a scorecard
+ * on any model kind, tracks and campaigns included, is a meta-standard.
  */
-export const META_KINDS = [...META_SUBJECT_KINDS, "Track", "Campaign"] as const;
+export const META_KINDS = META_SUBJECT_KINDS;
 
-/** Whether a catalog kind is part of the portal's own model rather than the work. */
-export function kindRole(kind: string | undefined): StandardRole | null {
+/**
+ * Whether a catalog kind is part of the portal's own model rather than the work. Pass the report's
+ * `kinds` so its own marks decide; without them the kind's name does.
+ */
+export function kindRole(kind: string | undefined, kinds?: ModelKinds): StandardRole | null {
   if (!kind) return null;
-  return (META_KINDS as readonly string[]).includes(kind) ? "meta" : "standard";
+  return modelPart(kind, kinds) ? "meta" : "standard";
 }
 
 /**

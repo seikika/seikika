@@ -30,26 +30,18 @@ pub(crate) const FAMILIES: [&str; 10] = [
 
 /// The kinds each family is mapped into: from a connector that also sends `scorecard` records
 /// (the one running `describe portal`), or, for assessments, from any connector.
+/// The same rule that marks the portal's model kinds everywhere else
+/// (`seikika_derive::model_kinds`, D01M8Y7GGW77FDT9PYVJ3GN129S).
 pub(crate) fn family_kinds(m: &Manifest) -> BTreeMap<&'static str, BTreeSet<String>> {
-    let describers: BTreeSet<&str> = m
-        .kinds
-        .iter()
-        .flat_map(|k| &k.map)
-        .filter(|r| r.from_parts().1 == "scorecard")
-        .map(|r| r.from_parts().0)
-        .collect();
-    let mut out: BTreeMap<&'static str, BTreeSet<String>> = BTreeMap::new();
-    for k in &m.kinds {
-        for r in &k.map {
-            let (conn, rec) = r.from_parts();
-            if let Some(family) = FAMILIES.iter().find(|f| **f == rec)
-                && (describers.contains(conn) || rec == "assessment")
-            {
-                out.entry(family).or_default().insert(k.name.clone());
-            }
-        }
-    }
-    out
+    seikika_derive::model_kinds::model_families(m)
+        .into_iter()
+        .map(|(part, kinds)| {
+            (
+                part.as_str(),
+                kinds.into_iter().map(str::to_owned).collect(),
+            )
+        })
+        .collect()
 }
 
 /// Rubrics that judge a node whose parent, through a to-one relation, is judged too: the same

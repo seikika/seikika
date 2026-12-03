@@ -179,7 +179,7 @@ const gridRows = computed(() => shown.value.flatMap(x => [...x.open, ...x.rest, 
   return {
     name: r.name, title: title(props.data, r.name), href: hrefTo("scorecard/" + enc(r.name)),
     purpose: scPurpose(r.sc) || "", kind: kindTitle(props.data, r.sc.kind || ""), kindKey: r.sc.kind || "",
-    kindHref: r.sc.kind && props.data.catalog?.[r.sc.kind] ? hrefTo(kindListPath(r.sc.kind, meta.value ? "meta" : undefined)) : undefined,
+    kindHref: r.sc.kind && props.data.catalog?.[r.sc.kind] ? hrefTo(kindListPath(r.sc.kind, meta.value ? "meta" : undefined, props.data.kinds)) : undefined,
     track: r.sc.track ? trackTitle(props.data, r.sc.track) : "Not in a track", trackKey: r.sc.track || "",
     trackHref: r.sc.track && props.data.tracks?.[r.sc.track] ? hrefTo(trackPath(props.data, r.sc.track)) : undefined,
     floor: floor || "", floorSort: floor ? LADDER.indexOf(floor) : 99,

@@ -44,6 +44,8 @@ export interface ScorecardDef {
   rules: Record<string, RuleDef>;
   compare?: unknown;
   appliesTo?: string;
+  /** `meta` when it rates part of the portal's own model, from the core. Older reports leave it out. */
+  role?: "standard" | "meta" | null;
 }
 
 export interface Score {
@@ -128,6 +130,8 @@ export interface Kind {
   fields?: Record<string, KindField>;
   /** What readers see first, from the manifest. */
   display?: KindDisplayHints | null;
+  /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
+  model?: string | null;
 }
 
 /** One field of a kind as the manifest declares it. */

@@ -15,6 +15,7 @@ defineProps<{ data: CatalogReport; row: KindRow; facts: ShownField[] }>();
   <article class="card kind-card">
     <h3><a :href="row.href">{{ row.name }}</a></h3>
     <code v-if="row.name !== row.id" class="kind-card-id">{{ row.id }}</code>
+    <p v-if="row.source" class="sub kind-card-source">{{ row.source }}</p>
     <p v-if="row.summary" class="kind-card-summary">{{ row.summary }}</p>
     <ul v-if="row.cells.some(c => c.level)" class="kind-card-levels" aria-label="Levels">
       <li v-for="c in row.cells.filter(cell => cell.level)" :key="c.name"><span class="kind-card-sc">{{ c.sc }}</span>

@@ -14,7 +14,7 @@ import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
-import { canonicalDetailHash, kindListPath, parseHash, reportRoute } from "./lib/routes";
+import { canonicalDetailHash, kindListPath, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
 import { kindGroupsOf, kindTitle } from "./lib/kinds";
 import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
@@ -28,7 +28,7 @@ import FederationExplorer from "./FederationExplorer.vue";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
 import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sideOf, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
-import { kindRole, ROLE_ICON } from "@seikika/ui/standard-role";
+import { kindRole, modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
@@ -155,13 +155,13 @@ const sides = computed(() => {
     kinds,
     track: (name: string) => sideOf(trackRole(full, name)),
     campaign: (name: string) => sideOf(campaignRole(full, name)),
-    rubric: (id: string) => sideOf(rubricRole(full.rubrics?.[id])),
+    rubric: (id: string) => sideOf(rubricRole(full.rubrics?.[id], full.kinds)),
     run: (id: string) => {
       const run = runs.find(item => item.id === id);
       return sideOf(run ? assessmentRole(full, run, kinds) : null);
     },
     runs: runs.map(run => sideOf(assessmentRole(full, run, kinds))),
-    kind: (kind: string | undefined) => sideOf(kindRole(kind)),
+    kind: (kind: string | undefined) => sideOf(kindRole(kind, full.kinds)),
   };
 });
 // Tabs on the meta side carry the same ids with a `meta-` prefix.
@@ -251,16 +251,23 @@ function segments(list: Tab[]) {
   }
   return out.filter(segment => segment.tabs.length || segment.kinds);
 }
-// Each side's kinds by group, with their entity counts, for the rail.
+// Each side's kinds by group, with their entity counts, for the rail. A kind holding a part of the
+// model that has its own rail item, such as campaigns or assessments, is reached through that item
+// alone, so the rail names each part once (D01M8Y7GGW77FDT9PYVJ3GN129S).
 const railKinds = computed(() => {
   const full = located.value;
   const s = sides.value;
   const both = bothRoles.value;
+  // Only where that item is in the rail: a hub whose children bring tracks it has none of keeps the kind.
+  const own = (k: string, want: "standard" | "meta") => {
+    const item = RAIL_PARTS[modelPart(k, full.kinds) as ModelPart];
+    return Boolean(item) && tabs.value.some(tab => tab.id === sided(item!, want));
+  };
   const groupsOf = (want: "standard" | "meta") => kindGroupsOf(full).map(g => ({
     title: g.title,
-    kinds: g.kinds.filter(k => !both || s.kind(k) === want).map((k): RailKind => ({
+    kinds: g.kinds.filter(k => (!both || s.kind(k) === want) && !own(k, want)).map((k): RailKind => ({
       kind: k, label: kindTitle(full, k), count: both ? idsOnSide(full, k, want).length : (full.catalog[k] || []).length,
-      href: hrefTo(kindListPath(k, both ? want : undefined)),
+      href: hrefTo(kindListPath(k, both ? want : undefined, full.kinds)),
     })),
   })).filter(g => g.kinds.length);
   return { standard: groupsOf("standard"), meta: groupsOf("meta") };
