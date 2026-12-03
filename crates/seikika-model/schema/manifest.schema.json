@@ -68,6 +68,22 @@
         "$ref": "#/$defs/kind"
       }
     },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How this portal arranges federated entity pages. It orders and hides what other owners define and never redefines it (entity-pages.md §8.2).",
+      "properties": {
+        "focus": {"$ref": "#/$defs/fieldName", "description": "The namespace this portal is about: its card comes first."},
+        "namespaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "order": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespace cards in this order, then the rest."},
+            "hide": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespaces whose cards are left out."}
+          }
+        }
+      }
+    },
     "kindExtensions": {
       "type": "array",
       "description": "Fields a team adds to a kind another team owns, under a namespace it owns (D01M8W1HS7H5R80QYAAWY2MXASE). They fold into the kind as `<namespace>.<field>`; CEL reads `entity.<namespace>.<field>`. Two owners can't share a namespace on one kind.",
@@ -912,6 +928,33 @@
           "type": "array",
           "description": "Rules that set the extension's fields (keys without the namespace). They decorate entities the kind's identity sources create, never create entities.",
           "items": {"$ref": "#/$defs/mapRule"}
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How the namespace reads on an entity's page: a card with a title and featured facts. It may name only the extension's own fields, without the namespace (entity-pages.md §8.2).",
+          "properties": {
+            "label": {"type": "string", "description": "The card's title; the namespace when unset."},
+            "facts": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "oneOf": [
+                  {"$ref": "#/$defs/fieldName"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["field"],
+                    "properties": {
+                      "field": {"$ref": "#/$defs/fieldName"},
+                      "label": {"type": "string"},
+                      "unit": {"type": "string"}
+                    }
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     },

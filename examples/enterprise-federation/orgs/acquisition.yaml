@@ -112,6 +112,11 @@ packages:
         - kind: Service
           namespace: ci
           description: Pipeline facts from GitLab CI.
+          display:
+            label: CI pipeline
+            facts:
+              - {field: minutes, label: Pipeline time, unit: min}
+              - {field: signed, label: Signed artifacts}
           fields:
             template: {type: string}
             signed: {type: boolean}
@@ -160,6 +165,11 @@ packages:
         - kind: Service
           namespace: design
           description: What the design system's lint finds in a front end's bundle.
+          display:
+            label: Design system
+            facts:
+              - {field: tokens, label: Token coverage}
+              - {field: rawColors, label: Raw colours}
           fields:
             library: {type: string}
             tokens: {type: number}
@@ -308,6 +318,8 @@ portals:
     title: CI/CD standards
     parent: enterprise
     include: [catalog, ci]
+    # Level 2 (entity-pages.md §8.1): this portal is about the ci namespace, so its card comes first.
+    manifest: {display: {focus: ci}}
   design-system:
     owner: design-system
     title: Design system standards
@@ -319,6 +331,8 @@ portals:
     parent: enterprise
     include: [catalog, ci, design]
     scope: {gitlab: "record.path.startsWith('acme/commerce/')"}
+    # Level 1: the commerce operator puts the design card before the ci one.
+    manifest: {display: {namespaces: {order: [design, ci]}}}
   kumo: {owner: kumo, title: Kumo, parent: enterprise, include: [kumo]}
 assert:
   - name: >-

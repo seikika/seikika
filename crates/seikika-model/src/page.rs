@@ -28,6 +28,11 @@ pub const BLOCKS: &[&str] = &[
     "fields",
     "table",
     "note",
+    "term-note",
+    "namespaces",
+    "facet",
+    "sources",
+    "findings",
 ];
 
 /// The template every kind uses until its display chooses another.
