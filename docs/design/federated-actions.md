@@ -216,6 +216,8 @@ previews. A child whose manifest fails validation offers nothing, and its record
 | T7 | **Review is a change's approval.** A `change` action's approvers approve by reviewing and merging its pull request, behind the repo's branch protection; the run waits as `proposed`, not `awaiting_approval` | `by_review` in the preview |
 | T8 | **The child verifies, and only its own effect counts.** A federated run's verification is the child's, recorded as `{by: child portal, child_run, child}`. A change counts only once its commit is on the base (by ancestry or its `Seikika-Run` trailer). A postcondition that held before the run ends `unverified` | `recheck` |
 
+A grant is spent when a child accepts it: presented again, it is refused (`already used`), so one approval starts one run ([threat model](./federation-threat-model.md) F2, D01M8XKPHC4GD3K6545AZ74WSGT). A child on an ephemeral CI runner keeps no record yet.
+
 An approval binds what the approver saw: if the action's definition or its effects changed between
 the request and the last approval, the run fails `preview_stale` instead of running the new
 definition. The last approval moves the run out of `awaiting_approval` under one lock, so two

@@ -179,6 +179,12 @@ fn command_problems(source: &ReportSource, at: &dyn Fn(&str) -> String, out: &mu
                 at(&format!("env/{i}")),
                 format!("{name:?} is not an environment variable name"),
             ));
+        } else if servers_own(name) {
+            out.push((
+                "source.env",
+                at(&format!("env/{i}")),
+                format!("{name} is one of the server's own credentials and settings; a command source may not be handed it. Give the command a variable of its own"),
+            ));
         }
     }
     if !source.env.is_empty() && source.command.is_empty() {
@@ -228,6 +234,27 @@ fn timing_problems(source: &ReportSource, at: &dyn Fn(&str) -> String, out: &mut
     }
 }
 
+/// Whether a variable holds one of the server's own secrets, which no source may be given
+/// (threat model F3): Seikika's (`SEIKIKA_*`: personal access tokens, connector tokens, the
+/// approval key), OpenFGA's (`OPENFGA_*`) and the database's (`DATABASE_URL`, and libpq's
+/// `PGPASSWORD`, `PGHOST`, …).
+pub fn servers_own(name: &str) -> bool {
+    // libpq's variables are PG and a word (PGPASSWORD); PGP_KEY is someone else's.
+    let libpq = name.len() > 2 && name.starts_with("PG") && !name.contains('_');
+    libpq || name == "DATABASE_URL" || ["SEIKIKA_", "OPENFGA_"].iter().any(|p| name.starts_with(p))
+}
+
+/// Whether a variable may not be a source's `token`, which is sent as a bearer token to the
+/// source's host: the server's own secrets, and the credentials the server and its connectors
+/// hold for other services (`VAULT_*`, `AWS_*`, `AZURE_*`, `GOOGLE_*`, `CLOUDSDK_*`,
+/// `GITHUB_TOKEN`, `GH_TOKEN`, `GITLAB_TOKEN`). A command source may still be given a cloud
+/// profile to read a bucket with.
+pub fn never_a_source_token(name: &str) -> bool {
+    const PREFIXES: &[&str] = &["VAULT_", "AWS_", "AZURE_", "GOOGLE_", "CLOUDSDK_"];
+    const NAMES: &[&str] = &["GITHUB_TOKEN", "GH_TOKEN", "GITLAB_TOKEN"];
+    servers_own(name) || NAMES.contains(&name) || PREFIXES.iter().any(|p| name.starts_with(p))
+}
+
 fn url_problems(source: &ReportSource, at: &dyn Fn(&str) -> String, out: &mut Vec<Problem>) {
     if let Some(name) = &source.token {
         if !env_name(name) {
@@ -242,6 +269,13 @@ fn url_problems(source: &ReportSource, at: &dyn Fn(&str) -> String, out: &mut Ve
                 "source.token",
                 at("token"),
                 "token applies only to a url source".into(),
+            ));
+        }
+        if env_name(name) && never_a_source_token(name) {
+            out.push((
+                "source.token",
+                at("token"),
+                format!("{name} is one of the server's own credentials and settings, and would be sent to the source's host; name a variable that holds only this source's read token"),
             ));
         }
     }
@@ -307,6 +341,46 @@ mod tests {
         ] {
             assert!(codes(yaml).contains(&"source.transport"), "{yaml}");
         }
+    }
+
+    #[test]
+    fn a_source_may_not_name_the_servers_own_credentials() {
+        for name in [
+            "SEIKIKA_PATS",
+            "SEIKIKA_APPROVAL_KEY",
+            "DATABASE_URL",
+            "PGPASSWORD",
+            "OPENFGA_DATASTORE_URI",
+        ] {
+            assert_eq!(
+                codes(&format!("url: https://x\ntoken: {name}")),
+                ["source.token"],
+                "{name}"
+            );
+            assert_eq!(
+                codes(&format!("command: [x]\nenv: [{name}]")),
+                ["source.env"],
+                "{name}"
+            );
+        }
+        assert!(codes("url: https://x\ntoken: PAYMENTS_READ_TOKEN").is_empty());
+        assert!(codes("command: [x]\nenv: [BUCKET_TOKEN]").is_empty());
+        assert!(codes("url: https://x\ntoken: PGP_KEY").is_empty());
+        // Credentials the server holds for other services are never a source's bearer token, though
+        // a command may be given a cloud profile to read a bucket with.
+        for name in [
+            "VAULT_TOKEN",
+            "AWS_SECRET_ACCESS_KEY",
+            "GITHUB_TOKEN",
+            "GOOGLE_ACCESS_TOKEN",
+        ] {
+            assert_eq!(
+                codes(&format!("url: https://x\ntoken: {name}")),
+                ["source.token"],
+                "{name}"
+            );
+        }
+        assert!(codes("command: [x]\nenv: [AWS_PROFILE]").is_empty());
     }
 
     #[test]
