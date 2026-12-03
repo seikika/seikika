@@ -9,7 +9,7 @@ import { entityOverview } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
 import type { BlockContext } from "./entity-page/types";
-import { useCatalogRegistry } from "./extensions/context";
+import { peekCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
 import { kindTitle } from "./lib/kinds";
 import { plural } from "./lib/words";
@@ -131,7 +131,8 @@ const service = computed(() => {
 });
 // The core's page spec lays out the body, unless a v1 layout extension arranges this kind's regions,
 // or the report predates page specs.
-const registry = useCatalogRegistry();
+// The app requests the extension module on entity routes; reading it must not load it elsewhere.
+const registry = peekCatalogRegistry();
 const pageSpec = computed(() => entity.value && !registry?.value.layout(entity.value.kind)
   ? props.data.pageTemplates?.guide : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
