@@ -12,8 +12,10 @@ import { plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import type { Summary } from "./lib/summary";
-import { buildOverviewParts, buildView } from "./report-view";
+import { buildView } from "./report-view";
 import GroupStandings from "./GroupStandings.vue";
+import OverviewLead from "./views/OverviewLead.vue";
+import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
 import ReportContent from "./ReportContent.vue";
@@ -82,23 +84,15 @@ const breadcrumbs = shallowRef<Node>();
 const sidebar = shallowRef<Node[]>();
 const beforeScorecard = shallowRef<Node[]>();
 const detailClass = shallowRef("");
-const overviewLead = shallowRef<Node[]>();
 // A page on a Vue component renders in place of the built body.
 const page = computed(() => missingTarget(props.data, props.route) ? undefined : VIEW_COMPONENTS[props.route.mode]);
+// The overview draws the group standings between its lead and the rest.
+const overview = computed(() => props.route.mode === "overview" && !missingTarget(props.data, props.route));
 
 watchPostEffect(() => {
   if (filtering.value || filterError.value) return;
-  overviewLead.value = undefined;
-  if (props.route.mode === "overview" && !missingTarget(props.data, props.route)) {
-    const parts = buildOverviewParts(props.data, props.summary);
-    overviewLead.value = parts.lead;
-    body.value = parts.rest;
-    sidebar.value = undefined;
-    emit("ready");
-    return;
-  }
   sidebar.value = undefined;
-  if (page.value) {
+  if (overview.value || page.value) {
     body.value = undefined;
     emit("ready");
     return;
@@ -237,10 +231,10 @@ const scoredBy = computed(() => {
       </template>
     </MetaCatalogDetails>
   </div>
-  <div v-else-if="overviewLead" class="view report-overview">
-    <ReportContent :build="() => overviewLead ?? null" />
+  <div v-else-if="overview" class="view report-overview">
+    <OverviewLead :data="data" :summary="summary" />
     <GroupStandings :data="data" :summary="summary" />
-    <ReportContent :build="() => body ?? null" />
+    <OverviewRest :data="data" :summary="summary" />
   </div>
   <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" v-bind="route.mode === 'catalog' ? { catalogIds } : {}" /></div>
   <ReportContent v-else class="view" :build="() => body ?? null" />

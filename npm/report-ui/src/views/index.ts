@@ -2,7 +2,9 @@ import type { Component } from "vue";
 import type { Route } from "../lib/routes";
 import CatalogView from "./CatalogView.vue";
 import CompareView from "./CompareView.vue";
+import CampaignsView from "./CampaignsView.vue";
 import RuleView from "./RuleView.vue";
+import TracksView from "./TracksView.vue";
 
 /**
  * The report's pages on Vue components, by route mode. Each takes `data`, `summary`, `route` and,
@@ -12,4 +14,7 @@ export const VIEW_COMPONENTS: Partial<Record<Route["mode"], Component>> = {
   catalog: CatalogView,
   rule: RuleView,
   compare: CompareView,
+  tracks: TracksView,
+  campaigns: CampaignsView,
+  campaign: CampaignsView,
 };
