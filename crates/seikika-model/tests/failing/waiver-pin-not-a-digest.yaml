@@ -1,0 +1,13 @@
+why: >-
+  A waiver pinned to a file needs the file's lowercase hex SHA-256, so a
+  change to the file lapses it.
+patch:
+  /waivers:
+    - entity: service:a
+      scorecard: ci-baseline
+      rule: covered
+      decision: D01M8Z2FXGPT86NTKBEAVKGYMW1
+      reason: Accepted.
+      expires: 2027-01-31
+      until: [{file: release.yml, sha256: abc}]
+expect: [schema /waivers/0/until/0/sha256]

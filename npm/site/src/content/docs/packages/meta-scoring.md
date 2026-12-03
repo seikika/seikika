@@ -83,3 +83,37 @@ seikika assess brief portal:seikika --portal .seikika --skip runner,github-actio
 ```
 
 The brief is a few kilobytes for the whole graph. It tells the assessor to open a rule, field or assessment only to cite a finding. The root's version is the graph's shape, so assessing it, or anything under it, never makes it due again. [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md)
+
+The brief also lists inputs the assessor would otherwise count by hand:
+
+| Fact | What it holds |
+|---|---|
+| `gatedBy` | The meta rule that already decides each fact. Cite its level rather than judging the fact again |
+| `rollUps` | For each rubric on a kind with a to-one parent, the share of (parent, criterion) pairs on which every assessed sibling got the same verdict. Only a rubric at or above the `rollUpAgreement` parameter (80) is a candidate to judge at its parent |
+| `owners` | Per family, how many scorecards, tracks and campaigns the portal owner owns |
+| `deferredToJudgement` | Rationale sentences that say a check is not gated or takes judgement |
+
+`portal-quality` applies only to portals in `reviewScope`, so an example portal the manifest describes isn't reported as missing an assessment.
+
+## Check that waivers end
+
+A waiver needs an `expires:` day, and `seikika validate` refuses one without it. `until:` can pin files by SHA-256. Past its expiry, or once a pinned file changes, the waiver waives nothing: the rule fails again, the ratchet blocks, and the command prints a line such as `WARN waiver for quality/tested on thing:b (D…) no longer applies: pinned.txt changed`. `seikika describe portal` emits one `waiver` record per waiver, and **meta-waiver** scores it:
+
+| Rule | Level | Passes when |
+|---|---|---|
+| `not-lapsed` | bronze | The waiver is not past its expiry, and no pinned file changed |
+| `still-needed` | silver | The waived rule still fails in the committed results; unknown without `--results` |
+| `bounded` | silver | It ends at most `waiverMaxDays` (180) after its decision's `decided:` day |
+| `mitigated-is-checked` | gold | A `category: mitigated` waiver's `mitigations` all pass on the entity |
+
+## Check that teams can contest a standard
+
+The **meta-voice** card reads the portal's rebellion charter (`rebellion-policy.json`) and case journal. It advises and is kept out of the ratchet, because overdue cases depend on the date.
+
+| Rule | Level | Passes when |
+|---|---|---|
+| `charter-adopted` | bronze | The charter exists and every assignment names a steward, an appeal owner and both deadlines |
+| `answered-on-time` | silver | No open case is past its acknowledge or decide deadline |
+| `rules-heard` | gold | At least one case has been answered, and no rule is waived or rejected on more than `contestedRulePercent` (10) of its entities |
+
+An empty journal stops at silver: it can't tell a portal where nobody disagrees from one where nobody files. Check a charter with `seikika rebellion assignments --portal .seikika`. [Root findings](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md)

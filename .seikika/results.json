@@ -2586,9 +2586,6 @@
         ]
       },
       "rule:seikika/maintainer-ci-security/zizmor-clean": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
         "pins-both-outcomes": [
           "884da776",
           "bc0483e5"
@@ -2768,6 +2765,31 @@
       "rule:seikika/meta-scorecard/every-rule-tested": {
         "pins-both-outcomes": [
           "497c02da"
+        ]
+      },
+      "rule:seikika/meta-voice/answered-on-time": {
+        "pins-both-outcomes": [
+          "0730b51f"
+        ]
+      },
+      "rule:seikika/meta-voice/charter-adopted": {
+        "pins-both-outcomes": [
+          "6a52a2fb"
+        ]
+      },
+      "rule:seikika/meta-waiver/bounded": {
+        "pins-both-outcomes": [
+          "0d838b9d"
+        ]
+      },
+      "rule:seikika/meta-waiver/not-lapsed": {
+        "pins-both-outcomes": [
+          "758ba69d"
+        ]
+      },
+      "rule:seikika/meta-waiver/still-needed": {
+        "pins-both-outcomes": [
+          "11ec2ace"
         ]
       },
       "rule:seikika/operator-cli/args-described": {
@@ -3147,6 +3169,12 @@
         ],
         "automated": [
           "6de50e93"
+        ],
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
+        "has-exit-check": [
+          "fcf45c43"
         ]
       },
       "sdlc-stage:maintainer/release": {
@@ -3175,11 +3203,20 @@
         "automated": [
           "70a9d3c9"
         ],
+        "beyond-one-reference": [
+          "eef688cf"
+        ],
         "built": [
           "f7987f3d"
+        ],
+        "has-exit-check": [
+          "392bc0ea"
         ]
       },
       "sdlc-stage:operator/monitor": {
+        "beyond-one-reference": [
+          "6321bb81"
+        ],
         "built": [
           "2d2c8788"
         ]
@@ -3188,8 +3225,14 @@
         "automated": [
           "b76d6b11"
         ],
+        "beyond-one-reference": [
+          "6321bb81"
+        ],
         "built": [
           "e53a33b7"
+        ],
+        "has-exit-check": [
+          "7170b7eb"
         ]
       },
       "sdlc-stage:operator/preview": {
@@ -3199,8 +3242,14 @@
         "automated": [
           "8b5bb6e6"
         ],
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
         "built": [
           "8e1af0c2"
+        ],
+        "has-exit-check": [
+          "2e612d5c"
         ]
       },
       "sdlc-stage:operator/verify": {
@@ -3210,11 +3259,20 @@
         "automated": [
           "86cdfda3"
         ],
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
         "built": [
           "39923d28"
+        ],
+        "has-exit-check": [
+          "a2aa1b5d"
         ]
       },
       "sdlc-stage:package-author/adopt": {
+        "beyond-one-reference": [
+          "9f3563bf"
+        ],
         "built": [
           "3b8d48c8",
           "4b352557"
@@ -3240,9 +3298,15 @@
         "automated": [
           "a7923809"
         ],
+        "beyond-one-reference": [
+          "6d5b6be9"
+        ],
         "built": [
           "45fc4d52",
           "c33f14a2"
+        ],
+        "has-exit-check": [
+          "c0425d5a"
         ]
       },
       "sdlc-stage:package-author/package": {
@@ -3252,8 +3316,14 @@
         "automated": [
           "447c171a"
         ],
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
         "built": [
           "e4ea3208"
+        ],
+        "has-exit-check": [
+          "d888cbc6"
         ]
       },
       "sdlc-stage:package-author/test": {
@@ -3263,14 +3333,25 @@
         ]
       },
       "sdlc-stage:user/build": {
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
         "built": [
           "1887a636",
           "bd354a4b"
         ]
       },
       "sdlc-stage:user/deploy": {
+        "beyond-one-reference": [
+          "6321bb81"
+        ],
         "built": [
           "2b27168f"
+        ]
+      },
+      "sdlc-stage:user/discover": {
+        "beyond-one-reference": [
+          "6321bb81"
         ]
       },
       "sdlc-stage:user/monitor": {
@@ -3280,11 +3361,20 @@
         "automated": [
           "2fbf326b"
         ],
+        "beyond-one-reference": [
+          "0eae0789"
+        ],
         "built": [
           "ded8c5ac"
+        ],
+        "has-exit-check": [
+          "fa7aa8d1"
         ]
       },
       "sdlc-stage:user/test": {
+        "beyond-one-reference": [
+          "6321bb81"
+        ],
         "built": [
           "d3f4fd77"
         ]
@@ -3619,6 +3709,9 @@
       "workflow:.github/actions/crate-release-source/action.yml": {
         "level": "skipped"
       },
+      "workflow:.github/actions/install-dist/action.yml": {
+        "level": "skipped"
+      },
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "skipped"
       },
@@ -3818,6 +3911,9 @@
       "workflow:.github/actions/crate-release-source/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/install-dist/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/actions/merged-release/action.yml": {
         "level": "gold"
       },
@@ -3864,12 +3960,7 @@
         "level": "gold"
       },
       "workflow:.github/workflows/release.yml": {
-        "level": "gold",
-        "waived": [
-          "no-high-findings",
-          "no-medium-findings",
-          "zizmor-clean"
-        ]
+        "level": "gold"
       },
       "workflow:.github/workflows/scale-slo.yml": {
         "level": "gold"
@@ -3898,6 +3989,9 @@
         "level": "skipped"
       },
       "workflow:.github/actions/crate-release-source/action.yml": {
+        "level": "skipped"
+      },
+      "workflow:.github/actions/install-dist/action.yml": {
         "level": "skipped"
       },
       "workflow:.github/actions/merged-release/action.yml": {
@@ -5235,6 +5329,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -8307,6 +8404,9 @@
       "field:seikika/Campaign.hash": {
         "level": "gold"
       },
+      "field:seikika/Campaign.inScope": {
+        "level": "gold"
+      },
       "field:seikika/Campaign.includes": {
         "level": "gold"
       },
@@ -8320,6 +8420,9 @@
         "level": "gold"
       },
       "field:seikika/Campaign.portal": {
+        "level": "gold"
+      },
+      "field:seikika/Campaign.short": {
         "level": "gold"
       },
       "field:seikika/Campaign.start": {
@@ -9341,22 +9444,49 @@
       "field:seikika/Plugin.secretHits": {
         "level": "gold"
       },
+      "field:seikika/Portal.answeredCases": {
+        "level": "gold"
+      },
       "field:seikika/Portal.atNone": {
         "level": "gold"
       },
       "field:seikika/Portal.campaigns": {
         "level": "gold"
       },
+      "field:seikika/Portal.cases": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.charter": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.charterGaps": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.contestedRules": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.deferredToJudgement": {
+        "level": "gold"
+      },
       "field:seikika/Portal.deterministicCandidates": {
         "level": "gold"
       },
+      "field:seikika/Portal.gatedBy": {
+        "level": "gold"
+      },
       "field:seikika/Portal.hash": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.inReview": {
         "level": "gold"
       },
       "field:seikika/Portal.judgedFamilies": {
         "level": "gold"
       },
       "field:seikika/Portal.judgedParents": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.maxContestedPercent": {
         "level": "gold"
       },
       "field:seikika/Portal.metaLevels": {
@@ -9371,7 +9501,13 @@
       "field:seikika/Portal.nodes": {
         "level": "gold"
       },
+      "field:seikika/Portal.overdueCases": {
+        "level": "gold"
+      },
       "field:seikika/Portal.owner": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.owners": {
         "level": "gold"
       },
       "field:seikika/Portal.portal": {
@@ -10007,6 +10143,9 @@
       "field:seikika/SdlcStage.order": {
         "level": "gold"
       },
+      "field:seikika/SdlcStage.references": {
+        "level": "gold"
+      },
       "field:seikika/SdlcStage.reviewFailing": {
         "level": "gold"
       },
@@ -10343,6 +10482,51 @@
       "field:seikika/Track.title": {
         "level": "gold"
       },
+      "field:seikika/Waiver.category": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.days": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.decided": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.decision": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.entity": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.expires": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.hash": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.lapsed": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.mitigations": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.mitigationsPass": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.outcome": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.pinned": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.portal": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.rule": {
+        "level": "gold"
+      },
+      "field:seikika/Waiver.scorecard": {
+        "level": "gold"
+      },
       "field:seikika/Workflow.actionlint": {
         "failing": {
           "described": 1,
@@ -10673,6 +10857,9 @@
       "kind:seikika/Track": {
         "level": "gold"
       },
+      "kind:seikika/Waiver": {
+        "level": "gold"
+      },
       "kind:seikika/Workflow": {
         "failing": {
           "fields-described": 15
@@ -10713,10 +10900,7 @@
         "level": "gold"
       },
       "rubric:seikika/sdlc-stage-quality": {
-        "level": "gold",
-        "waived": [
-          "judgement-only"
-        ]
+        "level": "gold"
       },
       "rubric:seikika/storybook-review-quality": {
         "failing": {
@@ -10823,6 +11007,9 @@
         "level": "gold"
       },
       "rule:seikika/health-campaign/closed-on-time": {
+        "level": "gold"
+      },
+      "rule:seikika/health-campaign/closes-when-met": {
         "level": "gold"
       },
       "rule:seikika/maintainer-action-deps/pinned-everywhere": {
@@ -10953,7 +11140,6 @@
       },
       "rule:seikika/maintainer-ci-security/zizmor-clean": {
         "failing": {
-          "both-outcomes-on-fixtures": 1,
           "pins-both-outcomes": 2,
           "tested": 1
         },
@@ -11592,6 +11778,42 @@
       "rule:seikika/meta-track/has-scorecards": {
         "level": "gold"
       },
+      "rule:seikika/meta-voice/answered-on-time": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
+      "rule:seikika/meta-voice/charter-adopted": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
+      "rule:seikika/meta-voice/rules-heard": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-waiver/bounded": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
+      "rule:seikika/meta-waiver/mitigated-is-checked": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-waiver/not-lapsed": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
+      "rule:seikika/meta-waiver/still-needed": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
       "rule:seikika/operator-cli/args-described": {
         "failing": {
           "pins-both-outcomes": 2,
@@ -11700,10 +11922,16 @@
       "rule:seikika/sdlc-stage/automated": {
         "level": "gold"
       },
+      "rule:seikika/sdlc-stage/beyond-one-reference": {
+        "level": "gold"
+      },
       "rule:seikika/sdlc-stage/built": {
         "level": "gold"
       },
       "rule:seikika/sdlc-stage/documented": {
+        "level": "gold"
+      },
+      "rule:seikika/sdlc-stage/has-exit-check": {
         "level": "gold"
       },
       "rule:seikika/sdlc-stage/has-exit-criterion": {
@@ -12129,6 +12357,12 @@
       "scorecard:seikika/meta-track": {
         "level": "gold"
       },
+      "scorecard:seikika/meta-voice": {
+        "level": "gold"
+      },
+      "scorecard:seikika/meta-waiver": {
+        "level": "gold"
+      },
       "scorecard:seikika/operator-cli": {
         "failing": {
           "every-rule-tested": 2,
@@ -12456,9 +12690,11 @@
       "sdlc-stage:maintainer/plan": {
         "failing": {
           "agent-operable": 1,
-          "automated": 1
+          "automated": 1,
+          "beyond-one-reference": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:maintainer/release": {
         "failing": {
@@ -12490,30 +12726,37 @@
       "sdlc-stage:operator/deploy": {
         "failing": {
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:operator/monitor": {
         "failing": {
+          "beyond-one-reference": 1,
           "built": 1
         },
-        "level": "silver"
+        "level": "bronze"
       },
       "sdlc-stage:operator/plan": {
         "failing": {
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:operator/preview": {
         "failing": {
           "agent-operable": 1,
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:operator/test": {
         "level": "gold"
@@ -12525,15 +12768,18 @@
         "failing": {
           "agent-operable": 1,
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:package-author/adopt": {
         "failing": {
+          "beyond-one-reference": 1,
           "built": 2
         },
-        "level": "silver"
+        "level": "bronze"
       },
       "sdlc-stage:package-author/author": {
         "failing": {
@@ -12551,17 +12797,21 @@
         "failing": {
           "agent-operable": 1,
           "automated": 1,
-          "built": 2
+          "beyond-one-reference": 1,
+          "built": 2,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:package-author/package": {
         "failing": {
           "agent-operable": 1,
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:package-author/test": {
         "failing": {
@@ -12571,32 +12821,40 @@
       },
       "sdlc-stage:user/build": {
         "failing": {
+          "beyond-one-reference": 1,
           "built": 2
         },
-        "level": "silver"
+        "level": "bronze"
       },
       "sdlc-stage:user/deploy": {
         "failing": {
+          "beyond-one-reference": 1,
           "built": 1
         },
-        "level": "silver"
+        "level": "bronze"
       },
       "sdlc-stage:user/discover": {
-        "level": "gold"
+        "failing": {
+          "beyond-one-reference": 1
+        },
+        "level": "bronze"
       },
       "sdlc-stage:user/monitor": {
         "failing": {
           "agent-operable": 1,
           "automated": 1,
-          "built": 1
+          "beyond-one-reference": 1,
+          "built": 1,
+          "has-exit-check": 1
         },
-        "level": "bronze"
+        "level": "none"
       },
       "sdlc-stage:user/test": {
         "failing": {
+          "beyond-one-reference": 1,
           "built": 1
         },
-        "level": "silver"
+        "level": "bronze"
       }
     },
     "user-cli": {

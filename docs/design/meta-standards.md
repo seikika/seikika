@@ -302,8 +302,8 @@ It judges itself: `rubric:seikika/rubric-quality` is one of its subjects.
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
 | W1 | A waiver MUST cite a decision and give a reason | D01M7Y5VWNAWB8K1DNMY31KQPQ0 | Validate | `seikika validate` | Built |
-| W2 | A waiver SHOULD expire | Azure Policy exemptions; an exception is temporary until decided otherwise | Meta rule (needs an `expires:` property) | `meta-waiver/expires`, silver | New (schema) |
-| W3 | A rule waived on many of its entities (chosen: > 20%) SHOULD be reviewed: the rule may be wrong | Waivers are evidence against the standard ([standard-rebellion.md](./standard-rebellion.md)) | Health rule | `health-rule/rarely-waived`, silver | New |
+| W2 | A waiver MUST expire, SHOULD run a bounded time, SHOULD still be needed, and a mitigated one's controls SHOULD pass | Azure Policy exemptions, cargo-deny, Kyverno ([root-findings.md §4](./root-findings.md#4-waivers-that-end)) | Validate (`expires:` required); a lapsed waiver waives nothing; meta rules | `meta-waiver/not-lapsed` (bronze), `still-needed` and `bounded` (silver), `mitigated-is-checked` (gold) (D01M8Z2FXGPT86NTKBEAVKGYMW1) | Built |
+| W3 | A rule waived or rejected on many of its entities (Tricorder: > 10%) SHOULD be reviewed: the rule may be wrong | Waivers are evidence against the standard ([standard-rebellion.md](./standard-rebellion.md)) | Portal rule over waivers and the rebellion journal | `meta-voice/rules-heard`, gold, advisory (D01M8Z2FXGPT86NTKBEAVKGYMW1) | Built |
 
 ### 3.12 Not yet covered
 
@@ -445,7 +445,7 @@ Each phase ends in an exit criterion that can be run.
 
 | # | Question |
 |---|---|
-| 1 | Should `waiver.expires` be required for new waivers (a validate error), or a silver meta rule? |
+| 1 | ~~Should `waiver.expires` be required for new waivers (a validate error), or a silver meta rule?~~ Settled: required by validate, and a lapsed waiver waives nothing (D01M8Z2FXGPT86NTKBEAVKGYMW1) |
 | 2 | Do the chosen budgets (P1, K6, S6) hold on the reference portal, the starter and the federation examples? Measure before turning them into defaults |
 | 3 | Should a met campaign *automatically* propose its graduation into a scorecard level (C4), or only report that it can? |
 | 4 | Is `Portal` a kind, or are its rules better as checks on the meta track itself? |

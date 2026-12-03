@@ -1,6 +1,7 @@
 # Closing the Root Assessment's Findings: Voice, Grain, Exits and the Brief
 
-*Status: proposed, 2026-12-03. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
+*Status: built, 2026-12-03 (D01M8Z2FXGPT86NTKBEAVKGYMW1); §7 lists where the build differs from
+this proposal. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
 D01M7ZRAJT47W11X5X3FEJ6QTX8): how the box scores the standards it carries, gives the teams
 under them a voice, and lets an accepted failure end. Layers: **maintainer** (Seikika for
 Seikika acts on its own root assessment), **operator** (`meta-voice`, waiver exits and the root
@@ -18,7 +19,7 @@ real cost.
 | Finding | What the evidence says | Design | Judged after this |
 |---|---|---|---|
 | **The charter's "give affected teams a voice" has no scorecard** | Google's static-analysis platform measures voice as a per-analyzer "Not useful" rate, holds it under 10% and disables analyzers that stay above. RFC, PEP and KEP processes require a reasoned disposition for every objection, and KEPs measure time in each state (§2) | A `meta-voice` card on the root `Portal`. Its rules read the rebellion journal and the waivers, so none of them needs an agent. First, Seikika for Seikika adopts its own rebellion charter | Nothing new |
-| **`sdlc-stage-quality` should judge per layer** | In 23 of 24 (layer, criterion) pairs, the stages of one layer got different verdicts. Batching 5 items into one LLM judgement flips 9–16% of verdicts. Frameworks that keep cost down sample units; they don't merge them (§3) | **Rejected as stated.** Keep the stage grain. Move the half of `executable-exit` that a rule decides to `sdlc-stage`, and make `beyond-one-reference` a rule once stages declare references. Make the roll-up question itself deterministic: a rubric is a roll-up candidate only when its children's verdicts agree | 4 criteria per stage instead of 6 (162 → 108 refresh verdicts) |
+| **`sdlc-stage-quality` should judge per layer** | In 23 of 24 (layer, criterion) pairs, the stages of one layer got different verdicts. Batching 5 items into one LLM judgement flips 9–16% of verdicts. Frameworks that keep cost down sample units; they don't merge them (§3) | **Rejected as stated.** Keep the stage grain. Move the half of `executable-exit` that a rule decides to `sdlc-stage`, and make `beyond-one-reference` a rule once stages declare references. Make the roll-up question itself deterministic: a rubric is a roll-up candidate only when its children's verdicts agree | 5 criteria per stage instead of 6 (162 → 135 refresh verdicts) |
 | **The three `release.yml` waivers have no exit** | Every exception system surveyed expires by date or scopes the waiver to a version. cargo-deny and cargo-audit flag a waiver once its finding is gone. Here, a whole-rule waiver hid an unhashed `curl \| sh` install of dist in every build job (§4) | Patch `release.yml` under the existing `allow-dirty` and delete the waivers. For every other waiver: a required `expires`, an optional `until` list (`finding-absent`, `subject-changed`, `issue-closed`), and `findings:` fingerprints narrower than the rule. `meta-waiver` checks them | Nothing new |
 | **The root rubric's own findings** (standards-graph §7) | The root assessor re-judged campaign end dates that `meta-campaign/dated` already decides. Open Code Review's rules defer to deterministic tools explicitly | `health-campaign/closes-when-met`; waiver reasons in the root hash; a brief that marks what is already gated and adds owners, fan-out, campaign contents and deferred rationales; `portal-quality` scoped to the described portal (§5) | One rubric edit, one re-assessment |
 
@@ -155,7 +156,8 @@ The cost was real. Move the parts a rule decides out of the rubric.
 | `executable-exit` | All 8 stages with an empty `checks:` list failed it. The 19 with checks split 12 pass, 6 fail, 1 unsure | New rule `sdlc-stage/has-exit-check` (bronze): `checks` is not empty. The criterion keeps only "does a listed check fail when the exit is not met?" |
 | `beyond-one-reference` | Already flagged by the determinism grader and waived under D01M8Y571ZWW2ETYM027VJ8N5AX until stages declare their references | Add `references:` to stage records; rule `sdlc-stage/beyond-one-reference` (silver) counts them; drop the criterion and its waiver |
 
-That leaves 4 judged criteria per stage, 108 refresh verdicts instead of 162. Incremental cost is
+That leaves 5 judged criteria per stage (`executable-exit` stays, narrowed), 135 refresh verdicts
+instead of 162. Incremental cost is
 lower still: 3 of the repository's 774 commits touched the stage files, and all 27 stage
 assessments are fresh. The waiver on `meta-rubric/judgement-only` for this rubric is deleted in
 the same change, which is the exit it named.
@@ -290,10 +292,23 @@ No time estimates (D25). Each step ends in an exit criterion.
 | 1 | `release.yml` patch (§4.3) and a new decision deleting its three waivers | `zizmor --offline .github/workflows/release.yml` reports no findings; actionlint reports nothing beyond today's shellcheck notes; a rehearsed release builds on all five runners |
 | 2 | Waiver schema, `Waiver` kind, `meta-waiver`; every existing waiver given `expires` and `until` | `seikika validate` refuses a new waiver without `expires`; each `meta-waiver` rule decides both ways on fixtures; no regression after `--update` |
 | 3 | Root rubric edit and brief (§5) | `seikika assess brief portal:seikika` lists gated facts with their rule; `assess check` shows no missing root for included portals; one fresh root assessment |
-| 4 | `sdlc-stage-quality` split (§3.4) and `rollUpAgreement` (§3.3) | `sdlc-stage/has-exit-check` agrees with the 8 committed fails; `sdlc-stage-quality` has 4 criteria; its `judgement-only` waiver is gone |
+| 4 | `sdlc-stage-quality` split (§3.4) and `rollUpAgreement` (§3.3) | `sdlc-stage/has-exit-check` agrees with the 8 committed fails; `sdlc-stage-quality` has 5 criteria; its `judgement-only` waiver is gone |
 | 5 | `.seikika/rebellion-policy.json`, then `meta-voice` | This document's dispositions are recorded as cases; `meta-voice` decides both ways on fixtures; S4S scores at least bronze |
 
-## 7. What would change this design
+## 7. As built
+
+| Proposed | Built | Why it differs |
+|---|---|---|
+| `until: [finding-absent, subject-changed, issue-closed]` and `findings:` fingerprints (§4.2) | `until: [{file, sha256}]` only. `finding-absent` is `meta-waiver/still-needed`, read from the committed results | `issue-closed` needs the network and `findings:` needs a fingerprint format shared with the SARIF connector; both are deferred. No waiver remains to need them |
+| `meta-waiver/cites-decision` and `has-exit` (bronze) | `not-lapsed` (bronze). Citing a decision and setting `expires` are validate errors | A rule that can never fail after validation measures nothing |
+| `rollUpAgreement` on each rubric record from `describe portal` (§3.3) | `rollUps` in `seikika assess brief portal:<name>`; `portal-quality` reads it against the package's `rollUpAgreement` (80) | `describe portal` derives from fixtures, so it can't see which real stage belongs to which layer. The brief runs the connectors. `sdlc-stage-quality` measures 5% |
+| `meta-voice/reasoned-dispositions` (silver) | Not a rule | The journal refuses a command without a reason, and dispositions are a closed enum, so every decided case already passes |
+| `meta-voice` gates | Advisory, like `health-campaign` | `answered-on-time` reads the clock; a day passing must not fail a build |
+| This document's dispositions recorded as cases (§2.3) | The charter is committed; no case is | The journal attributes each event to the local Unix account. A case written from a cloud or CI container would carry an identity no maintainer holds, so a maintainer files them from their own checkout. Until then `meta-voice` stops at silver, as §2.3 intends for an empty journal |
+| `entities` and `short` on campaign records (§5) | `inScope` and `short`, the names `results.json` already uses | Same facts |
+| Root brief facts (§5) | `owners`, `deferredToJudgement` (rationale sentences saying "not gated", "takes judgement", "only judgement" or "paired model runs"), `gatedBy`, and campaign goals | Children per parent is `rollUps` |
+
+## 8. What would change this design
 
 - **A pilot where per-layer judgement agrees with per-stage judgement** on the same snapshot
   (the calibration the grain research recommends) would lift condition 4 of §3.3.

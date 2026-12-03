@@ -32,13 +32,16 @@ jobs:
         run: |
           python3 scripts/test_line_coverage.py
           node --test scripts/js-coverage.test.mjs
-      - name: Flag generated release changes for security waiver review
-        if: ${{ github.event_name == 'pull_request' }}
-        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+      - name: >-
+          Every pinned dist download is the cargo-dist-version dist-workspace.toml
+          names
         run: |
-          changed=$(git diff --name-only "$BASE_SHA" HEAD -- dist-workspace.toml .github/workflows/release.yml)
-          if test -n "$changed"; then
-            echo '::notice file=.seikika/waivers.yaml::Review release workflow security waivers against the changed cargo-dist configuration or template.'
+          want=v$(python3 -c 'import tomllib; print(tomllib.load(open("dist-workspace.toml", "rb"))["dist"]["cargo-dist-version"])')
+          found=$(grep -ohE 'cargo-dist/releases/download/v[0-9][^/]*|DIST_VERSION: ["'"'"']?v[0-9.]+' \
+            .github/workflows/release.yml .github/actions/install-dist/action.yml | grep -oE 'v[0-9][0-9.]*' | sort -u)
+          if test "$found" != "$want"; then
+            echo "::error file=.github/actions/install-dist/action.yml::pinned dist $found, dist-workspace.toml wants $want; update the version and every SHA-256"
+            exit 1
           fi
       - name: Portable and npm release planning and workflow rehearsals
         run: |

@@ -54,6 +54,18 @@ waivers and campaigns, and, when `describeCommand` passes `--results`, each meta
 levels and each campaign's shortfall. `meta-portal` checks the structural part deterministically;
 `portal-quality` asks five questions it leaves open, and `review-portal` reports the answer. The
 root's subject is what those questions read, so judging it never makes it due again ([standards graphs](../../docs/design/standards-graph.md)).
+The brief adds `gatedBy` (the meta rule that already decides each fact), `rollUps` (how often
+siblings under one parent agree; `rollUpAgreement`, default 80, marks a candidate to judge at the
+parent), `owners` and `deferredToJudgement`. `portal-quality` applies within `reviewScope`.
+
+Two cards close the root's other questions ([root findings](../../docs/design/root-findings.md)):
+
+| Card | Kind | Checks |
+|---|---|---|
+| `meta-waiver` | `Waiver` | A waiver has not lapsed (expiry, pinned file), still covers a failure, ends within `waiverMaxDays` (180) of its decision, and a mitigated one's controls pass |
+| `meta-voice` (advisory) | `Portal` | A complete rebellion charter, no overdue case, and at least one answered case with no rule contested on more than `contestedRulePercent` (10) of its entities |
+
+`health-campaign/closes-when-met` flags an open campaign every entity in scope already meets.
 
 Gold on the review cards requires a complete assessment of the current definition and rubric,
 with no failing criterion and a citation in every reason.

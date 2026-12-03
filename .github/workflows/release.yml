@@ -142,7 +142,6 @@ jobs:
       # - N "local" tasks that build each platform's binaries and platform-specific installers
       matrix: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix }}
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container && matrix.container.image || null }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       BUILD_MANIFEST_NAME: target/distrib/${{ join(matrix.targets, '-') }}-dist-manifest.json
@@ -158,22 +157,12 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Install Rust non-interactively if not already installed
-        if: ${{ matrix.container }}
-        run: |
-          set -euo pipefail
-          if ! command -v cargo > /dev/null 2>&1; then
-            curl -fsSL -o /tmp/rustup-init \
-              https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init
-            echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  /tmp/rustup-init" | sha256sum -c -
-            chmod +x /tmp/rustup-init
-            /tmp/rustup-init -y
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
       - name: "Build embedded UI"
         uses: "./.github/actions/build-embedded-ui" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Install dist
-        run: ${{ matrix.install_dist.run }}
+        # SHA-256-pinned per runner instead of the generated unchecked installer;
+        # allow-dirty keeps this patch (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+        uses: "./.github/actions/install-dist" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # Get the dist-manifest
       - name: Fetch local artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -181,15 +170,19 @@ jobs:
           pattern: artifacts-*
           path: target/distrib/
           merge-multiple: true
-      - name: Install dependencies
-        run: |
-          ${{ matrix.packages_install }}
       - name: Build artifacts
+        shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
+          DIST_ARGS: ${{ matrix.dist_args }}
         run: |
-          # Actually do builds and make zips and whatnot
-          dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
+          # Actually do builds and make zips and whatnot. Both values are flag lists, split on purpose.
+          # shellcheck disable=SC2086
+          dist build $TAG_FLAG --print=linkage --output-format=json $DIST_ARGS > dist-manifest.json
           echo "dist ran successfully"
       - name: Attest
+        # Only releases are attested, so a pull request's rehearsal build signs nothing.
+        if: ${{ needs.plan.outputs.publishing == 'true' }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: "target/distrib/*${{ join(matrix.targets, ', ') }}*"
@@ -243,8 +236,11 @@ jobs:
           merge-multiple: true
       - id: cargo-dist
         shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
         run: |
-          dist build ${{ needs.plan.outputs.tag-flag }} --output-format=json "--artifacts=global" > dist-manifest.json
+          # shellcheck disable=SC2086
+          dist build $TAG_FLAG --output-format=json "--artifacts=global" > dist-manifest.json
           echo "dist ran successfully"
 
           # Parse out what we just built and upload it to scratch storage
@@ -295,8 +291,11 @@ jobs:
           merge-multiple: true
       - id: host
         shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
         run: |
-          dist host ${{ needs.plan.outputs.tag-flag }} --steps=upload --steps=release --output-format=json > dist-manifest.json
+          # shellcheck disable=SC2086
+          dist host $TAG_FLAG --steps=upload --steps=release --output-format=json > dist-manifest.json
           echo "artifacts uploaded and released successfully"
           cat dist-manifest.json
           echo "manifest=$(jq -c "." dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -392,7 +391,7 @@ jobs:
       - announce
       - recover-host
     if: ${{ always() && (needs.announce.result == 'success' || needs.recover-host.result == 'success') }}
-    uses: ./.github/workflows/image.yml
+    uses: ./.github/workflows/image.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
       plan: ${{ needs.plan.outputs.val || '{}' }}
       release-tag: ${{ needs.recover-host.outputs.tag }}
@@ -411,7 +410,7 @@ jobs:
     if: >-
       always() && (needs.recover-host.result == 'success' || (needs.announce.result == 'success' &&
       !fromJSON(needs.plan.outputs.val || '{}').announcement_is_prerelease))
-    uses: ./.github/workflows/mise.yml
+    uses: ./.github/workflows/mise.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
       plan: ${{ needs.plan.outputs.val || '{}' }}
       release-tag: ${{ needs.recover-host.outputs.tag }}

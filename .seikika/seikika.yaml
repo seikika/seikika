@@ -219,7 +219,7 @@ connectors:
         - {kind: sdlc-layer, globs: [.seikika/sdlc/layers.yaml], paths: [doc]}
         - kind: sdlc-stage
           globs: [.seikika/sdlc/stages/*.yaml]
-          paths: [docs, checks]
+          paths: [docs, checks, references]
           commands: [commands]
           ci: [checks]
           naming: [docs]

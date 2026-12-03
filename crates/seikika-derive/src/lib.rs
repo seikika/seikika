@@ -943,11 +943,12 @@ impl<'m> Pipeline<'m> {
                 Err(_) => "unknown",
             };
             if outcome == "fail"
-                && self
-                    .m
-                    .waivers
-                    .iter()
-                    .any(|w| w.scorecard == sc.name && w.entity == entity && w.rule == r.name)
+                && self.m.waivers.iter().any(|w| {
+                    w.lapsed.is_none()
+                        && w.scorecard == sc.name
+                        && w.entity == entity
+                        && w.rule == r.name
+                })
             {
                 outcome = "waived";
             }

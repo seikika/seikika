@@ -91,8 +91,10 @@ fn shape(m: &Manifest) -> Value {
         "scorecards": m.scorecards.iter().map(|s| json!([s.name, s.kind, s.track])).collect::<Vec<_>>(),
         "rubrics": m.rubrics.iter().map(|r| json!([r.name, r.kind,
             r.criteria.iter().map(|c| &c.name).collect::<Vec<_>>()])).collect::<Vec<_>>(),
-        "waivers": m.waivers.iter().map(|w| json!([w.entity, w.scorecard, w.rule, w.decision]))
-            .collect::<Vec<_>>(),
+        // The reason and the exit are what the root's assessor judges, so editing them is due.
+        "waivers": m.waivers.iter().map(|w| json!([w.entity, w.scorecard, w.rule, w.decision,
+            w.reason.trim(), w.category, w.expires, w.until.iter().map(|p| [&p.file, &p.sha256])
+            .collect::<Vec<_>>()])).collect::<Vec<_>>(),
     })
 }
 
@@ -197,13 +199,29 @@ fn campaign_facts(m: &Manifest, results: Option<&Value>) -> Vec<String> {
             let progress = results
                 .map(|r| &r["campaigns"][&c.name])
                 .filter(|p| p.is_object());
+            let goals: Vec<String> = c
+                .includes
+                .iter()
+                .map(|i| {
+                    let mut g = format!(
+                        "{} at least {}",
+                        i.scorecard,
+                        i.at_least.as_deref().unwrap_or("its first level")
+                    );
+                    if !i.rules.is_empty() {
+                        g.push_str(&format!(" on {}", i.rules.join(", ")));
+                    }
+                    g
+                })
+                .collect();
             format!(
-                "{} ({}, track {}, {} to {}){}",
+                "{} ({}, track {}, {} to {}; goals [{}]){}",
                 c.name,
                 status,
                 c.track.as_deref().unwrap_or("none"),
                 c.start.as_deref().unwrap_or("no start"),
                 c.end.as_deref().unwrap_or("no end"),
+                goals.join("; "),
                 progress.map_or(String::new(), |p| format!(
                     ": {} of {} short",
                     p["short"].as_u64().unwrap_or(0),
@@ -213,6 +231,81 @@ fn campaign_facts(m: &Manifest, results: Option<&Value>) -> Vec<String> {
         })
         .collect()
 }
+
+/// Who owns each family's definitions, and the share that falls to the portal owner: a family
+/// owned wholly by one group gives affected teams no say in it.
+fn owner_facts(m: &Manifest) -> Vec<String> {
+    let portal_owner = m.portal.owner.as_str();
+    let line = |family: &str, owners: Vec<String>| {
+        let mut by: BTreeMap<String, usize> = BTreeMap::new();
+        for o in &owners {
+            *by.entry(o.clone()).or_default() += 1;
+        }
+        let at_root = by.get(portal_owner).copied().unwrap_or(0);
+        format!(
+            "{family}: {at_root} of {} owned by the portal owner {portal_owner}; owners [{}]",
+            owners.len(),
+            by.iter()
+                .map(|(o, n)| format!("{o} {n}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    let owner = |v: Value| v["owner"].as_str().unwrap_or("none").to_owned();
+    vec![
+        line(
+            "scorecard",
+            m.scorecards.iter().map(|s| owner(json!(s))).collect(),
+        ),
+        line("track", m.tracks.iter().map(|t| owner(json!(t))).collect()),
+        line(
+            "campaign",
+            m.campaigns.iter().map(|c| c.owner.clone()).collect(),
+        ),
+    ]
+}
+
+/// Rationale sentences that hand a question to judgement instead of a rule (`not gated`,
+/// `takes judgement`, `paired model runs`): where the standards say a check is still owed. A text
+/// search, so it lists candidates for the root's assessor rather than deciding anything.
+fn deferred_rationales(m: &Manifest) -> Vec<String> {
+    static WORDS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let words = WORDS.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)\b(not gated|ungated|takes judgement|only judgement|paired model runs)\b",
+        )
+        .expect("valid regex")
+    });
+    let mut out = Vec::new();
+    for sc in &m.scorecards {
+        let texts = std::iter::once((sc.name.clone(), sc.rationale.as_deref())).chain(
+            sc.rules
+                .iter()
+                .map(|r| (format!("{}/{}", sc.name, r.name), r.rationale.as_deref())),
+        );
+        for (at, text) in texts {
+            for sentence in text.unwrap_or_default().split(". ") {
+                if words.is_match(sentence) {
+                    out.push(format!("{at}: {}", sentence.trim().trim_end_matches('.')));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The meta rule that already decides each root fact: the assessor cites it rather than judging
+/// the fact again (docs/design/root-findings.md §5).
+const GATED: [&str; 8] = [
+    "unscoredFamilies: meta-portal/scores-every-part",
+    "nestedRubrics: meta-portal/judges-each-chain-once",
+    "refreshVerdicts: meta-portal/within-budget",
+    "deterministicCandidates: meta-rubric/judgement-only",
+    "campaigns (track, end date, length, milestone): meta-campaign",
+    "campaigns (closed when past their end or met): health-campaign",
+    "tracks (goal, scorecards, open campaigns): meta-track",
+    "waivers (lapsed, needed, bounded, mitigated): meta-waiver",
+];
 
 /// Each rubric with what it costs and what it has found: committed assessments, those with a fail
 /// or unsure verdict, and the verdicts a refresh costs.
@@ -362,6 +455,9 @@ fn portal_record(
         "waivers": m.waivers.iter().map(|w| format!("{} · {}/{}: {} ({})",
             w.entity, w.scorecard, w.rule, w.reason.trim(), w.decision)).collect::<Vec<_>>(),
         "campaigns": campaign_facts(m, results.map(|(r, _)| r)),
+        "owners": owner_facts(m),
+        "deferredToJudgement": deferred_rationales(m),
+        "gatedBy": GATED,
         // From the committed results, when `describe portal --results` names them: information for
         // the root's assessor, outside the hash.
         "metaLevels": levels, "atNone": weakest,
@@ -397,6 +493,29 @@ mod tests {
     fn rubric(name: &str, kind: &str) -> Value {
         json!({"name": name, "kind": kind, "description": "d",
                "criteria": [{"name": "c", "question": "Is it sound?"}]})
+    }
+
+    #[test]
+    fn root_lists_owner_shares_and_rationales_left_to_judgement() {
+        let m = manifest(json!({"scorecards": [
+            {"name": "a", "kind": "Scorecard", "owner": "group:x", "levels": ["bronze"],
+             "rationale": "Speed needs a live portal and is not gated. Form is.",
+             "rules": [{"name": "r", "level": "bronze", "check": "true"}]},
+            {"name": "b", "kind": "Scorecard", "owner": "group:y", "levels": ["bronze"],
+             "rules": [{"name": "r", "level": "bronze", "check": "true",
+                        "rationale": "Whether it reads well takes judgement."}]},
+        ]}));
+        assert_eq!(
+            owner_facts(&m)[0],
+            "scorecard: 1 of 2 owned by the portal owner group:x; owners [group:x 1, group:y 1]"
+        );
+        assert_eq!(
+            deferred_rationales(&m),
+            [
+                "a: Speed needs a live portal and is not gated",
+                "b/r: Whether it reads well takes judgement",
+            ]
+        );
     }
 
     #[test]
@@ -449,6 +568,11 @@ mod tests {
             rule: "tested".into(),
             decision: "D1".into(),
             reason: "r".into(),
+            category: None,
+            expires: Some("2027-01-31".into()),
+            until: vec![],
+            mitigations: vec![],
+            lapsed: None,
         });
         assert_ne!(
             portal_record(&w, &[], &Tallies::new(), None)["hash"],

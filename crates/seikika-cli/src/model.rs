@@ -312,6 +312,86 @@ fn one_question(question: &str) -> bool {
     q.ends_with('?') && q.matches('?').count() == 1
 }
 
+/// How often the children of one parent got the same verdict, for a rubric whose kind has a to-one
+/// relation: `(parent kind, percent of (parent, criterion) pairs where every assessed child
+/// agrees)`. Only parents with two or more assessed children count, and only the rubric's current
+/// criteria; stale assessments count, since grain changes slowly (docs/design/root-findings.md
+/// §3.3). `None` when the kind has no to-one parent or no parent has two assessed children.
+pub(crate) fn roll_up_agreement(
+    m: &Manifest,
+    d: &seikika_derive::Derived,
+    r: &seikika_model::manifest::Rubric,
+    docs: &[Value],
+) -> Option<(String, Option<u64>)> {
+    let kind = m.kinds.iter().find(|k| k.name == r.kind)?;
+    let (rel, parent_kind) = kind
+        .relations
+        .iter()
+        .find(|(_, rel)| !rel.many)
+        .map(|(name, rel)| (name, rel.to.clone()))?;
+    let verdicts: BTreeMap<&str, &Value> = docs
+        .iter()
+        .filter(|doc| doc["rubric"] == r.name.as_str())
+        .filter_map(|doc| Some((doc["entity"].as_str()?, &doc["verdicts"])))
+        .collect();
+    let verdict = |entity: &str, criterion: &str| {
+        verdicts.get(entity).and_then(|vs| {
+            vs.as_array()?
+                .iter()
+                .find(|v| v["criterion"] == criterion)
+                .and_then(|v| v["verdict"].as_str())
+        })
+    };
+    let (mut pairs, mut agreeing) = (0u64, 0u64);
+    for parent in d.entities.values().filter(|e| e.kind == parent_kind) {
+        let children: Vec<&String> = parent
+            .inbound
+            .get(rel)
+            .into_iter()
+            .flatten()
+            .filter(|c| verdicts.contains_key(c.as_str()))
+            .collect();
+        if children.len() < 2 {
+            continue;
+        }
+        for c in &r.criteria {
+            let seen: BTreeSet<_> = children.iter().map(|e| verdict(e, &c.name)).collect();
+            pairs += 1;
+            agreeing += u64::from(seen.len() == 1);
+        }
+    }
+    Some((parent_kind, (pairs > 0).then(|| agreeing * 100 / pairs)))
+}
+
+/// One line per rubric whose kind has a to-one parent, with how often siblings agree, for the
+/// root brief: a rubric at or above the meta-scoring package's `rollUpAgreement` is a candidate to
+/// judge at its parent instead (docs/design/root-findings.md §3.3). Reads the live graph, which
+/// `describe portal` does not have.
+pub(crate) fn roll_ups(
+    root: &std::path::Path,
+    m: &Manifest,
+    d: &seikika_derive::Derived,
+) -> Vec<String> {
+    let docs: Vec<Value> = crate::assess::assessment_files(root, m)
+        .into_iter()
+        .filter_map(|(_, doc)| doc.ok())
+        .filter(|doc| seikika_api::assess::problems(m, doc).is_empty())
+        .collect();
+    m.rubrics
+        .iter()
+        .filter_map(|r| {
+            let (parent, agreement) = roll_up_agreement(m, d, r, &docs)?;
+            Some(match agreement {
+                Some(p) => format!(
+                    "{} → {parent}: siblings agree on {p}% of (parent, criterion) pairs",
+                    r.name
+                ),
+                None => format!("{} → {parent}: no parent has two assessed children", r.name),
+            })
+        })
+        .collect()
+}
+
 /// Report the rubric's usage and whether each criterion has a passing and a failing example.
 fn rubric_record(
     portal: &str,
@@ -378,7 +458,7 @@ fn rubric_record(
 }
 
 /// Days since 1970-01-01 for a `YYYY-MM-DD` date, or `None` when it doesn't parse.
-fn day_number(ymd: &str) -> Option<i64> {
+pub(crate) fn day_number(ymd: &str) -> Option<i64> {
     let mut parts = ymd.splitn(3, '-').map(str::parse::<i64>);
     let (y, m, d) = (
         parts.next()?.ok()?,
@@ -561,6 +641,67 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
 
 #[cfg(test)]
 mod tests {
+    /// Two layers of two assessed stages each, judged on two criteria: the first layer's stages
+    /// agree on one criterion, the second's on both, so 3 of 4 (parent, criterion) pairs agree.
+    #[test]
+    fn roll_up_agreement_counts_pairs_where_every_sibling_agrees() {
+        use serde_json::json;
+        let m: seikika_model::Manifest = serde_norway::from_str(
+            r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: demo, owner: group:a, seikika: "0.1"}
+kinds:
+  - {name: Layer, identityFrom: [connector:c], fields: {}, sources: {default: [connector:c]}}
+  - name: Stage
+    identityFrom: [connector:c]
+    fields: {}
+    relations: {stageOf: {to: Layer}}
+    sources: {default: [connector:c]}
+rubrics:
+  - name: q
+    kind: Stage
+    criteria:
+    - {name: a, question: A?}
+    - {name: b, question: B?}
+"#,
+        )
+        .unwrap();
+        let mut d = seikika_derive::Derived::default();
+        for (layer, stages) in [("l1", ["s1", "s2"]), ("l2", ["s3", "s4"])] {
+            let mut e = seikika_derive::Entity {
+                kind: "Layer".into(),
+                fields: Default::default(),
+                provenance: Default::default(),
+                inbound: Default::default(),
+                records: vec![],
+            };
+            e.inbound.insert(
+                "stageOf".into(),
+                stages.iter().map(|s| (*s).to_owned()).collect(),
+            );
+            d.entities.insert(layer.into(), e);
+        }
+        let doc = |entity: &str, a: &str, b: &str| {
+            json!({"rubric": "q", "entity": entity, "verdicts": [
+                {"criterion": "a", "verdict": a}, {"criterion": "b", "verdict": b}]})
+        };
+        let docs = [
+            doc("s1", "pass", "pass"),
+            doc("s2", "pass", "fail"),
+            doc("s3", "fail", "unsure"),
+            doc("s4", "fail", "unsure"),
+        ];
+        assert_eq!(
+            super::roll_up_agreement(&m, &d, &m.rubrics[0], &docs),
+            Some(("Layer".into(), Some(75)))
+        );
+        // One assessed child per parent says nothing about agreement.
+        assert_eq!(
+            super::roll_up_agreement(&m, &d, &m.rubrics[0], &docs[..1]),
+            Some(("Layer".into(), None))
+        );
+    }
+
     #[test]
     fn blank_text_is_not_a_description() {
         assert!(super::filled(&Some("What it is.".into())));

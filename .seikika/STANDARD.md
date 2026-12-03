@@ -637,8 +637,10 @@ Scorecard `sdlc-stage` over `SdlcStage` entities, owned by group:maintainers. `s
 | `status-known` | bronze | measured | `entity.status in ['built', 'partial', 'designed', 'missing']` | sdlc-layer counts stages by status, and a value outside the four is never counted as missing, so a typo could hide a stage that doesn't exist yet. | Set `status:` in .seikika/sdlc/stages/<layer>.yaml to built, partial, designed or missing. |
 | `has-exit-criterion` | bronze | measured | `entity.exitCriterion.size() >= 20` | Without an exit criterion no agent or person can tell when the stage is done; the maintainer SDLC works because every exit criterion can be proved without someone checking by eye. [Maintainer SDLC](https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md) | Write the exit criterion as something checkable: the command that passes, or the artifact that exists. |
 | `documented` | bronze | measured | `entity.docs.size() > 0 && entity.missingPaths.size() == 0` | A stage that points at a missing doc or check claims a design or a gate that isn't there, and an agent following the pointer reaches a dead end. | Point `docs:` (and `checks:`) in .seikika/sdlc/stages/<layer>.yaml at files that exist; write the doc if it doesn't. |
+| `has-exit-check` | bronze | measured | `entity.checks.size() > 0` | With nothing listed, only judgement enforces the exit. All 8 stages with an empty `checks:` failed the sdlc-stage-quality executable-exit criterion, so a count decides it and the rubric keeps only whether a listed check would fail (docs/design/root-findings.md §3.4). | List under `checks:` in .seikika/sdlc/stages/<layer>.yaml the CI workflow, script or test that fails when the exit criterion is not met; write it if it doesn't exist. |
 | `agent-operable` | silver | measured | `entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0` | Agents do most of the work in every layer; a stage with no command, or one naming a script that was never written, needs a person to work out how to carry it out. | List under `commands:` a command that carries out the stage: a known tool (seikika, cargo, npm, python3 …) or a script that exists in the repository. Fix or remove each listed command. |
 | `automated` | silver | measured | `entity.checks.size() > 0 && entity.notInCi.size() == 0` | An exit criterion that no CI job runs is checked by eye, if at all, and regresses without anyone noticing; CI is what keeps it true after every change. | Add a CI step, acceptance script or test that proves the exit criterion, list it under `checks:`, and run each listed check from a workflow in .github/workflows. |
+| `beyond-one-reference` | silver | measured | `entity.references.size() >= 2` | A stage proven on one example can pass by fitting it. The determinism grader found the former rubric criterion countable once stages declare what they exercise (D01M8Y571ZWW2ETYM027VJ8N5AX, D01M8Z2FXGPT86NTKBEAVKGYMW1). | Exercise the stage on a second portal, repository, package or platform, and list each under `references:` in .seikika/sdlc/stages/<layer>.yaml. |
 | `built` | gold | measured | `entity.status == 'built' && entity.gaps.size() == 0` | Gold is kept for stages that work today with nothing left open, so the report separates what agents can rely on from what is only designed or partly built. | Close the listed gaps, then set `status: built` and empty `gaps:`. |
 
 ## SDLC layers
@@ -971,6 +973,24 @@ Scorecard `meta-portal` over `Portal` entities, owned by group:maintainers. `sei
 | `judges-each-chain-once` | silver | measured | `entity.nestedRubrics.size() == 0` | A parent's assessment can name the child to fix, and its hash changes when a child does, so judging both pays twice for one finding: in this portal, rule-quality cost 1,148 verdicts on top of scorecard-quality's 244 before the two were merged into 366. | Fold the child rubric's questions into its parent's rubric, asked about the parent's children and naming each that fails, then remove the child rubric and its assessments. |
 | `within-budget` | gold | measured | `entity.refreshVerdicts <= 1000` | Every committed assessment is a re-assessment the next refresh pays for; a portal whose total exceeds what an operator will spend in one release goes stale instead. | Find the largest refreshVerdicts among the portal's rubrics in the report's meta-rubric card, then move that rubric up the graph, drop a criterion a rule could decide, or narrow it with `scopeField`. |
 
+## Teams can contest standards
+
+The portal has adopted a rebellion charter that names who hears and who reviews an objection and how fast, answers its cases on time, and has no rule contested on more than a small share of its entities (charter goal "give affected teams a voice", docs/design/root-findings.md §2).
+
+**Why:** The people who carry out a standard often see its defects first. A portal that gives them no route to the author, or leaves their cases unanswered, keeps enforcing a wrong rule. Bronze is a charter; silver is answering on time; gold is evidence the route is used and no rule is widely contested, using Google Tricorder's 10% bar for analyzers. An empty journal is ambiguous (no one disagrees, or no one dares), so it stops at silver. A decided case always carries a disposition from the closed set and a reason, because the journal refuses a command without one, so no rule checks it. Whether people feel safe to object is not measured here.
+
+See [A voice the portal can measure](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#2-a-voice-the-portal-can-measure), [Standard rebellion playbook](https://github.com/seikika/seikika/blob/main/docs/design/standard-rebellion.md), [Software Engineering at Google, ch. 20 (Tricorder)](https://github.com/abseil/abseil.github.io/blob/master/resources/swe-book/html/ch20.html).
+
+Scorecard `meta-voice` over `Portal` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.portal == 'seikika'`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `charter-adopted` | bronze | measured | `entity.charter == 'adopted' && entity.charterGaps.size() == 0` | Without a charter an objection has no owner and no deadline, so it travels as a hallway complaint. Requiring an appeal owner is our inference from the playbook; PEP 1 has none. | Commit rebellion-policy.json in the portal directory with an assignment naming stewards, appeal owners, acknowledgeWithinSeconds and decideWithinSeconds; check it with `seikika rebellion assignments`. |
+| `answered-on-time` | silver | measured | `entity.overdueCases.size() == 0` | A case past its deadline tells the filer the route is for show. Kubernetes proposes time in state as a KEP metric, and GitHub's bypass requests expire after seven days; the deadlines are the charter's. | Acknowledge or decide each listed case with `seikika rebellion respond`, or appeal it if its steward cannot act. |
+| `rules-heard` | gold | measured | `entity.answeredCases > 0 && entity.maxContestedPercent <= 10` | Tricorder disables analyzers whose findings developers mark not useful more than 10% of the time unless their owners fix them. Waivers and upheld rejections stand in for "not useful" here, an equivalence we infer rather than measured. | Fix or narrow each rule contested on more than the package's contestedRulePercent of its entities, or retire it. With an empty journal, invite the teams the standards bind to file their objections. |
+
 ## The portal, reviewed by agents
 
 An agent's answer to the root question, does this portal have good meta-standards, against portal-quality. Advisory: an open finding is none, a current assessment is silver, a clean one is gold.
@@ -1026,7 +1046,7 @@ Scorecard `meta-campaign` over `Campaign` entities, owned by group:maintainers. 
 
 ## Campaigns are closed on time
 
-A campaign past its end date, beyond a grace period, is re-dated, removed or closed with `status: ended`. Advisory: it reads the date (meta-standards C4).
+A campaign past its end date, beyond a grace period, is re-dated, removed or closed with `status: ended`, and a met one is closed. Advisory: it reads the date and the committed results (meta-standards C4).
 
 **Why:** A campaign left open past its deadline keeps showing progress nobody is working toward, and teaches readers to ignore campaigns. The grace period is chosen and is the package's `campaignGraceDays` parameter.
 
@@ -1037,6 +1057,24 @@ Scorecard `health-campaign` over `Campaign` entities, owned by group:maintainers
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `closed-on-time` | bronze | measured | `entity.draft \|\| (has(entity.declaredStatus) && entity.declaredStatus == 'ended') \|\| !has(entity.daysPastEnd) \|\| entity.daysPastEnd == null \|\| entity.daysPastEnd <= 14` | OpsLevel's campaigns end, and a met one can become a check; an open one past its date is noise in every report (meta-standards C4). | In the portal's `campaigns:`, move the campaign's `end:`, remove the campaign (git keeps its history), or set `status: ended` and record its outcome in the description. |
+| `closes-when-met` | bronze | measured | `entity.draft \|\| (has(entity.declaredStatus) && entity.declaredStatus == 'ended') \|\| (!has(entity.short) \|\| entity.short == null ? null : entity.short > 0 \|\| entity.inScope == 0)` | A met campaign left open looks like work in progress and dilutes the open ones (meta-track focused counts it). The root assessment found three such campaigns by reading the results; the count decides it. Unknown without committed results. | Set `status: ended` on the campaign in the portal's `campaigns:` and record the outcome in its description. The ratchet keeps the result; if the goal should hold for new entities, raise the scorecard's `ratchet.newEntitiesAtLeast` instead. |
+
+## Waivers end
+
+Each waiver still holds, is still needed, ends within a bounded time of its decision, and a mitigated one names controls that pass (meta-standards W2–W3).
+
+**Why:** A waiver is a decision to accept a failure for now; without an exit it becomes a permanent hole in the standard that nobody revisits. Azure Policy, cargo-deny, Trivy, OSV-Scanner and Snyk all expire exceptions. `seikika validate` already requires a cited decision and an `expires:` day (W1). Bronze reports a waiver that has lapsed; silver asks that it still covers a real failure and runs a bounded time; gold re-checks the controls a mitigated waiver relies on, as Kyverno does.
+
+See [Waivers that end](https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#4-waivers-that-end), [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md).
+
+Scorecard `meta-waiver` over `Waiver` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `not-lapsed` | bronze | measured | `!has(entity.lapsed) \|\| entity.lapsed == null` | A lapsed waiver no longer applies, so its rule fails again on the next report, as in Azure Policy and cargo-deny. Flagging the waiver too says which decision ran out, rather than leaving a reader to find it from the rule. | Decide again: fix the failure and delete the waiver, or write a new decision and point the waiver at it with a new `expires:` day and, for a changed pin, the file's new `sha256`. |
+| `still-needed` | silver | measured | `!has(entity.outcome) \|\| entity.outcome == null ? null : entity.outcome != 'pass'` | A waiver on a passing rule would hide the next regression of that rule. cargo-deny's `unused-ignored-advisory` and cargo-audit's `warn_unused_ignores` flag the same thing. Unknown without committed results. | Delete the waiver from the portal's `waivers:`; the rule passes on its own. |
+| `bounded` | silver | measured | `!has(entity.days) \|\| entity.days == null ? null : entity.days >= 0 && entity.days <= 180` | A far expiry is no exit: the decision is forgotten before it ends. Snyk defaults to 30 days. The limit is chosen and is the package's `waiverMaxDays` parameter. Unknown when the decision has no `decided:` day. | Move the waiver's `expires:` to at most the package's `waiverMaxDays` after its decision, and renew it with a new decision if the failure remains then. |
+| `mitigated-is-checked` | gold | measured | `entity.category != 'mitigated' \|\| (!has(entity.mitigationsPass) \|\| entity.mitigationsPass == null ? null : entity.mitigationsPass)` | A mitigated waiver claims other controls cover the risk; Kyverno re-checks those controls on every evaluation and denies the exception while one fails. Without that check, a waiver outlives its cover. | Fix the listed mitigation rules on the entity, or change the waiver's `category:` to `waiver` with a reason that accepts the risk outright. |
 
 ## CI security
 

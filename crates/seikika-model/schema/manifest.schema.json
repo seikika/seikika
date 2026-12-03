@@ -1444,12 +1444,40 @@
         "scorecard",
         "rule",
         "decision",
-        "reason"
+        "reason",
+        "expires"
       ],
       "properties": {
         "entity": {
           "type": "string",
           "description": "Entity id the waiver applies to."
+        },
+        "category": {
+          "enum": ["waiver", "mitigated"],
+          "description": "waiver (the default): the failure is accepted for now. mitigated: other rules on the entity, named in mitigations, meet the rule's intent."
+        },
+        "expires": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Last day the waiver holds (UTC, YYYY-MM-DD). After it the rule fails again, so the ratchet asks for a decision (D01M8Z2FXGPT86NTKBEAVKGYMW1)."
+        },
+        "until": {
+          "type": "array",
+          "description": "Files the waiver depends on. It lapses as soon as one no longer has this SHA-256.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "sha256"],
+            "properties": {
+              "file": {"type": "string", "minLength": 1, "description": "Path from the portal root."},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        },
+        "mitigations": {
+          "type": "array",
+          "description": "For a mitigated waiver: rules on the same entity, as scorecard/rule, that meet the waived rule's intent.",
+          "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"}
         },
         "scorecard": {
           "$ref": "#/$defs/name"

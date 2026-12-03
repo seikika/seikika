@@ -14,6 +14,7 @@ records:
       manifest schema.
     commands: [seikika validate]
     checks: [packages/github-actions/seikika-package.yaml]
+    references: [packages/github-actions/tests, packages/file-size/tests]
     docs: [docs/design/packages.md, packages/github-actions/README.md]
     status: partial
     gaps: [no scaffold (seikika package new)]
@@ -31,6 +32,9 @@ records:
     checks:
     - crates/seikika-connect/src/conformance.rs
     - crates/seikika-cli/tests/install.rs
+    references:
+    - scripts/m4-acceptance.sh
+    - scripts/service-catalog-acceptance.sh
     docs:
     - examples/connector-scaffold/README.md
     - docs/design/connector-control.md
@@ -60,6 +64,7 @@ records:
     checks:
     - packages/github-actions/tests/standards.test.yaml
     - .github/workflows/ci.yml
+    references: [packages/file-size/tests, packages/github-actions/tests]
     docs: [docs/design/package-author-sdlc.md]
     status: partial
     gaps:
@@ -79,6 +84,7 @@ records:
       pinned with checksums.
     commands: []
     checks: []
+    references: []
     docs: [docs/design/packages.md]
     status: missing
     gaps:
@@ -97,6 +103,7 @@ records:
       resolve them by digest.
     commands: []
     checks: []
+    references: [crates/seikika-cli/tests/install.rs]
     docs: [docs/design/packages.md]
     status: missing
     gaps:
@@ -114,6 +121,7 @@ records:
       fleet rollout opens one PR per repository.
     commands: [seikika plan --local]
     checks: [actions/report/action.yml]
+    references: [actions/report]
     docs: [docs/design/federation.md]
     status: designed
     gaps:

@@ -936,7 +936,7 @@ fn scoped_waiver_cannot_supply_an_absent_observation() {
     )
     .unwrap();
     let manifest = format!(
-        "{}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {decision}, reason: Approved exception.}}\n",
+        "{}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {decision}, expires: 2099-12-31, reason: Approved exception.}}\n",
         MANIFEST.replace(
             "    kind: Thing",
             "    expectedInventory: roster.json\n    kind: Thing"
@@ -967,6 +967,77 @@ fn scoped_waiver_cannot_supply_an_absent_observation() {
     let (code, v) = report(&portal_dir, &["--fail-on-unknown"]);
     assert_eq!(code, 0, "{v}");
     assert!(v.get("coverage").is_none());
+}
+
+/// A waiver holds until its `expires` day or until a file it pins changes; then the rule fails
+/// again, the ratchet blocks, and stderr names the lapsed waiver (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+#[test]
+fn a_waiver_lapses_at_its_expiry_or_when_a_pinned_file_changes() {
+    let repo = tempfile::tempdir().unwrap();
+    let portal_dir = repo.path().join(".seikika");
+    let decisions = repo.path().join("docs/decisions");
+    std::fs::create_dir_all(&decisions).unwrap();
+    let decision = "D01M7W5BEAG0000000000000000";
+    std::fs::write(
+        decisions.join(format!("{decision}.md")),
+        "decided: 2026-01-01\n",
+    )
+    .unwrap();
+    portal(&portal_dir, &[("a", true, &[]), ("b", false, &[])]);
+    let pinned = portal_dir.join("pinned.txt");
+    std::fs::write(&pinned, "v1").unwrap();
+    let v1 = "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe";
+    let waiver = |extra: &str| {
+        format!(
+            "{MANIFEST}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {decision}, reason: Approved exception., {extra}}}\n"
+        )
+    };
+    let write = |m: &str| std::fs::write(portal_dir.join("seikika.yaml"), m).unwrap();
+    write(&waiver(&format!(
+        "expires: 2099-12-31, until: [{{file: pinned.txt, sha256: {v1}}}]"
+    )));
+    let (code, v) = report(&portal_dir, &["--update"]);
+    assert_eq!(code, 0, "{v}");
+    let baseline: Value =
+        serde_json::from_slice(&std::fs::read(portal_dir.join("results.json")).unwrap()).unwrap();
+    assert_eq!(
+        baseline["results"]["quality"]["thing:b"]["waived"][0],
+        "tested"
+    );
+    assert_eq!(report(&portal_dir, &["--ci"]).0, 0);
+
+    // The pinned file changes: the waiver lapses and the rule fails again.
+    std::fs::write(&pinned, "v2").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&portal_dir)
+        .args(["--fixtures", "-o", "json", "--ci", "--baseline"])
+        .arg(portal_dir.join("results.json"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("no longer applies: pinned.txt changed"),
+        "{stderr}"
+    );
+
+    // Past its expiry, likewise.
+    std::fs::write(&pinned, "v1").unwrap();
+    write(&waiver("expires: 2020-01-01"));
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&portal_dir)
+        .args(["--fixtures", "-o", "json", "--ci", "--baseline"])
+        .arg(portal_dir.join("results.json"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("no longer applies: expired after 2020-01-01"),
+        "{stderr}"
+    );
 }
 
 #[test]

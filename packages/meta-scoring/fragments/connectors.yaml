@@ -19,6 +19,7 @@ connectors:
           - track
           - campaign
           - portal
+          - waiver
     records:
     - scorecard
     - rule
@@ -29,6 +30,7 @@ connectors:
     - track
     - campaign
     - portal
+    - waiver
     refresh:
       scorecard: [external_ids]
       rule: [external_ids]
@@ -39,6 +41,7 @@ connectors:
       track: [external_ids]
       campaign: [external_ids]
       portal: [external_ids]
+      waiver: [external_ids]
     freshness:
       scorecard: 5m
       rule: 5m
@@ -49,6 +52,7 @@ connectors:
       track: 5m
       campaign: 5m
       portal: 5m
+      waiver: 5m
   - name: meta-assessments
     package: builtin:workspace
     runtime: in-image

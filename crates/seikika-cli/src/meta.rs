@@ -145,6 +145,16 @@ fn scorecard_record(
     })
 }
 
+/// Add each campaign's progress from the committed results; without them both stay unknown.
+fn campaign_progress(out: &mut [(String, String, Value)], results: Option<&Value>) {
+    for (_, _, data) in out.iter_mut().filter(|(kind, _, _)| kind == "campaign") {
+        let row =
+            results.and_then(|r| r["campaigns"].get(data["name"].as_str().unwrap_or_default()));
+        data["inScope"] = row.map_or(Value::Null, |r| r["inScope"].clone());
+        data["short"] = row.map_or(Value::Null, |r| r["short"].clone());
+    }
+}
+
 /// Records for one portal: `(kind, external id, data)`.
 fn describe_portal(
     path: &Path,
@@ -218,10 +228,27 @@ fn describe_portal(
         }
     }
     out.extend(crate::model::records(&local, &coverage.entities));
-    // The root last: it rolls up the records above (docs/design/standards-graph.md).
-    let results = committed_results.as_ref().map(|v| (v, &meta_cards));
-    out.push(crate::standards_graph::root(&local, &out, results));
+    finish(&local, &mut out, committed_results.as_ref(), &meta_cards);
     Ok(out)
+}
+
+/// The records that read the committed results: campaign progress, waivers, and the root last,
+/// since it rolls up every record before it (docs/design/standards-graph.md).
+fn finish(
+    local: &crate::portal::Local,
+    out: &mut Vec<(String, String, Value)>,
+    committed: Option<&Value>,
+    meta_cards: &BTreeSet<String>,
+) {
+    campaign_progress(out, committed);
+    let today = seikika_derive::utc_ymd_today();
+    out.extend(crate::waivers::records(local, committed, &today));
+    let mut root = crate::standards_graph::root(local, out, committed.map(|v| (v, meta_cards)));
+    // Outside the hash: the journal changes with every hearing, and the voice card reads the clock.
+    if let Some(data) = root.2.as_object_mut() {
+        data.extend(crate::voice::facts(local, committed, crate::voice::now()));
+    }
+    out.push(root);
 }
 
 /// Print `scorecard` and `rule` records for each portal; `results` pairs a portal path with its
