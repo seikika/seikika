@@ -102,8 +102,11 @@ export function factValue(field: ShownField, raw: unknown): string | number | bo
   return undefined;
 }
 
-/** A fact as words: `11,608`, `92%`, `yes`, `3` for a list of three, or the text. */
+/** A fact as words: `11,608`, `92%`, `yes`, `3` for a list of three, or the text. A value the
+ * reader may not see says so, with who can, rather than reading as missing. */
 export function factText(field: ShownField, raw: unknown): string {
+  const lock = raw as { redacted?: boolean; visible_to?: string; reason?: string } | null;
+  if (lock && typeof lock === "object" && lock.redacted) return "🔒 " + (lock.visible_to ? "Visible to " + lock.visible_to : lock.reason ?? "Permission required");
   const value = factValue(field, raw);
   if (value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";

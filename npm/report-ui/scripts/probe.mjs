@@ -374,7 +374,7 @@ const contracts = {
     await page.getByRole("heading", { name: "Evidence", exact: true }).waitFor();
     assert.equal(await page.locator(".assessment-summary").getAttribute("open"), "");
     await page.getByText("The record and the files it cites, as of the recorded snapshot; links come from criterion explanations.").waitFor();
-    await page.locator(".assessment-subject .assessment-subject-name a").click();
+    await page.getByRole("link", { name: "Open the reviewed assessment →" }).click();
     await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
   },
   "pages-assessments--no-evidence-references": async (page) => {
@@ -418,7 +418,7 @@ const contracts = {
     assert.equal(await page.getByRole("tab").count(), 1);
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
     assert.equal(await page.getByRole("link", { name: "Operations" }).getAttribute("href"), "/ops");
-    await page.locator('a[href="#catalog/Repository"]').first().click();
+    await page.locator('#report-body a[href="#catalog/Repository"]').first().click();
     assert.equal(await page.getByRole("textbox", { name: /CEL filter/ }).count(), 0);
     await page.locator('a[href="#entity/repository%3Aledger"]').first().click();
     await page.getByRole("heading", { name: "example/ledger", exact: true }).waitFor();

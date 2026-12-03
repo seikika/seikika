@@ -271,7 +271,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
     <template v-else-if="mode === 'assessment' && run">
       <PageHeader :title="runTitle" heading="h2">
         <template #meta>
-          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }}</a><template v-else>{{ runRubric }}</template> rubric</p>
+          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric + " rubric" }}</a><template v-else>{{ run.rubricName ? runRubric + " rubric" : "a rubric this snapshot doesn't name" }}</template></p>
           <div class="assessment-meta">
             <span v-if="run.assessor">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{ run.assessor }}</span>
             <span v-if="run.at"><time :datetime="run.at">{{ runDate(run.at) }}</time><template v-if="!hasRunTime(run.at)"> · date only</template></span>
@@ -285,6 +285,7 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
           <SectionCard :key="run.id" :title="run.isReview ? 'Review verdict' : 'Verdict'" heading="h3" class="assessment-judgement">
             <div class="assessment-verdict-line">
               <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
+              <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
               <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
               <span v-if="results.length" class="assessment-muted">{{ passed }} of {{ results.length }} criteria passed</span>
               <span v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</span>

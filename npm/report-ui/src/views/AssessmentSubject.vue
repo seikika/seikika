@@ -45,6 +45,6 @@ const levels = computed(() => props.id ? Object.keys(props.data.scorecards || {}
     <ul v-if="levels.length" class="assessment-subject-levels" aria-label="Levels of the subject">
       <li v-for="item in levels" :key="item.name"><a :href="item.href">{{ item.title }}</a><LevelBadge :level="item.level" /></li>
     </ul>
-    <p v-if="href"><a :href="href">{{ "Open " + (name || shortId(id!)) + " in the catalog →" }}</a></p>
+    <p v-if="href"><a :href="href">{{ review ? "Open the reviewed assessment →" : "Open " + (name || shortId(id!)) + " in the catalog →" }}</a></p>
   </SectionCard>
 </template>

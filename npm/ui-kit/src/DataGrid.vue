@@ -494,8 +494,8 @@ function headerOf(id: string) {
                   <LevelBadge v-if="groupColumn(row)?.presentation === 'level' && isLevel(row.groupingValue)" :level="row.groupingValue" />
                   <span v-else-if="groupColumn(row)?.presentation === 'status'" class="seikika-status" :data-status="statusOf(groupColumn(row), row.getLeafRows()[0]?.original as T)">{{ groupText(row) }}</span>
                   <template v-else> {{ groupText(row) }}</template>
-                  <span class="group-count"> · {{ row.getLeafRows().length.toLocaleString() }}</span>
                 </button>
+                <span class="group-count"> · {{ row.getLeafRows().length.toLocaleString() }}</span>
               </div>
               <template v-else-if="cell.getIsGrouped()">{{ groupText(row) }}</template>
               <template v-else-if="cell.getIsAggregated() || !row.getIsGrouped()">
