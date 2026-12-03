@@ -85,7 +85,7 @@ try {
   assert.match(new URL(page.url()).hash, /^#catalog\/Repository\?filter=/);
   await page.getByRole("button", { name: "Clear CEL filter" }).click();
   await page.waitForURL(url => url.hash === "#catalog/Repository");
-  await page.getByRole("tab", { name: /Scorecards/ }).click();
+  await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
   await page.keyboard.press("Home");
   await page.waitForFunction(() => document.activeElement?.id === "tab-overview");
@@ -113,7 +113,7 @@ try {
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
   await page.locator("dl").getByRole("link", { name: "group:payments", exact: true }).waitFor();
   assert.deepEqual(await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id)), liveTabs);
-  await page.getByRole("tab", { name: /Scorecards/ }).click();
+  await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
   await page.keyboard.press("Home");
   await page.waitForFunction(() =>
@@ -285,9 +285,10 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     "The MCP argument tables fit the mobile viewport.");
   const story = id => docsOrigin + "storybook/iframe.html?viewMode=story&id=" + id;
+  // The meta-standards track moved to the operators' own index (D01M8WNGJV4QYBRY621KEVSM8DA), so jump to a work track.
   await page.goto(story("pages-seikika-for-seikika--scorecards"));
-  await page.getByRole("button", { name: "Standards that check themselves", exact: true }).click();
-  await page.waitForFunction(() => document.activeElement?.textContent?.includes("Standards that check themselves") &&
+  await page.getByRole("button", { name: "CI and supply chain", exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.textContent?.includes("CI and supply chain") &&
     document.activeElement.tagName === "H3");
   await page.goto(story("pages-seikika-for-seikika--scorecard"));
   const filterJump = page.getByRole("button", { name: /Filter entities/ });

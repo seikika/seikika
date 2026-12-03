@@ -98,6 +98,104 @@ The chip uses the card, tint, line, and muted text already in the token sheet. I
 
 `StandardRole` is `"standard"` or `"meta"`. `scorecardRole` reads a scorecard's kind. Kinds in `META_SUBJECT_KINDS` (rule, scorecard, kind, field, portal connector, rubric, assessment) are meta-standards. Any other kind is a standard. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
 
+### `@seikika/ui/components/AppShell.vue`
+
+The desktop-first frame for the portal and the report: an ink brand bar, a navigation rail and the page. At 1100px and above, the rail sits beside the page and stays in view while it scrolls. Below that, the rail's content stacks above the page, so hosts usually move it into a `SideSheet`. `navLabel` is the rail's accessible name. Rail content uses the `.sk-rail-group`, `.sk-rail-heading` and `.sk-rail-item` classes from `components.css`; mark the current item with `aria-current="page"`.
+
+| Slot | Content |
+|---|---|
+| `bar` | The brand bar's content, such as `BrandMark`, the product name and global actions. |
+| `nav` | The navigation rail. |
+| `default` | The page. |
+
+### `@seikika/ui/components/Badge.vue`
+
+A short label for a state or a category. The word carries the meaning and the tone only reinforces it. `tone` is `neutral` (the default), `accent`, `success`, `danger`, `warning`, `judged` or `brand`. Keep `brand` for product moments, never a status. `variant` is `soft` (the default), `outline`, or `count`, a compact pill for a number beside a navigation item.
+
+| Slot | Content |
+|---|---|
+| `default` | The label. |
+
+### `@seikika/ui/components/BrandMark.vue`
+
+The Seikika calibration mark: three bands and a vermilion checkpoint, drawn as inline SVG so the offline report shows it without a file path. `size` is in CSS pixels and defaults to 28. `tone` is `paper` for light surfaces (the default), `ink` for the brand bar, or `mono` for one-color reproduction. Pass `label` for an accessible name. Omit it when a visible wordmark sits beside the mark, and the mark is then hidden from assistive technology.
+
+| Slot | Content |
+|---|---|
+| `default` | A replacement mark. Operators rebrand by filling this slot. |
+
+### `@seikika/ui/components/Button.vue`
+
+A button, or a link styled as one when `href` is set. `variant` is `primary` (ink on paper, the one main action in a region), `secondary` (outlined, the default), `ghost` for toolbars, or `quiet` for inline actions in text. `size` is `md` or `sm` for dense toolbars. Small targets stay at least 24px. `type` is the native button type and defaults to `button`. `disabled` keeps the control visible and not actionable.
+
+| Slot | Content |
+|---|---|
+| `default` | The label, with an optional leading glyph. |
+
+### `@seikika/ui/components/Callout.vue`
+
+A block that interrupts reading on purpose. `tone` is `info` (the default), `success`, `warning`, `danger` or `judged`. `title` is an optional bold first line. `role` is `note` (the default), `status` for a live update, or `alert` only for an error that needs attention now. Keep one decision per callout. Errors a reader can fix inside a form are field errors, not callouts.
+
+| Slot | Content |
+|---|---|
+| `default` | The body. |
+
+### `@seikika/ui/components/EmptyState.vue`
+
+Says why a list is empty and the one next step. Pass `title`, a short phrase naming what is missing. It is not an error: use `Callout` for a failure.
+
+| Slot | Content |
+|---|---|
+| `default` | The reason and the next step, such as a sentence and a `Button`. |
+
+### `@seikika/ui/components/ScopeTree.vue`
+
+Choose one scope in a hierarchy, such as an organization's divisions, portals and repositories. Pass `nodes` (see `@seikika/ui/scope-tree`) and a `label`. `v-model` is the selected node's `value`, empty for none. `showLabel` defaults to true. A filter field appears when the tree has at least `filterAt` nodes (default 10). It keeps each match's ancestors. A tree of up to 24 nodes opens fully. A larger one opens its first two levels and the path to the selection, and branches that arrive later open by the same rule. Setting `v-model` from outside, such as from a link to a deep scope, opens the path to it. Arrow keys move, Right and Left open and close a branch, Enter selects, and typing jumps to a name. Built on the Ark UI tree view.
+
+### `@seikika/ui/components/ScopeTreeNode.vue`
+
+One node of the scope tree and its children, rendered by `ScopeTree`. Pass `node` and its `indexPath` from the root. Use `ScopeTree` rather than this component.
+
+### `@seikika/ui/scope-tree`
+
+`ScopeNode` is one node: a `value` unique in the whole tree, a visible `label`, an optional `count` (such as entities in scope), an optional `note` (such as an error reaching that source) and optional `children`. `filterScopes(nodes, query)` keeps nodes whose label contains the query, case-insensitive, with their ancestors, and keeps a matching node's children whole. An empty query returns every node. `ancestorsOf(nodes, value)` returns the ancestors' values, outermost first, or `undefined` when the value is absent. `countScopes(nodes)` counts every node.
+
+### `@seikika/ui/components/SideSheet.vue`
+
+A panel that slides in from the edge for secondary work, such as exploring, filtering or previewing, and keeps the page in place behind it. `v-model:open` shows and hides it. Pass `title` and an optional one-line `description`. `side` is `end` (the default) or `start`. `size` is `wide` for tables and grids (the default) or `narrow` for navigation. Escape, the close button and the backdrop close it. Focus is trapped while it is open and returns to the trigger on close. Built on the Ark UI dialog. A closed sheet stays mounted with the `hidden` attribute.
+
+| Slot | Content |
+|---|---|
+| `default` | The sheet's body. It scrolls inside the sheet. |
+
+### `@seikika/ui/components/StatTile.vue`
+
+One number a reader should remember. Pass `label` (what the number is, in a few words) and `value`, already formatted. `detail` is one sentence on what was counted and against what. `tone` colors only the value: `neutral` (the default), `success`, `danger` or `warning`. `href` makes the whole tile a link to its detail. Put tiles in an element with the `.sk-stats` class to lay them out in a row.
+
+| Slot | Content |
+|---|---|
+| `visual` | An optional ring, bar or medal beside the number. |
+
+### `@seikika/ui/components/Tooltip.vue`
+
+A short hint on hover or focus. Pass `text`. `placement` is `top` (the default), `bottom`, `left` or `right`. Never put the only copy of information in a tooltip, because touch readers cannot hover. Built on the Ark UI tooltip.
+
+| Slot | Content |
+|---|---|
+| `default` | The trigger. It must be focusable, such as a button or a link. |
+
+### `@seikika/ui/components.css`
+
+The component skin. `@seikika/ui/theme.css` imports it, so most hosts do not import it on their own. It styles the kit components above and Ark UI parts by their `data-scope` and `data-part` attributes, so the same sheet styles an Ark component in Vue, React or Svelte. Every value is a token. It also provides:
+
+| Class | Use |
+|---|---|
+| `.sk-input`, `.sk-select` | A text field or a native select in the kit's style. |
+| `.sk-segmented` | A row of mutually exclusive buttons, with `aria-pressed` on the current one. |
+| `.sk-rail-group`, `.sk-rail-heading`, `.sk-rail-item` | Navigation rail groups, their headings and their links. |
+| `.sk-stats` | A responsive row of `StatTile`s. |
+| `.sk-sr` | Visually hidden text that assistive technology still reads. |
+
 ### `@seikika/ui/components/LevelBadge.vue`
 
 Pass a `level`, such as `bronze` or `gold`, to display it using the theme's level colors. `null` and `undefined` display `none`. Object values use `DataValue`, including redaction markers.
@@ -176,8 +274,9 @@ Import the stylesheet once. Override custom properties on `.seikika-ui` after th
 | Tokens | Controls |
 |---|---|
 | `--bg`, `--fg`, `--muted`, `--faint` | Page background, main text, secondary text, and subdued details. |
-| `--line`, `--card`, `--tint`, `--shadow` | Borders, card surfaces, tinted surfaces, and elevation. |
+| `--line`, `--line-strong`, `--card`, `--tint`, `--raised`, `--shadow` | Borders, field borders, card surfaces, tinted surfaces, raised surfaces such as sheets and menus, and elevation. |
 | `--accent`, `--accent-bg` | Links and focus outlines, plus their tinted background. |
+| `--brand` | The vermilion brand color, for the mark and product moments. Never a status. |
 | `--pass`, `--fail`, `--unknown` | Outcome colors. `--ok`, `--bad`, and `--warn` default to the same colors, respectively. |
 | `--none`, `--bronze`, `--silver`, `--gold`, `--skipped` | Scorecard level and skipped-state fills. |
 | `--none-ink`, `--bronze-ink`, `--silver-ink`, `--gold-ink`, `--skipped-ink` | Text colors for those states. |

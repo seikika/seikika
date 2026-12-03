@@ -5,7 +5,7 @@ on 2026-11-24 (D01M85MK7FCRXH2TRMRKXTNA5GT, [audit](../audits/seikika-report-202
 kind groups, rationale and measured vs agent-judged results added after a second audit the same day
 (D01M868BY0KJNEYE9WBFZYEYFYH, [audit](../audits/seikika-report-2026-11-24-2.md)). This document is
 about the box: how it reports what the tools found. Standards and meta-standards are marked
-apart (D01M8VJY642P77N0NA8YQFRPZVC).
+apart (D01M8VJY642P77N0NA8YQFRPZVC) and live in separate places (D01M8WNGJV4QYBRY621KEVSM8DA, §8).
 Amends the static page in [repo-portals.md](./repo-portals.md) §4. The agent skill is
 [`report-ux`](../../plugins/seikika-operator/skills/report-ux/SKILL.md); changes are judged with
 [`design-audit`](./design-audit.md).*
@@ -448,6 +448,23 @@ Ordinary work, such as one site page, does not wear the mark. The scorecards on 
 standards about the work. A rule or scorecard page wears its own role, and each meta-standard that
 scores it wears the meta mark. Search shows the word under a scorecard or rule result. The icon
 is on the report rows and pages. The grid cells are text, so they carry the same words.
+
+## 8. The shell, scope and the explorer
+
+The report and the portal share one desktop-first shell (D01M8WNGJV4QYBRY621KEVSM8DA), designed
+for the three readers in [report-personas.md](./report-personas.md).
+
+| Region | Content | Narrow screens (under 1100px) |
+|---|---|---|
+| Brand bar (ink) | Mark, portal title, entity and scorecard counts, "Explore this page's N entities", "Explore catalog" or "Explore federation" | Wraps; actions below the title |
+| Rail | Views in groups: Report (Overview, Tracks, Campaigns, Catalog), Standards (Standards, Meta-standards, or Scorecards when a report has one role), Evidence (Assessments, Actions, Compare); then the scope tree | Views become a scrolling row; scope opens in a sheet |
+| Page | The view; prose at 68 characters, tables and charts at full width | Same |
+| Side sheet | The federation explorer: source map, entity browser with the cascade filter, relationships | Full width |
+
+Marks still follow §7. The places are new. A report with both roles gives meta-standards their own
+rail entry and index (`#scorecards?role=meta`, with an introduction for operators), keeps the
+overview's attention list to standards, and shows the top three meta-standards in a separate panel
+after it. "How groups compare" on the overview counts work entities only.
 
 ## Sources
 

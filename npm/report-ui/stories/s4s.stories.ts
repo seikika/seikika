@@ -40,3 +40,15 @@ export const MetaCatalog = page({
   },
   actions: ["First action", "Review skill"].map(name => ({ name, kind: "Scorecard", entities: [scoredCard], executor: "command" })),
 }, "catalog");
+
+// Standards and meta-standards have separate indexes; this is the operators' one.
+export const MetaStandards = page(s4s, "scorecards?role=meta");
+
+// The explorer opens in a side sheet over the page it was opened from.
+export const ExplorerOpen = {
+  ...page(s4s, r.catalogKind),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const button = [...canvasElement.querySelectorAll<HTMLButtonElement>("button")].find(b => /^Explore catalog/.test(b.textContent?.trim() ?? ""));
+    button?.click();
+  },
+};

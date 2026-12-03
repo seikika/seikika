@@ -12,7 +12,9 @@ import { plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import type { Summary } from "./lib/summary";
-import { buildView } from "./report-view";
+import { buildOverviewParts, buildView } from "./report-view";
+import GroupStandings from "./GroupStandings.vue";
+import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
 import ReportContent from "./ReportContent.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
@@ -79,9 +81,19 @@ const breadcrumbs = shallowRef<Node>();
 const sidebar = shallowRef<Node[]>();
 const beforeScorecard = shallowRef<Node[]>();
 const detailClass = shallowRef("");
+const overviewLead = shallowRef<Node[]>();
 
 watchPostEffect(() => {
   if (filtering.value || filterError.value) return;
+  overviewLead.value = undefined;
+  if (props.route.mode === "overview" && !missingTarget(props.data, props.route)) {
+    const parts = buildOverviewParts(props.data, props.summary);
+    overviewLead.value = parts.lead;
+    body.value = parts.rest;
+    sidebar.value = undefined;
+    emit("ready");
+    return;
+  }
   const content = buildView(props.data, props.summary, props.route, catalogIds.value);
   sidebar.value = undefined;
   if (entity.value) {
@@ -214,6 +226,11 @@ const scoredBy = computed(() => {
         <slot name="entity-tools" v-bind="context" />
       </template>
     </MetaCatalogDetails>
+  </div>
+  <div v-else-if="overviewLead" class="view report-overview">
+    <ReportContent :build="() => overviewLead ?? null" />
+    <GroupStandings :data="data" :summary="summary" />
+    <ReportContent :build="() => body ?? null" />
   </div>
   <ReportContent v-else class="view" :build="() => body ?? null" />
 </template>

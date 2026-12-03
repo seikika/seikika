@@ -1,0 +1,61 @@
+/* Layout for the style guide pages in Storybook. Guide chrome only: everything shown inside an
+   example uses the kit's own classes and tokens. */
+.sg { min-height: 100vh; padding: var(--space-7) var(--space-6) var(--space-10); }
+.sg-inner { max-width: 1120px; margin: 0 auto; }
+.sg-head { display: grid; gap: var(--space-3); padding-block-end: var(--space-6); margin-block-end: var(--space-6); border-block-end: 1px solid var(--color-line); }
+.sg-kicker { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; }
+.sg-kicker::before { content: ""; width: 6px; height: 6px; background: var(--color-brand); }
+.sg-head h1 { margin: 0; font-size: var(--font-size-4xl); }
+.sg-lede { margin: 0; color: var(--color-muted); font-size: var(--font-size-lg); line-height: var(--font-line-height-snug); max-inline-size: 60ch; }
+.sg-toc { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--font-size-sm); }
+.sg-section { margin-block: var(--space-8); scroll-margin-top: var(--space-5); }
+.sg-section > h2 { margin: 0 0 var(--space-2); font-size: var(--font-size-2xl); }
+.sg-section > .sg-intro { margin: 0 0 var(--space-5); color: var(--color-muted); }
+.sg-section h3 { margin: var(--space-6) 0 var(--space-2); }
+.sg-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(var(--sg-min, 220px), 1fr)); }
+.sg-example { border: 1px solid var(--color-line); border-radius: var(--radius-section); background: var(--color-card); overflow: hidden; }
+.sg-example-stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-5); min-height: 96px; }
+.sg-example-stage[data-surface="tint"] { background: var(--color-tint); }
+.sg-example-stage[data-surface="ink"] { background: var(--color-ink); color: var(--color-on-ink); }
+.sg-example-stage[data-surface="bg"] { background: var(--color-bg); }
+.sg-example-stage[data-layout="stack"] { flex-direction: column; align-items: stretch; }
+.sg-example-caption { margin: 0; padding: var(--space-3) var(--space-5); border-block-start: 1px solid var(--color-line); color: var(--color-muted); font-size: var(--font-size-sm); max-inline-size: none; }
+.sg-example-caption strong { color: var(--color-fg); }
+.sg-code { margin: 0; padding: var(--space-3) var(--space-5); border-block-start: 1px solid var(--color-line); background: var(--color-tint); font: var(--font-size-xs) / 1.6 var(--font-family-code); white-space: pre-wrap; overflow-x: auto; max-inline-size: none; }
+.sg-dodont { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.sg-rule { margin: 0; padding: var(--space-3) var(--space-5); border-block-start: 3px solid var(--_c); font-size: var(--font-size-sm); max-inline-size: none; }
+.sg-rule b { display: block; color: var(--_c); font-size: var(--font-size-xs); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; }
+.sg-do { --_c: var(--color-success); }
+.sg-dont { --_c: var(--color-danger); }
+.sg-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.sg-table :is(th, td) { padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--color-line); text-align: start; vertical-align: top; }
+.sg-table thead th { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; }
+.sg-table code { white-space: nowrap; }
+.sg-table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-section); background: var(--color-card); }
+.sg-swatch { display: grid; grid-template-rows: 72px auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); overflow: hidden; background: var(--color-card); }
+.sg-swatch-fill { display: flex; align-items: flex-end; justify-content: space-between; padding: var(--space-2); font: var(--font-size-xs) / 1 var(--font-family-code); }
+/* Labels on a fill sit on a paper chip, so they read on any hue. */
+.sg-swatch-fill > span, .sg-ramp > div > span { justify-self: start; padding: 1px 4px; border-radius: 3px; background: var(--color-card); color: var(--color-fg); }
+.sg-swatch-meta { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); font-size: var(--font-size-xs); }
+.sg-swatch-meta strong { font-size: var(--font-size-sm); }
+.sg-swatch-meta span { color: var(--color-muted); }
+.sg-ramp { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-line); }
+.sg-ramp > div { display: grid; align-content: end; gap: 2px; min-height: 76px; padding: var(--space-2); font: 11px / 1.2 var(--font-family-code); }
+.sg-ramp-name { margin: var(--space-4) 0 var(--space-2); font-weight: var(--font-weight-semibold); }
+.sg-pass { color: var(--color-success); font-weight: var(--font-weight-semibold); }
+.sg-fail { color: var(--color-danger); font-weight: var(--font-weight-semibold); }
+.sg-scale-row { display: grid; grid-template-columns: 140px 72px 1fr; align-items: baseline; gap: var(--space-4); padding-block: var(--space-3); border-block-end: 1px solid var(--color-line); }
+.sg-scale-row code { color: var(--color-muted); font-size: var(--font-size-xs); }
+.sg-bar { height: 16px; background: var(--color-accent); border-radius: 2px; }
+.sg-persona { display: grid; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--color-line); border-radius: var(--radius-section); background: var(--color-card); }
+.sg-persona h3 { margin: 0; }
+.sg-persona ol { margin: 0; padding-inline-start: 1.2em; display: grid; gap: var(--space-2); }
+.sg-tag { justify-self: start; }
+.sg-anatomy { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--font-size-sm); }
+.sg-anatomy dt { font-weight: var(--font-weight-semibold); }
+.sg-anatomy dd { margin: 0; color: var(--color-muted); }
+@media (max-width: 700px) {
+  .sg { padding: var(--space-5) var(--space-4) var(--space-8); }
+  .sg-head h1 { font-size: var(--font-size-3xl); }
+  .sg-scale-row { grid-template-columns: 1fr; gap: var(--space-1); }
+}

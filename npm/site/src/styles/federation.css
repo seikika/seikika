@@ -1,15 +1,10 @@
-/* Federation catalog and playground. Starlight's tokens carry light and dark; the team palette
-   below adds eight categorical hues, each readable as text and as a border on both themes. */
+/* Federation catalog and playground. Team colors are the kit's categorical tokens (color.category.*),
+   which carry light and dark values; status colors are the kit's status tokens. */
 :root {
-  --fed-0: #2563c9; --fed-1: #0f7d72; --fed-2: #b45f12; --fed-3: #7a4cc7;
-  --fed-4: #b23c6c; --fed-5: #3f7f2e; --fed-6: #8f6d07; --fed-7: #55657d;
-  --fed-ok: #1d7a3a; --fed-warn: #9a5b00; --fed-error: #b3261e; --fed-info: #2563c9;
-  --fed-radius: 10px;
-}
-:root[data-theme='dark'] {
-  --fed-0: #7fb0ff; --fed-1: #5ccfc0; --fed-2: #f3a75e; --fed-3: #bb9bff;
-  --fed-4: #f18cb5; --fed-5: #8fd37a; --fed-6: #e3c35a; --fed-7: #a7b4c8;
-  --fed-ok: #6fd28d; --fed-warn: #f0b252; --fed-error: #ff8a80; --fed-info: #7fb0ff;
+  --fed-0: var(--color-category-1); --fed-1: var(--color-category-2); --fed-2: var(--color-category-3); --fed-3: var(--color-category-4);
+  --fed-4: var(--color-category-5); --fed-5: var(--color-category-6); --fed-6: var(--color-category-7); --fed-7: var(--color-category-8);
+  --fed-ok: var(--color-success); --fed-warn: var(--color-warning); --fed-error: var(--color-danger); --fed-info: var(--color-accent);
+  --fed-radius: var(--radius-section);
 }
 .fed { --team: var(--fed-7); }
 .fed [data-c='0'] { --team: var(--fed-0); } .fed [data-c='1'] { --team: var(--fed-1); }
@@ -100,8 +95,8 @@
 .fed-bar { display: flex; block-size: .65rem; border-radius: 4px; overflow: hidden; min-width: 6rem; background: var(--sl-color-gray-6); }
 .fed-bar span { display: block; }
 .fed-bar [data-l='none'] { background: color-mix(in srgb, var(--fed-error) 45%, transparent); }
-.fed-bar [data-l='bronze'] { background: #b87333; } .fed-bar [data-l='silver'] { background: #9aa7b4; }
-.fed-bar [data-l='gold'] { background: #d4a017; }
+.fed-bar [data-l='bronze'] { background: var(--color-medal-bronze); } .fed-bar [data-l='silver'] { background: var(--color-medal-silver); }
+.fed-bar [data-l='gold'] { background: var(--color-medal-gold); }
 .fed-bar [data-l='l0'] { background: var(--fed-1); } .fed-bar [data-l='l1'] { background: var(--fed-0); }
 .fed-bar [data-l='l2'] { background: var(--fed-3); } .fed-bar [data-l='l3'] { background: var(--fed-6); }
 .fed-level { font-weight: 650; text-transform: capitalize; }

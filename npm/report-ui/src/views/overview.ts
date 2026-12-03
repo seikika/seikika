@@ -474,16 +474,33 @@ export const overviewViews = {
   },
 
   overview(D: ReportData, S: Summary) {
+    var parts = this.overviewParts(D, S);
+    return el("div", {}, ...parts.lead, ...parts.rest);
+  },
+
+  // The overview in reading order for its three readers: the verdict and the numbers an executive
+  // needs first, then (between lead and rest, drawn by the app) how groups compare, then the work
+  // an owner acts on, and last the meta-standards an operator maintains.
+  overviewParts(D: ReportData, S: Summary): { lead: (Node | null)[]; rest: (Node | null)[] } {
     var catalog = D.catalog || {};
     var campaignNames = campaignNamesSorted(D);
     var self = this;
-    var attention = S.rows.filter(function (r) {
+    var isMeta = function (r) {
+      return scorecardRole(r.sc) === "meta";
+    };
+    var workRows = S.rows.filter(function (r) {
+      return !isMeta(r);
+    });
+    var metaRows = S.rows.filter(function (r) {
+      return isMeta(r) && !r.compare;
+    });
+    var attention = workRows.filter(function (r) {
       return r.none > 0 && !r.compare;
     });
-    var clear = S.rows.filter(function (r) {
+    var clear = workRows.filter(function (r) {
       return r.none === 0 && !r.compare && r.scored;
     });
-    var unscored = S.rows.filter(function (r) {
+    var unscored = workRows.filter(function (r) {
       return !r.compare && !r.scored;
     });
     var clearHollow = clear.filter(function (r) {
@@ -593,25 +610,31 @@ export const overviewViews = {
             }),
           )
         : null;
-    return el(
-      "div",
-      {},
-      this.hero(D, S, campaignNames),
+    var metaAttention = metaRows.filter(function (r) {
+      return r.none > 0;
+    });
+    var metaSection = metaRows.length
+      ? el(
+          "section",
+          { className: "meta-standards" },
+          el(
+            "div",
+            { className: "head" },
+            el("h2", { id: "meta-att" }, roleMark("meta"), " Meta-standards"),
+            link("scorecards?role=meta", "", "All " + plural(metaRows.length, "meta-standard") + " →"),
+          ),
+          el("p", { className: "lede", textContent: "These rate the standards themselves: whether each rule, scorecard and field is tested, explained and decided. Portal operators act on them. A low level here means a standard may score work wrongly, not that the work failed." }),
+          metaAttention.length
+            ? this.scorecardTable(D, metaAttention.slice(0, 3))
+            : el("p", { className: "empty good", textContent: "No meta-standard has a rule, scorecard or field at the none level." }),
+          metaAttention.length > 3
+            ? el("p", { className: "more" }, link("scorecards?role=meta", "", "See the other " + fmt(metaAttention.length - 3) + " meta-standards that need attention →"))
+            : null,
+        )
+      : null;
+    var lead = [this.hero(D, S, campaignNames), this.tiles(D, S, campaignNames)];
+    var rest = [
       standardDecisions(D),
-      tracksSorted(D, S).length
-        ? el(
-            "section",
-            {},
-            el("div", { className: "head" }, el("h2", { textContent: "Tracks" }), link("tracks", "", "All tracks →")),
-            el("p", { className: "lede", textContent: (furthestTrack(D, S) ? plural(tracksSorted(D, S).length, "long-running line") + " of work. " + trackTitle(D, furthestTrack(D, S)) + " has the lowest share of entities at the top level. " : "") + "Each ring is its scorecards' average share of entities at the top level." + (tracksSorted(D, S).some(function (t) {
-                return t.compare;
-              })
-                ? " The comparison track's ring counts factors ahead of a rival instead."
-                : "") + " Open a track for its scorecards and campaigns." }),
-            this.trackStrip(D, S, tracksSorted(D, S), "Tracks", true),
-          )
-        : null,
-      this.tiles(D, S, campaignNames),
       campaignNames.length
         ? el(
             "section",
@@ -626,23 +649,37 @@ export const overviewViews = {
             ),
           )
         : null,
+      tracksSorted(D, S).length
+        ? el(
+            "section",
+            {},
+            el("div", { className: "head" }, el("h2", { textContent: "Tracks" }), link("tracks", "", "All tracks →")),
+            el("p", { className: "lede", textContent: (furthestTrack(D, S) ? plural(tracksSorted(D, S).length, "long-running line") + " of work. " + trackTitle(D, furthestTrack(D, S)) + " has the lowest share of entities at the top level. " : "") + "Each ring is its scorecards' average share of entities at the top level." + (tracksSorted(D, S).some(function (t) {
+                return t.compare;
+              })
+                ? " The comparison track's ring counts factors ahead of a rival instead."
+                : "") + " Open a track for its scorecards and campaigns." }),
+            this.trackStrip(D, S, tracksSorted(D, S), "Tracks", true),
+          )
+        : null,
       el(
         "section",
         {},
         el(
           "div",
           { className: "head" },
-          el("h2", { id: "need-att", textContent: attention.length ? "Scorecards that need attention" : "Scorecards" }),
+          el("h2", { id: "need-att" }, metaRows.length ? roleMark("standard") : null, metaRows.length ? " " : null, attention.length ? (metaRows.length ? "Standards that need attention" : "Scorecards that need attention") : metaRows.length ? "Standards" : "Scorecards"),
           attention.length ? el("span", { className: "sub", textContent: "Most entities at none first" }) : null,
         ),
         el("p", { className: "lede", textContent: noFacts(S) ? "No entity has a level yet, so these scorecards have nothing to show." : "Each scorecard rates every entity of one kind against levels of rules. An entity is at none until it passes every rule of the first level." }),
-        roleNote(S.rows.filter(function (r) { return !r.compare; }).map(function (r) { return scorecardRole(r.sc); })),
-        unscored.length === S.rows.length ? null : levelLegend(D, S.rows),
+        metaRows.length ? null : roleNote(workRows.filter(function (r) { return !r.compare; }).map(function (r) { return scorecardRole(r.sc); })),
+        unscored.length === workRows.length ? null : levelLegend(D, workRows),
         attTable,
         attMore,
         clear.length ? clearWrap : null,
         unscored.length ? el("div", {}, el("p", { className: "empty", textContent: plural(unscored.length, "scorecard has", "scorecards have") + " no scored entity yet:" }), this.scorecardTable(D, unscored)) : null,
       ),
+      metaSection,
       !S.entityCount ? null : el(
         "section",
         {},
@@ -664,6 +701,7 @@ export const overviewViews = {
           );
         }),
       ),
-    );
+    ];
+    return { lead: lead, rest: rest };
   },
 } satisfies ThisType<ReportViews>;

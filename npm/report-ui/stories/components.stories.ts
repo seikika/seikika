@@ -5,7 +5,7 @@ import { el } from "../src/lib/dom";
 import { ring, tallyRing } from "../src/lib/rings";
 import { component } from "./report";
 
-export default { title: "Components" };
+export default { title: "Design system/Components/Scores and progress" };
 
 const row = (...kids) => el("div", { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px" }, ...kids);
 const LEVELS = ["none", "bronze", "silver", "gold"];

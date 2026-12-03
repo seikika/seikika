@@ -5074,6 +5074,15 @@
       "doc:docs/decisions/D01M8WMM84JYSMHZQ63SSXBKJ2D.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8WNGJV4QYBRY621KEVSM8DA.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5135,6 +5144,9 @@
         "level": "silver"
       },
       "doc:docs/design/design-audit.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/design-system.md": {
         "level": "silver"
       },
       "doc:docs/design/developer-velocity.md": {
@@ -5252,6 +5264,9 @@
         "level": "silver"
       },
       "doc:docs/design/repo-value.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/report-personas.md": {
         "level": "silver"
       },
       "doc:docs/design/report-ux.md": {

@@ -63,7 +63,7 @@ function demo(title: string, description: string, props: DemoProps) {
 }
 
 export default {
-  title: "Design system/Cascade select",
+  title: "Design system/Components/Cascade select",
   parameters: {
     docs: {
       description: {

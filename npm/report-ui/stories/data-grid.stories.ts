@@ -2,7 +2,7 @@ import { h, type VNode } from "vue";
 import PageFrame from "@seikika/ui/components/PageFrame.vue";
 import DataGridFixture from "./DataGridFixture.vue";
 
-export default { title: "Components/Data grid" };
+export default { title: "Design system/Components/Data grid" };
 
 interface Service {
   id: string;

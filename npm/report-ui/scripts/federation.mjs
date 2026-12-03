@@ -254,16 +254,17 @@ try {
       ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" } });
   });
   await page.goto(live + "/report/?as=fixture#search?q=Match");
-  const scope = page.getByRole("combobox", { name: "Federation scope" });
-  await scope.selectOption("repository:org/last");
+  const tree = page.getByRole("tree", { name: "Scope" });
+  const pick = value => tree.locator(`[data-value='${value}']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`);
+  await pick("repository:org/last").click();
   const results = page.getByRole("region", { name: "Search results" });
   await results.getByRole("link", { name: "repo:50", exact: true }).waitFor();
   assert.equal(await results.locator("tbody tr:not(.pad)").count(), 1);
-  await scope.selectOption('child:["app"]');
+  await pick('child:["app"]').click();
   await page.getByRole("tab", { name: /^Catalog/ }).click();
   pending = true;
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Federation scope"]')?.value === 'child:["app"]');
+  await tree.locator(`[aria-selected="true"][data-value='child:["app"]']`).waitFor();
   await page.close();
   console.log("Offline and hosted federation parity, scoped pagination and scope restoration passed.");
 } finally {
