@@ -904,7 +904,50 @@ fn granted(
             wrong.join(", ")
         ));
     }
+    spend(&runs_dir().join("grants"), token, g.expires)?;
     Ok(g.approvals)
+}
+
+/// Record a grant as used, once: a parent's approval starts one run, however often its grant is
+/// presented before it expires (CWE-294). The record is created atomically, so two presentations
+/// at once can't both pass. Records of grants that have expired are no longer needed and are
+/// removed. A grant counts as used once accepted, even if its run then fails: the parent approves
+/// again rather than this portal guessing whether the first attempt did anything.
+fn spend(ledger: &Path, token: &str, expires: u64) -> Result<(), String> {
+    let unwritable = |e: std::io::Error| {
+        format!(
+            "the record of spent approval grants, {}, is not writable ({e}); set SEIKIKA_STATE_DIR to a directory this portal keeps",
+            ledger.display()
+        )
+    };
+    std::fs::create_dir_all(ledger).map_err(unwritable)?;
+    let now = lifecycle::now_secs();
+    for entry in std::fs::read_dir(ledger).into_iter().flatten().flatten() {
+        let lapsed = std::fs::read_to_string(entry.path())
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .is_some_and(|until| until < now);
+        if lapsed {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+    let name = seikika_exec::grant::digest(token).ok_or("the approval grant is malformed")?;
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(ledger.join(name))
+    {
+        Ok(mut file) => {
+            use std::io::Write;
+            file.write_all(expires.to_string().as_bytes())
+                .map_err(unwritable)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(
+            "this approval grant was already used for a run; approve the run through the parent again"
+                .into(),
+        ),
+        Err(e) => Err(unwritable(e)),
+    }
 }
 
 /// `--input k=v` for each input, quoted for a shell.

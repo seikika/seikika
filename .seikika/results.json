@@ -5209,6 +5209,9 @@
       "doc:docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5297,6 +5300,9 @@
         "level": "silver"
       },
       "doc:docs/design/federation-inventory.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/federation-threat-model.md": {
         "level": "silver"
       },
       "doc:docs/design/federation.md": {

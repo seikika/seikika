@@ -94,6 +94,13 @@ async fn url(source: &Source) -> Result<(Fetched, Option<String>), String> {
     };
     let mut request = client().get(&endpoint);
     if let Some(name) = &source.config.token {
+        // `seikika validate` refuses this too; a source is never the way the server's own
+        // credentials leave it (threat model F3).
+        if seikika_model::sources::never_a_source_token(name) {
+            return Err(format!(
+                "{name} is one of the server's own credentials and is never sent to a source"
+            ));
+        }
         let token =
             std::env::var(name).map_err(|_| format!("the token variable {name} is not set"))?;
         request = request.bearer_auth(token);
@@ -107,6 +114,8 @@ async fn url(source: &Source) -> Result<(Fetched, Option<String>), String> {
         .headers()
         .get(crate::scope::TOKEN_EXPIRES)
         .and_then(|v| v.to_str().ok())
+        // Shown on the parent's entry: an instant, or nothing (threat model F4).
+        .filter(|at| seikika_authz::authn::unix_seconds(at).is_some())
         .map(str::to_owned);
     if status == reqwest::StatusCode::NOT_MODIFIED {
         return Ok((Fetched::NotModified, expires));
@@ -127,13 +136,28 @@ async fn url(source: &Source) -> Result<(Fetched, Option<String>), String> {
         }
     }
     if !status.is_success() {
-        let problem: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
-        let code = problem["code"].as_str().unwrap_or_default();
+        let code = problem_code(&bytes);
         return Err(format!("HTTP {} {code}", status.as_u16())
             .trim_end()
             .to_owned());
     }
     Ok((Fetched::Body(bytes, etag, None), expires))
+}
+
+/// The `code` of a child's problem response, if it is a code (`token-expired`): the source's
+/// error is the parent's own words about the source, so a child may name a code there but not
+/// write prose, and not a long one (threat model F4).
+pub(super) fn problem_code(body: &[u8]) -> String {
+    let problem: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+    problem["code"]
+        .as_str()
+        .filter(|c| {
+            (1..=64).contains(&c.len())
+                && c.bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// reqwest errors name the URL; drop it so a token in a query string never reaches a report.
@@ -213,14 +237,31 @@ async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
         }
     };
     if !status.success() {
-        let line = String::from_utf8_lossy(&err);
-        let line = line
-            .lines()
-            .find(|l| !l.trim().is_empty())
-            .unwrap_or_default();
-        return Err(format!("exited with {status}: {line}"));
+        return Err(format!("exited with {status}: {}", failure_line(&err)));
     }
     Ok(out)
+}
+
+/// The line of a failed process's stderr that a source's error repeats: the process's own first
+/// line, not one a git remote wrote (`remote: …`, `fatal: remote error: …`), without control
+/// characters and at most 200 characters long. A source's error is the parent's own words about
+/// it, so a child's server may not write them (threat model F4).
+pub(super) fn failure_line(stderr: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let mut lines = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .peekable();
+    let said_anything = lines.peek().is_some();
+    let line = lines
+        .find(|l| !l.starts_with("remote:") && !l.starts_with("fatal: remote error"))
+        .unwrap_or(if said_anything {
+            "the remote refused the request"
+        } else {
+            ""
+        });
+    line.chars().filter(|c| !c.is_control()).take(200).collect()
 }
 
 /// Clear the environment but for `BASE_ENV` and `keep`, pipe the output, and give the command
