@@ -23,8 +23,9 @@ interface Props {
   filtered: boolean;
   /** Whether the column is pinned to the start edge. */
   pinned: boolean;
-  /** Whether the column is first or last among visible columns. */
+  /** Whether the column is first among visible columns, which disables Move left. */
   first: boolean;
+  /** Whether the column is last among visible columns, which disables Move right. */
   last: boolean;
   /** Whether hiding is allowed: the last visible column stays. */
   canHide: boolean;
