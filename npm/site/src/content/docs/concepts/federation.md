@@ -3,7 +3,7 @@ title: Federation across teams
 description: How kind extensions, namespaces and declared terms let many teams' portals compose into one view without overwriting each other.
 ---
 
-Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/).
+Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/). To watch a reorganization, a change to a standard, or portals federating without a root play out one state at a time, open the [evolution simulator](/federation/evolution/).
 
 These features are in the Seikika source at the revision that adds this page. They are not yet in a tagged release.
 
@@ -108,3 +108,4 @@ seikika report .seikika --tree -o web --out /tmp/federated-report
 - [Enterprise federation design](https://github.com/seikika/seikika/blob/main/docs/design/enterprise-federation.md): the decision, the research and the test harness.
 - [Component portals in a monorepo](https://github.com/seikika/seikika/blob/main/docs/design/component-portals.md): how `federation.components` builds the tree.
 - [Federation inventory](https://github.com/seikika/seikika/blob/main/docs/design/federation-inventory.md): catalog aliases for one entity observed by two portals.
+- [Federation evolution design](https://github.com/seikika/seikika/blob/main/docs/design/federation-evolution.md): reorganizations as joint-then-commit, standards as expand-migrate-contract, and peers without a root, with the measurements behind the simulator.
