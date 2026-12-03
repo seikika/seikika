@@ -1,0 +1,26 @@
+{
+  "schema": "seikika.com/fleet-result/v1",
+  "repository": "acme/storefront",
+  "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "tool": {
+    "name": "zizmor",
+    "version": "1.32.0",
+    "command": "zizmor --offline --format sarif ."
+  },
+  "run": {
+    "id": 1002,
+    "attempt": 1,
+    "workflow": "seikika-fleet-worker",
+    "url": "https://github.com/acme/seikika-fleet/actions/runs/1002"
+  },
+  "status": "completed",
+  "finishedAt": "2026-12-03T10:00:00Z",
+  "summary": {
+    "active": 2,
+    "suppressed": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 1
+  },
+  "sarif": "zizmor.sarif"
+}

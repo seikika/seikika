@@ -5237,6 +5237,9 @@
       "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8Z37KA82CGE1RAC8NGHHBXZ.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5346,6 +5349,9 @@
         "level": "silver"
       },
       "doc:docs/design/github-actions-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/github-fleet.md": {
         "level": "silver"
       },
       "doc:docs/design/graphql.md": {
@@ -5592,6 +5598,9 @@
         "level": "silver"
       },
       "doc:examples/federated-storage/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/github-fleet/README.md": {
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
@@ -5954,6 +5963,9 @@
         "level": "gold"
       },
       "example:examples/federated-storage/README.md": {
+        "level": "gold"
+      },
+      "example:examples/github-fleet/README.md": {
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {

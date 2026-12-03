@@ -1,0 +1,35 @@
+name: fleet results
+assert:
+  - name: a current, completed result with no findings reaches gold
+    expect: score('fleet-zizmor', 'repository:acme/payments').level == 'gold'
+  - name: a high-severity finding stops at bronze
+    expect: >-
+      score('fleet-zizmor', 'repository:acme/storefront').level == 'bronze' &&
+      score('fleet-zizmor',
+      'repository:acme/storefront').rules['no-high-findings'] == 'fail'
+  - name: a result for an older commit is stale and stops at bronze
+    expect: >-
+      score('fleet-zizmor', 'repository:acme/search').level == 'bronze' &&
+      score('fleet-zizmor', 'repository:acme/search').rules['result-current']
+      == 'fail'
+  - name: a failed worker run is not a pass, and its error is kept as evidence
+    expect: >-
+      score('fleet-zizmor', 'repository:acme/ledger').level == 'none' &&
+      score('fleet-zizmor', 'repository:acme/ledger').rules['run-completed']
+      == 'fail' &&
+      entity('repository:acme/ledger').fleetError.startsWith('zizmor exited
+      2')
+  - name: >-
+      a repository the fleet never reached fails coverage instead of
+      disappearing
+    expect: >-
+      score('fleet-zizmor', 'repository:acme/docs').level == 'none' &&
+      score('fleet-zizmor', 'repository:acme/docs').rules['has-result'] ==
+      'fail'
+  - name: a result that names another repository earns nothing for either
+    expect: >-
+      score('fleet-zizmor', 'repository:acme/billing').level == 'none' &&
+      score('fleet-zizmor',
+      'repository:acme/billing').rules['names-its-repository'] == 'fail' &&
+      score('fleet-zizmor', 'repository:acme/payments').level == 'gold' &&
+      entity('repository:acme/payments').fleetRun.endsWith('/1001')

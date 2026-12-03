@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seikika.com/schemas/fleet-result/v1.json",
+  "title": "Fleet result",
+  "description": "One tool's result for one repository at one commit, written by a fleet worker to results/<repo>/<tool>.json on the results branch. Proposed contract; see docs/design/github-fleet.md.",
+  "type": "object",
+  "required": ["schema", "repository", "commit", "tool", "run", "status", "finishedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "seikika.com/fleet-result/v1"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/name of the repository scanned. Must match the directory the file is in."},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The commit the worker checked out."},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version", "command"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "maxLength": 64},
+        "version": {"type": "string", "maxLength": 64},
+        "command": {"type": "string", "maxLength": 1024, "description": "The command that reproduces the findings with the tool alone."}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "attempt", "workflow", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "attempt": {"type": "integer", "minimum": 1},
+        "workflow": {"type": "string", "maxLength": 128},
+        "url": {"type": "string", "maxLength": 512}
+      }
+    },
+    "status": {"enum": ["completed", "failed"]},
+    "finishedAt": {"type": "string", "format": "date-time"},
+    "error": {"type": "string", "maxLength": 2048},
+    "summary": {
+      "type": "object",
+      "required": ["active", "suppressed"],
+      "additionalProperties": false,
+      "properties": {
+        "active": {"type": "integer", "minimum": 0},
+        "suppressed": {"type": "integer", "minimum": 0},
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0}
+      }
+    },
+    "sarif": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+\\.sarif$", "description": "Sibling SARIF file with the findings."}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "completed"}}}, "then": {"required": ["summary"]}},
+    {"if": {"properties": {"status": {"const": "failed"}}}, "then": {"required": ["error"]}}
+  ]
+}
