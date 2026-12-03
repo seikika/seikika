@@ -229,6 +229,9 @@ to standards graphs:
 
 ## 7. Not done
 
+The root assessment's own findings, and the root rubric's, have designs in
+[root-findings.md](./root-findings.md).
+
 - **Rubric text paid once per batch.** `assess check --queue --with-briefs` already briefs several
   subjects in one derivation, but each brief repeats the rubric's criteria, guidance and examples.
   Sharing them once per batch, as OCR does for files with the same rule, is the next efficiency to

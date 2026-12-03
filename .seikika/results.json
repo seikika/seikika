@@ -5447,6 +5447,9 @@
       "doc:docs/design/root-causes.md": {
         "level": "silver"
       },
+      "doc:docs/design/root-findings.md": {
+        "level": "silver"
+      },
       "doc:docs/design/schema-standards.md": {
         "level": "silver"
       },
