@@ -200,8 +200,17 @@ impl Checker {
             .summary
             .iter()
             .map(|f| ("summary".to_string(), f.as_str()))
-            .chain(d.group_by.iter().map(|f| ("groupBy".to_string(), f.as_str())))
-            .chain(d.facts.iter().enumerate().map(|(i, f)| (format!("facts/{i}"), f.field())));
+            .chain(
+                d.group_by
+                    .iter()
+                    .map(|f| ("groupBy".to_string(), f.as_str())),
+            )
+            .chain(
+                d.facts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| (format!("facts/{i}"), f.field())),
+            );
         for (at, field) in named {
             if !k.fields.contains_key(field) {
                 self.push(
@@ -218,7 +227,12 @@ impl Checker {
             self.push(
                 "xref.display",
                 format!("/kinds/{ki}/display/summary"),
-                format!("kind {}: display summary {} is a {}, not text", k.name, d.summary.as_deref().unwrap_or_default(), f.ty),
+                format!(
+                    "kind {}: display summary {} is a {}, not text",
+                    k.name,
+                    d.summary.as_deref().unwrap_or_default(),
+                    f.ty
+                ),
             );
         }
         let mut seen = std::collections::BTreeSet::new();
@@ -235,7 +249,11 @@ impl Checker {
                 self.push(
                     "xref.display",
                     format!("/kinds/{ki}/display/facts/{i}"),
-                    format!("kind {}: display fact {} is an object, which has no value to show", k.name, f.field()),
+                    format!(
+                        "kind {}: display fact {} is an object, which has no value to show",
+                        k.name,
+                        f.field()
+                    ),
                 );
             }
         }
