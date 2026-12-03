@@ -104,6 +104,9 @@ packages:
           - name: structured-logs
             level: bronze
             check: has(entity.backend.structuredLogs) && entity.backend.structuredLogs
+            fix: >-
+              Switch the service's logging to the backend chapter's structured JSON
+              logger.
   web-chapter:
     owner: web-chapter
     version: 1.0.0
@@ -125,6 +128,9 @@ packages:
           - name: strict-types
             level: bronze
             check: has(entity.web.typescriptStrict) && entity.web.typescriptStrict
+            fix: >-
+              Turn on strict mode in the web service's tsconfig.json and fix the type
+              errors it reports.
   a11y:
     owner: a11y-guild
     version: 0.4.0
@@ -147,6 +153,9 @@ packages:
           - name: no-axe-violations
             level: bronze
             check: has(entity.a11y.axeViolations) && entity.a11y.axeViolations == 0
+            fix: >-
+              Fix every axe accessibility violation the guild's audit reports for the
+              web service.
 world:
   git/repo:
     - {name: player-api, squad: player, web: false}

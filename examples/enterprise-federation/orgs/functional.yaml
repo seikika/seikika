@@ -102,6 +102,9 @@ packages:
           - name: under-budget
             level: bronze
             check: entity.fe.bundleKb <= 250
+            fix: >-
+              Shrink the service's front-end bundle to 250 KB or less; the frontend
+              team reports it as fe.bundleKb.
   backend:
     owner: backend
     version: 3.1.0
@@ -119,7 +122,13 @@ packages:
           kind: Service
           levels: [bronze]
           appliesTo: has(entity.be.p99ms)
-          rules: [{name: fast, level: bronze, check: entity.be.p99ms <= 300}]
+          rules:
+          - name: fast
+            level: bronze
+            check: entity.be.p99ms <= 300
+            fix: >-
+              Bring the service's p99 latency under 300 ms; the backend team reports
+              it as be.p99ms.
   qa:
     owner: qa
     version: 1.4.0
@@ -140,9 +149,15 @@ packages:
           - name: covered
             level: bronze
             check: has(entity.qa.coverage) && entity.qa.coverage >= 0.6
+            fix: >-
+              Add tests until the service's line coverage reaches 60%, as the QA
+              team's coverage report measures it.
           - name: well-covered
             level: silver
             check: has(entity.qa.coverage) && entity.qa.coverage >= 0.8
+            fix: >-
+              Add tests until the service's line coverage reaches 80%, as the QA
+              team's coverage report measures it.
   ops:
     owner: ops
     version: 1.0.0
@@ -165,6 +180,9 @@ packages:
           - name: runbook-and-rota
             level: bronze
             check: has(entity.ops.runbook) && entity.ops.runbook && has(entity.ops.onCall)
+            fix: >-
+              Write a runbook for the service and put it on an on-call rota in the ops
+              team's records.
   security:
     owner: security
     version: 6.2.0
@@ -185,6 +203,9 @@ packages:
           - name: no-criticals
             level: bronze
             check: has(entity.sec.criticalVulns) && entity.sec.criticalVulns == 0
+            fix: >-
+              Patch or remove every dependency with a critical vulnerability that the
+              security team's scan reports for the service.
 world:
   gitlab/project:
     - {path: shop/checkout-web}

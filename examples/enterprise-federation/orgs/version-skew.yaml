@@ -97,9 +97,15 @@ packages:
           - name: signed
             level: bronze
             check: has(entity.ci.signed) && entity.ci.signed
+            fix: >-
+              Turn on artifact signing in the service's GitLab CI pipeline so it
+              reports ci.signed as true.
           - name: fast
             level: silver
             check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
   ci@2:
     name: ci
     owner: ci-platform
@@ -127,12 +133,21 @@ packages:
           - name: signed
             level: bronze
             check: has(entity.ci.signed) && entity.ci.signed
+            fix: >-
+              Turn on artifact signing in the service's GitLab CI pipeline so it
+              reports ci.signed as true.
           - name: fast
             level: silver
             check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
           - name: slsa-3
             level: gold
             check: has(entity.ci.provenance) && entity.ci.provenance >= 3
+            fix: >-
+              Generate SLSA level 3 provenance for the service's builds in its GitLab
+              CI pipeline.
   ci@3-draft:
     name: ci
     owner: ci-platform

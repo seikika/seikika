@@ -103,6 +103,9 @@ packages:
           - name: fast
             level: bronze
             check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
   kumo-build@1:
     name: kumo-build
     owner: kumo-build
