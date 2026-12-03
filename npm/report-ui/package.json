@@ -28,7 +28,6 @@
   "dependencies": { "@astrojs/vue": "7.1.6", "@seikika/ui": "workspace:^" },
   "peerDependencies": { "astro": "^7.0.0", "vue": "^3.5.0" },
   "devDependencies": {
-    "@seikika/design": "workspace:^",
     "@storybook/vue3-vite": "10.6.9",
     "@vitejs/plugin-vue": "^6.0.0",
     "astro": "7.4.13",

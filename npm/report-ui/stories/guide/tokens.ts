@@ -1,6 +1,6 @@
 // Token data for the guide, read from the DTCG source so the pages can never drift from it.
-import light from "@seikika/design/tokens.json";
-import dark from "@seikika/design/tokens.dark.json";
+import light from "../../../design/tokens/seikika.tokens.json";
+import dark from "../../../design/tokens/seikika.dark.tokens.json";
 
 export interface Token { path: string; css: string; type: string; description: string; value: string; dark?: string }
 
