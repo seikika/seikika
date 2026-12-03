@@ -30,6 +30,8 @@
   --color-warning-bg: #f7f0da;
   --color-judged: #6a45b8;
   --color-judged-bg: #f1ecfb;
+  --color-meta: #56584f;
+  --color-meta-bg: #efebe0;
   --color-medal-none: #d0493d;
   --color-medal-none-ink: #9f3127;
   --color-medal-bronze: #bf7b3a;
@@ -181,6 +183,8 @@
     --color-warning-bg: #2e2916;
     --color-judged: #c3aef5;
     --color-judged-bg: #2a2340;
+    --color-meta: #b6b3a8;
+    --color-meta-bg: #242824;
     --color-medal-none: #e0665b;
     --color-medal-none-ink: #f39a91;
     --color-medal-bronze: #d39a5c;
@@ -227,6 +231,8 @@
   --color-warning-bg: #2e2916;
   --color-judged: #c3aef5;
   --color-judged-bg: #2a2340;
+  --color-meta: #b6b3a8;
+  --color-meta-bg: #242824;
   --color-medal-none: #e0665b;
   --color-medal-none-ink: #f39a91;
   --color-medal-bronze: #d39a5c;
@@ -272,6 +278,8 @@
   --color-warning-bg: #f7f0da;
   --color-judged: #6a45b8;
   --color-judged-bg: #f1ecfb;
+  --color-meta: #56584f;
+  --color-meta-bg: #efebe0;
   --color-medal-none: #d0493d;
   --color-medal-none-ink: #9f3127;
   --color-medal-bronze: #bf7b3a;

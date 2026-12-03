@@ -3,8 +3,10 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
+import { hrefTo, go, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
-import { roleForEntity } from "@seikika/ui/standard-role";
+import { kindRole, roleForEntity } from "@seikika/ui/standard-role";
+import { hasBothRoles, idsOnSide, listSide, sideOf } from "../lib/roles";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
 import RichText from "../components/RichText.vue";
@@ -13,7 +15,7 @@ import { kindParts } from "../lib/bars";
 import { enc } from "../lib/href";
 import { kindDescription, kindGroupsOf, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
-import type { Route } from "../lib/routes";
+import { kindListPath, type Route } from "../lib/routes";
 import { scoredKinds, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
@@ -25,9 +27,21 @@ import CatalogScopeNote from "./CatalogScopeNote.vue";
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
-const groups = computed(() => kindGroupsOf(D.value));
-const kindTotal = computed(() => groups.value.reduce((n, g) => n + g.kinds.length, 0));
+const allGroups = computed(() => kindGroupsOf(D.value));
 const selected = computed(() => props.route.kind && catalog.value[props.route.kind] ? props.route.kind : null);
+// With meta-standards, the catalog has two sides: the work's kinds, and the portal's own model (`?role=meta`).
+// A kind's page sits on its kind's side, so every entity has one home.
+const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
+  ? (selected.value ? sideOf(kindRole(selected.value)) : listSide(props.route)) : undefined);
+const onSide = (k: string) => !side.value || sideOf(kindRole(k)) === side.value;
+const groups = computed(() => allGroups.value.map(g => {
+  const kinds = g.kinds.filter(onSide);
+  return { ...g, kinds, count: kinds.reduce((n, k) => n + idsOnSide(D.value, k, side.value).length, 0) };
+}).filter(g => g.kinds.length));
+const kindTotal = computed(() => allGroups.value.reduce((n, g) => n + g.kinds.length, 0));
+const sideKinds = computed(() => groups.value.reduce((n, g) => n + g.kinds.length, 0));
+const sideEntities = computed(() => groups.value.reduce((n, g) => n + (g.count || 0), 0));
+const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
 const scored = computed<Record<string, boolean>>(() => scoredKinds(D.value));
 const compared = computed(() => {
   const out: Record<string, boolean> = {};
@@ -52,11 +66,10 @@ function search(value: string) {
   const params = new URLSearchParams();
   if (q.value) params.set("q", q.value);
   if (props.route.query?.filter) params.set("filter", props.route.query.filter);
-  const want = "#catalog/" + enc(selected.value!) + (params.size ? "?" + params : "");
-  if (location.hash !== want && history.replaceState) history.replaceState(history.state, "", want);
+  replaceRoute("catalog/" + enc(selected.value!) + (params.size ? "?" + params : ""));
 }
 function pickKind(event: Event) {
-  location.hash = "catalog/" + enc((event.target as HTMLSelectElement).value);
+  go("catalog/" + enc((event.target as HTMLSelectElement).value));
 }
 
 // With a kind open, the kind grid folds to one chip row per group so the list starts near the top.
@@ -83,13 +96,13 @@ const kind = computed(() => {
 <template>
   <section v-if="!kindTotal" :key="'e' + generation"><div class="empty">Catalog is empty in this report.</div></section>
   <CatalogFederatedList v-else-if="selected && data.sources" :key="'f' + generation" :data="data" :kind="selected" :query="route.query || {}" :catalog-ids="catalogIds" />
-  <CatalogKinds v-else-if="!selected" :key="'k' + generation" :data="data" :summary="summary" :scored="scored" :compared="compared" />
+  <CatalogKinds v-else-if="!selected" :key="'k' + generation" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
   <div v-else :key="'s' + generation">
     <section class="kchips-wrap">
-      <div class="head"><h2>Catalog</h2><span class="sub">{{ fmt(summary.entityCount) + " entities in " + kindTotal + " kinds · " }}<a href="#catalog">all kinds, with descriptions</a></span></div>
+      <div class="head"><h2>{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</h2><span class="sub">{{ fmt(side ? sideEntities : summary.entityCount) + " entities in " + sideKinds + " kinds · " }}<a :href="hrefTo(catalogHome)">all kinds, with descriptions</a></span></div>
       <div v-for="g in groups" :key="g.name" class="kchips">
         <span class="kchips-g">{{ g.title }}</span>
-        <div class="box"><a v-for="k in g.kinds" :key="k" :href="'#catalog/' + enc(k)" :aria-current="k === selected ? 'true' : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((catalog[k] || []).length) }}</b></a></div>
+        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo(kindListPath(k, side))" :aria-current="k === selected ? 'true' : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((catalog[k] || []).length) }}</b></a></div>
       </div>
     </section>
     <section id="kind-list" data-focus="">
@@ -98,7 +111,7 @@ const kind = computed(() => {
           <option v-for="k in g.kinds" :key="k" :value="k">{{ kindTitle(data, k) + " (" + fmt((catalog[k] || []).length) + ")" }}</option>
         </optgroup>
       </select></label>
-      <nav class="crumb" aria-label="Breadcrumb"><a href="#catalog">Catalog</a>{{ kind.crumb }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a>{{ kind.crumb }}</nav>
       <div class="head">
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
         <span class="sub">{{ kind.count }}</span>
@@ -107,7 +120,7 @@ const kind = computed(() => {
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
       <div v-if="kind.levels.length"><LevelBar :parts="kind.levels" /><PartsLegend :parts="kind.levels" /></div>
-      <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a href="#compare">see how they stand →</a></p>
+      <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else class="sub">No scorecard rates this kind.</p>
       <input type="search" placeholder="Filter by name…" :aria-label="'Filter ' + kind.title + ' entities by name'" :value="q" @input="search(($event.target as HTMLInputElement).value)" />
       <CatalogEntityList :data="data" :kind="selected" :q="q" :catalog-ids="catalogIds" @clear="search('')" />

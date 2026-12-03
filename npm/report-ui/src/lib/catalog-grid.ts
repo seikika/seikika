@@ -1,3 +1,4 @@
+import { hrefTo } from "./nav";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
 import type { CatalogReport } from "../types";
 import { catalogEntityPath } from "./routes";
@@ -67,7 +68,7 @@ export function catalogRows(data: CatalogReport, entries: ExplorerEntry[], bins:
     const bin = bins.get(entry.id);
     const series = bin === undefined ? undefined : Array.from({ length: 7 }, (_, index) => Number(index === bin));
     return {
-      id: entry.id, name: entry.label, href: "#" + catalogEntityPath(data, entry.id),
+      id: entry.id, name: entry.label, href: hrefTo(catalogEntityPath(data, entry.id)),
       context: entry.kind + " · " + (data.sources?.[entry.source]?.title ?? data.portal),
       text, key, series,
     };

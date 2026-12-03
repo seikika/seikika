@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One track: its goal and next step, its scorecards (or a comparison's factors), its campaigns and the other tracks (`track`). */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import BothCounts from "../components/BothCounts.vue";
 import LevelBadge from "../components/LevelBadge.vue";
@@ -54,7 +55,7 @@ const view = computed(() => {
 <template>
   <div>
     <section data-focus="">
-      <nav class="crumb" aria-label="Breadcrumb"><a href="#tracks">Tracks</a>{{ " / " + view.heading }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('tracks')">Tracks</a>{{ " / " + view.heading }}</nav>
       <div class="ehead">
         <div><h2 tabindex="-1">{{ view.heading }}</h2><div class="sub">{{ view.sub }}</div></div>
         <TallyRing v-if="t.compare" :v="tally" :n="t.rows.length" :size="88" />
@@ -62,9 +63,9 @@ const view = computed(() => {
       </div>
       <p v-if="t.def.description" class="lede" style="max-width:80ch"><RichText :text="t.def.description" /></p>
       <RefLinks :links="t.def.links" />
-      <div v-if="t.compare"><p><b>{{ tallyShort(t.verdicts, t.rows.length).replace(/^a/, "A") + ". " }}</b><a href="#compare">Open the comparison →</a></p><BothCounts :v="t.verdicts" :n="t.rows.length" /></div>
+      <div v-if="t.compare"><p><b>{{ tallyShort(t.verdicts, t.rows.length).replace(/^a/, "A") + ". " }}</b><a :href="hrefTo('compare')">Open the comparison →</a></p><BothCounts :v="t.verdicts" :n="t.rows.length" /></div>
       <p v-else><b>{{ "Goal: every entity at the top level of each scorecard below. " }}</b>{{ view.goal }}<span v-if="view.weakest && view.weakest.floor">{{ " The weakest scorecard is " }}<a
-        :href="'#scorecard/' + enc(view.weakest.row.name)">{{ title(data, view.weakest.row.name) }}</a>{{ ", at " }}<LevelBadge :level="view.weakest.floor" />{{ view.weakestTail }}</span></p>
+        :href="hrefTo('scorecard/' + enc(view.weakest.row.name))">{{ title(data, view.weakest.row.name) }}</a>{{ ", at " }}<LevelBadge :level="view.weakest.floor" />{{ view.weakestTail }}</span></p>
       <div v-if="view.hasNext" style="max-width:80ch;margin-top:8px"><NextMedal :data="data" :cards="t.cards" /></div>
     </section>
     <section v-if="t.compare"><div class="head"><h2>Factors</h2></div><FactorCards :data="data" :names="t.rows.map(r => r.name)" /></section>

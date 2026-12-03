@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One entity on a scorecard's page: its level, name and tally, opening to its next step and rules. */
+import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
 import LevelBadge from "../components/LevelBadge.vue";
 import LevelPill from "../components/LevelPill.vue";
@@ -35,7 +36,7 @@ function toggle(event: Event) {
     <div v-if="built" class="ent-body">
       <NextStep :sc="sc" :score="score" />
       <RuleResults :sc="sc" :score="score" :sc-name="active" :unjudged="unjudged" :id="id" />
-      <p style="margin:12px 0 0"><a :href="'#entity/' + enc(id)">{{ "Open " + short + " across every scorecard →" }}</a></p>
+      <p style="margin:12px 0 0"><a :href="hrefTo('entity/' + enc(id))">{{ "Open " + short + " across every scorecard →" }}</a></p>
     </div>
   </details>
 </template>

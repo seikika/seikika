@@ -3,6 +3,7 @@
  * A kind's entities in a federated report: each row says which source it came from, and the list can be
  * filtered by name and source and grouped by source. The filters stay in the address.
  */
+import { hrefTo, currentRoute, replaceRoute } from "../lib/nav";
 import { computed, reactive, ref, watch } from "vue";
 import { entitySourceKeys, sourceLabel } from "../lib/federation";
 import { enc } from "../lib/href";
@@ -55,9 +56,7 @@ watch([search, group, source], () => {
   if (group.value) params.set("group", group.value);
   if (source.value) params.set("source", source.value);
   if (props.query.filter) params.set("filter", props.query.filter);
-  if (params.size || location.hash) {
-    history.replaceState(history.state, "", "#catalog/" + enc(props.kind) + (params.size ? "?" + params : ""));
-  }
+  if (params.size || currentRoute() !== "#") replaceRoute("catalog/" + enc(props.kind) + (params.size ? "?" + params : ""));
 }, { immediate: true });
 
 const filtered = computed(() => {
@@ -100,10 +99,10 @@ function toggled(key: string, event: Event) {
 
 <template>
   <section id="kind-list" data-focus="">
-    <a href="#catalog" class="crumb">Catalog</a>
+    <a :href="hrefTo('catalog')" class="crumb">Catalog</a>
     <h2>{{ kindCount(data, kind, ids.length) }}</h2>
     <p class="sub">{{ kindDescription(data, kind) }}</p>
-    <div v-if="standard" class="sub"><a :href="'#scorecard/' + enc(standard)">{{ title(data, standard) }}</a><p>{{ coverage }}</p></div>
+    <div v-if="standard" class="sub"><a :href="hrefTo('scorecard/' + enc(standard))">{{ title(data, standard) }}</a><p>{{ coverage }}</p></div>
     <div class="report-filters">
       <label>Filter entities<input type="search" aria-label="Filter entities by name" :value="search" @input="onSearch" /></label>
       <label>Source<select v-model="picked" :aria-label="repositoriesOnly ? 'Source repository' : 'Catalog source'" @change="limit = pageSize">

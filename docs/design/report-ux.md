@@ -457,14 +457,16 @@ for the three readers in [report-personas.md](./report-personas.md).
 | Region | Content | Narrow screens (under 1100px) |
 |---|---|---|
 | Brand bar (ink) | Mark, portal title, entity and scorecard counts, "Explore this page's N entities", "Explore catalog" or "Explore federation" | Wraps; actions below the title |
-| Rail | Views in groups: Report (Overview, Tracks, Campaigns, Catalog), Standards (Standards, Meta-standards, or Scorecards when a report has one role), Evidence (Assessments, Actions, Compare); then the scope tree | Views become a scrolling row; scope opens in a sheet |
+| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog, then the same collections), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
 | Page | The view; prose at 68 characters, tables and charts at full width | Same |
 | Side sheet | The federation explorer: source map, entity browser with the cascade filter, relationships | Full width |
 
 Marks still follow §7. The places are new. A report with both roles gives meta-standards their own
-rail entry and index (`#scorecards?role=meta`, with an introduction for operators), keeps the
-overview's attention list to standards, and shows the top three meta-standards in a separate panel
-after it. "How groups compare" on the overview counts work entities only.
+rail group, a Health home (`#meta`), a meta-catalog and their own list of each collection
+(`#scorecards?role=meta` and the like, the scorecards one with an introduction for operators). It
+keeps the overview's attention list to standards and shows the top three meta-standards in a
+separate panel after it, on the meta surface (a double line on the tint). Every list is a
+collection view with cards and a grid, and each entity has one list. "How groups compare" on the overview counts work entities only.
 
 ## Sources
 

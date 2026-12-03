@@ -4,6 +4,7 @@
  * failures, its entities with filters, and what each level needs. Its parent supplies the enclosing
  * element. With `catalogId`, the jump bar also leads to the scorecard's catalog details.
  */
+import { hrefTo, currentRoute, replaceRoute } from "../lib/nav";
 import { computed, nextTick, ref, watch } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -77,9 +78,8 @@ function keepInUrl() {
   if (ruleFilter.value) qs.set("rule", ruleFilter.value);
   if (search.value) qs.set("q", search.value);
   const tail = qs.toString();
-  if (!tail && location.hash.indexOf("?") < 0) return;
-  const want = "#scorecard/" + enc(props.active) + (tail ? "?" + tail : "");
-  if (location.hash !== want && history.replaceState) history.replaceState(history.state, "", want);
+  if (!tail && currentRoute().indexOf("?") < 0) return;
+  replaceRoute("scorecard/" + enc(props.active) + (tail ? "?" + tail : ""));
 }
 function draw() {
   keepInUrl();
@@ -323,7 +323,7 @@ function toCatalog(event: MouseEvent, target: string) {
     <button v-if="catalogJump" type="button" class="link" @click="toCatalog($event, catalogJump.target)">{{ catalogJump.text }}</button>
   </nav>
   <p class="lede"><RichText :text="sc.description" :data="data" :self="active" /></p>
-  <div v-if="subjectRubrics.length" class="sub">Assessments for this kind: <span v-for="([id, rubric], i) in subjectRubrics" :key="id">{{ i ? ", " : "" }}<a :href="'#rubric/' + enc(id)">{{ rubricTitle(rubric.name) }}</a></span></div>
+  <div v-if="subjectRubrics.length" class="sub">Assessments for this kind: <span v-for="([id, rubric], i) in subjectRubrics" :key="id">{{ i ? ", " : "" }}<a :href="hrefTo('rubric/' + enc(id))">{{ rubricTitle(rubric.name) }}</a></span></div>
   <div v-if="sc.rationale || (sc.links || []).length" class="rationale">
     <b>Why this scorecard</b>
     <div v-if="sc.rationale" :class="['why-text', whyLong && !whyOpen ? 'clamped' : '']"><RichText :text="sc.rationale" :data="data" :self="active" /></div>
@@ -331,10 +331,10 @@ function toCatalog(event: MouseEvent, target: string) {
     <RefLinks :links="sc.links" />
   </div>
   <div class="sub"><RoleMark v-if="roleHere" :role="roleHere" />{{ (roleHere ? " " : "") + "Rates every " + kindTitle(data, sc.kind).replace(/^[A-Z](?=[a-z]|$)/, c => c.toLowerCase()) + (owner ? " · owned by " + owner : "") }}<span
-    v-if="sc.track">{{ " · track " }}<a :href="'#' + trackPath(data, sc.track)">{{ trackTitle(data, sc.track) }}</a></span><BasisInline :counts="counts" /></div>
+    v-if="sc.track">{{ " · track " }}<a :href="hrefTo(trackPath(data, sc.track))">{{ trackTitle(data, sc.track) }}</a></span><BasisInline :counts="counts" /></div>
   <p v-if="roleHere === 'meta'" class="sub">Gold means well-formed, not that the work passed.</p>
   <p v-else-if="roleHere === 'standard'" class="sub">The level is about that work.</p>
-  <div v-if="isComparative(data, active)" class="callout"><span>This scorecard compares products rather than levelling them. <a :href="'#compare/' + enc(active)">See how they stand →</a></span></div>
+  <div v-if="isComparative(data, active)" class="callout"><span>This scorecard compares products rather than levelling them. <a :href="hrefTo('compare/' + enc(active))">See how they stand →</a></span></div>
   <BasisKey v-if="!onlyBasis" :counts="counts" />
   <h3 v-if="standNotes" ref="hStand" tabindex="-1">What holds it where it is</h3>
   <UnassessedNote :data="data" :card="active" :scored="scored.length" />

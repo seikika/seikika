@@ -54,7 +54,7 @@ public, so they were not compared.*
 | Content | Voice, tone, vocabulary | None | Rules, a vocabulary table, examples |
 | Accessibility | Commitments and how they are tested | None | Commitments and the commands that test them |
 | Components | One page each: purpose, variants, do and don't, props | Cascade select and data grid stories | Actions, badges and marks, feedback, stat tiles, overlays, navigation, fields, plus the cascade select, data grid and score atoms |
-| Patterns | Empty states, errors, filtering, navigation | None | Standards vs meta-standards, filtering, empty/loading/error, exploring a federation |
+| Patterns | Empty states, errors, filtering, navigation | None | Standards vs meta-standards, collections, filtering, empty/loading/error, exploring a federation |
 | Personas | Usually in research, sometimes in the system | None | Personas page with each persona's top needs and where the report meets them |
 
 ## 3. Libraries considered
@@ -83,7 +83,8 @@ those frameworks keeps extensions consistent.
 | Kit (`npm/ui-kit`) | `components.css` skin; Button, Badge, Callout, StatTile, EmptyState, SideSheet (Ark dialog), ScopeTree (Ark tree view), Tooltip (Ark), AppShell, BrandMark, a segmented control; prose measure and branded headings in `theme.css`; quiet defaults for bare fields; DataGrid header polish |
 | Docs (`npm/site`) | Starlight mapped onto the palette in both schemes; lockup logo; heavy headings; vermilion checkpoint on the current page and table of contents; homepage on tokens |
 | Report (`npm/report-ui`) | The shell, the scope tree, the explorer sheet, the standards and meta-standards split, group standings, filter operators, measure (D01M8WNGJV4QYBRY621KEVSM8DA, D01M8WNGJWM5WFG1NWHH5SW32XS) |
-| Storybook | "Design system" with Overview, Brand, Foundations, Components and Patterns (24 pages), reading values from the token JSON |
+| Storybook | "Design system" with Overview, Brand, Foundations, Components and Patterns (25 pages), reading values from the token JSON |
+| Collections and the meta side | `CollectionView` and `ViewSwitch` in the kit: every list (kinds, tracks, campaigns, scorecards, rubrics) has a search, its filters, and cards or a grid, with `?view=grid` in the address. The rail has a Standards group and a Meta-standards group with the same collections, plus a Health page for the meta side; meta kinds move to a meta-catalog, so each entity has one home. The `.sk-meta-surface` class, a double line on the tint, marks anything about the standards themselves; `--color-meta` and `--color-meta-bg` name the muted ink and the tint for that use, deliberately not a hue ([report-ux §7](./report-ux.md#7-standards-and-meta-standards)). Hosts that serve it, such as seikika.com, use path routes instead of hashes (D01M8X6TNQA34YD06YRCKPH2WYX) |
 
 ## 5. Prioritized problems from a fresh assessment
 
@@ -102,6 +103,10 @@ the three personas in [report-personas.md](./report-personas.md). Fixed in this 
 | 8 | Owners could not compare their group with others | "How groups compare" |
 | 9 | Brand surface tint failed AA (4.47:1) | Lightened; the check now covers it |
 | 10 | The views were imperative `el()` builders, so each fix was DOM surgery and the look drifted | Every page and atom is a Vue component in `npm/report-ui/src/views/` and `src/components/`; `el()`, `ReportContent` and `buildView` are gone |
+| 11 | Each list had its own layout: the tracks were cards only, campaigns had a picker and a catalog list, and the kinds were tiles | One `CollectionView` with cards and a grid for every list |
+| 12 | Kinds with no entities took a full tile each | Rated kinds first, unscored ones quieter, empty kinds folded into one sentence |
+| 13 | Meta tracks, campaigns, rubrics and assessments mixed with the work's, and meta kinds had two homes | A Meta-standards rail group with the same collections, a Health page and a meta-catalog; each entity has one list |
+| 14 | Campaigns had two homes (`catalog/Campaign` and `campaigns`) | One campaigns page; the old address redirects there |
 
 Open, in priority order:
 
@@ -109,11 +114,10 @@ Open, in priority order:
 |---|---|---|---|
 | 1 | The explorer mixes native selects with the cascade, and "Group by" is a select | Owner | Group-by as an Ark menu with search; kind as a chip filter |
 | 2 | No change over time on the overview: a CTO cannot see whether things are improving | CTO | A sparkline of pass rate and top-level share across snapshots, where the publication history exists |
-| 3 | The scorecard index's heading is "Scorecards" in both roles, and each meta row repeats its badge | Operator | Title by role; drop the per-row badge on a single-role index |
-| 4 | Empty states in the views are bare sentences ("No scorecard results to display") | All | Use `EmptyState` with the next step |
-| 5 | Under 1100px the rail is a scrolling row that hides its groups | Owner | A "Views" sheet on narrow screens, like the scope sheet |
-| 6 | Data grid column tools (reorder, resize) show only on hover | Owner | A column menu (Ark menu) with the same actions, reachable by keyboard |
-| 7 | The overview hero's level columns crowd between 1100px and 1300px | CTO | Stack the columns under the hero below 1300px |
+| 3 | Empty states in the views are bare sentences ("No scorecard results to display") | All | Use `EmptyState` with the next step |
+| 4 | Under 1100px the rail is a scrolling row that hides its groups | Owner | A "Views" sheet on narrow screens, like the scope sheet |
+| 5 | Data grid column tools (reorder, resize) show only on hover | Owner | A column menu (Ark menu) with the same actions, reachable by keyboard |
+| 6 | The overview hero's level columns crowd between 1100px and 1300px | CTO | Stack the columns under the hero below 1300px |
 
 ## Sources
 

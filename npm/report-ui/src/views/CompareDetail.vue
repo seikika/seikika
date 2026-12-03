@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One comparison factor: its verdict, its rules behind first with parity folded, and every factor beside it (`compareDetail`). */
+import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
 import BasisKey from "../components/BasisKey.vue";
 import RefLinks from "../components/RefLinks.vue";
@@ -80,9 +81,9 @@ const defLinks = computed(() => def.value.links || []);
 <template>
   <div>
     <section :class="bases.judged || !bases.measured ? undefined : 'allmeasured'" data-focus="">
-      <nav class="crumb" aria-label="Breadcrumb"><a href="#compare">Compare</a>{{ " / " + heading }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('compare')">Compare</a>{{ " / " + heading }}</nav>
       <div class="head"><h2 tabindex="-1">{{ heading }}</h2><StandingChip :standing="v" :text="chip" /></div>
-      <p v-if="brief.length" class="sub provenance"><b>{{ timed ? "Timed on: " : "Probed once on: " }}</b>{{ brief.join(" · ") + ". " + (/\+uncommitted\b/.test(brief.join(" ")) ? "“+uncommitted” means the harness had local changes when it ran, so a rerun from that commit may differ. " : "") }}<a href="#compare">How it was measured, and who checked it →</a></p>
+      <p v-if="brief.length" class="sub provenance"><b>{{ timed ? "Timed on: " : "Probed once on: " }}</b>{{ brief.join(" · ") + ". " + (/\+uncommitted\b/.test(brief.join(" ")) ? "“+uncommitted” means the harness had local changes when it ran, so a rerun from that commit may differ. " : "") }}<a :href="hrefTo('compare')">How it was measured, and who checked it →</a></p>
       <p v-if="def.description" class="lede"><RichText :text="def.description" /></p>
       <div v-if="def.rationale || defLinks.length" class="rationale"><b>Why this factor matters</b><div v-if="def.rationale"><RichText :text="def.rationale" /></div><RefLinks :links="defLinks" /></div>
       <p v-if="allUnknown" class="sub">None of these rules has a value for both products yet, so this factor has no verdict.</p>
@@ -95,7 +96,7 @@ const defLinks = computed(() => def.value.links || []);
       </details>
     </section>
     <section>
-      <div class="head"><h2>Every factor</h2><a href="#compare">← Back to the summary</a></div>
+      <div class="head"><h2>Every factor</h2><a :href="hrefTo('compare')">← Back to the summary</a></div>
       <div class="h2h-wide"><HeadToHead :data="data" :all="all" :names="names" :peer="peer" :current="name" /></div>
     </section>
   </div>

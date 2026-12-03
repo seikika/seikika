@@ -11,7 +11,7 @@ const reportData = process.env.SEIKIKA_REPORT_DATA ||
 export default defineConfig({
   site: 'https://seikika.com',
   integrations: [
-    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
+    seikikaReport({ data: reportData, path: routes.report, aliases: [routes.previousReport], routing: 'path', layout: new URL('./src/layouts/ReportLayout.astro', import.meta.url) }),
     starlight({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',

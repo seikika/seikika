@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** One rule of a comparison factor: each product's value, the standing, how far apart and how it is scored. */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import BasisBadge from "../components/BasisBadge.vue";
 import RichText from "../components/RichText.vue";
@@ -33,7 +34,7 @@ const scored = computed(() => reads.value.length
       <WhyBlock :def="whyDef" />
       <details>
         <summary>How it is scored</summary>
-        <p class="sub" style="margin:6px 0 0">{{ scored }}<a href="#compare">How it was measured</a>{{ ". " + (rd.better ? "The " + rd.better + " value is ahead." : "Passing beats failing.") }}</p>
+        <p class="sub" style="margin:6px 0 0">{{ scored }}<a :href="hrefTo('compare')">How it was measured</a>{{ ". " + (rd.better ? "The " + rd.better + " value is ahead." : "Passing beats failing.") }}</p>
         <div class="cel" aria-label="Expression">{{ rd.check + (rd.value ? "\nvalue: " + rd.value : "") }}</div>
       </details>
       <p v-if="rd.fix && st === 'behind'" class="sub" style="margin:4px 0 0"><b>What would close it: </b><RichText :text="rd.fix" /></p>

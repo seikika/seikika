@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** An entity in a kind's catalog list: its name and one level per scorecard column, linking to its page. */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { roleForEntity } from "@seikika/ui/standard-role";
@@ -13,7 +14,7 @@ const role = computed(() => props.showRole ? roleForEntity(props.data, props.row
 </script>
 
 <template>
-  <a :href="'#' + catalogEntityPath(data, row.id)" class="erow cols" :style="{ gridTemplateColumns: tpl }">
+  <a :href="hrefTo(catalogEntityPath(data, row.id))" class="erow cols" :style="{ gridTemplateColumns: tpl }">
     <div class="name">{{ row.short }}<RoleMark v-if="role" :role="role" /><small v-if="row.short !== row.id" :title="row.id">{{ row.id }}</small></div>
     <template v-if="row.cells.length"><CatalogLevelCell v-for="c in row.cells" :key="c.name" :cell="c" :hidden="Boolean(row.spoken)" /></template>
     <div v-else class="badges"><span class="sub">not scored</span></div>

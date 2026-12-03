@@ -3,6 +3,7 @@
  * An entity's results on every scorecard that rates it: the basis key, where agents judge it, then one
  * block per scorecard with its next step and rules. Its parent supplies the enclosing section.
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -63,11 +64,11 @@ function jumpTo(name: string) {
   <div v-if="m.cards.length">
     <template v-for="b in blocks" :key="b.name">
       <div v-if="b.compare" class="sc-block">
-        <div class="head"><div><h3 class="sct"><a :href="'#compare/' + enc(b.name)">{{ title(data, b.name) }}</a></h3>{{ " " }}<StandingChip :standing="b.standing" :text="b.chip" /></div><span class="sub">{{ b.sub }}</span></div>
+        <div class="head"><div><h3 class="sct"><a :href="hrefTo('compare/' + enc(b.name))">{{ title(data, b.name) }}</a></h3>{{ " " }}<StandingChip :standing="b.standing" :text="b.chip" /></div><span class="sub">{{ b.sub }}</span></div>
       </div>
       <div v-else :ref="el => { if (el) blockEls[b.name] = el as HTMLElement }" class="sc-block">
         <div class="head">
-          <div><h3 class="sct"><RoleMark v-if="anyMeta && b.role" :role="b.role" /><a :href="'#scorecard/' + enc(b.name)">{{ title(data, b.name) }}</a></h3>{{ " " }}<LevelBadge v-if="b.score.level === 'skipped'" :level="b.score.level" /><span
+          <div><h3 class="sct"><RoleMark v-if="anyMeta && b.role" :role="b.role" /><a :href="hrefTo('scorecard/' + enc(b.name))">{{ title(data, b.name) }}</a></h3>{{ " " }}<LevelBadge v-if="b.score.level === 'skipped'" :level="b.score.level" /><span
             v-else-if="b.unrun.length" class="lvl none" :title="unrunWords(b.sc, b.unrun)">not established</span><LevelPill v-else :level="b.score.level" :unassessed="b.unjudged" :unrun="b.unrun" /></div>
           <span class="sub">{{ b.name + (b.here.measured || b.here.judged ? " · " : "") }}<span v-if="b.here.measured"><BasisIcon basis="measured" />{{ " " + b.here.measured + " measured" }}</span>{{ b.here.measured && b.here.judged ? " · " : "" }}<span v-if="b.here.judged" class="judged-n"><BasisIcon basis="judged" />{{ " " + b.here.judged + " agent-judged" }}</span></span>
         </div>

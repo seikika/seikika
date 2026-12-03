@@ -162,19 +162,20 @@ try {
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();
     await page.getByRole("tab", { name: /Campaigns/ }).click();
-    await page.getByRole("combobox", { name: "Campaign", exact: true }).waitFor();
+    await page.getByRole("searchbox", { name: "Search campaigns" }).waitFor();
     await page.evaluate(() => location.hash = "campaign/" + encodeURIComponent("@alpha/zizmor"));
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · alpha portal", exact: true }).waitFor();
     await page.getByText("zizmor findings require review", { exact: false }).first().waitFor();
     const body = page.locator("#report-body");
     const alphaCampaign = await body.innerText();
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    const campaigns = body.locator(".federated-catalog-row");
-    await campaigns.filter({ hasText: "Child-defined · alpha portal" }).getByRole("link", { name: "Resolve zizmor findings" }).click();
+    // The campaigns page is every campaign's one list, each child's campaign named with its source.
+    const allCampaigns = body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ });
+    await allCampaigns.click();
+    await body.getByRole("link", { name: /Resolve zizmor findings · Child-defined · alpha portal/ }).first().click();
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · alpha portal", exact: true }).waitFor();
     assert.equal(await body.innerText(), alphaCampaign);
-    await body.getByRole("link", { name: "Browse Campaign in Catalog" }).click();
-    await campaigns.filter({ hasText: "Child-defined · beta portal" }).getByRole("link", { name: "Resolve zizmor findings" }).click();
+    await allCampaigns.click();
+    await body.getByRole("link", { name: /Resolve zizmor findings · Child-defined · beta portal/ }).first().click();
     await page.getByRole("heading", { name: "Resolve zizmor findings · Child-defined · beta portal", exact: true }).waitFor();
     assert.equal(await body.getByText("zizmor findings require review", { exact: false }).count(), 0);
     await page.getByRole("tab", { name: /Tracks/ }).click();

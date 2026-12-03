@@ -42,3 +42,15 @@ test("the two marks use different words and different icons", () => {
   assert.match(ROLE_ICON.meta[1].attrs.d, /M4 3\.2/);
   assert.match(ROLE_ICON.standard[0].attrs.d, /M3\.2 1\.5/);
 });
+
+test("tracks and campaigns take the role their scorecards share, and kinds follow the portal model", async () => {
+  const { collectionRole, kindRole, META_KINDS } = await import("./src/standard-role.ts");
+  assert.equal(collectionRole([{ kind: "Rule" }, { kind: "Scorecard" }]), "meta");
+  assert.equal(collectionRole([{ kind: "Crate" }, { kind: "SitePage" }]), "standard");
+  assert.equal(collectionRole([{ kind: "Rule" }, { kind: "Crate" }]), null);
+  assert.equal(collectionRole([{ kind: "Product", compare: {} }]), null);
+  assert.equal(collectionRole([]), null);
+  for (const kind of META_KINDS) assert.equal(kindRole(kind), "meta");
+  assert.equal(kindRole("Crate"), "standard");
+  assert.equal(kindRole(undefined), null);
+});

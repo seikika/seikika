@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo } from "./lib/nav";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { entityOverview, safeWebHref } from "@seikika/ui/entity";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
@@ -55,7 +56,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
 const repositoryHref = computed(() => {
   const repository = props.detail.fields.repository;
   return typeof repository === "string" && props.data.catalog.Repository?.includes(repository)
-    ? "#" + catalogEntityPath(props.data, repository)
+    ? hrefTo(catalogEntityPath(props.data, repository))
     : undefined;
 });
 </script>

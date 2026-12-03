@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo, currentRoute, go } from "./lib/nav";
 import { computed, ref, shallowRef, watch, watchPostEffect } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { entitySourceKeys, sourceLabel } from "./lib/federation";
@@ -76,11 +77,11 @@ watch([catalogKind, expression, () => props.data.snapshot], async ([kind, filter
   }
 }, { immediate: true });
 function submitFilter(filter: string) {
-  const [path, query] = location.hash.split("?", 2);
+  const [path, query] = currentRoute().slice(1).split("?", 2);
   const params = new URLSearchParams(query);
   if (filter.trim()) params.set("filter", filter.trim());
   else params.delete("filter");
-  location.hash = path + (params.size ? "?" + params : "");
+  go(path + (params.size ? "?" + params : ""));
 }
 
 // A new route draws the scorecard page afresh: its list scroll, filters and open rows start over.
@@ -128,7 +129,7 @@ const scoredBy = computed(() => {
 
 <template>
   <EntityPage v-if="entity" :entity="entity" heading="h2" class="view report-entity"
-    :owner-href="entity.owner && summary.kindOf[entity.owner] ? '#' + catalogEntityPath(data, entity.owner) : undefined">
+    :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
       <code v-if="displayId !== entity.title">{{ displayId }}</code>
@@ -154,7 +155,7 @@ const scoredBy = computed(() => {
       </template>
       <template #actions>
         <SectionCard v-if="offer" title="Actions">
-          <a :href="'#actions?entity=' + encodeURIComponent(entity.id)">Preview actions for {{ entity.title }}</a>
+          <a :href="hrefTo('actions?entity=' + encodeURIComponent(entity.id))">Preview actions for {{ entity.title }}</a>
         </SectionCard>
       </template>
     </CatalogLayout>

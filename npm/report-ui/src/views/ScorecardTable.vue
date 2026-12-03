@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Scorecards as rows: name, entities by level, the count at none and its purpose; `floors` leads with the medal (`scorecardTable`). */
+import { hrefTo } from "../lib/nav";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import CardName from "../components/CardName.vue";
@@ -21,7 +22,7 @@ defineProps<{ data: ReportData; rows: readonly Row[]; floors?: boolean }>();
 <template>
   <div class="rows">
     <div class="rows-head"><span>Scorecard</span><span class="dist">Entities by level</span><span>{{ rows.some(r => r.scored) ? "At none" : "Status" }}</span></div>
-    <a v-for="r in rows" :key="r.name" :href="'#scorecard/' + enc(r.name)" class="row">
+    <a v-for="r in rows" :key="r.name" :href="hrefTo('scorecard/' + enc(r.name))" class="row">
       <div v-if="floors" class="medal-col">
         <MedalIcon :level="floorOf(data, r.name) || 'not scored'" :size="30" />
         <div><CardName :data="data" :name="r.name" /><RoleMark v-if="scorecardRole(r.sc)" :role="scorecardRole(r.sc)!" /><span class="weakest">{{ "weakest " }}<FloorPill v-if="floorOf(data, r.name)" :data="data" :name="r.name" /><template v-else>not scored</template><TopNote v-if="floorOf(data, r.name)" :data="data" :name="r.name" :level="floorOf(data, r.name)!" /></span></div>

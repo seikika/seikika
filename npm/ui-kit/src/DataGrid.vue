@@ -195,6 +195,8 @@ function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, Record<stri
 }
 
 const columnDefs = computed(() => {
+  // Without header bands, one header row: a band repeating each leaf's own header says nothing.
+  if (!orderedColumns.value.some(column => column.group)) return orderedColumns.value.map(leaf);
   const chunks: { group: string; columns: DataGridColumn<T>[] }[] = [];
   for (const column of orderedColumns.value) {
     const group = column.group ?? column.header;

@@ -3,6 +3,7 @@
  * A head-to-head comparison: the verdict and its counts, the factors, where the subject is behind, its widest
  * leads and how it was measured (`compare`, without a factor).
  */
+import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
 import BasisBadge from "../components/BasisBadge.vue";
 import BasisKey from "../components/BasisKey.vue";
@@ -37,7 +38,7 @@ const ruleKeys = (n: string) => Object.keys(all.value[n].rules || {});
 const standingOf = (n: string, r: string) => (all.value[n].rules[r] || {})[peer.value];
 const verdictOf = (n: string) => (all.value[n].verdict || {})[peer.value] || "unknown";
 const ruleDef = (n: string, r: string) => (((D.value.scorecards || {})[n] || {}).rules || {})[r] || ({} as Partial<RuleDef>);
-const link = (n: string) => "#compare/" + enc(n);
+const link = (n: string) => hrefTo("compare/" + enc(n));
 
 const counts = computed(() => {
   const k: Tally = { ahead: 0, parity: 0, behind: 0, unknown: 0 };
@@ -306,7 +307,7 @@ function scrollTo(target: HTMLElement | undefined) {
       <div class="leads"><a v-for="(t, i) in leadTiles" :key="i" :href="link(t.n)" class="lead-tile"><span class="lead-x">{{ t.x }}</span>{{ " " }}<span class="lead-dir">{{ t.dir }}</span><span class="sr">:</span>{{ " " }}<span class="lead-what">{{ t.what }}</span><span class="sr">.</span>{{ " " }}<span class="sub">{{ t.sub }}</span></a></div>
     </section>
     <section ref="methodEl">
-      <div class="head"><h2>How it was measured</h2><a v-if="track && trackName" :href="'#' + trackPath(data, trackName)">{{ "Track: " + (track.title || trackName) + " →" }}</a></div>
+      <div class="head"><h2>How it was measured</h2><a v-if="track && trackName" :href="hrefTo(trackPath(data, trackName))">{{ "Track: " + (track.title || trackName) + " →" }}</a></div>
       <ul v-if="prose.rest.length" class="method-lede"><li v-for="(x, i) in prose.rest" :key="i"><RichText :text="x" /></li></ul>
       <div v-if="setup.rows.length" class="setup">
         <div v-for="row in setup.rows" :key="row.f">

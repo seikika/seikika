@@ -443,6 +443,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
     .modes::-webkit-scrollbar { display: none; }
     .modes .sk-rail-group { display: contents; }
     .modes .sk-rail-heading { display: none; }
+    .modes .sk-rail-group[data-role="meta"] .sk-rail-item { border: 3px double var(--line-strong); }
     .modes [role="tablist"] { display: flex; gap: var(--space-1); }
     .modes .sk-rail-item { white-space: nowrap; min-height: 36px; }
     .modes .sk-rail-item:is([aria-selected="true"])::before { inset-inline-start: 50%; top: auto; bottom: -9px; margin: 0 0 0 -3px; }
@@ -451,11 +452,15 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 
   .report-origin { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-3); font-size: var(--font-size-sm); }
   .report-role-intro { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-inline-start: 3px solid var(--fg); border-radius: var(--radius-md); background: var(--card); }
-  .report-role-intro[data-role="meta"] { border-inline-start-color: var(--judged); background: var(--judged-bg); }
+  .report-role-intro[data-role="meta"] { border-inline-start-color: var(--meta); background: var(--meta-bg); }
+  /* The meta-standards rail group: the framed ladder and the meta ink on its heading; on the narrow
+     tab row, where headings hide, each of its tabs carries the frame instead. */
+  .sk-rail-group[data-role="meta"] .sk-rail-heading { display: flex; align-items: center; gap: var(--space-1); color: var(--meta); }
+  .sk-rail-group[data-role="meta"] .sk-rail-heading svg { flex: none; }
   .report-role-intro p { margin: 0; }
 
   /* Meta-standards on the overview sit apart: a tinted panel, after the work standards. */
-  section.meta-standards { background: var(--tint); box-shadow: none; border-style: dashed; }
+  section.meta-standards { background: var(--meta-bg); box-shadow: none; border: 3px double var(--line-strong); }
   section.meta-standards h2 { display: flex; align-items: center; gap: var(--space-2); }
   #need-att { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
   #need-att .sk-role, section.meta-standards h2 .sk-role { margin: 0; }
@@ -483,4 +488,35 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
     .standings-table :is(th, td) { padding-inline: var(--space-2); }
     .standings-table .dist { min-width: 6rem; }
   }
+}
+
+@scope (.seikika-report) {
+  /* Collections: every list page's cards share these, beside the kit's grid. */
+  .campaign-cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:stretch}
+  .campaign-cards a.card{align-items:flex-start}
+  a.card .card-blurb{margin:6px 0 0;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  a.card .sk-role{margin-inline:0 6px}
+  .track .tt .sk-role{margin-inline:8px 0}
+  .collection-filter select{min-height:32px;padding:0 8px;border:1px solid var(--line-strong, var(--line));border-radius:8px;background:var(--card);color:var(--fg);font:inherit;font-size:14px}
+  .sk-collection h3{margin:18px 0 4px}
+}
+@scope (.seikika-report) {
+  /* A kind no scorecard rates sits after the rated ones, quieter: it is listed, not measured. */
+  a.kind.quiet{background:transparent;border-style:dashed}
+  a.kind.quiet strong{font-weight:600}
+  a.kind.sk-meta-surface.quiet{background:transparent!important}
+  .kempty{margin:14px 0 0}
+  .head h2 .sk-role{margin-inline:0 8px}
+}
+@scope (.seikika-report) {
+  /* Meta-standard health: a verdict, then one tile per part of the portal's model. */
+  .meta-health .health-verdict{margin:4px 0 14px;font-size:17px;line-height:1.45}
+  .meta-health .health-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .meta-health .head a{font-size:14px}
+}
+@scope (.seikika-report) {
+  /* On the tinted meta surface, status pills sit on the card color so their ink keeps its contrast. */
+  .sk-meta-surface .pill{background:var(--card)}
+  .sk-meta-surface .pill.good{background:color-mix(in srgb,var(--pass) 12%,var(--card))}
+  .sk-meta-surface .pill.bad{background:color-mix(in srgb,var(--fail) 10%,var(--card))}
 }

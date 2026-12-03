@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Above a scorecard's page: its breadcrumb and a picker to switch scorecard. */
+import { hrefTo, go } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { enc } from "../lib/href";
 import { title } from "../lib/rings";
@@ -25,12 +26,12 @@ const groups = computed(() => [false, true].map(cmp => {
 const picked = ref(props.active);
 watch(() => props.active, active => { picked.value = active; });
 function pick() {
-  location.hash = "scorecard/" + enc(picked.value);
+  go("scorecard/" + enc(picked.value));
 }
 </script>
 
 <template>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="#scorecards">Scorecards</a>{{ " / " + title(data, active) }}</nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + title(data, active) }}</nav>
   <label class="picker"><span class="sub">Scorecard</span><select v-model="picked" aria-label="Scorecard" @change="pick">
     <optgroup v-for="g in groups" :key="String(g.cmp)" :label="g.label"><option v-for="o in g.options" :key="o.name" :value="o.name">{{ o.text }}</option></optgroup>
   </select></label>

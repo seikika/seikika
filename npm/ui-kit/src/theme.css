@@ -31,6 +31,8 @@
   --skipped-ink: var(--color-medal-skipped-ink);
   --judged: var(--color-judged);
   --judged-bg: var(--color-judged-bg);
+  --meta: var(--color-meta);
+  --meta-bg: var(--color-meta-bg);
   --lock: var(--judged);
   --ok: var(--pass);
   --bad: var(--fail);

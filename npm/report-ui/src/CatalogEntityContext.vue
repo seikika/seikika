@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo } from "./lib/nav";
 import { computed } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { assessmentIndex } from "./lib/assessments";
@@ -29,17 +30,17 @@ const tracks = computed(() => {
 <template>
   <SectionCard v-if="editorial" title="Writing assessment">
     <p>{{ editorial.label }}</p>
-    <a v-if="editorial.run" :href="'#assessment/' + encodeURIComponent(editorial.run)">Read verdicts and evidence</a>
-    <a v-else-if="editorial.rubric" :href="'#rubric/' + encodeURIComponent(editorial.rubric)">View rubric and coverage</a>
+    <a v-if="editorial.run" :href="hrefTo('assessment/' + encodeURIComponent(editorial.run))">Read verdicts and evidence</a>
+    <a v-else-if="editorial.rubric" :href="hrefTo('rubric/' + encodeURIComponent(editorial.rubric))">View rubric and coverage</a>
   </SectionCard>
   <SectionCard v-if="campaigns.length || tracks.length" title="Campaigns and tracks" class="entity-context-links">
     <ul>
       <li v-for="[name, campaign] in campaigns" :key="'campaign:' + name">
-        <a :href="'#campaign/' + encodeURIComponent(name)">{{ campaign.title || name }}</a>
+        <a :href="hrefTo('campaign/' + encodeURIComponent(name))">{{ campaign.title || name }}</a>
         <small class="sub"> · {{ campaign.entities?.[id]?.meeting ? 'Meets goal' : 'Below goal' }}</small>
       </li>
       <li v-for="name in tracks" :key="'track:' + name">
-        <a :href="'#' + trackPath(data, name)">{{ data.tracks?.[name]?.title || name }}</a>
+        <a :href="hrefTo(trackPath(data, name))">{{ data.tracks?.[name]?.title || name }}</a>
       </li>
     </ul>
   </SectionCard>

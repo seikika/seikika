@@ -44,6 +44,18 @@ export const MetaCatalog = page({
 // Standards and meta-standards have separate indexes; this is the operators' one.
 export const MetaStandards = page(s4s, "scorecards?role=meta");
 
+// The meta-standards side of the rail: health first, then each list of the portal's own model.
+export const MetaHealth = page(s4s, "meta");
+export const MetaKinds = page(s4s, "catalog?role=meta");
+export const MetaTracks = page(s4s, "tracks?role=meta");
+export const MetaCampaigns = page(s4s, "campaigns?role=meta");
+
+// Every list page draws as cards or as the grid; these pin the grid.
+export const TracksGrid = page(s4s, "tracks?view=grid");
+export const CampaignsGrid = page(s4s, "campaigns?view=grid");
+export const CatalogGrid = page(s4s, "catalog?view=grid");
+export const ScorecardsGrid = page(s4s, "scorecards?view=grid");
+
 // The explorer opens in a side sheet over the page it was opened from.
 export const ExplorerOpen = {
   ...page(s4s, r.catalogKind),

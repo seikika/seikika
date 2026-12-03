@@ -4,6 +4,7 @@
  * leads the overview and the track card. The basis badge stays off it: in the sentence it splits the
  * rule from the verb.
  */
+import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import type { ReportData } from "../types";
 import { levelName, namedAtIds, points, ruleWords, type Mover } from "../lib/campaigns";
@@ -30,8 +31,8 @@ const view = computed(() => {
     gain: " The track gains about " + points(b.gain) + " on this track's ring.",
   };
 });
-const card = computed(() => ({ href: "#scorecard/" + enc(props.mover.r.name), text: title(props.data, props.mover.r.name) }));
-const ruleHref = computed(() => view.value.rule ? "#rule/" + enc(props.mover.r.name) + "/" + enc(view.value.rule[0]) : "");
+const card = computed(() => ({ href: hrefTo("scorecard/" + enc(props.mover.r.name)), text: title(props.data, props.mover.r.name) }));
+const ruleHref = computed(() => view.value.rule ? hrefTo("rule/" + enc(props.mover.r.name) + "/" + enc(view.value.rule[0])) : "");
 </script>
 
 <template>
