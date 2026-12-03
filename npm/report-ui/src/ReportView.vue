@@ -7,20 +7,28 @@ import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
 import type { CatalogFilter, CatalogReport } from "./types";
 import { kindTitle } from "./lib/kinds";
-import { el } from "./lib/dom";
 import { plural } from "./lib/words";
 import { shortId, title } from "./lib/rings";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import type { Summary } from "./lib/summary";
-import { buildOverviewParts, buildView } from "./report-view";
 import GroupStandings from "./GroupStandings.vue";
+import OverviewLead from "./views/OverviewLead.vue";
+import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
-import ReportContent from "./ReportContent.vue";
+import NotFound from "./components/NotFound.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import ServiceRuntime from "./ServiceRuntime.vue";
 import CatalogEntityContext from "./CatalogEntityContext.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
+import { VIEW_COMPONENTS } from "./views";
+import EntityCrumbs from "./views/EntityCrumbs.vue";
+import EntityLevel from "./views/EntityLevel.vue";
+import EntityScores from "./views/EntityScores.vue";
+import ScorecardBody from "./views/ScorecardBody.vue";
+import ScorecardIntro from "./views/ScorecardIntro.vue";
+import ScorecardSidebar from "./views/ScorecardSidebar.vue";
+import { basisCounts } from "./lib/basis";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; filterCatalog?: CatalogFilter }>();
 const emit = defineEmits<{ ready: [] }>();
@@ -75,64 +83,24 @@ function submitFilter(filter: string) {
   location.hash = path + (params.size ? "?" + params : "");
 }
 
-const body = shallowRef<Node | Node[]>();
-const headerActions = shallowRef<Node>();
-const breadcrumbs = shallowRef<Node>();
-const sidebar = shallowRef<Node[]>();
-const beforeScorecard = shallowRef<Node[]>();
-const detailClass = shallowRef("");
-const overviewLead = shallowRef<Node[]>();
+// A new route draws the scorecard page afresh: its list scroll, filters and open rows start over.
+const scorecardKey = computed(() => JSON.stringify([cardName.value, props.route.query ?? {}]));
+// A scorecard whose every rule is tool-checked marks its page, so the basis key can step back.
+const detailClass = computed(() => {
+  const counts = basisCounts(cardName.value ? props.data.scorecards[cardName.value].rules : undefined);
+  return counts.judged || !counts.measured ? "" : "allmeasured";
+});
+// A link to something this snapshot lacks, or that the report cannot read, gets a page saying so.
+const missing = computed(() => missingTarget(props.data, props.route));
+const page = computed(() => missing.value ? undefined : VIEW_COMPONENTS[props.route.mode]);
+const notFound = computed(() => missing.value ?? (page.value ? null : "This link could not be read."));
+// The overview draws the group standings between its lead and the rest.
+const overview = computed(() => props.route.mode === "overview" && !missing.value);
 
+// The app moves focus once the page for a route has rendered.
 watchPostEffect(() => {
-  if (filtering.value || filterError.value) return;
-  overviewLead.value = undefined;
-  if (props.route.mode === "overview" && !missingTarget(props.data, props.route)) {
-    const parts = buildOverviewParts(props.data, props.summary);
-    overviewLead.value = parts.lead;
-    body.value = parts.rest;
-    sidebar.value = undefined;
-    emit("ready");
-    return;
-  }
-  const content = buildView(props.data, props.summary, props.route, catalogIds.value);
-  sidebar.value = undefined;
-  if (entity.value) {
-    const heading = content.querySelector(":scope > .ehead");
-    headerActions.value = heading?.querySelector(":scope > .elevel") ?? undefined;
-    breadcrumbs.value = content.querySelector(":scope > .crumb") ?? undefined;
-    breadcrumbs.value?.parentNode?.removeChild(breadcrumbs.value);
-    heading?.remove();
-  } else if (cardName.value && content.matches(".split")) {
-    const [nav, detail] = content.children;
-    const id = props.route.catalogId;
-    if (id) {
-      const evaluated = Object.keys(props.data.scorecards).some(name => props.data.scores[name]?.[id]);
-      const target = evaluated ? ".report-catalog-scores h2" : ".report-catalog-details h2";
-      detail.querySelector(".jumpbar")?.append(el("button", {
-        type: "button",
-        className: "link",
-        textContent: evaluated ? "How this scorecard is evaluated" : "Catalog details",
-        onclick: (event: MouseEvent) => {
-          const button = event.currentTarget as HTMLButtonElement;
-          const heading = button.closest(".view")?.querySelector<HTMLElement>(target);
-          if (!heading) return;
-          heading.tabIndex = -1;
-          heading.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-          heading.focus({ preventScroll: true });
-        },
-      }));
-    }
-    sidebar.value = [...nav.childNodes];
-    beforeScorecard.value = [...detail.querySelectorAll(":scope > .crumb, :scope > .picker")];
-    for (const item of beforeScorecard.value) item.parentNode?.removeChild(item);
-    detail.querySelector(":scope > .head")?.remove();
-    detailClass.value = detail.className;
-    body.value = [...detail.childNodes];
-    emit("ready");
-    return;
-  }
-  body.value = content;
-  emit("ready");
+  void [props.route, props.data, catalogIds.value];
+  if (!filtering.value && !filterError.value) emit("ready");
 });
 
 const displayId = computed(() => entity.value && (props.data.entitySources?.[entity.value.id]?.original ?? entity.value.id));
@@ -161,7 +129,7 @@ const scoredBy = computed(() => {
 <template>
   <EntityPage v-if="entity" :entity="entity" heading="h2" class="view report-entity"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? '#' + catalogEntityPath(data, entity.owner) : undefined">
-    <template #breadcrumbs><ReportContent v-if="breadcrumbs" :build="() => breadcrumbs ?? null" /></template>
+    <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
       <code v-if="displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
@@ -171,13 +139,13 @@ const scoredBy = computed(() => {
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
     </template>
-    <template #header-actions><ReportContent v-if="headerActions" :build="() => headerActions ?? null" /></template>
+    <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" /></template>
     <CatalogLayout :entity-id="entity.id" :kind="entity.kind">
       <template #context>
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
         <CatalogEntityContext :id="entity.id" :data="data" />
       </template>
-      <template #scores><ReportContent v-if="!data.publicCatalog" :build="() => body ?? null" /></template>
+      <template #scores><section v-if="!data.publicCatalog" :key="entity.id"><EntityScores :data="data" :summary="summary" :id="entity.id" /></section></template>
       <template #facts>
         <div ref="facts">
           <ServiceRuntime v-if="service" :data="data" :id="entity.id" :detail="service" />
@@ -191,13 +159,13 @@ const scoredBy = computed(() => {
       </template>
     </CatalogLayout>
   </EntityPage>
-  <div v-else-if="cardName && sidebar" class="view split">
-    <ReportContent as="section" :build="() => sidebar ?? null" />
+  <div v-else-if="cardName" class="view split">
+    <section><ScorecardSidebar :key="scorecardKey" :data="data" :summary="summary" :active="cardName" /></section>
     <section :class="detailClass">
-      <ReportContent :build="() => beforeScorecard ?? null" />
+      <div><ScorecardIntro :key="scorecardKey" :data="data" :summary="summary" :active="cardName" /></div>
       <ScorecardPage :title="title(data, cardName)" heading="h2">
         <template #header-actions><code class="sub">{{ cardName }}</code></template>
-        <ReportContent :build="() => body ?? null" />
+        <div><ScorecardBody :key="scorecardKey" :data="data" :summary="summary" :route="route" :active="cardName" :catalog-id="route.catalogId" /></div>
       </ScorecardPage>
       <MetaCatalogDetails v-if="route.catalogId" :data="data" :summary="summary" :id="route.catalogId" show-scores>
         <template v-if="$slots['entity-tools']" #entity-tools="context">
@@ -217,20 +185,23 @@ const scoredBy = computed(() => {
     </form>
     <p v-if="filtering" role="status">Applying filter…</p>
     <p v-else-if="filterError" role="alert">{{ filterError }}</p>
-    <ReportContent v-else :build="() => body ?? null" />
+    <component :is="page" v-else-if="page" :data="data" :summary="summary" :route="route" :catalog-ids="catalogIds" />
+    <NotFound v-else :message="notFound ?? ''" />
   </div>
   <div v-else-if="route.catalogId" class="view">
-    <ReportContent :build="() => body ?? null" />
+    <component :is="page" v-if="page" :data="data" :summary="summary" :route="route" />
+    <NotFound v-else :message="notFound ?? ''" />
     <MetaCatalogDetails :data="data" :summary="summary" :id="route.catalogId" show-scores>
       <template v-if="$slots['entity-tools']" #entity-tools="context">
         <slot name="entity-tools" v-bind="context" />
       </template>
     </MetaCatalogDetails>
   </div>
-  <div v-else-if="overviewLead" class="view report-overview">
-    <ReportContent :build="() => overviewLead ?? null" />
+  <div v-else-if="overview" class="view report-overview">
+    <OverviewLead :data="data" :summary="summary" />
     <GroupStandings :data="data" :summary="summary" />
-    <ReportContent :build="() => body ?? null" />
+    <OverviewRest :data="data" :summary="summary" />
   </div>
-  <ReportContent v-else class="view" :build="() => body ?? null" />
+  <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" v-bind="route.mode === 'catalog' ? { catalogIds } : {}" /></div>
+  <div v-else class="view"><NotFound :message="notFound ?? ''" /></div>
 </template>

@@ -1,41 +1,22 @@
 import type { ReportData } from "../types";
 import type { Row } from "./summary";
-import { levelOrder, medal, provisionalOf, unassessedOf } from "./bars";
-import { el, enc, link } from "./dom";
-import { kindCount, scorecardSplit } from "./kinds";
-import { known } from "./levels";
+import { levelOrder } from "./bars";
 import { isTop, shortId, title } from "./rings";
 import { LADDER, floorOf, isComparative, rankLevel, ruleTitle } from "./rules";
 import { blockers } from "./status";
 import { unassessedIn } from "./tracks";
-import { fmt, plural } from "./words";
+import { plural } from "./words";
 
 // The first scorecard on a track that can still rise, with the rule most of its lowest entities need.
 // A scorecard's own level name ("ten", "clean") is quoted so it reads as a name, not a stray word.
 // "Ten" is an OpenSSF check id. In a next-step sentence it reads as a stray word, and as a link it is under 24 px wide.
-function ruleWords(name, rule) {
+export function ruleWords(name, rule) {
   var t = ruleTitle(name, rule);
   return t === "Ten" ? "a score of 10" : t;
 }
 
 export function levelName(l) {
   return l === "none" || l === "not scored" || LADDER.indexOf(l) >= 0 ? l : "“" + l + "”";
-}
-
-// One summary of a scorecard row wherever a list shows it: scope, share at its own top level, and the
-// levels that may not hold, so a list never reads better than the scorecard's page.
-export function scCaption(D: ReportData, r, split?) {
-  const fullKind = split && r.total === D.catalog[r.sc.kind]?.length;
-  var head = (r.sc.kind ? kindCount(D, r.sc.kind, r.total) + (fullKind ? scorecardSplit(D, r.sc.kind) : "") : plural(r.total, "entity", "entities")) + (r.total > r.scored ? ", " + fmt(r.total - r.scored) + " not in scope" : "");
-  var prov = provisionalOf(D, r.name);
-  var unj = unassessedOf(D, r.name);
-  var idle = idleLowestMark(D, r.name);
-  return [
-    head + (r.scored ? " · " + r.topShare + "% at the top level (" + levelName(r.top || "top") + ")" : " · not scored yet"),
-    prov ? el("span", { className: "provisional", title: "Their levels hold only if the checks not run in this build pass; drawn dotted in the bar", textContent: " · " + fmt(prov) + " provisional (checks not run)" }) : null,
-    unj ? el("span", { className: "unjudged-n", title: "No agent has assessed them yet, so their agent-judged rules pass or fail for want of anything to read; drawn hatched in the bar", textContent: " · " + fmt(unj) + " not assessed by an agent (hatched)" }) : null,
-    idle ? el("span", { textContent: " · " + idle }) : null,
-  ];
 }
 
 // The weakest scorecard on a track, when it sits more than one level below its top.
@@ -87,91 +68,27 @@ export function nextMedal(D: ReportData, cards) {
 }
 
 // A decision file's basename is an id. The next step leads with what it is; the filename follows in small type.
-function entityLead(id) {
+export function entityLead(id) {
   var file = shortId(id);
   if (/^D0[0-9A-Z]{8,}\.md$/.test(file)) return { label: "Decision record", file: file };
   return { label: file, file: null };
 }
 
-// The entities sitting at `level` on a scorecard, named when a reader can hold the list (three or fewer).
-function namedAt(D: ReportData, name, level) {
+// The entities sitting at `level` on a scorecard, when a reader can hold the list (three or fewer).
+export function namedAtIds(D: ReportData, name, level): string[] | null {
   var ids = Object.keys((D.scores || {})[name] || {})
     .filter(function (id) {
       return D.scores[name][id].level === level;
     })
     .sort();
-  if (!ids.length || ids.length > 3) return null;
-  var bits: (HTMLElement | string)[] = [];
-  ids.forEach(function (id, i) {
-    if (i) bits.push(i === ids.length - 1 ? " and " : ", ");
-    var lead = entityLead(id);
-    bits.push(link("entity/" + enc(id), "", lead.label));
-    if (lead.file) bits.push(el("small", { className: "sub", textContent: " (" + lead.file + ")" }));
-  });
-  return bits;
+  return ids.length && ids.length <= 3 ? ids : null;
 }
 
-// A track's next step is the one that moves its percentage most; the next medal on its weakest
-// scorecard follows, with its gain stated, because a step below a scorecard's top level adds nothing.
-// The basis badge stays off this sentence: it belongs on the rule, and in the sentence it splits the
-// rule from the verb.
-export function nextMedalEl(D: ReportData, cards, label?, why?) {
-  var nm = nextMedal(D, cards);
-  var tracked = Object.keys(D.tracks || {}).length > 0;
-  var movers = tracked ? ringMovers(D, cards) : [];
-  var verified = movers.find(function (m) {
-    return !m.waits;
-  });
-  var unverified = movers.find(function (m) {
-    return m.waits && (!verified || m.gain > verified.gain);
-  });
-  if (!nm && !verified) return null;
-  var medalBody = function () {
-    if (!nm) return [];
-    var card = link("scorecard/" + enc(nm.name), "", title(D, nm.name));
-    var rule = nm.rule ? [link("rule/" + enc(nm.name) + "/" + enc(nm.rule), "", ruleWords(nm.name, nm.rule))] : [];
-    var named = nm.rule && nm.n === nm.low ? namedAt(D, nm.name, nm.floor) : null;
-    var entities = plural(nm.low, "entity", "entities") + " at " + nm.floor;
-    if (named) return [...named, " on ", card, nm.low === 1 ? " needs " : " need ", ...rule, "."];
-    return nm.rule && nm.n === nm.low
-      ? [entities + " on ", card, nm.low === 1 ? " needs " : " need ", ...rule, "."]
-      : ["lift " + entities + " to " + nm.up + " on ", card, ...(nm.rule ? [". " + nm.n + (nm.n === 1 ? " needs " : " need "), ...rule, " first."] : ["."])];
-  };
-  var top = nm ? (((D.scorecards || {})[nm.name] || {}).levels || []).slice(-1)[0] : "";
-  var medalAtTop = nm ? isTop(D, nm.name, nm.up) : false;
-  var medalNote = !nm ? "" : medalAtTop ? " That is its top level." : " Its top level is " + top + (tracked ? ", so this adds no points to the track's percentage until they reach it." : ".");
-  var leadVerified = !!(verified && !(medalAtTop && verified.r.name === nm?.name));
-  var extras = [
-    leadVerified && nm ? el("div", { className: "sub mover" }, el("b", { textContent: "Next medal: " }), ...medalBody(), medalNote) : null,
-    unverified ? moverEl(D, unverified) : null,
-  ].filter(Boolean);
-  var more = extras.length ? el("details", { className: "sub", style: "margin-top:6px" }, el("summary", { textContent: "Other steps" }), ...extras) : null;
-  if (leadVerified && verified) {
-    return el(
-      "div",
-      { className: "nextmedal" },
-      el("b", { textContent: label || "Next: " }),
-      ...moverBody(D, verified),
-      why ? el("span", { className: "sub" }, why) : null,
-      more,
-    );
-  }
-  if (!nm) return null;
-  return el(
-    "div",
-    { className: "nextmedal" },
-    el("b", { textContent: label || "Next medal: " }),
-    ...medalBody(),
-    el("span", { className: "sub" }, medalNote + (why || "")),
-    more,
-  );
-}
-
-type Mover = { r: Row; n: number; below: string; top: string; gain: number; rule: [string, number] | undefined; waits: [string, number] | false | undefined };
+export type Mover = { r: Row; n: number; below: string; top: string; gain: number; rule: [string, number] | undefined; waits: [string, number] | false | undefined };
 
 // Steps that raise a track's ring, largest first: lifting a scorecard's entities one level below its
 // top to the top, since the ring averages each scorecard's share at its top level.
-function ringMovers(D: ReportData, cards): Mover[] {
+export function ringMovers(D: ReportData, cards): Mover[] {
   var rows: Row[] = cards
     .map(function (c) {
       return c.row;
@@ -218,7 +135,7 @@ function ringMovers(D: ReportData, cards): Mover[] {
   });
 }
 
-function points(g: number) {
+export function points(g: number) {
   var p = Math.round(g);
   return p + (p === 1 ? " point" : " points");
 }
@@ -233,52 +150,8 @@ export function verifiedMover(D: ReportData, cards): Mover | null {
   );
 }
 
-export function moverBits(D: ReportData, b: Mover) {
-  return moverBody(D, b);
-}
-
-function moverBody(D: ReportData, b: Mover) {
-  var rule = b.rule;
-  var entities = plural(b.n, "entity", "entities") + " at " + levelName(b.below);
-  var card = link("scorecard/" + enc(b.r.name), "", title(D, b.r.name));
-  var ruleEl = rule ? [link("rule/" + enc(b.r.name) + "/" + enc(rule[0]), "", ruleWords(b.r.name, rule[0]))] : [];
-  var named = rule && rule[1] === b.n ? namedAt(D, b.r.name, b.below) : null;
-  var gain = " The track gains about " + points(b.gain) + " on this track's ring.";
-  // Naming the entities dropped the count, so a reader had to open the campaign to learn how many.
-  var kind = ((D.scorecards || {})[b.r.name] || {}).kind;
-  var count = kind ? kindCount(D, kind, b.n) : plural(b.n, "entity", "entities");
-  if (named) return [count + ", ", ...named, ", on ", card, b.n === 1 ? " needs " : " need ", ...ruleEl, ".", gain];
-  return [
-    ...(rule && rule[1] === b.n
-      ? [entities + " on ", card, b.n === 1 ? " needs " : " need ", ...ruleEl, "."]
-      : ["Lift " + entities + " to " + levelName(b.top) + " on ", card, ...(rule ? [". " + rule[1] + (rule[1] === 1 ? " needs " : " need "), ...ruleEl, " first."] : ["."])]),
-    gain,
-  ];
-}
-
-function moverEl(D: ReportData, b: Mover) {
-  var waits = b.waits as [string, number];
-  var card = link("scorecard/" + enc(b.r.name), "", title(D, b.r.name));
-  return el(
-    "div",
-    { className: "sub mover" },
-    el("b", { textContent: "Unverified, run a check first: " }),
-    plural(b.n, "entity", "entities") + " at " + levelName(b.below) + " on ",
-    card,
-    " may already meet " + levelName(b.top) + ", but its check ",
-    link("rule/" + enc(b.r.name) + "/" + enc(waits[0]), "", ruleWords(b.r.name, waits[0])),
-    " was not run in this build, so the gain is unknown until it runs.",
-  );
-}
-
 export function ownerName(o) {
   return String(o || "").replace(/^(group|user):/, "");
-}
-
-// A standard capped at its top level is unblocked by whoever owns it adding the next level.
-export function stuckNote(D: ReportData, name, next) {
-  var owner = ownerName(((D.scorecards || {})[name] || {}).owner);
-  return el("span", { className: "sub" }, " needs a " + next + " level defined" + (owner ? " by its owner, " + owner : "") + ": ", link("scorecard/" + enc(name), "", "see its levels →"));
 }
 
 // Campaigns measure progress to a target, so they get a bar with a target tick; rings are kept for
@@ -292,70 +165,6 @@ export function goalWords(each) {
     plural(each.length, "scorecard") +
     " at target"
   );
-}
-
-export function goalBar(state, pct, target, big, each?) {
-  var empty = state === "empty";
-  var parts = (each || []).some(p => p.rated > 0) ? each.length : 0;
-  var met = (each || []).filter(function (p) {
-    return p.met;
-  }).length;
-  var g = el(
-    "div",
-    { className: "cprog" + (big ? " big" : "") + (state === "on" || (empty && parts && met === parts) ? " on" : "") },
-    el("b", { textContent: empty ? (parts ? met + " of " + parts + (big ? " scorecards" : "") : "—") : pct + "%" }),
-    empty ? null : el("div", { className: "gb" }, el("span", { style: "width:" + Math.max(0, Math.min(100, pct)) + "%" }), el("i", { style: "left:calc(" + target + "% - 1px)" })),
-    el("small", { textContent: empty ? (parts ? (met === parts ? "at target" : "target " + target + "%") : "not scored yet") : "target " + target + "%" }),
-  );
-  g.setAttribute("role", "img");
-  g.setAttribute("aria-label", empty ? (parts ? met + " of " + plural(parts, "scorecard") + (met === parts ? " at the target of " : " toward the target of ") + target + "%, each scored on its own" : "not scored yet") : pct + "% of entities meet the goal; target " + target + "%");
-  return g;
-}
-
-// hollowPct is the part of pct that passes only because no agent has assessed it; it is hatched.
-// Pass, fail, not run and not assessed, each a segment, so the four counts are the whole bar.
-export function checkBar(parts: { cls: string; n: number }[], label) {
-  var total = parts.reduce(function (s, p) {
-    return s + p.n;
-  }, 0) || 1;
-  var g = el(
-    "div",
-    { className: "kpi-bar parts" },
-    ...parts.filter(function (p) { return p.n > 0; }).map(function (p) {
-      return el("span", { className: p.cls, style: "width:" + (100 * p.n) / total + "%" });
-    }),
-  );
-  g.setAttribute("role", "img");
-  g.setAttribute("aria-label", label);
-  return g;
-}
-
-export function kpiBar(pct, label, short?, hollowPct?) {
-  var clamp = function (v) {
-    return Math.max(0, Math.min(100, v || 0));
-  };
-  var g = el(
-    "div",
-    { className: "kpi-bar" + (short ? " short" : "") },
-    el("span", { style: "width:" + clamp(pct - (hollowPct || 0)) + "%" }),
-    hollowPct ? el("span", { className: "hollow", style: "width:" + clamp(hollowPct) + "%" }) : null,
-  );
-  g.setAttribute("role", "img");
-  g.setAttribute("aria-label", label);
-  return g;
-}
-
-export function kpiPips(on, total, label) {
-  var g = el(
-    "div",
-    { className: "kpi-pips" },
-    ...Array.from({ length: Math.min(total, 12) }, function (_, i) {
-      return el("span", { className: i < on ? "on" : "" });
-    }),
-  );
-  g.setAttribute("role", "img");
-  g.setAttribute("aria-label", label);
-  return g;
 }
 
 export function nextLevel(sc, level) {

@@ -7,14 +7,14 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { roleForEntity, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
 import CatalogEntityContext from "./CatalogEntityContext.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
-import ReportContent from "./ReportContent.vue";
 import { entitySource } from "./lib/federation";
 import { kindTitle } from "./lib/kind-title";
 import { title } from "./lib/rings";
 import { catalogEntityPath } from "./lib/routes";
 import type { Summary } from "./lib/summary";
-import { buildView } from "./report-view";
 import type { CatalogReport } from "./types";
+import EntityLevel from "./views/EntityLevel.vue";
+import EntityScores from "./views/EntityScores.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; showScores?: boolean }>();
 const kind = computed(() => props.summary.kindOf[props.id]);
@@ -33,14 +33,6 @@ function roleOf(name: string): StandardRole | null {
 }
 const entityRole = computed(() => (kind.value === "Scorecard" || kind.value === "Rule") ? roleForEntity(props.data, props.id) : null);
 const metaScores = computed(() => scores.value.some(name => roleOf(name) === "meta"));
-function scoringDetails() {
-  const content = buildView(props.data, props.summary, { mode: "entity", id: props.id });
-  content.querySelector(":scope > .crumb")?.remove();
-  const heading = content.querySelector(":scope > .ehead");
-  const level = heading?.querySelector(":scope > .elevel");
-  if (heading) heading.replaceWith(...(level ? [level] : []));
-  return content;
-}
 </script>
 
 <template>
@@ -74,7 +66,7 @@ function scoringDetails() {
       </ul>
       <details :key="id" class="report-catalog-disclosure">
         <summary>Show rule results</summary>
-        <ReportContent :build="scoringDetails" />
+        <section><EntityLevel :data="data" :summary="summary" :id="id" /><EntityScores :data="data" :summary="summary" :id="id" /></section>
       </details>
     </SectionCard>
     <details v-if="hasFields || hasRelations" :key="id" class="seikika-section report-catalog-disclosure">

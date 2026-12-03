@@ -19,7 +19,6 @@ import { ruleTitles } from "./lib/rules";
 import { campaignNamesSorted, summarize } from "./lib/summary";
 import { tracksSorted } from "./lib/tracks";
 import { fmt, plural } from "./lib/words";
-import ReportContent from "./ReportContent.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
 import FederationExplorer from "./FederationExplorer.vue";
