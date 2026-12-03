@@ -475,13 +475,20 @@ fn definitions_json(out: &mut Value, b: &Built, m: &Manifest) {
             .map_or(Value::Null, |c| c.package.clone().into())
     };
     out["kinds"] = kinds_json(m);
+    if let Some(display) = &m.display {
+        out["display"] = json!(display);
+    }
     out["extensions"] = m
         .kind_extensions
         .iter()
         .map(|e| {
-            json!({"kind": e.kind, "namespace": e.namespace, "owner": e.owner,
+            let mut x = json!({"kind": e.kind, "namespace": e.namespace, "owner": e.owner,
                    "fields": e.fields.keys().collect::<Vec<_>>(),
-                   "package": package_of(1, &e.namespace)})
+                   "package": package_of(1, &e.namespace)});
+            if let Some(display) = &e.display {
+                x["display"] = json!(display);
+            }
+            x
         })
         .collect();
     out["scorecards"] = m
@@ -491,7 +498,7 @@ fn definitions_json(out: &mut Value, b: &Built, m: &Manifest) {
             let rules: Vec<Value> = c
                 .rules
                 .iter()
-                .map(|r| json!({"name": r.name, "level": r.level}))
+                .map(|r| json!({"name": r.name, "level": r.level, "fix": r.fix}))
                 .collect();
             json!({"name": c.name, "kind": c.kind, "owner": c.owner, "levels": c.levels,
                    "title": c.title, "rules": rules, "package": package_of(2, &c.name)})
@@ -660,8 +667,8 @@ impl<'a> Composer<'a> {
         let mut catalog: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
         let mut conflicts = Vec::new();
         for (source, m, d) in self.valid() {
-            for (id, e) in &d.entities {
-                let id = self.canonical(source, &e.kind, id);
+            for (own_id, e) in &d.entities {
+                let id = self.canonical(source, &e.kind, own_id);
                 let namespaces: BTreeSet<String> = m
                     .kinds
                     .iter()
@@ -679,6 +686,10 @@ impl<'a> Composer<'a> {
                     list.push(label(source).into());
                 }
                 slot["kinds"][label(source)] = e.kind.clone().into();
+                // An aliased record keeps its own id, so readers can find it in its source.
+                if *own_id != id {
+                    slot["ids"][label(source)] = own_id.clone().into();
+                }
                 let mut fields = slot["fields"].as_object().cloned().unwrap_or_default();
                 let mut provenance = slot["provenance"].as_object().cloned().unwrap_or_default();
                 let mut local = Vec::new();
@@ -860,6 +871,46 @@ fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
         "conflicts": conflicts,
         "scores": c.scores(),
     })
+}
+
+/// Run a scenario as a viewer who may not see the `hidden` portals. Those portals, and every
+/// portal composed through them, are removed before anything is built, so no count, term meaning,
+/// finding or score is computed from them. Catalog and term aliases that name a removed source go
+/// too, and so do the assertions, which describe the whole organization.
+pub fn evaluate_visible(s: &Scenario, hidden: &BTreeSet<String>) -> Value {
+    if hidden.is_empty() {
+        return evaluate(s);
+    }
+    let through_hidden = |key: &str| {
+        let mut at = Some(key);
+        while let Some(k) = at {
+            if hidden.contains(k) {
+                return true;
+            }
+            at = s.portals.get(k).and_then(|p| p.parent.as_deref());
+        }
+        false
+    };
+    let removed: BTreeSet<&str> = s
+        .portals
+        .keys()
+        .map(String::as_str)
+        .filter(|k| through_hidden(k))
+        .collect();
+    let gone = |path: &str| path.split('/').any(|segment| removed.contains(segment));
+    let mut visible = s.clone();
+    visible.portals.retain(|k, _| !removed.contains(k.as_str()));
+    visible.assertions.clear();
+    for p in visible.portals.values_mut() {
+        p.aliases.retain(|a| !gone(&a.source));
+        for t in p.terms.values_mut() {
+            t.aliases.retain(|source, _| !gone(source));
+        }
+    }
+    let mut out = evaluate(&visible);
+    // Readers of the result know which portals it leaves out (`seikika_api::view::federated`).
+    out["hidden"] = hidden.iter().cloned().collect::<Vec<_>>().into();
+    out
 }
 
 /// Run a scenario: build every portal, compose every parent's view, evaluate assertions. With

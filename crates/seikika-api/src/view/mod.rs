@@ -8,6 +8,7 @@
 //! view as the caller may see it.
 
 pub mod expressions;
+pub mod federated;
 mod markdown;
 pub mod next;
 

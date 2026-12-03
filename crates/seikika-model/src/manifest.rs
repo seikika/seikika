@@ -55,6 +55,9 @@ pub struct Manifest {
     pub mcp: Option<Value>,
     #[serde(default)]
     pub tests: Vec<String>,
+    /// How this portal arranges federated pages: namespace order and focus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<PortalDisplay>,
     /// Fields other owners add to a kind under their namespace. Already folded into `kinds`; kept
     /// to describe who owns what. Not serialized, so a serialized manifest never folds twice.
     #[serde(default, skip_serializing)]
@@ -95,6 +98,45 @@ pub struct KindExtension {
     /// The extension's fields, without the namespace.
     #[serde(default)]
     pub fields: BTreeMap<String, Field>,
+    /// How the namespace reads on an entity's page. It may name only the extension's own fields
+    /// (entity-pages.md §8.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<ExtensionDisplay>,
+}
+
+/// A namespace's card on an entity page: its title and the facts it features.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExtensionDisplay {
+    /// The card's title; the namespace when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The extension's fields to feature, by their names without the namespace.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub facts: Vec<DisplayFact>,
+}
+
+/// The viewing portal's arrangement of federated pages: it orders and hides what other owners
+/// define, and never redefines it (entity-pages.md §8.2).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PortalDisplay {
+    /// The namespace this portal is about: its card comes first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<String>,
+    /// The order of namespace cards, and the namespaces left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespaces: Option<NamespaceOrder>,
+}
+
+/// `display.namespaces`: namespace cards in this order, then the rest; `hide` leaves some out.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NamespaceOrder {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hide: Vec<String>,
 }
 
 /// `federation:` (docs/design/federated-actions.md §5).

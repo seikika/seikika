@@ -30,6 +30,9 @@ const journey = (order, folded = []) => async (page) => {
   assert.deepEqual(ids.filter(id => order.includes(id)), order, `journey sections in order: ${ids.join(", ")}`);
   assert.deepEqual(sections.filter(s => s.folded).map(s => s.id), folded, "collapsed sections fold");
 };
+const namespaces = (page) => page.locator(".namespace-card").evaluateAll(nodes => nodes.map(n => n.dataset.namespace));
+const portals = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+const federationPages = JSON.parse(readFileSync(new URL("../fixtures/federation-pages.json", import.meta.url), "utf8"));
 const contracts = {
   "pages-seikika-for-seikika--entity": async (page) => {
     await journey(["what", "good", "better", "hotspots", "relate", "code"], [])(page);
@@ -57,6 +60,48 @@ const contracts = {
     assert.deepEqual(placed.slots, ["what", "good", "better", "hotspots", "relate", "code", "act", "fields"], "one slot per section, in order");
     assert.ok(placed.assigned.length >= 5, `sections are slotted: ${JSON.stringify(placed.assigned)}`);
     for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
+  },
+  // Federated pages (entity-pages.md §8.1): what each level of federation must tell its reader.
+  "pages-federation--leaf-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.deepEqual(await namespaces(page), ["design", "ci"], "commerce's namespaces.order");
+    await page.getByText("(bar set by group:ci-platform)").first().waitFor();
+  },
+  "pages-federation--horizontal-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.equal((await namespaces(page))[0], "ci", "ci-platform's focus comes first");
+  },
+  "pages-federation--parent-view": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    assert.deepEqual(await portals(page, ".entity-sources li"), ["enterprise", "ci-platform", "commerce", "design-system"]);
+    await page.getByText("Every source that measures it gives the same level.").waitFor();
+    await page.getByText("term steward").first().waitFor();
+  },
+  "pages-federation--aliased-kind": async (page) => {
+    await page.getByText("kumo calls it a Workload.").waitFor();
+    await page.locator('.facet[data-portal="kumo"]').waitFor();
+    await page.locator('.entity-findings [data-code="term.steward"]').waitFor();
+    await page.getByText("reported by team kumo").first().waitFor();
+  },
+  "pages-federation--distinct-terms": async (page) => {
+    await page.getByText(/This is ui-kit's Component\./).waitFor();
+    await page.locator('.entity-findings [data-code="term.near"]').waitFor();
+  },
+  // Structural, not a text search: the design-system scorecard shares its name with the hidden portal.
+  "pages-federation--restricted-viewer": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    const named = await page.locator("[data-portal]").evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+    assert.ok(!named.includes("design-system"), `no source names the hidden portal: ${named.join(", ")}`);
+  },
+  "pages-federation--every-page": async (page) => {
+    const expected = Object.values(federationPages).flatMap(portals => Object.values(portals))
+      .reduce((n, report) => n + Object.keys(report.views).length, 0);
+    await page.locator(".federated-page").first().waitFor();
+    const pages = await page.locator(".federated-page").evaluateAll(nodes => nodes.map(n => ({
+      page: n.dataset.page, sections: n.querySelectorAll("[data-section]").length, errors: n.querySelectorAll(".block-error").length,
+    })));
+    assert.equal(pages.length, expected, "a page per listed entity");
+    assert.deepEqual(pages.filter(p => !p.sections || p.errors).map(p => p.page), [], "every page has sections and no block error");
   },
   "start-here--review-map": async (page) => {
     const journeys = page.getByRole("navigation", { name: "Review journeys" });
