@@ -88,16 +88,8 @@ impl Checker {
         };
         self.components(federation);
         for (key, source) in &federation.report_sources {
-            if source
-                .path
-                .split('/')
-                .any(|part| matches!(part, "." | ".."))
-            {
-                self.push(
-                    "path",
-                    format!("/federation/reportSources/{}/path", key.replace('/', "~1")),
-                    "use a file path relative to the portal directory without . or ..".into(),
-                );
+            for (code, path, message) in crate::sources::check(key, source) {
+                self.push(code, path, message);
             }
         }
         let mut from = BTreeSet::new();

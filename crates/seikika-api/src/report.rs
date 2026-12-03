@@ -4,7 +4,6 @@ use crate::access::{Caller, Visibility, facet_needs, redacted, score_facet};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::{
-    Json,
     extract::{Query, State},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
@@ -13,15 +12,17 @@ use seikika_derive::{Derived, judged};
 use seikika_model::Manifest;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use sha2::Digest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod etag;
 mod publications;
 mod source_tree;
 use source_tree::child_report;
 pub mod rebellion;
 mod rebellion_metrics;
-pub use publications::ReportPublications;
+pub use publications::{ReportPublications, Viewer};
 
 /// Whether this score belongs to a comparison peer instead of the subject.
 pub fn is_peer(d: &Derived, card: &str, id: &str) -> bool {
@@ -321,7 +322,15 @@ pub fn snapshot_with_publications(
     publications: &ReportPublications,
 ) -> Value {
     let children = published_children(m, d, audience, publications);
-    compose_snapshot(m, d, starts, audience, publications, children)
+    compose_snapshot(
+        m,
+        d,
+        starts,
+        audience,
+        publications,
+        children,
+        Compose::default(),
+    )
 }
 
 /// Compose an offline report from the current evaluation and its reviewed local components.
@@ -345,7 +354,15 @@ pub fn component_snapshot(
         remove_child_actions(&mut component["report"]);
         children.push(component);
     }
-    Ok(compose_snapshot(m, d, starts, None, publications, children))
+    Ok(compose_snapshot(
+        m,
+        d,
+        starts,
+        None,
+        publications,
+        children,
+        Compose::default(),
+    ))
 }
 
 fn published_children(
@@ -355,8 +372,30 @@ fn published_children(
     publications: &ReportPublications,
 ) -> Vec<Value> {
     let mut children = children(m, d, audience);
-    publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
+    publications.append(&mut children, &viewer_of(audience), publications::now());
     children
+}
+
+/// Who reads, as the federation sources' audiences see it.
+fn viewer_of<'a>(audience: Option<&'a Audience<'_>>) -> Viewer<'a> {
+    audience.map_or_else(Viewer::default, |a| Viewer {
+        guest: a.guest,
+        admin: a.admin,
+        signed_in: a.subject.is_some(),
+        groups: Some(&a.groups),
+    })
+}
+
+/// The report's own decisions section and the rollup of every decision below it.
+type Decided = (Option<Value>, Option<Value>);
+
+/// How a live read composes its report beyond what an offline one does.
+#[derive(Default)]
+struct Compose {
+    /// Decisions already worked out for this read (for its ETag), rather than read again.
+    decided: Option<Decided>,
+    /// Each child as its entry and publication block, without its report.
+    summary: bool,
 }
 
 fn compose_snapshot(
@@ -365,7 +404,8 @@ fn compose_snapshot(
     starts: &Map<String, Value>,
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
-    children: Vec<Value>,
+    mut children: Vec<Value>,
+    compose: Compose,
 ) -> Value {
     let filtered = audience.map(|a| restrict(m, d, a));
     let collection = d;
@@ -375,34 +415,7 @@ fn compose_snapshot(
         .get("reportNamespace")
         .and_then(Value::as_str)
         .unwrap_or(&m.portal.name);
-    let tracks: Map<String, Value> = m
-        .tracks
-        .iter()
-        .map(|t| {
-            (
-                t.name.clone(),
-                json!({
-                    "title": t.title,
-                    "owner": t.owner,
-                    "description": t.description.as_deref().map(str::trim),
-                    "links": t.links
-                }),
-            )
-        })
-        .collect();
     let catalog = report_catalog(d);
-    let kind_groups: Vec<Value> = m
-        .kind_groups
-        .iter()
-        .map(|g| {
-            json!({
-                "name": g.name,
-                "title": g.title,
-                "description": g.description.as_deref().map(str::trim),
-                "kinds": g.kinds
-            })
-        })
-        .collect();
     let catalog_aliases = visible_aliases(m, &catalog, &children);
     let mut report = json!({
         "portal": m.portal.title.as_deref().unwrap_or(&m.portal.name),
@@ -415,8 +428,8 @@ fn compose_snapshot(
         "actions": if audience.is_some_and(|a| a.guest) { Vec::new() } else { actions(m, collection, d, audience) },
         "catalogAliases": catalog_aliases,
         "kinds": kind_defs(m),
-        "kindGroups": kind_groups,
-        "tracks": tracks,
+        "kindGroups": kind_group_defs(m),
+        "tracks": track_defs(m),
         "campaigns": campaign_defs(m, d, starts),
         "scorecards": scorecard_defs(m),
         "scores": own_scores(d),
@@ -426,22 +439,82 @@ fn compose_snapshot(
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
     });
+    let (local, summary) = compose.decided.unwrap_or_else(|| {
+        let as_of = rebellion::now();
+        let local = local_decisions(m, d, audience, publications, as_of);
+        let summary = rebellion_metrics::rollup(local.as_ref(), &children, as_of);
+        (local, summary)
+    });
+    if let Some(local) = local {
+        report["rebellion"] = local;
+    }
+    if let Some(summary) = summary {
+        report["rebellionSummary"] = summary;
+    }
+    if compose.summary {
+        children.iter_mut().for_each(summarize);
+    }
     report["children"] = Value::Array(children);
-    add_decisions(&mut report, m, d, audience, publications);
     source_tree::compact(&mut report);
     report
 }
 
-fn add_decisions(
-    report: &mut Value,
+/// The manifest's tracks, by name, as the report shows them.
+fn track_defs(m: &Manifest) -> Map<String, Value> {
+    m.tracks
+        .iter()
+        .map(|t| {
+            (
+                t.name.clone(),
+                json!({
+                    "title": t.title,
+                    "owner": t.owner,
+                    "description": t.description.as_deref().map(str::trim),
+                    "links": t.links
+                }),
+            )
+        })
+        .collect()
+}
+
+/// The manifest's kind groups, in order, as the report shows them.
+fn kind_group_defs(m: &Manifest) -> Vec<Value> {
+    m.kind_groups
+        .iter()
+        .map(|g| {
+            json!({
+                "name": g.name,
+                "title": g.title,
+                "description": g.description.as_deref().map(str::trim),
+                "kinds": g.kinds
+            })
+        })
+        .collect()
+}
+
+/// A child entry with its report reduced to who published it and how fresh it is; the full
+/// report is one read away (`/v1/views/report/children/{key}`).
+fn summarize(child: &mut Value) {
+    if let Some(Value::Object(mut report)) = child.as_object_mut().and_then(|c| c.remove("report"))
+    {
+        let keep = ["portal", "portalName", "snapshot", "publication"];
+        report.retain(|field, _| keep.contains(&field.as_str()));
+        child["summary"] = Value::Object(report);
+    }
+}
+
+/// This portal's own decisions as this audience may see them, as of `as_of`.
+fn local_decisions(
     m: &Manifest,
     d: &Derived,
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
-) {
-    let as_of = rebellion::now();
-    let local = publications.root.as_ref().and_then(|root| {
-        match rebellion::LocalDecisions::load(root, as_of) {
+    as_of: u64,
+) -> Option<Value> {
+    publications
+        .root
+        .as_ref()
+        .and_then(|root| match rebellion::LocalDecisions::load(root, as_of) {
             Ok(decisions) => decisions.publication_for(d, m, |assignment, binding| {
                 audience.is_none_or(|a| {
                     let scope = &assignment.binding.scope;
@@ -462,19 +535,7 @@ fn add_decisions(
                 tracing::warn!(error = %e, "local standard decisions unavailable");
                 Some(json!({"error":"Standard decisions unavailable"}))
             }
-        }
-    });
-    let summary = rebellion_metrics::rollup(
-        local.as_ref(),
-        report["children"].as_array().map_or(&[], Vec::as_slice),
-        as_of,
-    );
-    if let Some(local) = local {
-        report["rebellion"] = local;
-    }
-    if let Some(summary) = summary {
-        report["rebellionSummary"] = summary;
-    }
+        })
 }
 
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
@@ -575,6 +636,8 @@ pub struct Audience<'a> {
     admin: bool,
     guest: bool,
     entities: BTreeMap<&'a str, Visibility>,
+    /// Groups named by report-source audiences that the viewer is a member of.
+    groups: BTreeSet<String>,
 }
 
 impl Audience<'_> {
@@ -998,6 +1061,10 @@ fn federation_problem(
 pub(crate) struct ReportQuery {
     #[serde(default)]
     partial: bool,
+    /// `full` (the default) nests each child's report; `summary` gives each child's entry and
+    /// publication block, with the report one read away at `children/{key}`.
+    #[serde(default)]
+    children: Option<String>,
 }
 
 /// The signed-in report, with read permissions applied before publishing any JSON.
@@ -1017,36 +1084,116 @@ pub(crate) async fn view(
             "no snapshot yet",
         );
     };
+    let summary = match query.children.as_deref() {
+        None | Some("full") => false,
+        Some("summary") => true,
+        Some(_) => {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                "bad-request",
+                "children is full or summary",
+            );
+        }
+    };
     let federation = federation_problem(&state, published.input_version, None);
     if !query.partial
         && let Some((status, code, detail)) = federation
     {
         return problem(status, code, detail);
     }
+    let audience = match signed_in_audience(&state, &caller, &published).await {
+        Ok(audience) => audience,
+        Err(response) => return response,
+    };
+    live_report(
+        &state,
+        &published,
+        &audience,
+        Some(&caller),
+        federation,
+        headers.get(header::IF_NONE_MATCH),
+        summary,
+    )
+}
+
+/// One child of the signed-in report, with its full report: what a summary read leaves out.
+pub(crate) async fn view_child(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Path(key): axum::extract::Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let caller = match state.caller(&headers).await {
+        Ok(caller) => caller,
+        Err(response) => return response,
+    };
+    let Some(published) = state.snapshot() else {
+        return problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "starting",
+            "no snapshot yet",
+        );
+    };
+    let audience = match signed_in_audience(&state, &caller, &published).await {
+        Ok(audience) => audience,
+        Err(response) => return response,
+    };
+    let viewer = viewer_of(Some(&audience));
+    let entry = state
+        .report_publications
+        .visible_entry(&key, &viewer, publications::now())
+        .or_else(|| {
+            children(&state.manifest, &published.derived, Some(&audience))
+                .into_iter()
+                .find(|child| child["key"] == key.as_str())
+        });
+    let Some(entry) = entry else {
+        return problem(StatusCode::NOT_FOUND, "not-found", "no such child");
+    };
+    let body = entry.to_string();
+    let etag = format!(
+        "\"{}\"",
+        sha2::Sha256::digest(body.as_bytes())
+            .iter()
+            .take(16)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    let cache = [
+        (header::CACHE_CONTROL, "private, no-store".to_owned()),
+        (header::ETAG, etag.clone()),
+    ];
+    if headers
+        .get(header::IF_NONE_MATCH)
+        .is_some_and(|v| v.as_bytes() == etag.as_bytes())
+    {
+        return (StatusCode::NOT_MODIFIED, cache).into_response();
+    }
+    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+/// What a signed-in caller may see of this snapshot, and which source audiences they are in.
+async fn signed_in_audience<'a>(
+    state: &AppState,
+    caller: &'a Caller,
+    published: &'a Published,
+) -> Result<Audience<'a>, Response> {
     let ids: Vec<_> = published
         .derived
         .entities
         .keys()
         .map(String::as_str)
         .collect();
-    let access = match state.visibility(&caller, &ids).await {
-        Ok(access) => access,
-        Err(response) => return response,
-    };
-    let audience = Audience {
+    let access = state.visibility(caller, &ids).await?;
+    let groups = state
+        .member_groups(caller, &state.report_publications.audience_groups())
+        .await?;
+    Ok(Audience {
         subject: Some(&caller.subject),
         admin: caller.admin,
         guest: false,
+        groups,
         entities: ids.into_iter().zip(access).collect(),
-    };
-    live_report(
-        &state.manifest,
-        &published,
-        &audience,
-        Some(&caller),
-        federation,
-        &state.report_publications,
-    )
+    })
 }
 
 pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
@@ -1065,6 +1212,7 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
         subject: None,
         admin: false,
         guest: true,
+        groups: BTreeSet::new(),
         entities: published
             .derived
             .entities
@@ -1083,12 +1231,7 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
     };
     let federation = federation_problem(state, published.input_version, Some(&sources));
     Some(live_report(
-        &state.manifest,
-        &published,
-        &audience,
-        None,
-        federation,
-        &state.report_publications,
+        state, &published, &audience, None, federation, None, false,
     ))
 }
 
@@ -1132,6 +1275,7 @@ pub(crate) fn guest_service_entity(
         subject: None,
         admin: false,
         guest: true,
+        groups: BTreeSet::new(),
         entities: BTreeMap::new(),
     };
     let kind = manifest
@@ -1145,21 +1289,56 @@ pub(crate) fn guest_service_entity(
 type FederationProblem = (StatusCode, &'static str, &'static str);
 
 fn live_report(
-    manifest: &Manifest,
+    state: &AppState,
     published: &Published,
     audience: &Audience<'_>,
     caller: Option<&Caller>,
     federation: Option<FederationProblem>,
-    publications: &ReportPublications,
+    if_none_match: Option<&header::HeaderValue>,
+    summary: bool,
 ) -> Response {
-    let mut report = snapshot_with_publications(
-        manifest,
+    // The ETag comes first, from what the body is made of: a parent re-reading an unchanged
+    // report receives 304 and no body, and the server builds nothing it would throw away.
+    let now = publications::now();
+    let prepared = etag::prepare(
+        state,
+        published,
+        audience,
+        caller,
+        federation.as_ref(),
+        summary,
+        now,
+    );
+    let cache = [
+        (header::CACHE_CONTROL, "private, no-store".to_owned()),
+        (header::ETAG, prepared.etag.clone()),
+    ];
+    if if_none_match.is_some_and(|v| v.as_bytes() == prepared.etag.as_bytes()) {
+        return (StatusCode::NOT_MODIFIED, cache).into_response();
+    }
+    let mut children = prepared.statics;
+    state
+        .report_publications
+        .append(&mut children, &viewer_of(Some(audience)), now);
+    let mut report = compose_snapshot(
+        &state.manifest,
         &published.derived,
         &Map::new(),
         Some(audience),
-        publications,
+        &state.report_publications,
+        children,
+        Compose {
+            decided: Some(prepared.decided),
+            summary,
+        },
     );
     report["snapshot"] = json!(published.snapshot_id);
+    report["publication"] = publication_block(
+        &state.manifest.portal.name,
+        Some(published),
+        published.as_of.as_deref(),
+        &report,
+    );
     if let Some(caller) = caller {
         report["viewer"] = json!(caller.user);
     } else {
@@ -1171,7 +1350,53 @@ fn live_report(
             "code": code, "detail": detail, "pending": status == StatusCode::SERVICE_UNAVAILABLE
         });
     }
-    ([(header::CACHE_CONTROL, "private, no-store")], Json(report)).into_response()
+    let body = report.to_string();
+    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+/// Read each report source when it is due (`refresh`, default 60 s), for as long as the server
+/// runs. Remote git sources are cloned under `<state dir>/served/<portal>/sources`, and what each
+/// source accepted is kept under `<state dir>/served/<portal>/publications`.
+pub async fn sources_loop(state: Arc<AppState>) {
+    let dir = crate::actions::served_dir(&state.manifest.portal.name);
+    state.report_publications.remember(&dir).await;
+    let mut tick = tokio::time::interval(std::time::Duration::from_secs(1));
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tick.tick().await;
+        state.report_publications.refresh(false, &dir).await;
+    }
+}
+
+/// What a parent needs to judge this publication: which snapshot of which store it comes from,
+/// and how old its oldest data is, counting every source it includes (a watermark: the oldest
+/// observation anywhere below this portal, as this viewer sees it).
+pub fn publication_block(
+    portal: &str,
+    published: Option<&Published>,
+    own_as_of: Option<&str>,
+    report: &Value,
+) -> Value {
+    let children = report["children"].as_array().into_iter().flatten();
+    let below = children.filter_map(|child| {
+        child["source"]["asOf"]
+            .as_str()
+            .or_else(|| child["report"]["publication"]["asOf"].as_str())
+    });
+    let summaries = report["children"].as_array().into_iter().flatten();
+    let summarized = summaries.filter_map(|child| child["summary"]["publication"]["asOf"].as_str());
+    let as_of = own_as_of.into_iter().chain(below).chain(summarized).min();
+    let mut block = json!({"portal": portal});
+    if let Some(p) = published {
+        block["snapshot"] = json!(p.snapshot_id);
+        block["inputVersion"] = json!(p.input_version);
+        block["epoch"] = json!(p.epoch);
+        block["store"] = json!(p.store);
+    }
+    if let Some(as_of) = as_of {
+        block["asOf"] = json!(as_of);
+    }
+    block
 }
 
 fn guest_definitions(report: &mut Value) {
@@ -1290,6 +1515,7 @@ mod tests {
             subject: None,
             admin: false,
             guest: false,
+            groups: BTreeSet::new(),
             entities: BTreeMap::from([(
                 "portal:public",
                 Visibility {
@@ -1346,6 +1572,9 @@ mod tests {
             input_version: 1,
             recompute: Default::default(),
             published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
             decisions: None,
             by_field: Default::default(),
         })));
@@ -1359,7 +1588,15 @@ mod tests {
         )
         .await;
         assert_eq!(complete.status(), StatusCode::SERVICE_UNAVAILABLE);
-        let partial = view(State(state), Query(ReportQuery { partial: true }), headers).await;
+        let partial = view(
+            State(state),
+            Query(ReportQuery {
+                partial: true,
+                children: None,
+            }),
+            headers,
+        )
+        .await;
         assert_eq!(partial.status(), StatusCode::OK);
         assert_eq!(
             partial.headers()[header::CACHE_CONTROL],
@@ -1444,6 +1681,9 @@ mod tests {
             input_version: 2,
             recompute: Default::default(),
             published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
             decisions: None,
             by_field: Default::default(),
         })));
@@ -1528,6 +1768,7 @@ mod tests {
             subject: None,
             admin: false,
             guest: true,
+            groups: BTreeSet::new(),
             entities: derived
                 .entities
                 .keys()

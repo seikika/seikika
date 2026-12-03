@@ -19,6 +19,13 @@ pub const RECONCILABLE_STATES: &[&str] = &[
     "verifying",
 ];
 
+/// How long a query waits for a pooled connection, connecting included. sqlx's default is 30 s,
+/// so while Postgres is unreachable every read waited that long before failing; with this a read
+/// answers 503 within a couple of seconds, and a saturated pool sheds load instead of queueing.
+pub const ACQUIRE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+/// How long `connect` waits for a database that doesn't answer yet.
+const STARTUP_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
 pub const MIGRATIONS: &[(&str, &str)] = &[
@@ -28,6 +35,14 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     (
         "0004_publication_head",
         include_str!("../migrations/0004_publication_head.sql"),
+    ),
+    (
+        "0005_store_epoch",
+        include_str!("../migrations/0005_store_epoch.sql"),
+    ),
+    (
+        "0006_token_scope",
+        include_str!("../migrations/0006_token_scope.sql"),
     ),
 ];
 
@@ -74,11 +89,25 @@ impl PgStore {
         url: &str,
         max_connections: NonZeroU32,
     ) -> Result<Self, StoreError> {
-        let pool = PgPoolOptions::new()
-            .max_connections(max_connections.get())
-            .connect(url)
-            .await
-            .map_err(err)?;
+        // At start, wait for a database that is still coming up (as sqlx's 30 s default did),
+        // though each request later waits only ACQUIRE_TIMEOUT.
+        let deadline = std::time::Instant::now() + STARTUP_WAIT;
+        let pool = loop {
+            let attempt = PgPoolOptions::new()
+                .max_connections(max_connections.get())
+                .acquire_timeout(ACQUIRE_TIMEOUT)
+                .connect(url)
+                .await;
+            match attempt {
+                Ok(pool) => break pool,
+                Err(sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut)
+                    if std::time::Instant::now() < deadline =>
+                {
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                }
+                Err(e) => return Err(err(e)),
+            }
+        };
         let mut tx = pool.begin().await.map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100000)")
             .execute(&mut *tx)
@@ -277,6 +306,22 @@ impl Store for PgStore {
             records,
             native,
         })
+    }
+
+    /// The schema's identity, drawn at random when it was created (`0005_store_epoch`). A restore
+    /// from a backup of the schema keeps it, so a reader sees its lower version as a rollback; a
+    /// schema created anew, on this cluster or another, starts a new epoch.
+    async fn epoch(&self) -> Result<String, StoreError> {
+        let epoch: String =
+            sqlx::query_scalar("SELECT epoch FROM seikika.store_epoch WHERE singleton")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(err)?;
+        Ok(format!("postgres-{epoch}"))
+    }
+
+    fn kind(&self) -> &'static str {
+        "postgres"
     }
 }
 
@@ -506,34 +551,48 @@ impl PgStore {
         Ok(())
     }
 
-    /// Store a personal access token hash for `subject`.
+    /// Store a token's hash for a subject, narrowed to a scope and expiring at a Unix second
+    /// when given.
     pub async fn create_token(
         &self,
         hash: &str,
         subject: &str,
         label: Option<&str>,
+        scope: Option<&str>,
+        expires_at: Option<u64>,
     ) -> Result<(), StoreError> {
-        sqlx::query("INSERT INTO seikika.tokens (token_hash, subject, label) VALUES ($1, $2, $3)")
-            .bind(hash)
-            .bind(subject)
-            .bind(label)
-            .execute(&self.pool)
-            .await
-            .map_err(err)?;
+        let expires_at = expires_at.map(|s| i64::try_from(s).unwrap_or(i64::MAX));
+        sqlx::query(
+            "INSERT INTO seikika.tokens (token_hash, subject, label, scope, expires_at)
+             VALUES ($1, $2, $3, $4, to_timestamp($5))",
+        )
+        .bind(hash)
+        .bind(subject)
+        .bind(label)
+        .bind(scope)
+        .bind(expires_at)
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
         Ok(())
     }
 
-    /// The subject of a live (unrevoked, unexpired) token hash.
-    pub async fn token_subject(&self, hash: &str) -> Option<String> {
-        sqlx::query_scalar(
-            "SELECT subject FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL
-             AND (expires_at IS NULL OR expires_at > now())",
+    /// The subject, scope and expiry (Unix seconds) of an unrevoked token hash. An expired
+    /// token is returned too, so it is refused as expired rather than as unknown. An error means
+    /// the database could not say, which is not the same as an unknown token.
+    pub async fn token_grant(
+        &self,
+        hash: &str,
+    ) -> Result<Option<(String, Option<String>, Option<u64>)>, StoreError> {
+        let row: Option<(String, Option<String>, Option<i64>)> = sqlx::query_as(
+            "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint
+             FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL",
         )
         .bind(hash)
         .fetch_optional(&self.pool)
         .await
-        .ok()
-        .flatten()
+        .map_err(err)?;
+        Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
     }
 
     /// Store an action run's record (a JSON document), replacing the one with its id.
@@ -755,5 +814,31 @@ impl PgRunLease {
             return Err(StoreError::Conflict("run no longer exists".into()));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MIGRATIONS;
+
+    #[test]
+    fn every_migration_file_is_applied_in_order() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let mut files: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|e| {
+                e.ok()?
+                    .file_name()
+                    .to_str()?
+                    .strip_suffix(".sql")
+                    .map(str::to_owned)
+            })
+            .collect();
+        files.sort();
+        let listed: Vec<&str> = MIGRATIONS.iter().map(|(name, _)| *name).collect();
+        assert_eq!(
+            listed, files,
+            "list every file in migrations/ in MIGRATIONS, in order"
+        );
     }
 }

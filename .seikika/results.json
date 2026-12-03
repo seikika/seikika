@@ -5083,6 +5083,12 @@
       "doc:docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8X0H9P09W6332VHGZZ5RQXN.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md": {
         "level": "skipped"
       },
@@ -5171,6 +5177,9 @@
         "level": "silver"
       },
       "doc:docs/design/federated-actions.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/federated-storage.md": {
         "level": "silver"
       },
       "doc:docs/design/federation-inventory.md": {
@@ -5425,6 +5434,9 @@
       "doc:examples/federated-actions/README.md": {
         "level": "silver"
       },
+      "doc:examples/federated-storage/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -5495,6 +5507,9 @@
         "level": "silver"
       },
       "doc:experiments/durable-schema/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/federation-load/README.md": {
         "level": "silver"
       },
       "doc:experiments/file-size-authoring/README.md": {
@@ -5781,6 +5796,9 @@
       "example:examples/federated-actions/README.md": {
         "level": "gold"
       },
+      "example:examples/federated-storage/README.md": {
+        "level": "gold"
+      },
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
@@ -5944,6 +5962,9 @@
         "level": "gold"
       },
       "example:experiments/durable-schema/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/federation-load/README.md": {
         "level": "gold"
       },
       "example:experiments/file-size-authoring/README.md": {

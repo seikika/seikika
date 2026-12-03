@@ -10,6 +10,7 @@ pub use seikika_model::artifacts;
 pub mod assess;
 pub mod confine;
 pub mod connectors;
+pub mod decisions;
 pub mod http_trace;
 pub mod mcp;
 mod public_catalog;
@@ -17,6 +18,7 @@ pub mod reads;
 mod rebellion;
 pub mod report;
 pub mod routes;
+pub mod scope;
 pub mod state;
 pub mod ui;
 
@@ -81,6 +83,7 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
     mcp::trace_declare();
     tokio::spawn(state.clone().run_snapshot_loop());
     tokio::spawn(connectors::freshness_loop(state.clone()));
+    tokio::spawn(report::sources_loop(state.clone()));
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),

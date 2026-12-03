@@ -836,6 +836,75 @@ root on unmodified `main`. An earlier run also failed two `actions::storage` lea
 passed on their own and in the full rerun, so they read as timing-sensitive, not as this change. The ratchet ran with every pinned tool installed
 (bats from npm, as its GitHub download returned 403 here).
 
+## Federated storage across memory, Postgres, an adapter, git and a bucket (2026-12-03)
+
+`scripts/federation-storage-acceptance.py` on Linux with PostgreSQL 16, OpenFGA from
+`scripts/ci-tools.sh`, git and Python 3 built `examples/federated-storage` (six portals: Postgres,
+memory, a SQLite store adapter, a git repository, a bucket read by a command) and passed 23 of 23
+cases in five consecutive runs. Measured: a Postgres change visible in payments after 0.57s, the
+division 2.02s and the company 2.86s with a 2s refresh per hop; a new git commit in 2.10s; a group
+removal in the parent effective in 0.52s; an unchanged report answered 304 in a median 1.0 ms;
+60 children of 400 services (9.6 MB) plus a remote git clone and a command source accepted 1.9s
+after start, with a 7.4 MB composed report served in a median 660–740 ms at 336–382 MB RSS. An in-place
+Postgres restore from version 6 to 3 was refused as rewound until the child published 7.
+
+While Postgres was stopped, the payments server answered no read within 5s: each read waits for
+a pool connection before `coherent_read` can compare permission revisions, and sqlx's acquire
+timeout defaults to 30s. The division kept the last publication and recovered when Postgres
+returned. Recorded as a limit in [federated storage](design/federated-storage.md) §10.
+
+`cargo test -p seikika-store --test contract` (with `SEIKIKA_TEST_DATABASE_URL` set to a
+disposable database) held memory, the SQLite adapter and Postgres to the same inputs and versions
+for one write script, 6 of 6. A first harness run hung on an oversize command source: the
+process blocked on a full stdout pipe while the reader waited for stderr; stderr is now drained
+on its own and the child killed at the size limit. A review of the staged change found that a
+cancelled adapter call left the next call reading its answer; the new contract test
+`a_call_cancelled_before_its_answer_does_not_hand_that_answer_to_the_next_call` failed on the
+reviewed code (it read version 99, the late snapshot answer) and passes on the fix. [Decision](decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md)
+
+## Federation under load, and the fixes for its limits (2026-12-03)
+
+`experiments/federation-load/load.py` (oha 1.14.0, Postgres 16, OpenFGA 1.22.1, a release build,
+4 CPUs shared by everything) ran ten bars that were written before the first run. They were run
+against the federated-storage company at 51bd075 and again after the fixes in
+D01M8X0H9P09W6332VHGZZ5RQXN: 4 then 7 of 10 pass. Measured:
+- `payments` p95 40.12 ms → 1.91 ms;
+- a 60-child parent's 304 p95 680.57 ms → 1.47 ms;
+- the slowest answer while Postgres was down 15.02 s (client timeouts) → 2.03 s (503 with
+  `Retry-After`);
+- the first 200 after Postgres returned 12.53 s → 0.29 s.
+
+B5, B7 and B10 still fail as written. Diagnostics show bar flaws:
+- B5's bar is relative to a B1 that got 21 times faster.
+- B7's 100 sources were all read without error, but their data was 85 s old against a 10 s
+  `maxStaleness`.
+- B10's growth follows the records the soak adds. With 20 records rewritten, no server's RSS grew.
+
+Details are in [the results](../experiments/federation-load/RESULTS.md).
+
+Found along the way:
+- **Migration 0006 was not applied.** It was missing from `MIGRATIONS`. The test
+  `every_migration_file_is_applied_in_order` now compares the directory with the list.
+- **The decision cache was off with Postgres,** so a read cost one OpenFGA check per entity
+  (4.5 req/s at 303 services). It is now used inside the coherent-read fence (1,430 req/s).
+- **Reads of a new snapshot each ran every check.** After a long soak, B8 and B9 failed at 5–8 s.
+  Per-request timings and the server log showed eight readers repeating the same OpenFGA checks.
+  A first guess, OpenFGA's 3 s request timeout, was refuted: setting it to 1 s made B8 worse
+  (8.18 s against 5.45 s). Sharing each tuple's check among concurrent readers brought B8 to
+  2.03 s and B9 to 0.29 s.
+- **The snapshot loop read an unreachable store's version as 0.** It now waits and looks again.
+  This is not measured on its own.
+
+Mutation checks failed the new tests on the unfixed code:
+- the coherent-read retry: a read built on a replaced snapshot is built again;
+- the report ETag following a child publication;
+- the shared decision claims: removing the claim fails two tests, and removing the wake-up hangs
+  the waiters.
+
+`scripts/federation-storage-acceptance.py` passed 26 of 26 cases, three of them new: a scoped
+read token, a parent killed while its child is down, and a summary read. The authz suite and the
+M2 and M3 acceptance scripts pass with the fenced cache.
+
 ## Path routes for the site's report (2026-12-03)
 
 D01M8X6TNQA34YD06YRCKPH2WYX was verified from this checkout. `seikikaReport({ routing: "path" })`
