@@ -1962,13 +1962,61 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         }
         return tree::evaluate(o);
     }
-    let (root, manifest, derived) = live(&o.path, o.fixtures, &o.skip)?;
+    let (root, manifest, inputs) =
+        live_inputs(&o.path, o.fixtures, &o.skip).map_err(|e| e.message)?;
+    let derived = derive_live(&manifest, &inputs);
     Ok(tree::Evaluation {
         root,
         manifest,
         derived,
         children: Vec::new(),
+        as_of: seikika_store::oldest_observation(&inputs),
     })
+}
+
+/// Every report source of a portal, each read once now: an offline report has no server to
+/// read them again later. A remote git source is cloned under the state directory.
+pub(crate) fn read_publications(
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+) -> ReportPublications {
+    let publications = ReportPublications::load(root, m);
+    let pending = m
+        .federation
+        .iter()
+        .flat_map(|f| f.report_sources.values())
+        .any(|s| s.path.is_none() || s.git.is_some());
+    if pending {
+        let dir = seikika_api::actions::served_dir(&m.portal.name);
+        match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => {
+                let public = seikika_api::report::Viewer::default();
+                rt.block_on(publications.refresh_for(true, &dir, Some(&public)));
+            }
+            Err(e) => eprintln!("WARN  report sources: {e}"),
+        }
+    }
+    publications
+}
+
+/// The offline report document: the evaluation, its components and its sources, stamped with
+/// the oldest observation below it so a parent can tell how old the data is.
+pub(crate) fn offline_snapshot(
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    children: Vec<Value>,
+    as_of: Option<&str>,
+) -> Result<Value, String> {
+    let publications = read_publications(root, m);
+    let mut report = component_snapshot(m, d, starts, &publications, children)?;
+    report["publication"] =
+        seikika_api::report::publication_block(&m.portal.name, None, as_of, &report);
+    Ok(report)
 }
 
 fn gate_verdict(
@@ -2010,6 +2058,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         manifest: m,
         derived: d,
         children,
+        as_of,
     } = evaluate_report(o)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
@@ -2024,8 +2073,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
-        let publications = ReportPublications::load(&root, &m);
-        component_snapshot(&m, &d, &v.starts, &publications, children)?.to_string()
+        offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?.to_string()
     } else {
         String::new()
     };

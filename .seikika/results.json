@@ -5083,6 +5083,9 @@
       "doc:docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5165,6 +5168,9 @@
         "level": "silver"
       },
       "doc:docs/design/federated-actions.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/federated-storage.md": {
         "level": "silver"
       },
       "doc:docs/design/federation-inventory.md": {
@@ -5417,6 +5423,9 @@
         "level": "silver"
       },
       "doc:examples/federated-actions/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/federated-storage/README.md": {
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
@@ -5773,6 +5782,9 @@
         "level": "gold"
       },
       "example:examples/federated-actions/README.md": {
+        "level": "gold"
+      },
+      "example:examples/federated-storage/README.md": {
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {

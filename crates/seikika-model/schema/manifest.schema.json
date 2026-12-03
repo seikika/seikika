@@ -458,16 +458,32 @@
         },
         "reportSources": {
           "type": "object",
-          "description": "Read-only report artifacts staged by the parent, keyed by namespace.",
+          "description": "Read-only child publications, keyed by namespace, read from a staged file (path), a file at a git ref (git and path), a served portal (url) or a command (docs/design/federated-storage.md).",
           "propertyNames": { "pattern": "^[a-z0-9][a-z0-9._/-]{0,199}$" },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["path", "title"],
+            "required": ["title"],
+            "oneOf": [
+              { "required": ["path"], "not": { "anyOf": [{ "required": ["url"] }, { "required": ["git"] }, { "required": ["command"] }] } },
+              { "required": ["git", "path"], "not": { "anyOf": [{ "required": ["url"] }, { "required": ["command"] }] } },
+              { "required": ["url"], "not": { "anyOf": [{ "required": ["path"] }, { "required": ["git"] }, { "required": ["command"] }] } },
+              { "required": ["command"], "not": { "anyOf": [{ "required": ["path"] }, { "required": ["git"] }, { "required": ["url"] }] } }
+            ],
             "properties": {
-              "path": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$", "format": "path" },
+              "path": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$", "format": "path", "description": "A staged file relative to the manifest directory, or the file within the git repository." },
               "title": { "type": "string", "minLength": 1 },
-              "public": { "type": "boolean", "description": "Include the artifact in guest and offline reports. Review the artifact before publication." }
+              "public": { "type": "boolean", "description": "Include the artifact in guest and offline reports (audience public). Review the artifact before publication." },
+              "url": { "type": "string", "pattern": "^https?://", "description": "A served child portal; the parent reads its /v1/views/report as the token's principal." },
+              "token": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$", "description": "Environment variable holding the bearer token for url." },
+              "git": { "type": "string", "minLength": 1, "description": "A git repository (relative path or URL) holding path." },
+              "ref": { "type": "string", "pattern": "^[^-\\s][^\\s]*$", "description": "The git ref to read (default HEAD). A new commit must descend from the last one read." },
+              "command": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "A command whose standard output is the publication, run with a cleared environment." },
+              "env": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }, "description": "Environment variables passed to command." },
+              "digest": { "type": "string", "pattern": "^sha256:[0-9a-fA-F]{64}$", "description": "Refuse any other bytes." },
+              "maxStaleness": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How old the source's data may be before it shows as stale." },
+              "refresh": { "type": "string", "pattern": "^[0-9]+[smhd]$", "description": "How often a server reads the source again (default 60s)." },
+              "audience": { "type": "string", "pattern": "^(public|members|admins|group:\\S+)$", "description": "Who in this portal sees the source (default admins)." }
             }
           }
         },

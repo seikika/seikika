@@ -179,6 +179,42 @@ impl AppState {
         Ok(out.into_iter().map(|o| o.unwrap_or(false)).collect())
     }
 
+    /// Which of `groups` the caller belongs to, by this portal's own model (`member` on
+    /// `group:<id>`). Without authorization every group is granted, as every entity is visible;
+    /// a model without `group#member` grants none.
+    pub async fn member_groups(
+        &self,
+        caller: &Caller,
+        groups: &[String],
+    ) -> Result<std::collections::BTreeSet<String>, Response> {
+        let Some(authz) = &self.authz else {
+            return Ok(groups.iter().cloned().collect());
+        };
+        if groups.is_empty() || !fga_dsl::has_relation(authz.model(), "group", "member") {
+            return Ok(Default::default());
+        }
+        let checks: Vec<_> = groups
+            .iter()
+            .map(|g| {
+                (
+                    caller.user.clone(),
+                    "member".to_owned(),
+                    format!("group:{g}"),
+                )
+            })
+            .collect();
+        let answers = self
+            .decide(&checks)
+            .await
+            .map_err(|e| problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e))?;
+        Ok(groups
+            .iter()
+            .zip(answers)
+            .filter(|(_, member)| *member)
+            .map(|(g, _)| g.clone())
+            .collect())
+    }
+
     /// Visibility of many entities for one caller (batched OpenFGA checks).
     pub async fn visibility(
         &self,

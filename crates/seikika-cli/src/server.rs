@@ -288,8 +288,36 @@ fn seed_cloudflare_admin(document: &mut serde_json::Value) -> Result<(), String>
     Ok(())
 }
 
+/// A store without Postgres: an adapter process when `--store-command` names one, else memory
+/// (seeded from the portal's fixtures with `--fixtures`).
+async fn local_store(
+    store_command: Option<&str>,
+    fixtures: bool,
+    root: &Path,
+) -> Result<Arc<dyn Store>, String> {
+    if let Some(command) = store_command {
+        let argv = command.split_whitespace().map(str::to_owned).collect();
+        let store = seikika_store::ExecStore::start(argv)
+            .await
+            .map_err(|e| e.to_string())?;
+        return Ok(Arc::new(store));
+    }
+    let mem = if fixtures {
+        seikika_store::load_fixtures(root).map_err(|e| e.to_string())?
+    } else {
+        seikika_store::MemStore::new()
+    };
+    Ok(Arc::new(SharedMem(std::sync::Mutex::new(mem))))
+}
+
 /// Validate and serve a portal until shutdown.
-pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: bool) -> ExitCode {
+pub fn serve(
+    path: &Path,
+    listen: &str,
+    database_url: Option<String>,
+    store_command: Option<String>,
+    fixtures: bool,
+) -> ExitCode {
     harden_process();
     let report = match seikika_model::validate_portal(path) {
         Ok(r) => r,
@@ -331,22 +359,15 @@ pub fn serve(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
                     return ExitCode::from(2);
                 }
             },
-            None => {
-                let mem = if fixtures {
-                    match seikika_store::load_fixtures(&src.root) {
-                        Ok(m) => m,
-                        Err(e) => {
-                            eprintln!("error: {e}");
-                            return ExitCode::from(2);
-                        }
-                    }
-                } else {
-                    seikika_store::MemStore::new()
-                };
-                (Arc::new(SharedMem(std::sync::Mutex::new(mem))), None)
-            }
+            None => match local_store(store_command.as_deref(), fixtures, &src.root).await {
+                Ok(store) => (store, None),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return ExitCode::from(2);
+                }
+            },
         };
-        let mode = if pg.is_some() { "postgres" } else { "in-memory" };
+        let mode = store.kind();
         let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {

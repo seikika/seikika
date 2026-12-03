@@ -1374,6 +1374,11 @@
           "positional": false
         },
         {
+          "name": "store_command",
+          "long": "store-command",
+          "positional": false
+        },
+        {
           "name": "fixtures",
           "long": "fixtures",
           "positional": false

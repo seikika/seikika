@@ -1,0 +1,316 @@
+//! Reading one source over its transport. Each read is bounded in size and time, and runs with
+//! only the credentials the source declares.
+
+use super::{MAX_BYTES, Source, read};
+use seikika_model::sources::Transport;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+use tokio::io::AsyncReadExt;
+use tokio::process::Command;
+
+const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
+const PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
+/// Variables every command source and git call keeps; everything else must be declared.
+const BASE_ENV: &[&str] = &[
+    "PATH",
+    "HOME",
+    "LANG",
+    "LC_ALL",
+    "TZ",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "https_proxy",
+    "http_proxy",
+    "no_proxy",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+];
+
+/// What a read found: the bytes with the HTTP ETag and git commit they came with, or that the
+/// served child still has the publication the parent holds.
+#[derive(Debug)]
+pub(super) enum Fetched {
+    NotModified,
+    Body(Vec<u8>, Option<String>, Option<String>),
+}
+
+pub(super) async fn fetch(
+    source: &Source,
+    root: &Path,
+    state_dir: &Path,
+) -> Result<Fetched, String> {
+    let config = &source.config;
+    match source.transport {
+        Some(Transport::Path) => {
+            let path = config.path.as_deref().ok_or("no path")?;
+            let (root, path) = (root.to_owned(), PathBuf::from(path));
+            let bytes = tokio::task::spawn_blocking(move || read(&root, &path))
+                .await
+                .map_err(|e| e.to_string())??;
+            Ok(Fetched::Body(bytes, None, None))
+        }
+        Some(Transport::Url) => url(source).await,
+        Some(Transport::Git) => git(source, root, state_dir).await,
+        Some(Transport::Command) => command(source, root).await,
+        None => Err("the source declares no single transport".into()),
+    }
+}
+
+fn client() -> &'static reqwest::Client {
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(HTTP_TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("an HTTP client")
+    })
+}
+
+/// A served child's report as the token's principal sees it. `partial` asks for what the child
+/// has while its own sources are still being read; a conditional request costs a 304 when
+/// nothing changed.
+async fn url(source: &Source) -> Result<Fetched, String> {
+    let base = source.config.url.as_deref().ok_or("no url")?;
+    let endpoint = if base.contains("/v1/views/report") {
+        base.to_owned()
+    } else {
+        format!(
+            "{}/v1/views/report?partial=true",
+            base.trim_end_matches('/')
+        )
+    };
+    let mut request = client().get(&endpoint);
+    if let Some(name) = &source.config.token {
+        let token =
+            std::env::var(name).map_err(|_| format!("the token variable {name} is not set"))?;
+        request = request.bearer_auth(token);
+    }
+    if let Some(etag) = source.accepted.as_ref().and_then(|a| a.etag.as_deref()) {
+        request = request.header(reqwest::header::IF_NONE_MATCH, etag);
+    }
+    let mut response = request.send().await.map_err(|e| without_url(&e))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::NOT_MODIFIED {
+        return Ok(Fetched::NotModified);
+    }
+    let etag = response
+        .headers()
+        .get(reqwest::header::ETAG)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    if response.content_length().is_some_and(|n| n > MAX_BYTES) {
+        return Err("The report publication exceeds 16 MiB.".into());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|e| without_url(&e))? {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() as u64 > MAX_BYTES {
+            return Err("The report publication exceeds 16 MiB.".into());
+        }
+    }
+    if !status.is_success() {
+        let problem: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+        let code = problem["code"].as_str().unwrap_or_default();
+        return Err(format!("HTTP {} {code}", status.as_u16())
+            .trim_end()
+            .to_owned());
+    }
+    Ok(Fetched::Body(bytes, etag, None))
+}
+
+/// reqwest errors name the URL; drop it so a token in a query string never reaches a report.
+fn without_url(e: &reqwest::Error) -> String {
+    let mut e = e.to_string();
+    if let Some(i) = e.find(" for url (") {
+        e.truncate(i);
+    }
+    e
+}
+
+/// Run a bounded process with a cleared environment; returns stdout, or stderr's first line.
+async fn run(mut command: Command, keep: &[String]) -> Result<Vec<u8>, String> {
+    command.env_clear();
+    for name in BASE_ENV
+        .iter()
+        .copied()
+        .chain(keep.iter().map(String::as_str))
+    {
+        if let Some(value) = std::env::var_os(name) {
+            command.env(name, value);
+        }
+    }
+    command
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let mut child = command.spawn().map_err(|e| e.to_string())?;
+    let mut stdout = child.stdout.take().expect("piped");
+    let mut stderr = child.stderr.take().expect("piped");
+    // stderr is drained on its own, so a command that fills it never blocks; stdout stops at
+    // the limit and the process is killed there rather than left blocked on a full pipe.
+    let mut errors = tokio::spawn(async move {
+        let mut err = Vec::new();
+        let _ = (&mut stderr).take(64 * 1024).read_to_end(&mut err).await;
+        err
+    });
+    let work = async {
+        let mut out = Vec::new();
+        (&mut stdout)
+            .take(MAX_BYTES + 1)
+            .read_to_end(&mut out)
+            .await
+            .map_err(|e| e.to_string())?;
+        if out.len() as u64 > MAX_BYTES {
+            let _ = child.start_kill();
+            return Err("The report publication exceeds 16 MiB.".to_owned());
+        }
+        let status = child.wait().await.map_err(|e| e.to_string())?;
+        Ok::<_, String>((status, out))
+    };
+    let outcome = tokio::time::timeout(PROCESS_TIMEOUT, work).await;
+    let (status, out) = match outcome {
+        Ok(Ok(result)) => result,
+        Ok(Err(e)) => {
+            errors.abort();
+            return Err(e);
+        }
+        Err(_) => {
+            let _ = child.start_kill();
+            errors.abort();
+            return Err(format!("timed out after {}s", PROCESS_TIMEOUT.as_secs()));
+        }
+    };
+    // A descendant that outlives the command can hold stderr open; don't wait on it for long.
+    let err = match tokio::time::timeout(Duration::from_secs(1), &mut errors).await {
+        Ok(joined) => joined.unwrap_or_default(),
+        Err(_) => {
+            errors.abort();
+            Vec::new()
+        }
+    };
+    if !status.success() {
+        let line = String::from_utf8_lossy(&err);
+        let line = line
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or_default();
+        return Err(format!("exited with {status}: {line}"));
+    }
+    Ok(out)
+}
+
+/// A custom storage adapter: the command prints the publication on standard output.
+async fn command(source: &Source, root: &Path) -> Result<Fetched, String> {
+    let argv = &source.config.command;
+    let mut command = Command::new(&argv[0]);
+    command.args(&argv[1..]).current_dir(root);
+    let bytes = run(command, &source.config.env)
+        .await
+        .map_err(|e| format!("{}: {e}", argv[0]))?;
+    Ok(Fetched::Body(bytes, None, None))
+}
+
+async fn git_in(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(dir).args(args);
+    run(command, &[])
+        .await
+        .map_err(|e| format!("git {}: {e}", args[0]))
+}
+
+fn remote(repo: &str) -> bool {
+    repo.contains("://") || repo.starts_with("git@")
+}
+
+/// The file at a ref of a repository: a local one is read where it is, a remote one through a
+/// bare clone kept under the state directory. A new commit must descend from the commit last
+/// accepted, so a force-push back to older results is refused rather than shown as current.
+async fn git(source: &Source, root: &Path, state_dir: &Path) -> Result<Fetched, String> {
+    let config = &source.config;
+    let repo = config.git.as_deref().ok_or("no git repository")?;
+    let path = config.path.as_deref().ok_or("no path")?;
+    let reference = config.git_ref.as_deref().unwrap_or("HEAD");
+    let dir = if remote(repo) {
+        let dir = state_dir
+            .join("sources")
+            .join(format!("{}.git", hex(&source.key)));
+        if !dir.join("HEAD").exists() {
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            git_in(&dir, &["init", "--bare", "--quiet"]).await?;
+        }
+        git_in(
+            &dir,
+            &[
+                "fetch",
+                "--quiet",
+                "--no-tags",
+                "--",
+                repo,
+                &format!("+{reference}:refs/seikika/source"),
+            ],
+        )
+        .await?;
+        (dir, "refs/seikika/source".to_owned())
+    } else {
+        let dir = if Path::new(repo).is_absolute() {
+            PathBuf::from(repo)
+        } else {
+            root.join(repo)
+        };
+        (dir, reference.to_owned())
+    };
+    let (dir, reference) = dir;
+    let commit = git_in(
+        &dir,
+        &[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            "--end-of-options",
+            &format!("{reference}^{{commit}}"),
+        ],
+    )
+    .await
+    .map_err(|_| format!("{reference} names no commit"))?;
+    let commit = String::from_utf8_lossy(&commit).trim().to_owned();
+    if let Some(previous) = source.accepted.as_ref().and_then(|a| a.commit.as_deref())
+        && previous != commit
+        && git_in(&dir, &["merge-base", "--is-ancestor", previous, &commit])
+            .await
+            .is_err()
+    {
+        return Err(format!(
+            "rewound: commit {commit} does not descend from the accepted {previous}"
+        ));
+    }
+    let object = format!("{commit}:{path}");
+    let kind = git_in(&dir, &["cat-file", "-t", &object])
+        .await
+        .map_err(|_| format!("{path} is not in {commit}"))?;
+    if String::from_utf8_lossy(&kind).trim() != "blob" {
+        return Err(format!("{path} at {commit} is not a file"));
+    }
+    let size: u64 = String::from_utf8_lossy(&git_in(&dir, &["cat-file", "-s", &object]).await?)
+        .trim()
+        .parse()
+        .unwrap_or(u64::MAX);
+    if size > MAX_BYTES {
+        return Err("The report publication exceeds 16 MiB.".into());
+    }
+    let bytes = git_in(&dir, &["cat-file", "blob", &object]).await?;
+    Ok(Fetched::Body(bytes, None, Some(commit)))
+}
+
+/// A key as a directory name of fixed length that no other key shares (`a/b` and `a_b` stay
+/// apart, and a long key still fits a file name).
+fn hex(key: &str) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(key.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}

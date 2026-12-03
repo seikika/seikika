@@ -1,0 +1,2 @@
+{"type":"record","kind":"project","externalId":"gitlab:platform/ci","data":{"path":"platform/ci","team":"platform","restricted":false,"coverage":91},"observed_at":"2026-12-03T08:00:00Z"}
+{"type":"record","kind":"project","externalId":"gitlab:platform/runners","data":{"path":"platform/runners","team":"platform","restricted":false,"coverage":64},"observed_at":"2026-12-03T08:00:00Z"}

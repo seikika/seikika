@@ -22,6 +22,12 @@ pub struct Published {
     pub derived: Arc<Derived>,
     pub recompute: Duration,
     pub published_at: std::time::SystemTime,
+    /// The store's epoch: input versions compare only within one (see `Store::epoch`).
+    pub epoch: String,
+    /// `postgres`, `memory` or `exec`: where this portal keeps its inputs.
+    pub store: &'static str,
+    /// The oldest observation in effect among the inputs (RFC 3339), if any record has one.
+    pub as_of: Option<String>,
     /// `Some` only on the instance that wrote this snapshot's tuples: a follower can ask OpenFGA
     /// before the leader has written them, so it must not keep the answer.
     pub decisions: Option<Decisions>,
@@ -244,6 +250,20 @@ impl AppState {
         }
     }
 
+    /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
+    /// fails, so the publication stays as it was.
+    async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
+        let read = async {
+            Ok::<_, seikika_store::StoreError>((
+                self.store.snapshot().await?,
+                self.store.epoch().await?,
+            ))
+        };
+        read.await
+            .map_err(|e| tracing::error!(error = %e, "reading the store failed"))
+            .ok()
+    }
+
     async fn recompute_and_publish(
         &self,
         previous_snapshot: &mut Option<PublicationHead>,
@@ -251,13 +271,10 @@ impl AppState {
         synced: &mut BTreeSet<seikika_authz::Tuple>,
     ) {
         let started = Instant::now();
-        let inputs = match self.store.snapshot().await {
-            Ok(s) => s,
-            Err(e) => {
-                tracing::error!(error = %e, "snapshot failed");
-                return;
-            }
+        let Some((inputs, epoch)) = self.read_inputs().await else {
+            return;
         };
+        let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
         let derived =
             tokio::task::spawn_blocking(move || FullRecompute.recompute(&manifest, &inputs))
@@ -380,6 +397,9 @@ impl AppState {
             derived: Arc::new(derived),
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
+            epoch,
+            store: self.store.kind(),
+            as_of,
             decisions: (tuples_written && self.pg.is_none()).then(Decisions::default),
             by_field: FieldIndex::default(),
         });

@@ -724,13 +724,25 @@ fn serve_command(o: ServeArgs) -> ExitCode {
     if o.stop {
         return detach::stop(&o.path);
     } else if o.detach {
-        return detach::start(&o.path, &listen, o.database_url, o.fixtures);
+        return detach::start(
+            &o.path,
+            &listen,
+            o.database_url,
+            o.store_command,
+            o.fixtures,
+        );
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
         return fail("--detach and --stop need a Unix host; use a service manager");
     }
-    server::serve(&o.path, &listen, o.database_url, o.fixtures)
+    server::serve(
+        &o.path,
+        &listen,
+        o.database_url,
+        o.store_command,
+        o.fixtures,
+    )
 }
 
 #[derive(clap::Args)]
@@ -746,6 +758,10 @@ struct ServeArgs {
     /// Postgres URL; without it the store is in memory and lost on exit.
     #[arg(long, env = "DATABASE_URL")]
     database_url: Option<String>,
+    /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
+    /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
+    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
     fixtures: bool,

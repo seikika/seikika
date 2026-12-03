@@ -79,6 +79,7 @@ fn spawn(
     path: &Path,
     listen: &str,
     database_url: Option<String>,
+    store_command: Option<String>,
     fixtures: bool,
     log_file: &Path,
 ) -> Result<(std::process::Child, u64), String> {
@@ -100,6 +101,9 @@ fn spawn(
     // The environment, not argv: every local user can read a process's argv.
     if let Some(url) = database_url {
         cmd.env("DATABASE_URL", url);
+    }
+    if let Some(command) = store_command {
+        cmd.env("SEIKIKA_STORE_COMMAND", command);
     }
     cmd.stdin(std::process::Stdio::null())
         .stdout(log)
@@ -146,7 +150,13 @@ fn ready(
 
 /// `seikika serve --detach`: start the server in the background, return once it is ready, and
 /// print its URL, pid, log and approval key. Exits 2 when one already serves this portal here.
-pub fn start(path: &Path, listen: &str, database_url: Option<String>, fixtures: bool) -> ExitCode {
+pub fn start(
+    path: &Path,
+    listen: &str,
+    database_url: Option<String>,
+    store_command: Option<String>,
+    fixtures: bool,
+) -> ExitCode {
     let m = match manifest(path) {
         Ok(m) => m,
         Err(code) => return code,
@@ -170,8 +180,15 @@ pub fn start(path: &Path, listen: &str, database_url: Option<String>, fixtures: 
         eprintln!("error: {}: {e}", dir.display());
         return ExitCode::from(2);
     }
-    let in_memory = database_url.is_none();
-    let (mut child, since) = match spawn(path, listen, database_url, fixtures, &log_file) {
+    let in_memory = database_url.is_none() && store_command.is_none();
+    let (mut child, since) = match spawn(
+        path,
+        listen,
+        database_url,
+        store_command,
+        fixtures,
+        &log_file,
+    ) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("error: {e}");

@@ -1,0 +1,40 @@
+# What every team portal in this example shares: groups from the identity provider, services
+# from GitLab, and one scorecard. Each team's manifest adds its portal and its access tuples.
+connectors:
+  - {name: gitlab, package: builtin:gitlab, runtime: remote, records: [project]}
+  - {name: idp, package: builtin:scim, runtime: remote, records: [group]}
+
+kinds:
+  - name: Group
+    identityFrom: [connector:idp]
+    fields: {title: {type: string}, members: {type: list, items: string}}
+    sources: {default: [connector:idp]}
+    map:
+    - from: idp/group
+      id: "'group:' + record.slug"
+      set: "{'title': record.title, 'members': record.members}"
+  - name: Service
+    identityFrom: [connector:gitlab]
+    fields:
+      team: {type: ref, to: Group}
+      restricted: {type: boolean}
+      coverage: {type: number}
+    sources: {default: [connector:gitlab]}
+    map:
+    - from: gitlab/project
+      id: "'service:' + record.path"
+      set: >-
+        {'team': 'group:' + record.team, 'restricted': record.restricted,
+        'coverage': record.coverage}
+
+scorecards:
+  - name: baseline
+    kind: Service
+    owner: group:platform
+    levels: [bronze, silver]
+    rules:
+    - {name: owned, level: bronze, check: has(entity.team)}
+    - name: tested
+      level: silver
+      check: has(entity.coverage) && entity.coverage >= 80.0
+    facets: {summary: public, details: owner}

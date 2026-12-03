@@ -4,7 +4,6 @@ use crate::access::{Caller, Visibility, facet_needs, redacted, score_facet};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::{
-    Json,
     extract::{Query, State},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
@@ -13,6 +12,7 @@ use seikika_derive::{Derived, judged};
 use seikika_model::Manifest;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use sha2::Digest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ mod source_tree;
 use source_tree::child_report;
 pub mod rebellion;
 mod rebellion_metrics;
-pub use publications::ReportPublications;
+pub use publications::{ReportPublications, Viewer};
 
 /// Whether this score belongs to a comparison peer instead of the subject.
 pub fn is_peer(d: &Derived, card: &str, id: &str) -> bool {
@@ -355,7 +355,13 @@ fn published_children(
     publications: &ReportPublications,
 ) -> Vec<Value> {
     let mut children = children(m, d, audience);
-    publications.append(&mut children, audience.is_some_and(|a| a.admin && !a.guest));
+    let viewer = audience.map_or_else(Viewer::default, |a| Viewer {
+        guest: a.guest,
+        admin: a.admin,
+        signed_in: a.subject.is_some(),
+        groups: Some(&a.groups),
+    });
+    publications.append(&mut children, &viewer);
     children
 }
 
@@ -575,6 +581,8 @@ pub struct Audience<'a> {
     admin: bool,
     guest: bool,
     entities: BTreeMap<&'a str, Visibility>,
+    /// Groups named by report-source audiences that the viewer is a member of.
+    groups: BTreeSet<String>,
 }
 
 impl Audience<'_> {
@@ -1033,19 +1041,27 @@ pub(crate) async fn view(
         Ok(access) => access,
         Err(response) => return response,
     };
+    let groups = match state
+        .member_groups(&caller, &state.report_publications.audience_groups())
+        .await
+    {
+        Ok(groups) => groups,
+        Err(response) => return response,
+    };
     let audience = Audience {
         subject: Some(&caller.subject),
         admin: caller.admin,
         guest: false,
+        groups,
         entities: ids.into_iter().zip(access).collect(),
     };
     live_report(
-        &state.manifest,
+        &state,
         &published,
         &audience,
         Some(&caller),
         federation,
-        &state.report_publications,
+        headers.get(header::IF_NONE_MATCH),
     )
 }
 
@@ -1065,6 +1081,7 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
         subject: None,
         admin: false,
         guest: true,
+        groups: BTreeSet::new(),
         entities: published
             .derived
             .entities
@@ -1083,12 +1100,7 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
     };
     let federation = federation_problem(state, published.input_version, Some(&sources));
     Some(live_report(
-        &state.manifest,
-        &published,
-        &audience,
-        None,
-        federation,
-        &state.report_publications,
+        state, &published, &audience, None, federation, None,
     ))
 }
 
@@ -1132,6 +1144,7 @@ pub(crate) fn guest_service_entity(
         subject: None,
         admin: false,
         guest: true,
+        groups: BTreeSet::new(),
         entities: BTreeMap::new(),
     };
     let kind = manifest
@@ -1145,21 +1158,27 @@ pub(crate) fn guest_service_entity(
 type FederationProblem = (StatusCode, &'static str, &'static str);
 
 fn live_report(
-    manifest: &Manifest,
+    state: &AppState,
     published: &Published,
     audience: &Audience<'_>,
     caller: Option<&Caller>,
     federation: Option<FederationProblem>,
-    publications: &ReportPublications,
+    if_none_match: Option<&header::HeaderValue>,
 ) -> Response {
     let mut report = snapshot_with_publications(
-        manifest,
+        &state.manifest,
         &published.derived,
         &Map::new(),
         Some(audience),
-        publications,
+        &state.report_publications,
     );
     report["snapshot"] = json!(published.snapshot_id);
+    report["publication"] = publication_block(
+        &state.manifest.portal.name,
+        Some(published),
+        published.as_of.as_deref(),
+        &report,
+    );
     if let Some(caller) = caller {
         report["viewer"] = json!(caller.user);
     } else {
@@ -1171,7 +1190,66 @@ fn live_report(
             "code": code, "detail": detail, "pending": status == StatusCode::SERVICE_UNAVAILABLE
         });
     }
-    ([(header::CACHE_CONTROL, "private, no-store")], Json(report)).into_response()
+    // A strong ETag over the bytes this viewer gets: a parent re-reading an unchanged report
+    // receives 304 and no body.
+    let body = report.to_string();
+    let etag = format!(
+        "\"{}\"",
+        sha2::Sha256::digest(body.as_bytes())
+            .iter()
+            .take(16)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    let cache = [
+        (header::CACHE_CONTROL, "private, no-store".to_owned()),
+        (header::ETAG, etag.clone()),
+    ];
+    if if_none_match.is_some_and(|v| v.as_bytes() == etag.as_bytes()) {
+        return (StatusCode::NOT_MODIFIED, cache).into_response();
+    }
+    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+/// Read each report source when it is due (`refresh`, default 60 s), for as long as the server
+/// runs. Remote git sources are cloned under `<state dir>/served/<portal>/sources`.
+pub async fn sources_loop(state: Arc<AppState>) {
+    let dir = crate::actions::served_dir(&state.manifest.portal.name);
+    let mut tick = tokio::time::interval(std::time::Duration::from_secs(1));
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tick.tick().await;
+        state.report_publications.refresh(false, &dir).await;
+    }
+}
+
+/// What a parent needs to judge this publication: which snapshot of which store it comes from,
+/// and how old its oldest data is, counting every source it includes (a watermark: the oldest
+/// observation anywhere below this portal, as this viewer sees it).
+pub fn publication_block(
+    portal: &str,
+    published: Option<&Published>,
+    own_as_of: Option<&str>,
+    report: &Value,
+) -> Value {
+    let children = report["children"].as_array().into_iter().flatten();
+    let below = children.filter_map(|child| {
+        child["source"]["asOf"]
+            .as_str()
+            .or_else(|| child["report"]["publication"]["asOf"].as_str())
+    });
+    let as_of = own_as_of.into_iter().chain(below).min();
+    let mut block = json!({"portal": portal});
+    if let Some(p) = published {
+        block["snapshot"] = json!(p.snapshot_id);
+        block["inputVersion"] = json!(p.input_version);
+        block["epoch"] = json!(p.epoch);
+        block["store"] = json!(p.store);
+    }
+    if let Some(as_of) = as_of {
+        block["asOf"] = json!(as_of);
+    }
+    block
 }
 
 fn guest_definitions(report: &mut Value) {
@@ -1290,6 +1368,7 @@ mod tests {
             subject: None,
             admin: false,
             guest: false,
+            groups: BTreeSet::new(),
             entities: BTreeMap::from([(
                 "portal:public",
                 Visibility {
@@ -1346,6 +1425,9 @@ mod tests {
             input_version: 1,
             recompute: Default::default(),
             published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
             decisions: None,
             by_field: Default::default(),
         })));
@@ -1444,6 +1526,9 @@ mod tests {
             input_version: 2,
             recompute: Default::default(),
             published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
             decisions: None,
             by_field: Default::default(),
         })));
@@ -1528,6 +1613,7 @@ mod tests {
             subject: None,
             admin: false,
             guest: true,
+            groups: BTreeSet::new(),
             entities: derived
                 .entities
                 .keys()

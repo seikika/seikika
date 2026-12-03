@@ -29,6 +29,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0004_publication_head",
         include_str!("../migrations/0004_publication_head.sql"),
     ),
+    (
+        "0005_store_epoch",
+        include_str!("../migrations/0005_store_epoch.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -277,6 +281,22 @@ impl Store for PgStore {
             records,
             native,
         })
+    }
+
+    /// The schema's identity, drawn at random when it was created (`0005_store_epoch`). A restore
+    /// from a backup of the schema keeps it, so a reader sees its lower version as a rollback; a
+    /// schema created anew, on this cluster or another, starts a new epoch.
+    async fn epoch(&self) -> Result<String, StoreError> {
+        let epoch: String =
+            sqlx::query_scalar("SELECT epoch FROM seikika.store_epoch WHERE singleton")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(err)?;
+        Ok(format!("postgres-{epoch}"))
+    }
+
+    fn kind(&self) -> &'static str {
+        "postgres"
     }
 }
 

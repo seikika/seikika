@@ -4,8 +4,13 @@
 //! snapshots and authorization tuples, personal access tokens, action runs, and spent confirmation
 //! tokens.
 
+#[cfg(feature = "exec")]
+pub mod exec;
 #[cfg(feature = "postgres")]
 pub mod pg;
+
+#[cfg(feature = "exec")]
+pub use exec::ExecStore;
 
 #[cfg(feature = "postgres")]
 pub use pg::{PgStore, Publication, PublicationHead};
@@ -81,6 +86,40 @@ pub trait Store: Send + Sync {
     async fn input_version(&self) -> Result<u64, StoreError>;
     /// A consistent read of all inputs.
     async fn snapshot(&self) -> Result<InputSnapshot, StoreError>;
+    /// What this store's input versions count from. Versions compare only within one epoch: a
+    /// store that starts again empty, or a database restored as a new one, has a new epoch, so a
+    /// reader can tell a reset from a rollback.
+    async fn epoch(&self) -> Result<String, StoreError> {
+        Ok(process_epoch().to_owned())
+    }
+    /// Where the inputs live: `memory`, `postgres` or `exec`, shown in publications.
+    fn kind(&self) -> &'static str {
+        "memory"
+    }
+}
+
+/// An epoch for stores that live as long as this process.
+pub fn process_epoch() -> &'static str {
+    static EPOCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    EPOCH.get_or_init(|| {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        format!("process-{:x}-{nanos:x}", std::process::id())
+    })
+}
+
+/// The oldest observation still in effect: the earliest `observed_at` among current records, as
+/// written (RFC 3339 in UTC). Data is at least as fresh as this. `None` when no record has one.
+pub fn oldest_observation(inputs: &InputSnapshot) -> Option<String> {
+    inputs
+        .records
+        .iter()
+        .filter_map(|r| r.observed_at.as_deref())
+        .filter(|t| t.ends_with('Z') && t.len() >= 20)
+        .min()
+        .map(str::to_owned)
 }
 
 /// `MemStore` behind a lock, as a [`Store`].
