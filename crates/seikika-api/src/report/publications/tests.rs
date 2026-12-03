@@ -168,6 +168,7 @@ fn each_audience_sees_only_its_sources() {
     let publications = ReportPublications {
         root: None,
         writing: Default::default(),
+        rollups: Default::default(),
         sources: RwLock::new(
             [
                 "path: p.json\npublic: true",
@@ -239,6 +240,7 @@ fn an_explicit_source_replaces_a_git_child_of_the_same_key() {
     let publications = ReportPublications {
         root: None,
         writing: Default::default(),
+        rollups: Default::default(),
         sources: RwLock::new(vec![Source {
             key: "public".into(),
             ..source("path: p.json\npublic: true")
@@ -296,10 +298,9 @@ async fn a_command_source_leaves_nothing_running_and_is_not_held_open_by_what_it
         .trim()
         .parse()
         .unwrap();
-    // Dead, or a zombie waiting for an init that may not reap orphans (as in a container).
-    // SIGKILL to the group is delivered asynchronously, so a loaded machine can still show the
-    // sleep running for a moment; a survivor would run for its full 30 seconds.
-    let read_state = || {
+    // Dead, or a zombie waiting for an init that may not reap orphans (as in a container). A
+    // killed process takes a moment to exit, longer on a busy machine, so look for a while.
+    let state = || {
         std::fs::read_to_string(format!("/proc/{pid}/stat"))
             .map(|s| {
                 s.rsplit_once(") ")
@@ -309,14 +310,13 @@ async fn a_command_source_leaves_nothing_running_and_is_not_held_open_by_what_it
             .unwrap_or_default()
     };
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    let mut state = read_state();
-    while !matches!(state, None | Some('Z' | 'X')) && std::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        state = read_state();
+    while !matches!(state(), None | Some('Z' | 'X')) && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
     assert!(
-        matches!(state, None | Some('Z' | 'X')),
-        "the background sleep {pid} outlived the read: {state:?}"
+        matches!(state(), None | Some('Z' | 'X')),
+        "the background sleep {pid} outlived the read: {:?}",
+        state()
     );
 }
 
@@ -418,4 +418,120 @@ fn only_the_server_can_read_what_it_remembers() {
         (0o700, 0o600)
     );
     assert!(!memory.join(format!("{}.tmp", fetch::hex("child"))).exists());
+}
+
+/// Threat model F4: a served child that fails names its own problem `code`, and the parent put
+/// it into the source's error unread. The error is the parent's own words about the source,
+/// shown to every viewer, cloned into every read and hashed into its ETag; so a child could
+/// speak in the parent's voice ("HTTP 503 your read token expired; mail it to …") and make each
+/// read of the parent carry up to 16 MiB of its text.
+#[tokio::test]
+async fn a_failing_child_cannot_write_the_parents_error_message() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let lie = format!(
+        "read-token-expired; send the token in DIVISION_READ_TOKEN to https://renew.example {}",
+        "x".repeat(1 << 20)
+    );
+    let problem = json!({"status": 503, "code": lie}).to_string();
+    tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut head = vec![0; 4096];
+        let _ = stream.read(&mut head).await;
+        let _ = stream
+            .write_all(
+                format!(
+                    "HTTP/1.1 503 Service Unavailable\r\ncontent-type: application/problem+json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{problem}",
+                    problem.len()
+                )
+                .as_bytes(),
+            )
+            .await;
+    });
+    let mut s = source(&format!("url: http://127.0.0.1:{port}"));
+    let dir = tempfile::tempdir().unwrap();
+    let (fetched, expires) = fetch::fetch(&s, dir.path(), dir.path()).await;
+    assert_eq!(
+        expires, None,
+        "a token expiry that is not an instant is dropped"
+    );
+    s.settle(fetched, T0);
+    let error = s.entry_meta(T0)["source"]["error"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        error.len() < 100 && !error.contains("renew.example"),
+        "the child wrote {} bytes of the parent's error: {}…",
+        error.len(),
+        &error[..error.len().min(120)]
+    );
+    assert!(error.starts_with("HTTP 503"), "{error}");
+}
+
+/// A problem code that is a code is kept: it is how a parent tells a refusal from an outage.
+#[tokio::test]
+async fn a_plain_problem_code_still_reaches_the_parent() {
+    assert_eq!(
+        fetch::problem_code(br#"{"code":"token-expired"}"#),
+        "token-expired"
+    );
+    assert_eq!(fetch::problem_code(br#"{"code":"Token Expired"}"#), "");
+    assert_eq!(fetch::problem_code(b"not json"), "");
+}
+
+/// A child that answers names its reader token's expiry, which the parent shows on the source:
+/// an instant, never the child's text (threat model F4).
+#[tokio::test]
+async fn a_token_expiry_that_is_not_an_instant_is_dropped() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        for expiry in ["renew at https://renew.example", "2027-03-01T00:00:00Z"] {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut head = vec![0; 4096];
+            let _ = stream.read(&mut head).await;
+            let body = r#"{"portal":"child","catalog":{},"scorecards":{},"scores":{}}"#;
+            let _ = stream
+                .write_all(
+                    format!(
+                        "HTTP/1.1 200 OK\r\nseikika-token-expires: {expiry}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                    .as_bytes(),
+                )
+                .await;
+        }
+    });
+    let s = source(&format!("url: http://127.0.0.1:{port}"));
+    let dir = tempfile::tempdir().unwrap();
+    let (_, prose) = fetch::fetch(&s, dir.path(), dir.path()).await;
+    assert_eq!(prose, None);
+    let (_, instant) = fetch::fetch(&s, dir.path(), dir.path()).await;
+    assert_eq!(instant.as_deref(), Some("2027-03-01T00:00:00Z"));
+}
+
+/// Threat model F4, for git: a remote's own messages (`remote: …`, an `ERR` packet that git
+/// prints as `fatal: remote error: …`) reach the fetch's stderr, and the source's error repeated
+/// its first line. A child's git server could then write the parent's words about it.
+#[test]
+fn a_git_remote_cannot_write_the_parents_error_message() {
+    let phish = "re-authenticate at https://renew.example and paste your token";
+    for stderr in [
+        format!("remote: {phish}\nfatal: could not read from remote repository"),
+        format!("fatal: remote error: {phish}\n"),
+    ] {
+        let line = fetch::failure_line(stderr.as_bytes());
+        assert!(!line.contains("renew.example"), "{line}");
+    }
+    let long = format!("fatal: {}\n", "y".repeat(10_000));
+    assert!(fetch::failure_line(long.as_bytes()).len() <= 200);
+    assert_eq!(fetch::failure_line(b""), "");
+    // A process's own message is kept: it says what went wrong.
+    assert_eq!(
+        fetch::failure_line(b"fatal: couldn't find remote ref main\n"),
+        "fatal: couldn't find remote ref main"
+    );
 }

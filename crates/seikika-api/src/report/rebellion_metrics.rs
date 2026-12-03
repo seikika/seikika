@@ -7,6 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const FRESH_FOR: u64 = 7 * 24 * 60 * 60;
 
+#[cfg(test)]
+thread_local! {
+    /// Child reports walked on this thread, so a test can tell a cached rollup from a new one.
+    pub(super) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 type Standard = (String, String, String);
 type Heads = BTreeMap<String, PublicCase>;
 type Exposure = (String, String, String);
@@ -125,6 +131,8 @@ impl Inventory {
     fn visit<'a>(&mut self, nodes: impl IntoIterator<Item = (&'a Value, bool)>, now: u64) {
         let mut pending: Vec<_> = nodes.into_iter().collect();
         while let Some((report, error)) = pending.pop() {
+            #[cfg(test)]
+            WALKED.with(|walked| walked.set(walked.get() + 1));
             if !report.is_object() || error {
                 self.missing += 1;
                 continue;

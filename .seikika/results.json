@@ -2383,31 +2383,31 @@
     "meta-portal": {
       "portal:acme": {
         "scores-every-part": [
-          "721d6d94",
-          "81d29c24",
-          "84c629e3",
-          "c12c1960",
-          "c77bd074",
-          "db6746a0"
+          "02c05cbd",
+          "22897bc1",
+          "6f2d162f",
+          "953800c3",
+          "e868884b",
+          "eb994a92"
         ],
         "scores-standards": [
-          "721d6d94",
-          "db6746a0"
+          "22897bc1",
+          "953800c3"
         ]
       },
       "portal:repo": {
         "scores-every-part": [
-          "721d6d94",
-          "81d29c24",
-          "8457e8df",
-          "84c629e3",
-          "c12c1960",
-          "c77bd074",
-          "db6746a0"
+          "02c05cbd",
+          "16d880d6",
+          "22897bc1",
+          "6f2d162f",
+          "953800c3",
+          "e868884b",
+          "eb994a92"
         ],
         "scores-standards": [
-          "721d6d94",
-          "db6746a0"
+          "22897bc1",
+          "953800c3"
         ]
       }
     },
@@ -5225,6 +5225,9 @@
       "doc:docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md": {
         "level": "skipped"
       },
@@ -5316,6 +5319,9 @@
         "level": "silver"
       },
       "doc:docs/design/federation-inventory.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/federation-threat-model.md": {
         "level": "silver"
       },
       "doc:docs/design/federation.md": {

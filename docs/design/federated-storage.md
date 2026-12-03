@@ -167,7 +167,10 @@ so a secret never reaches a report through a source's error.
 `seikika validate` checks each source: one transport, a token only with `url`, no `digest` with
 `url` (the body changes with every read), durations that parse and are not zero, an audience it
 knows, no credentials in a URL (`source.url`), and no token sent over plain HTTP to a host other
-than loopback (`source.insecure`).
+than loopback (`source.insecure`). A `token` or a command's `env` may not name the server's own
+secrets (`SEIKIKA_*`, `OPENFGA_*`, libpq's `PG…`, `DATABASE_URL`), and a `token` may not name a
+credential the server holds for another service (`VAULT_*`, `AWS_*`, `GITHUB_TOKEN`, …): a
+source sends its own token, never the server's.
 
 `seikika serve` reads every source on a one-second tick, each on its own interval, at most eight
 at a time. `seikika report` reads the sources once, and only the public ones (an offline report
@@ -397,6 +400,8 @@ The three that fail are published as failed:
   server grew.
 
 ## 10. Limits and next steps
+
+The [federation threat model](./federation-threat-model.md) rates the risks of this design and records four patched findings (D01M8XKPHC4GD3K6545AZ74WSGT).
 
 The five limits of the first build are closed (D01M8X0H9P09W6332VHGZZ5RQXN): child summaries and
 cheap 304s, a 503 within 2 s while Postgres is down, persisted acceptance, scoped and expiring
