@@ -16,6 +16,8 @@ federation:
     benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
 
 policies:
+  # Entity pages link each entity's `path` into this repository (entity-pages.md, D01M8YT5VTWYKZC6QMYJVC8XTW3).
+  repository: {url: https://github.com/seikika/seikika, branch: main}
   consumerChecks:
     - name: published-package
       except: [npm/site/src/content/docs/packages/index.mdx]

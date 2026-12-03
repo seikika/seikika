@@ -14,6 +14,8 @@ pub const CONNECTOR_MESSAGES_SCHEMA: &str =
 pub const EXECUTOR_MESSAGES_SCHEMA: &str = include_str!("../schema/executor-messages.schema.json");
 /// `schema/assessment.schema.json`: an agent's assessment of one entity against a rubric.
 pub const ASSESSMENT_SCHEMA: &str = include_str!("../schema/assessment.schema.json");
+/// `schema/entity-view.schema.json`: one entity as a page shows it (`seikika.com/view/v1`).
+pub const ENTITY_VIEW_SCHEMA: &str = include_str!("../schema/entity-view.schema.json");
 
 fn compile(source: &str) -> Validator {
     let schema: Value = serde_json::from_str(source).expect("embedded schema is valid JSON");
@@ -46,6 +48,25 @@ pub fn executor_messages() -> &'static Validator {
 pub fn assessment() -> &'static Validator {
     static V: OnceLock<Validator> = OnceLock::new();
     V.get_or_init(|| compile(ASSESSMENT_SCHEMA))
+}
+
+/// The compiled entity view schema.
+pub fn entity_view() -> &'static Validator {
+    static V: OnceLock<Validator> = OnceLock::new();
+    V.get_or_init(|| compile(ENTITY_VIEW_SCHEMA))
+}
+
+/// The compiled schema of a report's compact view facts (`$defs/facts` of the entity view).
+pub fn entity_view_facts() -> &'static Validator {
+    static V: OnceLock<Validator> = OnceLock::new();
+    V.get_or_init(|| {
+        let root: Value =
+            serde_json::from_str(ENTITY_VIEW_SCHEMA).expect("embedded schema is valid JSON");
+        let facts = serde_json::json!({
+            "$schema": root["$schema"], "$defs": root["$defs"], "$ref": "#/$defs/facts"
+        });
+        compile(&facts.to_string())
+    })
 }
 
 /// Check the manifest against the published Agent Plugins 1.0.0 schema.
@@ -117,5 +138,7 @@ mod tests {
         assert!(!super::manifest().is_valid(&not_a_document));
         assert!(!super::connector_messages().is_valid(&not_a_document));
         assert!(!super::executor_messages().is_valid(&not_a_document));
+        assert!(!super::entity_view().is_valid(&not_a_document));
+        assert!(!super::entity_view_facts().is_valid(&not_a_document));
     }
 }

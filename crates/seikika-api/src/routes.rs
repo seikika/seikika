@@ -29,6 +29,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/entities/{id}/scorecards", get(entity_scorecards))
+        .route("/v1/entities/{id}/view", get(entity_view))
         .route("/v1/entities/{id}/native/{field}", put(put_native))
         .route("/v1/ingest", post(ingest))
         .route("/v1/ops/derived", get(ops_derived))
@@ -684,6 +685,59 @@ async fn entity_scorecards(
         &p,
         json!({"entity": id, "snapshot": p.snapshot_id, "scorecards": cards}),
     )
+}
+
+/// The entity view (`seikika.com/view/v1`) as the caller may see it.
+async fn entity_view(
+    State(s): S,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<SnapQuery>,
+) -> Response {
+    let caller = match s.caller(&headers).await {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let vis = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0],
+        Err(r) => return r,
+    };
+    let Some(entity) = s
+        .shape_entity(&p, &caller, &id, vis, None)
+        .filter(|_| vis.view)
+    else {
+        return problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("no entity {id}"),
+        );
+    };
+    let scores = s.shape_scores(&p, &caller, &id, vis);
+    let relations = view_relations(&s, &p, &id);
+    let mut body = crate::view::entity_view(&s.manifest, &entity, &scores, relations);
+    body["snapshot"] = json!(p.snapshot_id);
+    with_snapshot(&p, body)
+}
+
+/// Relations in and out of an entity, as `GET /v1/entities/{id}` reports them.
+fn view_relations(s: &AppState, p: &Published, id: &str) -> Value {
+    let inbound: Vec<Value> = p.derived.entities[id]
+        .inbound
+        .iter()
+        .flat_map(|(rel, from)| {
+            from.iter()
+                .map(move |f| json!({"relation": rel, "from": f}))
+        })
+        .collect();
+    let outbound: Vec<Value> = crate::reads::outgoing(s, p, id)
+        .into_iter()
+        .map(|(rel, to)| json!({"relation": rel, "to": to}))
+        .collect();
+    json!({"in": inbound, "out": outbound})
 }
 
 #[derive(Deserialize)]

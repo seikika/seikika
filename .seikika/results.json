@@ -5237,6 +5237,9 @@
       "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8YT5VTWYKZC6QMYJVC8XTW3.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5310,6 +5313,9 @@
         "level": "silver"
       },
       "doc:docs/design/enterprise-federation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/entity-pages.md": {
         "level": "silver"
       },
       "doc:docs/design/example-standards.md": {
@@ -6477,6 +6483,9 @@
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/connector-messages.schema.json": {
+        "level": "gold"
+      },
+      "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/executor-messages.schema.json": {
@@ -12774,6 +12783,9 @@
         "level": "gold"
       },
       "mcp-tool:campaign_report": {
+        "level": "gold"
+      },
+      "mcp-tool:entity_view": {
         "level": "gold"
       },
       "mcp-tool:explain": {

@@ -1,0 +1,330 @@
+# Entity pages: one view model, four ways to shape it
+
+*Status: decided (D01M8YT5VTWYKZC6QMYJVC8XTW3). This document is about the box: how Seikika shows
+an entity, and how an operator changes that. It extends [kind display](./kind-display.md)
+(D01M8XGKQQY4MWEVQRZFPW3BR0E) and the catalog extension contract in
+[`examples/catalog-ui-extensions`](../../examples/catalog-ui-extensions/README.md). §7 records
+what is built. The design was prototyped on the real `crate:seikika-api` snapshot and on nine
+federated pages built from the `seikika-org` scenarios in
+[`examples/enterprise-federation`](../../examples/enterprise-federation/README.md)
+([research log](../research-log.md)).*
+
+---
+
+## 1. Conclusion
+
+**Golden rule: operator enablement.** An operator gets a useful page without writing anything.
+Each step toward a custom page is small and keeps the work already done. Forking is a supported
+way out, not a rewrite.
+
+Every entity page is built from five parts. Each tier changes only some of them.
+
+| Part | What it is | Who writes it |
+|---|---|---|
+| **View model** (`seikika.com/view/v1`) | Everything worth showing about one entity, computed in the core: identity, kind, location, facts, standings with the next level and its blockers, sources, relations and mentions | Seikika (Rust). Never the operator |
+| **Blocks** | Components with typed parameters, each with a text rendering and a `requires` test: `hero`, `standings`, `next-steps`, `namespaces`, `table`… | Seikika (24 built in) or the operator (tier 3) |
+| **Page spec** | YAML: sections, each answering a question, holding blocks | Seikika (templates), package authors (for what they define) or operators |
+| **Templates** | Named page specs that ship with Seikika: `guide`, `improve`, `map` | Seikika, in the same YAML operators write |
+| **Extensions** | Reviewed code registered at build time: `field`, `layout`, `block`, `page` | Operators (tier 3) |
+
+| Tier | The operator writes | They get | They move up when |
+|---|---|---|---|
+| **0 · Inferred** | Nothing | The `guide` template filled from the core: facts the scorecards read, code links, next steps, relations, mentions | A label, summary or relation name reads wrong |
+| **1 · Light YAML** | `display:` keys on the kind (the crate example has 18 lines) | A different template, the right summary, a "what is this kind" text, featured facts, relation labels, section wording | They need a section the template lacks |
+| **2 · Heavy YAML** | `display.page:` (the crate example has 67 lines) | Sections patched by id, any built-in block, CEL values and conditions, tables over list fields | They need a new visual or interaction |
+| **3 · Code** | Vue SFCs in `ui/` plus one registration module | New blocks usable from YAML, or a whole page for a kind, still reading the same view model | — (or they fork from `seikika ui eject`) |
+
+Federation adds no tier and no operator work. In the nine federated examples the operator writes
+between zero and three lines. The rest comes from the packages whose owners define each part
+(§8).
+
+The prototype showed all four tiers on one engine. Tier 1's single `template:` line switches between the three
+earlier designs (A guide, B improve, C map). Tier 3 is a page in the operator's own theme, with two new visual
+blocks. Three of its five panels are still built-in blocks.
+
+## 2. Principles
+
+1. **Value before configuration.** A kind with no `display` still answers what it is, how it relates,
+   how good it is and how to improve it, and where it lives. Tier 0 is judged on those questions, not on
+   whether it renders.
+2. **Meaning lives in the core; presentation at the edges.** The next level, its blocking rules,
+   thresholds, sources, code location and mentions are computed once, in Rust. The page, REST and MCP
+   all serve them. No tier works them out again. This repeats the `model_kinds` lesson
+   (D01M8Y7GGW77FDT9PYVJ3GN129S), where four places disagreed. The view carries `provisional`:
+   a level that rests on checks that did not run shows no medal, everywhere, for the same reason.
+3. **Each step up adds to the last.** Tier 1 keys stay valid inside a tier 2 page. Tier 2 YAML can name
+   a tier 3 block (`- acme/function-treemap: {}`). Tier 3 code can embed built-in blocks
+   (`<SkBlock name="next-steps">`). Moving up never means rewriting.
+4. **First-party pages use only public parts.** Templates are page specs written in the YAML operators
+   use. The built-in blocks are the components operators import. If Seikika needed a private hook, so would
+   every operator who forks.
+5. **Display follows definition ownership.** Whoever defines a part ships its display. The kind's package
+   shapes the kind, and an extension shapes only its own namespace. The viewing portal's operator arranges
+   the result. Later layers win: core inference, then the kind's package, then each extension (scoped to
+   `namespaces.<its namespace>`), then the viewing portal's operator, then code. As with field sources,
+   `seikika display show Crate --resolved` prints the effective spec and marks where each key came from.
+6. **Fail early, degrade per block, never blank.** `seikika validate` checks every block name, parameter,
+   field and CEL expression against the kind. At runtime, a block whose `requires` the view doesn't meet is
+   left out, and so is a section left empty. A block that throws shows a notice in its own place. A block
+   that answers a journey question explains a gap rather than vanishing. *Where does it live?* says that
+   no source reports a location, and why.
+7. **People and agents read the same page.** Each block has a text rendering, and MCP `entity_view` returns
+   the page as Markdown. A page tuned for people also improves agents' answers, and DX
+   Benchmarks can measure it.
+8. **Forking is a supported exit.** `seikika ui eject Crate` writes the resolved page as a Vue SFC
+   built from `SkBlock`s. The view model and the block props are versioned contracts with a deprecation
+   window, so a fork keeps working as Seikika moves on.
+9. **The security model doesn't change.** YAML can't run code: values and conditions are CEL.
+   Code is reviewed and bundled at build time, with no remote modules at runtime. The view model is
+   built per viewer, after hidden sources are removed. No block, template or extension can show what
+   the viewer can't see, because it never receives it. The UI is never the boundary
+   ([frontend §3.2](./frontend.md), [federated-storage §6](./federated-storage.md)).
+10. **Weight follows impact.** A notice is as loud as its effect on this page. A stale source that
+    no fact depends on alone gets a cell in the sources table, not a banner. Sources that agree are
+    said to agree once, not on every card.
+11. **Keep within the sprawl budget (D45).** There is one engine. Templates are data, and Vue stays the
+    only first-party framework. Extensions mount through the framework-neutral `mount(element)` contract,
+    so React and Svelte work through adapters, as they do today.
+
+## 3. The view model (`seikika.com/view/v1`)
+
+This is the single object every tier reads, served as `GET /v1/entities/{id}/view` and the MCP
+`entity_view` tool, shaped by what the caller may see. The report embeds compact facts per entity
+as `views`: the owner, the location's `url` and `from`, and each scorecard's `next` unless it is
+`none`. On Seikika for Seikika (2,610 entities) that adds 5.9% to the gzipped report. The contract is
+[`entity-view.schema.json`](../../crates/seikika-model/schema/entity-view.schema.json).
+
+**Built (v1).** `id`, `name`, `kind`, `owner`, `location`, `facts`, `fields`, `relations`, and
+`standings[]` with `level`, `provisional`, `next` (`unrun`, `top`, `blocked` with the level and the
+rules in the way, or `none`) and each rule's outcome, basis, fix and evidence.
+
+| Fact | Rule |
+|---|---|
+| `owner` | The `ownership` field, else the kind's `owner`, else the portal's owner, with `source` naming which. A free-form `owner` field is not used: an action's `owner` is its publisher |
+| `location` | `sourceUrl`, else `repositoryUrl` (and `path`, `branch`), else `path` inside the portal's `repository` policy (`{url, branch}`). Only `http` and `https` addresses |
+| `next` | The report UI's rule, moved to Rust: unrun checks at or below the held level come first; then the failing rules at or below the next level. `waived` passes; `skipped` and `unknown` never block |
+
+The rest of the table is the full design. Items marked **new** are not built yet.
+
+| Part | Contents | Answers |
+|---|---|---|
+| `kind` | name, title, description, `about` (**new**), count, rank by size (**new**) | What is a crate? |
+| `location` (**new**) | repository, revision, path, and how they were found (a declared field, a convention, or the checkout) | Where does it live? |
+| `fields`, `fieldMeta` | values; type, label, unit and source of each | Facts |
+| `standings[]` | per scorecard: level, `provisional` (unrun checks), `next: {level, blocking[]}` (**new**), rules with `threshold: {field, op, value, actual}` (**new**), structured `evidence[]` with file, line, symbol and value (**new**), `definedAt` (**new**), `measuredBy` (**new**) | How good, on what, from where, how to improve |
+| `relations` | in and out by relation name, each with the far end's level and size, plus an optional `weight` (**new**, from a connector) | How it relates |
+| `mentions[]` (**new**) | entities of other kinds whose fields name this one, grouped by kind and the field that links them | What else depends on it |
+| `peers` | the kind's distribution for featured facts | How it compares |
+| `portal`, `term` (**v2**) | the viewing portal; the word shown, its meaning (unique, shared, distinct), steward, aliases per source, and the same id under other terms | Which one is this? |
+| `sources[]` (**v2**) | each visible portal reporting the entity: title, team and type, kind it uses, packages and versions, `asOf`, `stale` | Where does this come from? |
+| `fieldMeta[].reported` (**v2**) | per field, the value each source reported, and `conflict` | Who says so? Do they agree? |
+| `namespaces[]` (**v2**) | per namespace on the entity: owner, package, version per source, fields `missing` in a source's version, `typeSkew` with the rules that read the field | What each team adds |
+| `standings[].results[]` (**v2**) | per scorecard, each source's level, version and rules; `agreement`; `upgrade` when a newer version in use elsewhere adds levels | Who measured it, and is it the same? |
+| `rules[].threshold` (**v2**) | the check's clauses with bar and actual value; the rule's owner | Why it fails, and who sets the bar |
+| `foreign[]`, `findings[]`, `freshness` (**v2**) | an aliased source's own fields; federation findings about visible sources only; the viewer's watermark | What doesn't fit, and how fresh |
+
+v2 is additive: every v1 key keeps its meaning. `standings[].level`, `rules` and `next` are the primary
+source's result (the viewing portal's own, else the first), so v1 blocks still work.
+
+Tier 0 inference reads only this: facts are the kind's own scalar fields the kind's rules read, in level order. Code
+links come from a `path` field plus the checkout. The summary comes from a `description` field. Next steps come from
+`standings[].next`.
+
+## 4. The page spec
+
+```yaml
+display:                       # tier 1 keys
+  template: guide              # guide | improve | map
+  summary: docSummary
+  about: {text: …, link: …}
+  facts: [{field: codeLines, label: Code, unit: lines}]
+  relations: {dependsOn: Builds on, ^dependsOn: Used by, ^assessesCrate: false}
+  questions: {what: What does this crate do?}
+  hide: [fields]
+  page:                        # tier 2
+    extends: guide
+    sections:
+      - id: hotspots           # new section
+        after: better
+        question: Which functions need work?
+        layout: stack          # stack | main-side | halves | thirds
+        blocks:
+          - table:
+              rows: entity.functions
+              filter: row.complexity > 15 || row.lines > 80
+              columns: [{label: Function, value: row.name, link: source(row.at)}]
+      - id: good               # patch an existing section
+        blocks: [{verdict: {}}, {standings: {compact: true}}]
+      - {id: fields, remove: true}
+```
+
+- **Sections** are the unit of patching. Each has a stable `id`, an optional `question` and a `layout`.
+  An entry whose `id` already exists replaces those keys. A new `id` goes `after:` a named section.
+  `remove: true` drops a section.
+- **Blocks** are one-key maps: `{name: params}`. A name containing `/` is an extension block.
+- **Expressions** use CEL over `entity`, `view` and `row`, plus display functions: `num`, `source`
+  and `standing`. `${…}` interpolates in text, and `when:` hides a block. The core evaluates them, so
+  a page, REST and MCP show the same values.
+
+## 5. Tier 3: the extension contract, version 2
+
+```ts
+{ apiVersion: 2, id: "acme/function-treemap", target: "block", kind?: "Crate",
+  params?: JSONSchema, requires?: ["fields.functions"],
+  mount: vue(FunctionTreemap),           // or any framework through mount(element, props, signal)
+  text?: (view, params) => string }      // for MCP entity_view and Markdown
+{ apiVersion: 2, id: "acme/crate-console", target: "page", kind: "Crate", mount: vue(CrateConsole) }
+```
+
+- **Version 1 stays as it is.** `field` and `layout` keep their meaning. A v1 `layout` becomes a
+  page that only arranges the four host regions.
+- **New in version 2:**
+  - block and page props carry the view model and helpers (`source`, `tree`, `num`);
+  - `requires` lets `validate` reject a block placed on a kind without that data;
+  - `text` keeps the page readable by agents.
+- **Packaging is unchanged.** The module is registered at build time, with `SEIKIKA_UI_EXTENSIONS` or
+  the Astro integration's `extensions`. It works in the portal, the Astro report and the offline HTML.
+
+## 6. Tools that make each tier safe
+
+| Command | Tier | Does |
+|---|---|---|
+| `seikika validate` | 1–3 | Checks block names, parameters and fields, type-checks CEL against the kind, and checks `requires` |
+| `seikika display show KIND --resolved` | 0–2 | Prints the effective page spec, marking which layer set each key |
+| `seikika display preview KIND --entity ID [-o html\|md]` | 0–3 | Renders one page from the snapshot or fixtures, for review and diffs |
+| `seikika ui eject KIND` | 2→3 | Writes the resolved page as a Vue SFC of `SkBlock`s |
+| Storybook | 0–3 | One story per kind and template from fixtures. Story tests assert that each journey question has a section |
+
+## 7. Order of work, each with an exit check
+
+Step 1 is built. Each later step lands as its own pull request on top of the last.
+
+1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
+   no visual change. *Exit:* contract tests and a round trip against the reference portal.
+2. **Blocks and the `guide` template replace the entity page (tier 0).** *Exit:* with no `display`, the S4S
+   crate page has a section for each journey question, and the level shown matches the report.
+3. **Light keys and their validation (tier 1).** *Exit:* each key has a valid and an invalid fixture, and
+   `display show --resolved` marks where each key came from.
+4. **Page specs, CEL display functions and preview (tier 2).** *Exit:* the `improve` and `map` templates are YAML
+   and pass the same story tests.
+5. **Extension contract v2 and `eject` (tier 3).** *Exit:* the catalog-ui-extensions example adds one block
+   used from YAML and one page, in Vue and React. An ejected page renders identically to its YAML source.
+6. **Federated views (v2 keys, ownership-scoped display, the six federation blocks).** *Exit:* each
+   `examples/enterprise-federation` scenario renders a page per view entity with no block errors.
+   `validate` rejects an extension display outside its namespace. A structural test shows that no hidden
+   source appears in any restricted viewer's view model.
+
+## 8. Federation: pages for entities that many portals describe
+
+**Conclusion: the framework holds.** Five changes make it work for federated entities, and none adds a
+tier or operator configuration:
+- blocks declare `requires`;
+- display follows definition ownership;
+- the view model grows the additive v2 keys in §3;
+- six blocks are added;
+- the view is built per viewer.
+
+The nine federated examples need zero to three lines of operator YAML each.
+
+### 8.1 Levels of federation, and what each page needs
+
+| Level | Example (scenario · portal · entity) | What the reader must learn | Blocks that answer it | Operator YAML |
+|---|---|---|---|---|
+| 0 · lone portal | the crate pages (tiers 0–3) | as before | as before; federation blocks drop out | 0 |
+| 1 · leaf portal with others' extensions | acquisition · commerce · `checkout-web` | Which facts come from other teams' packages, and who sets each bar | `namespaces` (one card per extension, with owner and version); `next-steps` names the rule's owner | 2 (`namespaces.order`) |
+| 2 · horizontal portal | acquisition · ci-platform · `checkout-web` | Our namespace first; everything else for context | `focus: ci` puts the card first and in the glance | 3 (`focus`, one question) |
+| 3 · parent view | acquisition · enterprise · `checkout-web`; functional · engineering · `checkout-api` | Who reported what; whether they agree; how fresh it is | `sources`, per-source `standings` with agreement, `freshness` when it matters | 0 |
+| 4 · aliased kind | acquisition · enterprise · `workload:dashboard` | Kumo calls it a Workload; which fields are Kumo's own; why there is no code link | `term-note`, `facet`, `location` explaining the gap, `findings` (`term.steward`) | 0 |
+| 4 · version skew (deferred) | version-skew · company · `fin/ledger` | `ci.provenance` is "not in ci 1.4.0", not "—"; ci 2.0.0 adds gold | `namespaces` (missing per version), `standings.upgrade`, a next step to upgrade | 0 |
+| 4 · breaking change | version-skew · preview · `fin/ledger` | `ci.minutes` becomes a string in ci 3.0.0-draft, and CI baseline's *fast* rule reads it | `namespaces` (`typeSkew` with the rules that read the field), `findings` | 0 |
+| 4 · distinct terms | monorepo-components · company · `component:button` | This is ui-kit's Component; mobile's Components share the id; nobody has said whether they're the same | hero qualifier, `term-note` (honest about the open `term.near`) | 0 |
+| 4 · restricted viewer | acquisition · enterprise · `checkout-web`, design-system hidden | Nothing that reveals the hidden source | none: the view model never contains it | 0 |
+
+### 8.2 Display follows definition ownership
+
+```yaml
+# in the ci package (owner ci-platform): may only shape namespaces.ci
+kindExtensions:
+  - kind: Service
+    namespace: ci
+    display:
+      label: CI pipeline
+      facts: [{field: minutes, label: Pipeline time, unit: min}, {field: signed, label: Signed artifacts}]
+# in the viewing portal's manifest (its operator): arranges, never redefines
+display:
+  focus: ci                     # level 2: our namespace first
+  namespaces: {order: [design, ci], hide: []}
+```
+
+| Layer | Written by | May set |
+|---|---|---|
+| core inference | Seikika | everything, as defaults |
+| kind's package | the kind's owner: the steward for a shared term, or the qualifier's owner for a distinct one | the kind's keys (`summary`, `about`, `facts`, `relations`, `page`) |
+| extension packages | each namespace owner | `namespaces.<their namespace>` only; `validate` rejects anything else |
+| an aliased source's kind package | that kind's owner | `facets.<their kind>`: how their own fields read on the steward's page |
+| viewing portal | its operator | everything, including `focus` and `namespaces.order`/`hide` |
+| code | the viewing portal's operator | blocks and pages (tier 3) |
+
+The viewing portal's packages count, as well as the sources'. Kumo's `dashboard` gets the CTO
+office's Service display even though Kumo doesn't include the catalog package.
+
+### 8.3 What the pressure test found, and what changed
+
+Each example was rendered twice: on the crate-era prototype engine and on the revised one.
+
+| # | Found on | Before | Change |
+|---|---|---|---|
+| 1 | all nine | Two blocks threw on every page (no `kind.rank`). A null location blanked two pages entirely | `requires` per block; empty sections dropped; an error boundary per block |
+| 2 | all with extensions | Inference matched `entity.\w+`, so every namespaced fact was lost | Inference reads dotted paths; namespaced facts go to their owner's card, not the kind's facts |
+| 3 | enterprise, functional | One source's level shown as if it were the only one | `results[]` per source, with agreement; said once when every card agrees |
+| 4 | all with scorecards | Next steps had a title and no text: the scenarios have no `fix` | The core parses the check into clauses with bar and actual (`ci.minutes is 14; the rule needs ≤ 10`) and names who set the bar |
+| 5 | alias | Kumo's `deploysPerWeek`, `frontend` and `name` were dropped; the location rows were blank; "Cargo.toml" was offered | `facet` keeps a source's own fields under its own name; `location` explains the gap; files come from the view, not the block |
+| 6 | skew | `ci.provenance` read as "—" | "not in ci 1.4.0", and an upgrade step, because ci 2.0.0 (used by search and storefront) adds gold |
+| 7 | breaking | Nothing showed the type change | The field shows the change, the version that makes it, and the rules that read it |
+| 8 | distinct | "Component" with no owner; the same-id Components unmentioned | Hero qualifier and `term-note`. The first draft called Components "a different concept". The open `term.near` finding says nobody has decided, so the note now says that |
+| 9 | enterprise | A banner for design-system's stale data, though commerce reports the same facts, fresh | The banner shows only when a fact depends on stale data alone (principle 10) |
+| 10 | restricted | v1 didn't leak, but only because it showed nothing federated | The builder drops hidden sources before anything renders, including findings that name them; the watermark is the viewer's own |
+| 11 | ci-platform | No page says who owns the entity: rule owner, namespace owner and entity owner are three different groups | The hero shows `team` where the kind has one. The scenarios don't model entity ownership (§9) |
+| 12 | crate (regression) | — | The crate pages render as before, except that the not-in-scope scorecard folds into one line, which is better there too |
+
+A leak test has to be structural. In acquisition, the `design-system` scorecard shares its name with
+the hidden `design-system` portal, so grepping the page for the name proves nothing. The check is
+that no `sources`, `findings`, `freshness` or `reported` entry names a hidden source. The namespace
+owner `group:design-system` stays visible, because visibility hides portals, not package owners.
+
+## 9. Open questions
+
+- Whether `mentions` should become relations in the manifest, declared by the kinds that hold the
+  field, or stay inferred by identity.
+- Where the code location for kinds without a `path` comes from: a declared `location` mapping, or the
+  connector.
+- Whether tier 1 and 2 changes should go through the operator SDLC as a reviewed page diff
+  (`plan` showing which pages change), as manifest changes do.
+- **Entity ownership in federation.** The view's `owner` follows the `ownership` field, the kind and
+  the portal. Who owns an entity that several portals report is not settled: it should be a core
+  field of the steward's kind, not a per-portal display choice.
+- **Relations contributed by extensions** are not supported (federation keeps relations in the base
+  kind). A namespace card can show a reference field, not a graph edge.
+- Per-entity overrides, for example one crate with a hand-written section. This is not proposed: it
+  breaks "pages follow the kind".
+
+## Sources
+
+- [kind-display.md](./kind-display.md): `display.summary`, `facts` and `groupBy`, decided.
+- [frontend.md](./frontend.md): extension packaging, security, the framework choice (D01M8A5518E6GYEY9EG8Z7FPXK2).
+- [catalog-ui-extensions](../../examples/catalog-ui-extensions/README.md) and
+  [`contract.ts`](../../npm/report-ui/src/extensions/contract.ts): today's v1 `field` and `layout` contract.
+- D01M8Y7GGW77FDT9PYVJ3GN129S: one core definition of model kinds, the precedent for principle 2.
+- [federation.md](./federation.md), [enterprise-federation.md](./enterprise-federation.md) and
+  [federated-storage.md](./federated-storage.md): terms, namespaces, findings, visibility and freshness.
+- Federation data: the `seikika-org` harness output (`cargo run -p seikika-org --example org`) for the
+  acquisition, version-skew, monorepo-components and functional scenarios. `asOf` and `stale` are
+  simulated, because the harness has no clock. The package `display` keys used there are proposed, not in the
+  scenarios.
+- Data: the S4S tree report at `e787671`. Use-site weights were measured with `grep` over `crates/seikika-api/src`.
+
+## Appendix: deferred
+
+- **Version skew** between sources (`namespaces[].missing`, `typeSkew`, `standings[].upgrade`, the
+  breaking-change example). It affects more than the view model, so it gets its own design
+  (D01M8YT5VTWYKZC6QMYJVC8XTW3).

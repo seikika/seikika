@@ -1722,6 +1722,23 @@
       }
     },
     {
+      "name": "entity_view",
+      "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "Entity id, e.g. repository:payments-api",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "explain",
       "description": "Why a field has its value (sources, precedence, evidence) or why a rule passes or fails.",
       "cliCommands": [
