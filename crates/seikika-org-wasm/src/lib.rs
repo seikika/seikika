@@ -1,5 +1,5 @@
 //! The federation playground's engine (docs/design/enterprise-federation.md §6): `seikika-org`
-//! compiled to `wasm32-unknown-unknown`, with a four-function ABI and one import,
+//! compiled to `wasm32-unknown-unknown`, with a five-function ABI and one import,
 //! `env.seikika_random(ptr, len)`, which fills memory with random bytes (getrandom's `custom`
 //! backend, selected for this target in `.cargo/config.toml`).
 //!
@@ -19,12 +19,19 @@
 //! ```
 //!
 //! `seikika_evaluate` frees its input. The result is the JSON `seikika_org::evaluate_text`
-//! returns. A panic aborts the instance, so the page creates a new one for the next run.
+//! returns. `seikika_simulate` works the same way for the evolution simulator: its input is a
+//! JSON request and its result the JSON `seikika_org::simulate_text` returns. A panic aborts the instance, so the page creates a new one for the next run.
 
 /// Evaluate scenario YAML; the playground's whole API in safe Rust.
 pub fn evaluate(text: &[u8]) -> Vec<u8> {
     let text = String::from_utf8_lossy(text);
     serde_json::to_vec(&seikika_org::evaluate_text(&text)).unwrap_or_default()
+}
+
+/// Run an evolution simulator request (`seikika_org::simulate_text`).
+pub fn simulate(text: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(text);
+    serde_json::to_vec(&seikika_org::simulate_text(&text)).unwrap_or_default()
 }
 
 /// The crate's version, for the playground's footer.
@@ -105,6 +112,20 @@ pub unsafe extern "C" fn seikika_evaluate(ptr: *mut u8, len: usize) -> u64 {
 }
 
 #[cfg(target_arch = "wasm32")]
+/// Run the simulator request at `ptr..ptr+len` (JSON, from `seikika_alloc`, freed here).
+/// Returns the answer packed like `seikika_evaluate`'s.
+///
+/// # Safety
+/// `ptr` and `len` must come from `seikika_alloc`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn seikika_simulate(ptr: *mut u8, len: usize) -> u64 {
+    // SAFETY: the caller hands over a buffer from `seikika_alloc`; it is ours to read and free.
+    let input = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };
+    leak(simulate(&input))
+}
+
+#[cfg(target_arch = "wasm32")]
 /// The version string, packed like `seikika_evaluate`'s result.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
@@ -114,6 +135,12 @@ pub extern "C" fn seikika_version() -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn simulates_and_reports_bad_requests() {
+        let out: serde_json::Value = serde_json::from_slice(&super::simulate(b"{}")).unwrap();
+        assert!(out["error"].as_str().unwrap().contains("scenario"));
+    }
+
     #[test]
     fn evaluates_text_and_reports_bad_input() {
         let out: serde_json::Value =

@@ -220,6 +220,37 @@ export function engine(url: string): (yaml: string) => Promise<Result> {
   };
 }
 
+/** The evolution simulator's engine: the same module as `engine`, through `seikika_simulate`. */
+export function simulator(url: string): (request: object) => Promise<any> {
+  let compiled: Promise<WebAssembly.Module> | undefined;
+  return async (request) => {
+    compiled ??= fetch(url).then(async (r) => {
+      if (!r.ok) throw new Error(`engine: ${r.status} ${r.statusText}`);
+      try { return await WebAssembly.compileStreaming(r.clone()); } catch { return WebAssembly.compile(await r.arrayBuffer()); }
+    });
+    const module = await compiled;
+    let memory: WebAssembly.Memory | undefined;
+    const env = { seikika_random: (ptr: number, len: number) => crypto.getRandomValues(new Uint8Array(memory!.buffer, ptr, len)) };
+    const instance = await WebAssembly.instantiate(module, { env });
+    const exports = instance.exports as unknown as {
+      memory: WebAssembly.Memory; seikika_alloc(n: number): number; seikika_free(p: number, n: number): void;
+      seikika_simulate(p: number, n: number): bigint;
+    };
+    memory = exports.memory;
+    const input = new TextEncoder().encode(JSON.stringify(request));
+    const ptr = exports.seikika_alloc(input.length);
+    new Uint8Array(memory.buffer, ptr, input.length).set(input);
+    const packed = exports.seikika_simulate(ptr, input.length);
+    const out = Number(packed >> 32n);
+    const len = Number(packed & 0xffffffffn);
+    const text = new TextDecoder().decode(new Uint8Array(memory.buffer, out, len));
+    exports.seikika_free(out, len);
+    const answer = JSON.parse(text);
+    if (answer.error) throw new Error(answer.error);
+    return answer;
+  };
+}
+
 /** Compress text into a URL-safe string for share links (deflate-raw, base64url). */
 export async function pack(text: string): Promise<string> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));

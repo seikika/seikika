@@ -5231,6 +5231,9 @@
       "doc:docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8Y6R88YM6RZX1SENZPMASMH.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
         "level": "skipped"
       },
@@ -5319,6 +5322,9 @@
         "level": "silver"
       },
       "doc:docs/design/federated-storage.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/federation-evolution.md": {
         "level": "silver"
       },
       "doc:docs/design/federation-inventory.md": {
