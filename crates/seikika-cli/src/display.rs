@@ -52,6 +52,16 @@ enum What {
         #[arg(short = 'o', long, value_enum, default_value_t = PreviewFormat::Md)]
         output: PreviewFormat,
     },
+
+    /// Print a kind's page as a Vue component for a version 2 page extension: one slot per
+    /// section of the resolved page, in order, so the component shows the same page until edited.
+    Eject {
+        /// The kind, e.g. Crate.
+        kind: String,
+        /// A portal directory (containing seikika.yaml) or a manifest file.
+        #[arg(long, default_value = ".")]
+        portal: PathBuf,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -83,6 +93,7 @@ pub(crate) fn run(o: &Options) -> ExitCode {
             skip,
             output,
         } => preview(kind, entity.as_deref(), portal, *fixtures, skip, *output),
+        What::Eject { kind, portal } => eject(kind, portal),
     };
     match out {
         Ok(text) => {
@@ -183,6 +194,72 @@ fn show(name: &str, resolved: bool, portal: &Path, output: Format) -> Result<Str
         }
         Format::Text => text(name, &r.page, &set_by, &hidden),
     })
+}
+
+/// The kind's resolved page as a Vue single-file component for a version 2 page extension: one
+/// native slot per section, in the page's order, which the host fills with the section as drawn
+/// from YAML. Rendered unchanged, it shows the same page.
+fn eject(name: &str, portal: &Path) -> Result<String, String> {
+    let src = seikika_model::load::load(portal).map_err(|e| e.to_string())?;
+    let m = crate::portal::manifest_from(&src)?;
+    let Some(kind) = m.kinds.iter().find(|k| k.name == name) else {
+        let names: Vec<&str> = m.kinds.iter().map(|k| k.name.as_str()).collect();
+        return Err(format!("no kind {name} (kinds: {})", names.join(", ")));
+    };
+    let r = seikika_model::page::resolve(kind);
+    Ok(page_component(name, &r.page))
+}
+
+/// Text that stays inside an HTML comment: no `--` anywhere and no `-` at the end.
+fn comment_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if !(c == '-' && out.ends_with('-')) {
+            out.push(c);
+        }
+    }
+    out.trim_end_matches('-').to_owned()
+}
+
+/// The SFC text for a resolved page.
+fn page_component(name: &str, page: &Value) -> String {
+    let id = name.to_lowercase();
+    let mut slots = String::new();
+    for s in page["sections"].as_array().into_iter().flatten() {
+        let section = s["id"].as_str().unwrap_or_default();
+        let question = s["question"]
+            .as_str()
+            .map(|q| format!(" <!-- {} -->", comment_text(q)))
+            .unwrap_or_default();
+        slots.push_str(&format!(
+            "    <component :is=\"'slot'\" name=\"{section}\" />{question}\n"
+        ));
+    }
+    format!(
+        r#"<!--
+  The {name} page, ejected by `seikika display eject {name}` from the {template} page spec.
+  Each native slot is one section of that page, drawn by the host as the YAML draws it. Move slots,
+  wrap them in your own elements and add components between them, but keep every one: to leave a
+  section out, hide it in the kind's display keys. Register it as a version 2 page, with a
+  Vue mount adapter such as vueComponent in examples/catalog-ui-extensions/src/adapters.mjs:
+
+    {{ apiVersion: 2, id: "acme/{id}-page", target: "page", kind: "{name}", mount: vueComponent(Page) }}
+
+  The host checks for one slot per section of the kind's page and falls back to the standard page
+  otherwise: when the page spec gains a section, eject again or add its slot.
+-->
+<script setup lang="ts">
+defineOptions({{ inheritAttrs: false }});
+defineProps<{{ entityId: string; kind: string; sections: readonly string[] }}>();
+</script>
+
+<template>
+  <div class="seikika-page">
+{slots}  </div>
+</template>
+"#,
+        template = page["template"].as_str().unwrap_or("guide"),
+    )
 }
 
 fn json_line(v: &Value) -> String {
@@ -296,5 +373,16 @@ mod tests {
                 .any(|l| l.starts_with("  - fields") && l.ends_with("hide/0")),
             "{out}"
         );
+    }
+
+    #[test]
+    fn a_question_cannot_close_the_comment() {
+        assert_eq!(
+            comment_text("Who owns it ---> and why?"),
+            "Who owns it -> and why?"
+        );
+        assert_eq!(comment_text("a ---- b -"), "a - b ");
+        assert_eq!(comment_text("plain - text"), "plain - text");
+        assert!(!comment_text("x--->--").contains("--"));
     }
 }

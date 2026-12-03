@@ -41,6 +41,23 @@ const contracts = {
   },
   "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
   "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),
+  // The ejected page: the extension's shadow root holds one native slot per section, in the
+  // page's order, and each section the host drew is assigned to the slot of its own id.
+  "pages-seikika-for-seikika--entity-ejected": async (page) => {
+    const host = page.locator('[data-catalog-extension="story/crate-page"]');
+    await host.waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-catalog-extension="story/crate-page"]')?.shadowRoot?.querySelector("slot"));
+    const placed = await host.evaluate(node => {
+      const slots = [...node.shadowRoot.querySelectorAll("slot")];
+      return {
+        slots: slots.map(slot => slot.name),
+        assigned: slots.flatMap(slot => slot.assignedElements().map(el => [slot.name, el.dataset.section])),
+      };
+    });
+    assert.deepEqual(placed.slots, ["what", "good", "better", "hotspots", "relate", "code", "act", "fields"], "one slot per section, in order");
+    assert.ok(placed.assigned.length >= 5, `sections are slotted: ${JSON.stringify(placed.assigned)}`);
+    for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
+  },
   "start-here--review-map": async (page) => {
     const journeys = page.getByRole("navigation", { name: "Review journeys" });
     const assessment = journeys.getByRole("link", { name: /Examine an assessment/ });

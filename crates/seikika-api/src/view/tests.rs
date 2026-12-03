@@ -165,3 +165,22 @@ fn views_match_the_published_schema() {
     let bad = json!({"owner": v["owner"], "next": {"health": {"state": "maybe"}}});
     assert!(!schema::entity_view_facts().is_valid(&bad));
 }
+
+#[test]
+fn an_extension_block_reads_as_its_text_param() {
+    let v = json!({"name": "renovate", "kind": {"title": "GitHub App"}, "id": "githubapp:renovate",
+        "owner": {"owner": "group:a", "source": "kind"},
+        "page": {"sections": [{"id": "permissions", "question": "What may it touch?",
+            "blocks": [{"example/permission-list": {}}, {"example/chart": {}}]}]},
+        "blocks": {"permissions/0": {"params": {"text": "renovate asks for these permissions."}}}});
+    let md = markdown(&v);
+    assert!(
+        md.contains("## What may it touch?\n\nrenovate asks for these permissions."),
+        "{md}"
+    );
+    // Without a text param an agent still learns the block is there.
+    assert!(
+        md.contains("_example/chart: shown on the page, with no text form_"),
+        "{md}"
+    );
+}

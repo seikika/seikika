@@ -1,4 +1,17 @@
-import type { CatalogExtension, FieldExtension, LayoutExtension } from "./contract";
+import type { BlockExtension, CatalogExtension, FieldExtension, PageExtension } from "./contract";
+
+const identity = /^[a-z0-9][a-z0-9.-]*\/[a-z0-9][a-z0-9.-]*$/;
+const text = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+/** A version 2 declaration: a block (any kind, or one) or a kind's page. */
+function v2(value: Partial<BlockExtension | PageExtension>, id: string, mount: (...args: never[]) => unknown): CatalogExtension | undefined {
+  const { target, kind } = value;
+  if (target === "page" && text(kind)) return { apiVersion: 2, id, kind, target, mount: mount.bind(value) as PageExtension["mount"] };
+  if (target !== "block" || (kind !== undefined && !text(kind))) return;
+  const requires = (value as Partial<BlockExtension>).requires;
+  if (requires !== undefined && !(Array.isArray(requires) && requires.every(path => typeof path === "string" && /^fields\.[\w-]+$/.test(path)))) return;
+  return { apiVersion: 2, id, target, ...(kind ? { kind } : {}), ...(requires ? { requires: [...requires] } : {}), mount: mount.bind(value) as BlockExtension["mount"] };
+}
 
 // Read declaration properties once. A faulty accessor in a reviewed package must not
 // interrupt the rest of the catalog or change a selector after conflict resolution.
@@ -7,8 +20,9 @@ function registration(entry: unknown): CatalogExtension | undefined {
   try {
     const value = entry as Partial<CatalogExtension>;
     const { apiVersion, id, kind, target, mount } = value;
-    if (apiVersion !== 1 || typeof id !== "string" || !/^[a-z0-9][a-z0-9.-]*\/[a-z0-9][a-z0-9.-]*$/.test(id) ||
-        typeof kind !== "string" || !kind.trim() || typeof mount !== "function") return;
+    if (typeof id !== "string" || !identity.test(id) || typeof mount !== "function") return;
+    if (apiVersion === 2) return v2(value as Partial<BlockExtension | PageExtension>, id, mount);
+    if (apiVersion !== 1 || typeof kind !== "string" || !kind.trim()) return;
     if (target === "layout") return { apiVersion, id, kind, target, mount: mount.bind(entry) };
     if (target === "field") {
       const field = value.field;
@@ -19,8 +33,11 @@ function registration(entry: unknown): CatalogExtension | undefined {
   }
 }
 
-const selector = (entry: CatalogExtension) =>
-  JSON.stringify(entry.target === "layout" ? [entry.kind] : [entry.kind, entry.field]);
+// A layout and a page both own a kind's body, so they share a selector and conflict. A block is
+// placed by its id, in a selector of its own shape so it never meets a field's.
+const selector = (entry: CatalogExtension) => JSON.stringify(
+  entry.target === "layout" || entry.target === "page" ? [entry.kind]
+    : entry.target === "block" ? { block: entry.id } : [entry.kind, entry.field]);
 
 export function createCatalogRegistry(entries: unknown) {
   const lookup = new Map<string, CatalogExtension>();
@@ -43,6 +60,18 @@ export function createCatalogRegistry(entries: unknown) {
   }
   return {
     field: (kind: string, name: string) => lookup.get(JSON.stringify([kind, name])) as FieldExtension | undefined,
-    layout: (kind: string) => lookup.get(JSON.stringify([kind])) as LayoutExtension | undefined,
+    layout: (kind: string) => {
+      const entry = lookup.get(JSON.stringify([kind]));
+      return entry?.target === "layout" ? entry : undefined;
+    },
+    page: (kind: string) => {
+      const entry = lookup.get(JSON.stringify([kind]));
+      return entry?.target === "page" ? entry : undefined;
+    },
+    /** The block a page spec names, when it may appear on this kind. */
+    block: (id: string, kind: string) => {
+      const entry = lookup.get(JSON.stringify({ block: id })) as BlockExtension | undefined;
+      return entry && (entry.kind === undefined || entry.kind === kind) ? entry : undefined;
+    },
   };
 }

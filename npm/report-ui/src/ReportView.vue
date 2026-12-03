@@ -21,6 +21,8 @@ import OverviewLead from "./views/OverviewLead.vue";
 import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
+import ExtensionOutlet from "./extensions/ExtensionOutlet.vue";
+import { extensionEntity } from "./entity-page/extension-entity";
 import NotFound from "./components/NotFound.vue";
 import CatalogEntityFacts from "./CatalogEntityFacts.vue";
 import ServiceRuntime from "./ServiceRuntime.vue";
@@ -135,6 +137,10 @@ const service = computed(() => {
 const registry = peekCatalogRegistry();
 const pageSpec = computed(() => entity.value && !registry?.value.layout(entity.value.kind)
   ? props.data.kinds?.[entity.value.kind]?.page ?? props.data.pageTemplates?.guide : undefined);
+// A version 2 page extension arranges the page's sections; the host still draws each one.
+const pageExtension = computed(() => entity.value && pageSpec.value ? registry?.value.page(entity.value.kind) : undefined);
+const pageSections = computed(() => pageSpec.value?.sections.map(section => section.id) ?? []);
+const pageEntity = computed(() => entity.value ? extensionEntity(props.data, entity.value.id) : undefined);
 const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
   title: entity.value.title, service: service.value,
@@ -160,7 +166,13 @@ const scoredBy = computed(() => {
     </template>
     <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" /></template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
-      <EntityBody :key="entity.id" :spec="pageSpec" :ctx="blockContext">
+      <template v-if="pageExtension">
+        <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
+        <ExtensionOutlet :key="entity.id" :extension="pageExtension" :entity-id="entity.id" :kind="entity.kind" :entity="pageEntity" :sections="pageSections">
+          <EntityBody :spec="pageSpec" :ctx="blockContext" slotted />
+        </ExtensionOutlet>
+      </template>
+      <EntityBody v-else :key="entity.id" :spec="pageSpec" :ctx="blockContext">
         <template #before><slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
       </EntityBody>
     </div>
