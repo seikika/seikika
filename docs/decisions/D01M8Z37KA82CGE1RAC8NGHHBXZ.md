@@ -12,8 +12,10 @@ repository, through a file contract rather than an orchestrator integration.
 1. **The contract is the result.** A worker writes `fleet-result/v1` as `<repo>/<tool>.json`,
    beside the tool's SARIF, on a results branch in the central repository. Any driver that writes
    it is a source: gh-aw, a plain Actions matrix, another CI, or a person.
-2. **The branch is the store.** gh-aw's `repo-memory` writes it with a GitHub App and
-   `target-repo`, one writer per file. Custom properties are a projection of a level, written back
+2. **The branch is the store.** Each worker commits only its own repository's directory, with a
+   GitHub App token, or through gh-aw's `repo-memory` with `target-repo`. Scanning workers are plain
+   Actions workflows dispatched by the gh-aw orchestrator, because gh-aw runs one agent job per
+   engine at a time. Custom properties are a projection of a level, written back
    by the portal, because gh-aw rejects custom-property writes and a property keeps no history or
    evidence.
 3. **The portal chooses the targets.** A missing, failed or stale result is a rule failure, and

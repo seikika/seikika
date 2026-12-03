@@ -5,9 +5,10 @@ repository. A central repository's workflows check out each target, run the tool
 result file per repository to a results branch. This portal reads that branch and scores each
 result against the organization's inventory.
 
-**Status: proposal.** The portal side runs today on fixtures. The two GitHub Agentic Workflows
-files in [`workflows/`](workflows/) are sketches: their frontmatter validates against gh-aw's
-workflow schema, but they have not been compiled or run on GitHub. The design, its limits and the
+**Status: proposal.** The portal side runs today on fixtures. The workflows in
+[`workflows/`](workflows/) are sketches that have not run on GitHub. The two GitHub Agentic
+Workflows files validate against gh-aw's workflow schema, and the plain worker passes actionlint
+and zizmor. The design, its limits and the
 proposals are in [github-fleet.md](../../docs/design/github-fleet.md).
 
 ## Run the portal on its fixtures
@@ -64,13 +65,17 @@ No output means the file is valid.
 
 ## The workflows
 
-- [`seikika-fleet-orchestrator.md`](workflows/seikika-fleet-orchestrator.md) runs daily. Its steps
-  ask this portal which repositories have no current, completed result, then the agent dispatches
-  a worker for each, at most 20.
-- [`seikika-fleet-worker.md`](workflows/seikika-fleet-worker.md) checks out one target with a
-  GitHub App token, runs zizmor in deterministic steps, writes `<repo>/zizmor.json` and
-  `<repo>/zizmor.sarif` to the results branch through `repo-memory`, and ends with a `noop` so no
-  model runs.
+- [`seikika-fleet-orchestrator.md`](workflows/seikika-fleet-orchestrator.md) (gh-aw) runs daily.
+  Its steps ask this portal which repositories have no current, completed result, then the agent
+  dispatches the scan worker for a random 20 of them.
+- [`seikika-fleet-scan.yml`](workflows/seikika-fleet-scan.yml) (plain Actions) is the recommended
+  worker. It mints a read token for its one target and a write token for the fleet repository,
+  runs zizmor, and commits `<repo>/zizmor.json` and `<repo>/zizmor.sarif` to the results branch.
+  Runs for different targets run in parallel.
+- [`seikika-fleet-worker.md`](workflows/seikika-fleet-worker.md) (gh-aw) is the same worker for when
+  a run also needs an agent. It writes through `repo-memory` and ends with a `noop` so no model
+  starts. It overrides gh-aw's concurrency groups, which otherwise run one agent job per engine
+  at a time.
 
-The worker's scan step was run locally on the Seikika repository with zizmor 1.32.0, and its
-output validated against the schema and scored. The research log records the run.
+Both workers' scan steps were run locally on the Seikika repository with zizmor 1.32.0. Their
+output validated against the schema, and the portal scored it. The research log records the run.

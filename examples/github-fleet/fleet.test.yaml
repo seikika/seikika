@@ -16,9 +16,8 @@ assert:
     expect: >-
       score('fleet-zizmor', 'repository:acme/ledger').level == 'none' &&
       score('fleet-zizmor', 'repository:acme/ledger').rules['run-completed']
-      == 'fail' &&
-      entity('repository:acme/ledger').fleetError.startsWith('zizmor exited
-      2')
+      == 'fail' && entity('repository:acme/ledger').fleetError == 'zizmor
+      produced no SARIF'
   - name: >-
       a repository the fleet never reached fails coverage instead of
       disappearing

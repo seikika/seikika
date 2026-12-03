@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seikika.com/schemas/fleet-result/v1.json",
   "title": "Fleet result",
-  "description": "One tool's result for one repository at one commit, written by a fleet worker to results/<repo>/<tool>.json on the results branch. Proposed contract; see docs/design/github-fleet.md.",
+  "description": "One tool's result for one repository at one commit, written by a fleet worker to <repo>/<tool>.json on the results branch, where <repo> is the repository's name in lowercase. Proposed contract; see docs/design/github-fleet.md.",
   "type": "object",
   "required": ["schema", "repository", "commit", "tool", "run", "status", "finishedAt"],
   "additionalProperties": false,
   "properties": {
     "schema": {"const": "seikika.com/fleet-result/v1"},
-    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/name of the repository scanned. Must match the directory the file is in."},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/name of the repository scanned. Its name, lowercased, must be the directory the file is in."},
     "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The commit the worker checked out."},
     "tool": {
       "type": "object",

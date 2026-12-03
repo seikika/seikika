@@ -1,6 +1,7 @@
 ---
 # Sketch, not run: see examples/github-fleet/README.md. Lives in the central fleet repository
-# (acme/seikika-fleet) and is dispatched once per target repository by the orchestrator.
+# (acme/seikika-fleet) and is dispatched once per target repository by the orchestrator. Use this
+# gh-aw worker when a run also needs an agent; for scanning alone, seikika-fleet-scan.yml is simpler.
 on:
   workflow_dispatch:
     inputs:
@@ -18,10 +19,16 @@ run-name: "fleet ${{ inputs.target_repo }} (${{ inputs.correlation_id }})"
 permissions:
   contents: read
 
-# Without a discriminator, concurrent dispatches share one job slot and all but the last are
-# cancelled (gh-aw reference/concurrency.md, "Fan-Out Concurrency").
+# gh-aw queues a workflow's dispatched runs in one group (`queue: max`), and runs one agent job
+# per engine across all workflows; these scan steps run inside the agent job. Key both groups on
+# the target so workers for different repositories run side by side (reference/concurrency.md).
+# `job-discriminator` has no effect on a workflow_dispatch-only workflow.
 concurrency:
-  job-discriminator: ${{ inputs.target_repo }}
+  group: seikika-fleet-${{ inputs.target_repo }}
+engine:
+  id: copilot
+  concurrency:
+    group: gh-aw-copilot-fleet-${{ inputs.target_repo }}
 
 # The target is checked out read-only with an App token scoped to the acme installation.
 checkout:
@@ -31,6 +38,8 @@ checkout:
     client-id: ${{ vars.FLEET_APP_CLIENT_ID }}
     private-key: ${{ secrets.FLEET_APP_PRIVATE_KEY }}
     owner: acme
+    # Every repository in the installation; narrowing this to the one target is unverified.
+    repositories: ["*"]
 
 tools:
   # Results go to a branch of the central repository, one directory per repository and one file
@@ -39,9 +48,10 @@ tools:
     branch-name: memory/seikika-fleet
     target-repo: acme/seikika-fleet
     file-glob: ["**/*.json", "**/*.sarif"]
+    allowed-extensions: [".json", ".sarif"]  # the default list leaves out .sarif
     max-file-size: 1048576
-    max-file-count: 1000  # the schema maximum: 500 repositories per tool with a sibling SARIF
-    max-patch-size: 1048576
+    max-file-count: 10  # per commit: this run writes two files
+    max-patch-size: 1048576  # the maximum: a larger SARIF can't be saved here
     github-app:
       client-id: ${{ vars.FLEET_APP_CLIENT_ID }}
       private-key: ${{ secrets.FLEET_APP_PRIVATE_KEY }}
@@ -63,7 +73,8 @@ steps:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     run: |
       set -u
-      out="/tmp/gh-aw/repo-memory-default/${REPO#*/}"
+      # The result directory is the lowercased name, as githubOrg lowercases identities.
+      out="/tmp/gh-aw/repo-memory-default/$(printf %s "${REPO#*/}" | tr '[:upper:]' '[:lower:]')"
       mkdir -p "$out"
       commit=$(git rev-parse HEAD)
       status=completed error=null
@@ -72,11 +83,14 @@ steps:
       if ! jq -e '.runs' "$out/zizmor.sarif" > /dev/null 2>&1; then
         status=failed error='"zizmor produced no SARIF"'; rm -f "$out/zizmor.sarif"
       fi
-      # The counts are a convenience for this sketch; the design has Seikika count from the SARIF.
+      # Severity is zizmor's own `zizmor/severity` property, as Seikika's SARIF slot reads it.
       summary=$([ "$status" = completed ] && jq -c '[.runs[].results[]] |
-        {active: map(select((.suppressions // []) | length == 0)) | length,
-         suppressed: map(select((.suppressions // []) | length > 0)) | length,
-         high: map(select(.level == "error" and ((.suppressions // []) | length == 0))) | length}' \
+        map(. + {open: ((.suppressions // []) | length == 0)}) |
+        {active: map(select(.open)) | length,
+         suppressed: map(select(.open | not)) | length,
+         high: map(select(.open and .properties["zizmor/severity"] == "High")) | length,
+         medium: map(select(.open and .properties["zizmor/severity"] == "Medium")) | length,
+         low: map(select(.open and .properties["zizmor/severity"] == "Low")) | length}' \
         "$out/zizmor.sarif" || echo null)
       jq -n --arg repo "$REPO" --arg commit "$commit" --arg status "$status" \
         --argjson error "$error" --argjson summary "$summary" \

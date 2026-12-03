@@ -15,5 +15,5 @@
   },
   "status": "failed",
   "finishedAt": "2026-12-03T10:00:00Z",
-  "error": "zizmor exited 2: no workflows directory could be read"
+  "error": "zizmor produced no SARIF"
 }
