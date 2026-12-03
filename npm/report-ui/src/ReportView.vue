@@ -225,6 +225,7 @@ const scoredBy = computed(() => {
     </form>
     <p v-if="filtering" role="status">Applying filter…</p>
     <p v-else-if="filterError" role="alert">{{ filterError }}</p>
+    <component :is="page" v-else-if="page" :data="data" :summary="summary" :route="route" :catalog-ids="catalogIds" />
     <ReportContent v-else :build="() => body ?? null" />
   </div>
   <div v-else-if="route.catalogId" class="view">
@@ -241,6 +242,6 @@ const scoredBy = computed(() => {
     <GroupStandings :data="data" :summary="summary" />
     <ReportContent :build="() => body ?? null" />
   </div>
-  <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" /></div>
+  <div v-else-if="page" class="view"><component :is="page" :data="data" :summary="summary" :route="route" v-bind="route.mode === 'catalog' ? { catalogIds } : {}" /></div>
   <ReportContent v-else class="view" :build="() => body ?? null" />
 </template>

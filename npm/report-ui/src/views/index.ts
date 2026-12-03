@@ -1,5 +1,6 @@
 import type { Component } from "vue";
 import type { Route } from "../lib/routes";
+import CatalogView from "./CatalogView.vue";
 import CompareView from "./CompareView.vue";
 import RuleView from "./RuleView.vue";
 
@@ -8,6 +9,7 @@ import RuleView from "./RuleView.vue";
  * for a filtered catalog, `catalogIds`. Modes not listed still come from `buildView`.
  */
 export const VIEW_COMPONENTS: Partial<Record<Route["mode"], Component>> = {
+  catalog: CatalogView,
   rule: RuleView,
   compare: CompareView,
 };
