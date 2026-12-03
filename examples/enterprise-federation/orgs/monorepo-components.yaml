@@ -90,7 +90,12 @@ packages:
           kind: Component
           levels: [bronze]
           rules:
-          - {name: has-lifecycle, level: bronze, check: has(entity.lifecycle)}
+          - name: has-lifecycle
+            level: bronze
+            check: has(entity.lifecycle)
+            fix: >-
+              Declare the component's lifecycle (experimental, production or
+              deprecated) in its GitLab project metadata.
   ui-kit:
     owner: ui-kit
     version: 11.4.0
@@ -114,7 +119,11 @@ packages:
         - name: documented-components
           kind: Component
           levels: [bronze]
-          rules: [{name: has-stories, level: bronze, check: entity.stories > 0}]
+          rules:
+          - name: has-stories
+            level: bronze
+            check: entity.stories > 0
+            fix: Write at least one Storybook story for the component in the UI kit.
   mobile:
     owner: mobile
     version: 1.0.0

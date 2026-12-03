@@ -109,9 +109,15 @@ packages:
           - name: on-template
             level: bronze
             check: has(entity.template) && entity.template.startsWith('golden-path')
+            fix: >-
+              Rebase the service's GitLab project on a golden-path template from the
+              platform team.
           - name: health-checked
             level: silver
             check: has(entity.healthCheck) && entity.healthCheck
+            fix: >-
+              Add a health check to the service's deploy release so the platform can
+              probe it.
   threat-modelling:
     owner: security-enablement
     version: 0.3.0
@@ -138,6 +144,9 @@ packages:
           - name: reviewed-this-year
             level: bronze
             check: has(entity.threat.reviewed) && entity.threat.reviewed >= '2026-01-01'
+            fix: >-
+              Review the service's threat model with security enablement this year and
+              commit the review record.
   fraud-model:
     owner: fraud-models
     version: 2.3.0
@@ -163,8 +172,18 @@ packages:
           kind: Model
           levels: [bronze, silver]
           rules:
-          - {name: accurate, level: bronze, check: entity.auc >= 0.9}
-          - {name: stable, level: silver, check: entity.drift <= 0.05}
+          - name: accurate
+            level: bronze
+            check: entity.auc >= 0.9
+            fix: >-
+              Retrain or tune the fraud model until its AUC in the model registry is
+              at least 0.9.
+          - name: stable
+            level: silver
+            check: entity.drift <= 0.05
+            fix: >-
+              Retrain the fraud model on recent data until the registry reports drift
+              of 0.05 or less.
 world:
   gitlab/project:
     - {path: payments/api, team: payments}

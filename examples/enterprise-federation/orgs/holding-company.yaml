@@ -78,7 +78,13 @@ packages:
         - name: northwind-security
           kind: Service
           levels: [bronze]
-          rules: [{name: dependabot, level: bronze, check: entity.dependabot}]
+          rules:
+          - name: dependabot
+            level: bronze
+            check: entity.dependabot
+            fix: >-
+              Enable Dependabot security updates in the service's Northwind GitHub
+              repository.
   fabrikam:
     owner: fabrikam
     version: 2.3.0
@@ -119,7 +125,15 @@ packages:
           - name: no-critical-sast
             level: bronze
             check: entity.sastCritical == 0
-          - {name: pentested, level: silver, check: entity.pentested}
+            fix: >-
+              Fix every critical SAST finding in the service's Fabrikam GitLab
+              project.
+          - name: pentested
+            level: silver
+            check: entity.pentested
+            fix: >-
+              Commission a penetration test of the service and record it on its
+              Fabrikam GitLab project.
   tailspin:
     owner: tailspin
     version: 0.8.0
@@ -142,7 +156,11 @@ packages:
         - name: tailspin-edge-security
           kind: Service
           levels: [bronze]
-          rules: [{name: waf, level: bronze, check: entity.waf}]
+          rules:
+          - name: waf
+            level: bronze
+            check: entity.waf
+            fix: Put the Tailspin worker behind the Cloudflare web application firewall.
 world:
   nw-git/repo:
     - {name: shop, dependabot: true}

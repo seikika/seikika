@@ -100,11 +100,22 @@ packages:
           kind: Service
           levels: [bronze]
           rules:
-          - {name: encrypts-pii, level: bronze, check: entity.encryptsPii}
+          - name: encrypts-pii
+            level: bronze
+            check: entity.encryptsPii
+            fix: >-
+              Encrypt the personal data the consumer service stores, and mark its
+              GitLab project as encrypting PII.
         - name: account-security
           kind: Account
           levels: [bronze]
-          rules: [{name: mfa, level: bronze, check: entity.mfa}]
+          rules:
+          - name: mfa
+            level: bronze
+            check: entity.mfa
+            fix: >-
+              Turn on multi-factor sign-in for the account in the consumer identity
+              provider.
   business:
     owner: business
     version: 1.0.0
@@ -149,11 +160,21 @@ packages:
         - name: business-compliance
           kind: Service
           levels: [bronze]
-          rules: [{name: soc2-scope, level: bronze, check: entity.soc2}]
+          rules:
+          - name: soc2-scope
+            level: bronze
+            check: entity.soc2
+            fix: >-
+              Bring the business service into the SOC 2 audit scope and mark its
+              GitLab project as in scope.
         - name: account-ownership
           kind: Account
           levels: [bronze]
-          rules: [{name: has-owner, level: bronze, check: has(entity.owner)}]
+          rules:
+          - name: has-owner
+            level: bronze
+            check: has(entity.owner)
+            fix: Name an account owner for the company in the business CRM.
 world:
   consumer-git/project:
     - {path: consumer/app-api, encryptsPii: true}

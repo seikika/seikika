@@ -102,6 +102,9 @@ packages:
           - name: sast
             level: bronze
             check: has(entity.security.sast) && entity.security.sast
+            fix: >-
+              Enable static analysis (SAST) in the service's pipeline so the company's
+              security facts record it.
   consumer:
     owner: consumer
     version: 2.0.0
@@ -123,6 +126,9 @@ packages:
           - name: wcag-aa
             level: bronze
             check: entity.ux.wcag in ['AA', 'AAA']
+            fix: >-
+              Fix the consumer app's accessibility failures until its audit reaches
+              WCAG level AA or AAA.
   pci:
     owner: payments-org
     version: 1.3.0
@@ -143,6 +149,9 @@ packages:
           - name: segmented
             level: bronze
             check: has(entity.pci.segmented) && entity.pci.segmented
+            fix: >-
+              Move the service into the payments organization's segmented
+              cardholder-data network and record it in the PCI facts.
   risk-ledger:
     owner: risk
     version: 1.0.0
@@ -160,7 +169,13 @@ packages:
         - name: reconciliation
           kind: Ledger
           levels: [bronze]
-          rules: [{name: reconciled, level: bronze, check: entity.reconciled}]
+          rules:
+          - name: reconciled
+            level: bronze
+            check: entity.reconciled
+            fix: >-
+              Reconcile the ledger against its source books and record the result in
+              the risk team's ledger facts.
   treasury-book:
     owner: treasury
     version: 0.2.0
@@ -187,6 +202,9 @@ packages:
           - name: alerts-wired
             level: bronze
             check: has(entity.pci.segmented)
+            fix: >-
+              Record the service's PCI segmentation in the payments facts, which this
+              fraud experiment reads.
 world:
   gitlab/project:
     - {path: acme/consumer/app}

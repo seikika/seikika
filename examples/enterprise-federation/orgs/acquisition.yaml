@@ -131,12 +131,21 @@ packages:
           - name: has-pipeline
             level: bronze
             check: has(entity.ci.template)
+            fix: >-
+              Add a GitLab CI pipeline built from a CI platform template to the
+              service's project.
           - name: signed-artifacts
             level: silver
             check: has(entity.ci.signed) && entity.ci.signed
+            fix: >-
+              Turn on artifact signing in the service's GitLab CI pipeline so it
+              reports ci.signed as true.
           - name: fast-feedback
             level: gold
             check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
   design:
     owner: design-system
     version: 4.2.0
@@ -171,12 +180,21 @@ packages:
           - name: uses-library
             level: bronze
             check: has(entity.design.library)
+            fix: >-
+              Build the front end with the design system's component library so the
+              design lint finds it in the bundle.
           - name: uses-tokens
             level: silver
             check: has(entity.design.tokens) && entity.design.tokens >= 0.8
+            fix: >-
+              Replace hard-coded styles in the front end with design tokens until the
+              design lint counts at least 80% token use.
           - name: no-raw-colors
             level: gold
             check: has(entity.design.rawColors) && entity.design.rawColors == 0
+            fix: >-
+              Replace every raw color value in the front end with a design token until
+              the design lint counts none.
   kumo:
     owner: kumo
     version: 0.9.0
@@ -223,11 +241,17 @@ packages:
           - name: builds-in-ci
             level: bronze
             check: has(entity.build.provider)
+            fix: >-
+              Build the workload in a GitHub Actions workflow that Kumo CI reports as
+              its build provider.
           - name: ships-weekly
             level: silver
             check: >-
               entity.deploysPerWeek >= 5 && has(entity.build.cached) &&
               entity.build.cached
+            fix: >-
+              Deploy the workload at least five times a week, and turn on build
+              caching in its Kumo CI workflow.
 world:
   gitlab/project:
     - {path: acme/commerce/checkout-api, tier: "1", surface: backend}
