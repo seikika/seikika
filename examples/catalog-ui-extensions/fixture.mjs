@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, stringify } from "yaml";
 
-/** Make an independent reference portal with three native catalog fields and fixture values. */
+/** Make an independent reference portal with three native catalog fields and fixture values, and a
+ * GitHubApp page that places a version 2 block. */
 export async function createFixture(directory = tmpdir()) {
   const portal = await mkdtemp(join(directory, "catalog-extension-portal-"));
   await cp(new URL("../reference-portal/", import.meta.url), portal, { recursive: true });
@@ -24,6 +25,16 @@ export async function createFixture(directory = tmpdir()) {
       });
     }
   }
+  // Version 2: the GitHubApp page places the example's React block in a new section; its `text`
+  // is evaluated by the core, so agents read it in MCP's Markdown as well.
+  model.kinds.find(item => item.name === "GitHubApp").display = {
+    page: {
+      sections: [{
+        id: "permissions", after: "what", question: "What may this app do?",
+        blocks: [{ "example/permission-list": { text: "${entity.slug} asks for these permissions." } }],
+      }],
+    },
+  };
   await writeFile(manifest, stringify(model));
   await writeFile(native, JSON.stringify(records));
   return portal;

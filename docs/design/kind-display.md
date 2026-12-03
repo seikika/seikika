@@ -2,7 +2,9 @@
 
 *Status: decided 2026-12-03 (D01M8XGKQQY4MWEVQRZFPW3BR0E). This document is about the box: how the
 report shows the facts that tools and connectors put on entities. It extends
-[report UX](./report-ux.md) §8 and [the design system](./design-system.md).*
+[report UX](./report-ux.md) §8 and [the design system](./design-system.md). Entity pages build on
+these keys, and add the page keys `template`, `about`, `relations`, `questions` and `hide`: see
+[entity-pages.md §4.1](./entity-pages.md#41-light-keys-tier-1) (D01M8YT5VTWYKZC6QMYJVC8XTW3).*
 
 ---
 

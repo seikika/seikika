@@ -56,6 +56,25 @@ export interface Score {
   evidence?: Record<string, string | string[]>;
 }
 
+/** The next step on one scorecard, decided in the core (crates/seikika-api/src/view/next.rs). */
+export interface ViewNext {
+  state: "unrun" | "top" | "blocked" | "none";
+  level?: Level;
+  rules?: string[];
+}
+
+/** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
+export interface EntityViewFacts {
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" };
+  location?: { url: string; repository?: string; path?: string | null; from: string };
+  next?: Record<string, ViewNext>;
+  /** The page's display expressions evaluated for this entity, keyed `section/index`. */
+  blocks?: Record<string, BlockValue>;
+}
+
+/** One evaluated block: its parameters with every expression filled in, hidden by `when`, or the error. */
+export type BlockValue = { params: Record<string, unknown> } | { hidden: true } | { error: string };
+
 export interface Comparison {
   subject: string;
   peers: string[];
@@ -132,6 +151,8 @@ export interface Kind {
   display?: KindDisplayHints | null;
   /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
   model?: string | null;
+  /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
+  page?: import("./entity-page/types").PageSpec | null;
 }
 
 /** One field of a kind as the manifest declares it. */
@@ -147,6 +168,16 @@ export interface KindDisplayHints {
   summary?: string | null;
   facts?: (string | { field: string; label?: string | null; unit?: string | null })[];
   groupBy?: string | null;
+  /** The page template (`guide` when unset). */
+  template?: string | null;
+  /** What the kind is, in its owner's words, with a link to read more. */
+  about?: { text?: string | null; link?: string | null } | null;
+  /** Words for each relation (`^name` inbound); `false` leaves it off the page. */
+  relations?: Record<string, string | false>;
+  /** The question each section answers, by section id. */
+  questions?: Record<string, string>;
+  /** Sections left off the page, by id. */
+  hide?: string[];
 }
 
 export interface KindGroup {
@@ -209,6 +240,10 @@ export interface ReportData {
   campaigns?: Record<string, Campaign>;
   scorecards: Record<string, ScorecardDef>;
   scores: Record<string, Record<string, Score>>;
+  /** Owner, location and next steps per entity, from the core. Older reports leave it out. */
+  views?: Record<string, EntityViewFacts>;
+  /** The page specs that ship with Seikika, by name (entity-pages.md §4). Older reports leave it out. */
+  pageTemplates?: Record<string, import("./entity-page/types").PageSpec>;
   unassessed?: Record<string, string[]>;
   comparisons?: Record<string, Comparison>;
   repoRollup?: string[] | null;

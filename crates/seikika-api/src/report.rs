@@ -438,6 +438,8 @@ fn compose_snapshot(
         "campaigns": campaign_defs(m, d, starts),
         "scorecards": scorecard_defs(m),
         "scores": own_scores(d),
+        "views": crate::view::report_views(m, d),
+        "pageTemplates": seikika_model::page::templates(),
         "assessmentKinds": judged::assessment_kinds(m),
         "rubrics": rubric_defs(m, namespace),
         "unassessed": unassessed(m, d),
@@ -555,7 +557,11 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
             (name.clone(), field)
         }).collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
-        if let Some(display) = &kind.display { def["display"] = json!(display); }
+        if let Some(display) = &kind.display {
+            def["display"] = json!(display);
+            // Readers use the template as it ships unless the kind's display keys change it.
+            if display.shapes_page() { def["page"] = seikika_model::page::resolve(kind).page; }
+        }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
         def["model"] = json!(model.get(kind.name.as_str()).map(|part| part.as_str()));

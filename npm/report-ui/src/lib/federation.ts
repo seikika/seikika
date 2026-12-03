@@ -31,6 +31,25 @@ const action = (value: unknown) => record(value) && textFields(value, ["descript
   && optionalMap(value.choices, targets => validMap(targets, strings))
   && strings(value.entities) && (value.inputs == null || record(value.inputs)
     && optionalMap(value.inputs.properties, input) && (value.inputs.required == null || strings(value.inputs.required)));
+const viewNext = (value: unknown) => record(value) && typeof value.state === "string" && textFields(value, ["level"])
+  && (value.rules == null || strings(value.rules));
+/** A page spec's shape: sections, each with an id and one-key blocks. */
+function pageSpec(value: unknown): boolean {
+  return record(value) && Array.isArray(value.sections) && value.sections.every(section => record(section)
+    && typeof section.id === "string" && textFields(section, ["question", "layout"])
+    && (section.blocks == null || Array.isArray(section.blocks) && section.blocks.every(block => record(block)
+      && Object.keys(block).length === 1 && Object.values(block).every(record))));
+}
+
+const viewFacts = (value: unknown) => record(value)
+  && (value.owner == null || record(value.owner) && textFields(value.owner, ["owner", "status", "source"]))
+  && (value.location == null || record(value.location) && typeof value.location.url === "string"
+    && /^https?:\/\//.test(value.location.url) && textFields(value.location, ["repository", "path", "from"]))
+  && optionalMap(value.next, viewNext)
+  && optionalMap(value.blocks, blockValue);
+/** An evaluated block: exactly one of `params`, `hidden: true` or an `error`. */
+const blockValue = (value: unknown) => record(value) && Object.keys(value).length === 1
+  && (record(value.params) || value.hidden === true || typeof value.error === "string");
 const edge = (value: unknown, endpoint: string) => record(value)
   && typeof value.relation === "string" && typeof value[endpoint] === "string";
 
@@ -43,6 +62,8 @@ function valid(data: unknown): data is ReportData {
       && links(value.links) && validMap(value.rules, rule => record(rule)
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
+    && optionalMap(data.views, viewFacts)
+    && optionalMap(data.pageTemplates, pageSpec)
     && (data.kindGroups == null || Array.isArray(data.kindGroups) && data.kindGroups.every(group => record(group)
       && typeof group.name === "string" && textFields(group, ["title", "description"]) && strings(group.kinds)))
     && optionalMap(data.tracks, value => record(value) && textFields(value, ["title", "owner", "description"]) && links(value.links))
@@ -54,7 +75,8 @@ function valid(data: unknown): data is ReportData {
       && (value.milestones == null || Array.isArray(value.milestones)
         && value.milestones.every(item => record(item) && typeof item.name === "string" && number(item.targetPercent)))
       && optionalMap(value.entities, item => record(item) && typeof item.meeting === "boolean" && (item.gaps == null || strings(item.gaps))))
-    && optionalMap(data.kinds, (value, kind) => record(value) && kindName.test(kind) && textFields(value, ["title", "description"]))
+    && optionalMap(data.kinds, (value, kind) => record(value) && kindName.test(kind) && textFields(value, ["title", "description"])
+      && (value.page == null || pageSpec(value.page)))
     && optionalMap(data.entityOverview, value => record(value)
       && textFields(value, ["title", "displayName", "name", "description", "owner", "repositoryUrl", "sourceUrl"])
       // A catalog kind can use `links` as a metric, such as the Rule kind's link count.
@@ -147,7 +169,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   if (!parent.children?.length && !parent.organization) return parent;
   const out: CatalogReport = {
     ...parent, catalog: map(), scorecards: map(), scores: map(), campaigns: map(), tracks: map(),
-    entityOverview: map(), entities: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
+    entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
     sources: map(), entitySources: map(), entityObservations: map(), entityRedirects: map(), comparisonSources: map(),
     repoRollupsByCard: map(), itemSources: map(),
     actions: [], kindGroups: [], assessmentIds: [], metaDetails: map(),
@@ -234,6 +256,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (source !== key) sources[source] ??= { title: String(repository), parent: key, repository: true };
         entitySources[entity] = { source, original };
         if (overview) out.entityOverview![entity] = overview;
+        const facts = doc.views?.[original];
+        if (facts) out.views![entity] = { ...facts, owner: facts.owner && { ...facts.owner, owner: owner(facts.owner.owner) },
+          next: facts.next && Object.fromEntries(entries(facts.next).map(([card, step]) => [id(card), step])) };
         if (detail) out.entities![entity] = rewriteRelations(detail, entityId);
       }
     }

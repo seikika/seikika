@@ -549,6 +549,30 @@
           "6997dad5"
         ]
       },
+      "skill:plugins/seikika-operator/skills/display-eject": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/display-preview": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/display-show": {
+        "has-evals": [
+          "6997dad5"
+        ],
+        "states-boundaries": [
+          "a03f0f37"
+        ]
+      },
       "skill:plugins/seikika-operator/skills/doctor": {
         "has-evals": [
           "6997dad5"
@@ -5237,6 +5261,12 @@
       "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M8YT5VTWYKZC6QMYJVC8XTW3.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5310,6 +5340,9 @@
         "level": "silver"
       },
       "doc:docs/design/enterprise-federation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/entity-pages.md": {
         "level": "silver"
       },
       "doc:docs/design/example-standards.md": {
@@ -5787,6 +5820,15 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/design-standard-skill/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/display-eject/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/display-preview/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/display-show/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/doctor/SKILL.md": {
@@ -6479,6 +6521,9 @@
       "json-schema:crates/seikika-model/schema/connector-messages.schema.json": {
         "level": "gold"
       },
+      "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
+        "level": "gold"
+      },
       "json-schema:crates/seikika-model/schema/executor-messages.schema.json": {
         "level": "gold"
       },
@@ -7033,6 +7078,27 @@
       },
       "skill:plugins/seikika-operator/skills/design-standard-skill": {
         "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/display-eject": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/display-preview": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
+        },
+        "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/display-show": {
+        "failing": {
+          "has-evals": 1,
+          "states-boundaries": 1
+        },
+        "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/doctor": {
         "failing": {
@@ -12283,6 +12349,15 @@
       "command:describe-portal": {
         "level": "silver"
       },
+      "command:display-eject": {
+        "level": "silver"
+      },
+      "command:display-preview": {
+        "level": "silver"
+      },
+      "command:display-show": {
+        "level": "silver"
+      },
       "command:doctor": {
         "level": "silver"
       },
@@ -12636,6 +12711,15 @@
       "command:describe-portal": {
         "level": "skipped"
       },
+      "command:display-eject": {
+        "level": "skipped"
+      },
+      "command:display-preview": {
+        "level": "skipped"
+      },
+      "command:display-show": {
+        "level": "skipped"
+      },
       "command:doctor": {
         "level": "skipped"
       },
@@ -12780,6 +12864,9 @@
         "level": "gold"
       },
       "mcp-tool:campaign_report": {
+        "level": "gold"
+      },
+      "mcp-tool:entity_view": {
         "level": "gold"
       },
       "mcp-tool:explain": {
