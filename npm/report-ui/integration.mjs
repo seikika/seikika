@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import catalogExtensionsPlugin from "./catalog-plugin.mjs";
+import { trimSlashes } from "./src/lib/slashes.mjs";
 import vue from "@astrojs/vue";
 
 const entry = fileURLToPath(new URL("./src/report.astro", import.meta.url));
@@ -28,7 +29,7 @@ export default function seikikaReport({ data, path = "/report", aliases = [], la
   const dataFile = localPath(data);
   const layoutFile = layout ? localPath(layout) : defaultLayout;
   const routes = [...new Set([path, ...aliases])];
-  const reportPath = path.replace(/\/+$/, "");
+  const reportPath = trimSlashes(path);
 
   return {
     name: "@seikika/astro-report",

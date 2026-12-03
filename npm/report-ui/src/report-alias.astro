@@ -2,8 +2,9 @@
 // An older address of a path-routed report. It sends readers to the report, keeping a `#route`,
 // which the report then opens at its path address.
 import { reportPath } from "virtual:seikika-report";
+import { trimSlashes } from "./lib/slashes.mjs";
 
-const target = import.meta.env.BASE_URL.replace(/\/+$/, "") + reportPath + "/";
+const target = trimSlashes(import.meta.env.BASE_URL) + reportPath + "/";
 const canonical = Astro.site ? new URL(target, Astro.site).href : target;
 ---
 <!doctype html>

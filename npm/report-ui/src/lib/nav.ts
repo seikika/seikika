@@ -6,6 +6,8 @@
  * works offline and on any host. In path mode it is a real path under `base`, such as
  * `/report/catalog/Crate/`, for hosts that serve a page at every route (D01M8X6TNQA34YD06YRCKPH2WYX).
  */
+import { trimSlashes } from "./slashes.mjs";
+
 export type RoutingMode = "hash" | "path";
 
 export interface Routing {
@@ -23,7 +25,7 @@ let base = "";
 /** Choose hash or path URLs for this page. Call it once, before the report renders. */
 export function configureRouting(routing: Routing | undefined): void {
   mode = routing?.mode === "path" ? "path" : "hash";
-  base = (routing?.base ?? "").replace(/\/+$/, "");
+  base = trimSlashes(routing?.base ?? "");
 }
 
 export function routingMode(): RoutingMode {
@@ -61,7 +63,7 @@ export function hrefTo(route: string): string {
 export function routeOfUrl(url: URL | Location): string | null {
   if (mode === "hash") return url.hash.replace(/^#/, "");
   if (url.pathname !== base && !url.pathname.startsWith(base + "/")) return null;
-  const raw = url.pathname.slice(base.length).replace(/^\/+|\/+$/g, "");
+  const raw = trimSlashes(url.pathname.slice(base.length), true);
   // Path segments arrive percent-encoded; re-encode each id the way the route parser expects.
   let path: string;
   try {

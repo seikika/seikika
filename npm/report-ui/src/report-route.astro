@@ -4,6 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { Layout, dataFile, dataVersion, reportPath } from "virtual:seikika-report";
 import { reportPaths } from "./report-paths.mjs";
+import { trimSlashes } from "./lib/slashes.mjs";
 import "@seikika/ui/theme.css";
 
 export async function getStaticPaths() {
@@ -13,7 +14,7 @@ export async function getStaticPaths() {
 }
 
 const { portal, title } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/+$/, "") + reportPath;
+const base = trimSlashes(import.meta.env.BASE_URL) + reportPath;
 const data = base + "/data.json?v=" + dataVersion;
 ---
 <Layout title={title}>
