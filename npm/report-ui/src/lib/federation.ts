@@ -33,6 +33,14 @@ const action = (value: unknown) => record(value) && textFields(value, ["descript
     && optionalMap(value.inputs.properties, input) && (value.inputs.required == null || strings(value.inputs.required)));
 const viewNext = (value: unknown) => record(value) && typeof value.state === "string" && textFields(value, ["level"])
   && (value.rules == null || strings(value.rules));
+/** A page spec's shape: sections, each with an id and one-key blocks. */
+function pageSpec(value: unknown): boolean {
+  return record(value) && Array.isArray(value.sections) && value.sections.every(section => record(section)
+    && typeof section.id === "string" && textFields(section, ["question", "layout"])
+    && (section.blocks == null || Array.isArray(section.blocks) && section.blocks.every(block => record(block)
+      && Object.keys(block).length === 1 && Object.values(block).every(record))));
+}
+
 const viewFacts = (value: unknown) => record(value)
   && (value.owner == null || record(value.owner) && textFields(value.owner, ["owner", "status", "source"]))
   && (value.location == null || record(value.location) && typeof value.location.url === "string"
@@ -51,7 +59,7 @@ function valid(data: unknown): data is ReportData {
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
     && optionalMap(data.views, viewFacts)
-    && optionalMap(data.pageTemplates, value => record(value) && Array.isArray(value.sections))
+    && optionalMap(data.pageTemplates, pageSpec)
     && (data.kindGroups == null || Array.isArray(data.kindGroups) && data.kindGroups.every(group => record(group)
       && typeof group.name === "string" && textFields(group, ["title", "description"]) && strings(group.kinds)))
     && optionalMap(data.tracks, value => record(value) && textFields(value, ["title", "owner", "description"]) && links(value.links))
@@ -63,7 +71,8 @@ function valid(data: unknown): data is ReportData {
       && (value.milestones == null || Array.isArray(value.milestones)
         && value.milestones.every(item => record(item) && typeof item.name === "string" && number(item.targetPercent)))
       && optionalMap(value.entities, item => record(item) && typeof item.meeting === "boolean" && (item.gaps == null || strings(item.gaps))))
-    && optionalMap(data.kinds, (value, kind) => record(value) && kindName.test(kind) && textFields(value, ["title", "description"]))
+    && optionalMap(data.kinds, (value, kind) => record(value) && kindName.test(kind) && textFields(value, ["title", "description"])
+      && (value.page == null || pageSpec(value.page)))
     && optionalMap(data.entityOverview, value => record(value)
       && textFields(value, ["title", "displayName", "name", "description", "owner", "repositoryUrl", "sourceUrl"])
       // A catalog kind can use `links` as a metric, such as the Rule kind's link count.

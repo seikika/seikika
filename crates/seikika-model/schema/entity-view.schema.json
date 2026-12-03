@@ -330,6 +330,10 @@
           "type": "string",
           "description": "The template this spec patches."
         },
+        "template": {
+          "type": "string",
+          "description": "In a resolved page: the template it started from."
+        },
         "sections": {
           "type": "array",
           "items": {

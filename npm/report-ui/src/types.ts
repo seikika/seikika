@@ -146,6 +146,8 @@ export interface Kind {
   display?: KindDisplayHints | null;
   /** The part of the portal's own model the kind holds (`scorecard`, `campaign`, …); absent for the work's kinds. */
   model?: string | null;
+  /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
+  page?: import("./entity-page/types").PageSpec | null;
 }
 
 /** One field of a kind as the manifest declares it. */
@@ -161,6 +163,16 @@ export interface KindDisplayHints {
   summary?: string | null;
   facts?: (string | { field: string; label?: string | null; unit?: string | null })[];
   groupBy?: string | null;
+  /** The page template (`guide` when unset). */
+  template?: string | null;
+  /** What the kind is, in its owner's words, with a link to read more. */
+  about?: { text?: string | null; link?: string | null } | null;
+  /** Words for each relation (`^name` inbound); `false` leaves it off the page. */
+  relations?: Record<string, string | false>;
+  /** The question each section answers, by section id. */
+  questions?: Record<string, string>;
+  /** Sections left off the page, by id. */
+  hide?: string[];
 }
 
 export interface KindGroup {

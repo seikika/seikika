@@ -234,12 +234,14 @@ pub fn entity_view(
     })
 }
 
-/// The page spec a kind's entities use: the default template until display keys choose another.
-fn page_for(_kind: Option<&Kind>) -> Value {
-    let mut templates = seikika_model::page::templates();
-    templates
-        .remove(seikika_model::page::DEFAULT_TEMPLATE)
-        .unwrap_or(Value::Null)
+/// The page spec a kind's entities use: its template with the kind's display keys applied.
+fn page_for(kind: Option<&Kind>) -> Value {
+    match kind {
+        Some(k) => seikika_model::page::resolve(k).page,
+        None => seikika_model::page::templates()
+            .remove(seikika_model::page::DEFAULT_TEMPLATE)
+            .unwrap_or(Value::Null),
+    }
 }
 
 #[cfg(test)]

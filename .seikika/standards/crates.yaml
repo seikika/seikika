@@ -16,6 +16,14 @@ kinds:
         - unwraps
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
+      questions:
+        what: What does this crate do?
+        relate: What does it build on, and what uses it?
+      relations:
+        dependsOn: Builds on
+        ^dependsOn: Used by
+        ^mentionsCrate: Mentioned in
+        ^assessesCrate: Assessed in
     fields:
       path: {type: string}
       description: {type: string}

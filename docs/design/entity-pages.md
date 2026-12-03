@@ -166,6 +166,24 @@ display:                       # tier 1 keys
   and `standing`. `${…}` interpolates in text, and `when:` hides a block. The core evaluates them, so
   a page, REST and MCP show the same values.
 
+### 4.1 Light keys (tier 1)
+
+Each light key changes one thing about the template's page. The core applies them, so the report,
+REST and MCP show the same page, and `seikika display show KIND --resolved` prints the result with the
+file that set each key.
+
+| Key | Changes | `seikika validate` rejects (`xref.display` unless noted) |
+|---|---|---|
+| `template` | The template the page starts from (`guide`) | A template that does not ship |
+| `about` | The `about` block's `text` and `link` (else the kind's `description`) | A relative or non-http(s) `link` (`schema`) |
+| `relations` | The `relations` block's `labels`: words per relation, `^name` for the inbound side, `false` to leave one out | A relation the kind does not have; a `^name` no kind declares towards this one |
+| `questions` | A section's question, by section id | A section the template does not have |
+| `hide` | Sections left off the page, by id | A section the template does not have |
+
+`about` and `relations` become the parameters of the block that shows them, so a tier 2 page that
+places the block itself can still set them. `summary`, `facts` and `groupBy` stay kind keys, read by
+cards and grids as well as pages ([kind-display.md](./kind-display.md)).
+
 ## 5. Tier 3: the extension contract, version 2
 
 ```ts
@@ -197,7 +215,7 @@ display:                       # tier 1 keys
 
 ## 7. Order of work, each with an exit check
 
-Steps 1 and 2 are built. Each later step lands as its own pull request on top of the last.
+Steps 1 to 3 are built. Each later step lands as its own pull request on top of the last.
 
 1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
    no visual change. *Exit:* contract tests and a round trip against the reference portal.
@@ -212,6 +230,12 @@ Steps 1 and 2 are built. Each later step lands as its own pull request on top of
    A kind with a v1 `layout` extension, and a report from before page specs, keep the old layout.
 3. **Light keys and their validation (tier 1).** *Exit:* each key has a valid and an invalid fixture, and
    `display show --resolved` marks where each key came from.
+   *Built:* `template`, `about`, `relations`, `questions` and `hide` (§4.1). The core resolves them
+   (`seikika_model::page::resolve`); the report carries a kind's resolved `page` when its keys change
+   the template, and the full view always does. Valid fixtures are in
+   `crates/seikika-model/tests/display_keys.rs`, and one invalid case per key is in the model
+   crate's misconfigured-manifest corpus.
+   Seikika for Seikika's Crate kind uses `questions` and `relations`.
 4. **Page specs, CEL display functions and preview (tier 2).** *Exit:* the `improve` and `map` templates are YAML
    and pass the same story tests.
 5. **Extension contract v2 and `eject` (tier 3).** *Exit:* the catalog-ui-extensions example adds one block
