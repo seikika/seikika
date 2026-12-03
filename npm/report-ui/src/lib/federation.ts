@@ -45,7 +45,11 @@ const viewFacts = (value: unknown) => record(value)
   && (value.owner == null || record(value.owner) && textFields(value.owner, ["owner", "status", "source"]))
   && (value.location == null || record(value.location) && typeof value.location.url === "string"
     && /^https?:\/\//.test(value.location.url) && textFields(value.location, ["repository", "path", "from"]))
-  && optionalMap(value.next, viewNext);
+  && optionalMap(value.next, viewNext)
+  && optionalMap(value.blocks, blockValue);
+/** An evaluated block: exactly one of `params`, `hidden: true` or an `error`. */
+const blockValue = (value: unknown) => record(value) && Object.keys(value).length === 1
+  && (record(value.params) || value.hidden === true || typeof value.error === "string");
 const edge = (value: unknown, endpoint: string) => record(value)
   && typeof value.relation === "string" && typeof value[endpoint] === "string";
 

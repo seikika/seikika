@@ -43,7 +43,28 @@ const VALID: &[(&str, &str)] = &[
         r#"{"questions": {"what": "What does this service do?"}}"#,
     ),
     ("hide", r#"{"hide": ["fields", "act"]}"#),
+    ("template improve", r#"{"template": "improve"}"#),
+    ("template map", r#"{"template": "map"}"#),
+    ("page", PAGE),
 ];
+
+/// A tier 2 page: a new section after `good` with a table and a note, a patched section, a removed
+/// one, and the light keys on top (`hide` may name the new section's neighbours, `questions` it).
+const PAGE: &str = r#"{
+  "questions": {"hotspots": "Which files need work?"},
+  "page": {
+    "extends": "guide",
+    "sections": [
+      {"id": "hotspots", "after": "good", "layout": "halves", "blocks": [
+        {"note": {"text": "${entity.path} has ${num(size(entity.path))} characters", "when": "has(entity.path)"}},
+        {"table": {"rows": "[{'at': entity.path + ':1'}]", "filter": "row.at != ''", "sort": "row.at",
+          "columns": [{"label": "File", "value": "row.at", "link": "source(row.at)"}]}}
+      ]},
+      {"id": "good", "question": "Where does it stand?", "blocks": [{"standings": {"compact": true}}]},
+      {"id": "fields", "remove": true}
+    ]
+  }
+}"#;
 
 #[test]
 fn each_key_has_a_valid_fixture() {
@@ -124,4 +145,71 @@ fn a_kind_without_page_keys_gets_the_default_template() {
     let guide = &page::templates()[page::DEFAULT_TEMPLATE];
     assert_eq!(r.page["sections"], guide["sections"]);
     assert!(r.set_by.is_empty() && r.hidden.is_empty());
+}
+
+#[test]
+fn a_page_patches_sections_by_id_and_marks_each_change() {
+    let r = page::resolve(&kind(serde_json::from_str(PAGE).unwrap()));
+    let ids: Vec<&str> = r.page["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "what", "good", "hotspots", "better", "relate", "code", "act"
+        ]
+    );
+    assert_eq!(r.page["sections"][1]["question"], "Where does it stand?");
+    assert_eq!(
+        r.page["sections"][1]["blocks"][0]["standings"]["compact"],
+        true
+    );
+    let hotspots = &r.page["sections"][2];
+    assert_eq!(hotspots["question"], "Which files need work?");
+    assert!(
+        hotspots.get("after").is_none(),
+        "placement keys are not part of the page"
+    );
+    assert_eq!(r.set_by["/template"], "page/extends");
+    assert_eq!(r.set_by["/sections/1/question"], "page/sections/1/question");
+    assert_eq!(r.set_by["/sections/2"], "page/sections/0");
+    assert_eq!(r.set_by["/sections/2/question"], "questions/hotspots");
+    assert_eq!(
+        r.hidden,
+        vec![("fields".to_owned(), "page/sections/2/remove".to_owned())]
+    );
+    assert_eq!(
+        seikika_model::schema::errors(seikika_model::schema::page_spec(), &r.page),
+        Vec::<(String, String)>::new()
+    );
+    let dynamic: Vec<String> = page::dynamic_blocks(&r.page)
+        .into_iter()
+        .map(|(k, ..)| k)
+        .collect();
+    assert_eq!(dynamic, ["hotspots/0", "hotspots/1"]);
+}
+
+#[test]
+fn explicit_block_parameters_win_over_light_keys() {
+    let r = page::resolve(&kind(json!({
+        "about": {"text": "From the light key."},
+        "page": {"sections": [{"id": "what", "blocks": [{"about": {"text": "From the page."}}]}]},
+    })));
+    assert_eq!(
+        r.page["sections"][0]["blocks"][0]["about"]["text"],
+        "From the page."
+    );
+}
+
+#[test]
+fn text_splits_into_literals_and_expressions() {
+    assert_eq!(
+        page::split("a ${x} b ${ {'k': '}'}['k'] }"),
+        vec![Ok("a "), Err("x"), Ok(" b "), Err("{'k': '}'}['k']")]
+    );
+    assert_eq!(page::split("no braces"), vec![Ok("no braces")]);
+    assert_eq!(page::split("open ${x"), vec![Ok("open ${x")]);
 }

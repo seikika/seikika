@@ -1076,6 +1076,10 @@
               "uniqueItems": true,
               "description": "Page sections to leave out, by id.",
               "items": {"type": "string"}
+            },
+            "page": {
+              "type": "object",
+              "description": "A page spec patching the template (entity-pages.md §4): `extends`, then `sections` by id. An entry with an existing id replaces the keys it sets, a new id goes `after:` a section, and `remove: true` drops one. Blocks are one-key maps; text may hold `${…}` CEL, a block may hold `when:`. Checked against the page-spec schema in seikika-model."
             }
           }
         }

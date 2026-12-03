@@ -1,5 +1,6 @@
-//! `seikika display show`: a kind's display keys, and the page they resolve to with the file that
-//! set each key (entity-pages.md §6).
+//! `seikika display show` and `seikika display preview`: a kind's display keys, the page they
+//! resolve to with the file that set each key, and one entity's page with its expressions
+//! evaluated (entity-pages.md §6).
 
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -35,6 +36,11 @@ fn portal() -> tempfile::TempDir {
         "questions": {"what": "What does this repository hold?"},
         "relations": {"^installedOn": "Apps installed"},
         "hide": ["act"],
+        "page": {"sections": [{"id": "notes", "after": "what", "question": "What should I know?",
+            "blocks": [
+                {"note": {"text": "This is ${entity.id}."}},
+                {"note": {"when": "false", "text": "Never shown."}},
+            ]}]},
     });
     std::fs::write(&path, serde_norway::to_string(&doc).unwrap()).unwrap();
     dir
@@ -118,4 +124,63 @@ fn an_unknown_kind_exits_2_and_lists_the_kinds() {
         err.contains("no kind Nothing") && err.contains("Repository"),
         "{err}"
     );
+}
+
+fn preview(portal: &Path, args: &[&str]) -> Output {
+    let invocation = "seikika display preview";
+    Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(invocation.split_whitespace().skip(1))
+        .args(args)
+        .arg("--portal")
+        .arg(portal)
+        .arg("--fixtures")
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn preview_lays_out_one_entity_with_its_expressions_evaluated() {
+    let dir = portal();
+    let out = preview(dir.path(), &["Repository", "-o", "json"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let id = v["id"].as_str().unwrap();
+    assert_eq!(
+        v["blocks"]["notes/0"]["params"]["text"],
+        format!("This is {id}.")
+    );
+    assert_eq!(v["blocks"]["notes/1"], json!({"hidden": true}));
+
+    let md = preview(dir.path(), &["Repository", "--entity", id]);
+    let md = String::from_utf8_lossy(&md.stdout);
+    assert!(
+        md.contains(&format!("## What should I know?\n\nThis is {id}.\n")),
+        "{md}"
+    );
+    assert!(!md.contains("Never shown."), "{md}");
+    let at = |heading: &str| {
+        md.find(heading)
+            .unwrap_or_else(|| panic!("{heading}: {md}"))
+    };
+    // `after: what` places the new section before the template's next one.
+    assert!(at("## What should I know?") < at("## How good is it?"));
+
+    let html = preview(dir.path(), &["Repository", "--entity", id, "-o", "html"]);
+    let html = String::from_utf8_lossy(&html.stdout);
+    assert!(
+        html.contains(&format!("location.hash=\"#entity/{id}\"")),
+        "the page opens on the entity"
+    );
+}
+
+#[test]
+fn preview_rejects_an_entity_of_another_kind() {
+    let dir = portal();
+    let out = preview(dir.path(), &["Repository", "--entity", "nothing:here"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no entity nothing:here"));
 }

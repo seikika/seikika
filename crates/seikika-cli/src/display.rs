@@ -29,6 +29,29 @@ enum What {
         #[arg(short = 'o', long, value_enum, default_value_t = Format::Text)]
         output: Format,
     },
+
+    /// Render one entity's page from the portal's own data: as Markdown (what MCP `entity_view`
+    /// returns), as the view model with each display expression evaluated (json), or as the
+    /// offline report opened on that page (html).
+    Preview {
+        /// The kind, e.g. Crate.
+        kind: String,
+        /// The entity to show; the kind's first entity when left out.
+        #[arg(long)]
+        entity: Option<String>,
+        /// A portal directory (containing seikika.yaml) or a manifest file.
+        #[arg(long, default_value = ".")]
+        portal: PathBuf,
+        /// Read each connector's recorded fixtures instead of running it.
+        #[arg(long)]
+        fixtures: bool,
+        /// Connectors to leave out, comma-separated.
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
+        /// Output: md, json (the view model) or html (one offline page).
+        #[arg(short = 'o', long, value_enum, default_value_t = PreviewFormat::Md)]
+        output: PreviewFormat,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -37,20 +60,76 @@ enum Format {
     Json,
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum PreviewFormat {
+    Md,
+    Json,
+    Html,
+}
+
 pub(crate) fn run(o: &Options) -> ExitCode {
-    let What::Show {
-        kind,
-        resolved,
-        portal,
-        output,
-    } = &o.what;
-    match show(kind, *resolved, portal, *output) {
+    let out = match &o.what {
+        What::Show {
+            kind,
+            resolved,
+            portal,
+            output,
+        } => show(kind, *resolved, portal, *output),
+        What::Preview {
+            kind,
+            entity,
+            portal,
+            fixtures,
+            skip,
+            output,
+        } => preview(kind, entity.as_deref(), portal, *fixtures, skip, *output),
+    };
+    match out {
         Ok(text) => {
             print!("{text}");
             ExitCode::SUCCESS
         }
         Err(e) => crate::install::fail(e),
     }
+}
+
+/// One entity's page, from the same derived state `seikika report` builds.
+fn preview(
+    kind: &str,
+    entity: Option<&str>,
+    portal: &Path,
+    fixtures: bool,
+    skip: &[String],
+    output: PreviewFormat,
+) -> Result<String, String> {
+    let (root, m, d) = crate::report::live(portal, fixtures, skip)?;
+    if !m.kinds.iter().any(|k| k.name == kind) {
+        let names: Vec<&str> = m.kinds.iter().map(|k| k.name.as_str()).collect();
+        return Err(format!("no kind {kind} (kinds: {})", names.join(", ")));
+    }
+    let id = match entity {
+        Some(id) => match d.entities.get(id) {
+            Some(e) if e.kind == kind => id.to_owned(),
+            Some(e) => return Err(format!("{id} is a {}, not a {kind}", e.kind)),
+            None => return Err(format!("no entity {id}")),
+        },
+        None => d
+            .entities
+            .iter()
+            .find(|(_, e)| e.kind == kind)
+            .map(|(id, _)| id.clone())
+            .ok_or_else(|| format!("no {kind} entities to preview"))?,
+    };
+    let view = seikika_api::view::local_view(&m, &d, &id).ok_or(format!("no entity {id}"))?;
+    Ok(match output {
+        PreviewFormat::Md => seikika_api::view::markdown(&view),
+        PreviewFormat::Json => json_line(&view),
+        PreviewFormat::Html => {
+            let snapshot =
+                crate::report::offline_snapshot(&root, &m, &d, &Default::default(), vec![], None)?;
+            crate::report::html_page_at(&snapshot.to_string(), &format!("#entity/{id}"))
+        }
+    })
 }
 
 fn show(name: &str, resolved: bool, portal: &Path, output: Format) -> Result<String, String> {

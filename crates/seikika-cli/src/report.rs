@@ -1102,6 +1102,19 @@ fn html_page(data_json: &str) -> String {
         .replace("/*DATA*/", &embedded)
 }
 
+/// The self-contained page, opened on `route` (such as `#entity/crate:x`) unless the address
+/// already names one.
+pub(crate) fn html_page_at(data_json: &str, route: &str) -> String {
+    let route = serde_json::to_string(route)
+        .unwrap_or_default()
+        .replace('<', "\\u003c");
+    html_page(data_json).replacen(
+        "<head>",
+        &format!("<head><script>if(!location.hash)location.hash={route}</script>"),
+        1,
+    )
+}
+
 /// One-file `index.html`, its client bundle, and `report.json` for an Astro host.
 pub(crate) fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;

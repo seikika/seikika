@@ -557,12 +557,19 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   /* Entity pages from a page spec: one section per question (entity-pages.md §4). */
   .entity-question{margin:0 0 24px}
   .entity-question > h3{margin:0 0 10px;font-size:18px}
+  /* A collapsed section is a disclosure: its question is the summary, its blocks open below. */
+  details.entity-question > summary{cursor:pointer;margin:0 0 10px}
+  details.entity-question > summary > h3{display:inline;margin:0;font-size:18px}
+  .entity-note{margin:0;max-width:72ch}
+  .block-table caption{text-align:left;margin:0 0 6px;color:var(--muted)}
   /* Columns may shrink below their content, so a wide block scrolls inside itself, not the page. */
   .entity-question-blocks{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
   .entity-question-blocks > *{min-width:0}
   .entity-question.layout-halves .entity-question-blocks{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
   .entity-question.layout-thirds .entity-question-blocks{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
   .entity-question.layout-main-side .entity-question-blocks{grid-template-columns:minmax(0,2fr) minmax(min(100%,220px),1fr)}
+  /* Too narrow for a side column: the side block goes under the main one. */
+  @media (max-width: 720px){.entity-question.layout-main-side .entity-question-blocks{grid-template-columns:minmax(0,1fr)}}
   .entity-about{margin:0;max-width:72ch}
   .entity-location{margin:0}
   .next-steps{margin:0;padding-left:20px;display:grid;gap:10px}
