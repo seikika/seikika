@@ -81,6 +81,12 @@ pub fn schema_problems(doc: &Value) -> Vec<String> {
 }
 
 /// Missing or unrecognized criteria relative to the current portal rubric.
+///
+/// An assessment pinned to an older version of the rubric (its `rubricHash` names another
+/// definition) is stale, not wrong: it answered the criteria that rubric had. Its criteria are not
+/// held to the current rubric, so editing a rubric reports its assessments as due instead of
+/// failing every one of them in the change that edits it (D01M8Y571ZWW2ETYM027VJ8N5AX). A
+/// duplicate verdict is wrong on any version.
 pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
     let Some(r) = m
         .rubrics
@@ -89,6 +95,9 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
     else {
         return vec![format!("unknown rubric {}", doc["rubric"])];
     };
+    let older = doc["rubricHash"]
+        .as_str()
+        .is_some_and(|pinned| pinned != rubric_hash(r));
     let mut out = Vec::new();
     let mut named = BTreeSet::new();
     for n in doc["verdicts"]
@@ -99,9 +108,12 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
     {
         if !named.insert(n) {
             out.push(format!("duplicate verdict for criterion {n}"));
-        } else if !r.criteria.iter().any(|c| c.name == n) {
+        } else if !older && !r.criteria.iter().any(|c| c.name == n) {
             out.push(format!("{n} is not a criterion of {}", r.name));
         }
+    }
+    if older {
+        return out;
     }
     for c in &r.criteria {
         if !named.contains(&c.name.as_str()) {
@@ -501,6 +513,32 @@ pub fn link_reviews(records: &mut [(String, Value)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_assessment_of_an_older_rubric_is_stale_not_invalid() {
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1", "portal": {"name": "p", "owner": "group:p", "seikika": "1"}, "kinds": [],
+            "rubrics": [{"name": "r", "kind": "Thing", "criteria": [
+                {"name": "kept", "question": "Kept?"}, {"name": "added", "question": "Added?"}]}]
+        }))
+        .expect("manifest");
+        let doc = |hash: Value| {
+            json!({"rubric": "r", "rubricHash": hash,
+            "verdicts": [{"criterion": "kept"}, {"criterion": "dropped"}]})
+        };
+        assert!(rubric_problems(&m, &doc(json!("an-older-rubric"))).is_empty());
+        let twice = json!({"rubric": "r", "rubricHash": "an-older-rubric",
+            "verdicts": [{"criterion": "kept"}, {"criterion": "kept"}]});
+        assert_eq!(
+            rubric_problems(&m, &twice),
+            ["duplicate verdict for criterion kept"]
+        );
+        let current = rubric_hash(&m.rubrics[0]);
+        let problems = rubric_problems(&m, &doc(json!(current)));
+        assert!(problems.contains(&"dropped is not a criterion of r".to_owned()));
+        assert!(problems.contains(&"no verdict for criterion added".to_owned()));
+        assert_eq!(rubric_problems(&m, &doc(Value::Null)).len(), 2);
+    }
 
     #[test]
     fn a_review_fingerprint_ignores_re_pinning_but_not_judgment() {

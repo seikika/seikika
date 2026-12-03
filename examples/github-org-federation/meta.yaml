@@ -10,10 +10,8 @@ campaigns:
     owner: group:maintainers
     track: portal-quality
     description: >-
-      Obtain current, cited reviews of the organization's rules and scorecards
-      and resolve their findings.
+      Obtain current, cited reviews of the organization's scorecards, each
+      covering its rules, and resolve their findings.
     status: active
     targetPercent: 100
-    includes:
-    - {scorecard: review-rule, atLeast: gold}
-    - {scorecard: review-scorecard, atLeast: gold}
+    includes: [{scorecard: review-scorecard, atLeast: gold}]

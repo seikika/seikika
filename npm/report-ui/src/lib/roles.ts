@@ -1,7 +1,7 @@
 import { collectionRole, kindRole, scorecardRole, type StandardRole } from "@seikika/ui/standard-role";
 import type { CatalogReport, ReportData } from "../types";
 import { assessmentIndex } from "./assessments";
-import { KIND_LISTS } from "./routes";
+import { kindList } from "./routes";
 import type { Route } from "./routes";
 
 /** Whether a report has both standards and meta-standards, so the two get separate pages. */
@@ -61,8 +61,8 @@ export function campaignRole(D: ReportData, name: string): StandardRole | null {
 }
 
 /** A rubric judging part of the portal's model, such as rules or scorecards, is a meta-standard rubric. */
-export function rubricRole(rubric: { kind?: string } | undefined): StandardRole | null {
-  return kindRole(rubric?.kind);
+export function rubricRole(rubric: { kind?: string } | undefined, kinds?: ReportData["kinds"]): StandardRole | null {
+  return kindRole(rubric?.kind, kinds);
 }
 
 /** The catalog kind of each entity id. */
@@ -75,8 +75,8 @@ export function kindsById(D: ReportData): Record<string, string> {
 /** An assessment takes its rubric's role, or, without a rubric, its subject's kind. */
 export function assessmentRole(D: ReportData, run: { rubricId?: string; subjectId?: string }, kinds = kindsById(D)): StandardRole | null {
   const rubric = run.rubricId ? D.rubrics?.[run.rubricId] : undefined;
-  if (rubric) return rubricRole(rubric);
-  return run.subjectId ? kindRole(kinds[run.subjectId]) : null;
+  if (rubric) return rubricRole(rubric, D.kinds);
+  return run.subjectId ? kindRole(kinds[run.subjectId], D.kinds) : null;
 }
 
 // Each snapshot's runs by id, built once: listing a side asks for every run's side in turn.
@@ -103,7 +103,7 @@ export function listedSide(D: CatalogReport, id: string): StandardRole | null {
   switch (detail?.kind) {
     case "Track": return sideOf(trackRole(D, detail.name));
     case "Campaign": return sideOf(campaignRole(D, detail.name));
-    case "Rubric": return sideOf(rubricRole(D.rubrics?.[detail.name]));
+    case "Rubric": return sideOf(rubricRole(D.rubrics?.[detail.name], D.kinds));
     case "Assessment": {
       const run = runsById(D).get(id);
       return sideOf(run ? assessmentRole(D, run, kindsOf(D)) : null);
@@ -119,6 +119,6 @@ export function listedSide(D: CatalogReport, id: string): StandardRole | null {
  */
 export function idsOnSide(D: CatalogReport, kind: string, side: StandardRole | undefined): string[] {
   const ids = D.catalog[kind] || [];
-  if (!side || !KIND_LISTS[kind] || !hasBothRoles(D)) return ids;
+  if (!side || !kindList(kind, D.kinds) || !hasBothRoles(D)) return ids;
   return ids.filter(id => (listedSide(D, id) ?? side) === side);
 }

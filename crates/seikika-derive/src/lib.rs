@@ -4,6 +4,7 @@
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
 pub mod judged;
+pub mod model_kinds;
 pub mod plan;
 pub mod pyjson;
 pub mod testing;

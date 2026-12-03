@@ -1,6 +1,6 @@
 # The Default Meta-Standards: One Table, Shipped With Every Portal
 
-*Status: partly built, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X): §3's rows marked **Built** are in
+*Status: partly built, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX): §3's rows marked **Built** are in
 `packages/meta-scoring` and run on this repository; rows marked **New** are proposed. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
 D01M7ZRAJT47W11X5X3FEJ6QTX8): how the box judges the standards it carries. Layers: **package author**
 (the meta-standards are a package) and **operator** (every operator gets them on `seikika init`).
@@ -24,6 +24,11 @@ judging a kind rather than each of its fields: the rubric decides what every ass
 asks, so judging it covers them all at once. The recursion stops after one step, because an
 assessment of a rubric is keyed to the rubric's definition, and writing it changes no definition
 (§3.13).
+
+**Judgement sits at the root, checks at the leaves (D01M8Y571ZWW2ETYM027VJ8N5AX).** Rules are judged
+as parts of their scorecard, a deterministic grader flags rubric criteria a rule could decide, and
+one root rubric, `portal-quality`, asks whether the portal's meta-standards are good over a rollup of
+the whole graph ([standards-graph.md](./standards-graph.md)).
 
 **Most of the table was already built.** `packages/meta-scoring` scores rules, scorecards, kinds,
 fields, connectors, rubrics and assessments. Four gaps stop it from being the out-of-the-box set the
@@ -104,7 +109,7 @@ that live outcomes never feed the ratchet, while making them visible instead of 
 Fourteen subjects. The portal as a whole comes first, because several of the starting sketch's
 statements ("don't have too many kinds", "one naming convention") are about the set, not one item.
 
-### 3.1 Portal (the model as a whole) — new scorecard `meta-portal`, kind `Portal`
+### 3.1 Portal (the model as a whole) — scorecard `meta-portal` and kind `Portal` (built in part), rubric `portal-quality` (built)
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
@@ -114,6 +119,10 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | P4 | Every track, kind, scorecard, rubric and connector MUST have an owner | Problems route to who can fix them ([meta-catalog.md](./meta-catalog.md) §1) | Meta rule | `meta-portal/everything-owned`, bronze | New; rubrics and connectors need an `owner:` property |
 | P5 | A portal MUST have at least one track and one scorecard | A portal that scores nothing gives nothing to act on | Meta rule | `meta-portal/has-standards`, bronze | New |
 | P6 | Meta-standards SHOULD be included and at bronze | The portal holds itself to the bar it sets ([meta-catalog.md](./meta-catalog.md)) | Meta rule | `meta-portal/self-scored`, silver | New |
+| P7 | A portal MUST score its scorecards and rules, and SHOULD score every family of node it has | A family nobody scores drifts unnoticed | Meta rule over the root rollup | `meta-portal/scores-standards`, bronze; `scores-every-part`, silver | Built |
+| P8 | A rubric SHOULD NOT judge a node whose to-one parent is judged too | One chain paid for twice ([standards-graph.md](./standards-graph.md) §1) | Meta rule | `meta-portal/judges-each-chain-once`, silver | Built |
+| P9 | Re-judging every assessed subject SHOULD fit one budget (default 1,000 verdicts) | The refresh nobody pays for goes stale | Meta rule | `meta-portal/within-budget`, gold; `with: {portalVerdictBudget}` | Built |
+| P10 | The tracks SHOULD serve the portal's stated goals; judgement SHOULD sit as high as it can; the standards SHOULD be worth their cost; exceptions SHOULD have a way out | Only a reader of the whole can say | Review criteria, once at the root | `portal-quality/*` | Built |
 
 ### 3.2 Kind — scorecards `meta-kind` (built) and `health-kind` (new)
 
@@ -167,7 +176,7 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | S9 | A level SHOULD NOT be reached by every live entity, unless it is the floor | A saturated level decides nothing; graduate it into the floor or validate (Anthropic: graduate saturated evals into regression suites) | Health rule | `health-scorecard/no-saturated-level`, gold | New |
 | S10 | A scorecard SHOULD have a clear, single concern and no obvious gap | Judgement | Review criteria | `scorecard-quality/one-concern`, `no-obvious-gap`, `actionable` | Built |
 
-### 3.6 Rule — scorecards `meta-rule` (built), `health-rule` (new), `review-rule` (built)
+### 3.6 Rule — scorecards `meta-rule` (built), `health-rule` (new); judged as part of its scorecard
 
 | Id | Statement | Why | Check | Codified as | Status |
 |---|---|---|---|---|---|
@@ -179,8 +188,8 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | R6 | A rule SHOULD NOT fail on exactly the same fixture entities as another rule on the same scorecard | L11: non-redundant | Meta rule | `meta-rule/not-redundant`, gold | New |
 | R7 | A rule SHOULD be decidable where it gates: not `unknown` on every live entity | L12: achievable in context (D70) | Health rule | `health-rule/decidable`, bronze | New |
 | R8 | A rule that has passed on every live entity for a long time SHOULD become a validate check or be retired | It no longer ranks anything | Health rule | `health-rule/still-ranks`, gold | New |
-| R9 | A safety-critical rule (a credential, a hidden instruction) MUST sit at the floor | Killer items; [thresholds.md](./thresholds.md) | Review criterion | `rule-quality/placed-by-risk` | New |
-| R10 | A rule MUST measure its intent, be hard to game, have a fix that leads to a pass and a justified threshold | L3, L9 | Review criteria | `rule-quality/*` | Built |
+| R9 | A safety-critical rule (a credential, a hidden instruction) MUST sit at the floor | Killer items; [thresholds.md](./thresholds.md) | Review criterion | `scorecard-quality/levels-justified` | Built (as part of its scorecard) |
+| R10 | A rule MUST measure its intent, be hard to game, have a fix that leads to a pass and a justified threshold | L3, L9 | Review criteria, asked of each scorecard about its rules (D01M8Y571ZWW2ETYM027VJ8N5AX) | `scorecard-quality/rules-measure-intent`, `hard-to-game`, `fixes-lead-to-pass`, `levels-justified` | Built |
 
 ### 3.7 Campaign — scorecards `meta-campaign` and `health-campaign`, kind `Campaign` (built)
 
@@ -206,7 +215,7 @@ statements ("don't have too many kinds", "one naming convention") are about the 
 | B5 | An assessment SHOULD go stale only when what its criteria read changes | Avoids re-assessment churn from unrelated edits | Review criterion: what the subject hash covers is a judgement, not a field | `rubric-quality/stable-subject` | Built |
 | B6 | A rubric SHOULD have few criteria (chosen: ≤ 6) | Each criterion multiplies the cost | Meta rule | `meta-rubric/short`, silver; `with: {criteriaBudget}` | Built |
 | B7 | A rubric's full refresh MUST stay within the portal's budget, or it MUST judge coarser subjects or sample | Rubrics are the only meta-standard that spends money | Meta rule, measured: committed assessments × criteria, in verdicts | `meta-rubric/within-budget`, silver; `with: {verdictBudget}` | Built |
-| B8 | A criterion that a CEL rule can decide SHOULD be that rule instead | Cheaper and deterministic (§2.2) | Review criterion | `rubric-quality/needs-judgement` | Built |
+| B8 | A criterion that a CEL rule can decide SHOULD be that rule instead | Cheaper and deterministic (§2.2) | Meta rule over candidates found in the question text, then a review criterion for the rest | `meta-rubric/judgement-only`, silver; `rubric-quality/needs-judgement` ([standards-graph.md](./standards-graph.md) §4) | Built |
 | B9 | Two assessors reading the sources the rubric names SHOULD reach the same verdict | Reproducible judgement | Review criterion | `rubric-quality/answerable` | Built |
 | B10 | A rubric SHOULD judge the coarsest subject that still gives each verdict one place to act: a kind rather than its fields, a rubric rather than its assessments | Grain sets the cost; the same move as the Field rubric this table doesn't have | Review criterion | `rubric-quality/right-grain` | Built |
 
@@ -342,7 +351,9 @@ from nothing. The subject hash of `rubric-quality` was again the same before and
 The findings are recorded, not yet acted on. Each is in its assessment under
 `.seikika/assessments/rubric-quality/`:
 - `rule-quality` judges 287 rules at 1,148 verdicts per refresh, which `meta-rubric/within-budget`
-  also flags deterministically. It is at the wrong grain.
+  also flags deterministically. It is at the wrong grain. **Acted on**
+  (D01M8Y571ZWW2ETYM027VJ8N5AX): its questions now belong to `scorecard-quality`, asked once per
+  scorecard about its rules, at 366 verdicts in all ([standards-graph.md](./standards-graph.md)).
 - `stable-subject` fails six times, and in each case the hash *misses* something a criterion reads.
   Examples: callers' `use` sites for `crate-design`, the connector code for `rule-quality`, and the
   `checks:` files for `sdlc-stage-quality`. Verdicts on those rubrics can stay fresh after they stop

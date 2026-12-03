@@ -96,7 +96,7 @@ The chip uses the card, tint, line, and muted text already in the token sheet. I
 
 ### `@seikika/ui/standard-role`
 
-`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` reads a scorecard's kind. Kinds in `META_SUBJECT_KINDS` (rule, scorecard, kind, field, portal connector, rubric, assessment) are meta-standards. Any other kind is a standard. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
+`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` returns the `role` a report gives each scorecard: `meta` when it rates part of the portal's own model, `standard` when it rates the work. `modelPart` and `kindRole` read the report's `kinds[kind].model`, the part of the model a kind holds (D01M8Y7GGW77FDT9PYVJ3GN129S). Older reports carry neither, so the names in `MODEL_KIND_NAMES` (scorecard, rule, kind, field, portal connector, rubric, track, campaign, assessment) decide. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
 
 ### `@seikika/ui/components/AppShell.vue`
 

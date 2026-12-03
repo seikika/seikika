@@ -5,7 +5,7 @@
  */
 import { hrefTo, go, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
-import { kindRole, roleForEntity } from "@seikika/ui/standard-role";
+import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { hasBothRoles, idsOnSide, listSide, sideOf } from "../lib/roles";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -20,7 +20,6 @@ import { scoredKinds, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
-import CatalogFederatedList from "./CatalogFederatedList.vue";
 import CatalogKinds from "./CatalogKinds.vue";
 import CatalogScopeNote from "./CatalogScopeNote.vue";
 
@@ -32,8 +31,8 @@ const selected = computed(() => props.route.kind && catalog.value[props.route.ki
 // With meta-standards, the catalog has two sides: the work's kinds, and the portal's own model (`?role=meta`).
 // A kind's page sits on its kind's side, so every entity has one home.
 const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
-  ? (selected.value ? sideOf(kindRole(selected.value)) : listSide(props.route)) : undefined);
-const onSide = (k: string) => !side.value || sideOf(kindRole(k)) === side.value;
+  ? (selected.value ? sideOf(kindRole(selected.value, D.value.kinds)) : listSide(props.route)) : undefined);
+const onSide = (k: string) => !side.value || sideOf(kindRole(k, D.value.kinds)) === side.value;
 const groups = computed(() => allGroups.value.map(g => {
   const kinds = g.kinds.filter(onSide);
   return { ...g, kinds, count: kinds.reduce((n, k) => n + idsOnSide(D.value, k, side.value).length, 0) };
@@ -88,7 +87,7 @@ const kind = computed(() => {
     crumb: " / " + (named ? named + " / " : "") + kindTitle(D.value, k),
     count: (named ? named + " · " : "") + plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (partial ? " · " + fmt(nScored) + " scored · " + fmt(ids.length - nScored) + " not scored" : ""),
     unscored: partial ? ids.length - nScored : 0,
-    roles: k === "Scorecard" || k === "Rule" ? ids.map(id => roleForEntity(D.value, id)) : null,
+    roles: ["scorecard", "rule"].includes(modelPart(k, D.value.kinds) ?? "") ? ids.map(id => roleForEntity(D.value, id)) : null,
     levels: (scored.value[k] ? kindParts(props.summary, ids) : []).map(p => ({ ...p, label: ownLevel(D.value, k, p.level) })),
   };
 });
@@ -96,14 +95,13 @@ const kind = computed(() => {
 
 <template>
   <section v-if="!kindTotal" :key="'e' + generation"><div class="empty">Catalog is empty in this report.</div></section>
-  <CatalogFederatedList v-else-if="selected && data.sources" :key="'f' + generation" :data="data" :kind="selected" :query="route.query || {}" :catalog-ids="catalogIds" />
   <CatalogKinds v-else-if="!selected" :key="'k' + generation" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
   <div v-else :key="'s' + generation">
     <section class="kchips-wrap">
       <div class="head"><h2>{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</h2><span class="sub">{{ fmt(side ? sideEntities : summary.entityCount) + " entities in " + sideKinds + " kinds · " }}<a :href="hrefTo(catalogHome)">all kinds, with descriptions</a></span></div>
       <div v-for="g in groups" :key="g.name" class="kchips">
         <span class="kchips-g">{{ g.title }}</span>
-        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo(kindListPath(k, side))" :aria-current="k === selected ? 'true' : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((catalog[k] || []).length) }}</b></a></div>
+        <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo(kindListPath(k, side, data.kinds))" :aria-current="k === selected ? 'true' : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((catalog[k] || []).length) }}</b></a></div>
       </div>
     </section>
     <section id="kind-list" data-focus="">

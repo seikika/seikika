@@ -239,22 +239,22 @@ try {
     const names = snapshot.catalog.Repository.map(id => snapshot.entityOverview[id].name.toLowerCase());
     const workflows = snapshot.catalog.Workflow;
     assert(workflows.length > 0, "The organization workflow inventory is populated.");
-    await page.evaluate(() => location.hash = "catalog/Workflow");
-    await page.getByRole("combobox", { name: "Group entities" }).waitFor();
+    // The organization's workflows list like any kind: cards or the grid, grouped and picked by repository.
+    await page.evaluate(() => location.hash = "catalog/Workflow?group=repository");
+    const groups = page.locator("#kind-list .group-label > button");
+    await groups.first().waitFor();
+    assert(await groups.count() >= new Set(workflows.map(id => snapshot.entities[id].fields.repository)).size);
     const workflowSource = snapshot.entities[workflows[0]].fields.repository;
-    const rows = page.locator(".federated-catalog-row");
-    const more = page.getByRole("button", { name: /Show more/ });
-    while (await more.isVisible()) await more.click();
-    assert(await rows.count() >= workflows.length);
-    await page.getByRole("combobox", { name: "Group entities" }).selectOption("repository");
-    assert(await page.locator(".federated-catalog-group").count() >=
-      new Set(workflows.map(id => snapshot.entities[id].fields.repository)).size);
+    await page.evaluate(() => location.hash = "catalog/Workflow?view=cards");
+    const cards = page.locator("#kind-list .kind-card");
+    const more = page.getByRole("button", { name: /^Show all/ });
+    await cards.first().waitFor();
+    if (await more.isVisible()) await more.click();
+    assert(await cards.count() >= workflows.length);
     await page.getByRole("combobox", { name: /^(Source repository|Catalog source)$/ }).selectOption({ label: "Source repository · " + workflowSource });
-    while (await more.isVisible()) await more.click();
-    assert.equal(await rows.count(), workflows.filter(id => snapshot.entities[id].fields.repository === workflowSource).length);
-    assert.equal(await page.locator(".federated-catalog-group").count(), 1);
-    await page.locator(".federated-catalog-group summary").click();
-    await rows.first().getByRole("link").first().click();
+    if (await more.isVisible()) await more.click();
+    assert.equal(await cards.count(), workflows.filter(id => snapshot.entities[id].fields.repository === workflowSource).length);
+    await cards.first().getByRole("link").first().click();
     await page.getByRole("link", { name: /Resolve zizmor findings · Federation standard/ }).waitFor();
     await page.locator('a[href^="#track/"]').filter({ hasText: /Workflow security · Federation standard/ }).waitFor();
     await page.getByText("Repository hygiene inventory", { exact: true }).click();
@@ -292,7 +292,7 @@ try {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(docsOrigin + "demo/organization/#catalog/Workflow?group=repository");
     if (process.env.SEIKIKA_ORG_REPORT_DATA) {
-      await page.getByRole("combobox", { name: "Group entities" }).waitFor();
+      await page.locator("#kind-list .group-label > button").first().waitFor();
       await page.waitForFunction(() => document.querySelector('[role="tablist"]').getBoundingClientRect().top >=
         document.querySelector('header.header').getBoundingClientRect().bottom);
     }

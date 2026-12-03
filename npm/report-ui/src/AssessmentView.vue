@@ -47,7 +47,7 @@ const rubric = computed(() => rubrics.value.find(item => item.id === (props.mode
 const split = computed(() => hasBothRoles(props.data));
 const kindOfId = computed(() => kindsById(props.data));
 const runSide = (item: { rubricId?: string; subjectId?: string }) => sideOf(assessmentRole(props.data, item, kindOfId.value));
-const rubricSide = (item: { definition: { kind?: string } }) => sideOf(rubricRole(item.definition));
+const rubricSide = (item: { definition: { kind?: string } }) => sideOf(rubricRole(item.definition, props.data.kinds));
 const side = computed(() => {
   if (!split.value) return undefined;
   if (props.mode === "assessment") return run.value ? runSide(run.value) : "standard";
