@@ -7,7 +7,7 @@ import vue from "@astrojs/vue";
 
 const entry = fileURLToPath(new URL("./src/report.astro", import.meta.url));
 const routeEntry = fileURLToPath(new URL("./src/report-route.astro", import.meta.url));
-const dataEntry = fileURLToPath(new URL("./src/report-data.js", import.meta.url));
+const dataEntry = fileURLToPath(new URL("./src/report-data.mjs", import.meta.url));
 const aliasEntry = fileURLToPath(new URL("./src/report-alias.astro", import.meta.url));
 const defaultLayout = fileURLToPath(new URL("./src/layouts/DefaultLayout.astro", import.meta.url));
 const virtual = "virtual:seikika-report";
