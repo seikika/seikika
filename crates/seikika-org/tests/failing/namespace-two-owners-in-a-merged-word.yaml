@@ -1,0 +1,12 @@
+why: >-
+  Squad's ci is the platform's; other's ci is its own. Each portal is
+  fine, the merged Service is not.
+patch:
+  /packages/design:
+    owner: other
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - {kind: Service, namespace: ci, fields: {minutes: {type: integer}}}
+  /portals/other/include: [catalog, design]
+expect: [view root error namespace.clash Service]

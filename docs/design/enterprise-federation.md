@@ -122,6 +122,10 @@ assertions. `cargo test -p seikika-org` checks every scenario. Each must pass it
 match its reviewed summary in `expected/`, and name every invalid portal in some assertion, so a
 portal can't be broken by accident. Sixteen scenarios run in under a second.
 
+**Misconfigurations.** An internal corpus of single-fault failing cases, kept beside the model
+and harness tests and not published, pins each diagnostic exactly, and a guard requires one for
+every code the federation features emit (D01M8WMM84JYSMHZQ63SSXBKJ2D).
+
 **N full-stack squads.** Each scenario names its full-stack squad in `squads`: a stream-aligned
 team that owns at least two layers (a web front end and an API, say). With `squads.count: N` the
 harness copies that squad N − 1 times, renaming everything its `token` names (the team, the

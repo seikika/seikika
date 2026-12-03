@@ -1,0 +1,9 @@
+why: >-
+  A portal with no children and no parent declares terms that apply to
+  nothing.
+patch:
+  /portals/solo:
+    owner: cto
+    include: [catalog]
+    terms: {Service: {meaning: shared}}
+expect: [issue warning terms.ignored]

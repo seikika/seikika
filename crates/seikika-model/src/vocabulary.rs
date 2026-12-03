@@ -26,7 +26,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// A parent's declaration about one word (`federation.terms.<Kind>`).
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TermDecl {
     /// `shared` (one concept; merged in this portal's view) or `distinct` (homonyms; kept apart).
     pub meaning: String,
@@ -211,46 +211,181 @@ pub fn fold_name(name: &str) -> String {
 }
 
 /// The terms a portal decides with: its own, plus each descendant's, so a decision made lower in
-/// the tree travels up. A descendant's aliases are re-rooted at its path. When two portals decide
-/// about one word, the nearer one to the declaring portal wins, and the declaring portal's own
-/// decision always wins.
+/// the tree travels up, and what is wrong with them. A descendant's aliases are re-rooted at its
+/// path. The declaring portal's own decision always wins, and a disagreement with it is a
+/// warning (`term.overrides`): that is how a parent resolves what a team decided. Two portals
+/// below it that disagree about a word (`term.conflict`), name two stewards for it
+/// (`term.steward-conflict`) or alias one source's kind to two kinds (`term.alias-conflict`) are
+/// errors, because no declaration says which one holds; the nearer one is used meanwhile.
 pub fn inherit(
     own: &BTreeMap<String, TermDecl>,
     below: &[(String, &BTreeMap<String, TermDecl>)],
-) -> BTreeMap<String, TermDecl> {
+) -> (BTreeMap<String, TermDecl>, Vec<Finding>) {
     let mut out = own.clone();
+    let mut origin: BTreeMap<String, String> =
+        own.keys().map(|t| (t.clone(), String::new())).collect();
+    let mut findings = Vec::new();
     let mut ordered: Vec<&(String, &BTreeMap<String, TermDecl>)> = below.iter().collect();
-    ordered.sort_by_key(|(path, _)| path.matches('/').count());
+    ordered.sort_by_key(|(path, _)| (path.matches('/').count(), path.clone()));
     for (path, terms) in ordered {
         for (term, decl) in *terms {
-            let mut d = decl.clone();
-            d.aliases = d
-                .aliases
-                .into_iter()
-                .map(|(source, kind)| {
-                    let source = if source.is_empty() {
-                        path.clone()
-                    } else {
-                        format!("{path}/{source}")
-                    };
-                    (source, kind)
-                })
-                .collect();
-            match out.get_mut(term) {
-                None => {
-                    out.insert(term.clone(), d);
-                }
-                // Same decision lower down: keep the nearer one, and gather its aliases.
-                Some(have) if have.meaning == d.meaning => {
-                    for (s, k) in d.aliases {
-                        have.aliases.entry(s).or_insert(k);
-                    }
-                }
-                Some(_) => {}
-            }
+            let d = reroot(decl, path);
+            let Some(have) = out.get_mut(term) else {
+                out.insert(term.clone(), d);
+                origin.insert(term.clone(), path.clone());
+                continue;
+            };
+            let sides = Sides {
+                term,
+                from: &origin[term],
+                path,
+            };
+            findings.extend(sides.compare(have, d));
         }
     }
-    out
+    (out, findings)
+}
+
+/// A descendant's declaration with its aliases' sources named from the declaring portal.
+fn reroot(decl: &TermDecl, path: &str) -> TermDecl {
+    let mut d = decl.clone();
+    d.aliases = d
+        .aliases
+        .into_iter()
+        .map(|(source, kind)| {
+            let source = if source.is_empty() {
+                path.to_owned()
+            } else {
+                format!("{path}/{source}")
+            };
+            (source, kind)
+        })
+        .collect();
+    d
+}
+
+/// Two declarations of one word: the one already held (from `from`, `""` for the declaring
+/// portal) and one from `path`.
+struct Sides<'a> {
+    term: &'a str,
+    from: &'a str,
+    path: &'a str,
+}
+
+impl Sides<'_> {
+    fn finding(&self, severity: Severity, code: &'static str, message: String) -> Finding {
+        Finding {
+            severity,
+            code,
+            term: self.term.to_owned(),
+            sources: vec![self.from.to_owned(), self.path.to_owned()],
+            message,
+        }
+    }
+
+    /// Findings from comparing `have` with `d`, and `d`'s aliases added to `have` where they agree.
+    fn compare(&self, have: &mut TermDecl, d: TermDecl) -> Vec<Finding> {
+        let (term, b) = (self.term, self.path);
+        let a = label(self.from);
+        let own = self.from.is_empty();
+        if have.meaning != d.meaning {
+            return vec![if own {
+                self.finding(
+                    Severity::Warning,
+                    "term.overrides",
+                    format!(
+                        "{b} declares {term} {} but this portal declares it {}; this portal's \
+                     declaration applies, and {b}'s is ignored here",
+                        d.meaning, have.meaning
+                    ),
+                )
+            } else {
+                self.finding(Severity::Error, "term.conflict", format!(
+                    "{a} declares {term} {} and {b} declares it {}. Both are below this portal, \
+                     so nothing says which holds; declare {term} here, or have one of them \
+                     follow the other", have.meaning, d.meaning))
+            }];
+        }
+        let mut out = Vec::new();
+        if let (Some(x), Some(y)) = (&have.steward, &d.steward)
+            && x != y
+        {
+            let (severity, code) = if own {
+                (Severity::Warning, "term.overrides")
+            } else {
+                (Severity::Error, "term.steward-conflict")
+            };
+            out.push(self.finding(
+                severity,
+                code,
+                format!(
+                    "{a} names {x} as steward of {term} and {b} names {y}; a word has one steward"
+                ),
+            ));
+        }
+        for (source, kind) in d.aliases {
+            match have.aliases.get(&source) {
+                Some(other) if *other != kind => out.push(self.finding(
+                    Severity::Error,
+                    "term.alias-conflict",
+                    format!(
+                        "{a} aliases {source}'s {other} to {term} and {b} aliases its {kind}; a \
+                         source has one kind for a word"
+                    ),
+                )),
+                Some(_) => {}
+                None => {
+                    have.aliases.insert(source, kind);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Declarations that apply to nothing. A portal with no children and no parent composes nothing
+/// and feeds nothing, so its `terms` and `strictTerms` are unused. A portal with a parent still
+/// passes its `terms` up, but `strictTerms` only governs the view it composes.
+pub fn ignored(
+    terms: &BTreeMap<String, TermDecl>,
+    strict: bool,
+    composes: bool,
+    has_parent: bool,
+) -> Vec<Finding> {
+    let unused = !composes && !has_parent && !terms.is_empty();
+    if !unused && !(strict && !composes) {
+        return Vec::new();
+    }
+    let why = if unused {
+        "this portal declares terms but composes no child portals and has no parent to pass them to"
+    } else {
+        "strictTerms governs the view a portal composes, and this portal composes no child portals"
+    };
+    vec![Finding {
+        severity: Severity::Warning,
+        code: "terms.ignored",
+        term: terms.keys().cloned().collect::<Vec<_>>().join(", "),
+        sources: vec![String::new()],
+        message: format!("{why}, so it applies to nothing; declare it where the catalogs meet"),
+    }]
+}
+
+/// The vocabulary a portal sees: its inherited terms analysed over `participants`, with the
+/// findings of inheriting them, and `terms.ignored` when it composes nothing.
+pub fn compose(
+    participants: &[Participant<'_>],
+    own: &BTreeMap<String, TermDecl>,
+    below: &[(String, &BTreeMap<String, TermDecl>)],
+    strict: bool,
+    has_parent: bool,
+) -> Vocabulary {
+    let (terms, mut notes) = inherit(own, below);
+    notes.extend(ignored(own, strict, participants.len() > 1, has_parent));
+    let mut v = analyse(participants, &terms, strict);
+    v.findings.extend(notes);
+    v.findings
+        .sort_by(|a, b| (a.severity, &a.term, a.code).cmp(&(b.severity, &b.term, b.code)));
+    v
 }
 
 fn joined(items: impl Iterator<Item = String>) -> String {
@@ -265,32 +400,69 @@ fn aliases<'t>(
 ) -> BTreeMap<(&'t str, &'t str), &'t str> {
     let mut renamed = BTreeMap::new();
     for (term, decl) in terms {
+        let problem = |code: &'static str, sources: Vec<String>, message: String| Finding {
+            severity: Severity::Error,
+            code,
+            term: term.clone(),
+            sources,
+            message,
+        };
         if !matches!(decl.meaning.as_str(), "shared" | "distinct") {
-            findings.push(Finding {
-                severity: Severity::Error,
-                code: "term.meaning",
-                term: term.clone(),
-                sources: vec![],
-                message: format!("term {term}: meaning must be shared or distinct"),
-            });
+            findings.push(problem(
+                "term.meaning",
+                vec![],
+                format!("term {term}: meaning must be shared or distinct"),
+            ));
+        }
+        if decl.meaning == "distinct" && !decl.aliases.is_empty() {
+            findings.push(problem(
+                "term.alias-distinct",
+                decl.aliases.keys().cloned().collect(),
+                format!(
+                    "term {term} is distinct but has aliases: an alias merges a source's kind into \
+                     the word, which distinct forbids. Declare it shared, or drop the aliases"
+                ),
+            ));
         }
         for (source, kind) in &decl.aliases {
-            let known = participants
-                .iter()
-                .any(|p| &p.source == source && p.manifest.kinds.iter().any(|k| &k.name == kind));
-            if known {
-                renamed.insert((source.as_str(), kind.as_str()), term.as_str());
-                continue;
+            let has_kind = |name: &str| {
+                participants
+                    .iter()
+                    .any(|p| &p.source == source && p.manifest.kinds.iter().any(|k| k.name == name))
+            };
+            if !has_kind(kind) {
+                findings.push(problem(
+                    "term.alias",
+                    vec![source.clone()],
+                    format!(
+                        "term {term}: alias {source}: {kind} names no kind {kind} in a source {source}"
+                    ),
+                ));
+            } else if kind != term && has_kind(term) {
+                findings.push(problem(
+                    "term.alias-shadow",
+                    vec![source.clone()],
+                    format!(
+                        "{source} already has its own kind {term}, so aliasing its {kind} to \
+                         {term} would merge two kinds of one source into one word"
+                    ),
+                ));
+            } else {
+                // The first word to claim a kind keeps it; a second claim is the ambiguity.
+                let other = *renamed
+                    .entry((source.as_str(), kind.as_str()))
+                    .or_insert(term.as_str());
+                if other != term {
+                    findings.push(problem(
+                        "term.alias-ambiguous",
+                        vec![source.clone()],
+                        format!(
+                            "{source}'s {kind} is aliased to both {other} and {term}; a kind \
+                             belongs to one word"
+                        ),
+                    ));
+                }
             }
-            findings.push(Finding {
-                severity: Severity::Error,
-                code: "term.alias",
-                term: term.clone(),
-                sources: vec![source.clone()],
-                message: format!(
-                    "term {term}: alias {source}: {kind} names no kind {kind} in a source {source}"
-                ),
-            });
         }
     }
     renamed
@@ -769,9 +941,127 @@ mod tests {
             ("Ledger".to_string(), ledger),
             ("Component".to_string(), decl("shared")),
         ]);
-        let t = inherit(&own, &[("finance".into(), &org)]);
+        let (t, notes) = inherit(&own, &[("finance".into(), &org)]);
         assert_eq!(t["Component"].meaning, "distinct");
         assert_eq!(t["Ledger"].aliases["finance/treasury"], "Book");
+        // The parent's own decision overrides finance's, and says so.
+        assert_eq!(notes.len(), 1);
+        assert_eq!(
+            (notes[0].code, notes[0].severity),
+            ("term.overrides", Severity::Warning)
+        );
+    }
+
+    fn codes(notes: &[Finding]) -> Vec<&'static str> {
+        notes.iter().map(|f| f.code).collect()
+    }
+
+    #[test]
+    fn two_portals_below_that_disagree_are_a_conflict_naming_both() {
+        let web = BTreeMap::from([("Component".to_string(), decl("distinct"))]);
+        let mobile = BTreeMap::from([("Component".to_string(), decl("shared"))]);
+        let (_, notes) = inherit(
+            &BTreeMap::new(),
+            &[("web".into(), &web), ("mobile".into(), &mobile)],
+        );
+        assert_eq!(codes(&notes), ["term.conflict"]);
+        assert_eq!(notes[0].severity, Severity::Error);
+        assert!(notes[0].message.contains("mobile") && notes[0].message.contains("web"));
+        // The same decision twice is no conflict.
+        let (_, notes) = inherit(
+            &BTreeMap::new(),
+            &[("web".into(), &web), ("mobile".into(), &web)],
+        );
+        assert!(notes.is_empty());
+    }
+
+    #[test]
+    fn stewards_and_aliases_that_disagree_are_errors() {
+        let mut a = decl("shared");
+        a.steward = Some("group:cto".into());
+        a.aliases.insert("kumo".into(), "Workload".into());
+        let mut b = decl("shared");
+        b.steward = Some("group:platform".into());
+        // The kumo portal aliases itself (`""`), which is the same source x aliases as `kumo`.
+        b.aliases.insert(String::new(), "Asset".into());
+        let (ta, tb) = (
+            BTreeMap::from([("Service".to_string(), a)]),
+            BTreeMap::from([("Service".to_string(), b)]),
+        );
+        let (_, notes) = inherit(
+            &BTreeMap::new(),
+            &[("x".into(), &ta), ("x/kumo".into(), &tb)],
+        );
+        assert_eq!(
+            codes(&notes),
+            ["term.steward-conflict", "term.alias-conflict"]
+        );
+    }
+
+    #[test]
+    fn alias_mistakes_are_errors() {
+        let startup = portal(
+            json!([
+                kind("Workload", "group:s", json!({})),
+                kind("Service", "group:s", json!({}))
+            ]),
+            json!([]),
+        );
+        let ps = [Participant {
+            source: "startup".into(),
+            manifest: &startup,
+        }];
+        let mut shadow = decl("shared");
+        shadow.aliases.insert("startup".into(), "Workload".into());
+        let v = analyse(
+            &ps,
+            &BTreeMap::from([("Service".to_string(), shadow.clone())]),
+            false,
+        );
+        assert_eq!(codes(&v.findings), ["term.alias-shadow"]);
+        let mut distinct = decl("distinct");
+        distinct.aliases.insert("startup".into(), "Workload".into());
+        let v = analyse(
+            &ps,
+            &BTreeMap::from([("Asset".to_string(), distinct)]),
+            false,
+        );
+        assert!(codes(&v.findings).contains(&"term.alias-distinct"));
+        let mut asset = decl("shared");
+        asset.aliases.insert("startup".into(), "Workload".into());
+        let mut other = decl("shared");
+        other.aliases.insert("startup".into(), "Workload".into());
+        let alone = portal(json!([kind("Workload", "group:s", json!({}))]), json!([]));
+        let ps = [Participant {
+            source: "startup".into(),
+            manifest: &alone,
+        }];
+        let v = analyse(
+            &ps,
+            &BTreeMap::from([("Asset".to_string(), asset), ("Service".to_string(), other)]),
+            false,
+        );
+        // One of the two words is left with nothing, which is also reported.
+        assert_eq!(codes(&v.findings), ["term.alias-ambiguous", "term.unused"]);
+    }
+
+    #[test]
+    fn terms_on_a_portal_that_composes_nothing_are_ignored_and_say_so() {
+        let terms = BTreeMap::from([("Service".to_string(), decl("shared"))]);
+        // No children and no parent: terms apply to nothing.
+        assert_eq!(
+            codes(&ignored(&terms, false, false, false)),
+            ["terms.ignored"]
+        );
+        // strictTerms governs only a view the portal composes, even with a parent.
+        assert_eq!(
+            codes(&ignored(&BTreeMap::new(), true, false, true)),
+            ["terms.ignored"]
+        );
+        // A child's terms travel up to its parent, so they are not ignored.
+        assert!(ignored(&terms, false, false, true).is_empty());
+        assert!(ignored(&terms, true, true, false).is_empty());
+        assert!(ignored(&BTreeMap::new(), false, false, false).is_empty());
     }
 
     impl Participant<'_> {

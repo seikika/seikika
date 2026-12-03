@@ -1,0 +1,10 @@
+why: >-
+  Two scorecards with one name: a scorecard has one owner.
+patch:
+  +/scorecards:
+    name: ci-baseline
+    kind: Service
+    owner: group:design
+    levels: [bronze]
+    rules: [{name: x, level: bronze, check: "true"}]
+expect: [xref.duplicate /scorecards/1]

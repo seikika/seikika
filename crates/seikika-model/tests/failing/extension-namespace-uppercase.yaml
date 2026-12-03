@@ -1,0 +1,4 @@
+why: >-
+  Namespaces read as CEL field names, so they start lowercase.
+patch: {/kindExtensions/0/namespace: Ci}
+expect: [schema /kindExtensions/0/namespace]

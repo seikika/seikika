@@ -1,0 +1,4 @@
+why: >-
+  An owner is a reference such as group:ci-platform, not a bare name.
+patch: {/kindExtensions/0/owner: ci-platform}
+expect: [schema /kindExtensions/0/owner]

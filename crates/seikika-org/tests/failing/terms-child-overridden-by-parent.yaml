@@ -1,0 +1,5 @@
+why: >-
+  The parent declares Service shared; a child declared it distinct. The
+  parent wins, and says so.
+patch: {/portals/squad/terms: {Service: {meaning: distinct}}}
+expect: [view root warning term.overrides Service]

@@ -1,0 +1,4 @@
+why: >-
+  A portal run by a team that doesn't exist.
+patch: {/portals/squad/owner: ghost}
+expect: [issue error portal.owner-unknown]

@@ -48,6 +48,13 @@ fn every_scenario_holds() {
         if result["name"] != name.as_str() {
             failures.push(format!("{name}: `name` must match the file name"));
         }
+        // A real scenario is clean: warnings are for the failing corpus.
+        for i in result["issues"].as_array().into_iter().flatten() {
+            failures.push(format!(
+                "{name}: {} {}: {}",
+                i["severity"], i["code"], i["message"]
+            ));
+        }
         // The gallery finds a scenario by these, so every scenario needs them.
         if result["recognize"].as_str().is_none_or(str::is_empty) {
             failures.push(format!(

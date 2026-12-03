@@ -1,0 +1,10 @@
+why: >-
+  `id` is the entity's own key.
+patch: {/packages/ci/manifest/kindExtensions/0/namespace: id}
+expect:
+  - portal other cel.field /scorecards/0/rules/0/check
+  - portal other extension.reserved /kindExtensions/0/namespace
+  - portal platform cel.field /scorecards/0/rules/0/check
+  - portal platform extension.reserved /kindExtensions/0/namespace
+  - portal squad cel.field /scorecards/0/rules/0/check
+  - portal squad extension.reserved /kindExtensions/0/namespace

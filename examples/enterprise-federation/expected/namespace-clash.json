@@ -76,7 +76,9 @@
       },
       "conflicts": 2,
       "findings": [
-        "error namespace.clash Service"
+        "error namespace.clash Service",
+        "warning entity.conflict Service",
+        "warning entity.conflict Service"
       ],
       "terms": {
         "Service": "inherited [\"self\",\"proposal-ci-platform\",\"proposal-kumo\"]"

@@ -1,0 +1,6 @@
+why: >-
+  A namespace named like a base field would hide it.
+patch: {/kindExtensions/0/namespace: path}
+expect:
+  - cel.field /scorecards/0/rules/0/check
+  - extension.namespace /kindExtensions/0/namespace

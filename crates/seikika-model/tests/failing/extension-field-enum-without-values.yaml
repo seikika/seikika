@@ -1,0 +1,4 @@
+why: >-
+  An enum field with no values.
+patch: {/kindExtensions/0/fields/tier: {type: enum}}
+expect: [schema /kindExtensions/0/fields/tier]

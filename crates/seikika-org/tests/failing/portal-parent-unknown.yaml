@@ -1,0 +1,4 @@
+why: >-
+  A portal whose parent doesn't exist.
+patch: {/portals/squad/parent: ghost}
+expect: [issue error portal.parent-unknown]
