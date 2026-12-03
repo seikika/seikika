@@ -297,13 +297,23 @@ async fn a_command_source_leaves_nothing_running_and_is_not_held_open_by_what_it
         .parse()
         .unwrap();
     // Dead, or a zombie waiting for an init that may not reap orphans (as in a container).
-    let state = std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .map(|s| {
-            s.rsplit_once(") ")
-                .map(|(_, rest)| rest.chars().next())
-                .unwrap_or_default()
-        })
-        .unwrap_or_default();
+    // SIGKILL to the group is delivered asynchronously, so a loaded machine can still show the
+    // sleep running for a moment; a survivor would run for its full 30 seconds.
+    let read_state = || {
+        std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .map(|s| {
+                s.rsplit_once(") ")
+                    .map(|(_, rest)| rest.chars().next())
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default()
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut state = read_state();
+    while !matches!(state, None | Some('Z' | 'X')) && std::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        state = read_state();
+    }
     assert!(
         matches!(state, None | Some('Z' | 'X')),
         "the background sleep {pid} outlived the read: {state:?}"
