@@ -1,5 +1,6 @@
 import type { CatalogReport } from "../types";
 import { entitySourceKeys } from "./federation";
+import { inferFieldType, type FieldType } from "./cascade-filter";
 
 export function lineage(data: CatalogReport, source: string) {
   const path: string[] = [];
@@ -131,4 +132,35 @@ export function reviewHistory(data: CatalogReport) {
   const end = dated.reduce((max, item) => Math.max(max, item.date), -Infinity);
   return { end: Number.isFinite(end) ? new Date(end * day).toISOString().slice(0, 10) : "",
     bins: new Map(dated.filter(item => end - item.date < 7).map(item => [item.id, 6 - (end - item.date)])) };
+}
+
+/**
+ * The underlying value a comparison filter reads: the field itself, not its display group.
+ * `null` when a field or owner is absent; `undefined` for dimensions with no raw value.
+ */
+export function rawValue(entry: ExplorerEntry, dimension: string): unknown {
+  if (dimension.startsWith("field:")) return entry.fields[dimension.slice(6)] ?? null;
+  if (dimension === "owner") return (entry.fields.ownership as { owner?: string } | null)?.owner ?? entry.fields.owner ?? null;
+  return undefined;
+}
+
+/** The value type of a dimension across the entries in view. Kind, source, owner and relationships are text. */
+export function dimensionType(entries: readonly ExplorerEntry[], dimension: string): FieldType {
+  if (!dimension.startsWith("field:")) return "text";
+  return inferFieldType(entries.map(entry => rawValue(entry, dimension)));
+}
+
+/** Entity ids the current page lists, so the explorer can start from them. Undefined on pages without a list. */
+export function pageMembersOf(data: CatalogReport, route: { mode: string; name?: string; kind?: string; scorecard?: string }) {
+  const { mode, name, kind, scorecard } = route;
+  if (mode === "catalog" && kind) return new Set(data.catalog[kind] ?? []);
+  if ((mode === "scorecard" || mode === "rule") && (name || scorecard)) return new Set(Object.keys(data.scores[name || scorecard!] ?? {}));
+  if (mode === "campaign" && name) return new Set(Object.keys(data.campaigns?.[name]?.entities ?? {}));
+  if (mode === "tracks" && name) return new Set(Object.entries(data.scorecards).filter(([, card]) => card.track === name)
+    .flatMap(([id]) => Object.keys(data.scores[id] ?? {})));
+  if (mode === "compare" && name && data.comparisons?.[name]) {
+    const comparison = data.comparisons[name];
+    return new Set([comparison.subject, ...comparison.peers]);
+  }
+  return undefined;
 }

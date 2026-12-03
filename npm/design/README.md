@@ -1,32 +1,51 @@
 # @seikika/design
 
-Tokens and the brand mark for Seikika. Page components stay in `@seikika/ui`, the portal, the report, and the site. They read CSS variables. They do not carry their own palette.
-
-This package stores the token documents. The CSS sheet that applies them ships in `@seikika/ui`. It is not a component factory. The cascade select is the first Zag.js machine, and it ships in `@seikika/ui` because the public package cannot depend on this private one.
+The design tokens of Calibration, Seikika's design system. This package is about **the box**: the
+look of Seikika's own portal, report and docs. Page components stay in `@seikika/ui`, the portal,
+the report and the site. They read CSS variables and carry no palette of their own
+([D01M8WNGJSMZMHNEKQ9V3H9J8H9](../../docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md),
+[design-system.md](../../docs/design/design-system.md)).
 
 ## Layers
 
 | Layer | Where | What belongs |
 | --- | --- | --- |
-| Tokens | `tokens/seikika.tokens.json`, `tokens/seikika.dark.tokens.json`, `tokens/seikika.resolver.json` | Color, type, space, radius, motion, and the logo URL |
-| Applied sheet | `@seikika/ui` `src/tokens.css`, exported as `@seikika/ui/tokens.css` | The same values as CSS variables. This file ships in the public package |
-| Aliases | `@seikika/ui` `src/theme.css` | The names pages already use (`--bg`, `--accent`, `--pass`) pointed at the tokens |
-| Pages | `@seikika/ui` page components, `npm/ui`, `npm/report-ui`, `npm/site` | Composition and copy. No new raw accent |
+| Tokens | `tokens/seikika.tokens.json`, `tokens/seikika.dark.tokens.json`, `tokens/seikika.resolver.json` | Brand and semantic colors (light and dark), palette ramps, medals, categories, type, measure, space, radius, shadow, motion, layout, z-order, component aliases |
+| Applied sheet | `@seikika/ui` `src/tokens.css`, between the generated markers | The same values as CSS variables, rendered by `scripts/build-tokens.mjs`. This file ships in the public package |
+| Skin and aliases | `@seikika/ui` `src/components.css`, `src/theme.css` | Component classes (`.sk-*`) and the short names pages use (`--bg`, `--accent`, `--pass`) |
+| Pages | `@seikika/ui` components, `npm/ui`, `npm/report-ui`, `npm/site` | Composition and copy. No hex values |
 
-`seikika.tokens.json` is the light foundation, in the Design Tokens Community Group 2025.10 shape. `seikika.resolver.json` is the resolver document: `colorScheme` selects the dark file, and `motion` sets the fast duration to 0ms when the reader prefers reduced motion. The dark hex values are the ones `theme.css` already used. The palette is not a new set of hues.
+`seikika.tokens.json` is the light foundation, in the Design Tokens Community Group 2025.10 shape.
+`seikika.resolver.json` selects the dark file for `colorScheme: dark` and zeroes motion for reduced
+motion.
 
-## Logo
+## Brand
 
-`--brand-mark` is the mark. The default is `/brand/mark.svg`. A rebrand edits that variable. Pages use `.sk-mark` and do not embed a path. `--brand-wordmark` is the product name. The format module's color and type tokens do not include an image file, so the mark is a CSS variable beside the token files.
+| Role | Token | Light | Dark |
+| --- | --- | --- | --- |
+| Ink | `color.fg` | `#1e211e` | `#f2efe6` |
+| Paper | `color.bg` | `#f5f2e9` | `#121412` |
+| Checkpoint (vermilion) | `color.brand` | `#b93825` | `#ef775d` |
+| Calibration blue | `color.accent` | `#2a5885` | `#93bfe8` |
 
-## Shared accent
+Vermilion marks the brand and where you are. It is never a status. The mark is
+`@seikika/ui/components/BrandMark.vue` (inline SVG, so the offline report needs no file) and the
+files in `npm/site/public/brand/`. `--brand-mark` remains the rebrand hook for pages that draw the
+mark as a background.
 
-`color.accent` is `#2f5d8a` in light and `#8fbbe6` in dark. The site, the docs theme, the portal, and the reports use it. Status colors (`success`, `danger`, `warning`) stay separate. Medal colors (`--bronze`, `--silver`, `--gold`, and the rest) still live in `@seikika/ui` theme.css. They were not in the light token file, so this change leaves them there.
+## Editing a token
+
+```sh
+node npm/design/scripts/build-tokens.mjs   # render tokens.css from the JSON
+pnpm --filter @seikika/design check        # stale sheet, AA contrast in both schemes, brand values, no hex in consumers
+```
+
+The check fails if `tokens.css` is stale, a text color is under 4.5:1 on `bg`, `card` or `tint` in
+either scheme, a brand value changes, or a consumer stylesheet (`theme.css`, `components.css`, the
+docs theme, the homepage, the federation playground) hard-codes a hex.
 
 ## Adding a component
 
-1. If it only needs paint, add a class in `@seikika/ui` `src/tokens.css` that uses the variables, and a story in `npm/report-ui/stories/` with the token values written in the story source.
-2. If it is a page or a catalog view, add it to `@seikika/ui` or the app that owns the page. Do not add a hex accent there.
-3. Add a Zag.js machine only when the component needs a composite widget such as a dialog, menu, or listbox. The cascade select is that listbox for a path of choices. Depend on Zag from `@seikika/ui`, not from this package.
-
-Run `pnpm --filter @seikika/design check` after editing a token. The check fails if the CSS, the design-kit story, or the cascade-select story drifts from the JSON.
+Follow the style guide's [Introduction](../report-ui/stories/guide/pages/Introduction.vue) page in
+Storybook (Design system › Overview › Introduction): a token first if the decision is new, an Ark UI
+part for any behavior, `.sk-` classes in `components.css`, and a style-guide page.

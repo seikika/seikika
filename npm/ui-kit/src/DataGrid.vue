@@ -456,8 +456,16 @@ thead th.pin { z-index: 4; }
 thead th { white-space: nowrap; }
 .head-cell { display: flex; align-items: center; gap: .25rem; min-block-size: 1.5rem; }
 .head-cell > button:first-child, .head-cell > span { flex: 1; text-align: start; background: transparent; border-color: transparent; color: inherit; white-space: nowrap; }
-.head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.5rem; block-size: 1.5rem; min-inline-size: 1.5rem; min-block-size: 1.5rem; }
-.resize { cursor: col-resize; background: linear-gradient(var(--line), var(--line)) center / 2px 60% no-repeat; }
+.head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.25rem; block-size: 1.5rem; min-inline-size: 1.25rem; min-block-size: 1.5rem; border-color: transparent; background-color: transparent; color: var(--faint); opacity: .45; letter-spacing: -.2em; }
+th:is(:hover, :focus-within) :is(.grip, .resize) { opacity: 1; }
+.grip { cursor: grab; }
+.resize { cursor: col-resize; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 2px 60% no-repeat; }
+thead th { font-size: var(--font-size-sm, .87em); font-weight: var(--font-weight-semibold, 650); letter-spacing: .01em; }
+.head-cell > button:first-child:hover { color: var(--accent); }
+tbody button { border-color: transparent; background: transparent; padding-inline: .2rem; font-weight: var(--font-weight-semibold, 650); }
+tbody button:hover { background: var(--accent-bg, var(--tint)); }
+tbody tr:hover > :is(td, th) { background: var(--tint); }
+.columns summary { color: var(--fg); border-color: var(--line-strong); font-weight: var(--font-weight-semibold, 650); }
 .group-label button { text-align: start; }
 .grid-level { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 small { display: block; color: var(--muted); font-weight: 400; }

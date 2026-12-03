@@ -122,7 +122,7 @@ const contracts = {
     await page.getByText("Operations unavailable", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).waitFor();
   },
-  "design-system-cascade-select--keyboard": async (page) => {
+  "design-system-components-cascade-select--keyboard": async (page) => {
     const trigger = page.getByRole("combobox", { name: "Location" });
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
@@ -133,7 +133,7 @@ const contracts = {
     await page.keyboard.press("Enter");
     await page.getByText("Selected North America / Canada").waitFor();
   },
-  "design-system-cascade-select--disabled-options": async (page) => {
+  "design-system-components-cascade-select--disabled-options": async (page) => {
     const closed = page.getByRole("option", { name: "Closed" });
     assert.equal(await closed.getAttribute("aria-disabled"), "true");
     // Playwright skips an aria-disabled option. Force the click to show it does not select.
@@ -143,32 +143,55 @@ const contracts = {
     await page.getByText("Selected Open").waitFor();
   },
   "pages-relationships--team-ownership": async page => {
-    const nav = page.getByRole("navigation", { name: "Federation explorer" });
-    const scope = nav.getByRole("combobox", { name: "Federation scope" });
     const child = 'child:["division","payments"]';
-    await nav.getByRole("link", { name: "Engineering › Commerce › Payments" }).waitFor();
-    const explore = nav.getByRole("button", { name: /Explore federation/ });
-    if (await explore.getAttribute("aria-expanded") !== "true") await explore.press("Enter");
-    await nav.getByRole("button", { name: "Browse entities" }).click();
-    await nav.getByRole("button", { name: "Reset view" }).click();
-    await scope.selectOption(child);
-    await nav.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
-    await nav.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
-    const filter = nav.getByRole("combobox", { name: "Filter by" });
+    // Wide screens keep the scope tree in the rail; narrow ones open it in a sheet from the Scope button.
+    const scopeTree = async () => {
+      await page.locator(".report-scope").waitFor();
+      const button = page.locator(".report-scope-button");
+      if (await button.count()) await button.click();
+      return page.getByRole("tree", { name: "Scope" });
+    };
+    const closeScope = async () => {
+      if (await page.getByRole("dialog", { name: "Scope" }).count()) await page.keyboard.press("Escape");
+    };
+    const pick = async value => (await scopeTree()).locator(`[data-value='${value}']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`).click();
+    const selected = async value => { await (await scopeTree()).locator(`[aria-selected="true"][data-value='${value}']`).waitFor(); await closeScope(); };
+    await page.getByRole("link", { name: "Engineering › Commerce › Payments" }).waitFor();
+    const openExplorer = async () => {
+      const explore = page.getByRole("button", { name: /^Explore federation/ });
+      if (await explore.getAttribute("aria-expanded") !== "true") await explore.press("Enter");
+      return page.getByRole("dialog", { name: /^Explore federation/ });
+    };
+    let sheet = await openExplorer();
+    await sheet.getByRole("button", { name: "Browse entities" }).click();
+    await sheet.getByRole("button", { name: "Reset view" }).click();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await pick(child);
+    await selected(child);
+    sheet = await openExplorer();
+    await sheet.getByRole("combobox", { name: "Kind", exact: true }).selectOption("Assessment");
+    await sheet.getByRole("combobox", { name: "Add grouping" }).selectOption("field:assessorName");
+    const filter = sheet.getByRole("combobox", { name: "Filter by" });
     await filter.click();
     await page.getByRole("option", { name: "assessorName", exact: true }).click();
+    await page.getByRole("option", { name: "is", exact: true }).click();
     await page.getByRole("option", { name: "Ada", exact: true }).click();
-    await nav.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
-    await nav.getByRole("button", { name: "Assessment", exact: true }).press("Space");
-    await nav.getByRole("button", { name: "Ada", exact: true }).waitFor();
-    await nav.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
+    await sheet.getByRole("button", { name: "Remove filter field:assessorName" }).waitFor();
+    await sheet.getByRole("button", { name: "Assessment", exact: true }).press("Space");
+    await sheet.getByRole("button", { name: "Ada", exact: true }).waitFor();
+    await sheet.getByRole("img", { name: /0, 0, 0, 0, 1, 0, 1/ }).first().waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
     await page.getByRole("tab", { name: /Catalog/ }).click();
     await page.reload();
-    assert.equal(await scope.inputValue(), child);
-    await nav.getByRole("button", { name: "Remove grouping assessorName" }).waitFor();
-    await nav.getByRole("button", { name: "Relationships", exact: true }).click();
-    await nav.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
-    await nav.getByRole("link", { name: "service:checkout", exact: true }).click();
+    await selected(child);
+    sheet = await openExplorer();
+    await sheet.getByRole("button", { name: "Remove grouping assessorName" }).waitFor();
+    await sheet.getByRole("button", { name: "Relationships", exact: true }).click();
+    await sheet.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("ownedBy");
+    await sheet.getByRole("link", { name: "service:checkout", exact: true }).click();
+    await sheet.waitFor({ state: "hidden" });
     await page.locator("#report-body").getByRole("heading", { name: "Related entities" }).waitFor();
     await page.locator(".relation-graph").getByRole("link", { name: "team:platform" }).click();
     await page.locator(".relation-graph").getByRole("heading", { name: /Incoming/ }).waitFor();
@@ -256,7 +279,7 @@ const contracts = {
     await page.getByRole("heading", { name: "Testing contract quality", exact: true }).waitFor();
     await page.getByRole("heading", { name: "Rubric criteria", exact: true }).waitFor();
   },
-  "components--campaign-bars": async (page) => {
+  "design-system-components-scores-and-progress--campaign-bars": async (page) => {
     const segments = await page.locator(".kpi-bar.short span.hollow").evaluateAll(
       (nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage),
     );

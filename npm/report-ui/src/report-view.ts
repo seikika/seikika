@@ -35,3 +35,9 @@ export function buildView(data: CatalogReport, summary: Summary, route: Route, c
     default: return notFound("This link could not be read.");
   }
 }
+
+/** The overview in two parts, so the app can draw a Vue section between the verdict and the work. */
+export function buildOverviewParts(data: CatalogReport, summary: Summary): { lead: Node[]; rest: Node[] } {
+  const parts = views.overviewParts(data, summary);
+  return { lead: parts.lead.filter((node): node is Node => Boolean(node)), rest: parts.rest.filter((node): node is Node => Boolean(node)) };
+}

@@ -14,6 +14,8 @@ export interface Query extends AssessmentFilters {
   source?: string;
   scope?: string;
   filter?: string;
+  /** `meta` lists the meta-standards on the scorecards index; anything else lists the standards. */
+  role?: string;
 }
 
 export interface Route {
@@ -34,7 +36,7 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   var qi = h.indexOf("?");
   if (qi >= 0) {
     var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter"].forEach(function (k) {
+    ["q", "level", "outcome", "rule", "entity", "group", "source", "scope", "rubric", "verdict", "filter", "role"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);

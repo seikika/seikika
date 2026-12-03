@@ -9,13 +9,10 @@ import type { CatalogReport } from "./types";
 import { relationHierarchy } from "@seikika/ui/hierarchy";
 import { catalogEntityPath, type Route } from "./lib/routes";
 import { catalogColumns, catalogRowKey, catalogRows } from "./lib/catalog-grid";
-import { commitCascadeFilter } from "./lib/cascade-filter";
-import { dimensions, explorerEntries, filterChoices, groupKey, groupValue, lineage, reviewHistory } from "./lib/explore";
-import { entitySourceKeys } from "./lib/federation";
+import { commitCascadeFilter, describeFilter, OPERATORS, operatorsFor, parseOperand, passesFilter, type FilterOp, type PropertyFilter } from "./lib/cascade-filter";
+import { dimensions, dimensionType, explorerEntries, filterChoices, groupKey, groupValue, pageMembersOf, rawValue, reviewHistory } from "./lib/explore";
 
-const props = defineProps<{ data: CatalogReport; scoped: CatalogReport; route: Route; scope: string; storageKey: string }>();
-const emit = defineEmits<{ scope: [key: string] }>();
-const open = ref(false);
+const props = defineProps<{ data: CatalogReport; scoped: CatalogReport; route: Route; storageKey: string }>();
 const mode = ref<"map" | "entities" | "relationships">("map");
 const search = ref("");
 const kind = ref("");
@@ -25,16 +22,17 @@ const groups = ref<string[]>(["kind"]);
 const columnOrder = ref<string[]>([]);
 const columnVisibility = ref<Record<string, boolean>>({});
 const pinnedColumns = ref<string[]>(["name"]);
-const filters = ref<{ field: string; value: string; key?: string }[]>([]);
+const filters = ref<PropertyFilter[]>([]);
+const operand = ref<{ field: string; op: FilterOp; input: string; error: string } | null>(null);
 const filterSelection = ref<string[][]>([]);
 const thisPage = ref(false);
 function reset() {
   thisPage.value = false; filters.value = []; filterSelection.value = []; search.value = ""; kind.value = "";
   groups.value = ["kind"]; columnOrder.value = []; columnVisibility.value = {}; pinnedColumns.value = ["name"];
-  relation.value = ""; reverse.value = false;
+  relation.value = ""; reverse.value = false; operand.value = null;
 }
 watch(() => props.storageKey, key => {
-  reset(); open.value = false; mode.value = props.data.sources ? "map" : "entities";
+  reset(); mode.value = props.data.sources ? "map" : "entities";
   try {
     const saved = JSON.parse(localStorage.getItem(key + ".view") || "null");
     if (saved && typeof saved === "object") {
@@ -42,31 +40,24 @@ watch(() => props.storageKey, key => {
       if (Array.isArray(saved.columnOrder)) columnOrder.value = saved.columnOrder.filter((id: unknown) => typeof id === "string");
       if (saved.columnVisibility && typeof saved.columnVisibility === "object") columnVisibility.value = Object.fromEntries(Object.entries(saved.columnVisibility).filter((entry): entry is [string, boolean] => typeof entry[0] === "string" && typeof entry[1] === "boolean"));
       if (Array.isArray(saved.pinned)) pinnedColumns.value = saved.pinned.filter((id: unknown) => typeof id === "string");
-      if (Array.isArray(saved.filters)) filters.value = saved.filters.filter((f: { field?: unknown; value?: unknown } | null) =>
-        f && typeof f.field === "string" && typeof f.value === "string");
+      // A filter saved by a later version, or edited by hand, with an operator this one lacks is dropped.
+      if (Array.isArray(saved.filters)) filters.value = saved.filters.filter((f: { field?: unknown; value?: unknown; op?: unknown } | null) =>
+        f && typeof f.field === "string" && typeof f.value === "string" && (f.op === undefined || (typeof f.op === "string" && Object.hasOwn(OPERATORS, f.op))));
       if (typeof saved.kind === "string") kind.value = saved.kind;
       if (typeof saved.search === "string") search.value = saved.search;
-      open.value = saved.open === true; mode.value = ["relationships", "entities"].includes(saved.mode) ? saved.mode : "map";
+      mode.value = ["relationships", "entities"].includes(saved.mode) ? saved.mode : "map";
       relation.value = typeof saved.relation === "string" ? saved.relation : ""; reverse.value = saved.reverse === true;
     }
   } catch { /* Storage is optional in offline and restricted browsers. */ }
 }, { immediate: true });
-watch([groups, kind, search, mode, open, relation, reverse, filters, columnOrder, columnVisibility, pinnedColumns], () => {
+watch([groups, kind, search, mode, relation, reverse, filters, columnOrder, columnVisibility, pinnedColumns], () => {
   try { localStorage.setItem(props.storageKey + ".view", JSON.stringify({
-    groups: groups.value, kind: kind.value, search: search.value, mode: mode.value, open: open.value,
+    groups: groups.value, kind: kind.value, search: search.value, mode: mode.value,
     filters: filters.value, relation: relation.value, reverse: reverse.value,
     columnOrder: columnOrder.value, columnVisibility: columnVisibility.value, pinned: pinnedColumns.value,
   })); } catch { /* Memory still works. */ }
 });
-const item = computed(() => props.route.catalogId || props.route.id || props.route.scorecard || props.route.name);
-const origins = computed(() => {
-  const id = item.value;
-  if (!id) return [];
-  const sources = entitySourceKeys(props.data, id);
-  return sources.length ? sources : [props.data.itemSources?.[id] ?? "local"];
-});
 const sources = computed(() => props.data.sources ?? { local: { title: props.data.portal, local: true } });
-const crumb = (key: string) => lineage(props.data, key).map(k => sources.value[k]?.name || sources.value[k]?.title).join(" › ") || props.data.portal;
 const scopeHref = (key: string) => "#catalog?" + new URLSearchParams({ scope: key });
 const map = computed(() => {
   const rows = new Map<string, RelationRow>();
@@ -82,19 +73,7 @@ const map = computed(() => {
   return roots;
 });
 const entries = computed(() => explorerEntries(props.scoped));
-const pageMembers = computed(() => {
-  const { mode, name, kind, scorecard } = props.route;
-  const d = props.data;
-  if (mode === "catalog" && kind) return new Set(d.catalog[kind] ?? []);
-  if ((mode === "scorecard" || mode === "rule") && (name || scorecard)) return new Set(Object.keys(d.scores[name || scorecard!] ?? {}));
-  if (mode === "campaign" && name) return new Set(Object.keys(d.campaigns?.[name]?.entities ?? {}));
-  if (mode === "tracks" && name) return new Set(Object.entries(d.scorecards).filter(([,card]) => card.track === name)
-    .flatMap(([id]) => Object.keys(d.scores[id] ?? {})));
-  if (mode === "compare" && name && d.comparisons?.[name]) {
-    const comparison = d.comparisons[name];
-    return new Set([comparison.subject, ...comparison.peers]);
-  }
-});
+const pageMembers = computed(() => pageMembersOf(props.data, props.route));
 const matching = computed(() => {
   const text = (props.route.mode === "search" ? [props.route.query?.q, search.value] : [search.value])
     .filter(Boolean).map(value => value!.toLowerCase());
@@ -103,27 +82,41 @@ const matching = computed(() => {
 });
 // Old saved views stored display names. Resolve only unambiguous identities.
 const activeFilters = computed(() => filters.value.map(filter => {
-  if (filter.key !== undefined) return filter;
+  if (filter.key !== undefined || (filter.op && filter.op !== "eq" && filter.op !== "ne")) return filter;
   const identities = new Set(entries.value.filter(entry =>
     groupValue(props.scoped, entry, filter.field) === filter.value).map(entry =>
       groupKey(props.scoped, entry, filter.field)));
   return { ...filter, key: identities.size === 1 ? [...identities][0] : undefined };
 }));
 const list = computed(() => matching.value.filter(entry => activeFilters.value.every(filter =>
-  groupKey(props.scoped, entry, filter.field) === filter.key)));
+  passesFilter(filter, groupKey(props.scoped, entry, filter.field), groupValue(props.scoped, entry, filter.field), rawValue(entry, filter.field)))));
+const unresolved = computed(() => activeFilters.value.some(filter => (!filter.op || filter.op === "eq" || filter.op === "ne") && filter.key === undefined));
+const titleOf = (field: string) => options.value.find(o => o[0] === field)?.[1] ?? field;
 const options = computed(() => dimensions(entries.value));
 const filterNodes = computed<CascadeNode[]>(() => {
   const taken = new Set(filters.value.map(filter => filter.field));
   return options.value.filter(([key]) => !taken.has(key)).map(([key, title]) => {
     const choices = filterChoices(props.scoped, list.value, key);
+    const values = choices.map(choice => ({ label: choice.label, value: choice.key }));
     return {
       label: title,
       value: key,
       disabled: choices.length === 0,
-      children: choices.map(choice => ({ label: choice.label, value: choice.key })),
+      children: operatorsFor(dimensionType(entries.value, key)).map(op => OPERATORS[op].needsInput
+        ? { label: OPERATORS[op].label, value: op }
+        : { label: OPERATORS[op].label, value: op, children: values }),
     };
   });
 });
+const operandInput = ref<HTMLInputElement>();
+function addOperand() {
+  const pending = operand.value;
+  if (!pending) return;
+  const parsed = parseOperand(dimensionType(entries.value, pending.field), pending.op, pending.input);
+  if (!parsed.ok) { pending.error = parsed.error; return; }
+  filters.value = [...filters.value.filter(f => f.field !== pending.field), { field: pending.field, value: parsed.value, op: pending.op }];
+  operand.value = null;
+}
 function addCascadeFilter(paths: string[][]) {
   // Show the path, then clear it. A controlled value that stays [] does not reset the machine.
   commitCascadeFilter(
@@ -133,6 +126,7 @@ function addCascadeFilter(paths: string[][]) {
     next => { filters.value = next; },
     selection => { filterSelection.value = selection; },
     nextTick,
+    (field, op) => { operand.value = { field, op, input: "", error: "" }; void nextTick(() => operandInput.value?.focus()); },
   );
 }
 const history = computed(() => reviewHistory(props.scoped));
@@ -159,30 +153,16 @@ function moveEarlier(index: number) {
   [ordered[index - 1], ordered[index]] = [ordered[index], ordered[index - 1]];
   groups.value = ordered;
 }
-function browse() { open.value = true; mode.value = "entities"; }
-watch(() => props.route.mode, current => { if (current === "search" && props.data.sources) browse(); }, { immediate: true });
+/** Open the entity grid, optionally limited to the entities the current page lists. */
+function browse(onPage = false) { mode.value = "entities"; thisPage.value = onPage && Boolean(pageMembers.value?.size); }
+defineExpose({ browse });
 </script>
 <template>
-  <nav class="federation-explorer" aria-label="Federation explorer">
-    <div class="explorer-bar">
-      <button type="button" class="explorer-title" :aria-expanded="open" @click="open = !open">
-        <span aria-hidden="true">▦</span> Explore {{ data.sources ? 'federation' : 'catalog' }} <span aria-hidden="true">{{ open ? '▴' : '▾' }}</span>
-      </button>
-      <button v-if="pageMembers?.size" type="button" class="page-entities" @click="thisPage = true; browse()">Explore entities on this page</button>
-      <span v-if="origins.length" class="origin"><span class="sub">Source</span>
-        <a v-for="key in origins" :key="key" :href="scopeHref(key)">{{ crumb(key) }}</a>
-      </span>
-      <label v-if="data.sources" class="scope">Scope
-        <select :value="scope" aria-label="Federation scope" @change="emit('scope', ($event.target as HTMLSelectElement).value)">
-          <option value="">Whole federation</option>
-          <option v-for="(source, key) in sources" :key="key" :value="key">{{ source.title }}{{ source.local ? ' (local)' : '' }}</option>
-        </select>
-      </label>
-    </div>
-    <div v-if="open" class="explorer-panel">
+  <div class="federation-explorer">
+    <div class="explorer-panel">
       <div class="explorer-switch">
         <button type="button" :aria-pressed="mode === 'map'" @click="mode = 'map'">Source map</button>
-        <button type="button" :aria-pressed="mode === 'entities'" @click="browse">Browse entities</button>
+        <button type="button" :aria-pressed="mode === 'entities'" @click="browse(thisPage)">Browse entities</button>
         <button type="button" :aria-pressed="mode === 'relationships'" @click="mode = 'relationships'">Relationships</button>
       </div>
       <RelationTable v-if="mode === 'map'" :rows="map" caption="Publication hierarchy" expand-roots />
@@ -207,11 +187,21 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
           </select></label>
           <button type="button" class="reset-view" @click="reset">Reset view</button>
         </div>
+        <form v-if="operand" class="explorer-operand" @submit.prevent="addOperand">
+          <label :for="'operand-' + operand.field">{{ titleOf(operand.field) }} {{ OPERATORS[operand.op].symbol }}</label>
+          <!-- Numbers stay text with a decimal keypad: v-model on type="number" casts the value to a number. Keyed so one form never reuses another operator's input. -->
+          <input :id="'operand-' + operand.field" :key="operand.field + ':' + operand.op" ref="operandInput" v-model="operand.input" class="sk-input"
+            :type="operand.op === 'before' || operand.op === 'after' ? 'date' : 'text'"
+            :inputmode="operand.op === 'gt' || operand.op === 'lt' ? 'decimal' : undefined" :aria-invalid="operand.error ? 'true' : undefined" :aria-describedby="operand.error ? 'operand-error' : undefined" />
+          <button type="submit" class="sk-button" data-size="sm" data-variant="primary">Add filter</button>
+          <button type="button" class="sk-button" data-size="sm" data-variant="ghost" @click="operand = null">Cancel</button>
+          <p v-if="operand.error" id="operand-error" class="explorer-operand-error">{{ operand.error }}</p>
+        </form>
         <div v-if="filters.length" class="explorer-groups" aria-label="Property filters">
-          <button v-for="f in filters" :key="f.field" type="button" :aria-label="'Remove filter ' + f.field"
-            @click="filters = filters.filter(other => other.field !== f.field)">{{ options.find(o => o[0] === f.field)?.[1] ?? f.field }} = {{ f.value }} ×</button>
+          <button v-for="f in filters" :key="f.field" type="button" class="explorer-chip" :aria-label="'Remove filter ' + f.field"
+            @click="filters = filters.filter(other => other.field !== f.field)">{{ describeFilter(f, titleOf(f.field)) }} <span aria-hidden="true">×</span></button>
         </div>
-        <p v-if="activeFilters.some(filter => filter.key === undefined)" role="status">
+        <p v-if="unresolved" role="status">
           A saved filter has no unique match in this scope. Remove it and choose a value.
         </p>
         <div v-if="groups.length" class="explorer-groups" aria-label="Grouping order">
@@ -226,37 +216,39 @@ watch(() => props.route.mode, current => { if (current === "search" && props.dat
         <p v-else role="status">No entities match this view.</p>
       </template>
     </div>
-  </nav>
+  </div>
 </template>
 <style scoped>
-.federation-explorer { background:var(--card); border:1px solid var(--line); border-radius:.6rem; margin:.65rem 0; }
-.explorer-bar,.explorer-filters,.explorer-switch,.explorer-groups,.origin { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; }
-.explorer-bar,.explorer-panel { padding:.6rem .85rem; }
-.explorer-panel { border-top:1px solid var(--line); min-width:0; }
+.federation-explorer { min-width: 0; }
+.explorer-filters,.explorer-switch,.explorer-groups { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-3); }
+.explorer-panel { min-width:0; }
 button,input,select { font:inherit; max-width:100%; }
-.explorer-title,.explorer-switch button,.explorer-groups button,.page-entities,.reset-view {
-  color:var(--accent); background:var(--accent-bg); border:1px solid transparent; border-radius:.35rem;
-  padding:.3rem .6rem; cursor:pointer; line-height:1.35;
+.explorer-switch button,.explorer-groups button,.reset-view {
+  color:var(--accent); background:var(--accent-bg); border:1px solid transparent; border-radius:var(--radius-md);
+  padding:.3rem .6rem; cursor:pointer; line-height:1.35; min-height:28px;
 }
-.explorer-title { font-weight:650; }
-.explorer-switch { border-bottom:1px solid var(--line); gap:.25rem; margin-block-end:.65rem; }
-.explorer-switch button { background:transparent; border-radius:.25rem .25rem 0 0; padding:.45rem .7rem; }
-.explorer-switch button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); background:var(--accent-bg); }
-.page-entities,.reset-view { background:var(--card); border-color:var(--line); }
-.origin { font-size:.9em; overflow-wrap:anywhere; } .scope { margin-inline-start:auto; }
-.scope select { max-width:min(24rem,65vw); }
-.explorer-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); align-items:end; margin-block:.65rem; }
-.explorer-filters label { display:grid; gap:.2rem; color:var(--muted); font-size:.9em; min-width:0; }
-.explorer-filters select,.explorer-filters input,.scope select {
-  box-sizing:border-box; color:var(--fg); background:var(--card); border:1px solid var(--line);
-  border-radius:.35rem; padding:.35rem .45rem; margin:0; height:2.25rem; font-size:1rem;
+.explorer-switch { border-bottom:1px solid var(--line); gap:var(--space-1); margin-block-end:var(--space-4); }
+.explorer-switch button { color:var(--muted); background:transparent; border-radius:var(--radius-md) var(--radius-md) 0 0; padding:.5rem .8rem; font-weight:var(--font-weight-semibold); }
+.explorer-switch button:hover { color:var(--fg); background:var(--tint); }
+.explorer-switch button[aria-pressed=true] { color:var(--fg); box-shadow:inset 0 -2px var(--brand); background:transparent; }
+.explorer-groups .explorer-chip { color:var(--fg); background:var(--tint); border-color:var(--line); }
+.explorer-groups .explorer-chip:hover { border-color:var(--line-strong); }
+.reset-view { color:var(--fg); background:var(--card); border-color:var(--line-strong); }
+.explorer-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); align-items:end; margin-block:var(--space-3); }
+.explorer-filters label { display:grid; gap:.2rem; color:var(--muted); font-size:var(--font-size-sm); min-width:0; }
+.explorer-filters select,.explorer-filters input {
+  box-sizing:border-box; color:var(--fg); background:var(--card); border:1px solid var(--line-strong);
+  border-radius:var(--radius-md); padding:.35rem .5rem; margin:0; height:2.25rem; font-size:1rem; width:100%;
 }
-.explorer-filters select,.explorer-filters input { width:100%; }
 .reset-view { justify-self:start; height:2.25rem; }
-.explorer-groups { margin-block:.5rem; }
+.explorer-groups { margin-block:var(--space-2); }
+.explorer-operand { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-block:var(--space-2); padding:var(--space-3); border:1px solid var(--line); border-radius:var(--radius-md); background:var(--tint); }
+.explorer-operand label { font-weight:var(--font-weight-semibold); font-size:var(--font-size-sm); }
+.explorer-operand .sk-input { width:auto; flex:1 1 10rem; max-width:18rem; }
+.explorer-operand-error { flex-basis:100%; margin:0; color:var(--fail); font-size:var(--font-size-sm); }
+.page-members { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-size-sm); }
 @media (max-width:540px) {
   .explorer-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .scope { margin-inline-start:0; }
   .explorer-switch { gap:.1rem; }
   .explorer-switch button { font-size:.9em; padding:.4rem .45rem; }
 }

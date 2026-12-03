@@ -1,14 +1,14 @@
 @import "@seikika/ui/tokens.css";
 
 .project-home {
-  --paper: #f5f2e9;
-  --ink: #1e211e;
-  --muted: #565851;
-  --rule: #cbc7ba;
-  --accent: var(--color-accent);
-  --accent-light: var(--color-accent-on-dark);
-  --sans: var(--font-body);
-  --mono: var(--font-code);
+  --paper: var(--palette-neutral-100);
+  --ink: var(--palette-neutral-900);
+  --muted: var(--palette-neutral-600);
+  --rule: var(--palette-neutral-300);
+  --accent: var(--palette-blue-600);
+  --accent-light: var(--palette-blue-300);
+  --sans: var(--font-family-body);
+  --mono: var(--font-family-code);
   min-height: 100vh;
   color-scheme: light;
   color: var(--ink);
@@ -106,19 +106,19 @@
 .project-home .home-figure {
   position: relative;
   overflow: hidden;
-  border: 1px solid #383e35;
+  border: 1px solid var(--palette-neutral-700);
   border-radius: .35rem;
-  background: #282c26;
-  box-shadow: 0 16px 35px -24px #1e211e99;
+  background: var(--palette-neutral-800);
+  box-shadow: 0 16px 35px -24px color-mix(in srgb, var(--palette-neutral-900) 60%, transparent);
   aspect-ratio: 1.43;
 }
 .home-example {
   position: absolute;
   inset: auto 5% 5%;
   padding: clamp(.55rem, 1vw, .9rem) clamp(.65rem, 1.25vw, 1.05rem);
-  border: 1px solid #565c50;
+  border: 1px solid var(--palette-neutral-600);
   border-radius: .24rem;
-  background: #1c201b;
+  background: var(--palette-neutral-900);
   color: var(--paper);
 }
 .home-example-label {
@@ -127,7 +127,7 @@
   gap: .5rem;
   flex-wrap: wrap;
   margin-bottom: .45rem;
-  color: #dedbd0;
+  color: var(--palette-neutral-200);
   font: 650 clamp(.64rem, .82vw, .77rem) / 1.4 var(--mono);
 }
 .home-example-label span { color: var(--accent-light); }
@@ -178,12 +178,12 @@
   gap: clamp(1.5rem, 5.2vw, 5.5rem);
   padding-block: clamp(2.5rem, 6.5vw, 6rem);
 }
-.home-portal p { margin-top: 1rem; color: #dedbd0; max-width: 42ch; }
+.home-portal p { margin-top: 1rem; color: var(--palette-neutral-200); max-width: 42ch; }
 .home-portal-links { display: grid; justify-items: start; gap: .55rem; margin-top: 1.3rem; font-weight: 640; }
 .home-portal-links a { text-underline-offset: .22em; }
 .home-portal-links a:first-child { color: var(--accent-light); }
 .home-portal figure img { display: block; width: 100%; height: auto; border-radius: .3rem; }
-.home-portal figcaption { margin-top: .65rem; color: #dedbd0; font: .75rem / 1.5 var(--mono); }
+.home-portal figcaption { margin-top: .65rem; color: var(--palette-neutral-200); font: .75rem / 1.5 var(--mono); }
 .home-footer { min-height: 5.4rem; }
 
 @media (max-width: 52rem) {

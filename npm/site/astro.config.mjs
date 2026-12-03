@@ -16,7 +16,7 @@ export default defineConfig({
       title: 'Seikika',
       description: 'Audit, test, and share the software standards your team relies on.',
       favicon: '/favicon.svg',
-      logo: { src: './public/favicon.svg' },
+      logo: { light: './public/brand/lockup.svg', dark: './public/brand/lockup-on-ink.svg', alt: 'Seikika', replacesTitle: true },
       customCss: ['./src/styles/brand.css', './src/styles/reader-tasks.css'],
       components: {
         PageFrame: './src/components/ProjectPageFrame.astro',
