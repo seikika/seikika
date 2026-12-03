@@ -1,5 +1,5 @@
 {
-  "assertions": 4,
+  "assertions": 5,
   "portals": {
     "audit": {
       "diagnostics": [],

@@ -1,0 +1,4 @@
+why: >-
+  A portal including a package nobody defined.
+patch: {/portals/squad/include: [catalog, ci, cii]}
+expect: [issue error portal.include-unknown]

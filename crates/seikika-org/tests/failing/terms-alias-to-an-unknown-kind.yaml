@@ -1,0 +1,4 @@
+why: >-
+  An alias naming a kind the source doesn't have.
+patch: {/portals/root/terms/Service/aliases: {startup: Gadget}}
+expect: [view root error term.alias Service]

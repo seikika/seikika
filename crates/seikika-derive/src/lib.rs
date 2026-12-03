@@ -287,6 +287,8 @@ impl<'m> Pipeline<'m> {
             .map(|k| k.name.as_str())
             .collect();
         let mut identified: HashMap<String, Vec<String>> = HashMap::new();
+        // Entity ids each extension rule decorated, to find rules that matched no entity.
+        let mut decorated: Vec<(String, Vec<String>)> = Vec::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
         // borrow the manifest, so an edge allocates only its target.
@@ -357,9 +359,35 @@ impl<'m> Pipeline<'m> {
                         )
                     })
                     .collect();
+                let mut sampled = false;
+                let mut ids_decorated: Vec<String> = Vec::new();
                 for (rec, item) in recs.iter().zip(mapped) {
                     match item {
                         Ok((id, values, rels)) => {
+                            // One record per rule: a `set` key the kind doesn't declare is
+                            // dropped at the merge, so a typo would otherwise vanish quietly.
+                            if !sampled {
+                                sampled = true;
+                                let unknown: Vec<&str> = values
+                                    .keys()
+                                    .map(String::as_str)
+                                    .filter(|k| !kind.fields.contains_key(*k))
+                                    .collect();
+                                if !unknown.is_empty() {
+                                    d.diagnostics.push(Diagnostic {
+                                        code: "map.unknown-field",
+                                        location: format!("kinds[{}].map[{ri}]", kind.name),
+                                        message: format!(
+                                            "sets {}, which kind {} doesn't declare; the value is dropped",
+                                            unknown.join(", "),
+                                            kind.name
+                                        ),
+                                    });
+                                }
+                            }
+                            if rule.namespace.is_some() {
+                                ids_decorated.push(id.clone());
+                            }
                             kind_of.insert(id.clone(), kind.name.clone());
                             if rule.namespace.is_none() && extended.contains(kind.name.as_str()) {
                                 let sources = identified.entry(id.clone()).or_default();
@@ -388,6 +416,9 @@ impl<'m> Pipeline<'m> {
                             message: e,
                         }),
                     }
+                }
+                if !ids_decorated.is_empty() {
+                    decorated.push((format!("kinds[{}].map[{ri}]", kind.name), ids_decorated));
                 }
             }
         }
@@ -479,6 +510,21 @@ impl<'m> Pipeline<'m> {
             );
         }
 
+        // An extension rule whose every id matched no entity usually has a typo in its id.
+        for (location, ids) in decorated {
+            if !ids.iter().any(|id| d.entities.contains_key(id)) {
+                d.diagnostics.push(Diagnostic {
+                    code: "map.no-match",
+                    location,
+                    message: format!(
+                        "none of its {} record(s) matched an entity of the kind (e.g. {}); check \
+                         the id expression",
+                        ids.len(),
+                        ids[0]
+                    ),
+                });
+            }
+        }
         lap("native+merge");
         // 5. CODEOWNERS authority (D17).
         self.authority(&mut d, &kinds);

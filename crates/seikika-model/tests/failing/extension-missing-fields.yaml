@@ -1,0 +1,4 @@
+why: >-
+  An extension declares its fields, even if there are none yet.
+patch: {/kindExtensions/0/fields: null}
+expect: [schema /kindExtensions/0]

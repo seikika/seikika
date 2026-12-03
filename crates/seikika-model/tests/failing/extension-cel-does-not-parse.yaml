@@ -1,0 +1,7 @@
+why: >-
+  A computed extension field whose CEL doesn't parse.
+patch:
+  /kindExtensions/0/fields/healthy:
+    type: boolean
+    computed: entity.ci.coverage >
+expect: [cel.syntax /kinds/0/fields/ci.healthy/computed]

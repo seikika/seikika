@@ -130,10 +130,22 @@ world:
     - {path: pay/refunds-web, team: refunds}
     - {path: web/search, team: search}
   gitlab/codeowners:
-    - {project: pay/checkout, owners: ["@acme/checkout", "@acme/payments-sre"]}
-    - {project: pay/refunds, owners: ["@dana"]}
-    - {project: pay/refunds-web, owners: ["@acme/refunds"]}
-    - {project: web/search, owners: ["@acme/search"]}
+    - project: pay/checkout
+      path: pay/checkout
+      team: checkout
+      owners: ["@acme/checkout", "@acme/payments-sre"]
+    - project: pay/refunds
+      path: pay/refunds
+      team: refunds
+      owners: ["@dana"]
+    - project: pay/refunds-web
+      path: pay/refunds-web
+      team: refunds
+      owners: ["@acme/refunds"]
+    - project: web/search
+      path: web/search
+      team: search
+      owners: ["@acme/search"]
 portals:
   company: {owner: company, include: [catalog]}
   payments:
@@ -184,3 +196,9 @@ assert:
     expect: >-
       portals.refunds.scores['codeowners-quality']['repo:pay/refunds'] ==
       'none'
+  - name: a scoped portal still receives its repositories' CODEOWNERS
+    expect: >-
+      portals['checkout-last-year'].scores['codeowners-quality']['repo:pay/checkout']
+      == 'bronze' &&
+      portals.search.scores['codeowners-quality']['repo:web/search'] ==
+      'bronze'

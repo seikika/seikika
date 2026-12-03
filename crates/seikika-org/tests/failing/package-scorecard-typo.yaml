@@ -1,0 +1,8 @@
+why: >-
+  A scorecard reading ci.covrage: every including portal reports it.
+patch:
+  /packages/ci/manifest/scorecards/0/rules/0/check: has(entity.ci.covrage) && entity.ci.covrage >= 0.8
+expect:
+  - portal other cel.field /scorecards/0/rules/0/check
+  - portal platform cel.field /scorecards/0/rules/0/check
+  - portal squad cel.field /scorecards/0/rules/0/check

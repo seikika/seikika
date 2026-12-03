@@ -44,7 +44,10 @@ scorecards:
 - An extension's map rules decorate entities. They never create them: the kind's `identityFrom` still decides which entities exist.
 - Every entity of the kind has each namespace as an object, empty when there is no data, so `has(entity.ci.minutes)` is always safe to ask.
 - Two extensions with one namespace merge only when they have the same owner. With different owners, `seikika validate` reports `extension.namespace` and names both.
-- A namespace can't shadow a base field (`extension.namespace`), and a kind with `extensible: false` refuses extensions (`extension.closed`).
+- A namespace can't shadow a base field (`extension.namespace`) or be `id` (`extension.reserved`), and a kind with `extensible: false` refuses extensions (`extension.closed`).
+- An extension's `sources` can name only fields it declares (`extension.sources-field`) and sources its own map rules read, or `native` (`extension.source`).
+- A scorecard rule, `appliesTo` or computed field that reads `entity.ci.covrage` when no such field is declared is `cel.field`, rather than silently false under `has()`.
+- A `set` key the kind doesn't declare is dropped, so `seikika derive` reports `map.unknown-field`. An extension rule whose ids match no entity is `map.no-match`.
 
 ## Declare what a word means
 
@@ -74,6 +77,13 @@ A decision made in a lower portal travels up. An ancestor honours it unless it d
 
 | Code | Severity | Meaning |
 |---|---|---|
+| `term.conflict` | error | Two portals below declare one word differently, `shared` in one and `distinct` in the other |
+| `term.overrides` | warning | This portal's declaration overrides a descendant's, which is ignored here |
+| `term.steward-conflict` | error | Two portals name different stewards for one word |
+| `term.alias-conflict`, `term.alias-ambiguous` | error | One source's kind is aliased to two kinds, or to two words |
+| `term.alias-shadow` | error | An alias would merge two kinds of one source into one word |
+| `term.alias-distinct` | error | A `distinct` word has aliases, which merge |
+| `terms.ignored` | warning | `terms` or `strictTerms` on a portal where they apply to nothing |
 | `term.collision` | warning, or error with `strictTerms` | Two owners use a word nobody declared |
 | `term.near` | warning | Undecided words that differ only in case, separators or a plural |
 | `term.incompatible` | error | A shared word's base field has two types |

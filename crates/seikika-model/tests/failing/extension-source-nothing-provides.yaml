@@ -1,0 +1,4 @@
+why: >-
+  A source no map rule provides.
+patch: {/kindExtensions/0/sources: {default: [connector:inv]}}
+expect: [extension.source /kindExtensions/0/sources/default]

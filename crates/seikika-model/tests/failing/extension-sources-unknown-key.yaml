@@ -1,0 +1,4 @@
+why: >-
+  A typo'd key under extension sources.
+patch: {/kindExtensions/0/sources: {defualt: [connector:ci]}}
+expect: [schema /kindExtensions/0/sources]

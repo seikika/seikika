@@ -1,0 +1,4 @@
+why: >-
+  More squads than the harness copies.
+patch: {/squads/count: 9999}
+expect: [issue error squads.count]

@@ -1,11 +1,11 @@
 {
-  "assertions": 4,
+  "assertions": 5,
   "portals": {
     "checkout-last-year": {
       "diagnostics": [],
       "scores": {
         "codeowners-quality": {
-          "repo:pay/checkout": "none"
+          "repo:pay/checkout": "bronze"
         }
       },
       "valid": true
@@ -32,7 +32,7 @@
       "scores": {
         "codeowners-quality": {
           "repo:pay/refunds": "none",
-          "repo:pay/refunds-web": "none"
+          "repo:pay/refunds-web": "bronze"
         }
       },
       "valid": true
@@ -41,7 +41,7 @@
       "diagnostics": [],
       "scores": {
         "codeowners-quality": {
-          "repo:web/search": "none"
+          "repo:web/search": "bronze"
         }
       },
       "valid": true

@@ -202,3 +202,104 @@ fn many_full_stack_squads_match_the_cli() {
     full_stack_with("version-skew", "company", 6);
     full_stack_with("spotify", "rnd", 6);
 }
+
+/// A failing configuration from the internal corpus, applied to its baseline.
+fn failing(case: &str) -> seikika_org::scenario::Scenario {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../seikika-org/tests/failing");
+    let read = |name: &str| -> Value {
+        serde_norway::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap()
+    };
+    let mut doc = read("_base.yaml");
+    seikika_org::corpus::apply(
+        &mut doc,
+        read(&format!("{case}.yaml"))["patch"].as_object().unwrap(),
+    );
+    serde_json::from_value(doc).unwrap_or_else(|e| panic!("{case}: {e}"))
+}
+
+/// The vocabulary findings `validate --tree` can compute, as `severity code term`.
+fn vocabulary(list: &Value) -> BTreeSet<String> {
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| {
+            let code = f["code"].as_str().unwrap_or_default();
+            code.starts_with("term") || code.starts_with("namespace")
+        })
+        .map(|f| {
+            format!(
+                "{} {} {}",
+                f["severity"].as_str().unwrap_or_default(),
+                f["code"].as_str().unwrap_or_default(),
+                f["term"].as_str().unwrap_or_default()
+            )
+        })
+        .collect()
+}
+
+/// A misconfiguration the harness reports must fail in the real CLI too, with the same vocabulary
+/// findings: the harness is only worth trusting if the CLI agrees about what is wrong.
+#[test]
+fn failing_configurations_fail_in_the_cli_too() {
+    for case in [
+        "terms-conflict-siblings",
+        "terms-child-overridden-by-parent",
+        "terms-two-stewards",
+        "terms-alias-ambiguous",
+        "terms-alias-shadows-a-kind",
+        "terms-alias-on-a-distinct-word",
+        "terms-alias-declared-twice-differently",
+        "terms-alias-to-an-unknown-kind",
+        "terms-collision-warned",
+        "terms-collision-strict",
+        "terms-near-names",
+        "terms-incompatible-field-types",
+        "terms-declared-but-unused",
+        "namespace-two-owners-in-a-merged-word",
+        "namespace-field-changes-type",
+        "namespace-version-skew",
+        "package-two-owners-one-namespace",
+        "package-extends-a-closed-kind",
+        "package-scorecard-typo",
+        "portal-includes-a-package-twice",
+        "strict-terms-on-a-leaf",
+    ] {
+        let s = failing(case);
+        let result = seikika_org::evaluate(&s);
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), &s, "root");
+        let manifest = dir.path().join(".seikika");
+        let (ok, out) = seikika(&[
+            "validate",
+            manifest.to_str().unwrap(),
+            "--tree",
+            "--format",
+            "json",
+        ]);
+        let cli: Value =
+            serde_json::from_str(&out).unwrap_or_else(|e| panic!("{case}: {e}: {out}"));
+        let root = cli["vocabulary"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|v| v["source"] == ".")
+            .map_or(Value::Null, |v| v["findings"].clone());
+        let want = vocabulary(&result["views"]["root"]["findings"]);
+        let got = vocabulary(&root);
+        let portal_errors = result["portals"]
+            .as_object()
+            .unwrap()
+            .values()
+            .any(|p| p["valid"] == false);
+        let view_errors = want.iter().any(|f| f.starts_with("error"));
+        assert_eq!(
+            got, want,
+            "{case}: vocabulary findings differ between the CLI and the harness"
+        );
+        assert_eq!(
+            ok,
+            !(portal_errors || view_errors),
+            "{case}: validate --tree exit {out}"
+        );
+    }
+}

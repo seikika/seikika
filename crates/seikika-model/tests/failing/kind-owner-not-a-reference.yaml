@@ -1,0 +1,4 @@
+why: >-
+  A kind owner is a reference such as group:catalog.
+patch: {/kinds/0/owner: catalog}
+expect: [schema /kinds/0/owner]

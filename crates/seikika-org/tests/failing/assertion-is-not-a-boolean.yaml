@@ -1,0 +1,4 @@
+why: >-
+  An assertion that evaluates to a number.
+patch: {/assert: [{name: counts, expect: portals.squad.entities.size()}]}
+expect: [check counts]

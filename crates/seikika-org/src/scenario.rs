@@ -10,6 +10,29 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// Team types the gallery and diagrams know.
+pub const TEAM_TYPES: &[&str] = &[
+    "leadership",
+    "stream-aligned",
+    "platform",
+    "enabling",
+    "complicated-subsystem",
+    "division",
+    "function",
+    "community",
+    "acquired",
+];
+
+/// Interaction modes: Team Topologies' three, plus the lines other structures draw.
+pub const INTERACTION_MODES: &[&str] = &[
+    "collaboration",
+    "x-as-a-service",
+    "facilitating",
+    "dotted-line",
+    "member",
+    "reports-to",
+];
+
 /// One organization: its teams, packages, portals, records and assertions.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

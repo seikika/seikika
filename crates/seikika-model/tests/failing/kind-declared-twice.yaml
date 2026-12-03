@@ -1,0 +1,15 @@
+why: >-
+  Two kinds with one word in one portal: keep one owner, extend by
+  namespace.
+patch:
+  +/kinds:
+    name: Service
+    owner: group:web
+    identityFrom: [connector:inv]
+    fields: {path: {type: string}}
+    sources: {default: [connector:inv]}
+    map:
+      - from: inv/service
+        id: "'service:' + record.path"
+        set: "{'path': record.path}"
+expect: [xref.duplicate /kinds/1]

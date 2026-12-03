@@ -1,0 +1,6 @@
+why: >-
+  A stack entity that exists in no federated view, with copies to check.
+patch:
+  /squads/count: 3
+  /squads/stack: [service:org/squad-web, service:org/squad-ghost]
+expect: [check squad is a full-stack squad]

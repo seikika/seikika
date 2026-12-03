@@ -33,6 +33,8 @@ export interface Result {
   order: string[]; portals: Record<string, Portal>; views: Record<string, View>;
   assertions: { name: string; expect: string; passed: boolean; error?: string }[];
   scenarioErrors?: string[];
+  /** Problems with the scenario itself: errors stop evaluation, warnings don't. */
+  issues?: { severity: 'error' | 'warning'; code: string; message: string }[];
 }
 export interface Scenario { name: string; file: string; yaml: string; result: Result }
 

@@ -1,0 +1,4 @@
+why: >-
+  An assertion reading a portal that doesn't exist.
+patch: {/assert: [{name: reads a ghost, expect: portals.ghost.valid}]}
+expect: [check reads a ghost]

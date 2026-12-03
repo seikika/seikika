@@ -24,6 +24,7 @@ watch(views, (v) => { if (!v.includes(seat.value)) seat.value = v[0] ?? ''; }, {
 const view = computed(() => props.result.views?.[seat.value]);
 const passed = computed(() => props.result.assertions?.filter((a) => a.passed).length ?? 0);
 const errors = computed(() => view.value?.findings.filter((f) => f.severity === 'error').length ?? 0);
+const notes = computed(() => props.result.issues?.filter((i) => i.severity === 'warning') ?? []);
 const uid = props.id ?? 'fed';
 function move(e: KeyboardEvent) {
   const i = tabs.findIndex((t) => t.key === tab.value);
@@ -41,6 +42,12 @@ function move(e: KeyboardEvent) {
       <ul><li v-for="(e, i) in result.scenarioErrors" :key="i">{{ e }}</li></ul>
     </div>
     <template v-else>
+      <ul v-if="notes.length" class="fed-list" style="margin-bottom: .75rem;" aria-label="Notes about this scenario">
+        <li v-for="(n, i) in notes" :key="i">
+          <div class="meta"><span class="fed-status" data-s="warning">! note</span><code>{{ n.code }}</code></div>
+          <div>{{ n.message }}</div>
+        </li>
+      </ul>
       <div class="fed-toolbar" style="margin-bottom: .75rem;">
         <span class="fed-status" :data-s="result.ok ? 'pass' : 'fail'">
           {{ result.ok ? '✓' : '✗' }} {{ passed }} of {{ result.assertions.length }} tests pass

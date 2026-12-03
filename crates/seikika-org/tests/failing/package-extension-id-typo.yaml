@@ -1,0 +1,8 @@
+why: >-
+  An extension whose ids match no entity decorates nothing.
+patch:
+  /packages/ci/manifest/kindExtensions/0/map/0/id: "'servce:' + record.project"
+expect:
+  - derive other map.no-match
+  - derive platform map.no-match
+  - derive squad map.no-match

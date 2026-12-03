@@ -1,0 +1,4 @@
+why: >-
+  An assertion that doesn't parse.
+patch: {/assert: [{name: broken, expect: portals.squad.entities.size() ==}]}
+expect: [check broken]

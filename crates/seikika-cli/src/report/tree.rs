@@ -118,9 +118,9 @@ fn plan(path: &Path) -> Result<Vec<Node>, String> {
 
 /// The vocabulary each portal with components sees below it, under its own `federation.terms`.
 fn vocabularies(nodes: &[Node]) -> Vec<(String, seikika_model::vocabulary::Vocabulary)> {
-    use seikika_model::vocabulary::{Participant, TermDecl, analyse, inherit};
+    use seikika_model::vocabulary::{Participant, TermDecl, compose};
     let mut out = Vec::new();
-    for (i, node) in nodes.iter().enumerate() {
+    for node in nodes {
         let below: Vec<Participant> = nodes
             .iter()
             .filter(|n| {
@@ -133,9 +133,6 @@ fn vocabularies(nodes: &[Node]) -> Vec<(String, seikika_model::vocabulary::Vocab
                 manifest: &n.manifest,
             })
             .collect();
-        if below.len() < 2 && i != 0 {
-            continue;
-        }
         let federation = node.manifest.federation.clone().unwrap_or_default();
         let decided: Vec<(String, &BTreeMap<String, TermDecl>)> = below
             .iter()
@@ -147,8 +144,13 @@ fn vocabularies(nodes: &[Node]) -> Vec<(String, seikika_model::vocabulary::Vocab
                     .map(|f| (p.source.clone(), &f.terms))
             })
             .collect();
-        let terms = inherit(&federation.terms, &decided);
-        let v = analyse(&below, &terms, federation.strict_terms);
+        let v = compose(
+            &below,
+            &federation.terms,
+            &decided,
+            federation.strict_terms,
+            node.parent.is_some(),
+        );
         if !v.findings.is_empty() {
             out.push((node.source.clone(), v));
         }
