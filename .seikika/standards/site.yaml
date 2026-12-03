@@ -5,6 +5,14 @@ kinds:
   - name: SitePage
     description: One Starlight content page of the public docs site.
     identityFrom: [connector:workspace]
+    display:
+      summary: slug
+      facts:
+        - {field: writingVerdict, label: Writing review}
+        - {field: writingReviewState, label: Review freshness}
+        - {field: descriptionChars, label: Description, unit: chars}
+        - {field: missingFiles, label: Broken links}
+        - {field: inSidebar, label: In sidebar}
     fields:
       path:
         type: string

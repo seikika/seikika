@@ -3,6 +3,15 @@ kinds:
   - name: TestingContract
     description: A user-visible behavior and the executable evidence that protects it.
     identityFrom: [connector:workspace]
+    display:
+      summary: contract
+      facts:
+        - {field: reviewState, label: Review}
+        - {field: reviewGaps, label: Review gaps}
+        - tests
+        - {field: notInCi, label: Tests not in CI}
+        - fixtures
+        - {field: implementation, label: Implementation files}
     fields:
       title: {type: string, description: Display name for the behavior.}
       contract:

@@ -1063,16 +1063,6 @@ assert:
       'crate:seikika-connector-git-files').rules['assessed'] == 'fail' &&
       score('review-crate', 'crate:seikika-derive').rules['assessed'] ==
       'pass'
-  - name: >-
-      crate gold needs a second assessor's grounded review of the crate-design
-      assessment
-    expect: >-
-      score('review-crate',
-      'crate:seikika-derive').rules['independently-reviewed'] == 'pass' &&
-      score('review-crate',
-      'crate:seikika-expr').evidence['independently-reviewed'] == ['no current
-      assessment-quality review of the crate-design assessment by another
-      assessor that cites it or its sources']
   - name: review rules pass where the assessment is current and clean
     expect: >-
       score('review-rule',
@@ -1146,36 +1136,6 @@ assert:
       score('meta-rubric', 'rubric:demo/calibrated').level == 'gold' &&
       score('meta-rubric', 'rubric:demo/calibrated').rules['discriminates'] ==
       'pass'
-  - name: >-
-      assessments are reviewed against assessment-quality, and the reviews are
-      not
-    expect: >-
-      score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').level
-      == 'gold' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/user-cli/has-help').rules['no-open-findings']
-      == 'fail' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/user-cli/has-help').evidence['passes-review']
-      == ['complete', 'the review cites neither this assessment nor anything
-      it cites (fix the review)', 'need a complete current review with a
-      rubric hash and a different named assessor'] &&
-      score('review-assessment',
-      'assessment:assessment-quality/assessment:rule-quality/rule:seikika/user-cli/has-help').level
-      == 'skipped'
-  - name: a review of an older version of an assessment is stale
-    expect: >-
-      entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').reviewState
-      == 'stale' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').rules['assessed']
-      == 'fail' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['assessed']
-      == 'pass' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['passes-review']
-      == 'pass' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['no-doubts']
-      == 'pass' && score('review-assessment',
-      'assessment:crate-design/crate:seikika-derive').rules['no-doubts'] ==
-      'fail'
   # The SDLC layers and their stages (D87)
   - name: a built, documented, automated stage with a command reaches gold
     expect: >-
@@ -1434,17 +1394,6 @@ assert:
       'benchmark:demo-bare').evidence['results-recorded'] == ['no outcome',
       'no results path'] && score('maintainer-benchmark',
       'benchmark:demo-bare').rules['closes-the-loop'] == 'fail'
-  - name: >-
-      a review written by the assessment's own assessor is no independent
-      check
-    expect: >-
-      entity('assessment:crate-design/crate:seikika-connector-git-files').selfReviewed
-      && score('review-assessment',
-      'assessment:crate-design/crate:seikika-connector-git-files').rules['assessed']
-      == 'fail' && score('review-assessment',
-      'assessment:crate-design/crate:seikika-connector-git-files').evidence['assessed']
-      == ['the assessment and review share an author'] &&
-      !entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').selfReviewed
   - name: >-
       a test that asserts nothing fails has-tests, an ignored test fails
       tests-pass, and too few tests for the code fail silver
@@ -1892,13 +1841,6 @@ assert:
     expect: >-
       score('review-rule', 'rule:seikika/meta-rule/pins-both-outcomes').level
       == 'bronze'
-  - name: A current but ungrounded independent assessment review stops at silver
-    expect: >-
-      score('review-assessment',
-      'assessment:crate-design/crate:seikika-expr').level == 'silver' &&
-      score('review-assessment',
-      'assessment:crate-design/crate:seikika-expr').rules['passes-review'] ==
-      'fail'
   - name: a module with no coupling findings meets the policy
     expect: >-
       score('maintainer-module-coupling',

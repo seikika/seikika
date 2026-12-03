@@ -6,6 +6,9 @@ kinds:
       A declared audience, review task, evidence and limitations for a
       Storybook.
     identityFrom: [connector:workspace]
+    display:
+      summary: purpose
+      facts: [stories, {field: missingPaths, label: Missing paths}]
     fields:
       title: {type: string, description: Name of the review plan.}
       hash:

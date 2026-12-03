@@ -124,6 +124,25 @@ export interface Track {
 export interface Kind {
   title?: string | null;
   description?: string | null;
+  /** Each field's type and meaning. Reports from before fields were published leave it out. */
+  fields?: Record<string, KindField>;
+  /** What readers see first, from the manifest. */
+  display?: KindDisplayHints | null;
+}
+
+/** One field of a kind as the manifest declares it. */
+export interface KindField {
+  type: string;
+  items?: string | null;
+  values?: string[] | null;
+  description?: string | null;
+}
+
+/** A kind's display hints: the summary field, the featured facts in order, and the grid's grouping. */
+export interface KindDisplayHints {
+  summary?: string | null;
+  facts?: (string | { field: string; label?: string | null; unit?: string | null })[];
+  groupBy?: string | null;
 }
 
 export interface KindGroup {

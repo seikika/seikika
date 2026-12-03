@@ -1,0 +1,90 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/rubric-quality
+rubric: rubric-quality
+subjectHash: 517c61110f87
+rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-03
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      The six criteria
+      (packages/meta-scoring/fragments/catalog.yaml:1537-1667) ask whether a
+      criterion is redundant, reproducible, risk-complete, softly passed, at
+      the right grain and versioned by what it reads. The form checks are
+      meta-rubric rules (guided :1415, one-question :1429, within-budget
+      :1464, discriminates :1489), and answerable says it judges whether that
+      form works. Only fails-when-it-should's first step (an empty alwaysPass)
+      reads a field; the rest is judgement. No two criteria give the same
+      verdict on every subject.
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      The description now names the YAML, brief facts, same-kind scorecards,
+      linked docs and the hash connector (catalog.yaml:1520-1528), so the old
+      source gaps are closed. But stable-subject draws no line on how material
+      a missed input must be: every rubric's criteria read something unhashed
+      (v1-spec §4, a theme, a design doc), so read literally it fails all of
+      them, and its pass example (catalog.yaml:1660) passes the crate hash
+      even though crate-design's small-contract reads callers outside it
+      (.seikika/standards/crates.yaml:513). covers-the-risks says both "fail
+      and name a risk" past findings raise and "unsure when the rubric names
+      no source" (catalog.yaml:1589-1591), which conflict for
+      sdlc-stage-quality.
+    suggestion: >-
+      Have stable-subject fail only when the guidance directs assessors to
+      read the unhashed content as primary evidence, and fix or replace its
+      crate pass example. Say which wins in covers-the-risks when a risk is
+      found in a source the rubric doesn't name.
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      D01M8XH5HSWCWZE1TZ53R3AHZA9 lists seven risks: unanswerable criteria,
+      two asks in one, no fail line, uncalibrated examples, uncovered risks,
+      unearned always-pass and repeats of another criterion or rule; the first
+      four are answerable's clauses and the rest map to covers-the-risks,
+      fails-when-it-should and needs-judgement. D01M8XJEK8YFTC5R51AKQA6P33X
+      adds grain (right-grain) and cost, which meta-rubric's within-budget
+      checks (catalog.yaml:1464). Hash scope is stable-subject. Only a
+      strawman pass example goes unasked.
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty (no assessments yet), and the guidance
+      (packages/meta-scoring/fragments/catalog.yaml:1610) says to pass then.
+    suggestion: >-
+      In this batch of eight, fails-when-it-should passes every rubric, six on
+      an empty alwaysPass; next time read whether those passes were earned,
+      and consider unsure rather than pass when a rubric has fewer than three
+      assessments.
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      It judges each rubric once: 8 subjects and 48 verdicts per refresh,
+      against 1,540 for the per-assessment review it replaced
+      (D01M8XJEK8YFTC5R51AKQA6P33X). A finding names the rubric and criterion,
+      and the fix lands in that rubric's YAML.
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      The subject hash is hash(r) over the definition
+      (crates/seikika-cli/src/model.rs:345), which needs-judgement and
+      answerable read, and nothing unread stales it. But needs-judgement's
+      guidance reads the scorecards on the subject's kind and stable-subject
+      reads the code that hashes it (crates/seikika-cli/src/meta.rs:179,
+      crates/seikika-connector-workspace/src/data.rs:70); neither is hashed,
+      so a new rule that repeats a criterion leaves a pass fresh. Assessments
+      are rightly left out, or the recursion would not stop
+      (D01M8XJEK8YFTC5R51AKQA6P33X).
+    suggestion: >-
+      Fold the checks of scorecards on the rubric's kind into the Rubric
+      record's hash (crates/seikika-cli/src/model.rs:345).
+summary: >-
+  Well-grained and judgement-worthy, and its merged description names the
+  sources it lacked. But stable-subject has no line on which missed inputs
+  matter and a pass example that contradicts it, and its own hash misses
+  the same-kind scorecards needs-judgement reads.

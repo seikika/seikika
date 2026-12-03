@@ -45,6 +45,18 @@ kinds:
           The scorecard's own levels that some fixture entity reaches (none and
           skipped don't count).
         computed: entity.levels.filter(l, l in entity.fixtureLevels)
+      track:
+        type: string
+        description: The track the scorecard belongs to, if it names one.
+      title:
+        type: string
+        description: The heading people and agents see next to its name.
+      titleChars:
+        type: integer
+        description: Characters in the title, or in the name when it has no title.
+      maxRulesPerLevel:
+        type: integer
+        description: Rules at its most crowded level.
       reviewRubricHash:
         type: string
         description: Version of the scorecard-quality rubric declared by the portal.
@@ -61,13 +73,13 @@ kinds:
       reviewVerified:
         type: boolean
         description: >-
-          Complete assessment on the current rubric with a passing independent
-          review.
+          The assessment is complete on the current rubric: the connector matched
+          its rubric hash and it gives a reason for each criterion. Nothing
+          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
         computed: >-
           inbound.assessesScorecard.size() > 0 &&
           inbound.assessesScorecard[0].rubricCurrent &&
-          inbound.assessesScorecard[0].reasons.size() > 0 &&
-          inbound.assessesScorecard[0].independentReview == 'pass'
+          inbound.assessesScorecard[0].reasons.size() > 0
       reviewFailing:
         type: list
         items: string
@@ -103,6 +115,9 @@ kinds:
          'explained': has(record.explained) ? record.explained : false,
          'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null,
          'links': has(record.links) ? record.links : 0,
+         'track': has(record.track) ? record.track : null, 'title': has(record.title) ? record.title : null,
+         'titleChars': has(record.titleChars) ? record.titleChars : 0,
+         'maxRulesPerLevel': has(record.maxRulesPerLevel) ? record.maxRulesPerLevel : 0,
          'liveEntities': has(record.liveEntities) ? record.liveEntities : null, 'hash': record.hash}
 
   - name: Rule
@@ -188,12 +203,12 @@ kinds:
       reviewVerified:
         type: boolean
         description: >-
-          Complete assessment on the current rubric with a passing independent
-          review.
+          The assessment is complete on the current rubric: the connector matched
+          its rubric hash and it gives a reason for each criterion. Nothing
+          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
         computed: >-
           inbound.assessesRule.size() > 0 && inbound.assessesRule[0].rubricCurrent
-          && inbound.assessesRule[0].reasons.size() > 0 &&
-          inbound.assessesRule[0].independentReview == 'pass'
+          && inbound.assessesRule[0].reasons.size() > 0
       reviewFailing:
         type: list
         items: string
@@ -244,6 +259,11 @@ kinds:
       fieldCount:
         type: integer
         description: Declared fields, computed ones included.
+      ownFields:
+        type: integer
+        description: >-
+          Declared fields that aren't computed: what a source fills and a reader
+          scans on the kind's page.
       fieldsDescribed: {type: integer, description: Fields with a description.}
       scorecards:
         type: list
@@ -272,6 +292,7 @@ kinds:
       set: >-
         {'portal': record.portal, 'name': record.name, 'described': record.described,
          'fieldCount': record.fields, 'fieldsDescribed': record.fieldsDescribed, 'scorecards': record.scorecards,
+         'ownFields': has(record.ownFields) ? record.ownFields : record.fields,
          'relationsOut': record.relationsOut, 'relationsIn': record.relationsIn,
          'fixtureEntities': record.fixtureEntities, 'tested': record.tested, 'hash': record.hash}
 
@@ -406,7 +427,63 @@ kinds:
         description: >-
           Criteria without both a passing and a failing fixture example in the
           rubric.
+      notOneQuestion:
+        type: list
+        items: string
+        description: >-
+          Criteria whose question isn't exactly one question: one question mark,
+          at the end.
+      refreshVerdicts:
+        type: integer
+        description: >-
+          Verdicts a full re-assessment costs: its committed assessments times its
+          criteria.
       hash: {type: string, description: Content hash of the rubric.}
+      reviewRubricHash:
+        type: string
+        description: Version of the rubric-quality rubric declared by the portal.
+      reviewState:
+        type: string
+        description: "rubric-quality assessment: fresh, stale or missing."
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? 'missing' :
+          (inbound.assessesRubric[0].subjectHash == entity.hash &&
+          inbound.assessesRubric[0].rubricValid &&
+          (!has(inbound.assessesRubric[0].rubricHash) ||
+          (has(entity.reviewRubricHash) && inbound.assessesRubric[0].rubricHash ==
+          entity.reviewRubricHash)) ? 'fresh' : 'stale')
+      reviewVerified:
+        type: boolean
+        description: >-
+          The assessment is complete on the current rubric: the connector matched
+          its rubric hash and it gives a reason for each criterion.
+        computed: >-
+          inbound.assessesRubric.size() > 0 &&
+          inbound.assessesRubric[0].rubricCurrent &&
+          inbound.assessesRubric[0].reasons.size() > 0
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the rubric-quality assessment failed.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the assessor was unsure of.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].unsure
+      reviewUncited:
+        type: list
+        items: string
+        description: >-
+          Criteria whose reasons in the current assessment cite nothing that
+          resolves in the repository.
+        computed: >-
+          inbound.assessesRubric.size() == 0 ? [] :
+          inbound.assessesRubric[0].uncited
     sources: {default: [connector:meta-catalog]}
     map:
     - from: meta-catalog/rubric
@@ -414,7 +491,10 @@ kinds:
       set: >-
         {'portal': record.portal, 'name': record.name, 'rubricKind': record.kind, 'subject': record.subject,
          'described': record.described, 'criteria': record.criteria, 'unguided': record.unguided,
-         'assessments': record.assessments, 'alwaysPass': record.alwaysPass, 'oneSided': has(record.oneSided) ? record.oneSided : record.criteria, 'hash': record.hash}
+         'assessments': record.assessments, 'alwaysPass': record.alwaysPass, 'oneSided': has(record.oneSided) ? record.oneSided : record.criteria, 'hash': record.hash,
+         'notOneQuestion': has(record.notOneQuestion) ? record.notOneQuestion : [],
+         'refreshVerdicts': has(record.refreshVerdicts) ? record.refreshVerdicts : 0,
+         'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null}
 
 scorecards:
   # The form cards evaluate declarations and fixture results, including their
@@ -726,6 +806,56 @@ scorecards:
       rationale: >-
         A level no fixture reaches is untested: its rules may never pass
         together, and nothing shows that an entity can reach it (lesson L12).
+    - name: in-track
+      level: silver
+      check: has(entity.track) && entity.track != null && entity.track != ''
+      evidence: "['scorecard ' + entity.name + ' names no track']"
+      fix: >-
+        Set `track:` on the scorecard in the portal's manifest to the track
+        whose goal it measures, or add a track under `tracks:` that states that
+        goal.
+      rationale: >-
+        A track states why a group of standards exists (GQM: goal, then
+        question, then metric). A scorecard outside every track measures
+        something nobody has said is a goal (meta-standards T4).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - name: concise-title
+      level: silver
+      check: entity.titleChars <= ${param:titleChars}
+      evidence: >-
+        [string(entity.titleChars) + ' characters in "' + (has(entity.title) &&
+        entity.title != null ? entity.title : entity.name) + '"; the limit is
+        ${param:titleChars}']
+      fix: >-
+        Shorten the scorecard's `title:` in the portal's manifest to a few words
+        naming its concern, such as "Release readiness"; keep detail in
+        `description:`.
+      rationale: >-
+        Reports show a scorecard's title in column headers, chips and the rail,
+        where a long one is cut off. The limit is chosen, not measured, and is
+        the package's `titleChars` parameter (meta-standards S5).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - name: short-levels
+      level: gold
+      check: entity.maxRulesPerLevel <= ${param:rulesPerLevel}
+      evidence: >-
+        [string(entity.maxRulesPerLevel) + ' rules at the most crowded level;
+        the limit is ${param:rulesPerLevel}']
+      fix: >-
+        Split the crowded level in the scorecard's `rules:` across levels, or
+        move a concern into its own scorecard, until no level has more than the
+        package's `rulesPerLevel` rules.
+      rationale: >-
+        A level is a checklist an owner works through at once, and checklists
+        work when they are short (Gawande). The limit is chosen and is the
+        package's `rulesPerLevel` parameter (meta-standards S6).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     facets: {summary: public, details: public}
 
   - name: meta-kind
@@ -784,6 +914,25 @@ scorecards:
       rationale: >-
         Agents read a kind's description before its fields. Without one, they
         infer what an entity is from field names and can act on the wrong thing.
+    - name: fields-within-budget
+      level: silver
+      check: entity.ownFields <= ${param:fieldBudget}
+      evidence: >-
+        [string(entity.ownFields) + ' non-computed fields on ' + entity.name +
+        '; the budget is ${param:fieldBudget}']
+      fix: >-
+        Move fields of the kind that describe another thing into a kind of their
+        own with a relation, or drop fields nothing reads (`readBy` on the Field
+        entities), until the kind has at most the package's `fieldBudget`
+        non-computed fields.
+      rationale: >-
+        Every field is a row on the kind's page and an input to fill, and no
+        platform limit stops the list growing: Seikika's schema has none, and
+        Port documents none. The budget is chosen for readability and is the
+        package's `fieldBudget` parameter (meta-standards K6).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     - name: fields-described
       level: gold
       check: entity.undescribedFields.size() == 0
@@ -877,7 +1026,7 @@ scorecards:
     facets: {summary: public, details: public}
 
   - name: meta-connector
-    title: Portal connectors are well-formed
+    title: Connectors are well-formed
     kind: PortalConnector
     description: >-
       Each connector a portal configures: every record mapped, fixtures for
@@ -1011,11 +1160,12 @@ scorecards:
         entity.reviewState != 'fresh' ? ['no current assessment'] :
         entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
         that resolves') + (entity.reviewVerified ? [] : ['need a complete
-        versioned assessment and a passing independent review'])
+        assessment, with a reason for each criterion, on the current rubric'])
       fix: >-
-        Act on each finding in the assessment file. Add resolving citations for
-        uncited reasons. Run seikika assess brief for the current rubric and
-        obtain a passing independent assessment-quality review.
+        Act on each finding in the assessment file under `assessments/`. Add
+        resolving citations for uncited reasons. If the assessment predates the
+        current rubric, run `seikika assess brief <id> --portal <manifest>` and
+        re-assess.
       rationale: >-
         A review that fails a criterion found a problem, and one whose reasons
         cite nothing that resolves can't be checked; either way the rule isn't
@@ -1103,11 +1253,12 @@ scorecards:
         entity.reviewState != 'fresh' ? ['no current assessment'] :
         entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
         that resolves') + (entity.reviewVerified ? [] : ['need a complete
-        versioned assessment and a passing independent review'])
+        assessment, with a reason for each criterion, on the current rubric'])
       fix: >-
-        Act on each finding in the assessment file. Add resolving citations for
-        uncited reasons. Run seikika assess brief for the current rubric and
-        obtain a passing independent assessment-quality review.
+        Act on each finding in the assessment file under `assessments/`. Add
+        resolving citations for uncited reasons. If the assessment predates the
+        current rubric, run `seikika assess brief <id> --portal <manifest>` and
+        re-assess.
       rationale: >-
         A review that fails a criterion found a problem, and one whose reasons
         cite nothing that resolves can't be checked; either way the scorecard
@@ -1129,6 +1280,93 @@ scorecards:
       links:
       - title: The ladders
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#3-the-ladders
+    facets: {summary: public, details: public}
+
+  - name: review-rubric
+    title: Rubrics, reviewed by agents
+    kind: Rubric
+    description: >-
+      Agents' judgement of each rubric against rubric-quality, the rubric for
+      rubrics, which judges itself too. Advisory: an open finding is none, a
+      current assessment is silver, a clean, cited one with no doubts is gold
+      (D01M8XJEK8YFTC5R51AKQA6P33X).
+    rationale: >-
+      A rubric decides what every assessment under it judges and what it
+      costs, so judging the rubric once covers its assessments: the same move
+      as judging a kind rather than each of its fields. The recursion stops
+      after one step, because an assessment of a rubric is keyed to the
+      rubric's definition and writing it changes nothing another assessment
+      reads. meta-rubric counts guidance and examples but can't tell whether
+      guidance draws a line: when this card was added, 6 of the 8 rubrics in
+      Seikika's own portal were gold on meta-rubric and none had been judged.
+    links:
+    - title: 'Decision: a rubric for rubrics, not for assessments'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    appliesTo: ${param:reviewScope}
+    rules:
+    - name: no-open-findings
+      level: bronze
+      check: entity.reviewFailing.size() == 0
+      evidence: >-
+        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
+        a stale assessment: re-assess to close it)') : entity.reviewFailing
+      fix: >-
+        A rubric-quality assessment failed the listed criteria: act on its
+        suggestions in the rubric's YAML, then re-assess with `seikika assess
+        brief rubric:<portal>/<name> --portal <manifest>`.
+      rationale: >-
+        A rubric with a finding misleads every assessment written with it, so
+        the finding heads the report until it is fixed or disputed.
+    - name: assessed
+      level: silver
+      check: entity.reviewState == 'fresh'
+      evidence: >-
+        [entity.reviewState == 'stale' ? 'the rubric changed since it was
+        assessed' : 'not assessed against rubric-quality']
+      fix: >-
+        Run `seikika assess brief rubric:<portal>/<name> --portal <manifest>`,
+        have your agent write the assessment file it names, then `seikika assess
+        check <manifest>`.
+      rationale: >-
+        The assessment is keyed to the rubric's definition, so a verdict on an
+        earlier version may not describe the questions assessors are now
+        answering.
+    - name: passes-review
+      level: gold
+      check: >-
+        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
+        entity.reviewUncited.size() == 0 && entity.reviewVerified
+      evidence: >-
+        entity.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
+        that resolves') + (entity.reviewVerified ? [] : ['need a complete
+        assessment, with a reason for each criterion, on the current rubric'])
+      fix: >-
+        Act on each finding in the rubric's YAML, add resolving citations for
+        uncited reasons in the assessment under `assessments/rubric-quality/`,
+        then re-assess.
+      rationale: >-
+        Gold claims the rubric holds up: every criterion passed, with reasons a
+        reader can check.
+    - name: no-doubts
+      level: gold
+      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
+      evidence: >-
+        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
+        assessment']
+      fix: >-
+        Read the unsure criteria in the assessment under
+        `assessments/rubric-quality/`, add what the assessor was missing to the
+        rubric's description or guidance, then re-assess.
+      rationale: >-
+        An assessor unsure about a rubric usually means its guidance leaves the
+        line undrawn, and every assessment written with it inherits that doubt.
     facets: {summary: public, details: public}
 
   - name: meta-rubric
@@ -1188,6 +1426,66 @@ scorecards:
       links:
       - title: Thresholds and levels
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
+    - name: one-question
+      level: silver
+      check: entity.notOneQuestion.size() == 0
+      evidence: >-
+        entity.notOneQuestion.map(c, c + ' is not one question ending in a
+        question mark')
+      fix: >-
+        Rewrite each listed criterion's `question:` in the rubric's YAML as one
+        question with one question mark, at the end; split a criterion that asks
+        two things into two criteria.
+      rationale: >-
+        An assessor gives one verdict per criterion, so a criterion that asks
+        two things gets a verdict on whichever the assessor read first. Judges
+        apply binary questions more consistently than graded or compound ones
+        (meta-standards B3).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - name: short
+      level: silver
+      check: entity.criteria.size() <= ${param:criteriaBudget}
+      evidence: >-
+        [string(entity.criteria.size()) + ' criteria; the budget is
+        ${param:criteriaBudget}']
+      fix: >-
+        Merge or drop criteria in the rubric's `criteria:` until it has at most
+        the package's `criteriaBudget`; a criterion a CEL rule could decide
+        belongs in a scorecard instead.
+      rationale: >-
+        Every criterion is a verdict on every subject, at every re-assessment.
+        The budget is chosen and is the package's `criteriaBudget` parameter
+        (meta-standards B6).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - name: within-budget
+      level: silver
+      check: entity.refreshVerdicts <= ${param:verdictBudget}
+      evidence: >-
+        [string(entity.assessments) + ' assessments × ' +
+        string(entity.criteria.size()) + ' criteria = ' +
+        string(entity.refreshVerdicts) + ' verdicts to re-assess them all; the
+        budget is ${param:verdictBudget}']
+      fix: >-
+        Judge fewer, coarser subjects: point the rubric's `kind:` at the parent
+        that covers them (a kind rather than its fields, a rubric rather than
+        its assessments), narrow the review card's `appliesTo`, or raise the
+        package's `verdictBudget` with a reason.
+      rationale: >-
+        Rubrics are the only standards that spend tokens, and a rubric over
+        hundreds of subjects spends them again whenever its own text changes.
+        Measured on this repository, the rubric that reviewed assessments cost
+        1,540 verdicts per refresh, more than any rubric it reviewed. The budget
+        is chosen and is the package's `verdictBudget` parameter (meta-standards
+        B7, D01M8XJEK8YFTC5R51AKQA6P33X).
+      links:
+      - title: Default meta-standards
+        url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+      - title: 'Decision: a rubric for rubrics, not for assessments'
+        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
     - name: discriminates
       level: gold
       check: entity.oneSided.size() == 0
@@ -1213,6 +1511,160 @@ scorecards:
     facets: {summary: public, details: public}
 
 rubrics:
+  # The rubric for rubrics. It judges every rubric, itself included, once per definition: an
+  # assessment is keyed to the rubric's hash, and writing one changes no hash, so the recursion
+  # stops after one step (D01M8XJEK8YFTC5R51AKQA6P33X).
+  - name: rubric-quality
+    kind: Rubric
+    requireRubricHash: true
+    description: >-
+      Is this rubric worth its tokens? Read its definition in the portal's
+      YAML (description, criteria, guidance and examples) and its facts from
+      `seikika assess brief rubric:<portal>/<name>` (assessments, alwaysPass,
+      refreshVerdicts and subject). Then read the scorecards on the same kind,
+      whose rules a criterion must not repeat, the design doc or decision it
+      links, and two of the assessments written with it. A subject's version
+      is the kind's `hash` field unless the rubric names another `subject:`;
+      the connector that maps the kind says what that hash covers.
+    links:
+    - title: 'Decision: a rubric for rubrics, not for assessments'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
+    - title: 'Decision: rubrics are reviewed like rules'
+      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    criteria:
+    - name: needs-judgement
+      question: >-
+        Does every criterion ask something only judgement can settle, which no
+        rule, scanner or other criterion on the same kind already settles?
+      guidance: >-
+        Fail and name the criterion and its replacement when a CEL rule over
+        existing fields could decide it (presence, a count, a limit, a pattern),
+        when an existing tool reports it in a standard slot such as SARIF or
+        JUnit, when a scorecard rule on the same kind already checks it, or when
+        another criterion would get the same verdict on every plausible subject.
+        Pass when what is left after those checks is a judgement of meaning,
+        intent or adequacy.
+      examples:
+      - verdict: pass
+        case: >-
+          A criterion asks whether a rule's check measures its stated intent
+          rather than a proxy an author could satisfy.
+        reason: No field records intent, so a reader must judge it.
+      - verdict: fail
+        case: >-
+          A criterion asks whether every rule has a fix text, which meta-rule's
+          explains-fix already checks on every rule.
+        reason: A deterministic rule already decides it.
+    - name: answerable
+      question: >-
+        Would two assessors who read only the sources the rubric names reach the
+        same verdict on each criterion?
+      guidance: >-
+        Fail and name the criterion when it needs a source the rubric doesn't
+        name or assessors can't reach, when it joins two independent asks a
+        subject could split (a list of instances of one property is one ask),
+        when its guidance says where to look but not what fails, or when its
+        fail example is a strawman no careful author would ship. meta-rubric
+        checks the form of each (one-question, guided, discriminates); this asks
+        whether the form does its job.
+      examples:
+      - verdict: pass
+        case: >-
+          The guidance says to fail when a public signature names the default's
+          types, and the description names the crate's sources as what to read.
+        reason: The line is drawn in sources both assessors read.
+      - verdict: fail
+        case: >-
+          A criterion asks whether the reviewer can inspect viewports, keyboard
+          behaviour and accessibility evidence, and a story can meet one but not
+          another.
+        reason: Two independent checks share one verdict, so assessors split.
+    - name: covers-the-risks
+      question: >-
+        Do the criteria cover the main ways this kind of subject goes wrong, as
+        its design doc, decisions or review findings describe them?
+      guidance: >-
+        Fail and name a risk the subject kind's design doc, decisions or past
+        findings raise that no criterion and no deterministic rule on the same
+        kind asks about. Unsure when the rubric names no source for the risks.
+      examples:
+      - verdict: pass
+        case: >-
+          The design names gaming, proxies and unactionable fixes as the ways a
+          rule fails, and each has a criterion.
+        reason: Every named risk is asked about.
+      - verdict: fail
+        case: >-
+          A rubric for public guides asks about audience and examples, but the
+          design's main risk, stale availability claims, has no criterion.
+        reason: A named risk goes unasked.
+    - name: fails-when-it-should
+      question: >-
+        Where real assessments passed a criterion every time, is that because
+        the subjects meet it rather than because the criterion is too soft to
+        fail?
+      guidance: >-
+        Read the rubric's alwaysPass fact: criteria every one of three or more
+        assessments passed. Pass when it is empty. For each listed criterion,
+        read at least two of the passing assessments and their sources. Fail and
+        name the criterion when a subject passed that the question, read
+        plainly, should have failed; unsure when the sources can't show either
+        way.
+      examples:
+      - verdict: pass
+        case: >-
+          Every assessment passed meaningful-oracles, and the two read each cite a
+          planted fault that made the test fail.
+        reason: The subjects meet it, so the passes are earned.
+      - verdict: fail
+        case: >-
+          All eleven assessments passed every criterion, and one passed reliable
+          execution for a test that returns early when its binary is missing.
+        reason: A subject that should fail passed.
+    - name: right-grain
+      question: >-
+        Does the rubric judge the coarsest subject that still gives each verdict
+        one place to act?
+      guidance: >-
+        Fail when its subjects are parts a parent could cover in one assessment
+        (fields of a kind, assessments of a rubric, rules a scorecard review
+        already reads), and name the parent; pass when a finding needs the finer
+        subject to say where to fix it. Judgement belongs near the root of a
+        standards graph and checks near its leaves.
+      examples:
+      - verdict: pass
+        case: >-
+          A rubric judges each kind once, reading its fields as part of the kind,
+          so a finding names the kind and the field.
+        reason: One assessment covers the parts and still names the place.
+      - verdict: fail
+        case: >-
+          A rubric reviews every assessment written with other rubrics, doubling
+          the verdicts for each subject the portal judges.
+        reason: Judging the rubric that wrote them covers them once.
+    - name: stable-subject
+      question: >-
+        Does an assessment under this rubric go stale exactly when something its
+        criteria read has changed?
+      guidance: >-
+        Fail when the subject hash covers content no criterion reads
+        (formatting, bookkeeping, unrelated files), so re-assessments are spent
+        on nothing, or misses content a criterion reads, so a verdict stays
+        fresh after it stops being true; name the subject field or hashed paths
+        to change.
+      examples:
+      - verdict: pass
+        case: >-
+          The subject hash covers a crate's sources, tests and manifest, which the
+          criteria read to judge its design.
+        reason: Only a change to judged content stales it.
+      - verdict: fail
+        case: >-
+          The subject hash covers a whole specification while its criteria read
+          one section of it.
+        reason: Unrelated edits make every assessment stale.
   - name: rule-quality
     kind: Rule
     description: >-
@@ -1367,3 +1819,4 @@ rubrics:
           A mismatch produces a generic re-approval instruction without saying
           which permissions changed.
         reason: The fix names no place to change.
+

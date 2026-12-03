@@ -2,6 +2,12 @@ kinds:
   - name: SdkDocs
     description: Documentation consumers can find through a Rust crate or npm package.
     identityFrom: [connector:surfaces]
+    display:
+      summary: path
+      facts:
+        - {field: entryPoints, label: Entry points}
+        - undocumented
+        - {field: referenceGaps, label: Reference gaps}
     fields:
       name: {type: string, description: Published crate or npm package name.}
       path:

@@ -2,18 +2,18 @@
 import { hrefTo, replaceRoute } from "./lib/nav";
 import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
-import LevelBadge from "@seikika/ui/components/LevelBadge.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { useGridView } from "@seikika/ui/grid-view";
 import AssessmentScores from "./AssessmentScores.vue";
+import AssessmentSubject from "./views/AssessmentSubject.vue";
 import { assessmentColumns, assessmentRowKey, assessmentRows } from "./lib/assessment-grid";
-import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, ruleProgress, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
+import { assessmentIndex, hasRunTime, reviewQualification, rubricTitle, runDate, uniqueLinks, verdictLabel, type AssessmentFilters } from "./lib/assessments";
 import { writingCoverage, writingLabels } from "./lib/writing-review";
 import { kindTitle } from "./lib/kind-title";
-import type { ReportData } from "./types";
+import type { CatalogReport, ReportData } from "./types";
 import "./assessments.css";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
@@ -35,9 +35,6 @@ const rubrics = computed(() => index.value.rubrics);
 const runs = computed(() => index.value.runs);
 const run = computed(() => runs.value.find(item => item.id === props.id));
 const review = computed(() => runs.value.find(item => item.id === run.value?.reviewId));
-const metaScore = computed(() => run.value?.scores.find(item => item.name.split("/").at(-1) === "meta-assessment")
-  ?? run.value?.scores.find(item => item.name.split("/").at(-1) !== "review-assessment"));
-const reviewScore = computed(() => run.value?.scores.find(item => item.name.split("/").at(-1) === "review-assessment"));
 const reviewState = computed(() => {
   if (run.value?.isReview && run.value.rubricName === "assessment-quality") return "Reviews stop here";
   if (run.value?.reviewState === "stale" || run.value?.sameAssessor) return "No current independent review";
@@ -67,9 +64,6 @@ function view(mode: "assessments" | "assessment" | "rubrics" | "rubric", id?: st
 }
 const cardHref = (id: string) => hrefTo("scorecard/" + encode(id));
 const ruleHref = (card: string, rule: string) => hrefTo("rule/" + encode(card) + "/" + encode(rule));
-const subjectHref = (id: string) => runs.value.some(item => item.id === id)
-  ? view("assessment", id)
-  : hrefTo("entity/" + encode(id));
 const filteredHref = (id: string) => hrefTo("assessments?" + new URLSearchParams({ ...(side.value === "meta" ? { role: "meta" } : {}), rubric: id }));
 
 const selected = ref("");
@@ -277,94 +271,86 @@ const RUBRIC_COLUMNS: DataGridColumn<RubricItem>[] = [
     <template v-else-if="mode === 'assessment' && run">
       <PageHeader :title="runTitle" heading="h2">
         <template #meta>
+          <p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric + " rubric" }}</a><template v-else>{{ run.rubricName ? runRubric + " rubric" : "a rubric this snapshot doesn't name" }}</template></p>
           <div class="assessment-meta">
-            <a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }} rubric</a>
-            <span v-else>{{ runRubric }}</span>
-            <a v-if="run.subjectId" :href="subjectHref(run.subjectId)" :title="run.subject">{{ run.isReview ? 'Open reviewed assessment' : 'Open assessed subject' }}</a>
-            <span v-if="run.source">Published by {{ run.source }}</span>
             <span v-if="run.assessor">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{ run.assessor }}</span>
+            <span v-if="run.at"><time :datetime="run.at">{{ runDate(run.at) }}</time><template v-if="!hasRunTime(run.at)"> · date only</template></span>
+            <span v-if="run.source">Published by {{ run.source }}</span>
           </div>
         </template>
       </PageHeader>
-      <div class="assessment-result" :class="{ 'assessment-result-review': run.isReview }" aria-label="Assessment outcome summary" role="group">
-        <div>
-          <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
-          <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
-          <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
-          <p v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</p>
-          <p v-if="results.length">{{ passed }} of {{ results.length }} criteria passed</p>
-          <p v-if="run.at" class="assessment-muted">
-            <time :datetime="run.at">{{ runDate(run.at) }}</time><span v-if="!hasRunTime(run.at)"> · date only</span>
-          </p>
-          <p v-else class="assessment-muted">Date unavailable</p>
-        </div>
-        <div>
-          <span class="assessment-muted">Scorecard checks</span>
-          <p v-if="[metaScore, reviewScore].some(item => item && scorecardRole(item.definition) === 'meta')" class="assessment-muted">These levels are meta-standards. Gold means the assessment record is well-formed, not that its verdict is right.</p>
-          <div v-for="item in [metaScore, reviewScore].filter(item => item != null)" :key="item.name" class="assessment-score-summary">
-            <span><RoleMark v-if="scorecardRole(item.definition)" :role="scorecardRole(item.definition) || 'standard'" /> {{ item.definition.title || rubricTitle(item.name) }}</span>
-            <p><LevelBadge :level="item.score.level" /><span v-if="ruleProgress(item.score)" class="assessment-muted"> · {{ ruleProgress(item.score) }}</span></p>
-          </div>
-          <p v-if="!metaScore && !reviewScore">No scores available</p>
-        </div>
-        <div class="assessment-review-summary">
-          <span class="assessment-muted">Review of this assessment</span>
-          <strong>{{ reviewState }}</strong>
-          <p v-if="review || run.reviewVerdict">
-            <span v-if="review && review.verdict !== 'unknown'">Recorded verdict <strong>{{ verdictLabel(review.verdict) }}</strong></span>
-            <span v-else-if="run.reviewVerdict">Recorded verdict <strong>{{ verdictLabel(run.reviewVerdict) }}</strong></span>
-            <template v-if="review?.at"> · <time :datetime="review.at">{{ runDate(review.at) }}</time></template>
-          </p>
-          <p v-if="run.reviewState === 'stale' || run.sameAssessor" class="assessment-muted">
-            <template v-if="run.reviewState === 'stale'">Stale review. The assessment changed after it was written.</template>
-            <template v-if="run.sameAssessor"> Reviewed by the same assessor.</template>
-          </p>
-          <p v-else-if="run.isReview && run.rubricName === 'assessment-quality'" class="assessment-muted">This record is itself an assessment review.</p>
-          <a v-if="review" :href="view('assessment', review.id)">Read the recorded review</a>
-        </div>
-      </div>
-      <details v-if="run.summary" class="assessment-summary" :open="run.verdict === 'fail'">
-        <summary>{{ run.assessor ? 'Summary by ' + run.assessor : 'Assessment summary' }}</summary>
-        <p>{{ run.summary }}</p>
-      </details>
-      <div class="assessment-detail-grid">
-        <SectionCard :key="run.id" title="Criterion results" heading="h3">
-          <p v-if="!results.length" class="assessment-muted">Criterion results are unavailable in this snapshot.</p>
-          <ul v-else class="assessment-list assessment-criteria">
-            <li v-for="(result, i) in results" :key="i">
-              <details :open="i === 0 && result.verdict === 'fail'">
-                <summary class="assessment-row">
-                  <strong>{{ result.name ? rubricTitle(result.name) : 'Criterion' }}</strong>
-                  <span class="assessment-verdict" :data-verdict="result.verdict">{{ verdictLabel(result.verdict) }}</span>
-                </summary>
-                <p v-if="questions.has(result.name)" class="assessment-muted">{{ questions.get(result.name) }}</p>
-                <p>{{ result.reason }}</p>
-                <p v-if="result.suggestion"><strong>Suggested change</strong> {{ result.suggestion }}</p>
-              </details>
-            </li>
-          </ul>
-        </SectionCard>
-        <aside>
-          <SectionCard title="Assessment record and citations" heading="h3">
+      <div class="assessment-layout">
+        <div class="assessment-main">
+          <AssessmentSubject :data="(data as CatalogReport)" :id="run.subjectId" :subject="run.subject" :name="run.isReview ? undefined : run.subjectTitle" :review="run.isReview" />
+          <SectionCard :key="run.id" :title="run.isReview ? 'Review verdict' : 'Verdict'" heading="h3" class="assessment-judgement">
+            <div class="assessment-verdict-line">
+              <p v-if="reviewQualification(run)" class="assessment-review-qualification">{{ reviewQualification(run) }}</p>
+              <span class="assessment-muted">{{ run.isReview ? 'Recorded review verdict' : 'Assessment verdict' }}</span>
+              <strong class="assessment-verdict" :data-verdict="reviewQualification(run) ? 'recorded' : run.verdict">{{ verdictLabel(run.verdict) }}</strong>
+              <span v-if="results.length" class="assessment-muted">{{ passed }} of {{ results.length }} criteria passed</span>
+              <span v-if="run.reviewProvenance?.stale" class="assessment-muted">The assessment changed after this review.</span>
+            </div>
+            <details v-if="run.summary" class="assessment-summary" :open="run.verdict === 'fail'">
+              <summary>{{ run.assessor ? 'Summary by ' + run.assessor : 'Assessment summary' }}</summary>
+              <p>{{ run.summary }}</p>
+            </details>
+            <p v-if="!results.length" class="assessment-muted">Criterion results are unavailable in this snapshot.</p>
+            <ul v-else class="assessment-list assessment-criteria">
+              <li v-for="(result, i) in results" :key="i">
+                <details :open="result.verdict !== 'pass'">
+                  <summary class="assessment-row">
+                    <strong>{{ result.name ? rubricTitle(result.name) : 'Criterion' }}</strong>
+                    <span class="assessment-verdict" :data-verdict="result.verdict">{{ verdictLabel(result.verdict) }}</span>
+                  </summary>
+                  <p v-if="questions.has(result.name)" class="assessment-muted">{{ questions.get(result.name) }}</p>
+                  <p>{{ result.reason }}</p>
+                  <p v-if="result.suggestion"><strong>Suggested change</strong> {{ result.suggestion }}</p>
+                </details>
+              </li>
+            </ul>
+          </SectionCard>
+          <SectionCard title="Evidence" heading="h3">
             <p v-if="!paths.length && !evidenceLinks.length" class="assessment-muted">No record path, citations, or links were published for this assessment.</p>
             <template v-else>
-              <p class="assessment-muted">Paths refer to the recorded snapshot; links come from criterion explanations.</p>
+              <p class="assessment-muted">The record and the files it cites, as of the recorded snapshot; links come from criterion explanations.</p>
               <ul class="assessment-list assessment-doc-links">
                 <li v-for="link in evidenceLinks" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
                 <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
               </ul>
             </template>
           </SectionCard>
-          <SectionCard v-if="links.length" title="Rubric guidance" heading="h3">
-            <ul class="assessment-list assessment-doc-links">
+        </div>
+        <aside class="assessment-aside">
+          <SectionCard title="Rubric" heading="h3">
+            <p class="assessment-subject-name"><a v-if="run.rubricId" :href="view('rubric', run.rubricId)">{{ runRubric }}</a><span v-else>{{ runRubric }}</span></p>
+            <p v-if="rubric?.definition.description" class="assessment-muted">{{ rubric.definition.description }}</p>
+            <p v-if="rubric">{{ rubric.definition.criteria.length }} criteria · judges {{ kindTitle(data, rubric.definition.kind) }}</p>
+            <ul v-if="links.length" class="assessment-list assessment-doc-links" aria-label="Rubric guidance">
               <li v-for="link in links" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
             </ul>
+            <a v-if="run.rubricId" :href="filteredHref(run.rubricId)">Every run of this rubric</a>
           </SectionCard>
-          <SectionCard title="Assessment quality scorecards" heading="h3">
-            <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
+          <SectionCard title="Independent review" heading="h3" class="assessment-review-summary">
+            <strong>{{ reviewState }}</strong>
+            <p v-if="review || run.reviewVerdict">
+              <span v-if="review && review.verdict !== 'unknown'">Recorded verdict <strong>{{ verdictLabel(review.verdict) }}</strong></span>
+              <span v-else-if="run.reviewVerdict">Recorded verdict <strong>{{ verdictLabel(run.reviewVerdict) }}</strong></span>
+              <template v-if="review?.at"> · <time :datetime="review.at">{{ runDate(review.at) }}</time></template>
+            </p>
+            <p v-if="run.reviewState === 'stale' || run.sameAssessor" class="assessment-muted">
+              <template v-if="run.reviewState === 'stale'">Stale review. The assessment changed after it was written.</template>
+              <template v-if="run.sameAssessor"> Reviewed by the same assessor.</template>
+            </p>
+            <p v-else-if="run.isReview && run.rubricName === 'assessment-quality'" class="assessment-muted">This record is itself an assessment review.</p>
+            <a v-if="review" :href="view('assessment', review.id)">Read the recorded review</a>
           </SectionCard>
         </aside>
       </div>
+      <section v-if="run.scores.length" :class="['assessment-meta-band', { 'sk-meta-surface': run.scores.some(item => scorecardRole(item.definition) === 'meta') }]" aria-labelledby="assessment-meta-heading">
+        <h3 id="assessment-meta-heading"><RoleMark v-if="run.scores.some(item => scorecardRole(item.definition) === 'meta')" role="meta" /> Is this record well-formed?</h3>
+        <p class="assessment-muted">Meta-standards rate the assessment record itself: that it names its assessor, cites files for its findings and suggests fixes, and that another agent reviewed it. Gold means the record is well-formed, not that its verdict is right.</p>
+        <AssessmentScores :key="run.id" :scores="run.scores" :card-href="cardHref" :rule-href="ruleHref" />
+      </section>
     </template>
 
     <template v-else>

@@ -38,7 +38,16 @@ fn test_mentions(
 fn meta_kinds(m: &Manifest) -> BTreeSet<String> {
     // `connector` is also a common record name (e.g. connector crates), so it counts only from a
     // connector that also sends `scorecard` records: the one running `describe portal`.
-    const META: [&str; 6] = ["scorecard", "rule", "kind", "field", "connector", "rubric"];
+    const META: [&str; 8] = [
+        "scorecard",
+        "rule",
+        "kind",
+        "field",
+        "connector",
+        "rubric",
+        "track",
+        "campaign",
+    ];
     let describers: BTreeSet<&str> = m
         .kinds
         .iter()
@@ -134,13 +143,6 @@ fn read_live(f: &Path, meta_cards: &BTreeSet<String>) -> Result<RuleCounts, Stri
     Ok(live_outcomes(&v, meta_cards))
 }
 
-fn review_rubric_hash(m: &Manifest, name: &str) -> Option<String> {
-    m.rubrics
-        .iter()
-        .find(|rubric| rubric.name == name)
-        .map(seikika_api::assess::rubric_hash)
-}
-
 fn rules_per_level(sc: &seikika_model::manifest::Scorecard) -> Map<String, Value> {
     sc.levels
         .iter()
@@ -149,6 +151,33 @@ fn rules_per_level(sc: &seikika_model::manifest::Scorecard) -> Map<String, Value
             (level.clone(), json!(count))
         })
         .collect()
+}
+
+/// The `scorecard` record: its manifest facts, test and fixture coverage, and the content hash
+/// its assessments are keyed to.
+fn scorecard_record(
+    portal: &str,
+    sc: &seikika_model::manifest::Scorecard,
+    tested: bool,
+    meta: bool,
+    fixture_levels: BTreeMap<String, u64>,
+    review_rubric_hash: Option<&str>,
+) -> Value {
+    json!({
+        "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
+        "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
+        "appliesTo": sc.applies_to.is_some(), "tested": tested, "meta": meta,
+        "described": crate::model::filled(&sc.description),
+        "explained": crate::model::filled(&sc.rationale),
+        "links": sc.links.len(), "fixtureLevels": fixture_levels,
+        "reviewRubricHash": review_rubric_hash,
+        "track": sc.track, "title": sc.title,
+        // What a column header or chip has to fit (docs/design/meta-standards.md S5, S6).
+        "titleChars": sc.title.as_deref().unwrap_or(&sc.name).chars().count(),
+        "maxRulesPerLevel": sc.levels.iter()
+            .map(|l| sc.rules.iter().filter(|r| r.level == *l).count()).max().unwrap_or(0),
+        "hash": crate::model::hash(sc),
+    })
 }
 
 /// Records for one portal: `(kind, external id, data)`.
@@ -175,8 +204,8 @@ fn describe_portal(
         .collect();
     let live = results.map(|f| read_live(f, &meta_cards)).transpose()?;
     let judged = crate::judged::judged_rules(m);
-    let rule_rubric_hash = review_rubric_hash(m, "rule-quality");
-    let scorecard_rubric_hash = review_rubric_hash(m, "scorecard-quality");
+    let rule_rubric_hash = crate::model::review_rubric_hash(m, "rule-quality");
+    let scorecard_rubric_hash = crate::model::review_rubric_hash(m, "scorecard-quality");
     let mut out = Vec::new();
     for sc in &m.scorecards {
         let card_id = format!("{portal}/{}", sc.name);
@@ -184,21 +213,17 @@ fn describe_portal(
             .as_ref()
             .filter(|_| !meta_cards.contains(&sc.name))
             .map(|l| l.get(&(sc.name.clone(), String::new())).map_or(0, |c| c[0]));
-        let mut data = json!({
-            "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
-            "levels": sc.levels, "rulesPerLevel": rules_per_level(sc), "rules": sc.rules.len(),
-            "appliesTo": sc.applies_to.is_some(), "tested": tested_cards.contains(&sc.name),
-            "meta": meta_cards.contains(&sc.name),
-            "described": crate::model::filled(&sc.description),
-            "explained": crate::model::filled(&sc.rationale),
-            "links": sc.links.len(),
-            "fixtureLevels": fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
-            "reviewRubricHash": scorecard_rubric_hash,
-        });
+        let mut data = scorecard_record(
+            &portal,
+            sc,
+            tested_cards.contains(&sc.name),
+            meta_cards.contains(&sc.name),
+            fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
+            scorecard_rubric_hash.as_deref(),
+        );
         if let Some(n) = live_entities {
             data["liveEntities"] = json!(n);
         }
-        data["hash"] = json!(crate::model::hash(sc));
         out.push(("scorecard".into(), format!("scorecard:{card_id}"), data));
         for r in &sc.rules {
             let key = (sc.name.clone(), r.name.clone());

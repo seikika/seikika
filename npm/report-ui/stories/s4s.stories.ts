@@ -55,6 +55,8 @@ export const TracksGrid = page(s4s, "tracks?view=grid");
 export const CampaignsGrid = page(s4s, "campaigns?view=grid");
 export const CatalogGrid = page(s4s, "catalog?view=grid");
 export const ScorecardsGrid = page(s4s, "scorecards?view=grid");
+// A kind's own page as the grid: its scorecards, then the facts its display features.
+export const CatalogKindGrid = page(s4s, "catalog/Crate?view=grid");
 
 // The explorer opens in a side sheet over the page it was opened from.
 export const ExplorerOpen = {

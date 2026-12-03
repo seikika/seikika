@@ -1021,8 +1021,42 @@
           "items": {
             "$ref": "#/$defs/mapRule"
           }
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What readers see first. `facts` are shown on each entity's card, as the grid's default columns and at the top of the entity's page; readers can still add, hide and reorder columns.",
+          "properties": {
+            "summary": {"$ref": "#/$defs/displayField", "description": "A text field shown under each entity's name. Defaults to `description`."},
+            "facts": {
+              "type": "array",
+              "maxItems": 8,
+              "description": "The fields that answer what matters most about an entity of this kind, most important first.",
+              "items": {
+                "oneOf": [
+                  {"$ref": "#/$defs/displayField"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["field"],
+                    "properties": {
+                      "field": {"$ref": "#/$defs/displayField"},
+                      "label": {"type": "string", "description": "The words readers see; defaults to the field name split into words."},
+                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."}
+                    }
+                  }
+                ]
+              }
+            },
+            "groupBy": {"$ref": "#/$defs/displayField", "description": "The field the grid groups by when a reader first opens it."}
+          }
         }
       }
+    },
+    "displayField": {
+      "type": "string",
+      "description": "A field of the kind, including one added by a kind extension (`ci.coverage`).",
+      "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)?$"
     },
     "scorecard": {
       "type": "object",

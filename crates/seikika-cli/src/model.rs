@@ -203,6 +203,9 @@ fn kind_record(
         "fields": k.fields.len(), "fieldsDescribed": k.fields.iter().filter(|(name, f)| model_description(name, &f.description)).count(),
         "identityFrom": k.identity_from, "scorecards": scorecards, "relationsOut": k.relations.keys().collect::<Vec<_>>(),
         "relationsIn": related_in, "fixtureEntities": ids.len(), "tested": tested, "hash": hash(k),
+        "owner": k.owner,
+        // Fields people read and fill; computed ones are derived, so they don't clutter input.
+        "ownFields": k.fields.values().filter(|f| f.computed.is_none()).count(),
     })
 }
 
@@ -276,8 +279,29 @@ fn assessments(local: &Local) -> Vec<Value> {
     subjects.into_values().flatten().collect()
 }
 
+/// The definition hash of the rubric named `name`, when the manifest declares it: the hash a
+/// review card compares each assessment's `rubricHash` against.
+pub(crate) fn review_rubric_hash(m: &Manifest, name: &str) -> Option<String> {
+    m.rubrics
+        .iter()
+        .find(|rubric| rubric.name == name)
+        .map(seikika_api::assess::rubric_hash)
+}
+
+/// A criterion is one answerable question: exactly one question mark, at the end, so an assessor
+/// gives one verdict to one ask (docs/design/meta-standards.md B3).
+fn one_question(question: &str) -> bool {
+    let q = question.trim();
+    q.ends_with('?') && q.matches('?').count() == 1
+}
+
 /// Report the rubric's usage and whether each criterion has a passing and a failing example.
-fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Value]) -> Value {
+fn rubric_record(
+    portal: &str,
+    r: &seikika_model::manifest::Rubric,
+    docs: &[Value],
+    review_rubric_hash: Option<&str>,
+) -> Value {
     let used: Vec<&Value> = docs
         .iter()
         .filter(|d| d["rubric"] == r.name.as_str())
@@ -319,6 +343,76 @@ fn rubric_record(portal: &str, r: &seikika_model::manifest::Rubric, docs: &[Valu
         "criteria": r.criteria.iter().map(|c| &c.name).collect::<Vec<_>>(),
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
         "assessments": used.len(), "alwaysPass": always_pass, "oneSided": one_sided, "hash": hash(r),
+        "notOneQuestion": r.criteria.iter().filter(|c| !one_question(&c.question)).map(|c| &c.name).collect::<Vec<_>>(),
+        // What re-assessing every subject it has judged costs, in verdicts: the measured scope
+        // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
+        "refreshVerdicts": used.len() * r.criteria.len(),
+        "reviewRubricHash": review_rubric_hash,
+    })
+}
+
+/// Days since 1970-01-01 for a `YYYY-MM-DD` date, or `None` when it doesn't parse.
+fn day_number(ymd: &str) -> Option<i64> {
+    let mut parts = ymd.splitn(3, '-').map(str::parse::<i64>);
+    let (y, m, d) = (
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+    );
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    // Howard Hinnant's days_from_civil, the inverse of seikika_derive::utc_ymd_today.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146_097 + doe - 719_468)
+}
+
+/// A track: what it is for, and the scorecards and campaigns that name it.
+fn track_record(portal: &str, t: &seikika_model::manifest::Track, m: &Manifest) -> Value {
+    let scorecards: Vec<&String> = m
+        .scorecards
+        .iter()
+        .filter(|s| s.track.as_deref() == Some(t.name.as_str()))
+        .map(|s| &s.name)
+        .collect();
+    let campaigns: Vec<&seikika_model::manifest::Campaign> = m
+        .campaigns
+        .iter()
+        .filter(|c| c.track.as_deref() == Some(t.name.as_str()))
+        .collect();
+    // Open: neither a draft nor closed with `status: ended`. Dates are left out on purpose, so
+    // the count is the same on every day the manifest is.
+    let open: Vec<&String> = campaigns
+        .iter()
+        .filter(|c| !c.draft && c.status.as_deref() != Some("ended"))
+        .map(|c| &c.name)
+        .collect();
+    json!({
+        "portal": portal, "name": t.name, "title": t.title, "owner": t.owner,
+        "described": filled(&t.description), "links": t.links.len(),
+        "scorecards": scorecards, "campaigns": campaigns.iter().map(|c| &c.name).collect::<Vec<_>>(),
+        "openCampaigns": open, "hash": hash(t),
+    })
+}
+
+/// A campaign: who owns it, its dates and length, and how far past its end it is today.
+fn campaign_record(portal: &str, c: &seikika_model::manifest::Campaign, today: &str) -> Value {
+    let start = c.start.as_deref().and_then(day_number);
+    let end = c.end.as_deref().and_then(day_number);
+    let days = start.zip(end).map(|(s, e)| e - s);
+    // The only fact that reads the clock: health-campaign is advisory, so it never moves the
+    // ratchet, and the deterministic meta-campaign card doesn't read it.
+    let past_end = end.zip(day_number(today)).map(|(e, now)| (now - e).max(0));
+    json!({
+        "portal": portal, "name": c.name, "title": c.title, "owner": c.owner, "track": c.track,
+        "described": filled(&c.description), "start": c.start, "end": c.end, "days": days,
+        "milestones": c.milestones.len(), "includes": c.includes.len(),
+        "targetPercent": c.target_percent(), "draft": c.draft, "declaredStatus": c.status,
+        "daysPastEnd": past_end, "hash": hash(c),
     })
 }
 
@@ -392,11 +486,29 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
         }
     }
     let docs = assessments(local);
+    // Rubrics are judged by the rubric for rubrics, which judges itself too: its assessment is
+    // keyed to its definition, so writing one never makes another one due.
+    let review_hash = review_rubric_hash(m, "rubric-quality");
     for r in &m.rubrics {
         out.push((
             "rubric".into(),
             format!("rubric:{portal}/{}", r.name),
-            rubric_record(portal, r, &docs),
+            rubric_record(portal, r, &docs, review_hash.as_deref()),
+        ));
+    }
+    for t in &m.tracks {
+        out.push((
+            "track".into(),
+            format!("track:{portal}/{}", t.name),
+            track_record(portal, t, m),
+        ));
+    }
+    let today = seikika_derive::utc_ymd_today();
+    for c in &m.campaigns {
+        out.push((
+            "campaign".into(),
+            format!("campaign:{portal}/{}", c.name),
+            campaign_record(portal, c, &today),
         ));
     }
     for c in &m.connectors {
@@ -431,6 +543,63 @@ mod tests {
             "name",
             &Some("Display name.".into())
         ));
+    }
+
+    #[test]
+    fn a_criterion_is_one_question() {
+        assert!(super::one_question("Does the rule measure its intent?"));
+        assert!(!super::one_question("Is it cited? Is it fair?"));
+        assert!(!super::one_question(
+            "Describe how well it measures its intent."
+        ));
+        assert!(super::one_question("  Is it cited?  "));
+    }
+
+    #[test]
+    fn day_numbers_count_days() {
+        assert_eq!(super::day_number("1970-01-01"), Some(0));
+        assert_eq!(
+            super::day_number("2026-12-31")
+                .zip(super::day_number("2026-11-01"))
+                .map(|(e, s)| e - s),
+            Some(60)
+        );
+        assert_eq!(
+            super::day_number("2024-03-01")
+                .zip(super::day_number("2024-02-01"))
+                .map(|(e, s)| e - s),
+            Some(29)
+        );
+        assert_eq!(super::day_number("2026-13-01"), None);
+        assert_eq!(super::day_number("soon"), None);
+        let today = seikika_derive::utc_ymd_today();
+        assert!(super::day_number(&today).is_some_and(|d| d > 20_000));
+    }
+
+    /// Why judging rubrics terminates (D01M8XJEK8YFTC5R51AKQA6P33X): an assessment of a rubric
+    /// moves only its unhashed counts, never the hash its subject is pinned to, so writing one,
+    /// even the rubric for rubrics judging itself, makes no assessment due.
+    #[test]
+    fn assessing_a_rubric_leaves_its_hash_alone() {
+        let rubric: seikika_model::manifest::Rubric = serde_json::from_value(serde_json::json!({
+            "name": "rubric-quality", "kind": "Rubric", "description": "Judges rubrics.",
+            "criteria": [{"name": "answerable", "question": "Could two assessors agree?"}]
+        }))
+        .unwrap();
+        let assessment = serde_json::json!({
+            "rubric": "rubric-quality", "entity": "rubric:seikika/rubric-quality",
+            "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
+        });
+        let own = seikika_api::assess::rubric_hash(&rubric);
+        let before = super::rubric_record("seikika", &rubric, &[], Some(&own));
+        let after = super::rubric_record("seikika", &rubric, &[assessment], Some(&own));
+        assert_eq!(before["hash"], after["hash"]);
+        assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
+        assert_eq!(
+            (before["assessments"].clone(), after["assessments"].clone()),
+            (0.into(), 1.into())
+        );
+        assert_eq!(after["refreshVerdicts"], 1);
     }
 
     #[test]

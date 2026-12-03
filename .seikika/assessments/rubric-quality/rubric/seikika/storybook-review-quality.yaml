@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/storybook-review-quality
+rubric: rubric-quality
+subjectHash: 4281e385a9cf
+rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-03
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      Navigation, state coverage, viewport and keyboard behaviour, and honesty
+      about limits (.seikika/standards/storybook.yaml:106-178) need a reader
+      of the rendered stories. maintainer-storybook-review's rules
+      (storybook.yaml:65-95) only check that scope is declared, links and
+      labels resolve (npm/report-ui/scripts/review-map.mjs) and limitations
+      are non-empty; axe output is ruled out as a verdict by the guidance.
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      The description (.seikika/standards/storybook.yaml:102) names no source:
+      not the guide, the map, the build command or
+      npm/report-ui/scripts/probe.mjs, on which the one assessment
+      (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml)
+      rests. task-and-state-coverage, responsive-and-accessible and
+      evidence-honesty say what to cite but not what fails (the brief lists
+      them as unguided). responsive-and-accessible joins viewports, keyboard
+      and accessibility evidence, which a story can meet one at a time; it is
+      rubric-quality's own answerable fail example.
+    suggestion: >-
+      Name the guide, map, stories, build command and probe in the
+      description. Give each criterion a fail line, and split
+      responsive-and-accessible or say that any one gap fails it.
+  - criterion: covers-the-risks
+    verdict: unsure
+    reason: >-
+      The rubric names no source for its risks. The five review questions in
+      docs/design/storybook-review.md, which maintainer-storybook-review
+      links, map to the four criteria plus the card's scope-declared rule, but
+      the rubric doesn't send an assessor there.
+    suggestion: >-
+      Link docs/design/storybook-review.md from the rubric and say its review
+      questions list the risks.
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty: the rubric has one assessment
+      (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml),
+      fewer than the three the fact needs.
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One subject per declared review plan (the single entry in
+      .seikika/storybook/review.yaml), 4 verdicts per refresh. Per-story
+      assessments would multiply that without a new place to act, since fixes
+      land in the map or the stories it lists.
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      hashPaths covers the guide, map, checker and story files
+      (.seikika/seikika.yaml:253), so nothing unread stales it. But the rubric
+      judges the rendered Storybook, and the stories render components from
+      npm/ui/src/components/ (PortalApp.vue, imported by
+      npm/report-ui/stories/portal.stories.ts) that are not hashed, nor is the
+      probe. A component regression leaves reader-navigation and
+      responsive-and-accessible passes fresh.
+    suggestion: >-
+      List the rendered component files and npm/report-ui/scripts/probe.mjs in
+      a hashed field of .seikika/storybook/review.yaml (hashPaths reads files,
+      not directories).
+summary: >-
+  The right questions at the right grain, but it names no sources, draws
+  no fail line on three criteria, joins three checks in one, and its hash
+  misses the components the stories render.

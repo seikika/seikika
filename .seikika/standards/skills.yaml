@@ -9,6 +9,15 @@ kinds:
       An agent skill we ship in a plugin: its SKILL.md frontmatter, trigger
       cues, size, steps, evals and the files it links.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: bodyLines, label: Body, unit: lines}
+        - {field: estimatedTokens, label: Estimated tokens}
+        - {field: numberedSteps, label: Numbered steps}
+        - {field: triggerCues, label: Trigger cues}
+        - {field: boundaryCues, label: Boundary cues}
+        - {field: evalCases, label: Eval cases}
+      groupBy: plugin
     fields:
       path: {type: string}
       dir: {type: string}

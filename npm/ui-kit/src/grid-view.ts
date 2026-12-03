@@ -1,4 +1,5 @@
 import { onMounted, ref, watch, type Ref } from "vue";
+import type { DataGridFilter, DataGridFilterOp, DataGridMatch, DataGridSort } from "./data-grid";
 
 /** Column layout a reader can keep for one portal view. */
 export interface GridView {
@@ -10,6 +11,33 @@ export interface GridView {
   columnVisibility: Record<string, boolean>;
   /** Column ids pinned to the start edge. */
   pinned: string[];
+  /** Filter conditions. Optional, so a saved view from before filters still reads. */
+  filters?: DataGridFilter[];
+  /** Whether rows must match every condition or any. */
+  match?: DataGridMatch;
+  /** Sort order, first key first. */
+  sorting?: DataGridSort[];
+}
+
+const OP_NAMES = new Set<DataGridFilterOp>([
+  "contains", "not-contains", "is", "is-not", "empty", "not-empty", "eq", "ne", "gt", "gte", "lt", "lte", "true", "false", "at-least", "below",
+]);
+
+function filters(value: unknown): DataGridFilter[] | undefined {
+  if (!Array.isArray(value)) return;
+  return value.flatMap(item => {
+    if (!item || typeof item !== "object" || typeof item.column !== "string" || !OP_NAMES.has(item.op)) return [];
+    const filter: DataGridFilter = { column: item.column, op: item.op };
+    if (typeof item.value === "string") filter.value = item.value;
+    return [filter];
+  });
+}
+
+function sorts(value: unknown): DataGridSort[] | undefined {
+  if (!Array.isArray(value)) return;
+  return value.flatMap(item => item && typeof item === "object" && typeof item.id === "string"
+    ? [{ id: item.id, desc: item.desc === true }]
+    : []);
 }
 
 function strings(value: unknown) {
@@ -29,6 +57,11 @@ export function readGridView(key: string): Partial<GridView> | undefined {
     if (grouping) view.grouping = grouping;
     if (columnOrder) view.columnOrder = columnOrder;
     if (pinned) view.pinned = pinned;
+    const savedFilters = filters(saved.filters);
+    if (savedFilters) view.filters = savedFilters;
+    if (saved.match === "all" || saved.match === "any") view.match = saved.match;
+    const sorting = sorts(saved.sorting);
+    if (sorting) view.sorting = sorting;
     if (saved.columnVisibility && typeof saved.columnVisibility === "object") {
       view.columnVisibility = Object.fromEntries(Object.entries(saved.columnVisibility).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
     }
@@ -59,6 +92,9 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
   const columnOrder = ref<string[]>([]);
   const columnVisibility = ref<Record<string, boolean>>({});
   const pinned = ref<string[]>([]);
+  const filterList = ref<DataGridFilter[]>([]);
+  const match = ref<DataGridMatch>("all");
+  const sorting = ref<DataGridSort[]>([]);
   const ready = ref(false);
 
   function apply(view?: Partial<GridView>) {
@@ -67,6 +103,9 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
     columnOrder.value = view?.columnOrder ?? [...base.columnOrder];
     columnVisibility.value = view?.columnVisibility ?? { ...base.columnVisibility };
     pinned.value = view?.pinned ?? [...base.pinned];
+    filterList.value = view?.filters ?? [...(base.filters ?? [])];
+    match.value = view?.match ?? base.match ?? "all";
+    sorting.value = view?.sorting ?? [...(base.sorting ?? [])];
   }
 
   apply();
@@ -77,15 +116,18 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
   watch(storageKey, key => {
     if (ready.value) apply(readGridView(key));
   });
-  watch([grouping, columnOrder, columnVisibility, pinned], () => {
+  watch([grouping, columnOrder, columnVisibility, pinned, filterList, match, sorting], () => {
     if (!ready.value) return;
     writeGridView(storageKey(), {
       grouping: grouping.value,
       columnOrder: columnOrder.value,
       columnVisibility: columnVisibility.value,
       pinned: pinned.value,
+      filters: filterList.value,
+      match: match.value,
+      sorting: sorting.value,
     });
-  });
+  }, { deep: true });
 
   function reset() {
     apply();
@@ -96,6 +138,9 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
     columnOrder: columnOrder as Ref<string[]>,
     columnVisibility: columnVisibility as Ref<Record<string, boolean>>,
     pinned: pinned as Ref<string[]>,
+    filters: filterList as Ref<DataGridFilter[]>,
+    match: match as Ref<DataGridMatch>,
+    sorting: sorting as Ref<DataGridSort[]>,
     reset,
   };
 }

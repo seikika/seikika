@@ -18,7 +18,7 @@
 .assessment-view .assessment-breadcrumb a,
 .assessment-view .assessment-meta a,
 .assessment-view .seikika-section a,
-.assessment-view .assessment-result a { display: inline-block; min-block-size: 24px; }
+.assessment-view .assessment-review-summary a { display: inline-block; min-block-size: 24px; }
 .assessment-view .assessment-nav { border-block-end: 1px solid var(--line); gap: 4px 16px; }
 .assessment-view .assessment-nav a {
   display: inline-flex;
@@ -95,21 +95,23 @@
 .assessment-view .assessment-verdict[data-verdict="fail"] { color: var(--fail); }
 .assessment-view .assessment-verdict:is([data-verdict="unsure"], [data-verdict="unknown"]) { color: var(--unknown); }
 .assessment-view .assessment-review-qualification { color: var(--unknown); font-weight: 650; }
-.assessment-view .assessment-result .assessment-review-qualification { margin-block-end: 4px; }
-.assessment-view .assessment-result {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.assessment-view .assessment-result > div { padding: 13px 15px; }
-.assessment-view .assessment-result > div + div { border-inline-start: 1px solid var(--line); }
-.assessment-view .assessment-result > div:first-child { box-shadow: inset 3px 0 var(--judged); border-radius: 12px 0 0 12px; }
-.assessment-view .assessment-result > div > span:first-child { display: block; margin-block-end: 3px; }
-.assessment-view .assessment-result .assessment-verdict { font-size: 1.05rem; }
-.assessment-view .assessment-score-summary + .assessment-score-summary { margin-block-start: 8px; }
+/* One run: the subject and verdict lead, the rubric and review sit beside them, and the meta-standards
+   that rate the record itself close the page on their own band. */
+.assessment-view .assessment-kicker { margin: 0 0 4px; color: var(--muted); }
+.assessment-view .assessment-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 0 16px; }
+.assessment-view .assessment-subject-name { margin: 0; font-size: 1.15rem; font-weight: 650; }
+.assessment-view .assessment-subject-id { display: block; margin-block: 2px 6px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.assessment-view .assessment-subject-summary { margin: 0 0 10px; color: var(--muted); }
+.assessment-view .assessment-subject .entity-facts { margin-block: 10px; }
+.assessment-view .assessment-subject-levels { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.assessment-view .assessment-subject-levels li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.assessment-view .assessment-judgement { box-shadow: inset 3px 0 var(--judged); }
+.assessment-view .assessment-verdict-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.assessment-view .assessment-verdict-line .assessment-verdict { font-size: 1.35rem; }
+.assessment-view .assessment-verdict-line .assessment-review-qualification { flex-basis: 100%; margin: 0; }
+.assessment-view .assessment-meta-band { margin-block-start: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.assessment-view .assessment-meta-band h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--fg); font-size: 1rem; text-transform: none; letter-spacing: 0; }
+@media (max-width: 900px) { .assessment-view .assessment-layout { grid-template-columns: minmax(0, 1fr); } }
 .assessment-view .assessment-summary { margin-block: 12px 2px; max-width: 76ch; }
 .assessment-view .assessment-summary p { margin-block-start: 6px; }
 .assessment-view .assessment-detail-grid {
@@ -134,15 +136,6 @@
 
 @media (max-width: 700px) {
   .assessment-view .assessment-detail-grid { grid-template-columns: minmax(0, 1fr); }
-  .assessment-view .assessment-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .assessment-view .assessment-result-review { grid-template-columns: minmax(0, 1fr); }
-  .assessment-view .assessment-result-review > div:first-child { border-radius: 12px 12px 0 0; }
-  .assessment-view .assessment-result-review > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
-  .assessment-view .assessment-result .assessment-review-summary {
-    grid-column: 1 / -1;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--line);
-  }
 }
 @media (max-width: 560px) {
   .assessment-view .assessment-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -151,3 +144,5 @@
   .assessment-view .assessment-run-status { display: grid; justify-items: end; min-width: 0; max-width: 44%; text-align: end; }
   .assessment-view .assessment-rubrics .assessment-row { flex-wrap: wrap; }
 }
+.assessment-view .assessment-subject .entity-facts dd { font-size: 16px; }
+.assessment-view .assessment-subject .entity-facts { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }

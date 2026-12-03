@@ -9,6 +9,16 @@ kinds:
       never rewritten are listed but not scored, so wording rules added later
       don't reach back into them.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - {field: words, unit: words}
+        - {field: brokenLinks, label: Broken links}
+        - {field: missingDecisions, label: Missing decisions}
+        - {field: hasStatus, label: Status banner}
+        - {field: hasSources, label: Sources section}
+        - {field: lastChange, label: Last change}
+      groupBy: area
     fields:
       path: {type: string}
       title: {type: string}
@@ -55,6 +65,12 @@ kinds:
       A script or integration test, with the commands and MCP tools it
       exercises.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: lines, unit: lines}
+        - extension
+        - {field: lastChange, label: Last change}
+      groupBy: extension
     fields:
       path: {type: string}
       extension: {type: string}

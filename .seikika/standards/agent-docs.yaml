@@ -8,6 +8,14 @@ kinds:
       An agent instruction file (AGENTS.md, CLAUDE.md and harness aliases):
       its size, the commands it names and whether CI runs them.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - {field: lines, unit: lines}
+        - canonical
+        - {field: commandLines, label: Command lines}
+        - {field: ciMissingCommands, label: Commands CI never runs}
+        - {field: missingFiles, label: Missing files}
     fields:
       path: {type: string}
       name: {type: string}

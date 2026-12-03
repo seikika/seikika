@@ -8,6 +8,13 @@ kinds:
       This checkout: the files that turn on supply-chain tools, and the
       scorecards it rolls up.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: watch, label: Scorecards at its level}
+        - {field: codeScanning, label: Code scanning}
+        - {field: securityPolicy, label: Security policy}
+        - {field: workflowOwners, label: Workflow owners}
+        - {field: dependabotGaps, label: Ecosystems without Dependabot}
     fields:
       name:
         type: string

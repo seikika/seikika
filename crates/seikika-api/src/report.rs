@@ -538,9 +538,19 @@ fn local_decisions(
         })
 }
 
+/// Each kind's title, description and display hints, with the type of every field readers can show.
 fn kind_defs(m: &Manifest) -> Map<String, Value> {
     m.kinds.iter().map(|kind| {
-        (kind.name.clone(), json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim)}))
+        let fields: Map<String, Value> = kind.fields.iter().map(|(name, f)| {
+            let mut field = json!({"type": f.ty});
+            if let Some(items) = &f.items { field["items"] = json!(items); }
+            if let Some(values) = &f.values { field["values"] = json!(values); }
+            if let Some(d) = f.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) { field["description"] = json!(d); }
+            (name.clone(), field)
+        }).collect();
+        let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
+        if let Some(display) = &kind.display { def["display"] = json!(display); }
+        (kind.name.clone(), def)
     }).collect()
 }
 

@@ -158,19 +158,22 @@ campaigns:
     includes:
     - {scorecard: review-rule, atLeast: gold}
     - {scorecard: review-scorecard, atLeast: gold}
-  - name: review-assessment-evidence
-    title: Verify assessment evidence
+  - name: sharpen-rubrics
+    title: Rubrics that let assessors agree
     track: standards
     owner: group:maintainers
     description: >-
-      Cite the evidence behind assessments and independently review their
-      findings.
-    start: 2026-11-27
+      Every rubric agents judge with, rubric-quality included, is well-formed
+      on meta-rubric and has a clean, cited rubric-quality assessment. Judging
+      each rubric once replaces reviewing each assessment written with it
+      (D01M8XJEK8YFTC5R51AKQA6P33X).
+    start: 2026-12-03
     end: 2027-03-31
     targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
     includes:
-    - {scorecard: meta-assessment, atLeast: gold}
-    - {scorecard: review-assessment, atLeast: gold}
+    - {scorecard: meta-rubric, atLeast: gold}
+    - {scorecard: review-rubric, atLeast: gold}
   - name: ci-security-gold
     title: Workflows with no unexplained zizmor finding
     track: delivery

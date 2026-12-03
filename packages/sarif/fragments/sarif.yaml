@@ -28,6 +28,10 @@ kinds:
     title: ${param:kindTitle}
     description: A file checked by ${param:tool}, with its SARIF findings.
     identityFrom: ["connector:${param:name}"]
+    display:
+      facts:
+        - {field: active, label: Active findings}
+        - {field: total, label: All findings}
     fields:
       path: {type: string}
       total: {type: integer, description: "Findings, suppressed ones included."}

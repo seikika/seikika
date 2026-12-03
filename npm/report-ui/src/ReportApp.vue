@@ -5,6 +5,7 @@ import type { CatalogExtensionSource } from "./extensions/contract";
 import AppShell from "@seikika/ui/components/AppShell.vue";
 import BrandMark from "@seikika/ui/components/BrandMark.vue";
 import ScopeTree from "@seikika/ui/components/ScopeTree.vue";
+import RailKinds, { type RailKind } from "./components/RailKinds.vue";
 import SideSheet from "@seikika/ui/components/SideSheet.vue";
 import type { ScopeNode } from "@seikika/ui/scope-tree";
 import { scorecardRole } from "@seikika/ui/standard-role";
@@ -13,7 +14,8 @@ import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
-import { canonicalDetailHash, parseHash, reportRoute } from "./lib/routes";
+import { canonicalDetailHash, kindListPath, parseHash, reportRoute } from "./lib/routes";
+import { kindGroupsOf, kindTitle } from "./lib/kinds";
 import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
 import { ruleTitles } from "./lib/rules";
@@ -191,7 +193,7 @@ const active = computed(() => {
 });
 const comparisons = computed(() => Object.keys(data.value.comparisons ?? {}).length);
 const levelCards = computed(() => summary.value.rows.filter(row => !row.compare).length);
-interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta" }
+interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
 // The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
 // owners work in the standards, operators in the meta-standards, and anyone can act or compare.
 const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
@@ -200,7 +202,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   const count = <T,>(items: T[], side: (item: T) => string, want: string) => items.filter(item => side(item) === want).length;
   const both = bothRoles.value;
   const catalogCount = (want: "standard" | "meta") => Object.keys(full.catalog ?? {}).reduce((n, kind) => n + (s.kind(kind) === want ? idsOnSide(full, kind, want).length : 0), 0);
-  const catalog = { id: "catalog", label: "Catalog", count: both ? catalogCount("standard") : summary.value.entityCount };
+  const catalog: Tab = { id: "catalog", label: "Catalog", count: both ? catalogCount("standard") : summary.value.entityCount, kinds: "standard" };
   if (full.publicCatalog) return [{ label: "Report", tabs: [catalog] }];
   const trackNames = tracksSorted(full, summary.value).map(t => t.name);
   const campaignNames = campaignNamesSorted(full);
@@ -217,7 +219,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
     const shown = (tab: Tab, keep: boolean) => keep || active.value === tab.id ? [tab] : [];
     return [
       ...(meta ? [{ id: "meta", label: "Health", path: "meta", role: "meta" as const },
-        { id: "meta-catalog", label: "Catalog", count: catalogCount("meta"), path: "catalog?role=meta", role: "meta" as const }] : []),
+        { id: "meta-catalog", label: "Catalog", count: catalogCount("meta"), path: "catalog?role=meta", role: "meta" as const, kinds: "meta" as const }] : []),
       ...shown({ id: id("tracks"), label: "Tracks", count: tracks, path: "tracks" + q }, tracks > 0),
       ...shown({ id: id("campaigns"), label: "Campaigns", count: campaigns, path: "campaigns" + q }, campaigns > 0),
       { id: id("scorecards"), label: "Scorecards", count: both ? roles[want] : levelCards.value, path: "scorecards" + q },
@@ -237,6 +239,38 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   ];
 });
 const tabs = computed(() => tabGroups.value.flatMap(group => group.tabs));
+// A group's tabs split after each Catalog item, so that side's kinds can sit right under it.
+function segments(list: Tab[]) {
+  const out: { tabs: Tab[]; kinds?: "standard" | "meta" }[] = [{ tabs: [] }];
+  for (const tab of list) {
+    out[out.length - 1].tabs.push(tab);
+    if (tab.kinds) {
+      out[out.length - 1].kinds = tab.kinds;
+      out.push({ tabs: [] });
+    }
+  }
+  return out.filter(segment => segment.tabs.length || segment.kinds);
+}
+// Each side's kinds by group, with their entity counts, for the rail.
+const railKinds = computed(() => {
+  const full = located.value;
+  const s = sides.value;
+  const both = bothRoles.value;
+  const groupsOf = (want: "standard" | "meta") => kindGroupsOf(full).map(g => ({
+    title: g.title,
+    kinds: g.kinds.filter(k => !both || s.kind(k) === want).map((k): RailKind => ({
+      kind: k, label: kindTitle(full, k), count: both ? idsOnSide(full, k, want).length : (full.catalog[k] || []).length,
+      href: hrefTo(kindListPath(k, both ? want : undefined)),
+    })),
+  })).filter(g => g.kinds.length);
+  return { standard: groupsOf("standard"), meta: groupsOf("meta") };
+});
+const railKind = computed(() => {
+  const current = route.value;
+  if (current.mode === "catalog") return current.kind;
+  if (current.mode === "entity") return sides.value.kinds[current.id ?? ""];
+  return undefined;
+});
 const portal = computed(() => data.value.portal || "Seikika report");
 const showSummary = computed(() => !data.value.publicCatalog && (!data.value.sources || active.value === "overview"));
 const reportSources = computed(() => Object.entries(data.value.sources ?? {}).filter(([, source]) => !source.repository));
@@ -355,7 +389,8 @@ function selectTab(event: MouseEvent, tab: Tab) {
 }
 function arrow(event: KeyboardEvent) {
   const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
-  if (!keys.includes(event.key)) return;
+  // Only the tabs rove; the kinds list and its filter below them keep their own keys.
+  if (!keys.includes(event.key) || !(event.target instanceof HTMLElement) || event.target.getAttribute("role") !== "tab") return;
   const buttons = [...(navigation.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
   if (!buttons.length) return;
   event.preventDefault();
@@ -497,13 +532,18 @@ onUnmounted(() => {
         <div ref="navigation" class="modes" @keydown="arrow" @scroll="scrollTabs">
           <div v-for="group in tabGroups" :key="group.label" class="sk-rail-group" :data-role="group.label === 'Meta-standards' ? 'meta' : undefined">
             <p v-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading"><svg v-if="group.label === 'Meta-standards'" class="rail-role" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect v-bind="ROLE_ICON.meta[0].attrs" /><path v-bind="ROLE_ICON.meta[1].attrs" /></svg>{{ group.label }}</p>
-            <div role="tablist" aria-orientation="vertical" :aria-label="group.label === 'Report' ? 'Report views' : group.label">
-              <button v-for="tab in group.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
-                :aria-selected="active === tab.id" aria-controls="report-body"
-                :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab)">
-                <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
-              </button>
-            </div>
+            <template v-for="(segment, si) in segments(group.tabs)" :key="si">
+              <div v-if="segment.tabs.length" role="tablist" aria-orientation="vertical" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
+                <button v-for="tab in segment.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
+                  :aria-selected="active === tab.id" aria-controls="report-body"
+                  :tabindex="active === tab.id || (!active && tab.id === tabs[0]?.id) ? 0 : -1" @click="selectTab($event, tab)">
+                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
+                </button>
+              </div>
+              <RailKinds v-if="segment.kinds" :groups="railKinds[segment.kinds]" :current="railKind"
+                :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')"
+                :storage-key="'seikika.rail.kinds.v1:' + segment.kinds" :label="segment.kinds === 'meta' ? 'Meta-catalog kinds' : 'Catalog kinds'" />
+            </template>
           </div>
         </div>
         <div v-if="federation.sources" class="report-scope">

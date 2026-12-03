@@ -8,6 +8,13 @@ kinds:
       An example or experiment write-up that agents copy: its title, the
       commands it names, its links and the design it cites.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - {field: lines, unit: lines}
+        - {field: commandLines, label: Command lines}
+        - {field: citesDesign, label: Cites a design}
+        - {field: missingFiles, label: Missing files}
     fields:
       path: {type: string}
       title: {type: string}
