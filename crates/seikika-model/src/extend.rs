@@ -38,6 +38,9 @@ pub struct Conflict {
     pub message: String,
 }
 
+/// Names an extension may not take as its namespace: `entity.id` is the entity's own key.
+pub const RESERVED: &[&str] = &["id"];
+
 /// Separator between an extension's namespace and its field names in the folded kind.
 pub const SEPARATOR: char = '.';
 
@@ -103,6 +106,7 @@ pub fn fold(doc: &mut Value) -> Vec<Conflict> {
         let kind = &mut doc["kinds"][ki];
         let added = add_fields(kind, &ext, &mut conflicts);
         let labels = add_rules(kind, &ext);
+        check_sources(&ext, &labels, &mut conflicts);
         add_sources(kind, &ext, &added, labels);
     }
     conflicts
@@ -131,6 +135,16 @@ fn target(doc: &Value, ext: &Ext, claimed: &Claims) -> Result<usize, Conflict> {
                 ),
             )
         })?;
+    if RESERVED.contains(&ns) {
+        return Err(ext.conflict(
+            "extension.reserved",
+            "namespace",
+            format!(
+                "namespace {ns} is reserved: entity.{ns} already means something in CEL. Choose \
+                 another namespace"
+            ),
+        ));
+    }
     let kind = &kinds[ki];
     let kind_owner = owner_label(str_at(kind, "owner"));
     if kind.get("extensible").and_then(Value::as_bool) == Some(false) {
@@ -252,6 +266,70 @@ fn add_rules(kind: &mut Value, ext: &Ext) -> Vec<Value> {
         }
     }
     labels
+}
+
+/// An extension's `sources` must name fields it declares, and sources its own map rules produce
+/// (or `native`). Otherwise the precedence is silently ignored, or points at a connector whose
+/// rules never set the extension's fields, so the field would stay empty.
+fn check_sources(ext: &Ext, labels: &[Value], conflicts: &mut Vec<Conflict>) {
+    let Some(own) = ext.value.get("sources") else {
+        return;
+    };
+    let declared = ext.value.get("fields").and_then(Value::as_object);
+    if let Some(default) = own.get("default") {
+        check_provided(ext, labels, "sources/default", default, conflicts);
+    }
+    for (field, list) in own
+        .get("fields")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        if declared.is_none_or(|d| !d.contains_key(field)) {
+            let names = declared.map_or_else(String::new, |d| {
+                d.keys().cloned().collect::<Vec<_>>().join(", ")
+            });
+            conflicts.push(ext.conflict(
+                "extension.sources-field",
+                &format!("sources/fields/{field}"),
+                format!(
+                    "sources for {field}, which the {} extension doesn't declare (declared: {names})",
+                    ext.ns
+                ),
+            ));
+        } else {
+            check_provided(
+                ext,
+                labels,
+                &format!("sources/fields/{field}"),
+                list,
+                conflicts,
+            );
+        }
+    }
+}
+
+/// Each source in `list` must be `native` or read by one of the extension's own map rules.
+fn check_provided(ext: &Ext, labels: &[Value], at: &str, list: &Value, out: &mut Vec<Conflict>) {
+    for source in list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if source == "native" || labels.iter().any(|l| l.as_str() == Some(source)) {
+            continue;
+        }
+        out.push(ext.conflict(
+            "extension.source",
+            at,
+            format!(
+                "source {source} is read by none of the {} extension's map rules, so its fields \
+                 would stay empty; name a source its rules provide, or native",
+                ext.ns
+            ),
+        ));
+    }
 }
 
 /// Set each added field's precedence: the extension's own `sources`, else its map rules in order,

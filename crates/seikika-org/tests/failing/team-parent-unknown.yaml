@@ -1,0 +1,4 @@
+why: >-
+  A team reporting to a team that doesn't exist.
+patch: {/teams/3/parent: ghost}
+expect: [issue error team.unknown]

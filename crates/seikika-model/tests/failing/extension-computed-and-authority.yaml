@@ -1,0 +1,13 @@
+why: >-
+  A field can't be both computed and authority-backed.
+patch:
+  /kindExtensions/0/fields/x:
+    type: string
+    computed: "'a'"
+    authority:
+      type: codeowners
+      claim: a
+      rules: b
+      path: c
+      teamField: Group.x
+expect: [schema /kindExtensions/0/fields/x]

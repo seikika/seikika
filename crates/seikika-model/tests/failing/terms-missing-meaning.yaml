@@ -1,0 +1,4 @@
+why: >-
+  A declaration says what the word means.
+patch: {/federation/terms/Service: {steward: group:catalog}}
+expect: [schema /federation/terms/Service]

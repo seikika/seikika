@@ -1,0 +1,4 @@
+why: >-
+  `collision` is a state the analysis reports, not something to declare.
+patch: {/federation/terms/Service/meaning: collision}
+expect: [schema /federation/terms/Service/meaning]

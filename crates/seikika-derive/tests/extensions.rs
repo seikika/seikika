@@ -192,3 +192,106 @@ fn an_extension_reading_the_identity_connector_still_creates_nothing() {
         "an extension created an entity"
     );
 }
+
+fn codes(d: &seikika_derive::Derived) -> Vec<&'static str> {
+    d.diagnostics.iter().map(|x| x.code).collect()
+}
+
+#[test]
+fn a_set_key_the_kind_does_not_declare_is_reported_once_per_rule() {
+    let mut doc: Value = serde_norway::from_str(PORTAL).unwrap();
+    doc["kindExtensions"][0]["map"][0]["set"] =
+        json!("{'coverge': record.coverage, 'signed': record.signed}");
+    let (m, errors) = validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:#?}");
+    let inputs = InputSnapshot {
+        version: 1,
+        records: vec![
+            record(
+                "ci",
+                "pipeline",
+                "1",
+                json!({"service": "a", "coverage": 0.9, "signed": true}),
+            ),
+            record(
+                "ci",
+                "pipeline",
+                "2",
+                json!({"service": "b", "coverage": 0.9, "signed": true}),
+            ),
+            record("inv", "service", "1", json!({"name": "a"})),
+            record("inv", "service", "2", json!({"name": "b"})),
+        ],
+        native: vec![],
+    };
+    let d = FullRecompute.recompute(&m.unwrap(), &inputs);
+    assert_eq!(
+        codes(&d)
+            .iter()
+            .filter(|c| **c == "map.unknown-field")
+            .count(),
+        1
+    );
+    let note = d
+        .diagnostics
+        .iter()
+        .find(|x| x.code == "map.unknown-field")
+        .unwrap();
+    assert!(
+        note.message.contains("ci.coverge") && note.message.contains("Service"),
+        "{}",
+        note.message
+    );
+    // The misspelt value is dropped; the declared one still lands.
+    let ci = &d.entities["service:a"].fields["ci"];
+    assert_eq!(ci["signed"], json!(true));
+    assert!(
+        ci.get("coverage").is_none() && ci.get("coverge").is_none(),
+        "{ci}"
+    );
+}
+
+#[test]
+fn an_extension_rule_whose_ids_match_nothing_is_reported() {
+    let mut doc: Value = serde_norway::from_str(PORTAL).unwrap();
+    doc["kindExtensions"][0]["map"][0]["id"] = json!("'servce:' + record.service");
+    let (m, errors) = validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:#?}");
+    let inputs = InputSnapshot {
+        version: 1,
+        records: vec![
+            record(
+                "ci",
+                "pipeline",
+                "1",
+                json!({"service": "a", "coverage": 0.9, "signed": true}),
+            ),
+            record("inv", "service", "1", json!({"name": "a"})),
+        ],
+        native: vec![],
+    };
+    let d = FullRecompute.recompute(&m.unwrap(), &inputs);
+    assert_eq!(codes(&d), ["map.no-match"]);
+    // A rule that matches at least one entity is fine, even if others are orphans.
+    let (m, _) = validate_manifest(&serde_norway::from_str(PORTAL).unwrap(), "seikika.yaml");
+    let inputs = InputSnapshot {
+        version: 1,
+        records: vec![
+            record(
+                "ci",
+                "pipeline",
+                "1",
+                json!({"service": "a", "coverage": 0.9, "signed": true}),
+            ),
+            record(
+                "ci",
+                "pipeline",
+                "2",
+                json!({"service": "ghost", "coverage": 0.9, "signed": true}),
+            ),
+            record("inv", "service", "1", json!({"name": "a"})),
+        ],
+        native: vec![],
+    };
+    assert!(codes(&FullRecompute.recompute(&m.unwrap(), &inputs)).is_empty());
+}

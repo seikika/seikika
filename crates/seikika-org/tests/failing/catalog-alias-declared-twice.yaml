@@ -1,0 +1,15 @@
+why: >-
+  The same alias twice: a source entity has one alias.
+patch:
+  /portals/root/aliases:
+    - source: squad
+      kind: Service
+      from: service:org/squad-web
+      to: service:org/squad-web
+    - source: squad
+      kind: Service
+      from: service:org/squad-web
+      to: service:org/squad-web
+expect:
+  - portal root schema /federation/catalogAliases
+  - view root error alias.to Service

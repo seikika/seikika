@@ -267,3 +267,7 @@ assert:
       views.company.scores.filter(s, s.scorecard == 'security-baseline').all(s,
         !('service:acme/consumer/payments/settlement-api' in s.results) ||
         s.results['service:acme/consumer/payments/settlement-api'] == 'none')
+  - name: a portal scoped away from an extension's records says so
+    expect: >-
+      portals.payments.deriveDiagnostics.exists(d, d.code == 'map.no-match')
+      && !('map.no-match' in portals.company.deriveDiagnostics.map(d, d.code))

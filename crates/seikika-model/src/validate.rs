@@ -1243,6 +1243,24 @@ impl Checker {
         for (ptr, expr) in options {
             self.cel_one(ptr, &expr, Site::Options);
         }
+        self.entity_reads(m);
+    }
+
+    /// A scorecard rule or computed field can only read what its kind declares. A read of an
+    /// undeclared field is `no such key` when evaluated, or silently false under `has()`, so a
+    /// typo (`ci.covrage`) or an extension nobody included never reports itself.
+    fn entity_reads(&mut self, m: &Manifest) {
+        for (ptr, expr, kind) in entity_expressions(m) {
+            let Some(k) = m.kinds.iter().find(|k| k.name == kind) else {
+                continue;
+            };
+            let Ok(analysis) = seikika_expr::analysis::analyse(expr) else {
+                continue;
+            };
+            for message in undeclared_reads(k, &analysis) {
+                self.push("cel.field", ptr.clone(), message);
+            }
+        }
     }
 
     fn cel_one(&mut self, ptr: String, expr: &str, site: Site) {
@@ -1255,6 +1273,68 @@ impl Checker {
             self.push(code, ptr, issue.to_string());
         }
     }
+}
+
+/// Every expression that reads `entity`, with where it is and the kind it reads.
+fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
+    let mut reads: Vec<(String, &str, &str)> = Vec::new();
+    for (ki, k) in m.kinds.iter().enumerate() {
+        for (fname, f) in &k.fields {
+            if let Some(e) = &f.computed {
+                reads.push((format!("/kinds/{ki}/fields/{fname}/computed"), e, &k.name));
+            }
+        }
+    }
+    for (si, s) in m.scorecards.iter().enumerate() {
+        if let Some(e) = &s.applies_to {
+            reads.push((format!("/scorecards/{si}/appliesTo"), e, &s.kind));
+        }
+        for (ri, r) in s.rules.iter().enumerate() {
+            let at = |name: &str| format!("/scorecards/{si}/rules/{ri}/{name}");
+            reads.push((at("check"), &r.check, &s.kind));
+            for (name, e) in [
+                ("evidence", &r.evidence),
+                ("measure", &r.measure),
+                ("value", &r.value),
+            ] {
+                if let Some(e) = e {
+                    reads.push((at(name), e, &s.kind));
+                }
+            }
+        }
+    }
+    reads
+}
+
+/// What an expression reads that `kind` doesn't declare: fields, and extension fields.
+fn undeclared_reads(
+    kind: &crate::manifest::Kind,
+    a: &seikika_expr::analysis::Analysis,
+) -> Vec<String> {
+    let namespace = |ns: &str| {
+        kind.fields
+            .values()
+            .any(|f| f.namespace.as_deref() == Some(ns))
+    };
+    let declared = |name: &str| name == "id" || kind.fields.contains_key(name) || namespace(name);
+    let mut out: Vec<String> = a
+        .fields
+        .iter()
+        .filter(|f| !declared(f))
+        .map(|f| {
+            format!(
+                "reads entity.{f}, but kind {} declares no field or extension namespace {f}",
+                kind.name
+            )
+        })
+        .collect();
+    out.extend(
+        a.entity_paths
+            .iter()
+            .filter(|(ns, field)| namespace(ns) && !kind.fields.contains_key(&format!("{ns}.{field}")))
+            .map(|(ns, field)| format!("reads entity.{ns}.{field}, but the {ns} extension of {} declares no field {field}", kind.name)),
+    );
+    out
 }
 
 fn collect_enum_from(node: &Value, ptr: &str, out: &mut Vec<(String, String)>) {

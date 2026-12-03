@@ -1,5 +1,7 @@
 //! `seikika test` output points at what to edit (#314): a failing expectation names its test
 //! file, a missing score says why, and a failing computed field names the file that declares it.
+//! The computed field reads `linePercent`, which is declared but no record sets, so it fails when
+//! evaluated; reading an undeclared field is rejected earlier, by `seikika validate` (`cel.field`).
 
 use std::path::Path;
 use std::process::Command;
@@ -29,6 +31,7 @@ const STANDARD: &str = r#"kinds:
     identityFrom: [connector:things]
     fields:
       name: {type: string}
+      linePercent: {type: number}
       covered: {type: boolean, computed: "entity.linePercent >= 80"}
     sources: {default: [connector:things]}
     map: [{from: things/thing, id: "'thing:' + record.name", set: "{'name': record.name}"}]

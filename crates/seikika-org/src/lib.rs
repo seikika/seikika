@@ -6,7 +6,9 @@
 //! `seikika-org-wasm` for the browser playground, and in the export that writes a scenario out as
 //! real portal directories for the full CLI.
 
+pub mod corpus;
 pub mod export;
+pub mod issues;
 pub mod scenario;
 pub mod squads;
 
@@ -14,7 +16,7 @@ use scenario::{Package, PortalSpec, Scenario};
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_expr::{Expr, ExprValue};
 use seikika_model::Manifest;
-use seikika_model::vocabulary::{Participant, TermDecl, Vocabulary, analyse};
+use seikika_model::vocabulary::{Finding, Participant, Severity, TermDecl, Vocabulary, compose};
 use seikika_store::{InputSnapshot, Record};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +58,11 @@ pub struct Contribution {
 pub fn evaluate_text(text: &str) -> Value {
     match Scenario::parse(text) {
         Ok(s) => evaluate(&s),
-        Err(e) => json!({"ok": false, "scenarioErrors": [format!("scenario: {e}")]}),
+        Err(e) => {
+            let message = format!("scenario: {e}");
+            json!({"ok": false, "scenarioErrors": [message],
+                   "issues": [{"severity": "error", "code": "scenario.parse", "message": message}]})
+        }
     }
 }
 
@@ -92,47 +98,6 @@ pub fn source_path(s: &Scenario, ancestor: &str, key: &str) -> Option<String> {
     }
     path.reverse();
     Some(path.join("/"))
-}
-
-fn check_structure(s: &Scenario) -> Vec<String> {
-    let mut errors = Vec::new();
-    let teams: BTreeSet<&str> = s.teams.iter().map(|t| t.id.as_str()).collect();
-    for t in &s.teams {
-        for other in t
-            .parent
-            .iter()
-            .chain(t.interactions.iter().map(|i| &i.with))
-        {
-            if !teams.contains(other.as_str()) {
-                errors.push(format!("team {}: unknown team {other}", t.id));
-            }
-        }
-    }
-    for (k, p) in &s.packages {
-        if !teams.contains(p.owner.as_str()) {
-            errors.push(format!("package {k}: unknown owner team {}", p.owner));
-        }
-    }
-    for (k, p) in &s.portals {
-        if !teams.contains(p.owner.as_str()) {
-            errors.push(format!("portal {k}: unknown owner team {}", p.owner));
-        }
-        if let Some(parent) = &p.parent
-            && !s.portals.contains_key(parent)
-        {
-            errors.push(format!("portal {k}: unknown parent portal {parent}"));
-        }
-        for i in &p.include {
-            if !s.packages.contains_key(i) {
-                errors.push(format!("portal {k}: unknown package {i}"));
-            }
-        }
-    }
-    let ordered = tree_order(s);
-    for k in s.portals.keys().filter(|k| !ordered.contains(k)) {
-        errors.push(format!("portal {k}: its parents form a cycle"));
-    }
-    errors
 }
 
 /// Give every kind, extension and scorecard without an owner the owning team.
@@ -245,10 +210,9 @@ pub fn document(s: &Scenario, key: &str, spec: &PortalSpec) -> (Value, Vec<Strin
     (doc, errors)
 }
 
-/// The records a portal reads: world records of the connectors it declares, plus its own.
-pub fn inputs(s: &Scenario, spec: &PortalSpec, doc: &Value) -> InputSnapshot {
-    let declared: BTreeSet<String> = doc
-        .get("connectors")
+/// `<connector>/<record kind>` for every record a manifest document's connectors declare.
+pub fn declared_records(doc: &Value) -> BTreeSet<String> {
+    doc.get("connectors")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
@@ -266,7 +230,12 @@ pub fn inputs(s: &Scenario, spec: &PortalSpec, doc: &Value) -> InputSnapshot {
                 .map(move |r| format!("{name}/{r}"))
                 .collect::<Vec<_>>()
         })
-        .collect();
+        .collect()
+}
+
+/// The records a portal reads: world records of the connectors it declares, plus its own.
+pub fn inputs(s: &Scenario, spec: &PortalSpec, doc: &Value) -> InputSnapshot {
+    let declared = declared_records(doc);
     let scopes: BTreeMap<&str, Result<Expr, String>> = spec
         .scope
         .iter()
@@ -339,10 +308,38 @@ pub fn build(s: &Scenario, key: &str) -> Built {
             scorecards: names(&p.manifest, "scorecards", "name"),
         })
         .collect();
+    let declared = declared_records(&document);
+    let connectors: BTreeSet<&str> = declared
+        .iter()
+        .filter_map(|r| r.split_once('/'))
+        .map(|(c, _)| c)
+        .collect();
     for (connector, e) in &spec.scope {
-        if let Err(message) = Expr::compile(e) {
-            diagnostics.push(json!({"code": "scenario.scope", "path": format!("/scope/{connector}"), "message": message}));
+        if !connectors.contains(connector.as_str()) {
+            diagnostics.push(json!({"code": "scenario.scope-connector", "path": format!("/scope/{connector}"),
+                "message": format!("scope names connector {connector}, which this portal doesn't declare, so it filters nothing")}));
         }
+        match Expr::compile(e) {
+            Err(message) => diagnostics.push(json!({"code": "scenario.scope", "path": format!("/scope/{connector}"), "message": message})),
+            Ok(expr) => {
+                // A scope that fails on a record drops it silently, so an expression that errors
+                // (a misspelt field) would empty the portal without a word.
+                let failure = s
+                    .world
+                    .iter()
+                    .filter(|(k, _)| k.split_once('/').is_some_and(|(c, _)| c == connector))
+                    .flat_map(|(_, list)| list)
+                    .find_map(|r| expr.eval(&[("record", &ExprValue::from_json(r))]).err());
+                if let Some(message) = failure {
+                    diagnostics.push(json!({"code": "scenario.scope-error", "path": format!("/scope/{connector}"),
+                        "message": format!("scope fails on a record, which drops it: {message}")}));
+                }
+            }
+        }
+    }
+    for key in spec.fixtures.keys().filter(|k| !declared.contains(*k)) {
+        diagnostics.push(json!({"code": "scenario.fixture", "path": format!("/fixtures/{key}"),
+            "message": format!("fixture records for {key}, which none of this portal's connectors declare, are never read")}));
     }
     let inputs = inputs(s, spec, &document);
     let (manifest, errors) = if diagnostics.is_empty() {
@@ -575,8 +572,13 @@ impl<'a> Composer<'a> {
             .filter(|(p, _)| !p.is_empty())
             .filter_map(|(p, b)| s.portals.get(&b.key).map(|spec| (p.clone(), &spec.terms)))
             .collect();
-        let terms = seikika_model::vocabulary::inherit(&spec.terms, &below);
-        let vocabulary = analyse(&participants, &terms, spec.strict_terms);
+        let vocabulary = compose(
+            &participants,
+            &spec.terms,
+            &below,
+            spec.strict_terms,
+            spec.parent.is_some(),
+        );
         let aliases = spec
             .aliases
             .iter()
@@ -657,8 +659,10 @@ impl<'a> Composer<'a> {
                 );
                 slot["fields"] = fields.into();
                 slot["provenance"] = provenance.into();
+                let term = self.place(source, &e.kind).0;
                 conflicts.extend(local.into_iter().map(|mut c| {
                     c["entity"] = id.clone().into();
+                    c["term"] = term.clone().into();
                     c
                 }));
             }
@@ -705,6 +709,64 @@ impl<'a> Composer<'a> {
         scores
     }
 
+    /// Catalog aliases that point at nothing: an unknown source, a record the source doesn't
+    /// have, a target the parent doesn't have, or two kinds that differ.
+    fn alias_findings(&self, aliases: &[scenario::Alias]) -> Vec<Finding> {
+        let mut out = Vec::new();
+        let target = self
+            .members
+            .iter()
+            .find(|(p, _)| p.is_empty())
+            .and_then(|(_, b)| b.derived.as_ref());
+        for a in aliases {
+            let finding = |code, message: String| Finding {
+                severity: Severity::Error,
+                code,
+                term: a.kind.clone(),
+                sources: vec![a.source.clone()],
+                message,
+            };
+            let from = self
+                .members
+                .iter()
+                .find(|(p, _)| *p == a.source)
+                .map(|(_, b)| b);
+            let Some(from) = from else {
+                out.push(finding(
+                    "alias.source",
+                    format!("no portal at {} below this one", a.source),
+                ));
+                continue;
+            };
+            match from.derived.as_ref().and_then(|d| d.entities.get(&a.from)) {
+                None => out.push(finding(
+                    "alias.from",
+                    format!("{} has no entity {}", a.source, a.from),
+                )),
+                Some(e) if e.kind != a.kind => out.push(finding(
+                    "alias.kind",
+                    format!(
+                        "{} is a {} in {}, not a {}",
+                        a.from, e.kind, a.source, a.kind
+                    ),
+                )),
+                Some(_) => {}
+            }
+            match target.and_then(|d| d.entities.get(&a.to)) {
+                None => out.push(finding(
+                    "alias.to",
+                    format!("this portal has no entity {}", a.to),
+                )),
+                Some(e) if e.kind != a.kind => out.push(finding(
+                    "alias.kind",
+                    format!("{} is a {} here, not a {}", a.to, e.kind, a.kind),
+                )),
+                Some(_) => {}
+            }
+        }
+        out
+    }
+
     fn terms(&self) -> Map<String, Value> {
         self.vocabulary
             .terms
@@ -717,6 +779,30 @@ impl<'a> Composer<'a> {
     }
 }
 
+/// One warning per field two sources gave different values for one entity: the first is kept.
+fn conflict_findings(conflicts: &[Value]) -> Vec<Finding> {
+    conflicts
+        .iter()
+        .map(|c| {
+            let text = |k: &str| c[k].as_str().unwrap_or_default().to_owned();
+            Finding {
+                severity: Severity::Warning,
+                code: "entity.conflict",
+                term: text("term"),
+                sources: vec![text("kept"), text("dropped")],
+                message: format!(
+                    "{} has different values for {} in {} and {}; {}'s is kept",
+                    text("entity"),
+                    text("field"),
+                    text("kept"),
+                    text("dropped"),
+                    text("kept")
+                ),
+            }
+        })
+        .collect()
+}
+
 /// The federated view a portal with children composes from itself and the portals below it.
 fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
     let c = Composer::new(s, key, built);
@@ -727,12 +813,16 @@ fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
         .filter(|(_, b)| b.manifest.is_none())
         .map(|(p, _)| p)
         .collect();
+    let mut findings = c.vocabulary.findings.clone();
+    findings.extend(c.alias_findings(&s.portals[key].aliases));
+    findings.extend(conflict_findings(&conflicts));
+    findings.sort_by(|a, b| (a.severity, &a.term, a.code).cmp(&(b.severity, &b.term, b.code)));
     json!({
         "portal": key,
         "sources": c.members.iter().map(|(p, _)| label(p)).collect::<Vec<_>>(),
         "invalidSources": invalid,
         "terms": c.terms(),
-        "findings": c.vocabulary.findings,
+        "findings": findings,
         "catalog": catalog,
         "conflicts": conflicts,
         "scores": c.scores(),
@@ -743,24 +833,39 @@ fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
 /// `squads.count` above one, run it with that many squads and check the invariants that hold
 /// for any number instead of the scenario's own assertions.
 pub fn evaluate(s: &Scenario) -> Value {
-    let Some(sq) = s.squads.as_ref().filter(|q| q.count > 1) else {
-        return evaluate_one(s);
+    let issues = issues::structure(s);
+    if issues.iter().any(|i| i.severity == issues::Severity::Error) {
+        let errors: Vec<&str> = issues
+            .iter()
+            .filter(|i| i.severity == issues::Severity::Error)
+            .map(|i| i.message.as_str())
+            .collect();
+        return json!({"ok": false, "name": s.name, "scenarioErrors": errors, "issues": issues});
+    }
+    let mut out = match s.squads.as_ref().filter(|q| q.count > 1) {
+        None => evaluate_one(s),
+        Some(sq) => {
+            let n = sq.count.min(squads::MAX);
+            let base = evaluate_one(&squads::scale(s, 1));
+            let mut scaled = evaluate_one(&squads::scale(s, n));
+            let checks = squads::checks(&base, &scaled, sq, n);
+            scaled["squads"]["count"] = n.into();
+            scaled["ok"] = checks.iter().all(|c| c["passed"] == true).into();
+            scaled["assertions"] = checks.into();
+            scaled["issues"] = base["issues"].clone();
+            scaled
+        }
     };
-    let n = sq.count.min(squads::MAX);
-    let base = evaluate_one(&squads::scale(s, 1));
-    let mut scaled = evaluate_one(&squads::scale(s, n));
-    let checks = squads::checks(&base, &scaled, sq, n);
-    scaled["squads"]["count"] = n.into();
-    scaled["ok"] = checks.iter().all(|c| c["passed"] == true).into();
-    scaled["assertions"] = checks.into();
-    scaled
+    let mut all = serde_json::to_value(&issues)
+        .ok()
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    all.extend(out["issues"].as_array().cloned().unwrap_or_default());
+    out["issues"] = all.into();
+    out
 }
 
 fn evaluate_one(s: &Scenario) -> Value {
-    let structure = check_structure(s);
-    if !structure.is_empty() {
-        return json!({"ok": false, "name": s.name, "scenarioErrors": structure});
-    }
     let order = tree_order(s);
     let built: BTreeMap<String, Built> = order.iter().map(|k| (k.clone(), build(s, k))).collect();
     let portals: Map<String, Value> = order
@@ -803,6 +908,11 @@ fn evaluate_one(s: &Scenario) -> Value {
         "references": s.references, "teams": teams, "teamOrder": s.teams.iter().map(|t| &t.id).collect::<Vec<_>>(),
         "packages": packages, "order": order, "portals": portals, "views": views,
     });
+    let declared: BTreeSet<String> = built
+        .values()
+        .flat_map(|b| declared_records(&b.document))
+        .collect();
+    out["issues"] = serde_json::to_value(issues::unread_world(s, &declared)).unwrap_or_default();
     let assertions = assert_all(s, &out);
     let ok = assertions.iter().all(|a| a["passed"] == true);
     out["assertions"] = assertions.into();

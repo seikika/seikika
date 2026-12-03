@@ -1,0 +1,4 @@
+why: >-
+  Portals whose parents form a loop.
+patch: {/portals/platform/parent: squad, /portals/squad/parent: platform}
+expect: [issue error portal.cycle]

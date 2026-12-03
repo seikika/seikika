@@ -1,0 +1,19 @@
+why: >-
+  One portal runs ci 2.0 with a new field while the others stay on 1.0: a
+  note naming who is behind, not an error.
+patch:
+  /packages/ci2:
+    name: ci
+    owner: platform
+    version: 2.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          fields: {coverage: {type: number}, signed: {type: boolean}}
+          map:
+          - from: ci/pipeline
+            id: "'service:' + record.project"
+            set: "{'coverage': record.coverage, 'signed': true}"
+  /portals/squad/include: [catalog, ci2]
+expect: [view root info namespace.skew Service]

@@ -1,0 +1,6 @@
+why: >-
+  Not shared or distinct.
+patch: {/portals/root/terms/Service/meaning: both}
+expect:
+  - portal root schema /federation/terms/Service/meaning
+  - view root error term.meaning Service
