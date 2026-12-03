@@ -36,6 +36,11 @@ export function kindDescription(D: ReportData, k) {
 }
 
 // "15 action dependencies", "26 SDLC stages": a count of a kind, in running text.
+/** A kind's plural noun in running text: "crates", "OpenSSF checks", "dependencies". */
+export function kindNoun(D: ReportData, k: string) {
+  return kindCount(D, k, 2).replace(/^2 /, "");
+}
+
 export function kindCount(D: ReportData, k, n) {
   var t = kindTitle(D, k);
   if (!/^(?:[A-Z]{2,}|OpenSSF|GitHub|(?:Go|Python|Rust|Cargo|TypeScript|JavaScript)\b)/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);

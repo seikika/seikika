@@ -222,7 +222,7 @@ Pass a `level`, such as `bronze` or `gold`, to display it using the theme's leve
 
 ### `@seikika/ui/components/DataValue.vue`
 
-Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text.
+Pass a `value` from a catalog field. The component shows nullish values as a dash, array items separated by commas, and objects as JSON. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. `limit` (default 12) shows that many array items and a button for the rest.
 
 ### `@seikika/ui/components/CascadeSelect.vue`
 
@@ -242,17 +242,29 @@ One column of the cascade select, plus the next column when a branch is highligh
 
 Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
 
-`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `initialSort` is applied once; later header clicks replace it. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. Pass `none` when the list should grow with the page instead of scrolling inside the card. The grid mounts only the rows near that scrollport. The column menu adds, hides, reorders, pins, and groups columns. Header grips reorder with the pointer or the left and right arrow keys. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
+`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `initialSort` is applied once; later header clicks replace it. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. Pass `none` when the list should grow with the page instead of scrolling inside the card. The grid mounts only the rows near that scrollport. The **Columns** list shows, hides, reorders, pins, and groups columns. Dragging a header reorders with the pointer; each header's column menu moves it left or right from the keyboard. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
 
 `sortValue` compares a column when the displayed text would sort in the wrong order, such as a formatted date or a level name. Missing sort values sort last. `sortDescFirst` makes the first header click descending. `presentation` is `text`, `level`, or `status`. A level cell uses `LevelBadge`. A status cell uses the theme's tinted word and reads `status` for the key (`pass`, `fail`, `unsure`, `unknown`, or `recorded`). `time` supplies the `datetime` attribute while the cell still shows `value`. `leafNoun` is the plural word in the status line when grouping changes the row count. It defaults to `entities`.
+
+Each header has a column menu: sort ascending or descending, clear the sort, filter on the column, group or ungroup by it, move it left or right among the visible columns, pin it, and hide it. `sorting`, `filters`, and `match` are v-model props: the current sort, the filter conditions, and whether rows must match `all` or `any` of them. The component emits `update:sorting`, `update:filters`, and `update:match`. Set `type` (`text`, `number`, `boolean`, or `level`) so the filter offers the right comparisons. Set `levels` to order a level column from lowest to highest, `filterValue` when the filter should read something other than `value`, and `filterable: false` to leave a column out of the filter. A `sum-series` column cannot be grouped or filtered.
+
+### `@seikika/ui/components/GridColumnMenu.vue`
+
+The per-column menu `DataGrid` renders in each header. Pass `header`, `sort` (`false`, `asc`, or `desc`), `canSort`, `canGroup`, `grouped`, `canFilter`, `filtered`, `pinned`, `first`, `last`, and `canHide`. It emits `command` with a `ColumnCommand`: `sort-asc`, `sort-desc`, `sort-clear`, `filter`, `group`, `ungroup`, `left`, `right`, `pin`, `unpin`, or `hide`. The trigger's accessible name is "Column options for" the header. It is an Ark UI menu, so it is keyboard-operable.
+
+### `@seikika/ui/components/GridFilterBuilder.vue`
+
+The condition builder behind the grid's **Filter** button. Pass `columns` and `rows`, and bind `filters` and `match` with v-model. Each condition is a column, a comparison that fits the column's `type`, and a value. When a column has few distinct values, the value is a select of them. Otherwise it is a text input. A condition without a value yet matches every row. The exposed `add(column?)` appends a condition, optionally on one column.
 
 ### `@seikika/ui/data-grid`
 
 `DataGridColumn` is the column definition passed to `DataGrid`. `DataGridAggregate` is `count` or `sum-series`. `DataGridPresentation` is `text`, `level`, or `status`. `DataGridSort` is one entry in `initialSort`.
 
+`DataGridType` is the column's value type for filtering. `DataGridFilter` is one condition: a `column`, an `op` (`DataGridFilterOp`), and an optional `value`. `DataGridMatch` is `all` or `any`. `filterOps(type)` lists the comparisons for a type with their labels. `filterNeedsValue(op)` says whether a comparison takes a value. `matchesFilter(column, row, filter)` tests one row, and `filterRows(rows, columns, filters, match)` applies a whole filter. `filterChoices(rows, column, limit)` returns a column's distinct values (a level column's `levels`), or `undefined` for number and yes/no columns and when there are more than `limit`.
+
 ### `@seikika/ui/grid-view`
 
-`useGridView(storageKey, defaults)` keeps grouping, column order, visibility, and pinned columns for one browser storage key. The first render uses `defaults`. A saved layout replaces it after mount. `reset` restores `defaults`. `readGridView` and `writeGridView` are the storage helpers. Storage failures leave the current view usable.
+`useGridView(storageKey, defaults)` keeps grouping, column order, visibility, pinned columns, the filter, its `match`, and the sort for one browser storage key. Saved filters and sorts that no longer parse are dropped. The first render uses `defaults`. A saved layout replaces it after mount. `reset` restores `defaults`. `readGridView` and `writeGridView` are the storage helpers. Storage failures leave the current view usable.
 
 ### `@seikika/ui/components/RelationTable.vue`
 

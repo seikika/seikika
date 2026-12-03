@@ -48,7 +48,7 @@ const contracts = {
   "start-here--assessment-at-two-widths": async (page) => {
     for (const title of ["Wide viewport assessment", "Narrow viewport · up to 390px assessment"]) {
       const frame = page.frameLocator(`iframe[title="${title}"]`);
-      await frame.getByRole("heading", { name: "Criterion results" }).waitFor();
+      await frame.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
@@ -214,6 +214,30 @@ const contracts = {
     await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
   },
+  "pages-seikika-for-seikika--catalog-kind": async (page) => {
+    // Cards lead with the facts the kind's display features, under each crate's levels.
+    const card = page.locator(".kind-card").filter({ hasText: "seikika-cli" }).first();
+    await card.getByText("Code", { exact: true }).waitFor();
+    await card.getByText("Line coverage", { exact: true }).waitFor();
+    assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
+  },
+  "pages-seikika-for-seikika--catalog-kind-grid": async (page) => {
+    const grid = page.locator("#report-body");
+    await grid.getByRole("columnheader", { name: /Code/ }).first().waitFor();
+    // Each column has the common data-grid menu: sort, filter, group, move, pin, hide.
+    await grid.getByRole("button", { name: "Column options for Code" }).click();
+    for (const item of ["Sort ascending", "Sort descending", "Filter…", "Group by Code", "Move left", "Move right", "Pin to start", "Hide column"]) {
+      await page.getByRole("menuitem", { name: item }).waitFor();
+    }
+    await page.getByRole("menuitem", { name: "Filter…" }).click();
+    const op = grid.locator(".sk-filter select[data-op]").first();
+    await op.selectOption("gt");
+    await grid.locator(".sk-filter [data-value]").first().fill("5000");
+    const status = await grid.locator(".grid-count").innerText();
+    assert.match(status, /match the filter/, status);
+    const [shown, total] = status.match(/([\d,]+) of ([\d,]+) rows/).slice(1).map(n => Number(n.replaceAll(",", "")));
+    assert.ok(shown > 0 && shown < total, status);
+  },
   "pages-seikika-for-seikika--meta-catalog": async (page) => {
     const body = page.locator("#report-body");
     const navigate = path => page.evaluate(path => { location.hash = path; }, path);
@@ -226,7 +250,7 @@ const contracts = {
       ["Track", "supply chain", "track/ci-and-supply-chain", "CI and supply chain"],
       ["Scorecard", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor"],
       ["Rubric", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Rubric criteria"],
-      ["Assessment", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Criterion results"],
+      ["Assessment", "seikika-expr", "assessment/assessment%3Acrate-design%2Fcrate%3Aseikika-expr", "Verdict"],
       ["Action", "action:seikika/Review skill", "action/action%3Aseikika%2FReview%20skill", "Review skill"],
     ];
     const entityIds = {
@@ -313,13 +337,13 @@ const contracts = {
     await page.locator(".assessment-runs tr").filter({ hasText: "Historical review" }).getByText("Stale · same assessor").waitFor();
     const run = page.locator(".assessment-runs").getByRole("link", { name: "seikika-expr", exact: true });
     await run.click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     await page.goBack();
     await page.getByRole("searchbox", { name: "Search runs" }).waitFor();
     assert.equal(await page.getByRole("searchbox", { name: "Search runs" }).inputValue(), "seikika-expr");
     await run.click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
-    await page.getByRole("heading", { name: "Assessment quality scorecards" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
+    await page.getByRole("heading", { name: "Is this record well-formed?" }).waitFor();
     await page.getByText("4 of 4 criteria passed", { exact: true }).waitFor();
     await page.getByText("No current independent review", { exact: true }).waitFor();
     await page.getByText("Recorded verdict", { exact: false }).waitFor();
@@ -331,7 +355,7 @@ const contracts = {
     await page.getByRole("heading", { name: /Historical review of .*seikika-expr/ }).waitFor();
     await page.getByText("Recorded review verdict", { exact: true }).waitFor();
     await page.getByText("Stale · same assessor", { exact: true }).waitFor();
-    assert.equal(await page.locator(".assessment-result .assessment-verdict").getAttribute("data-verdict"), "recorded");
+    assert.equal(await page.locator(".assessment-verdict-line .assessment-verdict").getAttribute("data-verdict"), "recorded");
     await page.getByRole("link", { name: "Assessment quality rubric", exact: true }).click();
     await page.getByRole("heading", { name: "Rubric criteria" }).waitFor();
     assert.match(await page.getByRole("link", { name: "How assessments are reviewed" }).getAttribute("href"), /^https:/);
@@ -343,19 +367,19 @@ const contracts = {
     assert.equal(await page.getByRole("combobox", { name: "Rubric" }).inputValue(), "");
   },
   "pages-assessments--failed-review": async (page) => {
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     const failed = page.locator(".assessment-criteria details").filter({ has: page.locator('[data-verdict="fail"]') }).first();
     assert.equal(await failed.getAttribute("open"), "");
     await failed.getByText("Suggested change").waitFor();
-    await page.getByRole("heading", { name: "Assessment record and citations" }).waitFor();
+    await page.getByRole("heading", { name: "Evidence", exact: true }).waitFor();
     assert.equal(await page.locator(".assessment-summary").getAttribute("open"), "");
-    await page.getByText("Paths refer to the recorded snapshot; links come from criterion explanations.").waitFor();
-    await page.getByRole("link", { name: "Open reviewed assessment" }).click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByText("The record and the files it cites, as of the recorded snapshot; links come from criterion explanations.").waitFor();
+    await page.locator(".assessment-subject .assessment-subject-name a").click();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
   },
   "pages-assessments--no-evidence-references": async (page) => {
     await page.getByText("No record path, citations, or links were published for this assessment.").waitFor();
-    await page.getByRole("heading", { name: "Rubric guidance" }).waitFor();
+    await page.getByRole("list", { name: "Rubric guidance" }).waitFor();
   },
   "pages-assessments--missing-run": async (page) => {
     await page.getByRole("heading", { name: "Assessment page not found" }).waitFor();
@@ -370,8 +394,8 @@ const contracts = {
     const dateOnly = page.locator('.assessment-runs time[datetime="2026-11-27"]').first();
     assert.equal(await dateOnly.innerText(), "Nov 27, 2026");
     await first.getByRole("link").click();
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
-    assert.equal(await page.locator('.assessment-result time[datetime="2026-11-27T21:42:00+01:00"]').innerText(), "Nov 27, 2026, 20:42 UTC");
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
+    assert.equal(await page.locator('.assessment-meta time[datetime="2026-11-27T21:42:00+01:00"]').innerText(), "Nov 27, 2026, 20:42 UTC");
   },
   "pages-assessments--no-assessments": async (page) => {
     await page.getByRole("heading", { name: "No assessment runs yet" }).waitFor();
@@ -432,9 +456,13 @@ const contracts = {
     assert.match(await run.getAttribute("href"), /^#assessment\//);
   },
   "hosted-portal--assessment-run": async (page) => {
-    await page.getByRole("heading", { name: "Criterion results" }).waitFor();
+    await page.getByRole("heading", { name: /^(Review )?[Vv]erdict$/ }).waitFor();
     assert.match(await page.getByRole("link", { name: "Crate design rubric" }).getAttribute("href"), /^#rubric\//);
     assert.equal(await page.getByRole("link", { name: "Assessments are well-formed" }).getAttribute("href"), "#scorecard/meta-assessment");
+    // The subject leads the page and links to its catalog page, apart from the rubric and the record's meta-standards.
+    const subject = page.locator(".assessment-subject");
+    assert.match(await subject.locator(".assessment-subject-name a").getAttribute("href"), /^#entity\//);
+    await subject.getByRole("link", { name: /in the catalog/ }).waitFor();
   },
 };
 const VIEWS = [

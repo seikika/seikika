@@ -21,3 +21,16 @@ export interface CatalogRow {
   /** Rows with the same signature draw the same cells. */
   sig: string;
 }
+
+/** One entity of a kind, ready for a card or a grid row. */
+export interface KindRow {
+  id: string;
+  name: string;
+  href: string;
+  /** The display summary field, or "". */
+  summary: string;
+  fields: Record<string, unknown>;
+  cells: CatalogCell[];
+  /** Larger is further behind. */
+  rank: number;
+}

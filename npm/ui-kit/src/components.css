@@ -183,6 +183,38 @@ a.sk-stat:hover { border-color: var(--color-line-strong); color: var(--color-fg)
 }
 .sk-tooltip[data-state="open"] { animation: sk-fade-in var(--motion-duration-base) var(--motion-easing-standard); }
 
+/* ---------- Data grid: column menu (Ark menu) and filter builder ---------- */
+.sk-colmenu-trigger {
+  flex: none; display: inline-grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--color-subtle); cursor: pointer; opacity: .55;
+}
+.sk-colmenu-trigger svg { fill: currentColor; }
+th:is(:hover, :focus-within) .sk-colmenu-trigger, .sk-colmenu-trigger[data-state="open"], .sk-colmenu-trigger[data-active] { opacity: 1; }
+.sk-colmenu-trigger[data-active] { color: var(--color-accent); }
+.sk-colmenu-trigger:hover, .sk-colmenu-trigger[data-state="open"] { background: var(--color-card); border-color: var(--color-line); }
+[data-scope="menu"][data-part="positioner"] { z-index: var(--z-popover); }
+.sk-colmenu {
+  min-inline-size: 13rem; padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-md);
+  background: var(--color-card); color: var(--color-fg); box-shadow: var(--shadow-2); font-size: var(--font-size-sm); outline: none;
+}
+.sk-colmenu[data-state="open"] { animation: sk-fade-in var(--motion-duration-base) var(--motion-easing-standard); }
+.sk-colmenu [data-part="item"] { display: flex; align-items: center; gap: var(--space-2); padding: .35rem .6rem; border-radius: var(--radius-sm); cursor: pointer; }
+.sk-colmenu [data-part="item"][data-highlighted] { background: var(--color-tint); }
+.sk-colmenu [data-part="item"][data-disabled] { color: var(--color-subtle); cursor: default; }
+.sk-colmenu [data-part="item"][data-checked]::after { content: "✓"; margin-inline-start: auto; color: var(--color-accent); }
+.sk-colmenu-label { padding: .25rem .6rem; color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: .04em; }
+.sk-colmenu [data-part="separator"] { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--color-line); }
+.sk-filter { margin-block-end: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); font-size: var(--font-size-sm); }
+.sk-filter-match { margin: 0 0 var(--space-2); color: var(--color-muted); }
+.sk-filter-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.sk-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sk-filter-join { min-inline-size: 3.25rem; color: var(--color-muted); }
+.sk-filter :is(select, input) { font: inherit; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); padding: .2rem .4rem; min-block-size: 1.75rem; }
+.sk-filter input[data-value] { inline-size: 12rem; }
+.sk-filter button { font: inherit; color: var(--color-accent); background: transparent; border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: .15rem .5rem; cursor: pointer; }
+.sk-filter-remove { color: var(--color-muted) !important; }
+.sk-filter-actions { display: flex; gap: var(--space-2); margin: var(--space-2) 0 0; }
+
 /* ---------- App shell ---------- */
 .sk-shell { --_rail: var(--layout-sidebar); min-height: 100%; }
 .sk-shell-bar { position: relative; z-index: var(--z-sticky); background: var(--color-ink); color: var(--color-on-ink); }
@@ -261,3 +293,6 @@ a.sk-stat:hover { border-color: var(--color-line-strong); color: var(--color-fg)
   border: 3px double var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-meta-bg);
 }
 .sk-meta-banner p { margin: 0; }
+
+/* ---------- Data value: the rest of a long list ---------- */
+.sk-show-all { font: inherit; color: var(--color-accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }

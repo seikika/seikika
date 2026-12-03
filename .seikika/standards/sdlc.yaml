@@ -7,6 +7,13 @@ kinds:
       One SDLC layer: maintainer, package author, operator or user, with the
       stages it needs.
     identityFrom: [connector:workspace]
+    display:
+      summary: who
+      facts:
+        - stages
+        - {field: stagesNotBuilt, label: Stages not built}
+        - {field: stagesMissing, label: Stages missing}
+        - {field: missingPaths, label: Missing paths}
     fields:
       title: {type: string, description: The layer's name.}
       who: {type: string, description: Who works in this layer.}
@@ -40,6 +47,17 @@ kinds:
   - name: SdlcStage
     description: "One stage of an SDLC layer: what it is for, its exit criterion, the commands and checks that carry it out, and its open gaps."
     identityFrom: [connector:workspace]
+    display:
+      summary: intent
+      facts:
+        - status
+        - order
+        - gaps
+        - checks
+        - {field: notInCi, label: Checks not in CI}
+        - {field: reviewState, label: Quality review}
+        - {field: reviewFailing, label: Failed criteria}
+      groupBy: layer
     fields:
       layer: {type: string, description: The layer it belongs to.}
       name: {type: string, description: The stage's name.}

@@ -9,6 +9,15 @@ kinds:
       A first-party connector binary we ship: its docs, transport, the kinds
       it emits, its tests and where CI runs its conformance suite.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - transport
+        - tests
+        - {field: documentedKinds, label: Documented kinds}
+        - {field: conformanceMentions, label: Conformance mentions}
+        - {field: pushOnly, label: Push only}
+        - {field: publicGuide, label: Public guide}
+      groupBy: transport
     fields:
       path: {type: string}
       dir: {type: string}

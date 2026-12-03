@@ -1,0 +1,29 @@
+<script setup lang="ts">
+/**
+ * One entity as a card: its name and summary, a level for each scorecard that rates its kind, and the
+ * facts the kind features. A level that may not hold is drawn hollow, as everywhere.
+ */
+import LevelPill from "../components/LevelPill.vue";
+import { factText, fieldValue, type ShownField } from "../lib/kind-display";
+import type { CatalogReport } from "../types";
+import type { KindRow } from "./catalog-types";
+
+defineProps<{ data: CatalogReport; row: KindRow; facts: ShownField[] }>();
+</script>
+
+<template>
+  <article class="card kind-card">
+    <h3><a :href="row.href">{{ row.name }}</a></h3>
+    <code v-if="row.name !== row.id" class="kind-card-id">{{ row.id }}</code>
+    <p v-if="row.summary" class="kind-card-summary">{{ row.summary }}</p>
+    <ul v-if="row.cells.some(c => c.level)" class="kind-card-levels" aria-label="Levels">
+      <li v-for="c in row.cells.filter(cell => cell.level)" :key="c.name"><span class="kind-card-sc">{{ c.sc }}</span>
+        <LevelPill :level="c.level!" :unassessed="c.unassessed" :unrun="c.unrun" :quiet="true" /></li>
+    </ul>
+    <dl v-if="facts.length" class="kind-card-facts">
+      <div v-for="fact in facts" :key="fact.field" :title="fact.description">
+        <dt>{{ fact.label }}</dt><dd>{{ factText(fact, fieldValue(row.fields, fact.field)) }}</dd>
+      </div>
+    </dl>
+  </article>
+</template>

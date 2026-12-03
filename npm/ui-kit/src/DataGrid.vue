@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import {
   aggregationFn_count,
@@ -25,13 +25,16 @@ import {
   type Updater,
 } from "@tanstack/vue-table";
 import DataValue from "./DataValue.vue";
+import GridColumnMenu, { type ColumnCommand } from "./GridColumnMenu.vue";
+import GridFilterBuilder from "./GridFilterBuilder.vue";
 import LevelBadge from "./LevelBadge.vue";
-import { gridSort, type DataGridColumn, type DataGridSort } from "./data-grid";
+import { filterNeedsValue, filterRows, gridSort, type DataGridColumn, type DataGridFilter, type DataGridMatch, type DataGridSort } from "./data-grid";
 
 /**
- * Virtualized table for a catalog: grouped rows, column bands, and a saved
- * layout. Cells stay real table elements. Rows outside the scrollport are not
- * mounted.
+ * Virtualized table for a catalog: grouped rows, column bands, a filter
+ * builder, and a saved layout. Each column header has a menu to sort, filter,
+ * group, move, pin and hide it. Cells stay real table elements. Rows outside
+ * the scrollport are not mounted.
  */
 interface Props {
   /** Leaf columns, including those that start hidden. */
@@ -52,6 +55,12 @@ interface Props {
   pinned?: string[];
   /** Sort applied on the first render. Header clicks replace it. */
   initialSort?: DataGridSort[];
+  /** Current sort. Bind it with `v-model:sorting` to keep it; it then replaces `initialSort`. */
+  sorting?: DataGridSort[];
+  /** Filter conditions. Bind with `v-model:filters` to keep them. */
+  filters?: DataGridFilter[];
+  /** Whether a row must meet every filter condition or any of them. */
+  match?: DataGridMatch;
   /** Plural noun for the leaf total in the status line. */
   leafNoun?: string;
   /** Scrollport block size. Virtualization measures rows inside it. */
@@ -63,6 +72,9 @@ const props = withDefaults(defineProps<Props>(), {
   columnVisibility: () => ({}),
   pinned: () => [],
   initialSort: () => [],
+  sorting: undefined,
+  filters: () => [],
+  match: "all",
   leafNoun: "entities",
   height: "min(70vh, 32rem)",
 });
@@ -71,6 +83,9 @@ const emit = defineEmits<{
   "update:columnOrder": [value: string[]];
   "update:columnVisibility": [value: Record<string, boolean>];
   "update:pinned": [value: string[]];
+  "update:sorting": [value: DataGridSort[]];
+  "update:filters": [value: DataGridFilter[]];
+  "update:match": [value: DataGridMatch];
 }>();
 
 const features = tableFeatures({
@@ -115,8 +130,30 @@ const visibility = ref<Record<string, boolean>>({});
 const pinning = ref<string[]>([]);
 const grouping = ref<string[]>([]);
 const sorting = ref<{ id: string; desc: boolean }[]>(
-  props.initialSort.map(item => ({ id: item.id, desc: item.desc === true })),
+  (props.sorting ?? props.initialSort).map(item => ({ id: item.id, desc: item.desc === true })),
 );
+watch(() => props.sorting, value => {
+  if (value) sorting.value = value.map(item => ({ id: item.id, desc: item.desc === true }));
+});
+const filterState = ref<DataGridFilter[]>(props.filters.slice());
+const matchState = ref<DataGridMatch>(props.match);
+watch(() => props.filters, value => { filterState.value = value.slice(); });
+watch(() => props.match, value => { matchState.value = value; });
+const filtersOpen = ref(false);
+const builder = ref<{ add: (column?: string) => Promise<void>; focus: (index: number) => void } | null>(null);
+function setFilters(value: DataGridFilter[]) {
+  filterState.value = value;
+  emit("update:filters", value);
+}
+function setMatch(value: DataGridMatch) {
+  matchState.value = value;
+  emit("update:match", value);
+}
+const filterableColumns = computed(() => props.columns.filter(column => column.filterable !== false && column.aggregate !== "sum-series"));
+const filteredRows = computed(() => filterRows(props.rows, props.columns, filterState.value, matchState.value));
+const filterId = useId();
+// A condition still waiting for its value matches every row, so it does not count.
+const activeFilters = computed(() => filterState.value.filter(filter => props.columns.some(column => column.id === filter.column) && (!filterNeedsValue(filter.op) || (filter.value ?? "").trim() !== "")).length);
 function leafNoun(count: number) {
   const plural = props.leafNoun;
   if (count === 1) {
@@ -181,7 +218,7 @@ function leaf(column: DataGridColumn<T>): ColumnDef<typeof features, Record<stri
         ? row => column.value(row as T)
         : undefined,
     header: column.header,
-    enableGrouping: column.groupable !== false && !column.aggregate,
+    enableGrouping: column.groupable !== false && column.aggregate !== "sum-series",
     enableSorting: column.aggregate !== "sum-series",
     sortDescFirst: column.sortDescFirst === true,
     sortUndefined: sort.sortUndefined,
@@ -213,7 +250,7 @@ const columnDefs = computed(() => {
 
 const table = useTable({
   features,
-  get data() { return props.rows as ReadonlyArray<Record<string, any>>; },
+  get data() { return filteredRows.value as ReadonlyArray<Record<string, any>>; },
   get columns() { return columnDefs.value; },
   getRowId: (row: Record<string, any>) => props.rowKey(row as T),
   groupedColumnMode: false,
@@ -233,7 +270,10 @@ const table = useTable({
     grouping.value = apply(grouping.value, updater);
     emit("update:grouping", grouping.value);
   },
-  onSortingChange: updater => { sorting.value = apply(sorting.value, updater); },
+  onSortingChange: updater => {
+    sorting.value = apply(sorting.value, updater);
+    emit("update:sorting", sorting.value.map(item => ({ ...item })));
+  },
   onExpandedChange: updater => { expanded.value = apply(expanded.value, updater); },
   onColumnVisibilityChange: updater => {
     visibility.value = apply(visibility.value, updater);
@@ -356,6 +396,43 @@ function togglePin(id: string) {
 function columnVisible(id: string) {
   return visibility.value[id] !== false;
 }
+/** Moves a column past its visible neighbour, so hidden columns never swallow a move. */
+function moveVisible(id: string, delta: -1 | 1) {
+  const visible = order.value.filter(columnVisible);
+  const neighbour = visible[visible.indexOf(id) + delta];
+  if (!neighbour) return;
+  const next = order.value.filter(other => other !== id);
+  const at = next.indexOf(neighbour);
+  next.splice(delta < 0 ? at : at + 1, 0, id);
+  order.value = next;
+  emit("update:columnOrder", next);
+}
+async function openFilter(id?: string) {
+  filtersOpen.value = true;
+  await nextTick();
+  if (id && filterState.value.some(filter => filter.column === id)) {
+    const index = filterState.value.findIndex(filter => filter.column === id);
+    builder.value?.focus(index);
+    return;
+  }
+  await builder.value?.add(id);
+}
+function columnCommand(id: string, command: ColumnCommand) {
+  const column = table.getColumn(id);
+  if (!column) return;
+  if (command === "sort-asc") column.toggleSorting(false);
+  else if (command === "sort-desc") column.toggleSorting(true);
+  else if (command === "sort-clear") column.clearSorting();
+  else if (command === "filter") void openFilter(id);
+  else if (command === "group" || command === "ungroup") column.toggleGrouping();
+  else if (command === "left") moveVisible(id, -1);
+  else if (command === "right") moveVisible(id, 1);
+  else if (command === "pin" || command === "unpin") togglePin(id);
+  else if (command === "hide") toggleColumn(id, false);
+}
+function headerOf(id: string) {
+  return columnById.value.get(id)?.header ?? id;
+}
 </script>
 
 <template>
@@ -369,15 +446,22 @@ function columnVisible(id: string) {
             <button type="button" :aria-label="'Move ' + column.header + ' earlier'" :disabled="order[0] === column.id" @click="moveColumn(column.id, -1)">←</button>
             <button type="button" :aria-label="'Move ' + column.header + ' later'" :disabled="order.at(-1) === column.id" @click="moveColumn(column.id, 1)">→</button>
             <button type="button" :aria-pressed="pinning.includes(column.id)" :aria-label="(pinning.includes(column.id) ? 'Unpin ' : 'Pin ') + column.header" @click="togglePin(column.id)">{{ pinning.includes(column.id) ? "Pinned" : "Pin" }}</button>
-            <button v-if="column.groupable !== false && !column.aggregate" type="button" :aria-pressed="grouping.includes(column.id)" @click="table.getColumn(column.id)?.toggleGrouping()">
+            <button v-if="column.groupable !== false && column.aggregate !== 'sum-series'" type="button" :aria-pressed="grouping.includes(column.id)" @click="table.getColumn(column.id)?.toggleGrouping()">
               {{ grouping.includes(column.id) ? "Grouped" : "Group" }}
             </button>
           </li>
         </ul>
       </details>
+      <button type="button" class="grid-filter-toggle" :aria-expanded="filtersOpen" :aria-controls="filtersOpen ? filterId : undefined" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
+        Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
+      </button>
+      <p v-if="grouping.length" class="grid-chips"><span>Grouped by</span>
+        <button v-for="id in grouping" :key="id" type="button" class="grid-chip" :aria-label="'Stop grouping by ' + headerOf(id)" @click="table.getColumn(id)?.toggleGrouping()">{{ headerOf(id) }} <span aria-hidden="true">×</span></button>
+      </p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: {{ visibleRows.length.toLocaleString() }} of {{ rows.length.toLocaleString() }} rows</p>
+      <p class="grid-count" role="status">{{ leafNoun(rows.length) }}: {{ visibleRows.length.toLocaleString() }} of {{ rows.length.toLocaleString() }} rows<template v-if="filteredRows.length < rows.length"> · {{ filteredRows.length.toLocaleString() }} match the filter</template></p>
     </div>
+    <GridFilterBuilder v-if="filtersOpen" :id="filterId" ref="builder" :columns="filterableColumns" :rows="rows" :filters="filterState" :match="matchState" @update:filters="setFilters" @update:match="setMatch" />
     <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }">
       <table :style="{ width: table.getTotalSize() + 'px' }">
         <caption>{{ caption }}</caption>
@@ -387,7 +471,13 @@ function columnVisible(id: string) {
               <div v-if="!header.isPlaceholder" class="head-cell" @dragover.prevent @drop="dropColumn(header.column.id)">
                 <button v-if="header.column.getCanSort()" type="button" @click="header.column.toggleSorting()">{{ header.column.columnDef.header }}</button>
                 <span v-else>{{ header.column.columnDef.header }}</span>
-                <button v-if="!header.column.columns?.length" type="button" class="grip" draggable="true" :aria-label="'Reorder ' + header.column.columnDef.header" @dragstart="dragId = header.column.id" @keydown.left.prevent="moveColumn(header.column.id, -1)" @keydown.right.prevent="moveColumn(header.column.id, 1)">⋮⋮</button>
+                <span v-if="header.column.getIsSorted()" class="sort-mark" aria-hidden="true">{{ header.column.getIsSorted() === "desc" ? "↓" : "↑" }}</span>
+                <span v-if="!header.column.columns?.length" class="grip" draggable="true" aria-hidden="true" title="Drag to move" @dragstart="dragId = header.column.id">⋮⋮</span>
+                <GridColumnMenu v-if="!header.column.columns?.length" :header="String(header.column.columnDef.header)" :sort="header.column.getIsSorted()" :can-sort="header.column.getCanSort()"
+                  :can-group="header.column.getCanGroup()" :grouped="grouping.includes(header.column.id)" :can-filter="filterableColumns.some(column => column.id === header.column.id)"
+                  :filtered="filterState.some(filter => filter.column === header.column.id)" :pinned="pinning.includes(header.column.id)"
+                  :first="leafColumns[0]?.id === header.column.id" :last="leafColumns.at(-1)?.id === header.column.id" :can-hide="leafColumns.length > 1"
+                  @command="columnCommand(header.column.id, $event)" />
                 <button v-if="header.column.getCanResize()" type="button" class="resize" :aria-label="'Resize ' + header.column.columnDef.header" @mousedown="header.getResizeHandler()($event)" @touchstart="header.getResizeHandler()($event)"></button>
               </div>
             </th>
@@ -404,6 +494,7 @@ function columnVisible(id: string) {
                   <LevelBadge v-if="groupColumn(row)?.presentation === 'level' && isLevel(row.groupingValue)" :level="row.groupingValue" />
                   <span v-else-if="groupColumn(row)?.presentation === 'status'" class="seikika-status" :data-status="statusOf(groupColumn(row), row.getLeafRows()[0]?.original as T)">{{ groupText(row) }}</span>
                   <template v-else> {{ groupText(row) }}</template>
+                  <span class="group-count"> · {{ row.getLeafRows().length.toLocaleString() }}</span>
                 </button>
               </div>
               <template v-else-if="cell.getIsGrouped()">{{ groupText(row) }}</template>
@@ -459,7 +550,8 @@ thead th { white-space: nowrap; }
 .head-cell { display: flex; align-items: center; gap: .25rem; min-block-size: 1.5rem; }
 .head-cell > button:first-child, .head-cell > span { flex: 1; text-align: start; background: transparent; border-color: transparent; color: inherit; white-space: nowrap; }
 .head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.25rem; block-size: 1.5rem; min-inline-size: 1.25rem; min-block-size: 1.5rem; border-color: transparent; background-color: transparent; color: var(--faint); opacity: .45; letter-spacing: -.2em; }
-th:is(:hover, :focus-within) :is(.grip, .resize) { opacity: 1; }
+.head-cell .grip { opacity: 0; }
+th:is(:hover, :focus-within) .resize, th:hover .grip { opacity: 1; }
 .grip { cursor: grab; }
 .resize { cursor: col-resize; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 2px 60% no-repeat; }
 thead th { font-size: var(--font-size-sm, .87em); font-weight: var(--font-weight-semibold, 650); letter-spacing: .01em; }
@@ -474,5 +566,12 @@ small { display: block; color: var(--muted); font-weight: 400; }
 .grid-series { display: inline-flex; inline-size: 4rem; block-size: 1.25rem; gap: 2px; align-items: flex-end; }
 .grid-series i { flex: 1; background: var(--accent); min-block-size: 2px; }
 .pad td { padding: 0; border: 0; line-height: 0; }
+.grid-filter-toggle { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line-strong); border-radius: .35rem; padding: .2rem .55rem; cursor: pointer; font-weight: var(--font-weight-semibold, 650); }
+.grid-filter-toggle[data-active] { color: var(--accent); border-color: var(--accent); }
+.grid-chips { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.grid-chip { font: inherit; color: var(--fg); background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: .05rem .55rem; cursor: pointer; }
+.grid-chip:hover { border-color: var(--line-strong); }
+.sort-mark { color: var(--accent); flex: none; }
+.group-count { color: var(--muted); font-weight: 400; }
 tbody th, td { overflow-wrap: anywhere; }
 </style>

@@ -193,6 +193,54 @@ impl Checker {
         }
     }
 
+    /// A kind's display names its own fields, each fact once, and a text field as its summary.
+    fn display(&mut self, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let named = d
+            .summary
+            .iter()
+            .map(|f| ("summary".to_string(), f.as_str()))
+            .chain(d.group_by.iter().map(|f| ("groupBy".to_string(), f.as_str())))
+            .chain(d.facts.iter().enumerate().map(|(i, f)| (format!("facts/{i}"), f.field())));
+        for (at, field) in named {
+            if !k.fields.contains_key(field) {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/{at}"),
+                    format!("kind {}: display names undeclared field {field}", k.name),
+                );
+            }
+        }
+        if let Some(f) = d.summary.as_deref().and_then(|s| k.fields.get(s))
+            && f.ty != "string"
+            && f.ty != "enum"
+        {
+            self.push(
+                "xref.display",
+                format!("/kinds/{ki}/display/summary"),
+                format!("kind {}: display summary {} is a {}, not text", k.name, d.summary.as_deref().unwrap_or_default(), f.ty),
+            );
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for (i, f) in d.facts.iter().enumerate() {
+            if !seen.insert(f.field()) {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/facts/{i}"),
+                    format!("kind {}: display lists {} twice", k.name, f.field()),
+                );
+            }
+            // An object has no single value to show on a card or sort in a column.
+            if k.fields.get(f.field()).is_some_and(|d| d.ty == "object") {
+                self.push(
+                    "xref.display",
+                    format!("/kinds/{ki}/display/facts/{i}"),
+                    format!("kind {}: display fact {} is an object, which has no value to show", k.name, f.field()),
+                );
+            }
+        }
+    }
+
     fn rubrics(&mut self, m: &Manifest, kinds: &BTreeMap<&str, usize>) {
         for name in m.portal.assessment_directories.keys() {
             if !m.rubrics.iter().any(|r| r.name == *name) {
@@ -444,6 +492,7 @@ impl Checker {
                     }
                 }
             }
+            self.display(ki, k);
         }
 
         self.rubrics(m, &kinds);
