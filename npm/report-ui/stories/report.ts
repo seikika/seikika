@@ -1,7 +1,6 @@
-import { h } from "vue";
+import { h, type VNodeChild } from "vue";
 import PageFrame from "@seikika/ui/components/PageFrame.vue";
 import ReportApp from "../src/ReportApp.vue";
-import ReportContent from "../src/ReportContent.vue";
 import type { ReportData } from "../src/types";
 
 type Pins = Partial<Record<"scorecard" | "kind" | "entity" | "track" | "campaign" | "rule" | "compare", string>>;
@@ -48,11 +47,11 @@ export function routes(D: ReportData, pins: Pins = {}) {
   return r;
 }
 
-export function component(build: () => Node | Node[]) {
+export function component(build: () => VNodeChild) {
   return {
     render: () => ({
       setup: () => () => h(PageFrame, { class: "seikika-report" }, {
-        default: () => h(ReportContent, { build }),
+        default: () => h("div", [build()]),
       }),
     }),
   };
