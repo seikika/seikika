@@ -7,6 +7,9 @@ import EntityPage from "@seikika/ui/components/EntityPage.vue";
 import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
+import EntityBody from "./entity-page/EntityBody.vue";
+import type { BlockContext } from "./entity-page/types";
+import { useCatalogRegistry } from "./extensions/context";
 import type { CatalogFilter, CatalogReport } from "./types";
 import { kindTitle } from "./lib/kinds";
 import { plural } from "./lib/words";
@@ -110,7 +113,8 @@ const displayId = computed(() => entity.value && (props.data.entitySources?.[ent
 const sources = computed(() => entity.value ? entitySourceKeys(props.data, entity.value.id) : []);
 const facts = ref<HTMLElement>();
 function showSourceFields() {
-  const heading = facts.value?.querySelector<HTMLElement>("h2, h3");
+  const heading = facts.value?.querySelector<HTMLElement>('[data-section="fields"] h3')
+    ?? facts.value?.querySelector<HTMLElement>("h2, h3");
   if (!heading) return;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
@@ -123,6 +127,15 @@ const service = computed(() => {
   const detail = props.data.entities?.[item.id];
   if (typeof detail?.fields.code === "string") return detail;
 });
+// The core's page spec lays out the body, unless a v1 layout extension arranges this kind's regions,
+// or the report predates page specs.
+const registry = useCatalogRegistry();
+const pageSpec = computed(() => entity.value && !registry?.value.layout(entity.value.kind)
+  ? props.data.pageTemplates?.guide : undefined);
+const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
+  data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
+  title: entity.value.title, service: service.value,
+} : undefined);
 const scoredBy = computed(() => {
   const id = entity.value?.id;
   return id ? Object.keys(props.data.scores).filter(name => props.data.scores[name][id]) : [];
@@ -143,8 +156,13 @@ const scoredBy = computed(() => {
       </div>
     </template>
     <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" /></template>
-    <EntityFacts :data="data" :id="entity.id" :kind="entity.kind" />
-    <CatalogLayout :entity-id="entity.id" :kind="entity.kind">
+    <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
+      <EntityBody :key="entity.id" :spec="pageSpec" :ctx="blockContext">
+        <template #before><slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
+      </EntityBody>
+    </div>
+    <EntityFacts v-if="!pageSpec" :data="data" :id="entity.id" :kind="entity.kind" />
+    <CatalogLayout v-if="!pageSpec" :entity-id="entity.id" :kind="entity.kind">
       <template #context>
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
         <CatalogEntityContext :id="entity.id" :data="data" />

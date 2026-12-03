@@ -225,6 +225,8 @@ export interface ReportData {
   scores: Record<string, Record<string, Score>>;
   /** Owner, location and next steps per entity, from the core. Older reports leave it out. */
   views?: Record<string, EntityViewFacts>;
+  /** The page specs that ship with Seikika, by name (entity-pages.md §4). Older reports leave it out. */
+  pageTemplates?: Record<string, import("./entity-page/types").PageSpec>;
   unassessed?: Record<string, string[]>;
   comparisons?: Record<string, Comparison>;
   repoRollup?: string[] | null;

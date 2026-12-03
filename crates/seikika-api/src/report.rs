@@ -439,6 +439,7 @@ fn compose_snapshot(
         "scorecards": scorecard_defs(m),
         "scores": own_scores(d),
         "views": crate::view::report_views(m, d),
+        "pageTemplates": seikika_model::page::templates(),
         "assessmentKinds": judged::assessment_kinds(m),
         "rubrics": rubric_defs(m, namespace),
         "unassessed": unassessed(m, d),

@@ -4,99 +4,292 @@
   "title": "Seikika entity view",
   "description": "One entity as a page, an agent or a terminal shows it (seikika.com/view/v1, docs/design/entity-pages.md): what it is, who owns it, where its source lives, its facts and its standings with the next step on each scorecard. Served by GET /v1/entities/{id}/view and the MCP entity_view tool, shaped by what the caller may see. A report embeds the compact `facts` ($defs/facts) per entity under `views`.",
   "type": "object",
-  "required": ["apiVersion", "id", "name", "kind", "owner", "facts", "fields", "standings"],
+  "required": [
+    "apiVersion",
+    "id",
+    "name",
+    "kind",
+    "owner",
+    "facts",
+    "fields",
+    "standings"
+  ],
   "properties": {
-    "apiVersion": {"const": "seikika.com/view/v1"},
-    "id": {"type": "string", "minLength": 1, "description": "The entity id, e.g. crate:seikika-api."},
-    "name": {"description": "The entity's title or name field, else its id."},
+    "apiVersion": {
+      "const": "seikika.com/view/v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The entity id, e.g. crate:seikika-api."
+    },
+    "name": {
+      "description": "The entity's title or name field, else its id."
+    },
     "kind": {
       "type": "object",
-      "required": ["name", "title"],
+      "required": [
+        "name",
+        "title"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "title": {"type": "string"},
-        "description": {"type": ["string", "null"]}
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
-    "owner": {"$ref": "#/$defs/owner"},
-    "location": {"anyOf": [{"$ref": "#/$defs/location"}, {"type": "null"}]},
+    "owner": {
+      "$ref": "#/$defs/owner"
+    },
+    "location": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/location"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "facts": {
       "type": "array",
       "description": "The kind's display facts with their values, in order.",
       "items": {
         "type": "object",
-        "required": ["field"],
+        "required": [
+          "field"
+        ],
         "properties": {
-          "field": {"type": "string"},
-          "label": {"type": ["string", "null"]},
-          "unit": {"type": ["string", "null"]},
+          "field": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "value": true
         }
       }
     },
-    "fields": {"type": "object", "description": "Every field the caller may see; hidden facets are redaction markers."},
-    "standings": {"type": "array", "items": {"$ref": "#/$defs/standing"}},
-    "relations": {"description": "Relations in and out, as {in: [{relation, from}], out: [{relation, to}]}."},
-    "snapshot": {"type": "string"}
+    "fields": {
+      "type": "object",
+      "description": "Every field the caller may see; hidden facets are redaction markers."
+    },
+    "standings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/standing"
+      }
+    },
+    "relations": {
+      "description": "Relations in and out, as {in: [{relation, from}], out: [{relation, to}]}."
+    },
+    "snapshot": {
+      "type": "string"
+    },
+    "page": {
+      "$ref": "#/$defs/page",
+      "description": "The page spec the kind's pages use: the template, with any display keys applied."
+    }
   },
   "$defs": {
     "owner": {
       "type": "object",
       "description": "Who owns the entity and where the answer came from: its ownership field, the kind's owner, or the portal's owner.",
-      "required": ["source"],
+      "required": [
+        "source"
+      ],
       "properties": {
-        "owner": {"type": "string"},
-        "status": {"type": ["string", "null"], "description": "The ownership claim's status, e.g. verified."},
-        "source": {"enum": ["ownership", "kind", "portal"]},
-        "hidden": {"type": "object", "description": "The redaction marker when the caller may not see the ownership field."}
+        "owner": {
+          "type": "string"
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The ownership claim's status, e.g. verified."
+        },
+        "source": {
+          "enum": [
+            "ownership",
+            "kind",
+            "portal"
+          ]
+        },
+        "hidden": {
+          "type": "object",
+          "description": "The redaction marker when the caller may not see the ownership field."
+        }
       }
     },
     "location": {
       "type": "object",
       "description": "Where the entity's source lives.",
-      "required": ["url", "from"],
+      "required": [
+        "url",
+        "from"
+      ],
       "properties": {
-        "url": {"type": "string", "pattern": "^https?://"},
-        "repository": {"type": "string"},
-        "path": {"type": ["string", "null"]},
-        "from": {"enum": ["sourceUrl", "repositoryUrl", "policy"]}
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "enum": [
+            "sourceUrl",
+            "repositoryUrl",
+            "policy"
+          ]
+        }
       }
     },
     "next": {
       "type": "object",
       "description": "The next step on one scorecard: unrun (the held level rests on checks that did not run, listed in rules), top, blocked (rules stand between the entity and level), or none.",
-      "required": ["state"],
+      "required": [
+        "state"
+      ],
       "properties": {
-        "state": {"enum": ["unrun", "top", "blocked", "none"]},
-        "level": {"type": "string"},
-        "rules": {"type": "array", "items": {"type": "string"}}
+        "state": {
+          "enum": [
+            "unrun",
+            "top",
+            "blocked",
+            "none"
+          ]
+        },
+        "level": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "standing": {
       "type": "object",
-      "required": ["scorecard", "title", "owner", "levels", "level"],
+      "required": [
+        "scorecard",
+        "title",
+        "owner",
+        "levels",
+        "level"
+      ],
       "properties": {
-        "scorecard": {"type": "string"},
-        "title": {"type": "string"},
-        "owner": {"type": "string"},
-        "track": {"type": ["string", "null"]},
-        "levels": {"type": "array", "items": {"type": "string"}},
-        "level": {"description": "The level held, or a redaction marker."},
-        "provisional": {"type": "array", "items": {"type": "string"}, "description": "Checks at or below the held level that did not run."},
-        "next": {"$ref": "#/$defs/next"},
+        "scorecard": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "level": {
+          "description": "The level held, or a redaction marker."
+        },
+        "provisional": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Checks at or below the held level that did not run."
+        },
+        "next": {
+          "$ref": "#/$defs/next"
+        },
         "rules": {
           "description": "Each rule with its outcome, or a redaction marker.",
           "anyOf": [
-            {"type": "array", "items": {"type": "object", "required": ["name", "outcome", "basis"], "properties": {
-              "name": {"type": "string"},
-              "title": {"type": ["string", "null"]},
-              "level": {"type": ["string", "null"]},
-              "outcome": {"type": "string"},
-              "basis": {"enum": ["measured", "judged"]},
-              "fix": {"type": ["string", "null"]},
-              "evidence": true
-            }}},
-            {"type": "object"}
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "outcome",
+                  "basis"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "level": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "enum": [
+                      "measured",
+                      "judged"
+                    ]
+                  },
+                  "fix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "evidence": true
+                }
+              }
+            },
+            {
+              "type": "object"
+            }
           ]
         }
       }
@@ -104,12 +297,98 @@
     "facts": {
       "type": "object",
       "description": "The compact view facts a report embeds per entity under `views`.",
-      "required": ["owner"],
+      "required": [
+        "owner"
+      ],
       "additionalProperties": false,
       "properties": {
-        "owner": {"$ref": "#/$defs/owner"},
-        "location": {"$ref": "#/$defs/location"},
-        "next": {"type": "object", "additionalProperties": {"$ref": "#/$defs/next"}}
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "next": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/next"
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "description": "A page spec (docs/design/entity-pages.md §4): sections, each answering a question, holding blocks.",
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "extends": {
+          "type": "string",
+          "description": "The template this spec patches."
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Stable id: later layers patch a section by id."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question the section answers, shown as its heading."
+        },
+        "layout": {
+          "enum": [
+            "stack",
+            "main-side",
+            "halves",
+            "thirds"
+          ]
+        },
+        "collapsed": {
+          "type": "boolean"
+        },
+        "after": {
+          "type": "string",
+          "description": "For a new section: the id it follows."
+        },
+        "remove": {
+          "type": "boolean"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "description": "One block: a one-key map from the block's name to its parameters. A name containing / is an extension block.",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$"
+      },
+      "additionalProperties": {
+        "type": "object"
       }
     }
   }
