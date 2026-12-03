@@ -113,7 +113,9 @@ const displayId = computed(() => entity.value && (props.data.entitySources?.[ent
 const sources = computed(() => entity.value ? entitySourceKeys(props.data, entity.value.id) : []);
 const facts = ref<HTMLElement>();
 function showSourceFields() {
-  const heading = facts.value?.querySelector<HTMLElement>('[data-section="fields"] h3')
+  // The first field card's own heading ("Inventory fields"), else the section's question.
+  const heading = facts.value?.querySelector<HTMLElement>('[data-section="fields"] .entity-question-blocks :is(h2, h3, h4)')
+    ?? facts.value?.querySelector<HTMLElement>('[data-section="fields"] h3')
     ?? facts.value?.querySelector<HTMLElement>("h2, h3");
   if (!heading) return;
   heading.tabIndex = -1;
