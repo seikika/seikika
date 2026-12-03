@@ -1,13 +1,3 @@
-import { el } from "./dom";
-import { rich } from "./text";
-
-// The first whole sentence of a description, for cards: a card shows a complete thought, never a cut one.
-// A reason's first sentence, with the rest in a span a clamped list hides, so nothing is cut mid-sentence.
-export function whyFirst(text) {
-  var first = firstSentence(text);
-  var rest = String(text).trim().slice(first.length).trim();
-  return el("span", { className: "why" }, ...rich(first), rest ? el("span", { className: "rest" }, " ", ...rich(rest)) : null);
-}
 
 export function scPurpose(sc) {
   var strip = function (t) {
@@ -22,17 +12,6 @@ export function unscoredSentence(text): string | null {
   var first = firstSentence(rest);
   while (first && rest) {
     if (/not scored/.test(first) && first !== firstSentence(text)) return first;
-    rest = rest.slice(first.length).trim();
-    first = firstSentence(rest);
-  }
-  return null;
-}
-
-export function unscoredWhy(text) {
-  var rest = String(text || "").trim();
-  var first = firstSentence(rest);
-  while (first && rest) {
-    if (/not scored/.test(first) && first !== firstSentence(text)) return el("small", { className: "kwhy" }, ...rich(first));
     rest = rest.slice(first.length).trim();
     first = firstSentence(rest);
   }

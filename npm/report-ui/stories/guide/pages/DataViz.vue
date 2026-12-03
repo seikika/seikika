@@ -4,10 +4,14 @@ import GuideSection from "../GuideSection.vue";
 import Example from "../Example.vue";
 import DoDont from "../DoDont.vue";
 import SpecTable from "../SpecTable.vue";
-import ReportContent from "../../../src/ReportContent.vue";
-import { badge, barEl, levelPill, medal } from "../../../src/lib/bars";
-import { ring, tallyRing } from "../../../src/lib/rings";
-import { goalBar, kpiBar } from "../../../src/lib/campaigns";
+import GoalBar from "../../../src/components/GoalBar.vue";
+import KpiBar from "../../../src/components/KpiBar.vue";
+import LevelBadge from "../../../src/components/LevelBadge.vue";
+import LevelBar from "../../../src/components/LevelBar.vue";
+import LevelPill from "../../../src/components/LevelPill.vue";
+import MedalIcon from "../../../src/components/MedalIcon.vue";
+import ProgressRing from "../../../src/components/ProgressRing.vue";
+import TallyRing from "../../../src/components/TallyRing.vue";
 import { tokens } from "../tokens";
 
 const category = tokens("color.category");
@@ -22,12 +26,12 @@ const hollow = [{ level: "none", n: 2 }, { level: "bronze", n: 30, hollow: true 
         <div class="seikika-report" style="min-block-size: 0">
         <div class="sg-grid" style="--sg-min: 320px">
           <Example layout="stack" caption="Level bar: worst on the left, gold on the right. Segments are proportional and always labelled for screen readers.">
-            <ReportContent :build="() => barEl(parts, 'lg')" />
+            <div><LevelBar :parts="parts" cls="lg" /></div>
           </Example>
-          <Example caption="Medals and pills."><ReportContent as="span" :build="() => [medal('gold', 44), badge('none'), badge('bronze'), badge('silver'), badge('gold')]" /></Example>
+          <Example caption="Medals and pills."><span><MedalIcon level="gold" :size="44" /><LevelBadge v-for="l in ['none', 'bronze', 'silver', 'gold']" :key="l" :level="l" /></span></Example>
           <Example layout="stack" caption="Not assessed by an agent yet: hatched, never drawn as a pass.">
-            <ReportContent :build="() => barEl(hollow, 'lg')" />
-            <ReportContent as="span" :build="() => levelPill('bronze', true, null)" />
+            <div><LevelBar :parts="hollow" cls="lg" /></div>
+            <span><LevelPill level="bronze" unassessed /></span>
           </Example>
         </div>
         </div>
@@ -35,15 +39,15 @@ const hollow = [{ level: "none", n: 2 }, { level: "bronze", n: 30, hollow: true 
       <GuideSection id="progress" title="Progress" intro="A ring for one share of a whole; a goal bar when there is a target, with the target drawn as a tick.">
         <div class="seikika-report" style="min-block-size: 0">
         <div class="sg-grid" style="--sg-min: 320px">
-          <Example caption="Rings at 0, 42 and 100 percent, and not scored."><ReportContent as="span" :build="() => [ring(0, { size: 56 }), ring(42, { size: 56 }), ring(100, { size: 56 }), ring(null, { size: 56, label: 'not scored' })]" /></Example>
-          <Example layout="stack" caption="Goal bars: below target, on target."><ReportContent :build="() => [goalBar('', 64, 80, true), goalBar('on', 100, 80, true)]" /></Example>
-          <Example layout="stack" caption="KPI bar with an unassessed share."><ReportContent :build="() => kpiBar(62, '62% pass, 20% only because no agent has assessed them yet', false, 20)" /></Example>
+          <Example caption="Rings at 0, 42 and 100 percent, and not scored."><span><ProgressRing v-for="p in [0, 42, 100]" :key="p" :pct="p" :size="56" /><ProgressRing :pct="null" :size="56" label="not scored" /></span></Example>
+          <Example layout="stack" caption="Goal bars: below target, on target."><div><GoalBar state="" :pct="64" :target="80" big /><GoalBar state="on" :pct="100" :target="80" big /></div></Example>
+          <Example layout="stack" caption="KPI bar with an unassessed share."><div><KpiBar :pct="62" label="62% pass, 20% only because no agent has assessed them yet" :hollow-pct="20" /></div></Example>
         </div>
         </div>
       </GuideSection>
       <GuideSection id="compare" title="Comparison" intro="Tally rings count factors ahead, at parity and behind a rival. Group standings use one level bar per group, sorted weakest first by default.">
         <div class="seikika-report" style="min-block-size: 0">
-        <Example caption="Tally rings."><ReportContent as="span" :build="() => [tallyRing({ ahead: 4, parity: 1, behind: 1, unknown: 0 }, 6, 80), tallyRing({ ahead: 2, parity: 0, behind: 1, unknown: 3 }, 6, 80)]" /></Example>
+        <Example caption="Tally rings."><span><TallyRing :v="{ ahead: 4, parity: 1, behind: 1, unknown: 0 }" :n="6" :size="80" /><TallyRing :v="{ ahead: 2, parity: 0, behind: 1, unknown: 3 }" :n="6" :size="80" /></span></Example>
         </div>
       </GuideSection>
     <GuideSection id="category" title="Categories" intro="For federation sources and other unordered sets. Eight hues tuned to be distinguishable from each other and from the medal colors.">

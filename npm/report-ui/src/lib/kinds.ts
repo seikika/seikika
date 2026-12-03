@@ -1,5 +1,4 @@
 import type { CatalogReport, ReportData } from "../types";
-import { title } from "./rings";
 import { catalogKindsSorted } from "./summary";
 import { fmt, plural } from "./words";
 import { kindTitle } from "./kind-title";

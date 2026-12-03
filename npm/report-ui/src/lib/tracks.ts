@@ -1,15 +1,9 @@
 import type { Summary } from "./summary";
 import type { ReportData } from "../types";
-import type { Kid } from "./dom";
 
 export type Tally = { ahead: number; parity: number; behind: number; unknown: number };
-import { medal } from "./bars";
-import { basisBadge, basisOf } from "./basis";
-import { levelName } from "./campaigns";
-import { el } from "./dom";
-import { capsRepo, ring, title } from "./rings";
-import { LADDER, floorOf, isComparative, rankLevel, ruleLink } from "./rules";
-import { fmt } from "./words";
+import { capsRepo, title } from "./rings";
+import { LADDER, floorOf, isComparative, rankLevel } from "./rules";
 
 export function trackTitle(D: ReportData, name) {
   var t = (D.tracks || {})[name];
@@ -106,96 +100,8 @@ export function tracksSorted(D: ReportData, S: Summary) {
     });
 }
 
-export function unassessedNote(D: ReportData, card, scored) {
-  var ids = (D.unassessed || {})[card] || [];
-  var inScope = ids.filter(function (id) {
-    return ((D.scores[card] || {})[id] || {}).level !== "skipped";
-  }).length;
-  if (!inScope) return null;
-  var rules = ((D.scorecards || {})[card] || {}).rules || {};
-  var passing: string[] = [];
-  var failing: string[] = [];
-  Object.keys(rules)
-    .filter(function (r) {
-      return basisOf(rules[r]) === "judged";
-    })
-    .forEach(function (r) {
-      var fails = ids.some(function (id) {
-        var o = (((D.scores[card] || {})[id] || {}).rules || {})[r];
-        return o && o !== "pass";
-      });
-      (fails ? failing : passing).push(r);
-    });
-  var names = function (rs) {
-    return rs.map(function (r) {
-      return ruleLink(card, r);
-    });
-  };
-  var list = function (rs) {
-    var out: Kid[] = [];
-    names(rs).forEach(function (a, i) {
-      if (i) out.push(i === rs.length - 1 ? " and " : ", ");
-      out.push(a);
-    });
-    return out;
-  };
-  var why: Kid[] = [];
-  if (passing.length) why.push(...list(passing), passing.length === 1 ? " passes" : " pass", " only because there is nothing to fail on");
-  if (passing.length && failing.length) why.push("; ");
-  if (failing.length) why.push(...list(failing), failing.length === 1 ? " fails" : " fail", " until an assessment exists");
-  why.push(passing.length ? ". A level they reach means nothing has been found, not that a review found nothing." : ".");
-  return el(
-    "div",
-    { className: "callout judged-note" },
-    el("span", {}, el("b", { textContent: (inScope === scored ? "No entity here has an" : fmt(inScope) + " of " + fmt(scored) + " entities have no") + " agent's assessment yet. " }), "On those, of the ", basisBadge("judged", true), " rules, ", ...why),
-  );
-}
-
 export function unassessedIn(D: ReportData, card, id) {
   return ((D.unassessed || {})[card] || []).indexOf(id) >= 0;
-}
-
-// What a track card's ring colours and a comparison's segments mean, in place of a paragraph.
-export function trackKey(tracks) {
-  var sw = function (c, t) {
-    return el("span", {}, el("span", { className: "dot", style: "background:" + c }), t);
-  };
-  var compare = tracks.some(function (t) {
-    return t.compare;
-  });
-  var quoted = null;
-  tracks.forEach(function (t) {
-    (t.cards || []).forEach(function (c) {
-      if (!quoted && c.floor && c.floor !== "none" && LADDER.indexOf(c.floor) < 0) quoted = c.floor;
-    });
-  });
-  var key = el(
-    "div",
-    { className: "legend trackkey" },
-    el("b", { textContent: "Ring, share at the top level:" }),
-    sw(RAMP, "the green arc's length is the share; grey is not scored"),
-    el(
-      "span",
-      { className: "slot-key" },
-      el("b", { textContent: "Bars:" }),
-      el(
-        "span",
-        { className: "slots mini", ariaHidden: "true", style: "--avg:55%" },
-        ...[80, 30, 55].map(function (p) {
-          return el("span", { className: "slot", style: "--h:" + p + "%;--c:" + RAMP });
-        }),
-        el("span", { className: "avg" }),
-      ),
-      "one per scorecard, its share at the top level (point at, tap or arrow through a bar to name it under the strip); dashed: their average, the ring",
-    ),
-    compare ? el("b", { textContent: "Segmented ring, one per factor:" }) : null,
-    compare ? sw(standingColor("ahead"), "ahead") : null,
-    compare ? sw(standingColor("parity"), "at parity") : null,
-    compare ? sw(standingColor("behind"), "behind") : null,
-    el("span", { className: "medal-key" }, el("b", { textContent: "Medal:" }), medal("bronze", 16), "its weakest entity's level ·", medal("none", 16), "none"),
-    quoted ? el("span", {}, "A quoted level such as " + levelName(quoted) + " is its scorecard's own name for a level.") : null,
-  );
-  return el("details", { className: "keyd" }, el("summary", { textContent: "How to read: one bar per scorecard, and the ring is their average" }), key);
 }
 
 export function furthestTrack(D: ReportData, S: Summary) {
@@ -216,11 +122,6 @@ export function trackColor(t) {
 }
 
 export var STANDING_MARK = { ahead: "▲", parity: "=", behind: "▼", unknown: "?" };
-
-export function standingChip(s, text) {
-  var v = s || "unknown";
-  return el("span", { className: "standing " + v, textContent: STANDING_MARK[v] + " " + (text || (v === "unknown" ? "not measured" : v)) });
-}
 
 // Whether every named comparison tallies its factors by the majority of rules rather than behind-on-any
 // (D01M87WF2QZVPTD8CGDZKY133CD).

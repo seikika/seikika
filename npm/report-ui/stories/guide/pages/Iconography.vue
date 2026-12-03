@@ -3,11 +3,12 @@ import GuidePage from "../GuidePage.vue";
 import GuideSection from "../GuideSection.vue";
 import SpecTable from "../SpecTable.vue";
 import Example from "../Example.vue";
-import ReportContent from "../../../src/ReportContent.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import BrandMark from "@seikika/ui/components/BrandMark.vue";
-import { basisBadge, basisIcon, lockIcon } from "../../../src/lib/basis";
-import { medal } from "../../../src/lib/bars";
+import BasisBadge from "../../../src/components/BasisBadge.vue";
+import BasisIcon from "../../../src/components/BasisIcon.vue";
+import LockIcon from "../../../src/components/LockIcon.vue";
+import MedalIcon from "../../../src/components/MedalIcon.vue";
 </script>
 
 <template>
@@ -16,11 +17,11 @@ import { medal } from "../../../src/lib/bars";
     <GuideSection id="set" title="The set">
       <div class="seikika-report" style="min-block-size: 0">
         <div class="sg-grid" style="--sg-min: 240px">
-          <Example caption="Agent-judged: an agent's written assessment decided it."><ReportContent as="span" :build="() => basisIcon('judged')" /><ReportContent as="span" :build="() => basisBadge('judged')" /></Example>
-          <Example caption="Tool-checked: a tool or a check measured it."><ReportContent as="span" :build="() => basisIcon('measured')" /><ReportContent as="span" :build="() => basisBadge('measured')" /></Example>
+          <Example caption="Agent-judged: an agent's written assessment decided it."><span><BasisIcon basis="judged" /></span><span><BasisBadge basis="judged" /></span></Example>
+          <Example caption="Tool-checked: a tool or a check measured it."><span><BasisIcon basis="measured" /></span><span><BasisBadge basis="measured" /></span></Example>
           <Example caption="Standard and meta-standard: what a scorecard rates."><RoleMark role="standard" /><RoleMark role="meta" /></Example>
-          <Example caption="Locked: a level that needs something the owner has not defined."><ReportContent as="span" :build="() => lockIcon()" /> <span>blocked by a missing level</span></Example>
-          <Example caption="Medals: the level of an entity or the repository."><ReportContent as="span" :build="() => ['none', 'bronze', 'silver', 'gold'].map(l => medal(l, 40))" /></Example>
+          <Example caption="Locked: a level that needs something the owner has not defined."><span><LockIcon /></span> <span>blocked by a missing level</span></Example>
+          <Example caption="Medals: the level of an entity or the repository."><span><MedalIcon v-for="l in ['none', 'bronze', 'silver', 'gold']" :key="l" :level="l" :size="40" /></span></Example>
           <Example caption="Brand mark: identity only, never a control."><BrandMark :size="28" /></Example>
         </div>
       </div>

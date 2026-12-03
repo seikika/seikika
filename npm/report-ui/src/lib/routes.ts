@@ -1,6 +1,5 @@
+import { enc } from "./href";
 import type { CatalogReport, MetaDetail, ReportData } from "../types";
-import { el, enc, link } from "./dom";
-import { known } from "./levels";
 import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
 import { campaignNamesSorted } from "./summary";
@@ -188,14 +187,4 @@ export function missingTarget(D: ReportData, route: Route) {
     if (!known) return "No entity has the id “" + route.id + "” in this snapshot.";
   }
   return null;
-}
-
-export function notFound(message) {
-  return el(
-    "section",
-    {},
-    el("h2", { textContent: "Not found" }),
-    el("p", { className: "lede", textContent: message + " The link may be from an older report." }),
-    el("p", {}, link("overview", "", "Go to the overview"), " · ", link("catalog", "", "Browse the catalog")),
-  );
 }

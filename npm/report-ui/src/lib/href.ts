@@ -3,7 +3,3 @@ export function enc(s: string | number): string {
   return encodeURIComponent(s);
 }
 
-/** The `href` for a report path: `"#" + path`. */
-export function hashHref(path: string): string {
-  return "#" + path;
-}

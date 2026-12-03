@@ -4,8 +4,7 @@ import GuideSection from "../GuideSection.vue";
 import SpecTable from "../SpecTable.vue";
 import DoDont from "../DoDont.vue";
 import StatTile from "@seikika/ui/components/StatTile.vue";
-import ReportContent from "../../../src/ReportContent.vue";
-import { ring } from "../../../src/lib/rings";
+import ProgressRing from "../../../src/components/ProgressRing.vue";
 </script>
 
 <template>
@@ -13,7 +12,7 @@ import { ring } from "../../../src/lib/rings";
     :sections="[['tiles', 'Tiles'], ['usage', 'Usage'], ['props', 'Props']]">
     <GuideSection id="tiles" title="Tiles" intro="Wrap tiles in .sk-stats for an even, responsive row.">
       <div class="sk-stats seikika-report" style="min-block-size: 0">
-        <StatTile label="Checks passing" value="79%" detail="8,217 of 10,397 checks; 349 not assessed." tone="success" href="#tiles"><template #visual><ReportContent as="span" :build="() => ring(79, { size: 44 })" /></template></StatTile>
+        <StatTile label="Checks passing" value="79%" detail="8,217 of 10,397 checks; 349 not assessed." tone="success" href="#tiles"><template #visual><span><ProgressRing :pct="79" :size="44" /></span></template></StatTile>
         <StatTile label="At the top level" value="670" detail="of 1,423 scored entities." />
         <StatTile label="Scorecards with gaps" value="8" detail="have entities at none." tone="danger" />
         <StatTile label="Campaigns on target" value="3 of 5" tone="warning" />

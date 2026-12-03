@@ -18,9 +18,10 @@ into Vue components page by page, not in one pass.**
   handling), *breadth* (basic components such as buttons, callouts and stat tiles), and
   *documentation*. Ark UI supplies the behavior under MIT, on the Zag.js version we already pin.
   We built the breadth and the documentation.
-- The weak point is the report's 5,000 lines of imperative `el()` DOM builders, which the Vue shell
-  wraps and edits by DOM surgery. They make polish slow and inconsistent. Replacing them is worth
-  doing whatever library we choose, so it is a migration, not a reason to switch.
+- The weak point was the report's 5,000 lines of imperative `el()` DOM builders, which the Vue shell
+  wrapped and edited by DOM surgery. That made polish slow and inconsistent, whatever library we chose,
+  so it was a migration, not a reason to switch. Every report page is now a Vue component, with the
+  same markup the builders produced (see the [research log](../research-log.md)).
 
 ## 1. What we had before this change
 
@@ -100,19 +101,19 @@ the three personas in [report-personas.md](./report-personas.md). Fixed in this 
 | 7 | A closed side sheet stayed visible (`display:flex` overrode `hidden`) | `[hidden]` rule; found by the probe contract |
 | 8 | Owners could not compare their group with others | "How groups compare" |
 | 9 | Brand surface tint failed AA (4.47:1) | Lightened; the check now covers it |
+| 10 | The views were imperative `el()` builders, so each fix was DOM surgery and the look drifted | Every page and atom is a Vue component in `npm/report-ui/src/views/` and `src/components/`; `el()`, `ReportContent` and `buildView` are gone |
 
 Open, in priority order:
 
 | # | Problem | Persona | Direction |
 |---|---|---|---|
-| 1 | The views are imperative `el()` builders, so each fix is DOM surgery and the look drifts | All | Migrate to SFCs page by page: overview, scorecard index, scorecard, entity, catalog kind. Each page keeps its story and probe contract, so a migration is proven by unchanged contracts |
-| 2 | The explorer mixes native selects with the cascade, and "Group by" is a select | Owner | Group-by as an Ark menu with search; kind as a chip filter |
-| 3 | No change over time on the overview: a CTO cannot see whether things are improving | CTO | A sparkline of pass rate and top-level share across snapshots, where the publication history exists |
-| 4 | The scorecard index's heading is "Scorecards" in both roles, and each meta row repeats its badge | Operator | Title by role; drop the per-row badge on a single-role index |
-| 5 | Empty states in the views are bare sentences ("No scorecard results to display") | All | Use `EmptyState` with the next step |
-| 6 | Under 1100px the rail is a scrolling row that hides its groups | Owner | A "Views" sheet on narrow screens, like the scope sheet |
-| 7 | Data grid column tools (reorder, resize) show only on hover | Owner | A column menu (Ark menu) with the same actions, reachable by keyboard |
-| 8 | The overview hero's level columns crowd between 1100px and 1300px | CTO | Stack the columns under the hero below 1300px |
+| 1 | The explorer mixes native selects with the cascade, and "Group by" is a select | Owner | Group-by as an Ark menu with search; kind as a chip filter |
+| 2 | No change over time on the overview: a CTO cannot see whether things are improving | CTO | A sparkline of pass rate and top-level share across snapshots, where the publication history exists |
+| 3 | The scorecard index's heading is "Scorecards" in both roles, and each meta row repeats its badge | Operator | Title by role; drop the per-row badge on a single-role index |
+| 4 | Empty states in the views are bare sentences ("No scorecard results to display") | All | Use `EmptyState` with the next step |
+| 5 | Under 1100px the rail is a scrolling row that hides its groups | Owner | A "Views" sheet on narrow screens, like the scope sheet |
+| 6 | Data grid column tools (reorder, resize) show only on hover | Owner | A column menu (Ark menu) with the same actions, reachable by keyboard |
+| 7 | The overview hero's level columns crowd between 1100px and 1300px | CTO | Stack the columns under the hero below 1300px |
 
 ## Sources
 
