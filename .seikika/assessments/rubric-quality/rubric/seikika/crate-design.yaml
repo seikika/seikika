@@ -2,72 +2,80 @@ apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/crate-design
 rubric: rubric-quality
 subjectHash: 6c1fbadb68ec
-rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
-assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
 at: 2026-12-03
 verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      one-responsibility, small-contract, replaceable-defaults and
+      tests-match-risk (.seikika/standards/crates.yaml:490-563) compare crate
+      docs with behaviour, judge which uses reach internals, and rank risky
+      paths. No Crate field, maintainer-crate rule (crates.yaml:203-372) or
+      SARIF/JUnit tool settles those; crate-docs and has-tests only check
+      presence. small-contract and replaceable-defaults overlap on third-party
+      types but split on real subjects (8 and 5 fails of 19 under
+      .seikika/assessments/crate-design/crate/).
   - criterion: answerable
-    verdict: pass
-    reason: >-
-      The description and link (.seikika/standards/crates.yaml:511-517) name
-      the crate docs, public API, tests and docs/v1-spec.md §4, and
-      small-contract's guidance gives the search to run (`use <crate>::`).
-  - criterion: one-question
     verdict: fail
     reason: >-
-      one-responsibility (.seikika/standards/crates.yaml:518-524) asks whether
-      the crate does one thing, whether its docs state it and whether it
-      matches v1-spec, and its guidance fails stale docs. A crate can do one
-      thing with stale docs: seikika-expr passed it while its docs described
-      only M0 (docs/design/scorecards-for-scorecards.md:458).
+      replaceable-defaults (.seikika/standards/crates.yaml:526) lists the
+      defaults as "cel-rust, OpenFGA, DBOS, Postgres, React" and cites charter
+      goal 3, but the charter (AGENTS.md:206) names Astro and Vue, DBOS,
+      OpenFGA and the derived-state engine, and the description names only
+      docs/v1-spec.md §4. So assessors pick their own defaults:
+      .seikika/assessments/crate-design/crate/seikika-model.yaml treats
+      jsonschema as one and fails small-contract and replaceable-defaults on
+      the same exposed type. tests-match-risk's guidance says unsure when
+      coverage is only indirect (crates.yaml:551), while its fail example
+      fails a path "covered only indirectly", so the line is drawn twice.
     suggestion: >-
-      Ask only "Does the crate do one job that matches its v1-spec role?" and
-      leave doc presence to maintainer-crate's crate-docs rule
-      (.seikika/standards/crates.yaml:212), or make doc accuracy its own
-      criterion.
-  - criterion: draws-the-line
-    verdict: fail
-    reason: >-
-      tests-match-risk's guidance (.seikika/standards/crates.yaml:579-580)
-      says "unsure when coverage is only indirect" and never when to fail.
-      Similar gaps got different verdicts: grafana failed while gitlab was
-      unsure for a missing direct check
-      (.seikika/assessments/crate-design/crate/seikika-connector-gitlab.yaml).
-    suggestion: >-
-      Add "Fail when a risky path you listed has no test at all; unsure when
-      it is covered only indirectly."
-  - criterion: examples-calibrate
-    verdict: pass
-    reason: >-
-      The fail examples are plausible crates near the line, such as a
-      connector that tests history bounds but not malformed configuration
-      (.seikika/standards/crates.yaml:589-591), though that example's reason
-      ("only indirectly or not at all") blurs the unsure line above.
+      List the charter's defaults in replaceable-defaults and say whether
+      other third-party crates count. Leave third-party types in signatures to
+      replaceable-defaults only. Make tests-match-risk's guidance and fail
+      example agree on indirect coverage.
   - criterion: covers-the-risks
     verdict: pass
     reason: >-
-      docs/v1-spec.md §4 and charter goal 3 name responsibility, contract size
-      and replaceable defaults, each a criterion; dependency direction is
-      checked by the module-coupling gate (docs/design/module-coupling.md) and
-      test presence by maintainer-crate.
+      docs/v1-spec.md §4 and charter goal 3 (AGENTS.md:206) name
+      responsibility, contract size and replaceable defaults, each a
+      criterion. Dependency direction is checked by the module-coupling gate
+      (docs/design/module-coupling.md) and test presence by maintainer-crate's
+      has-tests (.seikika/standards/crates.yaml:214).
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
-      The brief's alwaysPass is empty: each criterion failed at least three of
-      the 19 crates under .seikika/assessments/crate-design/crate/.
-  - criterion: not-redundant
+      The brief's alwaysPass is empty: of the 19 assessments under
+      .seikika/assessments/crate-design/crate/, one-responsibility failed 3,
+      small-contract 8, replaceable-defaults 5 and tests-match-risk 4.
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One assessment per crate (19 files under
+      .seikika/assessments/crate-design/crate/, 76 verdicts per refresh), the
+      unit with its own crate doc, public API and Cargo.toml. Each fix lands
+      in the crate or its callers; module-level subjects would multiply
+      verdicts without a new place to act.
+  - criterion: stable-subject
     verdict: fail
     reason: >-
-      small-contract fails crates that "receive third-party types"
-      (.seikika/standards/crates.yaml:541-542), which is replaceable-defaults'
-      line (:560-562). All five crates that failed replaceable-defaults also
-      failed small-contract for the same leak, e.g. PgPool in
-      .seikika/assessments/crate-design/crate/seikika-store.yaml.
+      The crate hash covers its src/, tests/ and Cargo.toml
+      (crates/seikika-connector-workspace/src/rust.rs:405-428), so nothing
+      unread stales it. But small-contract's guidance tells the assessor to
+      search other crates for `use <crate>::` and replaceable-defaults reads
+      callers' Cargo.toml (.seikika/standards/crates.yaml:513, 534). Neither
+      is hashed: a caller that starts importing a public internal module, the
+      small-contract fail example, leaves a pass fresh.
     suggestion: >-
-      Drop "or receive third-party types" from small-contract's guidance so it
-      judges reach into internals, and leave leaked default types to
-      replaceable-defaults.
+      Add the dependents' `use <crate>::` lines and their dependency on the
+      crate's defaults to source_hash, or narrow both criteria to the crate's
+      own public signatures.
 summary: >-
-  The criteria discriminate across 19 crates, but one-responsibility mixes
-  doc accuracy with design, tests-match-risk has no fail line, and a
-  leaked default fails two criteria at once.
+  Judgement-worthy questions at the right grain, but replaceable-defaults
+  works from a default list that contradicts the charter it cites, and two
+  criteria read callers the crate hash doesn't cover, so a caller that
+  reaches internals leaves a pass fresh.

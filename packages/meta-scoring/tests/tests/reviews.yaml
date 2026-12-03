@@ -21,7 +21,7 @@ assert:
       score('review-scorecard',
       'scorecard:meta-package-test/incomplete').rules['passes-review'] ==
       'fail'
-  - name: A clean, independently reviewed rubric review reaches gold
+  - name: A clean, cited, current rubric-quality assessment reaches gold
     expect: >-
       score('review-rubric', 'rubric:meta-package-test/fresh-rubric').level ==
       'gold'

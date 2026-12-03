@@ -29,8 +29,10 @@ no Postgres, no OpenFGA, no network.
 | `meta-rule` | all (our standards) | Rule | Fix text; tested; decided and both outcomes on fixtures; evidence; no nested loops; readable; at gold, tests pin both outcomes, evidence names what failed and the fix names a place. New rules must reach bronze |
 | `meta-scorecard` | all (our standards) | Scorecard | Tested; no empty level; fixtures reach two levels; every rule tested. New scorecards must reach bronze |
 | `meta-kind`, `meta-field`, `meta-connector` (`PortalConnector`) | all (our model) | Kind, Field, PortalConnector | In fixtures and tested, described, fields described; populated, described, has a shape; records mapped, fixtures, freshness, refreshable (D79) |
-| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described, used, guided, discriminating (D80) |
-| `review-rule`, `review-scorecard`, `review-crate`, `review-assessment` | advisory | Rule, Scorecard, Crate, Assessment | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, no doubts. Never gate (D79, D80) |
+| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described and used, then guided, one question per criterion, short and within a verdict budget, then discriminating (D80, D01M8XJEK8YFTC5R51AKQA6P33X) |
+| `meta-track`, `meta-campaign` | all (our programs) | Track, Campaign | Tracks described with a scorecard, then a linked goal, then few open campaigns; campaigns in a track, described and dated, then bounded, then a milestone when long |
+| `health-campaign` | advisory | Campaign | A campaign past its end and the grace period is re-dated, removed or closed. Reads the date, so it never gates |
+| `review-rule`, `review-scorecard`, `review-crate`, `review-rubric` | advisory | Rule, Scorecard, Crate, Rubric | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, every reason cited, no doubts. `rubric-quality` judges every rubric once, itself included; assessments are not reviewed (D01M8XJEK8YFTC5R51AKQA6P33X). Never gate (D79, D80) |
 | `review-sdlc-stage` | advisory | SdlcStage | Independent of the stage's declared status, reviews whether an agent can complete the stage and verify its exit |
 | `maintainer-skill` | 1. Maintainer | Skill | Spec-valid frontmatter; description says when, in third person; then a short procedure with an example and a body budget; then limits, eval cases, and no hidden text or hardcoded secrets. New skills must reach bronze |
 | `maintainer-connector` | 1. Maintainer | Connector | Described, config documented, speaks stdio or remote; then named kinds, snapshot and not-found (push-only exempt), a unit test; then CI runs it and no hardcoded secrets. New connectors must reach bronze |
@@ -79,7 +81,7 @@ If the report names a missing file that still belongs in scope, repair the selec
 The [meta-scoring package](../packages/meta-scoring/README.md) supplies the catalog and
 review scorecards. Seikika for Seikika also describes the starter and reference portals so
 their fixture evidence is visible. Its review campaign covers Seikika's own definitions.
-The assessment evidence campaign follows citations and independent reviews of those judgements.
+The rubric campaign, `sharpen-rubrics`, judges each rubric once, which covers every assessment written with it.
 
 A new standard goes in its topic's file, or a new file in `standards/`, which the glob picks up.
 `seikika validate .seikika` names the file and pointer of any problem (D95). Connectors stay in

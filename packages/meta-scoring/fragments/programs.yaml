@@ -1,0 +1,285 @@
+# Tracks and campaigns: the programs that give standards a goal and a deadline
+# (docs/design/meta-standards.md §3.4 and §3.7, docs/design/campaigns.md).
+
+kinds:
+  - name: Track
+    description: >-
+      A long-running program in one of the described portals: the goal a group
+      of scorecards and campaigns works toward.
+    identityFrom: [connector:meta-catalog]
+    fields:
+      portal: {type: string, description: Portal that declares it.}
+      name: {type: string, description: "The track's name."}
+      title: {type: string, description: The heading people and agents see.}
+      owner: {type: string, description: Who answers for the program.}
+      described:
+        type: boolean
+        description: The track has a non-blank description of its goal.
+      links:
+        type: integer
+        description: URLs under the track's `links:`, such as the doc that states its goal.
+      scorecards:
+        type: list
+        items: string
+        description: Scorecards that name the track.
+      campaigns:
+        type: list
+        items: string
+        description: Campaigns that name the track.
+      openCampaigns:
+        type: list
+        items: string
+        description: >-
+          Its campaigns that are neither drafts nor closed with `status: ended`.
+          Dates are not read, so the list is the same on every day.
+      hash: {type: string, description: Content hash of the track's definition.}
+    sources: {default: [connector:meta-catalog]}
+    map:
+    - from: meta-catalog/track
+      id: "'track:' + record.portal + '/' + record.name"
+      set: >-
+        {'portal': record.portal, 'name': record.name, 'title': record.title, 'owner': record.owner,
+         'described': record.described, 'links': record.links, 'scorecards': record.scorecards,
+         'campaigns': record.campaigns, 'openCampaigns': record.openCampaigns, 'hash': record.hash}
+
+  - name: Campaign
+    description: >-
+      A time-bound goal over existing scorecards in one of the described
+      portals: who owns it, its track, its dates and milestones.
+    identityFrom: [connector:meta-catalog]
+    fields:
+      portal: {type: string, description: Portal that declares it.}
+      name: {type: string, description: "The campaign's name."}
+      title: {type: string, description: The heading people and agents see.}
+      owner: {type: string, description: Who answers for the goal.}
+      track: {type: string, description: The track it belongs to.}
+      described:
+        type: boolean
+        description: The campaign has a non-blank description of its outcome.
+      start: {type: string, description: First day (YYYY-MM-DD).}
+      end: {type: string, description: Last day (YYYY-MM-DD).}
+      days:
+        type: integer
+        description: Days from start to end, when both are set.
+      milestones: {type: integer, description: Milestones declared.}
+      includes: {type: integer, description: Scorecard goals it includes.}
+      targetPercent:
+        type: integer
+        description: The share of entities that must meet it.
+      draft: {type: boolean, description: Declared a draft.}
+      declaredStatus:
+        type: string
+        description: A lifecycle status the manifest declares, such as ended.
+      daysPastEnd:
+        type: integer
+        description: >-
+          Days since its end date, 0 before it. The only fact that reads the
+          clock, so only the advisory health-campaign card reads it.
+      hash: {type: string, description: Content hash of the campaign's definition.}
+    sources: {default: [connector:meta-catalog]}
+    map:
+    - from: meta-catalog/campaign
+      id: "'campaign:' + record.portal + '/' + record.name"
+      set: >-
+        {'portal': record.portal, 'name': record.name, 'title': record.title, 'owner': record.owner,
+         'track': record.track, 'described': record.described, 'start': record.start, 'end': record.end,
+         'days': record.days, 'milestones': record.milestones, 'includes': record.includes,
+         'targetPercent': record.targetPercent, 'draft': record.draft,
+         'declaredStatus': record.declaredStatus, 'daysPastEnd': record.daysPastEnd, 'hash': record.hash}
+
+scorecards:
+  - name: meta-track
+    title: Tracks are well-formed
+    kind: Track
+    description: >-
+      Each track states its goal, holds scorecards that measure it, and keeps
+      few campaigns open at once (meta-standards T1–T5).
+    rationale: >-
+      A track is the why of a group of standards: goal before question before
+      metric (Basili's GQM). A track with no scorecard measures nothing, and
+      one with no stated goal leaves its scorecards' purpose to guesswork.
+      Bronze is the floor for a new track; silver links the goal to a document
+      a reader can check; gold keeps the program focused.
+    links:
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - title: Campaigns and tracks
+      url: https://github.com/seikika/seikika/blob/main/docs/design/campaigns.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: bronze} # a new track must say what it is for and hold a scorecard
+    rules:
+    - name: described
+      level: bronze
+      check: entity.described
+      evidence: "['track ' + entity.name + ' has no description']"
+      fix: >-
+        Give the track a `description:` in the portal's manifest stating the
+        goal its scorecards measure, in one or two sentences.
+      rationale: >-
+        The description is where the goal is written down; without it a reader
+        sees a group of scorecards and has to infer why they belong together.
+    - name: has-scorecards
+      level: bronze
+      check: entity.scorecards.size() > 0
+      evidence: "['no scorecard names track ' + entity.name]"
+      fix: >-
+        Set `track:` to this track on the scorecards in the portal's manifest
+        that measure its goal, or remove the track.
+      rationale: >-
+        A track with no scorecard is a goal with no measure; in a report it is
+        an empty heading.
+    - name: explains-why
+      level: silver
+      check: entity.links > 0
+      evidence: "['track ' + entity.name + ' links no document stating its goal']"
+      fix: >-
+        Add a `links:` entry to the track in the portal's manifest pointing at
+        the design document or decision that states its goal.
+      rationale: >-
+        A description says what the goal is; a link says where it was decided
+        and argued, so a reader can check whether the scorecards still serve it.
+    - name: focused
+      level: gold
+      check: entity.openCampaigns.size() <= ${param:openCampaigns}
+      evidence: >-
+        entity.openCampaigns.map(c, c + ' is open; the limit is
+        ${param:openCampaigns} open campaigns')
+      fix: >-
+        Close finished campaigns of the listed names with `status: ended` in the
+        portal's `campaigns:`, or remove them (git keeps them), until at most
+        the package's `openCampaigns` remain open.
+      rationale: >-
+        A campaign is focus, and focus split many ways is none. The limit is
+        chosen and is the package's `openCampaigns` parameter (meta-standards
+        T5).
+    facets: {summary: public, details: public}
+
+  - name: meta-campaign
+    title: Campaigns are well-formed
+    kind: Campaign
+    description: >-
+      Each campaign is owned by a track, describes its outcome, has an end
+      date, a bounded length and a milestone when it runs long (meta-standards
+      C1–C2).
+    rationale: >-
+      A campaign is a goal with a deadline; without an end date it is a second
+      scorecard, and without a track nobody can say which goal it serves.
+      Bronze is the floor for a new campaign; silver bounds its length so it
+      stays achievable; gold asks for a checkpoint on a long one, so slippage
+      shows before the deadline.
+    links:
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    - title: Campaigns and tracks
+      url: https://github.com/seikika/seikika/blob/main/docs/design/campaigns.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: bronze} # a new campaign must have a track, an outcome and an end
+    rules:
+    - name: in-track
+      level: bronze
+      check: has(entity.track) && entity.track != null && entity.track != ''
+      evidence: "['campaign ' + entity.name + ' names no track']"
+      fix: >-
+        Set `track:` on the campaign in the portal's `campaigns:` to the track
+        whose goal it advances.
+      rationale: >-
+        The track says why the campaign exists; reports group campaigns under
+        their tracks, and an orphan campaign shows under none.
+    - name: described
+      level: bronze
+      check: entity.described
+      evidence: "['campaign ' + entity.name + ' has no description']"
+      fix: >-
+        Give the campaign a `description:` in the portal's `campaigns:` saying
+        what will be true when it is met.
+      rationale: >-
+        Owners act on a campaign they can explain; a name and a percentage don't
+        say what changes for the people the scorecards serve.
+    - name: dated
+      level: bronze
+      check: has(entity.end) && entity.end != null && entity.end != ''
+      evidence: "['campaign ' + entity.name + ' has no end date']"
+      fix: >-
+        Set `end:` (YYYY-MM-DD) on the campaign in the portal's `campaigns:`; an
+        open-ended goal belongs in a scorecard level instead.
+      rationale: >-
+        A campaign without an end date never ends and never fails, so it can't
+        be met or missed; that is what a scorecard level is for (Cortex
+        initiatives and OpsLevel campaigns both require a deadline).
+    - name: bounded
+      level: silver
+      check: >-
+        has(entity.days) && entity.days != null && entity.days >= 0 &&
+        entity.days <= ${param:campaignMaxDays}
+      evidence: >-
+        [has(entity.days) && entity.days != null ? string(entity.days) + ' days
+        from start to end; the limit is ${param:campaignMaxDays}' : 'set both
+        start and end']
+      fix: >-
+        Set both `start:` and `end:` on the campaign in the portal's
+        `campaigns:`, at most the package's `campaignMaxDays` apart; split a
+        longer goal into consecutive campaigns.
+      rationale: >-
+        A goal that is months away competes with nothing this week. The limit is
+        chosen and is the package's `campaignMaxDays` parameter (meta-standards
+        C2).
+    - name: has-milestone
+      level: gold
+      check: >-
+        has(entity.days) && entity.days != null && entity.days >= 0 &&
+        (entity.days <= ${param:milestoneAfterDays} || entity.milestones > 0)
+      evidence: >-
+        [has(entity.days) && entity.days != null ? string(entity.days) + ' days
+        with no milestone; add one when a campaign runs over
+        ${param:milestoneAfterDays}' : 'set both start and end']
+      fix: >-
+        Add a `milestones:` entry with a `targetPercent` to the campaign in the
+        portal's `campaigns:`, so progress is checked before the end date.
+      rationale: >-
+        A long campaign with no checkpoint shows its slippage only at the
+        deadline. The threshold is chosen and is the package's
+        `milestoneAfterDays` parameter (meta-standards C2).
+    facets: {summary: public, details: public}
+
+  # Reads the clock (daysPastEnd), so it is advisory and kept out of the ratchet: a day passing
+  # must not fail a build. The deterministic form is meta-campaign.
+  - name: health-campaign
+    title: Campaigns are closed on time
+    kind: Campaign
+    description: >-
+      A campaign past its end date, beyond a grace period, is re-dated,
+      removed or closed with `status: ended`. Advisory: it reads the date
+      (meta-standards C4).
+    rationale: >-
+      A campaign left open past its deadline keeps showing progress nobody is
+      working toward, and teaches readers to ignore campaigns. The grace
+      period is chosen and is the package's `campaignGraceDays` parameter.
+    links:
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze]
+    ratchet: {advisory: true}
+    rules:
+    - name: closed-on-time
+      level: bronze
+      check: >-
+        entity.draft || (has(entity.declaredStatus) && entity.declaredStatus ==
+        'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null ||
+        entity.daysPastEnd <= ${param:campaignGraceDays}
+      evidence: >-
+        [string(entity.daysPastEnd) + ' days past its end date ' + entity.end +
+        '; re-date it, remove it, or set status: ended']
+      fix: >-
+        In the portal's `campaigns:`, move the campaign's `end:`, remove the
+        campaign (git keeps its history), or set `status: ended` and record its
+        outcome in the description.
+      rationale: >-
+        OpsLevel's campaigns end, and a met one can become a check; an open one
+        past its date is noise in every report (meta-standards C4).
+    facets: {summary: public, details: public}

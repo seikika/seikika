@@ -2,71 +2,80 @@ apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/sdlc-stage-quality
 rubric: rubric-quality
 subjectHash: 827fed42f544
-rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
-assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
 at: 2026-12-03
 verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      The six criteria in .seikika/standards/sdlc.yaml:423-530 ask whether a
+      check would fail when the exit isn't met, whether an agent or an
+      outsider could complete the stage, whether artifacts are reused, whether
+      the fastest gate is measured and whether a second reference proves it.
+      The sdlc-stage rules (sdlc.yaml:187-260) only check that checks exist
+      and run in CI (automated), docs resolve and status is declared; no
+      scanner or other criterion settles the rest.
   - criterion: answerable
-    verdict: pass
-    reason: >-
-      The description (.seikika/standards/sdlc.yaml:419-422) names the stage
-      file under .seikika/sdlc/stages/, its docs and checks, and says to try
-      its commands, which settle each of the six criteria.
-  - criterion: one-question
-    verdict: pass
-    reason: >-
-      Each criterion asks one question. fast-feedback
-      (.seikika/standards/sdlc.yaml:494-507) joins speed, locality and a
-      measured time, but they describe one property, a fast local gate, with
-      the measurement as its evidence.
-  - criterion: draws-the-line
-    verdict: pass
-    reason: >-
-      Every criterion's guidance states a fail condition, e.g. "Fail when
-      nothing in `checks:` would fail if the exit criterion were not met"
-      (.seikika/standards/sdlc.yaml:426-427) and the one-reference line at
-      :518-522.
-  - criterion: examples-calibrate
     verdict: fail
     reason: >-
-      reuses-artifacts' guidance fails "consumers compile Seikika or install
-      tools by hand" (.seikika/standards/sdlc.yaml:462-463), but its fail
-      example is CI jobs rebuilding the same UI and Rust targets (:470-474),
-      which the guidance does not cover. The example teaches a different line
-      from the guidance; the 6 fail and 4 unsure verdicts under
-      .seikika/assessments/sdlc-stage-quality/ mix both readings.
+      reuses-artifacts' guidance (.seikika/standards/sdlc.yaml:462) fails
+      "consumers compile Seikika", but its fail example and
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml
+      fail CI jobs that rebuild the UI, a different line; read literally,
+      every maintainer build stage fails. decoupled-from-core (sdlc.yaml:476)
+      asks whether someone outside the maintainers can carry out the stage,
+      which is ill-posed for maintainer stages, and build.yaml passes it by
+      reading "without changing its core" instead.
     suggestion: >-
-      Pick one line: either add "or CI rebuilds an artifact another job
-      already built" to the guidance, or replace the fail example with a
-      consumer compiling Seikika from source.
+      Make reuses-artifacts' guidance match its example ("fail when the stage
+      or its CI rebuilds an artifact another step already produced"). Scope
+      decoupled-from-core to the operator, package-author and user layers, or
+      say how it applies to maintainer stages.
   - criterion: covers-the-risks
     verdict: fail
     reason: >-
-      docs/design/meta-standards-review.md:85 found that sdlc-stage gold
-      trusts the author's own `status:` and gaps
-      (.seikika/standards/sdlc.yaml:255, rule built). No criterion asks
-      whether the declared status and gap list match what the stage's commands
-      and checks show, so a stage marked built with a hidden gap passes both
-      the card and the review.
+      docs/design/meta-standards-review.md:87 found that sdlc-stage gold
+      trusts the author's own `status:` and gaps (the built rule,
+      .seikika/standards/sdlc.yaml:255). No criterion asks whether the
+      declared status and gaps match what the stage's commands and checks
+      show, so a stage marked built with a hidden gap passes both the card and
+      the review.
     suggestion: >-
       Add a criterion such as "Do the stage's declared status and gaps match
-      what its commands and checks show?", failing a stage marked built whose
-      exit cannot be met.
+      what its commands and checks show?".
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
-      The brief's alwaysPass is empty: each criterion failed between 6 and 14
-      of the 27 stages under .seikika/assessments/sdlc-stage-quality/.
-  - criterion: not-redundant
+      The brief's alwaysPass is empty: each criterion failed between 6
+      (reuses-artifacts) and 14 (executable-exit) of the 27 stages under
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/.
+  - criterion: right-grain
     verdict: pass
     reason: >-
-      sdlc-stage's automated and agent-operable rules
-      (.seikika/standards/sdlc.yaml:224, :240) check that checks run in CI and
-      commands resolve; executable-exit and agent-can-complete ask whether
-      those checks test the exit and whether an agent can finish, which no
-      check decides.
+      One assessment per stage (27 subjects, 162 verdicts). Verdicts differ
+      across stages of one layer: maintainer/build fails reuses-artifacts
+      while maintainer/design-review passes it
+      (.seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/). Each
+      stage has its own exit, commands and checks in .seikika/sdlc/stages/.
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      Stages set no hashPaths (.seikika/seikika.yaml:220-225), so the hash is
+      the entry as written (crates/seikika-connector-workspace/src/data.rs:70)
+      and nothing unread stales it. But executable-exit's guidance makes the
+      files in `checks:` its primary evidence, and fast-feedback reads the
+      measured times in `docs:`; neither is hashed, so removing the step a
+      check runs leaves an executable-exit pass fresh.
+    suggestion: >-
+      Hash stage-owned check scripts and the doc section that measures the
+      gate; leave shared workflows out with a note, as the testing-contract
+      source does (.seikika/seikika.yaml:245).
 summary: >-
-  The criteria fail real stages and draw clear lines, but
-  reuses-artifacts' example teaches a different line from its guidance,
-  and nothing reviews the self-declared status that the deterministic card
-  trusts.
+  Well-grained and judgement-worthy. But reuses-artifacts' guidance
+  disagrees with its own example, decoupled-from-core doesn't fit the
+  maintainer layer, the self-declared status goes unjudged, and the hash
+  misses the checks executable-exit reads.

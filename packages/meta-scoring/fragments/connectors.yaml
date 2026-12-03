@@ -9,8 +9,16 @@ connectors:
         - name: describe-portal
           command: ${param:describeCommand}
           parse: ndjson
-          kinds: [scorecard, rule, kind, field, connector, rubric]
-    records: [scorecard, rule, kind, field, connector, rubric]
+          kinds:
+          - scorecard
+          - rule
+          - kind
+          - field
+          - connector
+          - rubric
+          - track
+          - campaign
+    records: [scorecard, rule, kind, field, connector, rubric, track, campaign]
     refresh:
       scorecard: [external_ids]
       rule: [external_ids]
@@ -18,6 +26,8 @@ connectors:
       field: [external_ids]
       connector: [external_ids]
       rubric: [external_ids]
+      track: [external_ids]
+      campaign: [external_ids]
     freshness:
       scorecard: 5m
       rule: 5m
@@ -25,6 +35,8 @@ connectors:
       field: 5m
       connector: 5m
       rubric: 5m
+      track: 5m
+      campaign: 5m
   - name: meta-assessments
     package: builtin:workspace
     runtime: in-image

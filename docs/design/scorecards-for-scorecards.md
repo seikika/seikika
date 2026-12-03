@@ -8,7 +8,10 @@ rules, scorecards, kinds, fields and connectors, and score themselves too. Judge
 coding agents' assessments, pushed as data (§6). Agent trials (§3.4) remain proposed.
 **Re-evaluated 2026-11-23 ([meta-standards-review.md](./meta-standards-review.md),
 D01M831P5QWJQ4A2FT85N5MXJQF): meta gold means well-formed, not good. Reviews now put open findings
-first and must be independent.***
+first and must be independent.** **Amended 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X,
+[meta-standards.md](./meta-standards.md)): assessments are no longer reviewed. `rubric-quality`
+judges each rubric once, itself included, and `review-assessment` and `assessment-quality` are
+removed; §6.1's table below records the design as it was.***
 
 ---
 
@@ -57,9 +60,11 @@ Seikika for Seikika stops at two levels. Two things keep L2 a fixed point:
 - **Determinism.** Meta rules read only the manifest, the CEL, the tests and the fixtures. Live
   outcomes on real data are attached for information but never scored, so describing scorecards
   never depends on its own previous output, and the ratchet converges after one `--update`.
-- **Assessments recurse once.** Assessments are scored deterministically (`meta-assessment`) and
-  reviewed by an agent against `assessment-quality` (`review-assessment`). Reviews made with
-  `assessment-quality` are excluded from that card, so there is no review of reviews (§6.1).
+- **Judgement recurses once, through rubrics.** Assessments are scored deterministically
+  (`meta-assessment`). The rubrics that guide them are judged by an agent against `rubric-quality`
+  (`review-rubric`), which judges itself as well; an assessment of a rubric is keyed to the
+  rubric's definition, so writing one makes no other due (D01M8XJEK8YFTC5R51AKQA6P33X). Until
+  2026-12-03, assessments were reviewed against `assessment-quality` instead (§6.1).
 
 **What our own standards scored on the first run:**
 
@@ -286,7 +291,7 @@ Collect a scoped queue and briefs in one derivation. Reuse the same inputs for r
 
 ```sh
 seikika assess check .seikika --skip runner,github-actions \
-  --queue --campaign review-assessment-evidence --rubric assessment-quality \
+  --queue --campaign sharpen-rubrics --rubric rubric-quality \
   --with-briefs --limit 5 --run-manifest /tmp/review-run.json -o json
 ```
 
@@ -356,13 +361,17 @@ under D01M8D9AK7Q9B18B10FC38WB2BQ.
 
 ### Exchange review packets
 
+This flow applies to a portal that declares an `assessment-quality` rubric to review assessments.
+Since D01M8XJEK8YFTC5R51AKQA6P33X, that is opt-in, and Seikika for Seikika judges rubrics instead, so
+substitute your portal's campaign and rubric names.
+
 After a reviewer accepts an assignment, collect their exact cohort from a clean checkout.
 Use the actual independent reviewer's identity. Put the cohort, queue, and run record in a
 working directory outside the checkout so the artifacts do not affect its Git status.
 
 ```sh
 seikika assess check .seikika --skip runner,github-actions --queue \
-  --campaign review-assessment-evidence --rubric assessment-quality \
+  --campaign "$CAMPAIGN" --rubric assessment-quality \
   --entity-file "$REVIEW_WORKDIR/cohort.txt" --reviewer "$REVIEWER" --with-briefs --share-rubrics \
   --run-manifest "$REVIEW_WORKDIR/issued.run.json" -o json > "$REVIEW_WORKDIR/issued.json"
 python3 scripts/assessment-intake.py issue \

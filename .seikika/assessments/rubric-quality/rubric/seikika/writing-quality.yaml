@@ -2,56 +2,64 @@ apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/writing-quality
 rubric: rubric-quality
 subjectHash: 7e23fbe83e37
-rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
-assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
 at: 2026-12-03
 verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      audience-fit, task-completion, example-accuracy and accessibility
+      (.seikika/writing-rubric.yaml) need a reader to follow the procedure,
+      replay commands and use the rendered page. The deterministic page facts
+      (links, titles, secrets, missing evidence) are SitePage rules in
+      .seikika/standards/site.yaml, and the guidance rules out readability
+      scores and passing builds as verdicts.
   - criterion: answerable
     verdict: pass
     reason: >-
-      The description and link (.seikika/writing-rubric.yaml:7-14) send the
-      assessor to the style guide and ask for a cited passage, and
-      example-accuracy names what to compare against (an observed run or
-      contract for the revision).
-  - criterion: one-question
-    verdict: pass
-    reason: >-
-      Each criterion asks one question; example-accuracy covers examples and
-      availability claims with one test, agreement with the product version
-      (.seikika/writing-rubric.yaml:52-60).
-  - criterion: draws-the-line
-    verdict: pass
-    reason: >-
-      Every guidance states a fail line: "Fail for a misleading audience cue"
-      (.seikika/writing-rubric.yaml:20), "Fail a contradicted claim" (:58-59),
-      and unsure for missing receipts. meta-rubric's guided rule reports
-      audience-fit and example-accuracy as unguided only because they lack a
-      condition word: when, if, unless or "and name"
-      (crates/seikika-cli/src/model.rs:355-366).
-  - criterion: examples-calibrate
-    verdict: pass
-    reason: >-
-      The fail examples are realistic pages: an unexplained crate name, a
-      quickstart whose output breaks the next command, an overflowing code
-      block at phone width (.seikika/writing-rubric.yaml:28-90).
+      The description and link name the style guide, which
+      .seikika/writing-scope.json pins to
+      npm/site/src/content/docs/maintainers/writing.md with per-page evidence
+      files. Each criterion's guidance draws its fail line ("Fail for a
+      misleading audience cue...", "Fail a contradicted claim"); the brief's
+      unguided flag on audience-fit and example-accuracy is the regex in
+      crates/seikika-cli/src/model.rs:450 missing those phrasings. The sampled
+      operators/standards.md assessment under
+      .seikika/assessments/writing-quality/ fails task-completion with a
+      reproducible command.
   - criterion: covers-the-risks
     verdict: pass
     reason: >-
       The style guide's reader risks (audience, completion, accuracy,
-      accessibility) each have a criterion, and the form risks are
-      maintainer-site's rules (.agents/skills/write-seikika-docs/SKILL.md).
+      availability claims, accessibility) each have a criterion, and the form
+      risks are maintainer-site's rules
+      (.agents/skills/write-seikika-docs/SKILL.md).
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
       The brief's alwaysPass is empty with two assessments under
-      .seikika/assessments/writing-quality/, fewer than the three the fact
-      needs.
-  - criterion: not-redundant
+      .seikika/assessments/writing-quality/site-page/, fewer than the three
+      the fact needs.
+  - criterion: right-grain
     verdict: pass
     reason: >-
-      maintainer-site checks titles, descriptions, links and secrets
-      (.agents/skills/write-seikika-docs/SKILL.md); none of the four criteria
-      repeats them.
+      One assessment per page in review scope (scopeField writingApplicable; 2
+      pages in .seikika/writing-scope.json, 8 verdicts). A finding names the
+      passage to fix in that page, and scoping keeps unreviewed pages out.
+  - criterion: stable-subject
+    verdict: pass
+    reason: >-
+      The subject is writingHash (.seikika/standards/site.yaml:24,
+      crates/seikika-connector-workspace/src/site.rs:27), over the page, its
+      guide and the evidence files .seikika/writing-scope.json declares, which
+      are what the criteria read; the declared list is how a page adds what it
+      depends on. The site theme behind rendered layout claims is not hashed,
+      but headings, links and code blocks come from the hashed page.
 summary: >-
-  The best-guided rubric of the set. Its two meta-rubric guided failures
-  are false negatives of that rule's word check, not missing lines.
+  The strongest rubric of the eight. It names its sources, draws fail and
+  unsure lines on every criterion, scopes to reviewed pages, and versions
+  what it reads through a declared evidence list.
