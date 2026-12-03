@@ -75,8 +75,8 @@ kinds:
     relations:
       assessesRubric: {to: Rubric, many: false, unresolved: ignore}
       assessesSdlcStage: ${param:sdlcStageRelation}
-      assessesRule: {to: Rule, many: false, unresolved: ignore}
       assessesScorecard: {to: Scorecard, many: false, unresolved: ignore}
+      assessesPortal: {to: Portal, many: false, unresolved: ignore}
       assessesSitePage: ${param:sitePageRelation}
       assessesTestingContract: ${param:testingContractRelation}
       assessesCrate: ${param:crateRelation}
@@ -102,12 +102,12 @@ kinds:
           record.rubric == 'rubric-quality' && record.entity.startsWith('rubric:')
           ? [record.entity] : []
         assessesSdlcStage: ${param:sdlcStageMapping}
-        assessesRule: >-
-          record.rubric == 'rule-quality' && record.entity.startsWith('rule:') ?
-          [record.entity] : []
         assessesScorecard: >-
           record.rubric == 'scorecard-quality' &&
           record.entity.startsWith('scorecard:') ? [record.entity] : []
+        assessesPortal: >-
+          record.rubric == 'portal-quality' && record.entity.startsWith('portal:')
+          ? [record.entity] : []
         assessesSitePage: ${param:sitePageMapping}
         assessesTestingContract: ${param:testingContractMapping}
         assessesCrate: ${param:crateMapping}

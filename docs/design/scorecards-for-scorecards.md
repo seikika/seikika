@@ -175,7 +175,7 @@ tests and fixtures, and is it already covered?
 
 | Part | What "bad" looks like | Decision | How |
 |---|---|---|---|
-| **Rules** | Untested, unexplained, gameable, expensive | Scorecard (D71) and rubric (D79) | `meta-rule`, `review-rule` (`rule-quality`) |
+| **Rules** | Untested, unexplained, gameable, expensive | Scorecard (D71), and judged as part of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX) | `meta-rule`; `review-scorecard` (`scorecard-quality`) |
 | **Scorecards** | Untested, empty levels, no ladder, one concern missing | Scorecard (D71) and rubric (D79) | `meta-scorecard`, `review-scorecard` (`scorecard-quality`) |
 | **Kinds** | Never in fixtures, so their map rules and computed fields never run in tests; undescribed, so agents guess what an entity is | **Scorecard** | `meta-kind`: in fixtures, tested, described, fields described |
 | **Fields** | Never populated in fixtures (mapping untested), undescribed, opaque `object`s no check can type | **Scorecard** | `meta-field`: populated, described, has a shape |
@@ -438,10 +438,10 @@ one level, the same way §1's does.
 
 | Layer | Scored by | Kind | Gates? |
 |---|---|---|---|
-| Rules, scorecards, crates | `review-rule`, `review-scorecard`, `review-crate` (rubrics `rule-quality`, `scorecard-quality`, `crate-design`) | — | No (advisory) |
+| Scorecards with their rules, crates | `review-scorecard`, `review-crate` (rubrics `scorecard-quality`, `crate-design`); rules are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX) | — | No (advisory) |
 | Every assessment | **`meta-assessment`** (deterministic): bronze, every fail or unsure has a `suggestion` and the assessor is named; silver, findings cite something checkable (a path, `D71`, `§4`, a number); gold, every reason does | `Assessment` | Yes (ratchet; new assessments must reach bronze) |
 | Every rubric | **`meta-rubric`** (deterministic, from `rubric` records in `describe portal`): bronze, described and used; silver, every criterion has guidance; gold, every criterion has a representative passing and a failing example in the rubric (`examples:`, D01M8T3DM5SCP2P655X354E65MY) | `Rubric` | Yes |
-| Every rubric, judged | **`review-rubric`**, from an agent's assessment against **`rubric-quality`**: answerable from named sources, one question per criterion, guidance that draws the fail line, examples that calibrate, covers the subject's known risks, earns any criterion that always passes, repeats no deterministic rule. Same ladder as `review-rule` (D01M8XH5HSWCWZE1TZ53R3AHZA9) | `Rubric` | No (advisory) |
+| Every rubric, judged | **`review-rubric`**, from an agent's assessment against **`rubric-quality`**: answerable from named sources, one question per criterion, guidance that draws the fail line, examples that calibrate, covers the subject's known risks, earns any criterion that always passes, repeats no deterministic rule. Same ladder as `review-scorecard` (D01M8XH5HSWCWZE1TZ53R3AHZA9) | `Rubric` | No (advisory) |
 | Assessments made with other rubrics | **`review-assessment`**, from an agent's assessment against **`assessment-quality`**: supported by its citations, complete, reproducible by a second assessor, suggestions that would change the verdict | `Assessment` | No (advisory) |
 | Assessments made with `assessment-quality` | Only `meta-assessment` | — | **The stop:** `review-assessment` skips them (`appliesTo`) |
 
@@ -505,7 +505,7 @@ author.
 | As Seikika grows… | The meta standard will need |
 |---|---|
 | **Fleets accumulate hundreds of rules across team packages** ([federation.md](./federation.md)) | Redundancy across packages, an owner per rule, and retirement: a rule passing on every entity for a long time becomes a guardrail (ratchet-only) or is removed |
-| **Agents write rules** (they already write fixes) | `ratchet.newEntitiesAtLeast` on `meta-rule` as the merge gate: an agent-authored rule must arrive tested, explained and decided on fixtures, and a `rule-quality` assessment flags gameable ones |
+| **Agents write rules** (they already write fixes) | `ratchet.newEntitiesAtLeast` on `meta-rule` as the merge gate: an agent-authored rule must arrive tested, explained and decided on fixtures, and its scorecard's `scorecard-quality` assessment flags gameable ones |
 | **Graduation needs a quality bar** | ~~A standard moves to `mandatory` only when its scorecard is at meta gold~~ Withdrawn (D01M831P5QWJQ4A2FT85N5MXJQF): meta gold is form. Promotion needs a current, independent, passing review and, where there is one, an agent trial |
 | **Rules read more volatile data** (run history, incidents, costs) | First-class volatility, so ratcheted and observed standards are told apart automatically (§3.2 `ratchetable`) |
 | **Evaluation cost becomes visible** at 100k+ entities and many packages | Per-rule cost budgets and the CEL analysis in `plan`: "this change adds a nested loop over 2M relations" |

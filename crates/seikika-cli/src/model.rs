@@ -243,9 +243,9 @@ fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local:
     })
 }
 
-/// Include only valid assessments on the current rubric. Omit ambiguous subjects entirely
-/// when more than one file claims the same rubric and entity.
-fn assessments(local: &Local) -> Vec<Value> {
+/// Valid assessments, each with whether it answers the current version of its rubric. Omit
+/// ambiguous subjects entirely when more than one file claims the same rubric and entity.
+pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
     let hashes: BTreeMap<_, _> = local
         .manifest
         .rubrics
@@ -274,9 +274,26 @@ fn assessments(local: &Local) -> Vec<Value> {
         subjects
             .entry(key)
             .and_modify(|value| *value = None)
-            .or_insert((valid && current).then_some(doc));
+            .or_insert(valid.then_some((doc, current)));
     }
     subjects.into_values().flatten().collect()
+}
+
+/// Include only valid, unambiguous assessments on the current rubric.
+fn assessments(local: &Local) -> Vec<Value> {
+    valid_assessments(local)
+        .into_iter()
+        .filter_map(|(doc, current)| current.then_some(doc))
+        .collect()
+}
+
+/// Valid committed assessments per rubric, whichever version of the rubric they answered: each is a
+/// use of the rubric and a re-assessment its next refresh pays for.
+pub(crate) fn committed(local: &Local) -> BTreeMap<String, usize> {
+    crate::standards_graph::tallies(local)
+        .into_iter()
+        .map(|(rubric, (n, _))| (rubric, n))
+        .collect()
 }
 
 /// The definition hash of the rubric named `name`, when the manifest declares it: the hash a
@@ -300,8 +317,11 @@ fn rubric_record(
     portal: &str,
     r: &seikika_model::manifest::Rubric,
     docs: &[Value],
+    committed: usize,
+    kind_fields: &[String],
     review_rubric_hash: Option<&str>,
 ) -> Value {
+    let (deterministic, hints) = crate::determinism::candidates(&r.criteria, kind_fields);
     let used: Vec<&Value> = docs
         .iter()
         .filter(|d| d["rubric"] == r.name.as_str())
@@ -342,12 +362,18 @@ fn rubric_record(
         "described": filled(&r.description),
         "criteria": r.criteria.iter().map(|c| &c.name).collect::<Vec<_>>(),
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
-        "assessments": used.len(), "alwaysPass": always_pass, "oneSided": one_sided, "hash": hash(r),
+        // Every committed assessment is a use and a future re-assessment; only those on the current
+        // rubric say how its criteria behave (alwaysPass), so the two counts differ after an edit.
+        "assessments": committed, "currentAssessments": used.len(), "alwaysPass": always_pass, "oneSided": one_sided, "hash": hash(r),
         "notOneQuestion": r.criteria.iter().filter(|c| !one_question(&c.question)).map(|c| &c.name).collect::<Vec<_>>(),
         // What re-assessing every subject it has judged costs, in verdicts: the measured scope
         // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
-        "refreshVerdicts": used.len() * r.criteria.len(),
+        "refreshVerdicts": committed * r.criteria.len(),
         "reviewRubricHash": review_rubric_hash,
+        // Criteria a rule or tool could decide instead of an agent, and signals a judgement word
+        // demoted to a hint (D01M8Y571ZWW2ETYM027VJ8N5AX).
+        "deterministicCandidates": deterministic,
+        "determinismHints": hints,
     })
 }
 
@@ -486,6 +512,7 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
         }
     }
     let docs = assessments(local);
+    let counts = committed(local);
     // Rubrics are judged by the rubric for rubrics, which judges itself too: its assessment is
     // keyed to its definition, so writing one never makes another one due.
     let review_hash = review_rubric_hash(m, "rubric-quality");
@@ -493,7 +520,18 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
         out.push((
             "rubric".into(),
             format!("rubric:{portal}/{}", r.name),
-            rubric_record(portal, r, &docs, review_hash.as_deref()),
+            rubric_record(
+                portal,
+                r,
+                &docs,
+                counts.get(&r.name).copied().unwrap_or(0),
+                &m.kinds
+                    .iter()
+                    .find(|k| k.name == r.kind)
+                    .map(|k| k.fields.keys().cloned().collect::<Vec<_>>())
+                    .unwrap_or_default(),
+                review_hash.as_deref(),
+            ),
         ));
     }
     for t in &m.tracks {
@@ -591,8 +629,8 @@ mod tests {
             "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
         });
         let own = seikika_api::assess::rubric_hash(&rubric);
-        let before = super::rubric_record("seikika", &rubric, &[], Some(&own));
-        let after = super::rubric_record("seikika", &rubric, &[assessment], Some(&own));
+        let before = super::rubric_record("seikika", &rubric, &[], 0, &[], Some(&own));
+        let after = super::rubric_record("seikika", &rubric, &[assessment], 1, &[], Some(&own));
         assert_eq!(before["hash"], after["hash"]);
         assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
         assert_eq!(

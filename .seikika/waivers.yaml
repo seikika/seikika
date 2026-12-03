@@ -25,3 +25,14 @@ waivers:
       Gold requires every zizmor finding gone. The remaining ones are the
       generated template's (D98), and they stay listed on the waived rules
       above.
+  - entity: rubric:seikika/sdlc-stage-quality
+    scorecard: meta-rubric
+    rule: judgement-only
+    decision: D01M8Y571ZWW2ETYM027VJ8N5AX
+    reason: >-
+      beyond-one-reference asks whether a stage is proven on more than one
+      reference. Counting is deterministic, but no SdlcStage field records the
+      references a stage's checks exercise, so today an assessor reads the
+      checks to find them. Convert it to a rule once stages declare their
+      references, and keep in the rubric only whether a second reference could
+      be fitted the same way.

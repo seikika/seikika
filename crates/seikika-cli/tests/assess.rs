@@ -417,39 +417,45 @@ fn reviews_stop_at_one_level() {
 }
 
 #[test]
-fn rubric_usage_requires_a_valid_unambiguous_assessment_of_the_current_rubric() {
+fn rubric_usage_requires_a_valid_unambiguous_assessment() {
     let dir = portal_with("rubric-usage", MANIFEST);
     let assessments = dir.join("assessments");
     let path = assessments.join("a.yaml");
+    // (committed uses, uses of the current rubric)
     let count = || {
         let output = stdout(&seikika(&["describe", "portal", dir.to_str().unwrap()]));
-        output
+        let data = output
             .lines()
             .map(|line| serde_json::from_str::<Value>(line).unwrap())
             .find(|record| record["externalId"] == "rubric:demo/thing-review")
-            .unwrap()["data"]["assessments"]
-            .as_u64()
-            .unwrap()
+            .unwrap()["data"]
+            .clone();
+        (
+            data["assessments"].as_u64().unwrap(),
+            data["currentAssessments"].as_u64().unwrap(),
+        )
     };
 
     std::fs::write(&path, ASSESSMENT).unwrap();
-    assert_eq!(count(), 1);
+    assert_eq!(count(), (1, 1));
 
     let duplicate = assessments.join("duplicate.yaml");
     std::fs::write(&duplicate, ASSESSMENT).unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (0, 0));
     std::fs::remove_file(duplicate).unwrap();
 
+    // An assessment of an older rubric is still a use, and a re-assessment the next refresh pays
+    // for, but it says nothing about how the current criteria behave (D01M8Y571ZWW2ETYM027VJ8N5AX).
     let stale = format!("{ASSESSMENT}rubricHash: \"{}\"\n", "0".repeat(64));
     std::fs::write(&path, stale).unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (1, 0));
 
     std::fs::write(
         &path,
         ASSESSMENT.replace("criterion: useful", "criterion: typo"),
     )
     .unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (0, 0));
     std::fs::remove_dir_all(dir).unwrap();
 }
 

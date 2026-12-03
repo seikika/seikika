@@ -29,10 +29,11 @@ no Postgres, no OpenFGA, no network.
 | `meta-rule` | all (our standards) | Rule | Fix text; tested; decided and both outcomes on fixtures; evidence; no nested loops; readable; at gold, tests pin both outcomes, evidence names what failed and the fix names a place. New rules must reach bronze |
 | `meta-scorecard` | all (our standards) | Scorecard | Tested; no empty level; fixtures reach two levels; every rule tested. New scorecards must reach bronze |
 | `meta-kind`, `meta-field`, `meta-connector` (`PortalConnector`) | all (our model) | Kind, Field, PortalConnector | In fixtures and tested, described, fields described; populated, described, has a shape; records mapped, fixtures, freshness, refreshable (D79) |
-| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described and used, then guided, one question per criterion, short and within a verdict budget, then discriminating (D80, D01M8XJEK8YFTC5R51AKQA6P33X) |
+| `meta-assessment`, `meta-rubric` | all (our judgement) | Assessment, Rubric | Suggestions and a named assessor, then cited findings, then cited reasons; rubrics described and used, then guided, one question per criterion, short, within a verdict budget and asking nothing a rule could decide, then discriminating (D80, D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX) |
 | `meta-track`, `meta-campaign` | all (our programs) | Track, Campaign | Tracks described with a scorecard, then a linked goal, then few open campaigns; campaigns in a track, described and dated, then bounded, then a milestone when long |
 | `health-campaign` | advisory | Campaign | A campaign past its end and the grace period is re-dated, removed or closed. Reads the date, so it never gates |
-| `review-rule`, `review-scorecard`, `review-crate`, `review-rubric` | advisory | Rule, Scorecard, Crate, Rubric | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, every reason cited, no doubts. `rubric-quality` judges every rubric once, itself included; assessments are not reviewed (D01M8XJEK8YFTC5R51AKQA6P33X). Never gate (D79, D80) |
+| `meta-portal` | all (our standards graph) | Portal | The root of the graph: scorecards and rules are scored, then every family is scored and no rubric sits under a judged parent, then re-judging the portal fits its verdict budget (D01M8Y571ZWW2ETYM027VJ8N5AX) |
+| `review-scorecard`, `review-crate`, `review-rubric`, `review-portal` | advisory | Scorecard, Crate, Rubric, Portal | Coding agents' assessments against the rubrics in the meta package and `standards/`, stored in `assessments/`: fresh, no failing criterion, every reason cited, no doubts. Rules are judged as parts of their scorecard and `rubric-quality` judges every rubric once, itself included; assessments are not reviewed. `portal-quality` asks the root question over `seikika assess brief portal:seikika` (D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX). Never gate (D79, D80) |
 | `review-sdlc-stage` | advisory | SdlcStage | Independent of the stage's declared status, reviews whether an agent can complete the stage and verify its exit |
 | `maintainer-skill` | 1. Maintainer | Skill | Spec-valid frontmatter; description says when, in third person; then a short procedure with an example and a body budget; then limits, eval cases, and no hidden text or hardcoded secrets. New skills must reach bronze |
 | `maintainer-connector` | 1. Maintainer | Connector | Described, config documented, speaks stdio or remote; then named kinds, snapshot and not-found (push-only exempt), a unit test; then CI runs it and no hardcoded secrets. New connectors must reach bronze |
@@ -122,7 +123,7 @@ seikika report .seikika --skip runner,github-actions -o web --out report        
 pnpm check:coupling                                # architecture gate and evidence
 scripts/self-portal.sh serve                        # live portal on :8090 (API, MCP, UI)
 seikika test .seikika                                 # the standards' own tests, over the curated fixtures
-seikika assess brief rule:seikika/user-mcp/contract-tested --portal .seikika --skip runner,github-actions   # brief your agent
+seikika assess brief scorecard:seikika/user-mcp --portal .seikika --skip runner,github-actions   # brief your agent
 seikika assess check .seikika --skip runner,github-actions                       # validate assessments/: fresh, stale, missing
 ```
 
