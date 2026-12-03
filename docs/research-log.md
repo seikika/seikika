@@ -2,6 +2,24 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## The report UI without el() (2026-12-03)
+
+Every report page in `npm/report-ui` is now a Vue component, and `el()`, `svg()`, `link()`, `ReportContent` and `buildView` are gone. The proof that nothing changed for a reader is DOM parity against main. A script loads each of the 152 Storybook stories in Chromium at 1280×800, on main's build and on the branch's, and serializes `#storybook-root`. Before comparing, it normalizes what carries no meaning:
+- comments;
+- empty `class` and `style`;
+- class and style order;
+- the animated `flex-grow` and `width` values;
+- generated ids and the attributes that reference them;
+- `value` on form controls and `selected` on options, which Vue writes as attributes and the builders set only as properties;
+- whitespace-only text, after merging adjacent text nodes;
+- attribute-less wrapper divs around a single element.
+
+Every conversion ended at `0 of 152 differ`, and so did the final tree after the deletions.
+
+First renders are not enough, so each page's handlers were also driven on both builds with Playwright: show-all and fold toggles, pickers, filters, jump buttons, details, keyboard toggles, track slots and the CEL catalog filter. After each step the DOM, the hash, the open `details`, the control values and the focused element were compared. Overview, tracks and campaigns gave 22 steps and 0 differences; compare 6; catalog 17 on real stories and 51 on temporary stories covering federated and paged data; entity and scorecards 272 steps. The one intended difference is focus: a scorecard's Level and Outcome filter buttons now keep focus after a click, where the rebuilt buttons dropped it to the body.
+
+`vue-tsc`, `pnpm check`, `pnpm check:coupling`, `pnpm build` and `node scripts/probe.mjs storybook-static` (608 passed) pass.
+
 ## Cascade select for catalog property filters (2026-12-02)
 
 `@zag-js/cascade-select` 1.49.0 and `@zag-js/vue` 1.49.0. The machine marks each item `role="treeitem"` and sets `aria-expanded`, `aria-haspopup="menu"`, and `aria-level="0"` on the root column. Axe rejects that level and rejects `aria-expanded` on `role="option"`. An open list with no highlight sets `aria-activedescendant` to `…:item:`, which is not an option. Seikika keeps `role="option"` inside the listbox, drops those tree attributes, and omits the active descendant until a row is highlighted. An empty collection is a status, not a listbox. Declaring `--cascade-*` on `:root` as `var(--color-*)` computed the light hex there, so dark mode kept `#5f5f5a` on `#141413` and failed contrast. The aliases are declared on `.seikika-ui`, beside the dark semantic overrides.
