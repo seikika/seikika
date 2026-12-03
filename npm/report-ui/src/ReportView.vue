@@ -24,6 +24,7 @@ import CatalogEntityContext from "./CatalogEntityContext.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { VIEW_COMPONENTS } from "./views";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
+import EntityFacts from "./views/EntityFacts.vue";
 import EntityLevel from "./views/EntityLevel.vue";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
@@ -141,6 +142,7 @@ const scoredBy = computed(() => {
       </div>
     </template>
     <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" /></template>
+    <EntityFacts :data="data" :id="entity.id" :kind="entity.kind" />
     <CatalogLayout :entity-id="entity.id" :kind="entity.kind">
       <template #context>
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />

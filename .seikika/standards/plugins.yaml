@@ -8,6 +8,15 @@ kinds:
       An Agent Plugins 1.0.0 package: plugin.json, mcp.json, and skills at the
       spec path.
     identityFrom: [connector:workspace]
+    display:
+      summary: dir
+      facts:
+        - {field: schemaOk, label: Plugin schema}
+        - {field: hasMcp, label: Ships MCP config}
+        - {field: mcpSchemaOk, label: MCP schema}
+        - {field: misplacedSkills, label: Misplaced skills}
+        - {field: pathEscapes, label: Path escapes}
+        - {field: secretHits, label: Secret hits}
     fields:
       path: {type: string, description: Path of plugin.json.}
       dir:

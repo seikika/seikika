@@ -5,6 +5,16 @@ kinds:
   - name: Command
     description: A `seikika` CLI (sub)command, from `seikika describe`.
     identityFrom: [connector:surfaces]
+    display:
+      summary: about
+      facts:
+        - layer
+        - {field: args, label: Arguments}
+        - {field: undocumentedArgs, label: Undocumented arguments}
+        - {field: documentedIn, label: Docs naming it}
+        - {field: exercisedBy, label: Tests exercising it}
+        - {field: structuredOutput, label: Structured output}
+      groupBy: layer
     fields:
       name: {type: string}
       about: {type: string}
@@ -39,6 +49,13 @@ kinds:
   - name: McpTool
     description: A built-in MCP tool the server exposes, from `seikika describe`.
     identityFrom: [connector:surfaces]
+    display:
+      facts:
+        - properties
+        - {field: undescribedProperties, label: Undescribed properties}
+        - {field: documentedIn, label: Docs naming it}
+        - {field: exercisedBy, label: Tests exercising it}
+        - {field: viaCli, label: CLI commands}
     fields:
       name: {type: string}
       description: {type: string}

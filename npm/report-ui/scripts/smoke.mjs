@@ -216,13 +216,13 @@ try {
   assert.equal(dataRequests.length, 1, "One report visit reads the snapshot once.");
   page.off("request", countData);
   await page.goto(docsOrigin + "report/entity/" + reportEntity + "/");
-  await page.locator("#report-body h2").first().waitFor();
+  await page.locator("#report-body h2:visible").first().waitFor();
   assert.equal(await page.getByText(/No entity has the id/).count(), 0, "A deep entity address opens that entity.");
   assert.equal(new URL(page.url()).pathname, "/report/entity/" + reportEntity + "/");
   for (const old of ["report/#catalog/" + reportKind, "report-hosted/#catalog/" + reportKind]) {
     await page.goto(docsOrigin + old);
     await page.waitForURL(url => url.pathname === `/report/catalog/${reportKind}/` && !url.hash);
-    await page.locator("#report-body h2").first().waitFor();
+    await page.locator("#report-body h2:visible").first().waitFor();
   }
   await page.goto(docsOrigin + "demo/organization/");
   await page.getByRole("heading", { name: "Seikika organization scorecards", exact: true }).waitFor();

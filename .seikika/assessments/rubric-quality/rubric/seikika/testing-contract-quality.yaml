@@ -1,0 +1,67 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/testing-contract-quality
+rubric: rubric-quality
+subjectHash: 7f638d89ae01
+rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
+assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+at: 2026-12-03
+verdicts:
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description (.seikika/standards/testing.yaml:154) names the declared
+      contract, implementation, tests and workflow, all of which a contract in
+      .seikika/testing/contracts.yaml lists by path.
+  - criterion: one-question
+    verdict: pass
+    reason: >-
+      risk-coverage lists instances of one property (main case, edge and
+      failure outcomes), and reliable-execution's skip, suppression and
+      unprovisioned services are all ways CI fails to run a case
+      (.seikika/standards/testing.yaml:156-199).
+  - criterion: draws-the-line
+    verdict: pass
+    reason: >-
+      Each guidance starts with a fail condition: no direct test for a
+      high-impact regression, a test that passes despite a wrong result, a
+      skipped or unprovisioned case (.seikika/standards/testing.yaml:161,
+      :181, :197).
+  - criterion: examples-calibrate
+    verdict: pass
+    reason: >-
+      The fail examples are near-misses an author ships: isolation tests that
+      omit mounted secret files, a refusal checked by searching one file, a
+      test that returns early when a binary is missing
+      (.seikika/standards/testing.yaml:170-211).
+  - criterion: covers-the-risks
+    verdict: unsure
+    reason: >-
+      The rubric names no source for its risks. The failure modes in
+      docs/design/correctness-testing.md (wrong branches, replay, drift,
+      caller-visible results, wiring, flakes) all fall under its three
+      criteria, but the rubric doesn't point an assessor at that table.
+    suggestion: >-
+      Link docs/design/correctness-testing.md from the rubric and say in the
+      description that its failure-mode table is what risk-coverage checks
+      against.
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      alwaysPass lists all three criteria across 11 assessments. The two I
+      read pass on evidence, not softness: module-coupling's oracle was
+      checked by planting a fixed destination that made the story fail, and
+      the ratchet's cases pin exact exit codes and evidence
+      (.seikika/assessments/testing-contract-quality/testing-contract/module-coupling.yaml,
+      .seikika/assessments/testing-contract-quality/testing-contract/scorecard-ratchet.yaml).
+  - criterion: not-redundant
+    verdict: pass
+    reason: >-
+      maintainer-testing's ci-discovers-tests
+      (.seikika/standards/testing.yaml:109) checks that CI names the tests;
+      reliable-execution asks whether a run can skip or hide a failure, which
+      docs/design/correctness-testing.md says discovery alone does not show.
+summary: >-
+  A tight three-question rubric with clear fail lines. Every current
+  contract passes all three criteria; the two reviews read show real
+  evidence behind the passes. The design doc that lists the risks is not
+  linked.

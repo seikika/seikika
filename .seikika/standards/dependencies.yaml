@@ -8,6 +8,12 @@ kinds:
       A direct Cargo library dependency, across every crate that declares it:
       its version requirements, source and resolved versions.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: usedBy, label: Used by crates}
+        - {field: versions, label: Resolved versions}
+        - {field: requirements, label: Version requirements}
+        - {field: inherited, label: Declared in workspace}
     fields:
       name: {type: string}
       ecosystem: {type: string}

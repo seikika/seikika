@@ -13,9 +13,10 @@ import RoleNote from "../components/RoleNote.vue";
 import { BASIS, basisCounts } from "../lib/basis";
 import { levelName, verifiedMover } from "../lib/campaigns";
 import { kindTitle } from "../lib/kinds";
+import { useGridView } from "@seikika/ui/grid-view";
 import { ONLY_LEVEL } from "../lib/levels";
 import { capsRepo, isTop, title } from "../lib/rings";
-import { trackPath, type Route } from "../lib/routes";
+import { kindListPath, trackPath, type Route } from "../lib/routes";
 import { LADDER, floorOf } from "../lib/rules";
 import { noFacts, type Row, type Summary } from "../lib/summary";
 import { trackStats, tracksSorted } from "../lib/tracks";
@@ -177,8 +178,10 @@ const gridRows = computed(() => shown.value.flatMap(x => [...x.open, ...x.rest, 
   const counts = basisCounts(r.sc.rules);
   return {
     name: r.name, title: title(props.data, r.name), href: hrefTo("scorecard/" + enc(r.name)),
-    purpose: scPurpose(r.sc) || "", kind: kindTitle(props.data, r.sc.kind || ""),
-    track: r.sc.track ? trackTitle(props.data, r.sc.track) : "Not in a track",
+    purpose: scPurpose(r.sc) || "", kind: kindTitle(props.data, r.sc.kind || ""), kindKey: r.sc.kind || "",
+    kindHref: r.sc.kind && props.data.catalog?.[r.sc.kind] ? hrefTo(kindListPath(r.sc.kind, meta.value ? "meta" : undefined)) : undefined,
+    track: r.sc.track ? trackTitle(props.data, r.sc.track) : "Not in a track", trackKey: r.sc.track || "",
+    trackHref: r.sc.track && props.data.tracks?.[r.sc.track] ? hrefTo(trackPath(props.data, r.sc.track)) : undefined,
     floor: floor || "", floorSort: floor ? LADDER.indexOf(floor) : 99,
     top: r.scored ? r.topShare + "%" : "—", topSort: r.scored ? r.topShare : -1,
     none: r.none, entities: r.scored,
@@ -189,8 +192,8 @@ const gridRows = computed(() => shown.value.flatMap(x => [...x.open, ...x.rest, 
 type GridRow = (typeof gridRows.value)[number];
 const COLUMNS: DataGridColumn<GridRow>[] = [
   { id: "scorecard", header: "Scorecard", value: r => r.title, href: r => r.href, context: r => r.purpose || undefined, groupable: false, size: 300 },
-  { id: "track", header: "Track", value: r => r.track, aggregate: "count", size: 180 },
-  { id: "kind", header: "Rates", value: r => r.kind, size: 150 },
+  { id: "track", header: "Track", value: r => r.track, href: r => r.trackHref, groupKey: r => r.trackKey, size: 200 },
+  { id: "kind", header: "Rates", value: r => r.kind, href: r => r.kindHref, groupKey: r => r.kindKey, size: 160 },
   { id: "floor", header: "Lowest level", value: r => r.floor, presentation: "level", sortValue: r => r.floorSort, size: 140 },
   { id: "top", header: "At the top level", value: r => r.top, sortValue: r => r.topSort, groupable: false, size: 140 },
   { id: "none", header: "At none", value: r => r.none, groupable: false, size: 100 },
@@ -199,6 +202,16 @@ const COLUMNS: DataGridColumn<GridRow>[] = [
   { id: "basis", header: "Decided", value: r => r.basis, size: 140, visible: false },
 ];
 const totalRows = computed(() => standards.value.length);
+// The grid keeps a reader's grouping, columns, filter and sort, per side.
+const gridView = useGridView(() => "seikika.grid.v1:" + (meta.value ? "meta-scorecards" : "scorecards"), () => ({
+  grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["scorecard"], filters: [], match: "all", sorting: [{ id: "floor" }],
+}));
+const { grouping: gridGrouping, columnOrder, columnVisibility, pinned, filters, match, sorting } = gridView;
+const GROUPINGS = [["", "No grouping"], ["track", "Track"], ["kind", "Kind rated"]] as const;
+const groupBy = computed({
+  get: () => gridGrouping.value[0] ?? "",
+  set: value => { gridGrouping.value = value ? [value] : []; },
+});
 const shownRows = computed(() => gridRows.value.length);
 </script>
 
@@ -213,10 +226,13 @@ const shownRows = computed(() => gridRows.value.length);
     <details v-if="anyScored" class="keyd" :open="keyOpen"><summary>How to read the bars</summary><LevelLegend :data="data" :rows="standards" /></details>
     <CollectionView v-model:layout="layout" v-model:query="search" noun="scorecards" :shown="shownRows" :total="totalRows" search-label="Find a scorecard by name, id, kind or how it's decided">
       <template #filters>
+        <label v-if="layout === 'grid'" class="collection-filter"><span class="sr">Group by</span><select v-model="groupBy"><option v-for="[value, text] in GROUPINGS" :key="value" :value="value">{{ value ? "Group by " + text.toLowerCase() : text }}</option></select></label>
 <p v-if="mixedBases" class="sub" style="margin:0">Show only: <button class="link" @click="only('judged')"><BasisIcon basis="judged" />{{ " " + BASIS.judged.label }}</button>{{ " · " }}<button class="link" @click="only('measured')"><BasisIcon basis="measured" />{{ " " + BASIS.measured.label }}</button></p>
       </template>
       <template #empty><div class="empty">{{ "No scorecards match “" + search + "”. " }}<button class="link" @click="clear">Clear search</button></div></template>
-      <template #grid><DataGrid :columns="COLUMNS" :rows="gridRows" :row-key="r => r.name" :caption="plural(gridRows.length, 'scorecard')" leaf-noun="scorecards" height="none" :initial-sort="[{ id: 'floor' }]" /></template>
+      <template #grid><DataGrid v-model:grouping="gridGrouping" v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
+        v-model:filters="filters" v-model:match="match" v-model:sorting="sorting"
+        :columns="COLUMNS" :rows="gridRows" :row-key="r => r.name" :caption="plural(gridRows.length, 'scorecard')" leaf-noun="scorecards" height="none" /></template>
       <template #cards>
     <div ref="list">
       <template v-for="gen in [generation]" :key="gen">

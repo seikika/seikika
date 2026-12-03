@@ -21,3 +21,13 @@ assert:
       score('review-scorecard',
       'scorecard:meta-package-test/incomplete').rules['passes-review'] ==
       'fail'
+  - name: A clean, independently reviewed rubric review reaches gold
+    expect: >-
+      score('review-rubric', 'rubric:meta-package-test/fresh-rubric').level ==
+      'gold'
+  - name: A rubric-quality edit makes a previously clean rubric review stale
+    expect: >-
+      entity('rubric:meta-package-test/stale-rubric-version').reviewState ==
+      'stale' && score('review-rubric',
+      'rubric:meta-package-test/stale-rubric-version').rules['assessed'] ==
+      'fail'

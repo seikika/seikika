@@ -457,7 +457,7 @@ for the three readers in [report-personas.md](./report-personas.md).
 | Region | Content | Narrow screens (under 1100px) |
 |---|---|---|
 | Brand bar (ink) | Mark, portal title, entity and scorecard counts, "Explore this page's N entities", "Explore catalog" or "Explore federation" | Wraps; actions below the title |
-| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog, then the same collections), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
+| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds, with each kind listed under it, D01M8XGKQQY4MWEVQRZFPW3BR0E), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog, then the same collections), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
 | Page | The view; prose at 68 characters, tables and charts at full width | Same |
 | Side sheet | The federation explorer: source map, entity browser with the cascade filter, relationships | Full width |
 
@@ -466,7 +466,9 @@ rail group, a Health home (`#meta`), a meta-catalog and their own list of each c
 (`#scorecards?role=meta` and the like, the scorecards one with an introduction for operators). It
 keeps the overview's attention list to standards and shows the top three meta-standards in a
 separate panel after it, on the meta surface (a double line on the tint). Every list is a
-collection view with cards and a grid, and each entity has one list. "How groups compare" on the overview counts work entities only.
+collection view with cards and a grid, and each entity has one list. A kind's cards, grid and
+entity pages lead with the facts its manifest `display` names, and every grid has per-column menus
+and a condition filter ([kind-display.md](./kind-display.md)). "How groups compare" on the overview counts work entities only.
 
 ## Sources
 

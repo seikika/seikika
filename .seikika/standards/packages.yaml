@@ -27,6 +27,14 @@ kinds:
       An npm manifest in this repository: its version ranges, lockfile,
       engines and the check scripts CI installs and runs.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - version
+        - private
+        - {field: linePercent, label: Line coverage, unit: "%"}
+        - {field: checkScripts, label: Check scripts}
+        - {field: requirements, label: Dependencies}
+        - {field: wildcardRanges, label: Wildcard ranges}
     fields:
       path: {type: string}
       name: {type: string}

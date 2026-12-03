@@ -1,0 +1,78 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/rule-quality
+rubric: rubric-quality
+subjectHash: d5cb34450b8d
+rubricHash: d58202c52c92ade5cd34ea5c909c8e4c432cb1efa205b3078baeea16c5a8549a
+assessor: {kind: agent, name: claude-code, model: claude-opus-5-5}
+at: 2026-12-03
+verdicts:
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The description (packages/meta-scoring/fragments/catalog.yaml:1358-1361)
+      sends the assessor to the rule's check, evidence and fix, its tests and
+      the design doc its scorecard cites, which settle each of the four
+      criteria. It says "the portal's seikika.yaml" although Seikika's own
+      rules live in included fragments such as .seikika/standards/crates.yaml;
+      `seikika get` and the brief's facts still lead there.
+  - criterion: one-question
+    verdict: pass
+    reason: >-
+      Each question asks one thing. threshold-justified
+      (packages/meta-scoring/fragments/catalog.yaml:1415-1419) names
+      thresholds and level, but applies one test to both, a cited source, so
+      they are instances of one property.
+  - criterion: draws-the-line
+    verdict: fail
+    reason: >-
+      threshold-justified's guidance
+      (packages/meta-scoring/fragments/catalog.yaml:1420-1421) says when to
+      pass and when to be unsure, never when to fail. Assessors split on the
+      same situation: bounded-complexity was failed and simple-functions on
+      the same scorecard was unsure, both for a number with no source
+      (.seikika/assessments/rule-quality/rule/seikika/maintainer-crate/bounded-complexity.yaml,
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-crate/simple-functions.yaml).
+    suggestion: >-
+      Add the fail line to threshold-justified's guidance, e.g. "Fail when a
+      source contradicts the number or the level (a floor-level risk placed at
+      gold); unsure when no source states it."
+  - criterion: examples-calibrate
+    verdict: fail
+    reason: >-
+      threshold-justified's fail example
+      (packages/meta-scoring/fragments/catalog.yaml:1428-1432) gives as its
+      reason "No source states why that level", which is the guidance's unsure
+      condition, so the example teaches the opposite verdict to the guidance.
+      The other three criteria's examples are plausible rules near their lines
+      (the map-equality and approved-list cases at :1373-1395).
+    suggestion: >-
+      Make the fail example's reason the contradiction it describes ("its
+      rationale describes a floor-level risk, so silver is the wrong level"),
+      and keep "no source" for an unsure example.
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The risks docs/design/meta-standards-review.md §2.2 found in rules
+      (proxies, gaming, self-declared facts, gold rules cheaper than bronze)
+      map to measures-intent, hard-to-game and threshold-justified, and the
+      fix is covered by fix-leads-to-pass; form risks are meta-rule's
+      (packages/meta-scoring/fragments/catalog.yaml:492-660).
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty: across 292 assessments every criterion
+      failed some rule, e.g. threshold-justified failed in
+      .seikika/assessments/rule-quality/rule/seikika/maintainer-schema/titled.yaml.
+  - criterion: not-redundant
+    verdict: pass
+    reason: >-
+      meta-rule's explains-fix and fix-names-a-place
+      (packages/meta-scoring/fragments/catalog.yaml:492, :640) check that a
+      fix has words and a place; fix-leads-to-pass asks whether following it
+      passes, which no check decides. The four criteria failed different rules
+      in the assessments under .seikika/assessments/rule-quality/.
+summary: >-
+  A sharp rubric whose criteria fail real rules, with one soft spot:
+  threshold-justified never says what counts as fail, and its fail example
+  teaches the verdict the guidance calls unsure, so assessors split
+  between fail and unsure on unsourced numbers.

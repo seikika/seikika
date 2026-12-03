@@ -8,6 +8,13 @@ kinds:
       A JSON Schema document the binary compiles: its dialect, id, title,
       description, external references and whether it is wired in.
     identityFrom: [connector:workspace]
+    display:
+      summary: path
+      facts:
+        - {field: wired, label: Wired into the binary}
+        - {field: draft202012, label: Draft 2020-12}
+        - {field: externalRefs, label: External refs}
+        - {field: descriptionChars, label: Description, unit: chars}
     fields:
       path: {type: string}
       name: {type: string}
