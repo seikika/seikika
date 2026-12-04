@@ -174,21 +174,36 @@ fn subject(
 }
 
 /// The kind's display facts with their values, in the order the kind lists them.
-fn display_facts(kind: Option<&Kind>, fields: &Map<String, Value>) -> Vec<Value> {
+fn display_facts(m: &Manifest, kind: Option<&Kind>, fields: &Map<String, Value>) -> Vec<Value> {
     use seikika_model::manifest::DisplayFact;
-    let Some(display) = kind.and_then(|k| k.display.as_ref()) else {
+    let Some(kind) = kind else {
         return Vec::new();
+    };
+    let Some(display) = kind.display.as_ref().filter(|d| !d.facts.is_empty()) else {
+        // Tier 0: the fields the kind's scorecards read.
+        return seikika_model::page::inferred_facts(m, kind)
+            .into_iter()
+            .map(|field| json!({"field": field, "value": field_value(fields, &field)}))
+            .collect();
     };
     display
         .facts
         .iter()
         .map(|f| match f {
-            DisplayFact::Field(field) => json!({"field": field, "value": fields.get(field)}),
+            DisplayFact::Field(field) => json!({"field": field, "value": field_value(fields, field)}),
             DisplayFact::Labelled { field, label, unit } => {
-                json!({"field": field, "label": label, "unit": unit, "value": fields.get(field)})
+                json!({"field": field, "label": label, "unit": unit, "value": field_value(fields, field)})
             }
         })
         .collect()
+}
+
+/// A field's value, where an extension field (`ci.minutes`) is stored nested under its namespace.
+fn field_value<'a>(fields: &'a Map<String, Value>, name: &str) -> Option<&'a Value> {
+    fields.get(name).or_else(|| {
+        let (ns, field) = name.split_once('.')?;
+        fields.get(ns)?.get(field)
+    })
 }
 
 /// Rule outcomes from a caller-shaped score (`{"rules": {name: {"outcome": ..}}}`).
@@ -345,7 +360,7 @@ pub fn entity_view(
         },
         "owner": owner(m, kind, fields),
         "location": location(m, fields),
-        "facts": display_facts(kind, fields),
+        "facts": display_facts(m, kind, fields),
         "fields": fields,
         "standings": standings,
         "relations": relations,

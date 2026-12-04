@@ -188,11 +188,14 @@ fn show(name: &str, resolved: bool, portal: &Path, output: Format) -> Result<Str
         .iter()
         .map(|(id, key)| json!({"id": id, "by": origin(key)}))
         .collect();
+    // Without display.facts the page features the fields the kind's scorecards read (tier 0).
+    let inferred = seikika_model::page::inferred_facts(&m, kind);
     Ok(match output {
-        Format::Json => {
-            json_line(&json!({"kind": name, "page": r.page, "setBy": set_by, "hidden": hidden}))
-        }
-        Format::Text => text(name, &r.page, &set_by, &hidden),
+        Format::Json => json_line(
+            &json!({"kind": name, "page": r.page, "setBy": set_by, "hidden": hidden, "inferredFacts": inferred}),
+            // `inferredFacts` is empty when display.facts names the facts.
+        ),
+        Format::Text => text(name, &r.page, &set_by, &hidden, &inferred),
     })
 }
 
@@ -273,6 +276,7 @@ fn text(
     page: &Value,
     set_by: &serde_json::Map<String, Value>,
     hidden: &[Value],
+    inferred: &[String],
 ) -> String {
     let template = page["template"].as_str().unwrap_or_default();
     let mut lines: Vec<(String, Option<String>)> = Vec::new();
@@ -281,6 +285,12 @@ fn text(
         format!("template: {template}"),
         Some(by("/template").unwrap_or_else(|| "default".to_owned())),
     ));
+    if !inferred.is_empty() {
+        lines.push((
+            format!("facts: [{}]", inferred.join(", ")),
+            Some("inferred: fields the scorecards read; display.facts chooses them".to_owned()),
+        ));
+    }
     lines.push(("sections:".to_owned(), None));
     for (si, s) in page["sections"]
         .as_array()
@@ -354,9 +364,14 @@ mod tests {
             ),
         ]);
         let hidden = [json!({"id": "fields", "by": "a.yaml#/kinds/0/display/hide/0"})];
-        let out = text("Crate", &page, &set_by, &hidden);
+        let out = text("Crate", &page, &set_by, &hidden, &["lines".to_owned()]);
         assert!(out.contains("template: guide"), "{out}");
         assert!(out.contains("# default"), "{out}");
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("facts: [lines]") && l.contains("# inferred")),
+            "{out}"
+        );
         assert!(
             out.lines()
                 .any(|l| l.starts_with("    question: What does it do?")

@@ -86,6 +86,61 @@ fn findings(list: &Value) -> BTreeSet<(String, String, String)> {
         .collect()
 }
 
+/// What a federated page says about each entity, by source path and own id, without portal keys
+/// (the CLI keys a component by its directory, the harness by its scenario key): what the kind's
+/// word means here, which kinds report it, the namespaces' versions, whether each scorecard's
+/// sources agree, and the findings.
+fn pages(overlay: &Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for (path, ids) in overlay["views"].as_object().into_iter().flatten() {
+        for (id, entry) in ids.as_object().into_iter().flatten() {
+            let page = &overlay["pages"][entry["page"].as_u64().unwrap() as usize];
+            let mut kinds: Vec<&str> = page["sources"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|s| s["kind"].as_str())
+                .collect();
+            kinds.sort_unstable();
+            let namespaces: Vec<String> = page["namespaces"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|n| {
+                    let mut versions: Vec<&str> = n["versions"]
+                        .as_object()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|(_, v)| v.as_str())
+                        .collect();
+                    versions.sort_unstable();
+                    format!("{}={versions:?}", n["namespace"])
+                })
+                .collect();
+            let results: Vec<String> = entry["results"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(card, r)| format!("{card}:{}", r["agreement"]))
+                .collect();
+            let codes: BTreeSet<&str> = page["findings"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|f| f["code"].as_str())
+                .collect();
+            out.insert(format!(
+                "{path}/{id}: term {} {} · kinds {kinds:?} · namespaces {namespaces:?} · \
+                 results {results:?} · findings {codes:?} · fields {}",
+                page["term"]["name"],
+                page["term"]["meaning"],
+                page["reported"].as_object().map_or(0, serde_json::Map::len),
+            ));
+        }
+    }
+    out
+}
+
 fn full_stack(name: &str, root: &str) {
     full_stack_with(name, root, 1);
 }
@@ -135,6 +190,17 @@ fn full_stack_with(name: &str, root: &str, squads: usize) {
     ]);
     assert!(ok, "{name}: report --tree --fixtures failed");
     let report: Value = serde_json::from_str(&std::fs::read_to_string(out_file).unwrap()).unwrap();
+    let harness = seikika_api::view::federated::federated_overlay(&result, root);
+    let expected = pages(&harness);
+    assert!(
+        !expected.is_empty(),
+        "{name}: the root's view pages no entity"
+    );
+    assert_eq!(
+        pages(&report["federated"]),
+        expected,
+        "{name}: the root's federated pages differ between the CLI and the harness"
+    );
     for p in &placed {
         let publication = find(&report, &p.source)
             .unwrap_or_else(|| panic!("{name}: no publication for {}", p.source));

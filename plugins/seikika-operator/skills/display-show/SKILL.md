@@ -14,4 +14,6 @@ description: >-
 seikika display show Crate --resolved --portal .seikika
 ```
 
-`-o json` prints `page`, `setBy` (each changed pointer and its origin) and `hidden`. It exits 2 when the portal is invalid or has no such kind; the error lists the kinds.
+A kind whose display names no `facts` features up to four fields its scorecards' rules read; `--resolved` prints them as `facts: [..]  # inferred`. Set `display.facts` to choose them instead.
+
+`-o json` prints `page`, `setBy` (each changed pointer and its origin), `hidden` and `inferredFacts` (empty when `display.facts` names the facts). It exits 2 when the portal is invalid or has no such kind; the error lists the kinds.

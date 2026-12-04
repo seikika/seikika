@@ -184,3 +184,86 @@ fn an_extension_block_reads_as_its_text_param() {
         "{md}"
     );
 }
+
+/// A kind with no `display` and a scorecard whose rules read several kinds of field.
+fn undisplayed() -> Manifest {
+    serde_json::from_value(json!({
+        "apiVersion": "seikika.com/v1alpha1",
+        "portal": {"name": "p", "owner": "group:operators", "seikika": "0.2"},
+        "kinds": [{"name": "Lib", "identityFrom": ["c"], "sources": {"default": ["c"]}, "fields": {
+            "name": {"type": "string"}, "notes": {"type": "string"},
+            "status": {"type": "string", "values": ["active", "retired"]},
+            "lines": {"type": "integer"}, "tests": {"type": "list", "items": "string"},
+            "shape": {"type": "object"}, "budget": {"type": "integer", "facet": "owner"},
+            "covered": {"type": "boolean"}, "warnings": {"type": "integer"}, "mentions": {"type": "ref", "to": "Lib"}}}],
+        "scorecards": [{"name": "health", "kind": "Lib", "owner": "group:operators", "levels": ["bronze", "silver", "gold"],
+            "rules": [
+                {"name": "small", "level": "gold", "check": "entity.warnings == 0"},
+                {"name": "tested", "level": "silver", "check": "entity.covered && size(entity.tests) > 0",
+                 "measure": "entity.lines"},
+                {"name": "named", "level": "bronze",
+                 "check": "entity.name != '' && entity.notes != '' && entity.status == 'active' && has(entity.shape.x) && entity.budget > 0"}]}],
+    }))
+    .unwrap()
+}
+
+#[test]
+fn a_kind_without_display_facts_features_what_its_rules_read() {
+    let m = undisplayed();
+    let lib = &m.kinds[0];
+    // Lowest level first, a rule's measure before its check; identity, free text, objects and
+    // restricted fields are left out, and four at most are featured.
+    assert_eq!(
+        seikika_model::page::inferred_facts(&m, lib),
+        ["status", "lines", "covered", "tests"]
+    );
+    let mut with_facts = m.clone();
+    with_facts.kinds[0].display = serde_json::from_value(json!({"facts": ["warnings"]})).unwrap();
+    assert!(seikika_model::page::inferred_facts(&with_facts, &with_facts.kinds[0]).is_empty());
+}
+
+#[test]
+fn an_undisplayed_kind_reads_as_text_in_words() {
+    let m = undisplayed();
+    let entity = json!({"id": "lib:a", "kind": "Lib", "fields": {"name": "a", "status": "active",
+        "lines": 120, "covered": true}});
+    let mut v = entity_view(
+        &m,
+        &entity,
+        &Map::new(),
+        json!({
+        "in": [{"relation": "dependsOnLib", "from": "lib:b"}],
+        "out": [{"relation": "mentionsCommand", "to": "command:x"}]}),
+    );
+    v["blocks"] = json!({});
+    let md = markdown(&v);
+    assert!(md.contains("- Lines: 120"), "{md}");
+    // A featured fact the entity has no value for is named once, not printed as null.
+    assert!(md.contains("Not recorded in this snapshot: Tests."), "{md}");
+    assert!(
+        md.contains("- Mentions command (`mentionsCommand`) (1): `command:x`"),
+        "{md}"
+    );
+    assert!(
+        md.contains("- Depends on lib, inbound (`dependsOnLib`) (1): `lib:b`"),
+        "{md}"
+    );
+    // Nothing says where it lives, so the page leaves the question out.
+    assert!(!md.contains("Where does it live"), "{md}");
+    assert!(!md.contains("No source reports"), "{md}");
+}
+
+#[test]
+fn names_read_as_words_by_the_same_rule_as_the_ui() {
+    use super::markdown::words;
+    for (name, said) in [
+        ("testsPerKloc", "Tests per kloc"),
+        ("ci.coverage", "Ci coverage"),
+        ("HTTPServer", "Http server"),
+        ("deploys_per-week", "Deploys per week"),
+        ("p95Latency", "P95 latency"),
+        ("a..b", "A b"),
+    ] {
+        assert_eq!(words(name), said, "{name}");
+    }
+}

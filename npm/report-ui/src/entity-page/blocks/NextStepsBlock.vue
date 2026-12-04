@@ -5,6 +5,7 @@
  * Each names the scorecard's owner, who sets the bar: in a federated view, often another team.
  */
 import { computed } from "vue";
+import { principalLabel } from "@seikika/ui/entity";
 import LevelBadge from "../../components/LevelBadge.vue";
 import { enc } from "../../lib/href";
 import { hrefTo } from "../../lib/nav";
@@ -30,7 +31,7 @@ const steps = computed(() => Object.entries(props.ctx.data.views?.[props.ctx.id]
   <ol class="next-steps">
     <li v-for="s in steps" :key="s.card">
       <p v-if="s.state === 'unrun'"><b>{{ title(ctx.data, s.card) }}:</b> run {{ s.rules.map(r => r.title).join(", ") }} and report again. Its level isn't established until they run.</p>
-      <p v-else><b>{{ title(ctx.data, s.card) }}</b> · <LevelBadge :level="s.level!" /> needs<template v-if="s.owner"> (bar set by {{ s.owner }})</template>:</p>
+      <p v-else><b>{{ title(ctx.data, s.card) }}</b> · <LevelBadge :level="s.level!" /> needs<template v-if="s.owner"> (bar set by <span :title="s.owner">{{ principalLabel(s.owner) }}</span>)</template>:</p>
       <ul v-if="s.state === 'blocked'">
         <li v-for="r in s.rules" :key="r.rule"><a :href="r.href">{{ r.title }}</a><template v-if="r.fix">: {{ r.fix }}</template></li>
       </ul>

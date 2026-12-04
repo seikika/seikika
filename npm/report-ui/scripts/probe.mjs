@@ -65,7 +65,7 @@ const contracts = {
   "pages-federation--leaf-portal": async (page) => {
     await page.locator(".namespace-card").first().waitFor();
     assert.deepEqual(await namespaces(page), ["design", "ci"], "commerce's namespaces.order");
-    await page.getByText("(bar set by group:ci-platform)").first().waitFor();
+    await page.getByText("(bar set by ci-platform)").first().waitFor();
   },
   "pages-federation--horizontal-portal": async (page) => {
     await page.locator(".namespace-card").first().waitFor();

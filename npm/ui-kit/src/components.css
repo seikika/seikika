@@ -296,3 +296,6 @@ th:is(:hover, :focus-within) .sk-colmenu-trigger, .sk-colmenu-trigger[data-state
 
 /* ---------- Data value: the rest of a long list ---------- */
 .sk-show-all { font: inherit; color: var(--color-accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.sk-records { border-collapse: collapse; font-size: .875em; margin: .25rem 0; display: block; max-width: 100%; overflow-x: auto; }
+.sk-records :is(th, td) { text-align: start; padding: .2rem .6rem .2rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.sk-records th { color: var(--color-muted); font-weight: 600; }

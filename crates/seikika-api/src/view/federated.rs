@@ -16,11 +16,15 @@ use seikika_model::manifest::Scorecard;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The portal a source path names: `self` is the viewing portal, `web/ui-kit` is `ui-kit`.
-fn portal_of<'a>(viewing: &'a str, source: &'a str) -> &'a str {
+/// The portal a source path names: `self` is the viewing portal, and a path below it is the portal
+/// its composed view lists under that path (`members`). A scenario's portal keys are their path
+/// segments, so `web/ui-kit` is `ui-kit` when the view lists no members.
+fn portal_of<'a>(view: &'a Value, viewing: &'a str, source: &'a str) -> &'a str {
     match source {
         "self" | "" => viewing,
-        path => path.rsplit('/').next().unwrap_or(path),
+        path => view["members"][path]
+            .as_str()
+            .unwrap_or_else(|| path.rsplit('/').next().unwrap_or(path)),
     }
 }
 
@@ -73,7 +77,88 @@ pub fn federated_report(result: &Value, portal: &str) -> Value {
     f.report()
 }
 
+/// What a parent's report adds to the pages its report UI already builds: `pages`, each listed
+/// entity's federation keys (`term`, `sources`, `namespaces`, `findings`, `foreign`, `reported`
+/// and `owner`) once, and `views`, for each source path below the portal (`""` for itself) and
+/// the id that source gives the entity, `{page, results}`: the index of its page and, keyed by
+/// the source's own scorecard names, how the definitions that source runs agree. The UI flattens
+/// each child's own report under its path and lays these over the matching page, so a child's
+/// entity shows who else reports it and whether they agree. A page is shared rather than
+/// repeated per source, since an entity many portals report would otherwise be written once
+/// per portal with every portal in it.
+pub fn federated_overlay(result: &Value, portal: &str) -> Value {
+    let hidden: BTreeSet<String> = result["hidden"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    let f = Federated {
+        result,
+        portal,
+        hidden: &hidden,
+    };
+    f.overlay()
+}
+
 impl<'a> Federated<'a> {
+    /// The federation keys of every listed entity, by source path and that source's own id.
+    fn overlay(&self) -> Value {
+        let namespaces = self.namespaces();
+        let view = &self.result["views"][self.portal];
+        // A portal key's source path, from the composed view's `members`.
+        let paths: BTreeMap<String, String> = view["members"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(path, key)| {
+                let path = if path == "self" { "" } else { path.as_str() };
+                Some((key.as_str()?.to_owned(), path.to_owned()))
+            })
+            .collect();
+        let mut scratch = Report::default();
+        let mut out: BTreeMap<String, serde_json::Map<String, Value>> = BTreeMap::new();
+        let mut pages = Vec::new();
+        for listed in self.listed() {
+            let mut page = self.entity(&listed, &namespaces, &mut scratch);
+            // Next steps stay the source's own: its report already says them.
+            let cards = page
+                .as_object_mut()
+                .and_then(|o| {
+                    o.remove("next");
+                    o.remove("results")
+                })
+                .unwrap_or(Value::Null);
+            let index = pages.len();
+            pages.push(page);
+            for source in &listed.sources {
+                let Some(path) = paths.get(source) else {
+                    continue;
+                };
+                let mut keys = json!({"page": index});
+                let results: serde_json::Map<String, Value> = cards
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .filter(|(_, r)| {
+                        r["sources"]
+                            .as_array()
+                            .is_some_and(|l| l.iter().any(|x| x["portal"] == source.as_str()))
+                    })
+                    .map(|(key, r)| (base_card(key).to_owned(), r.clone()))
+                    .collect();
+                if !results.is_empty() {
+                    keys["results"] = results.into();
+                }
+                out.entry(path.clone())
+                    .or_default()
+                    .insert(listed.id_in(source).to_owned(), keys);
+            }
+        }
+        json!({"pages": pages, "views": out})
+    }
+
     fn portal_json(&self, key: &str) -> &'a Value {
         &self.result["portals"][key]
     }
@@ -84,7 +169,18 @@ impl<'a> Federated<'a> {
 
     /// Whether every portal on a source path (`self`, `web/ui-kit`) is visible.
     fn visible_path(&self, path: &str) -> bool {
-        matches!(path, "self" | "") || path.split('/').all(|p| self.visible(p))
+        if matches!(path, "self" | "") {
+            return true;
+        }
+        let view = &self.result["views"][self.portal];
+        let mut prefix = String::new();
+        path.split('/').all(|segment| {
+            if !prefix.is_empty() {
+                prefix.push('/');
+            }
+            prefix.push_str(segment);
+            self.visible(portal_of(view, self.portal, &prefix))
+        })
     }
 
     /// The entities the portal lists: its composed view's catalog, or a leaf's own entities.
@@ -110,7 +206,9 @@ impl<'a> Federated<'a> {
                     .flatten()
                     .filter_map(Value::as_str)
                     .filter(|s| self.visible_path(s))
-                    .map(|s| portal_of(self.portal, s).to_owned())
+                    .map(|s| {
+                        portal_of(&self.result["views"][self.portal], self.portal, s).to_owned()
+                    })
                     .collect();
                 if sources.is_empty() {
                     continue;
@@ -119,13 +217,25 @@ impl<'a> Federated<'a> {
                     .as_object()
                     .into_iter()
                     .flatten()
-                    .map(|(s, k)| (portal_of(self.portal, s).to_owned(), string_of(k)))
+                    .map(|(s, k)| {
+                        (
+                            portal_of(&self.result["views"][self.portal], self.portal, s)
+                                .to_owned(),
+                            string_of(k),
+                        )
+                    })
                     .collect();
                 let ids = entry["ids"]
                     .as_object()
                     .into_iter()
                     .flatten()
-                    .map(|(s, i)| (portal_of(self.portal, s).to_owned(), string_of(i)))
+                    .map(|(s, i)| {
+                        (
+                            portal_of(&self.result["views"][self.portal], self.portal, s)
+                                .to_owned(),
+                            string_of(i),
+                        )
+                    })
                     .collect();
                 let page = match key.split_once('@') {
                     Some((_, q)) if q != "self" => format!("@{q}/{id}"),
@@ -170,7 +280,7 @@ impl<'a> Federated<'a> {
         let sources = self.result["views"][self.portal]["sources"].as_array();
         let mut out = vec![self.portal.to_owned()];
         for s in sources.into_iter().flatten().filter_map(Value::as_str) {
-            let key = portal_of(self.portal, s);
+            let key = portal_of(&self.result["views"][self.portal], self.portal, s);
             if self.visible_path(s) && !out.iter().any(|k| k == key) {
                 out.push(key.to_owned());
             }
@@ -309,7 +419,7 @@ impl<'a> Federated<'a> {
         let qualifier = listed
             .key
             .split_once('@')
-            .map(|(_, q)| portal_of(self.portal, q));
+            .map(|(_, q)| portal_of(&self.result["views"][self.portal], self.portal, q));
         // A distinct or colliding word needs a second visible definition; when the viewer sees
         // only one, the page says it is that portal's own kind rather than hint at a hidden one.
         let defined_by = t["sources"].as_array().map_or(0, |s| {
@@ -406,7 +516,10 @@ impl<'a> Federated<'a> {
         let view = &self.result["views"][self.portal];
         let finding = |severity: &str, code: &Value, message: &Value, paths: Vec<&str>| {
             paths.iter().all(|s| self.visible_path(s)).then(|| {
-                let sources: Vec<&str> = paths.iter().map(|s| portal_of(self.portal, s)).collect();
+                let sources: Vec<&str> = paths
+                    .iter()
+                    .map(|s| portal_of(&self.result["views"][self.portal], self.portal, s))
+                    .collect();
                 json!({"severity": severity, "code": code, "message": message, "sources": sources})
             })
         };
@@ -554,6 +667,14 @@ fn merge(by_source: &[(String, Map<String, Value>)]) -> (Map<String, (String, Va
 /// Fields by name, each with the source it came from; a plain map, since serde_json's holds only
 /// values.
 type Map<K, V> = BTreeMap<K, V>;
+
+/// A scorecard's own name from its key in a federated report: `ci-baseline@2` is `ci-baseline`.
+fn base_card(key: &str) -> &str {
+    match key.rsplit_once('@') {
+        Some((name, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => key,
+    }
+}
 
 /// A JSON string's text, or the JSON for anything else.
 fn string_of(v: &Value) -> String {

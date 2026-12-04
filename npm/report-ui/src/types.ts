@@ -201,6 +201,8 @@ export interface Kind {
   model?: string | null;
   /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
   page?: import("./entity-page/types").PageSpec | null;
+  /** The fields its scorecards read, featured when its display names no facts (tier 0). */
+  inferredFacts?: string[];
 }
 
 /** One field of a kind as the manifest declares it. */
@@ -290,6 +292,14 @@ export interface ReportData {
   scores: Record<string, Record<string, Score>>;
   /** Owner, location and next steps per entity, from the core. Older reports leave it out. */
   views?: Record<string, EntityViewFacts>;
+  /** A portal with components: the federation keys its composed view gives each entity, written
+   * once per entity in `pages` and found by the reporting portal's source path (`""` for itself,
+   * `web/ui` for a nested component) and that portal's own entity id, with the results of the
+   * scorecards that portal runs. `seikika report --tree` writes it; older reports leave it out. */
+  federated?: {
+    pages?: EntityViewFacts[];
+    views?: Record<string, Record<string, { page: number; results?: EntityViewFacts["results"] }>>;
+  };
   /** The page specs that ship with Seikika, by name (entity-pages.md §4). Older reports leave it out. */
   pageTemplates?: Record<string, import("./entity-page/types").PageSpec>;
   unassessed?: Record<string, string[]>;

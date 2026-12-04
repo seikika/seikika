@@ -135,12 +135,15 @@ fn block_text(v: &Value, name: &str, params: &Value) -> Option<String> {
         }
         "next-steps" => Some(next_steps_text(v)),
         "relations" => Some(relations_text(v, &params["labels"])),
-        "location" => Some(
-            v["location"]["url"]
-                .as_str()
-                .unwrap_or("No source reports where this lives.")
-                .to_owned(),
-        ),
+        // As on the page: a link, else the path with no link, else nothing (the section drops).
+        "location" => v["location"]["url"]
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| {
+                v["fields"]["path"]
+                    .as_str()
+                    .map(|p| format!("`{p}` (the portal's `repository` policy would link it)"))
+            }),
         "table" => table_text(params),
         "note" => params["text"].as_str().map(str::to_owned),
         // An extension block's text form is its `text` param, which the core evaluates like any other.
@@ -323,17 +326,66 @@ fn about_text(v: &Value, params: &Value) -> Option<String> {
     Some(s)
 }
 
+/// A field name in words, as the page labels it: `testsPerKloc` reads "Tests per kloc".
+pub(crate) fn words(name: &str) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    let mut out = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        let prev = i.checked_sub(1).map(|j| chars[j]);
+        let next = chars.get(i + 1);
+        match c {
+            '.' | '_' | '-' => {
+                if !out.ends_with(' ') {
+                    out.push(' ');
+                }
+            }
+            c if c.is_uppercase()
+                && prev.is_some_and(|p| {
+                    p.is_lowercase()
+                        || p.is_ascii_digit()
+                        || (p.is_uppercase() && next.is_some_and(|n| n.is_lowercase()))
+                }) =>
+            {
+                out.push(' ');
+                out.extend(c.to_lowercase());
+            }
+            c => out.extend(c.to_lowercase()),
+        }
+    }
+    let mut chars = out.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
+}
+
+/// The featured facts, then the ones this entity has no value for, named once as the page does.
 fn facts_text(v: &Value) -> String {
     let mut s = String::new();
+    let mut missing = Vec::new();
     for f in v["facts"].as_array().into_iter().flatten() {
         let label = f["label"]
             .as_str()
-            .map_or_else(|| text(&f["field"]), str::to_owned);
+            .map_or_else(|| words(&text(&f["field"])), str::to_owned);
+        if f["value"].is_null() || f["value"].as_str() == Some("") {
+            missing.push(label);
+            continue;
+        }
         let unit = f["unit"]
             .as_str()
             .map(|u| format!(" {u}"))
             .unwrap_or_default();
-        let _ = writeln!(s, "- {label}: {}{unit}", text(&f["value"]));
+        // A list reads as its count, as the page shows it.
+        let value = f["value"]
+            .as_array()
+            .map_or_else(|| text(&f["value"]), |l| l.len().to_string());
+        let _ = writeln!(s, "- {label}: {value}{unit}");
+    }
+    if !missing.is_empty() {
+        let _ = writeln!(
+            s,
+            "\nNot recorded in this snapshot: {}.",
+            missing.join(", ")
+        );
     }
     s
 }
@@ -355,11 +407,12 @@ fn relations_text(v: &Value, labels: &Value) -> String {
         let mut groups: std::collections::BTreeMap<String, Vec<String>> = Default::default();
         for e in v["relations"][side].as_array().into_iter().flatten() {
             let rel = text(&e["relation"]);
+            // Without a label the relation reads in words, with its field name for a query.
             let label = match &labels[format!("{key}{rel}")] {
                 Value::Bool(false) => continue,
                 Value::String(l) => l.clone(),
-                _ if side == "in" => format!("{rel} (inbound)"),
-                _ => rel,
+                _ if side == "in" => format!("{}, inbound (`{rel}`)", words(&rel)),
+                _ => format!("{} (`{rel}`)", words(&rel)),
             };
             groups.entry(label).or_default().push(text(&e[far]));
         }

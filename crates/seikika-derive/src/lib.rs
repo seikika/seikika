@@ -3,6 +3,7 @@
 //! it (D37). The executable reference is `examples/reference-portal/tools/reference.py`; the
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
+pub mod compose;
 pub mod judged;
 pub mod model_kinds;
 pub mod plan;

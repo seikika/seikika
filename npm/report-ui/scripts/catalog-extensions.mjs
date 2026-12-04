@@ -120,7 +120,8 @@ async function checkSearchAudience(browser, live, guest) {
   } finally { await page.close(); }
 }
 
-const valueOf = (page, name) => page.locator("dt").filter({ hasText: new RegExp("^" + name + "$") }).locator("+ dd");
+// Rows are labelled in words ("Released at"); `data-field` keeps the field's own name.
+const valueOf = (page, name) => page.locator(`dt[data-field="${name}"]`).locator("+ dd");
 
 async function checkExample(page, url, live = false) {
   await page.goto(url);
@@ -144,7 +145,8 @@ async function checkExample(page, url, live = false) {
     assert.equal(await dd.locator("time").getAttribute("datetime"), iso);
     assert.equal(await dd.locator("time").getAttribute("lang"), "fr-FR");
     assert.match(await dd.locator("time").innerText(), text);
-    assert.match(await dd.locator("small").innerText(), /native/);
+    // The source is said once when most fields share it, so read it from the row's data.
+    assert.match(await dd.getAttribute("data-source"), /native/);
   }
   await toggle.focus();
   await toggle.press("Space");
