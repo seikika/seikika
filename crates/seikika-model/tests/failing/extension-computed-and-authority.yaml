@@ -4,10 +4,5 @@ patch:
   /kindExtensions/0/fields/x:
     type: string
     computed: "'a'"
-    authority:
-      type: codeowners
-      claim: a
-      rules: b
-      path: c
-      teamField: Group.x
+    authority: {type: codeowners, claim: a, rules: b, path: c}
 expect: [schema /kindExtensions/0/fields/x]

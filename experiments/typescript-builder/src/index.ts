@@ -46,8 +46,9 @@ export type Field =
   | { type: "list"; items: string; facet?: string; computed?: Cel }
   | { type: "object"; authority: CodeownersAuthority };
 
+/** CODEOWNERS teams (`@acme/payments`) match the reserved Group whose externalIds hold `github:acme/payments`. */
 export interface CodeownersAuthority {
-  type: "codeowners"; claim: string; rules: string; path: string; teamField: `${string}.${string}`;
+  type: "codeowners"; claim: string; rules: string; path: string;
 }
 
 export const field = {
@@ -58,7 +59,7 @@ export const field = {
   ref: (to: { name: string }): Field => ({ type: "ref", to: to.name }),
   list: (items: string, o: { computed?: Cel } = {}): Field => ({ type: "list", items, ...o }),
   /** CODEOWNERS authority (D17): `claim` and `rules` must name fields of the same kind. */
-  codeowners: <F extends string>(a: { claim: F; rules: F; path: string; teamField: `${string}.${string}` }): Field =>
+  codeowners: <F extends string>(a: { claim: F; rules: F; path: string }): Field =>
     ({ type: "object", authority: { type: "codeowners", ...a } }),
 };
 
@@ -92,6 +93,24 @@ export function kind<const N extends string, const F extends Record<string, Fiel
 ): Kind<N, F> {
   const f = Object.fromEntries(Object.keys(spec.fields).map((k) => [k, `entity.${k}`])) as Kind<N, F>["f"];
   return { name, spec: spec as KindSpec<F, string>, f };
+}
+
+// --------------------------------------------------------------------------------- reserved kinds
+/** The fields the core declares on the reserved kinds a portal binds (crates/seikika-model/reserved/kinds.yaml). */
+export const reserved = {
+  Group: ["title", "type", "parent", "members", "memberGroups", "collaboratesWith", "consumes",
+          "facilitatedBy", "dottedLineTo", "reportsTo", "externalIds"],
+  User: ["name", "email", "externalIds"],
+} as const;
+type Reserved = typeof reserved;
+
+/** Bind connectors to a reserved kind: no `fields` is emitted, and the core supplies them. `map`'s
+ *  `set` and the typed paths in `f` know the core's field names. */
+export function bind<const N extends keyof Reserved>(
+  name: N, spec: Omit<KindSpec<Record<Reserved[N][number], Field>, never>, "fields" | "relations">,
+): Kind<N, Record<Reserved[N][number], Field>> {
+  const f = Object.fromEntries(reserved[name].map((k) => [k, `entity.${k}`])) as Kind<N, Record<Reserved[N][number], Field>>["f"];
+  return { name, spec: spec as KindSpec<Record<Reserved[N][number], Field>, string>, f };
 }
 
 // ------------------------------------------------------------------------------------- scorecards

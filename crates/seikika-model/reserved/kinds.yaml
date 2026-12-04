@@ -727,3 +727,71 @@ kinds:
         assessesScorecard: "record.entity.startsWith('scorecard:') ? [record.entity] : []"
         assessesPortal: "record.entity.startsWith('portal:') ? [record.entity] : []"
     reserved: true
+  # Access kinds (docs/design/reserved-kinds.md §3). The core feeds neither: a portal binds its
+  # identity provider with a `Group` or `User` entry that has no `fields` (identityFrom, sources,
+  # map), and the core fills in the shape below. Unbound, they take only native values.
+  - name: Group
+    title: Group
+    description: >-
+      A group of people: a team, a division, a guild, a circle. One reporting
+      line (`parent`) plus typed lines beside it model hierarchies, matrices,
+      guilds and chapters, Team Topologies and acquisitions alike.
+    identityFrom: [native]
+    fields:
+      title: {type: string, description: The group's display name.}
+      type:
+        type: string
+        description: >-
+          What kind of group it is: leadership, division, function,
+          stream-aligned, platform, enabling, complicated-subsystem, community,
+          acquired, or another word.
+      parent: {type: ref, to: Group, description: 'The reporting line: the group this one belongs to.'}
+      members: {type: list, items: string, description: Logins of its direct members.}
+      memberGroups:
+        type: list
+        items: string
+        description: >-
+          Ids of groups whose members also belong to this one: a guild or chapter
+          drawn from squads.
+      collaboratesWith:
+        type: list
+        items: string
+        description: Ids of groups it works with closely for a time (Team Topologies collaboration).
+      consumes:
+        type: list
+        items: string
+        description: Ids of groups whose platform or service it uses as provided (x-as-a-service).
+      facilitatedBy:
+        type: list
+        items: string
+        description: Ids of groups that coach it (Team Topologies facilitating).
+      dottedLineTo:
+        type: list
+        items: string
+        description: Ids of groups it also answers to, beside its parent (a matrix line).
+      reportsTo:
+        type: list
+        items: string
+        description: Ids of groups it reports to outside the parent line, such as a holacracy link.
+      externalIds:
+        type: list
+        items: string
+        description: >-
+          Its ids elsewhere as `system:id`, such as `github:acme/payments`,
+          `gitlab:acme/web` or a SCIM id. CODEOWNERS teams match the `github:`
+          and `gitlab:` entries.
+    sources: {default: [native]}
+    reserved: true
+  - name: User
+    title: User
+    description: A person who signs in, owns work through their groups, or both.
+    identityFrom: [native]
+    fields:
+      name: {type: string, description: The person's display name.}
+      email: {type: string, facet: contact, description: Where to reach them.}
+      externalIds:
+        type: list
+        items: string
+        description: Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.
+    sources: {default: [native]}
+    reserved: true

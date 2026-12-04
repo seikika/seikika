@@ -859,26 +859,6 @@
           "0a51f2d6"
         ]
       },
-      "field:acme/Group.githubTeam": {
-        "described": [
-          "308c8115"
-        ]
-      },
-      "field:acme/Group.members": {
-        "described": [
-          "eb070352"
-        ]
-      },
-      "field:acme/Group.parent": {
-        "described": [
-          "18c20f9b"
-        ]
-      },
-      "field:acme/Group.title": {
-        "described": [
-          "ede64839"
-        ]
-      },
       "field:acme/Repository.admins": {
         "described": [
           "c5c18cc2"
@@ -933,16 +913,6 @@
       "field:acme/Repository.title": {
         "described": [
           "2d0d3296"
-        ]
-      },
-      "field:acme/User.displayName": {
-        "described": [
-          "70ec1e9a"
-        ]
-      },
-      "field:acme/User.email": {
-        "described": [
-          "4c796835"
         ]
       },
       "field:repo/Doc.brokenLinks": {
@@ -1925,17 +1895,6 @@
           "4364e615"
         ]
       },
-      "kind:acme/Group": {
-        "described": [
-          "0bd2c5d9"
-        ],
-        "fields-described": [
-          "0fbedb23",
-          "37e24810",
-          "9865b509",
-          "eacdfcfd"
-        ]
-      },
       "kind:acme/Repository": {
         "described": [
           "eae4d832"
@@ -1951,15 +1910,6 @@
           "cc2064d8",
           "e15503a0",
           "ff779b4c"
-        ]
-      },
-      "kind:acme/User": {
-        "described": [
-          "593b221b"
-        ],
-        "fields-described": [
-          "8a8753c7",
-          "d0016656"
         ]
       },
       "kind:repo/Doc": {
@@ -7856,30 +7806,6 @@
         },
         "level": "bronze"
       },
-      "field:acme/Group.githubTeam": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.members": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.parent": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.title": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
       "field:acme/Repository.admins": {
         "failing": {
           "described": 1
@@ -7937,18 +7863,6 @@
         "level": "bronze"
       },
       "field:acme/Repository.title": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/User.displayName": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/User.email": {
         "failing": {
           "described": 1
         },
@@ -10005,24 +9919,10 @@
         },
         "level": "bronze"
       },
-      "kind:acme/Group": {
-        "failing": {
-          "described": 1,
-          "fields-described": 4
-        },
-        "level": "bronze"
-      },
       "kind:acme/Repository": {
         "failing": {
           "described": 1,
           "fields-described": 10
-        },
-        "level": "bronze"
-      },
-      "kind:acme/User": {
-        "failing": {
-          "described": 1,
-          "fields-described": 2
         },
         "level": "bronze"
       },

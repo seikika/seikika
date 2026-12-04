@@ -1082,23 +1082,26 @@ impl<'m> Pipeline<'m> {
 
     fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>) {
         let mut updates: Vec<(String, String, Value)> = Vec::new();
-        let mut team_maps: HashMap<&str, HashMap<String, &str>> = HashMap::new();
+        // CODEOWNERS teams (`@acme/payments`) by the reserved Group whose externalIds name them on
+        // a forge (`github:acme/payments`, `gitlab:acme/payments`).
+        let team_to_group: HashMap<String, &str> = d
+            .entities
+            .iter()
+            .filter(|(_, g)| g.kind == "Group")
+            .flat_map(|(gid, g)| {
+                g.fields
+                    .get("externalIds")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter_map(|x| x.strip_prefix("github:").or(x.strip_prefix("gitlab:")))
+                    .map(move |t| (format!("@{t}"), gid.as_str()))
+            })
+            .collect();
         for (id, e) in &d.entities {
             for (fname, spec) in &kinds[e.kind.as_str()].fields {
                 let Some(a) = &spec.authority else { continue };
-                let team_to_group = team_maps.entry(a.team_field.as_str()).or_insert_with(|| {
-                    let (team_kind, team_field) = a.team_field.split_once('.').unwrap_or_default();
-                    d.entities
-                        .iter()
-                        .filter(|(_, g)| g.kind == team_kind)
-                        .filter_map(|(gid, g)| {
-                            g.fields
-                                .get(team_field)
-                                .and_then(Value::as_str)
-                                .map(|t| (format!("@{t}"), gid.as_str()))
-                        })
-                        .collect()
-                });
                 let claim = e.fields.get(&a.claim).and_then(Value::as_str);
                 let owning: Vec<&str> = codeowners_for(e.fields.get(&a.rules), &a.path)
                     .iter()

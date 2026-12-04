@@ -51,7 +51,7 @@ assert:
   - name: the identity provider preserves the group hierarchy and GitHub team
     expect: >-
       entity('group:payments').parent == 'group:engineering' &&
-      entity('group:payments').githubTeam == 'acme/payments' &&
+      entity('group:payments').externalIds == ['github:acme/payments'] &&
       entity('group:payments').members == ['alice']
   - name: the identity provider supplies the user's display name
-    expect: entity('user:alice').displayName == 'Alice Ng'
+    expect: entity('user:alice').name == 'Alice Ng'

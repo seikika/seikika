@@ -733,6 +733,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let title = e["fields"]
                     .get("title")
                     .or(e["fields"].get("displayName"))
+                    .or(e["fields"].get("name"))
                     .map(show)
                     .unwrap_or_default();
                 let extra = match e["fields"].get("ownership") {

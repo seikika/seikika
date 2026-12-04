@@ -6,6 +6,8 @@
 //! fields and relations to them (D01M91JBYV2Z4TGTJ6YQ1XVXJ61), and `seikika validate` reports a
 //! portal kind that takes a reserved name as `reserved.redeclared`.
 
+mod authz;
+
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
@@ -48,6 +50,9 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 pub fn is_reserved(name: &str) -> bool {
     names().any(|n| n == name)
 }
+
+/// The reserved kinds a portal binds its own connectors to; the core feeds the rest.
+pub const BINDABLE: [&str; 2] = ["Group", "User"];
 
 /// Whether `name` is a connector the core declares.
 pub fn is_core_connector(name: &str) -> bool {
@@ -179,7 +184,12 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
         assessment_globs(root, o),
         &portal,
     );
+    let bound = bind(o);
+    let core_tuples = authz::tuples(root, o);
     let mut added = Vec::new();
+    for (i, j) in &bound {
+        added.push((format!("/kinds/{i}/fields"), format!("/kinds/{j}/fields")));
+    }
     let mut append = |key: &str, items: Vec<Value>| {
         if let Value::Array(list) = o.entry(key).or_insert_with(|| json!([])) {
             for (j, item) in items.into_iter().enumerate() {
@@ -189,8 +199,68 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
         }
     };
     append("connectors", core);
-    append("kinds", declarations().to_vec());
+    let unbound: Vec<Value> = declarations()
+        .iter()
+        .enumerate()
+        .filter(|(j, _)| !bound.iter().any(|(_, b)| b == j))
+        .map(|(_, k)| k.clone())
+        .collect();
+    append("kinds", unbound);
+    if !core_tuples.is_empty()
+        && let Some(Value::Array(list)) = o.get_mut("authz").and_then(|a| a.get_mut("tuples"))
+    {
+        for (j, t) in core_tuples.into_iter().enumerate() {
+            added.push((
+                format!("/authz/tuples/{}", list.len()),
+                format!("/tuples/{j}"),
+            ));
+            list.push(t);
+        }
+    }
     added
+}
+
+/// Fill each binding, a portal kind entry with a reserved name and no `fields`, from the core's
+/// declaration: its fields, title, description and relations, and `reserved: true`. The entry
+/// keeps its own identityFrom, sources and map. Returns (portal index, declaration index) for
+/// each binding of a [`BINDABLE`] kind, whose declaration is then not appended again. A binding of
+/// a core-fed kind is filled too, so the manifest still parses, and `validate` reports it as
+/// `reserved.bound` because the declaration is appended beside it.
+fn bind(o: &mut serde_json::Map<String, Value>) -> Vec<(usize, usize)> {
+    let mut bound = Vec::new();
+    let Some(Value::Array(kinds)) = o.get_mut("kinds") else {
+        return bound;
+    };
+    for (i, k) in kinds.iter_mut().enumerate() {
+        let Some(entry) = k.as_object_mut() else {
+            continue;
+        };
+        if entry.contains_key("fields") {
+            continue;
+        }
+        let name = entry
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let Some((j, decl)) = declarations()
+            .iter()
+            .enumerate()
+            .find(|(_, d)| d["name"] == name.as_str())
+        else {
+            continue;
+        };
+        for key in ["fields", "title", "description", "relations"] {
+            if let Some(v) = decl.get(key) {
+                entry.entry(key).or_insert_with(|| v.clone());
+            }
+        }
+        entry.insert("reserved".into(), Value::Bool(true));
+        if BINDABLE.contains(&name.as_str()) && !bound.iter().any(|(_, b)| *b == j) {
+            bound.push((i, j));
+        }
+    }
+    bound
 }
 
 /// The label diagnostics give the core's declarations, as an included file's would be.

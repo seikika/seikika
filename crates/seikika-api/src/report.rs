@@ -601,6 +601,40 @@ fn visible_aliases<'a>(
         .collect()
 }
 
+/// A `ref` field is an edge too, named by the field (`Group.parent`), as the API's graph reads it,
+/// unless a declared relation of the same name already carries it.
+fn ref_edges<'a>(
+    d: &'a Derived,
+    kinds: &BTreeMap<&String, &BTreeMap<String, seikika_model::manifest::Field>>,
+    outgoing: &mut BTreeMap<&'a str, Vec<Value>>,
+    incoming: &mut BTreeMap<&'a str, Vec<Value>>,
+) {
+    for (id, entity) in &d.entities {
+        for (name, f) in kinds.get(&entity.kind).into_iter().flat_map(|fs| fs.iter()) {
+            let Some(to) = entity.fields.get(name).and_then(Value::as_str) else {
+                continue;
+            };
+            let known = outgoing
+                .get(id.as_str())
+                .is_some_and(|out| out.iter().any(|e| e["relation"] == name.as_str()));
+            let Some((target, _)) = d.entities.get_key_value(to) else {
+                continue;
+            };
+            if f.ty != "ref" || known {
+                continue;
+            }
+            outgoing
+                .entry(id)
+                .or_default()
+                .push(json!({"relation": name, "to": to}));
+            incoming
+                .entry(target)
+                .or_default()
+                .push(json!({"relation": name, "from": id}));
+        }
+    }
+}
+
 /// Collect public fields needed on catalog rows and entity page headers.
 pub fn public_entity_overviews(m: &seikika_model::Manifest, d: &Derived) -> Map<String, Value> {
     const FIELDS: &[&str] = &[
@@ -812,6 +846,7 @@ fn entity_details(
         .iter()
         .map(|kind| (&kind.name, &kind.fields))
         .collect();
+    ref_edges(d, &kinds, &mut outgoing, &mut incoming);
     d.entities
         .iter()
         .map(|(id, entity)| {

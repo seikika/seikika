@@ -807,9 +807,9 @@
             "type",
             "claim",
             "rules",
-            "path",
-            "teamField"
+            "path"
           ],
+          "description": "CODEOWNERS authority (D17). A team such as @acme/payments matches the reserved Group whose externalIds hold github:acme/payments or gitlab:acme/payments.",
           "properties": {
             "type": {
               "const": "codeowners"
@@ -822,10 +822,6 @@
             },
             "path": {
               "type": "string"
-            },
-            "teamField": {
-              "type": "string",
-              "pattern": "^[A-Z][A-Za-z0-9]*\\.[a-z][A-Za-z0-9]*$"
             }
           }
         },

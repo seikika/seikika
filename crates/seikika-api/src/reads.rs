@@ -166,7 +166,7 @@ pub async fn graph(
         .iter()
         .map(|i| {
             let e = &p.derived.entities[*i];
-            json!({"id": i, "kind": e.kind, "title": e.fields.get("title").or(e.fields.get("displayName"))})
+            json!({"id": i, "kind": e.kind, "title": e.fields.get("title").or(e.fields.get("displayName")).or(e.fields.get("name"))})
         })
         .collect();
     let edges: Vec<Value> = edges

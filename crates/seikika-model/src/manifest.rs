@@ -505,7 +505,9 @@ pub struct Field {
     pub owner: Option<String>,
 }
 
-/// Configuration for resolving an authoritative field value.
+/// Configuration for resolving an authoritative field value. CODEOWNERS teams (`@acme/payments`)
+/// match the reserved `Group` whose `externalIds` hold `github:acme/payments` or
+/// `gitlab:acme/payments`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Authority {
@@ -514,7 +516,6 @@ pub struct Authority {
     pub claim: String,
     pub rules: String,
     pub path: String,
-    pub team_field: String,
 }
 
 /// A relation to another kind and its unresolved-edge policy.

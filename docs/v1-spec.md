@@ -188,7 +188,8 @@ Rules, in order of importance:
   `sources.fields[field]` (else `sources.default`) that has a value. Provenance records which source
   won. Sources not in the list are ignored for that field, never silently used.
 - **Authority (`codeowners`):** owners of `path` = the last matching CODEOWNERS rule (`*`, `/exact`,
-  glob). Teams map to Groups through `teamField`. Claim present and backed → `verified` (owner = claim);
+  glob). A team (`@acme/payments`) maps to the reserved Group whose `externalIds` hold
+  `github:acme/payments` or `gitlab:acme/payments`. Claim present and backed → `verified` (owner = claim);
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
 - **Scorecards:** `appliesTo` false → `skipped`. A rule whose evaluation errors (missing field, type

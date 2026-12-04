@@ -180,13 +180,17 @@ portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
 
 ## 7. What is built
 
-Steps 1 and 2 are built; step 3 is half built (the split, not the tool).
+Steps 1, 2 and 4 are built; step 3 is half built (the split, not the tool).
 
 | Piece | Where | Notes |
 |---|---|---|
-| The ten model kinds' declarations | `crates/seikika-model/reserved/kinds.yaml`, loaded by `seikika_model::reserved` | Appended after the portal's own kinds, so a portal's pointers are unchanged; diagnostics on them name `seikika:reserved/kinds.yaml`. `Group`, `User` and `Action` come with steps 4 and 5 |
+| The ten model kinds' declarations, and `Group` and `User` | `crates/seikika-model/reserved/kinds.yaml`, loaded by `seikika_model::reserved` | Appended after the portal's own kinds, so a portal's pointers are unchanged; diagnostics on them name `seikika:reserved/kinds.yaml`. `Action` comes with step 5 |
+| Bindings | `reserved::inject` | A `Group` or `User` entry without `fields` keeps its identityFrom, sources and map and takes the core's fields in place; the core's copy is then not appended. Unbound, they take native values only |
+| Core tuples | `reserved/authz.rs` | Appended to `authz.tuples` as ordinary CEL derivations, so `derive`, `validate` and `plan` treat them like a portal's own. Each is added only when the model file has the type and direct type it writes. The reference portal's oracle implements them separately in Python |
+| CODEOWNERS by `externalIds` | `seikika-derive` `authority()` | `teamField` is gone: `@acme/payments` matches the Group with `github:acme/payments` or `gitlab:acme/payments` |
+| `ref` fields are edges in the report | `seikika-api` `report.rs` | The API's graph already read them so; now the report's entity relations do too, so `Group.parent` keeps the GitLab subgroup chain in `nested-monorepo` |
 | The `seikika` and `seikika-assessments` connectors | `reserved::inject` | `seikika describe portal` on the portal, the paths in `portal.describes`, and `--results` when the portal keeps `results.json`; assessments from `assessments/` and `portal.assessmentDirectories`. `seikika assess submit` pushes to `seikika-assessments` by default |
-| `reserved.redeclared`, `reserved.unknown` | `validate.rs` | `reserved.bound` and `reserved.deprecated` are not built yet |
+| `reserved.redeclared`, `reserved.unknown`, `reserved.bound` | `validate.rs` | A binding of a core-fed kind, or a second binding of `Group` or `User`, is `reserved.bound`; a reserved name with fields of the portal's own is `reserved.redeclared`. `reserved.deprecated` waits for the first deprecated field |
 | Extensions add relations | `extend.rs`, `extension.relation` on a clash | How S4S links assessments to its own kinds, and how `meta-scoring` links its reviews |
 | Namespaced scope fields | `scopeField: meta.inReview` | Rubrics, briefs and preflight read the namespace's object |
 | `ModelPart` from declarations | `model_kinds.rs` | A kind is part of the model when the core declared it, whatever feeds it |
@@ -202,8 +206,19 @@ Differences from the decisions, found while building:
 | No portal binds a core-fed kind | Any connector that sends `portal` records feeds `Portal` | Federation already worked this way for `federation.children`; a workspace that discovers child portals, or a remote inventory, does the same without a declaration |
 | Reserved kinds are scored like the portal's | `describe portal` leaves out reserved kinds, their core fields and the core connectors; it keeps the fields extensions add | The core's declarations are the same in every portal, so S4S and the two examples it describes counted them three times. Scoring `kinds.yaml` itself is a maintainer standard still to write |
 
+More differences, from step 4:
+
+| Decided | Built | Why |
+|---|---|---|
+| `User.memberOf` ← `Group.members` | Not a field | Members are logins, not ids, so no relation carries them; the User page (step 6) lists the groups whose `members` hold the login |
+| `memberGroups` and the interaction lines → Group | Lists of group ids | A binding can't declare relations, and the core tuples read fields; `parent` is a `ref`, so it is an edge as well |
+| Six portals migrate | Five, plus `seikika init`'s catalog, the TypeScript builder prototype and `experiments/backstage-compare` | `federated-storage` binds in its shared `catalog.yaml` |
+
 S4S after step 2: no ratchet regression. 187 core fields, 10 kinds and 2 connectors are no longer
-S4S's entities; the 28 signal fields are new under `meta.*`, at gold.
+S4S's entities; the 28 signal fields are new under `meta.*`, at gold. After step 4, the reference
+portal's `Group` and `User` and their six fields leave S4S the same way, again with no regression.
+The reference portal's FGA tests pass (3 tests, 16 checks) with only its static tuples and its
+Repository emit written by hand.
 
 ## Sources
 
