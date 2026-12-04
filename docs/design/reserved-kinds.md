@@ -1,0 +1,192 @@
+# Reserved kinds: what the core owns, what packages judge
+
+*Status: decided (D01M91JBXQ58ZQ5ECCKPE4DJB9W, D01M91JBYV2Z4TGTJ6YQ1XVXJ61,
+D01M91JBZYCJTWTDF6KFTVT5YPK, D01M91JC11SHN4M9K4K4T60AV3Q); being built on a long-running branch,
+§7 records what is built. This document is about the box: which kinds Seikika itself carries and
+remembers, and how packages, the `meta-scoring` tool among them, extend them. It supersedes the
+inference in [D01M8Y7GGW77FDT9PYVJ3GN129S](../decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md) and
+changes [meta-standards.md](./meta-standards.md) and [meta-catalog.md](./meta-catalog.md). It was
+designed over eight rounds of page mocks on the Seikika for Seikika and reference-portal snapshots
+([research log](../research-log.md)).*
+
+---
+
+## 1. Conclusion
+
+**The core decides what a reserved kind is; packages decide what a good one is.** Seikika declares
+thirteen kinds in every portal and owns their shape. A meta-standards package such as `meta-scoring`
+is a recommended set of opinions about them: scorecards, rubrics and the signals they read. A team
+may fork it, replace it or leave it out, and a scorecard still means the same thing to the data
+model, the API and the UI.
+
+| Party | Owns | Can't |
+|---|---|---|
+| Seikika core | Each reserved kind's name and id prefix, the records that feed it, its facts, relations, model part and page; the OpenFGA `user` and `group` types and their tuples | Remove or retype a field in place (§2.2) |
+| A meta-standards package | Scorecards and rubrics over reserved kinds; signals in its own namespace; its tracks and campaigns | Declare a reserved kind, add un-namespaced fields, change how the UI treats one |
+| Operator | Namespaced fields, more sources, bindings for `User` and `Group`, its own standards, which meta-standards package to use, the page's arrangement | Everything a package can't, and rewording shipped questions |
+
+**The core measures, packages judge.** `titleChars` is a fact; "a title over 60 characters is too
+long" is an opinion.
+
+## 2. The list, and the rules
+
+### 2.1 Thirteen kinds, kept few on purpose
+
+| Kind | Id | Fed by | Part |
+|---|---|---|---|
+| `Portal` | `portal:<name>` | the core: the portal describing itself | model |
+| `Scorecard` | `scorecard:<portal>/<name>` | the core | model |
+| `Rule` | `rule:<portal>/<scorecard>/<name>` | the core | model |
+| `Kind` | `kind:<portal>/<Kind>` | the core | model |
+| `Field` | `field:<portal>/<Kind>.<field>` | the core | model |
+| `PortalConnector` | `connector:<portal>/<name>` | the core | model |
+| `Rubric` | `rubric:<portal>/<name>` | the core | model |
+| `Track` | `track:<portal>/<name>` | the core | model |
+| `Campaign` | `campaign:<portal>/<name>` | the core | model |
+| `Assessment` | `assessment:<rubric>/<entity>` | the core, from the portal's assessment files | model |
+| `Action` | `action:<portal>/<name>` | the core, from `actions` and federated offers | access |
+| `User` | `user:<login>` | connectors the portal binds | access |
+| `Group` | `group:<slug>` | connectors the portal binds | access |
+
+**Not reserved:** `Waiver`, `Service`, `Repository`, `Forge` and every other kind. Defaults for them
+ship as packages. A kind joins the list only when core code depends on what it means.
+
+### 2.2 Open to extension, closed to destruction
+
+| Change | Allowed? | How, or the `validate` code |
+|---|---|---|
+| Add fields | Yes | `kindExtensions`, namespaced; CEL reads `entity.<ns>.<field>` |
+| Feed more data into its entities | Yes | An extension's `map` rules; they can't create entities |
+| Bind a connector to `User` or `Group` | Yes | A kind entry with the reserved name and no `fields` |
+| Relate your kind to it | Yes | Declare the relation on your kind |
+| Rate or judge it | Yes | Your own scorecards, rubrics, campaigns, waivers |
+| Show your fields | Yes | The extension's `display` |
+| Declare or redeclare it | No | `reserved.redeclared` |
+| Bind a core-fed kind | No | `reserved.bound` |
+| Close it | No | only its declaration may |
+| A namespace shadowing a field, or named `id` or `seikika` | No | `extension.namespace`, `extension.reserved` |
+
+Seikika itself changes a reserved kind by expand, migrate, contract: add the new field, mark the
+old one `deprecated` for at least one minor release while `validate` warns its readers
+(`reserved.deprecated`), and remove it only in a major release. A type never changes in place.
+
+## 3. Group, User and Action
+
+### 3.1 Group: one kind for every org structure
+
+The sixteen federation scenarios (`examples/enterprise-federation/orgs`) model many org structures:
+hierarchies, matrices, guilds and chapters, Team Topologies, holacracy circles, divisions, holding
+companies, acquisitions. One reporting line plus typed lines outside it covers all of them:
+
+| Field or relation | Holds | Covers |
+|---|---|---|
+| `type` | `leadership`, `division`, `function`, `stream-aligned`, `platform`, `enabling`, `complicated-subsystem`, `community`, `acquired`, or another word | what kind of group it is |
+| `parent` → Group | the reporting line | hierarchies, tribes, circles |
+| `members` | user logins | direct membership |
+| `memberGroups` → Group | groups whose members also belong | guilds and chapters drawn from squads |
+| `collaboratesWith`, `consumes`, `facilitatedBy` → Group | Team Topologies interaction modes | collaboration, x-as-a-service, facilitating |
+| `dottedLineTo`, `reportsTo` → Group | lines beside `parent` | matrices, holacracy's extra reporting |
+| `externalIds` | `github:acme/payments`, `gitlab:acme/web`, a SCIM id | matching CODEOWNERS and forge teams |
+
+### 3.2 Tuples the core emits
+
+When the portal's model has the types, the core emits, and portals stop writing:
+
+| Tuple | From |
+|---|---|
+| `user:<login>` `member` `group:<g>` | `Group.members` |
+| `group:<child>#member` `member` `group:<parent>` | `Group.parent` |
+| `group:<g>#member` `member` `group:<guild>` | `Group.memberGroups` of the guild |
+| `group:<g>` `owner` `<entity>` | an `authority` field whose status is verified or inferred (D17), when the entity's type defines `owner` |
+
+Interaction relations emit nothing: a dotted line grants no access until a model says it does.
+
+### 3.3 Action
+
+An action becomes an entity with the id the UI already uses. Its permission check does not change:
+the action's `permission` on the target entity, at preview and again at dispatch. Runs stay out of
+the catalog: there are too many, and a served portal lists them on the action's page.
+
+## 4. Meta-standards as a package
+
+| Today in `meta-scoring` | Goes to |
+|---|---|
+| The declarations of the ten model kinds | the core |
+| The `meta-catalog` and `meta-assessments` connectors | the core feeds its own kinds |
+| 174 of the 202 fields its kinds declared | the core, as facts |
+| 16 scorecards and 3 rubrics | stay |
+| `Waiver` and `meta-waiver` | stay, with a connector of its own |
+| 28 signal fields | stay, as `meta.*` |
+
+| Signal fields | Made by |
+|---|---|
+| `Scorecard`, `Rubric`, `Portal`: `reviewState`, `reviewVerified`, `reviewFailing`, `reviewUnsure`, `reviewUncited`, `reviewRubricHash` | CEL, and a hash the signals tool reports |
+| `Rule.fixNamesPlace`, `Rule.evidenceTracksCheck` | CEL |
+| `Rubric.notOneQuestion`, `alwaysPass`, `deterministicCandidates`, `determinismHints` | `seikika-meta-signals` |
+| `Portal.gatedBy`, `metaLevels`, `atNone`, `inReview`, `deferredToJudgement`, `deterministicCandidates` | `seikika-meta-signals`, CEL for `inReview` |
+
+`seikika-meta-signals` is a tool in the box's sense: it reads a portal directory and prints NDJSON
+records, and gives the same output when run by hand. Ids of scorecards, rules and rubrics don't
+change, so baselines and campaigns keep their history.
+
+## 5. Pages: layers that survive each other
+
+| Layer | Written by | Does |
+|---|---|---|
+| `guide` | Seikika | the questions every entity answers |
+| `model` | Seikika | extends `guide` for reserved kinds: the kind's own section first, how well-made it is last |
+| the kind's own section | Seikika | section `own`: a scorecard's results, a kind's roster, a group's ownership |
+| namespace display | each namespace's owner | labels and facts for its own fields |
+| arrangement | operator | add a section `after:` a shipped id, reorder, hide |
+
+When Seikika improves the first three, the operator's arrangement still applies, because it names
+sections by id. Section ids are therefore part of the contract (§2.2). The own sections:
+
+| Kind | Own question |
+|---|---|
+| Portal | What does it hold? A row of counts and links to its overview, manifest and source; never the overview itself |
+| Scorecard | How do the entities it rates do? |
+| Rule | Which entities fail it? |
+| Kind | What's in it? A compact roster, weakest first, linking to the list page |
+| Field | What values does it take? |
+| PortalConnector | What does it bring in? |
+| Rubric | What does it ask, and how do assessments go? |
+| Track | What does it hold? |
+| Campaign | How far along is it? |
+| Assessment | What did it find? |
+| Action | What does it do, and to what? |
+| User | What do they belong to and own? |
+| Group | What does it own, and how is it doing? |
+
+## 6. Building it
+
+Each step ends with the check pyramid green (`cargo test`, clippy, `validate`, the reference
+portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
+
+1. **Reserved declarations in the core.** The thirteen kinds are YAML compiled into
+   `seikika-model` and added at load; `validate` reports the `reserved.*` codes; `ModelPart` reads
+   the declarations. *Exit:* a portal without `meta-scoring` has the model kinds, and one that
+   redeclares `Scorecard` fails `validate`.
+2. **The core feeds them.** The report, serve and test pipelines describe the portal in process.
+   `meta-scoring` loses its kind declarations and connectors. *Exit:* S4S reports the same entities
+   and levels as before, apart from moved field paths.
+3. **The split.** Signals move to `meta.*`; `seikika-meta-signals` ships. *Exit:* S4S's ratchet
+   passes after `--update` with no scorecard level lost.
+4. **Group and User.** Bindings, the Group structure, core tuples; the six portals migrate.
+   *Exit:* the reference portal's FGA tests pass with no hand-written membership emits.
+5. **Action.** Entities from `actions`. *Exit:* `seikika get action:acme/install-approved-app`.
+6. **Pages.** The `model` spec, the own sections and the arrangement key. *Exit:* every reserved
+   kind's page renders through the engine, and the old dedicated routes redirect to it.
+
+## 7. What is built
+
+Nothing yet beyond the decisions.
+
+## Sources
+
+- The round 8 board of page mocks, and rounds 1–7 before it ([research log](../research-log.md)).
+- `examples/enterprise-federation/orgs/*.yaml` and `crates/seikika-org/src/scenario.rs`
+  (`Team`, `Interaction`) for the org structures.
+- `examples/reference-portal/seikika.yaml` and `authz/model.fga` for the membership and owner
+  tuples portals write today.
+- [Team Topologies](https://teamtopologies.com/key-concepts) (secondary) for the interaction modes.

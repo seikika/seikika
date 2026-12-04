@@ -1,5 +1,7 @@
 # Seikika Authorization — Relationship-Based Access Control on the Catalog Graph
 
+> **Changing:** the core declares `User` and `Group` and emits their membership and owner tuples, so portals stop writing them ([reserved-kinds.md](./design/reserved-kinds.md) §3, D01M91JC11SHN4M9K4K4T60AV3Q).
+>
 > **Implemented (M3):** OpenFGA v1.22.1 runs as a supervised co-process reading derived tuples through the Postgres view; Seikika converts the DSL itself (D59); facets follow D60; `seikika test` runs the `.fga.yaml` corpus. See [v1-spec.md](./v1-spec.md) §9.
 >
 > **Status 2026-11-20:** §4.3 updated for D38 (OpenFGA inside the container, co-process by default, reading derived tuples through a Postgres view). The rest of the design stands; the reference model and tests are in [examples/reference-portal](../examples/reference-portal/README.md).
