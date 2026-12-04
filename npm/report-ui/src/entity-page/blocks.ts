@@ -12,14 +12,19 @@ import type { BlockContext } from "./types";
 import AboutBlock from "./blocks/AboutBlock.vue";
 import ActionsBlock from "./blocks/ActionsBlock.vue";
 import ContextBlock from "./blocks/ContextBlock.vue";
+import FacetBlock from "./blocks/FacetBlock.vue";
 import FactsBlock from "./blocks/FactsBlock.vue";
+import FindingsBlock from "./blocks/FindingsBlock.vue";
 import FieldsBlock from "./blocks/FieldsBlock.vue";
 import LocationBlock from "./blocks/LocationBlock.vue";
+import NamespacesBlock from "./blocks/NamespacesBlock.vue";
 import NextStepsBlock from "./blocks/NextStepsBlock.vue";
 import NoteBlock from "./blocks/NoteBlock.vue";
 import RelationsBlock from "./blocks/RelationsBlock.vue";
+import SourcesBlock from "./blocks/SourcesBlock.vue";
 import StandingsBlock from "./blocks/StandingsBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
+import TermNoteBlock from "./blocks/TermNoteBlock.vue";
 
 export interface BlockDef {
   component: Component;
@@ -33,6 +38,7 @@ const edgesOf = (d: ReportEntity | undefined, labels: RelationLabels | undefined
   ...(d?.relations?.out ?? []).map(e => ({ direction: "outgoing" as const, relation: e.relation })),
 ], labels);
 const scored = (c: BlockContext) => Object.keys(c.data.scores).some(name => c.data.scores[name]?.[c.id]);
+const view = (c: BlockContext) => c.data.views?.[c.id];
 const steps = (c: BlockContext) => Object.values(c.data.views?.[c.id]?.next ?? {}).some(n => n.state === "blocked" || n.state === "unrun");
 
 export const builtinBlocks: Record<string, BlockDef> = {
@@ -46,5 +52,11 @@ export const builtinBlocks: Record<string, BlockDef> = {
   actions: { component: ActionsBlock, requires: c => Boolean(c.data.actions?.some(a => a.entities.includes(c.id))) },
   table: { component: TableBlock, requires: (_, p) => Array.isArray(p.rows) },
   note: { component: NoteBlock, requires: (_, p) => typeof p.text === "string" && p.text.trim() !== "" },
+  // Federation blocks (entity-pages.md §8): each reads a v2 view key, so a lone portal's page leaves them out.
+  "term-note": { component: TermNoteBlock, requires: c => Boolean(view(c)?.term) && view(c)?.term?.meaning !== "unique" },
+  namespaces: { component: NamespacesBlock, requires: c => Boolean(view(c)?.namespaces?.length) },
+  facet: { component: FacetBlock, requires: c => Boolean(view(c)?.foreign?.length) },
+  sources: { component: SourcesBlock, requires: c => Boolean(view(c)?.sources?.length) },
+  findings: { component: FindingsBlock, requires: c => Boolean(view(c)?.findings?.length) },
   fields: { component: FieldsBlock, requires: c => Boolean(c.service) || details(c).some(d => d && Object.keys(d.fields).length) || (c.data.entityObservations?.[c.id]?.length ?? 0) > 0 },
 };

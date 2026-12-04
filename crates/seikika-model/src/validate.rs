@@ -69,6 +69,7 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
         v.push(c.code, c.path.clone(), c.message.clone());
     }
     v.cross_references(&manifest);
+    v.federated_display(&manifest);
     v.report_federation(&manifest);
     v.form_subset(&manifest);
     v.executors(&manifest);
@@ -82,6 +83,43 @@ struct Checker {
 }
 
 impl Checker {
+    /// Display follows definition ownership (entity-pages.md §8.2): an extension's card names only
+    /// its own fields, and the viewing portal's focus is not a namespace it hides.
+    fn federated_display(&mut self, m: &Manifest) {
+        for (ei, e) in m.kind_extensions.iter().enumerate() {
+            let Some(display) = &e.display else { continue };
+            for (fi, fact) in display.facts.iter().enumerate() {
+                if !e.fields.contains_key(fact.field()) {
+                    let own: Vec<&str> = e.fields.keys().map(String::as_str).collect();
+                    self.push(
+                        "xref.display",
+                        format!("/kindExtensions/{ei}/display/facts/{fi}"),
+                        format!(
+                            "extension {} on {}: a namespace's display names only its own fields ({}), without the namespace; {} is not one",
+                            e.namespace,
+                            e.kind,
+                            own.join(", "),
+                            fact.field()
+                        ),
+                    );
+                }
+            }
+        }
+        let Some(display) = &m.display else { return };
+        let hidden = display
+            .namespaces
+            .as_ref()
+            .map(|n| n.hide.as_slice())
+            .unwrap_or_default();
+        if let Some(focus) = display.focus.as_ref().filter(|f| hidden.contains(f)) {
+            self.push(
+                "xref.display",
+                "/display/focus".to_owned(),
+                format!("display: the focus namespace {focus} is also hidden; remove it from namespaces.hide"),
+            );
+        }
+    }
+
     fn report_federation(&mut self, m: &Manifest) {
         let Some(federation) = &m.federation else {
             return;

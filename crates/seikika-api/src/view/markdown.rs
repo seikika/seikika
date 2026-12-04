@@ -21,8 +21,14 @@ fn owner_line(v: &Value) -> String {
         .as_str()
         .map(|s| format!(", {s}"))
         .unwrap_or_default();
+    // As on the page: the team is named only when it isn't the owner.
+    let team = o["team"]
+        .as_str()
+        .filter(|t| o["owner"].as_str() != Some(&format!("group:{t}")))
+        .map(|t| format!("; reported by team {t}"))
+        .unwrap_or_default();
     format!(
-        "Owner: {} (from {}{status})",
+        "Owner: {} (from {}{status}{team})",
         text(&o["owner"]),
         text(&o["source"])
     )
@@ -124,6 +130,7 @@ fn block_text(v: &Value, name: &str, params: &Value) -> Option<String> {
             for st in v["standings"].as_array().into_iter().flatten() {
                 standing(&mut s, st);
             }
+            s.push_str(&agreement_text(&v["results"]));
             Some(s)
         }
         "next-steps" => Some(next_steps_text(v)),
@@ -142,8 +149,167 @@ fn block_text(v: &Value, name: &str, params: &Value) -> Option<String> {
             str::to_owned,
         )),
         // The page's list of every field, its context panel and its actions have no short text form.
+        _ => federation_text(v, name),
+    }
+}
+
+/// A federation block as text, from the federated view's v2 keys; nothing for a lone portal's view.
+fn federation_text(v: &Value, name: &str) -> Option<String> {
+    match name {
+        "term-note" => term_text(&v["term"]),
+        "namespaces" => listed(&v["namespaces"], namespace_text),
+        "facet" => listed(&v["foreign"], facet_text),
+        "sources" => {
+            listed(&v["sources"], source_text).map(|s| s + &conflicts_text(&v["reported"]))
+        }
+        "findings" => listed(&v["findings"], |f| {
+            format!(
+                "- {} `{}`: {}",
+                text(&f["severity"]),
+                text(&f["code"]),
+                text(&f["message"])
+            )
+        }),
         _ => None,
     }
+}
+
+/// One line or card per item of a federated view's list, or nothing when the view has none.
+fn listed(items: &Value, line: impl Fn(&Value) -> String) -> Option<String> {
+    let lines: Vec<String> = items.as_array()?.iter().map(line).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// What the kind's word means in a federated view, as the `term-note` block says it.
+fn term_text(t: &Value) -> Option<String> {
+    let name = text(&t["name"]);
+    let whose = t["qualifier"]
+        .as_str()
+        .map_or_else(|| "this portal's".to_owned(), |q| format!("{q}'s"));
+    let mut s = match t["meaning"].as_str()? {
+        "shared" => match t["steward"].as_str() {
+            Some(steward) => format!("{name} is a shared term, stewarded by {steward}."),
+            None => format!("{name} is a shared term."),
+        },
+        "inherited" => {
+            format!("{name} is inherited: each portal here uses its parent's definition.")
+        }
+        "distinct" => format!(
+            "This is {whose} {name}. Other portals define a {name} of their own, and this view keeps them apart."
+        ),
+        "collision" => format!(
+            "More than one portal declares {name} with a different owner or definition. This is {whose} {name}, kept separate from the others."
+        ),
+        _ => return None,
+    };
+    for u in t["uses"].as_array().into_iter().flatten() {
+        if u["kind"] != t["name"] {
+            let _ = write!(
+                s,
+                " {} calls it a {}.",
+                text(&u["portal"]),
+                text(&u["kind"])
+            );
+        }
+    }
+    Some(s)
+}
+
+fn namespace_text(n: &Value) -> String {
+    let mut s = format!("- **{}** (`{}`", text(&n["label"]), text(&n["namespace"]));
+    if let Some(owner) = n["owner"].as_str() {
+        let _ = write!(s, ", owned by {owner}");
+    }
+    s.push(')');
+    let facts: Vec<String> = n["facts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|f| {
+            let unit = f["unit"]
+                .as_str()
+                .map(|u| format!(" {u}"))
+                .unwrap_or_default();
+            format!("{}: {}{unit}", text(&f["label"]), text(&f["value"]))
+        })
+        .collect();
+    if !facts.is_empty() {
+        let _ = write!(s, ": {}", facts.join("; "));
+    }
+    s
+}
+
+fn facet_text(f: &Value) -> String {
+    let fields: Vec<String> = f["fields"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, v)| format!("{k}: {}", text(v)))
+        .collect();
+    format!(
+        "- As {}'s {}: {}",
+        text(&f["portal"]),
+        text(&f["kind"]),
+        fields.join("; ")
+    )
+}
+
+/// Where more than one source measured a scorecard, whether they agree, as `standings` says it.
+fn agreement_text(results: &Value) -> String {
+    let mut s = String::new();
+    for (card, r) in results.as_object().into_iter().flatten() {
+        let sources = r["sources"].as_array().map_or(&[][..], Vec::as_slice);
+        if sources.len() < 2 {
+            continue;
+        }
+        let levels: Vec<String> = sources
+            .iter()
+            .map(|x| format!("{} says {}", text(&x["portal"]), text(&x["level"])))
+            .collect();
+        let verdict = if r["agreement"] == true {
+            "agree"
+        } else {
+            "disagree"
+        };
+        let _ = writeln!(s, "- {card}: sources {verdict} ({})", levels.join("; "));
+    }
+    s
+}
+
+/// Fields the sources disagree on, as the `sources` block lists them under the sources.
+fn conflicts_text(reported: &Value) -> String {
+    let mut s = String::new();
+    for (field, r) in reported.as_object().into_iter().flatten() {
+        if r["conflict"] == true {
+            let says: Vec<String> = r["values"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(portal, v)| format!("{portal} says {}", text(v)))
+                .collect();
+            let _ = write!(s, "\n- Sources disagree on `{field}`: {}", says.join("; "));
+        }
+    }
+    s
+}
+
+fn source_text(src: &Value) -> String {
+    let title = src["title"]
+        .as_str()
+        .map_or_else(|| text(&src["portal"]), str::to_owned);
+    let primary = if src["primary"] == true {
+        " (primary)"
+    } else {
+        ""
+    };
+    let team = src["team"]
+        .as_str()
+        .map(|t| format!(", team {t}"))
+        .unwrap_or_default();
+    format!(
+        "- {title}{primary}{team}: reports it as a {}",
+        text(&src["kind"])
+    )
 }
 
 fn about_text(v: &Value, params: &Value) -> Option<String> {

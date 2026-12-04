@@ -65,11 +65,59 @@ export interface ViewNext {
 
 /** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
 export interface EntityViewFacts {
-  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" };
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" | "steward"; team?: string | null };
   location?: { url: string; repository?: string; path?: string | null; from: string };
   next?: Record<string, ViewNext>;
   /** The page's display expressions evaluated for this entity, keyed `section/index`. */
   blocks?: Record<string, BlockValue>;
+  /** Federated views (v2): what the word means here, and the term's steward. */
+  term?: ViewTerm;
+  /** Federated views (v2): each visible portal that reports the entity, the primary first. */
+  sources?: ViewSource[];
+  /** Federated views (v2): one card per extension namespace, in the viewing portal's order. */
+  namespaces?: ViewNamespace[];
+  /** Federated views (v2): federation findings about visible sources only. */
+  findings?: ViewFinding[];
+  /** Federated views (v2): an aliased source's own fields, under its own kind. */
+  foreign?: { portal: string; kind: string; fields: Record<string, unknown> }[];
+  /** Federated views (v2): per field, what each source reported where more than one did. */
+  reported?: Record<string, { values: Record<string, unknown>; conflict: boolean }>;
+  /** Federated views (v2): per scorecard, each source's level and whether they agree. */
+  results?: Record<string, { agreement: boolean; sources: { portal: string; level: string }[] }>;
+}
+
+export interface ViewTerm {
+  name: string;
+  meaning: "shared" | "inherited" | "distinct" | "unique" | "collision";
+  qualifier?: string | null;
+  steward?: string | null;
+  uses?: { portal: string; kind: string }[];
+}
+
+export interface ViewSource {
+  portal: string;
+  title?: string | null;
+  team?: string | null;
+  owner?: string | null;
+  kind: string;
+  primary?: boolean;
+  packages?: { name: string; version?: string | null }[];
+}
+
+export interface ViewNamespace {
+  namespace: string;
+  label: string;
+  owner?: string | null;
+  package?: string | null;
+  versions?: Record<string, string>;
+  facts: { field: string; label: string; unit?: string | null; value: unknown; from: string }[];
+}
+
+export interface ViewFinding {
+  code: string;
+  severity: "info" | "warning" | "error";
+  message: string;
+  sources?: string[];
 }
 
 /** One evaluated block: its parameters with every expression filled in, hidden by `when`, or the error. */

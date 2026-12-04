@@ -2558,6 +2558,7 @@ dependencies = [
  "seikika-exec",
  "seikika-expr",
  "seikika-model",
+ "seikika-org",
  "seikika-secrets",
  "seikika-store",
  "seikika-telemetry",

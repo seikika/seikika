@@ -1,0 +1,6 @@
+why: >-
+  The portal focuses on the ci namespace and also hides it, so its card
+  can be neither first nor shown. Drop ci from namespaces.hide, or choose
+  another focus.
+patch: {/display: {focus: ci, namespaces: {hide: [ci]}}}
+expect: [xref.display /display/focus]

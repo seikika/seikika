@@ -99,6 +99,10 @@ as `views`: the owner, the location's `url` and `from`, and each scorecard's `ne
 `standings[]` with `level`, `provisional`, `next` (`unrun`, `top`, `blocked` with the level and the
 rules in the way, or `none`) and each rule's outcome, basis, fix and evidence.
 
+**Built (v2, from the federation engine; §7 step 6).** `term`, `sources`, `namespaces`, `reported`,
+`results`, `findings` and `foreign`, and `owner.source: steward` with `team`. `freshness`, `missing`,
+`typeSkew` and `upgrade` are not built.
+
 | Fact | Rule |
 |---|---|
 | `owner` | The `ownership` field, else the kind's `owner`, else the portal's owner, with `source` naming which. A free-form `owner` field is not used: an action's `owner` is its publisher |
@@ -230,7 +234,7 @@ cards and grids as well as pages ([kind-display.md](./kind-display.md)).
 
 ## 7. Order of work, each with an exit check
 
-Steps 1 to 5 are built. Each later step lands as its own pull request on top of the last.
+Steps 1 to 6 are built. Each later step lands as its own pull request on top of the last.
 
 1. **View model in the core.** The REST, MCP and report outputs carry `view/v1`, and today's entity page reads it with
    no visual change. *Exit:* contract tests and a round trip against the reference portal.
@@ -282,6 +286,36 @@ Steps 1 to 5 are built. Each later step lands as its own pull request on top of 
    `examples/enterprise-federation` scenario renders a page per view entity with no block errors.
    `validate` rejects an extension display outside its namespace. A structural test shows that no hidden
    source appears in any restricted viewer's view model.
+   *Built* (D01M8Z270N9Z9DDGHZ40NDTXJJ7): `seikika_api::view::federated::federated_report` turns the federation engine's output
+   for one viewing portal into a report with the v2 view keys: `term`, `sources`, `namespaces`,
+   `reported`, `results` with agreement, `findings`, `foreign`, and `next` from the primary source's
+   rules. For a restricted viewer, `seikika_org::evaluate_visible` first removes the hidden portals
+   and every portal composed through them, so no count, term meaning, finding or score is computed
+   from them. The result records what it leaves out, and the builder takes the viewer's hidden set
+   from it, so the two can't be mismatched; it then filters again by source path, and a source is
+   visible only when every portal on its path is. Where sources run different versions of an extension or a
+   scorecard, each namespace card reads its definition from the entity's own sources, with the
+   version each runs, and each level is read against the scorecard definition that produced it.
+   An aliased record is read by its own id in its source. The owner is the
+   term's steward when it has one (`source: steward`), with the `team` whose portal reports the entity.
+   A kind extension's `display` (label and facts) may name only its own namespace's fields, and a
+   manifest's top-level `display` sets `focus` and `namespaces.order`/`hide`; `validate` rejects
+   facts from another namespace and a hidden focus. Five blocks join the `guide` template:
+   `term-note`, `namespaces`, `facet`, `findings` and `sources`. Each requires its v2 key, so a lone
+   portal's page is unchanged. `standings` says whether sources agree, and `next-steps` names who
+   sets each bar. The Markdown text form prints every new block, the sources' disagreements and
+   agreement, and the team where it isn't the owner. `tests/federated_pages.rs` checks that the 135
+   pages of the 16 scenarios' 26 parent views match the schema, that no restricted viewer's page,
+   page id or finding text names a hidden portal, that counts and term meanings leave hidden
+   portals out, that each source shows the version it runs, that an aliased record keeps its own
+   fields and results, that a conflict shows on its own entity only, and that the text form reads
+   as the page does. Storybook renders one page per level in §8.1 and all 152 pages of the
+   fixture (the parent views plus three acquisition reports: commerce, ci-platform and a viewer
+   without design-system), and the probe checks each level's reader task and that no page shows a
+   block error.
+   *Not built:* `freshness`, because the scenarios carry no clock; the `facets.<kind>` display key
+   (a facet lists the source's own fields by name); and `seikika report` for a parent portal, which
+   still writes the federated report without these keys. Version skew is deferred (appendix).
 
 ## 8. Federation: pages for entities that many portals describe
 
@@ -352,7 +386,7 @@ Each example was rendered twice: on the crate-era prototype engine and on the re
 | 7 | breaking | Nothing showed the type change | The field shows the change, the version that makes it, and the rules that read it |
 | 8 | distinct | "Component" with no owner; the same-id Components unmentioned | Hero qualifier and `term-note`. The first draft called Components "a different concept". The open `term.near` finding says nobody has decided, so the note now says that |
 | 9 | enterprise | A banner for design-system's stale data, though commerce reports the same facts, fresh | The banner shows only when a fact depends on stale data alone (principle 10) |
-| 10 | restricted | v1 didn't leak, but only because it showed nothing federated | The builder drops hidden sources before anything renders, including findings that name them; the watermark is the viewer's own |
+| 10 | restricted | v1 didn't leak, but only because it showed nothing federated | The engine evaluates without the hidden sources, and the builder filters again by source path, including findings that name them; the watermark is the viewer's own |
 | 11 | ci-platform | No page says who owns the entity: rule owner, namespace owner and entity owner are three different groups | The hero shows `team` where the kind has one. The scenarios don't model entity ownership (§9) |
 | 12 | crate (regression) | — | The crate pages render as before, except that the not-in-scope scorecard folds into one line, which is better there too |
 
