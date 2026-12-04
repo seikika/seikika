@@ -3,6 +3,7 @@
  * data the entity lacks is left out, and so is a section left empty (entity-pages.md principle 6).
  */
 import type { Component } from "vue";
+import { safeWebHref } from "@seikika/ui/entity";
 import { hasEntityContext } from "../lib/entity-context";
 import { kindDisplay } from "../lib/kind-display";
 import { blockLabels, labelEdges, type RelationLabels } from "../lib/relation-labels";
@@ -39,6 +40,7 @@ const edgesOf = (d: ReportEntity | undefined, labels: RelationLabels | undefined
 ], labels);
 const scored = (c: BlockContext) => Object.keys(c.data.scores).some(name => c.data.scores[name]?.[c.id]);
 const view = (c: BlockContext) => c.data.views?.[c.id];
+const pathOf = (c: BlockContext) => c.data.entities?.[c.id]?.fields?.path ?? c.data.entityOverview?.[c.id]?.path;
 const steps = (c: BlockContext) => Object.values(c.data.views?.[c.id]?.next ?? {}).some(n => n.state === "blocked" || n.state === "unrun");
 
 export const builtinBlocks: Record<string, BlockDef> = {
@@ -48,7 +50,8 @@ export const builtinBlocks: Record<string, BlockDef> = {
   "next-steps": { component: NextStepsBlock, requires: c => !c.data.publicCatalog && steps(c) },
   relations: { component: RelationsBlock, requires: (c, p) => details(c).some(d => edgesOf(d, blockLabels(p)).length > 0) },
   context: { component: ContextBlock, requires: c => hasEntityContext(c.data, c.id) },
-  location: { component: LocationBlock, requires: c => Boolean(c.data.views) },
+  // Nothing to say where it lives leaves the section out, rather than telling a reader how an operator would fix it.
+  location: { component: LocationBlock, requires: c => Boolean(safeWebHref(view(c)?.location?.url)) || typeof pathOf(c) === "string" },
   actions: { component: ActionsBlock, requires: c => Boolean(c.data.actions?.some(a => a.entities.includes(c.id))) },
   table: { component: TableBlock, requires: (_, p) => Array.isArray(p.rows) },
   note: { component: NoteBlock, requires: (_, p) => typeof p.text === "string" && p.text.trim() !== "" },

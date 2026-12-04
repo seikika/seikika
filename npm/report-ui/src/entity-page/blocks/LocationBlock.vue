@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Where the entity's source lives, or why the page can't say. */
+/** Where the entity's source lives: a link, or its path when the portal has no repository to link it to. The block is left out when nothing says where. */
 import { computed } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import type { BlockContext } from "../types";
@@ -23,8 +23,5 @@ const path = computed(() => {
 
 <template>
   <p v-if="at" class="entity-location"><a :href="at.href">{{ path ?? at.href }}</a> <small class="sub">from {{ at.from }}</small></p>
-  <p v-else class="sub entity-location">No source reports where this lives.
-    <template v-if="path">It has the path <code>{{ path }}</code>; the portal's <code>repository</code> policy (<code>url</code>, <code>branch</code>) would link it.</template>
-    <template v-else>A <code>sourceUrl</code> field, or a <code>path</code> with the portal's <code>repository</code> policy, would link it.</template>
-  </p>
+  <p v-else-if="path" class="entity-location"><code>{{ path }}</code> <small class="sub">no link: the portal's <code>repository</code> policy (<code>url</code>, <code>branch</code>) would add one</small></p>
 </template>

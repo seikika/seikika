@@ -131,7 +131,11 @@ The rest of the table is the full design. Items marked **new** are not built yet
 v2 is additive: every v1 key keeps its meaning. `standings[].level`, `rules` and `next` are the primary
 source's result (the viewing portal's own, else the first), so v1 blocks still work.
 
-Tier 0 inference reads only this: facts are the kind's own scalar fields the kind's rules read, in level order. Code
+Tier 0 inference reads only this: facts are up to four fields the kind's scorecards' rules read, lowest level first
+and a rule's `measure` before its `check` (`seikika_model::page::inferred_facts`). Only fields that read as one value
+qualify: numbers, yes/no, lists (shown as a count), strings with fixed `values`, and extension fields (`ns.field`) of
+those types; identity, summary and restricted (`facet`) fields do not. Facts with no value are named once, "Not
+recorded in this snapshot". Field and relation names read as words (`testsPerKloc` → "Tests per kloc"). Code
 links come from a `path` field plus the checkout. The summary comes from a `description` field. Next steps come from
 `standings[].next`.
 

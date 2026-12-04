@@ -15,7 +15,7 @@ const extension = computed(() => scalar.value !== undefined && registry?.value.f
 
 <template>
   <ExtensionOutlet v-if="extension" :extension="extension" :entity-id="entityId" :kind="kind" :field="field" :value="scalar">
-    <DataValue :value="value" :entity-href="entityHref" />
+    <DataValue :value="value" :entity-href="entityHref" tables />
   </ExtensionOutlet>
-  <DataValue v-else :value="value" :entity-href="entityHref" />
+  <DataValue v-else :value="value" :entity-href="entityHref" tables />
 </template>

@@ -347,6 +347,59 @@ pub fn resolve(kind: &Kind) -> Resolved {
     }
 }
 
+/// How many facts a kind's page features when its display names none.
+const INFERRED_FACTS: usize = 4;
+
+/// The facts a kind's entities feature when its `display` names none (tier 0, entity-pages.md
+/// §1): the fields its scorecards' rules read, at most four. Rules are taken in the order a climb
+/// meets them (lowest level first, a rule's `measure` before its `check`); the fields one
+/// expression reads come in name order. Only fields that read
+/// as one value are featured: numbers, yes/no, lists (shown as a count) and strings with fixed
+/// `values`. Identity fields, the summary and restricted (`facet`) fields are left out.
+pub fn inferred_facts(m: &crate::Manifest, kind: &Kind) -> Vec<String> {
+    let display = kind.display.as_ref();
+    if display.is_some_and(|d| !d.facts.is_empty()) {
+        return Vec::new();
+    }
+    let summary = display
+        .and_then(|d| d.summary.as_deref())
+        .unwrap_or("description");
+    let shown = |name: &str| {
+        kind.fields.get(name).is_some_and(|f| {
+            f.facet.is_none()
+                && match f.ty.as_str() {
+                    "integer" | "number" | "boolean" | "list" => true,
+                    "string" => f.values.is_some(),
+                    _ => false,
+                }
+        }) && !["id", "name", "title", "path", summary].contains(&name)
+    };
+    let mut out: Vec<String> = Vec::new();
+    for card in m.scorecards.iter().filter(|s| s.kind == kind.name) {
+        let rank = |level: &str| card.levels.iter().position(|l| l == level);
+        let mut rules: Vec<_> = card.rules.iter().collect();
+        rules.sort_by_key(|r| rank(&r.level));
+        for rule in rules {
+            let expressions = [rule.measure.as_deref(), Some(rule.check.as_str())];
+            for expr in expressions.into_iter().flatten() {
+                let Ok(a) = seikika_expr::analysis::analyse(expr) else {
+                    continue;
+                };
+                let nested = a.entity_paths.iter().map(|(ns, f)| format!("{ns}.{f}"));
+                for name in a.fields.iter().cloned().chain(nested) {
+                    if out.len() == INFERRED_FACTS {
+                        return out;
+                    }
+                    if shown(&name) && !out.contains(&name) {
+                        out.push(name);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

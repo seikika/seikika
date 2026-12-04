@@ -70,7 +70,8 @@ try {
   await page.goto(entityUrl);
   await page.locator("#root").getByRole("heading", { name: "Payments API" }).waitFor();
   await page.locator("#root .asof code").waitFor();
-  await page.getByRole("link", { name: "group:payments", exact: true }).first().waitFor();
+  // The header names the owner as a reader says it; the facts keep the id.
+  await page.locator('#root a[title="group:payments"]', { hasText: /^payments$/ }).first().waitFor();
   await page.getByRole("searchbox", { name: "Search", exact: true }).fill("payments");
   await page.getByRole("searchbox", { name: "Search", exact: true }).press("Enter");
   await page.getByRole("heading", { name: /Search.*payments/ }).waitFor();
@@ -111,7 +112,8 @@ try {
   page.on("request", recordRequest);
   await page.goto(offlineUrl + "#entity/" + encodeURIComponent(id));
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
-  await page.locator("dl").getByRole("link", { name: "group:payments", exact: true }).waitFor();
+  // The owner claim and the ownership record both link the group.
+  await page.locator("dl").getByRole("link", { name: "group:payments", exact: true }).first().waitFor();
   assert.deepEqual(await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id)), liveTabs);
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();

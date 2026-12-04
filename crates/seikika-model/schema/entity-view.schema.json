@@ -62,7 +62,7 @@
     },
     "facts": {
       "type": "array",
-      "description": "The kind's display facts with their values, in order.",
+      "description": "The kind's display facts with their values, in order; without display.facts, the fields its scorecards' rules read (tier 0).",
       "items": {
         "type": "object",
         "required": [

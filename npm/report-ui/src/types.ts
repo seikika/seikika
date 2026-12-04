@@ -201,6 +201,8 @@ export interface Kind {
   model?: string | null;
   /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
   page?: import("./entity-page/types").PageSpec | null;
+  /** The fields its scorecards read, featured when its display names no facts (tier 0). */
+  inferredFacts?: string[];
 }
 
 /** One field of a kind as the manifest declares it. */

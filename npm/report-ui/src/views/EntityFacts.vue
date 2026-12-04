@@ -16,10 +16,14 @@ const facts = computed(() => {
       return { ...fact, redacted, text: factText(fact, raw) };
     });
 });
+// A fact this entity has no value for is named once, below the tiles, rather than drawn as an empty tile.
+const recorded = computed(() => facts.value.filter(fact => fact.redacted || fact.text !== "—"));
+const missing = computed(() => facts.value.filter(fact => !fact.redacted && fact.text === "—"));
 </script>
 
 <template>
-  <dl v-if="facts.length" class="entity-facts" aria-label="Key facts">
-    <div v-for="fact in facts" :key="fact.field" :title="!fact.redacted && fact.text === '—' ? 'Not recorded in this snapshot' : fact.description"><dt>{{ fact.label }}</dt><dd><DataValue v-if="fact.redacted" :value="fact.redacted" /><template v-else>{{ fact.text }}</template></dd></div>
+  <dl v-if="recorded.length" class="entity-facts" aria-label="Key facts">
+    <div v-for="fact in recorded" :key="fact.field" :title="fact.description"><dt>{{ fact.label }}</dt><dd><DataValue v-if="fact.redacted" :value="fact.redacted" /><template v-else>{{ fact.text }}</template></dd></div>
   </dl>
+  <p v-if="missing.length" class="sub entity-facts-missing">Not recorded in this snapshot: {{ missing.map(fact => fact.label).join(", ") }}.</p>
 </template>

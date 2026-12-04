@@ -557,6 +557,9 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
             (name.clone(), field)
         }).collect();
         let mut def = json!({"title": kind.title, "description": kind.description.as_deref().map(str::trim), "fields": fields});
+        // A kind whose display names no facts features the fields its scorecards read (tier 0).
+        let inferred = seikika_model::page::inferred_facts(m, kind);
+        if !inferred.is_empty() { def["inferredFacts"] = json!(inferred); }
         if let Some(display) = &kind.display {
             def["display"] = json!(display);
             // Readers use the template as it ships unless the kind's display keys change it.
