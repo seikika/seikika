@@ -456,6 +456,14 @@ owner `group:design-system` stays visible, because visibility hides portals, not
 
 ## Appendix: deferred
 
+- **Personas** (an idea, not designed). A persona would swap the view model a page reads, or the
+  page spec that arranges it, for one cut to a kind of viewer. Seikika could ship a few, as it
+  ships templates. A scorecard's reader would see its results first. Its author would see how
+  well-made it is first, and an agent would get the whole view. Sections are already keyed by
+  question and blocks by name, so a persona can reorder, hide or add them without a second
+  engine. The idea came up while laying out pages for the kinds Seikika ships, where a kind's own
+  section comes first and how well-made it is comes last.
+
 - **Version skew** between sources (`namespaces[].missing`, `typeSkew`, `standings[].upgrade`, the
   breaking-change example). It affects more than the view model, so it gets its own design
   (D01M8YT5VTWYKZC6QMYJVC8XTW3).
