@@ -6,17 +6,18 @@
 import { hrefTo, go, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
-import { hasBothRoles, idsOnSide, listSide, sideOf } from "../lib/roles";
+import { hasBothRoles, listSide, sideOf } from "../lib/roles";
+import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
 import RichText from "../components/RichText.vue";
 import RoleNote from "../components/RoleNote.vue";
 import { kindParts } from "../lib/bars";
 import { enc } from "../lib/href";
-import { kindDescription, kindGroupsOf, kindTitle, scorecardSplit } from "../lib/kinds";
+import { kindDescription, kindTitle, scorecardSplit } from "../lib/kinds";
 import { ownLevel } from "../lib/levels";
 import { kindListPath, type Route } from "../lib/routes";
-import { scoredKinds, type Summary } from "../lib/summary";
+import type { Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import CatalogKindCollection from "./CatalogKindCollection.vue";
@@ -26,30 +27,13 @@ import CatalogScopeNote from "./CatalogScopeNote.vue";
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
-const allGroups = computed(() => kindGroupsOf(D.value));
 const selected = computed(() => props.route.kind && catalog.value[props.route.kind] ? props.route.kind : null);
 // With meta-standards, the catalog has two sides: the work's kinds, and the portal's own model (`?role=meta`).
 // A kind's page sits on its kind's side, so every entity has one home.
 const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
   ? (selected.value ? sideOf(kindRole(selected.value, D.value.kinds)) : listSide(props.route)) : undefined);
-const onSide = (k: string) => !side.value || sideOf(kindRole(k, D.value.kinds)) === side.value;
-const groups = computed(() => allGroups.value.map(g => {
-  const kinds = g.kinds.filter(onSide);
-  return { ...g, kinds, count: kinds.reduce((n, k) => n + idsOnSide(D.value, k, side.value).length, 0) };
-}).filter(g => g.kinds.length));
-const kindTotal = computed(() => allGroups.value.reduce((n, g) => n + g.kinds.length, 0));
-const sideKinds = computed(() => groups.value.reduce((n, g) => n + g.kinds.length, 0));
-const sideEntities = computed(() => groups.value.reduce((n, g) => n + (g.count || 0), 0));
+const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
-const scored = computed<Record<string, boolean>>(() => scoredKinds(D.value));
-const compared = computed(() => {
-  const out: Record<string, boolean> = {};
-  for (const n of Object.keys(D.value.comparisons || {})) {
-    const k = ((D.value.scorecards || {})[n] || {}).kind;
-    if (k) out[k] = true;
-  }
-  return out;
-});
 
 const q = ref("");
 // A new address or new data draws the page afresh, as a new page: the name filter from the address,

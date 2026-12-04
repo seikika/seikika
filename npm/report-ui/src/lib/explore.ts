@@ -12,7 +12,8 @@ export function lineage(data: CatalogReport, source: string) {
   return path.reverse();
 }
 
-const label = (data: CatalogReport, id: string) => {
+/** An entity's display name: its title, display name or name, else its id. */
+export const entityLabel = (data: CatalogReport, id: string) => {
   const fields = data.entityOverview?.[id];
   return String(fields?.title || fields?.displayName || fields?.name || data.entitySources?.[id]?.original || id);
 };
@@ -67,7 +68,7 @@ export function explorerEntries(data: CatalogReport) {
     for (const edge of data.entities?.[id]?.relations?.out ?? []) {
       (relations[edge.relation] ??= []).push(edge.to);
     }
-    return { id, kind, label: label(data, id), source: data.entitySources?.[id]?.source ?? "local",
+    return { id, kind, label: entityLabel(data, id), source: data.entitySources?.[id]?.source ?? "local",
       fields: { ...data.entities?.[id]?.fields, ...data.entityOverview?.[id] }, relations };
   }));
 }
@@ -89,7 +90,7 @@ export function groupValue(data: CatalogReport, entry: ExplorerEntry, dimension:
   if (dimension.startsWith("relation:")) {
     // Keep a multi-owner set together. Each entity contributes once per group.
     const targets = entry.relations[dimension.slice(9)] ?? [];
-    return targets.length ? [...new Set(targets)].sort().map(id => label(data, id)).join(", ") : "Unassigned";
+    return targets.length ? [...new Set(targets)].sort().map(id => entityLabel(data, id)).join(", ") : "Unassigned";
   }
   const value = dimension === "owner" ? (entry.fields.ownership as { owner?: string } | null)?.owner ?? entry.fields.owner
     : entry.fields[dimension.slice(6)];
