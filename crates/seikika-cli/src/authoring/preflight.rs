@@ -190,9 +190,9 @@ impl Lookup<'_> {
             let state = match fields {
                 Some(f) if seikika_api::assess::applies(r, f) => "applies",
                 Some(f)
-                    if r.scope_field
-                        .as_ref()
-                        .is_some_and(|key| !f.get(key).is_some_and(Value::is_boolean)) =>
+                    if r.scope_field.as_ref().is_some_and(|key| {
+                        !seikika_model::extend::get(f, key).is_some_and(Value::is_boolean)
+                    }) =>
                 {
                     "pending"
                 }
@@ -200,7 +200,7 @@ impl Lookup<'_> {
                 None if r
                     .scope_field
                     .as_ref()
-                    .is_some_and(|key| subject.known_fields[key].as_bool() == Some(false)) =>
+                    .is_some_and(|key| known(&subject.known_fields, key) == Some(false)) =>
                 {
                     "outside"
                 }
@@ -208,7 +208,7 @@ impl Lookup<'_> {
                     && subject.kind != "Assessment"
                     && r.scope_field
                         .as_ref()
-                        .is_none_or(|key| subject.known_fields[key].as_bool() == Some(true)) =>
+                        .is_none_or(|key| known(&subject.known_fields, key) == Some(true)) =>
                 {
                     "applies"
                 }
@@ -472,4 +472,12 @@ pub(super) fn run(mut options: Options) -> Result<ExitCode, String> {
         "coverage":"Direct subjects in the selected local portal. CI evidence covers literal GitHub report actions in the checkout; check external or dynamic pipelines separately. Future paths assume collection after save. Other connectors, repository-wide and indirect gates require the full CI report. Re-run after saving or changing policy."});
     println!("{}", serde_json::to_string_pretty(&result).unwrap());
     Ok(ExitCode::SUCCESS)
+}
+
+/// A boolean the subject is known to have, reading `ns.field` inside its namespace's object.
+fn known(fields: &Value, key: &str) -> Option<bool> {
+    fields
+        .as_object()
+        .and_then(|f| seikika_model::extend::get(f, key))
+        .and_then(Value::as_bool)
 }

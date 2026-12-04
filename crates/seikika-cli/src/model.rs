@@ -28,8 +28,10 @@ fn add(out: &mut Readers, m: &Manifest, kind: &str, cel: &str, who: String) {
     let Ok(a) = seikika_expr::analysis::analyse(cel) else {
         return;
     };
-    for f in &a.fields {
-        out.entry((kind.to_owned(), f.clone()))
+    // A namespaced read (`entity.meta.reviewState`) reads the folded field `meta.reviewState`.
+    let namespaced = a.entity_paths.iter().map(|(ns, f)| format!("{ns}.{f}"));
+    for f in a.fields.iter().cloned().chain(namespaced) {
+        out.entry((kind.to_owned(), f))
             .or_default()
             .insert(who.clone());
     }
@@ -109,12 +111,31 @@ fn readers(m: &Manifest) -> Readers {
 /// Per kind: fixture entity ids, and per field how many of them have a value.
 fn population(local: &Local) -> BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> {
     let mut out: BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> = BTreeMap::new();
+    // Each kind's extension namespaces, whose values are objects of their own fields.
+    let namespaces: BTreeSet<(&str, &str)> = local
+        .manifest
+        .kinds
+        .iter()
+        .flat_map(|k| {
+            k.fields
+                .values()
+                .filter_map(|f| f.namespace.as_deref())
+                .map(|ns| (k.name.as_str(), ns))
+        })
+        .collect();
     for (id, e) in &local.derived.entities {
         let slot = out.entry(e.kind.clone()).or_default();
         slot.0.push(id.clone());
         for (f, v) in &e.fields {
-            if !v.is_null() {
-                *slot.1.entry(f.clone()).or_default() += 1;
+            // An extension namespace is an object of its own fields, counted as `ns.field`.
+            match v {
+                Value::Object(ns) if namespaces.contains(&(e.kind.as_str(), f.as_str())) => {
+                    for name in ns.iter().filter(|(_, v)| !v.is_null()).map(|(n, _)| n) {
+                        *slot.1.entry(format!("{f}.{name}")).or_default() += 1;
+                    }
+                }
+                Value::Null => {}
+                _ => *slot.1.entry(f.clone()).or_default() += 1,
             }
         }
     }
@@ -578,12 +599,20 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
     };
     let mut out = Vec::new();
     for k in &m.kinds {
-        out.push((
-            "kind".into(),
-            format!("kind:{portal}/{}", k.name),
-            kind_record(portal, k, &ctx, tested_entities),
-        ));
-        for (name, f) in &k.fields {
+        // A reserved kind is the core's, the same in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W):
+        // only the namespaced fields this portal's extensions add to it are the portal's.
+        if !k.reserved {
+            out.push((
+                "kind".into(),
+                format!("kind:{portal}/{}", k.name),
+                kind_record(portal, k, &ctx, tested_entities),
+            ));
+        }
+        for (name, f) in k
+            .fields
+            .iter()
+            .filter(|(_, f)| !k.reserved || f.namespace.is_some())
+        {
             out.push((
                 "field".into(),
                 format!("field:{portal}/{}.{name}", k.name),
@@ -629,7 +658,8 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
             campaign_record(portal, c, &today),
         ));
     }
-    for c in &m.connectors {
+    // The core's own connectors feed every portal the same way; they are not the portal's.
+    for c in m.connectors.iter().filter(|c| !c.reserved) {
         out.push((
             "connector".into(),
             format!("connector:{portal}/{}", c.name),

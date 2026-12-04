@@ -1,0 +1,248 @@
+//! Reserved kinds (D01M91JBXQ58ZQ5ECCKPE4DJB9W, docs/design/reserved-kinds.md): the kinds the core
+//! declares in every portal and whose shape it owns.
+//!
+//! [`inject`] adds their declarations, and the two connectors that feed them, to a loaded document
+//! after the portal's own kinds, before kind extensions fold. So an extension can add namespaced
+//! fields and relations to them (D01M91JBYV2Z4TGTJ6YQ1XVXJ61), and `seikika validate` reports a
+//! portal kind that takes a reserved name as `reserved.redeclared`.
+
+use serde_json::{Value, json};
+use std::path::{Component, Path, PathBuf};
+use std::sync::OnceLock;
+
+/// The connector that feeds the portal's own model: `seikika describe portal` run on the portal.
+pub const CONNECTOR: &str = "seikika";
+/// The connector that reads the portal's assessment files.
+pub const ASSESSMENTS: &str = "seikika-assessments";
+/// The records [`CONNECTOR`] sends. `waiver` has no reserved kind: a package may catalog it.
+pub const RECORDS: [&str; 10] = [
+    "portal",
+    "scorecard",
+    "rule",
+    "kind",
+    "field",
+    "connector",
+    "rubric",
+    "track",
+    "campaign",
+    "waiver",
+];
+
+const KINDS: &str = include_str!("../reserved/kinds.yaml");
+
+/// The reserved kinds' declarations, as the core ships them.
+pub fn declarations() -> &'static [Value] {
+    static DECLS: OnceLock<Vec<Value>> = OnceLock::new();
+    DECLS.get_or_init(|| {
+        let doc: Value = serde_norway::from_str(KINDS).expect("reserved/kinds.yaml parses");
+        doc["kinds"].as_array().cloned().unwrap_or_default()
+    })
+}
+
+/// The reserved kinds' names, in declaration order.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    declarations().iter().filter_map(|k| k["name"].as_str())
+}
+
+/// Whether `name` is a reserved kind's name.
+pub fn is_reserved(name: &str) -> bool {
+    names().any(|n| n == name)
+}
+
+/// Whether `name` is a connector the core declares.
+pub fn is_core_connector(name: &str) -> bool {
+    name == CONNECTOR || name == ASSESSMENTS
+}
+
+/// `a/b/../c` → `a/c`, without touching the file system.
+fn normalize(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir
+                if matches!(out.components().next_back(), Some(Component::Normal(_))) =>
+            {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    if out.as_os_str().is_empty() {
+        PathBuf::from(".")
+    } else {
+        out
+    }
+}
+
+fn text(path: &Path) -> String {
+    path.display().to_string()
+}
+
+/// The portal's path as `seikika describe portal` takes it: its directory, or its manifest file
+/// when that has another name.
+fn portal_path(root: &Path, manifest_file: &str) -> PathBuf {
+    if matches!(
+        manifest_file,
+        "seikika.yaml" | "seikika.yml" | "seikika.json"
+    ) {
+        normalize(root)
+    } else {
+        normalize(&root.join(manifest_file))
+    }
+}
+
+/// The describer's argument vector: the portal, those it `describes`, and its committed results
+/// where `seikika report --baseline` keeps them, which give each meta card's live outcomes.
+fn describe_command(root: &Path, portal: &Path, o: &serde_json::Map<String, Value>) -> Vec<String> {
+    let mut command = vec![
+        "seikika".to_owned(),
+        "describe".into(),
+        "portal".into(),
+        text(portal),
+    ];
+    let also = o.get("portal").and_then(|p| p.get("describes"));
+    command.extend(
+        also.and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|rel| text(&normalize(&root.join(rel)))),
+    );
+    let results = root.join("results.json");
+    if portal == normalize(root) && results.is_file() {
+        command.push("--results".into());
+        command.push(format!("{}={}", text(portal), text(&normalize(&results))));
+    }
+    command
+}
+
+/// Where the portal's assessment files are: `assessments/` and each `assessmentDirectories` entry.
+fn assessment_globs(root: &Path, o: &serde_json::Map<String, Value>) -> Vec<String> {
+    let mut globs = vec![text(&normalize(&root.join("assessments/**/*.y*ml")))];
+    let dirs = o.get("portal").and_then(|p| p.get("assessmentDirectories"));
+    for dir in dirs
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|d| d.values())
+        .filter_map(Value::as_str)
+    {
+        let glob = text(&normalize(&root.join(dir).join("**/*.y*ml")));
+        if !globs.contains(&glob) {
+            globs.push(glob);
+        }
+    }
+    globs
+}
+
+/// The two connectors that feed the reserved kinds.
+fn core_connectors(command: Vec<String>, assessments: Vec<String>, portal: &Path) -> Vec<Value> {
+    let every = |v: Value| -> Value {
+        RECORDS
+            .iter()
+            .map(|r| ((*r).to_owned(), v.clone()))
+            .collect::<serde_json::Map<_, _>>()
+            .into()
+    };
+    vec![
+        json!({
+            "name": CONNECTOR, "package": "builtin:runner", "runtime": "in-image", "reserved": true,
+            "config": {"name": CONNECTOR, "root": ".", "jobs": [
+                {"name": "describe-portal", "command": command, "parse": "ndjson", "kinds": RECORDS}]},
+            "records": RECORDS,
+            "refresh": every(json!(["external_ids"])),
+            "freshness": every(json!("5m")),
+        }),
+        json!({
+            "name": ASSESSMENTS, "package": "builtin:workspace", "runtime": "in-image", "reserved": true,
+            "config": {"root": ".", "crates": false, "lastChange": false,
+                       "assessments": assessments, "assessmentManifest": text(portal)},
+            "records": ["assessment"],
+            "refresh": {"assessment": ["external_ids"]},
+            "freshness": {"assessment": "5m"},
+        }),
+    ]
+}
+
+/// Append the reserved kinds and their connectors to `doc`, the document loaded from `root` and
+/// `manifest_file`. Paths are written as `root` was given, so the connectors resolve them from the
+/// working directory the portal is loaded from, as `seikika report` and `serve` run them. The one
+/// file-system read is whether the portal keeps a `results.json` for the describer. Returns where
+/// each appended entry landed and its pointer among the core's own, so diagnostics name [`FILE`].
+pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String, String)> {
+    let Some(o) = doc.as_object_mut() else {
+        return Vec::new();
+    };
+    let portal = portal_path(root, manifest_file);
+    let core = core_connectors(
+        describe_command(root, &portal, o),
+        assessment_globs(root, o),
+        &portal,
+    );
+    let mut added = Vec::new();
+    let mut append = |key: &str, items: Vec<Value>| {
+        if let Value::Array(list) = o.entry(key).or_insert_with(|| json!([])) {
+            for (j, item) in items.into_iter().enumerate() {
+                added.push((format!("/{key}/{}", list.len()), format!("/{key}/{j}")));
+                list.push(item);
+            }
+        }
+    };
+    append("connectors", core);
+    append("kinds", declarations().to_vec());
+    added
+}
+
+/// The label diagnostics give the core's declarations, as an included file's would be.
+pub const FILE: &str = "seikika:reserved/kinds.yaml";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declarations_parse_and_are_marked() {
+        let names: Vec<_> = names().collect();
+        assert_eq!(names.first(), Some(&"Portal"));
+        assert!(names.contains(&"Scorecard") && names.contains(&"Assessment"));
+        assert!(declarations().iter().all(|k| k["reserved"] == true));
+    }
+
+    #[test]
+    fn inject_appends_the_core_and_resolves_paths() {
+        let mut doc = json!({"portal": {"name": "p", "describes": ["../other"]},
+                             "kinds": [{"name": "Service"}], "connectors": [{"name": "git"}]});
+        let added = inject(Path::new("repo/.seikika"), "seikika.yaml", &mut doc);
+        // The portal's own entries keep their pointers.
+        assert_eq!(doc["kinds"][0]["name"], "Service");
+        assert_eq!(doc["kinds"][1]["name"], "Portal");
+        assert_eq!(doc["connectors"][1]["name"], CONNECTOR);
+        assert_eq!(doc["connectors"][2]["name"], ASSESSMENTS);
+        assert!(added.contains(&("/kinds/1".into(), "/kinds/0".into())));
+        assert!(added.contains(&("/connectors/2".into(), "/connectors/1".into())));
+        assert_eq!(
+            doc["connectors"][1]["config"]["jobs"][0]["command"],
+            json!([
+                "seikika",
+                "describe",
+                "portal",
+                "repo/.seikika",
+                "repo/other"
+            ])
+        );
+        assert_eq!(
+            doc["connectors"][2]["config"]["assessments"],
+            json!(["repo/.seikika/assessments/**/*.y*ml"])
+        );
+    }
+
+    #[test]
+    fn a_manifest_file_is_described_by_its_path() {
+        let mut doc = json!({"portal": {"name": "p"}});
+        inject(Path::new("examples/x"), "public.yaml", &mut doc);
+        assert_eq!(
+            doc["connectors"][0]["config"]["jobs"][0]["command"][3],
+            "examples/x/public.yaml"
+        );
+    }
+}

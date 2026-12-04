@@ -180,7 +180,30 @@ portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
 
 ## 7. What is built
 
-Nothing yet beyond the decisions.
+Steps 1 and 2 are built; step 3 is half built (the split, not the tool).
+
+| Piece | Where | Notes |
+|---|---|---|
+| The ten model kinds' declarations | `crates/seikika-model/reserved/kinds.yaml`, loaded by `seikika_model::reserved` | Appended after the portal's own kinds, so a portal's pointers are unchanged; diagnostics on them name `seikika:reserved/kinds.yaml`. `Group`, `User` and `Action` come with steps 4 and 5 |
+| The `seikika` and `seikika-assessments` connectors | `reserved::inject` | `seikika describe portal` on the portal, the paths in `portal.describes`, and `--results` when the portal keeps `results.json`; assessments from `assessments/` and `portal.assessmentDirectories`. `seikika assess submit` pushes to `seikika-assessments` by default |
+| `reserved.redeclared`, `reserved.unknown` | `validate.rs` | `reserved.bound` and `reserved.deprecated` are not built yet |
+| Extensions add relations | `extend.rs`, `extension.relation` on a clash | How S4S links assessments to its own kinds, and how `meta-scoring` links its reviews |
+| Namespaced scope fields | `scopeField: meta.inReview` | Rubrics, briefs and preflight read the namespace's object |
+| `ModelPart` from declarations | `model_kinds.rs` | A kind is part of the model when the core declared it, whatever feeds it |
+| `meta-scoring` as opinions | `packages/meta-scoring/fragments/signals.yaml` | 28 signal fields under `meta.*`; its own `reviewsScorecard`, `reviewsRubric` and `reviewsPortal` relations on `Assessment` keep its review fields to its own rubrics. Parameters `root`, `describeCommand`, `manifest`, `assessments` and the four relation pairs are gone |
+
+Differences from the decisions, found while building:
+
+| Decided | Built | Why |
+|---|---|---|
+| 174 of the 202 fields become core facts | 170 core facts: 159 from the package's non-`Waiver` kinds plus 11 federation fields on `Portal` | The count in [D01M91JBZYCJTWTDF6KFTVT5YPK](../decisions/D01M91JBZYCJTWTDF6KFTVT5YPK.md) included `Waiver`'s fields |
+| `Waiver` keeps a connector of its own | `Waiver` maps the core `seikika` connector's `waiver` records | A second describer would run `describe portal` twice for one record type |
+| `Scorecard.meta`, a core fact | Renamed `ratesModel` | `meta` is `meta-scoring`'s namespace |
+| No portal binds a core-fed kind | Any connector that sends `portal` records feeds `Portal` | Federation already worked this way for `federation.children`; a workspace that discovers child portals, or a remote inventory, does the same without a declaration |
+| Reserved kinds are scored like the portal's | `describe portal` leaves out reserved kinds, their core fields and the core connectors; it keeps the fields extensions add | The core's declarations are the same in every portal, so S4S and the two examples it describes counted them three times. Scoring `kinds.yaml` itself is a maintainer standard still to write |
+
+S4S after step 2: no ratchet regression. 187 core fields, 10 kinds and 2 connectors are no longer
+S4S's entities; the 28 signal fields are new under `meta.*`, at gold.
 
 ## Sources
 

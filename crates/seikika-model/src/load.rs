@@ -475,6 +475,13 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             }
         }
     }
+    for (merged, local) in crate::reserved::inject(&root, &manifest_file, &mut document) {
+        origins.push(Origin {
+            merged,
+            file: crate::reserved::FILE.to_owned(),
+            local,
+        });
+    }
     crate::federation::expand(&root, &mut document);
     Ok(Source {
         root,

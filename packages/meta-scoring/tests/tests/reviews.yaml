@@ -6,7 +6,7 @@ assert:
       'gold'
   - name: A rubric edit makes a previously clean review stale
     expect: >-
-      entity('scorecard:meta-package-test/stale-rubric').reviewState ==
+      entity('scorecard:meta-package-test/stale-rubric').meta.reviewState ==
       'stale' && score('review-scorecard',
       'scorecard:meta-package-test/stale-rubric').rules['assessed'] == 'fail'
   - name: A stale finding stays visible until reviewed
@@ -27,7 +27,7 @@ assert:
       'gold'
   - name: A rubric-quality edit makes a previously clean rubric review stale
     expect: >-
-      entity('rubric:meta-package-test/stale-rubric-version').reviewState ==
-      'stale' && score('review-rubric',
+      entity('rubric:meta-package-test/stale-rubric-version').meta.reviewState
+      == 'stale' && score('review-rubric',
       'rubric:meta-package-test/stale-rubric-version').rules['assessed'] ==
       'fail'

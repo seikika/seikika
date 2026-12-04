@@ -1562,26 +1562,28 @@ mod tests {
 
     #[test]
     fn report_marks_model_kinds_and_scorecard_roles() {
-        let kind = |name: &str, from: &str| {
-            json!({"name": name, "identityFrom": ["c"],
-            "sources": {"default": ["c"]}, "fields": {}, "map": [{"from": from, "id": "x", "set": "{}"}]})
+        // The core declares the model kinds (D01M91JBXQ58ZQ5ECCKPE4DJB9W); a portal's own kinds
+        // are work, whatever feeds them.
+        let kind = |name: &str, reserved: bool| {
+            json!({"name": name, "reserved": reserved, "identityFrom": ["c"],
+            "sources": {"default": ["c"]}, "fields": {}, "map": [{"from": "meta/scorecard", "id": "x", "set": "{}"}]})
         };
         let card = |name: &str, kind: &str| {
             json!({"name": name, "kind": kind, "owner": "group:a",
             "levels": ["bronze"], "rules": [{"name": "r", "level": "bronze", "check": "true"}]})
         };
-        let mut compare = card("vs", "Program");
+        let mut compare = card("vs", "Campaign");
         compare["compare"] = json!({"subject": "x", "peers": ["y"]});
         let manifest: Manifest = serde_json::from_value(json!({
             "apiVersion": "seikika.com/v1alpha1",
             "portal": {"name": "p", "owner": "group:a", "seikika": "0.2"},
-            "kinds": [kind("Standard", "meta/scorecard"), kind("Program", "meta/campaign"), kind("Service", "github/repo")],
-            "scorecards": [card("program-quality", "Program"), card("service", "Service"), compare],
+            "kinds": [kind("Scorecard", true), kind("Campaign", true), kind("Service", false)],
+            "scorecards": [card("program-quality", "Campaign"), card("service", "Service"), compare],
         }))
         .unwrap();
         let report = snapshot(&manifest, &Derived::default(), &Map::new(), None);
-        assert_eq!(report["kinds"]["Standard"]["model"], "scorecard");
-        assert_eq!(report["kinds"]["Program"]["model"], "campaign");
+        assert_eq!(report["kinds"]["Scorecard"]["model"], "scorecard");
+        assert_eq!(report["kinds"]["Campaign"]["model"], "campaign");
         // Work kinds carry the key as null, so readers know the report marked them.
         assert!(
             report["kinds"]["Service"]

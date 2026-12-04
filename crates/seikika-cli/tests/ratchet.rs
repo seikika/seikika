@@ -298,21 +298,18 @@ fn judged_rules_are_marked_in_the_gate_and_the_markdown() {
     let dir = std::env::temp_dir().join(format!("seikika-judged-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let manifest = MANIFEST
-        .replace("records: [thing], freshness: {thing: 1h}", "records: [thing, assessment], freshness: {thing: 1h, assessment: 1h}")
         .replace(
             "      undocumented: {type: list, items: string, description: Its undocumented parts.}\n",
             "      undocumented: {type: list, items: string, description: Its undocumented parts.}\n      reviewFailing: {type: list, items: string, description: What its review failed., computed: \"inbound.assesses.size() == 0 ? [] : inbound.assesses[0].failing\"}\n",
         )
-        .replace("scorecards:\n", r#"  - name: Assessment
-    description: An agent's review of a thing.
-    identityFrom: [connector:things]
-    fields:
-      failing: {type: list, items: string, description: The criteria it failed.}
+        .replace("scorecards:\n", r#"kindExtensions:
+  - kind: Assessment
+    namespace: review
+    description: Links an agent's review to the thing it reviewed.
     relations:
       assesses: {to: Thing, many: false, unresolved: ignore}
-    sources: {default: [connector:things]}
     map:
-      - {from: things/assessment, id: "'assessment:' + record.entity", set: "{'failing': record.failing}", relations: {assesses: "[record.entity]"}}
+      - {from: seikika-assessments/assessment, id: "'assessment:' + record.rubric + '/' + record.entity", set: "{}", relations: {assesses: "[record.entity]"}}
 scorecards:
   - name: review
     kind: Thing
@@ -324,11 +321,14 @@ scorecards:
     let write = |failing: &[&str]| {
         portal(&dir, &[("a", true, &[])]);
         std::fs::write(dir.join("seikika.yaml"), &manifest).unwrap();
+        // The core's connector feeds the reserved Assessment kind.
         let review = serde_json::json!({"type": "record", "kind": "assessment", "externalId": "assessment:thing:a",
-            "data": {"entity": "thing:a", "failing": failing}});
-        let things = dir.join("fixtures/things.ndjson");
-        let thing = std::fs::read_to_string(&things).unwrap();
-        std::fs::write(things, format!("{thing}\n{review}")).unwrap();
+            "data": {"entity": "thing:a", "rubric": "review", "subjectHash": "0", "failing": failing}});
+        std::fs::write(
+            dir.join("fixtures/seikika-assessments.ndjson"),
+            review.to_string(),
+        )
+        .unwrap();
     };
     let run = |extra: &[&str]| {
         let o = Command::new(env!("CARGO_BIN_EXE_seikika"))

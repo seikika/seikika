@@ -1,0 +1,279 @@
+# The signals meta-scoring's standards read (D01M91JBZYCJTWTDF6KFTVT5YPK): its opinions' inputs, in
+# the `meta` namespace on the reserved kinds the core declares (D01M91JBXQ58ZQ5ECCKPE4DJB9W). A fork of
+# this package can take another namespace. Until `seikika-meta-signals` ships, the heuristics still
+# come from the core describer's records.
+
+kindExtensions:
+  - kind: Portal
+    namespace: meta
+    owner: ${param:owner}
+    description: meta-scoring's signals about a portal, beyond the core's facts.
+    fields:
+      gatedBy:
+        type: list
+        items: string
+        description: The meta rule that already decides each root fact.
+      metaLevels:
+        type: list
+        items: string
+        description: >-
+          Per meta card, how many of the portal's nodes reached each level in the
+          committed results (`describe portal --results`), as `card: 12 gold, 3
+          none`.
+      atNone:
+        type: list
+        items: string
+        description: >-
+          The first of the portal's nodes left at none on a meta card, as `card ·
+          entity`, for an assessor to cite.
+      inReview:
+        type: boolean
+        description: >-
+          The operator reviews this portal (the package's reviewScope), so a
+          portal-quality assessment is due for it.
+        computed: ${param:reviewScope}
+      deferredToJudgement:
+        type: list
+        items: string
+        description: >-
+          Rationale sentences that say a question is not gated or takes judgement,
+          as `scorecard/rule: sentence`. A text search: candidates for the root's
+          assessor.
+      deterministicCandidates:
+        type: list
+        items: string
+        description: >-
+          Rubric criteria, as `rubric/criterion: signal`, that a rule or tool
+          could decide (meta-rubric judgement-only), waived or not.
+      reviewRubricHash:
+        type: string
+        description: The current portal-quality definition hash, when declared.
+      reviewState:
+        type: string
+        description: >-
+          missing, fresh, or stale: whether a portal-quality assessment matches
+          the current graph and rubric.
+        computed: >-
+          inbound.reviewsPortal.size() == 0 ? 'missing' :
+          (inbound.reviewsPortal[0].subjectHash == entity.hash &&
+          inbound.reviewsPortal[0].rubricValid &&
+          (!has(inbound.reviewsPortal[0].rubricHash) ||
+          (has(entity.meta.reviewRubricHash) &&
+          inbound.reviewsPortal[0].rubricHash == entity.meta.reviewRubricHash)) ?
+          'fresh' : 'stale')
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the latest portal-quality assessment failed.
+        computed: >-
+          inbound.reviewsPortal.size() == 0 ? [] :
+          inbound.reviewsPortal[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the latest portal-quality assessment left unsure.
+        computed: 'inbound.reviewsPortal.size() == 0 ? [] : inbound.reviewsPortal[0].unsure'
+    map:
+    - from: seikika/portal
+      id: "'portal:' + record.name"
+      set: >-
+        {'deterministicCandidates': record.deterministicCandidates,
+        'metaLevels': record.metaLevels, 'atNone': record.atNone,
+        'deferredToJudgement': has(record.deferredToJudgement) ?
+        record.deferredToJudgement : [], 'gatedBy': has(record.gatedBy) ?
+        record.gatedBy : [], 'reviewRubricHash': has(record.reviewRubricHash) ?
+        record.reviewRubricHash : null}
+  - kind: Scorecard
+    namespace: meta
+    owner: ${param:owner}
+    description: meta-scoring's signals about a scorecard, beyond the core's facts.
+    fields:
+      reviewRubricHash:
+        type: string
+        description: Version of the scorecard-quality rubric declared by the portal.
+      reviewState:
+        type: string
+        description: 'scorecard-quality assessment: fresh, stale or missing.'
+        computed: >-
+          inbound.reviewsScorecard.size() == 0 ? 'missing' :
+          (inbound.reviewsScorecard[0].subjectHash == entity.hash &&
+          inbound.reviewsScorecard[0].rubricValid &&
+          (!has(inbound.reviewsScorecard[0].rubricHash) ||
+          (has(entity.meta.reviewRubricHash) &&
+          inbound.reviewsScorecard[0].rubricHash == entity.meta.reviewRubricHash))
+          ? 'fresh' : 'stale')
+      reviewVerified:
+        type: boolean
+        description: >-
+          The assessment is complete on the current rubric: the connector matched
+          its rubric hash and it gives a reason for each criterion. Nothing
+          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
+        computed: >-
+          inbound.reviewsScorecard.size() > 0 &&
+          inbound.reviewsScorecard[0].rubricCurrent &&
+          inbound.reviewsScorecard[0].reasons.size() > 0
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the scorecard-quality assessment failed.
+        computed: >-
+          inbound.reviewsScorecard.size() == 0 ? [] :
+          inbound.reviewsScorecard[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the assessor was unsure of.
+        computed: >-
+          inbound.reviewsScorecard.size() == 0 ? [] :
+          inbound.reviewsScorecard[0].unsure
+      reviewUncited:
+        type: list
+        items: string
+        description: >-
+          Criteria whose reasons in the current review cite nothing that resolves
+          in the repository: a review that can't be checked.
+        computed: >-
+          inbound.reviewsScorecard.size() == 0 ? [] :
+          inbound.reviewsScorecard[0].uncited
+    map:
+    - from: seikika/scorecard
+      id: "'scorecard:' + record.portal + '/' + record.name"
+      set: >-
+        {'reviewRubricHash': has(record.reviewRubricHash) ?
+        record.reviewRubricHash : null}
+  - kind: Rule
+    namespace: meta
+    owner: ${param:owner}
+    description: meta-scoring's signals about a rule, beyond the core's facts.
+    fields:
+      fixNamesPlace:
+        type: boolean
+        description: >-
+          The fix tells an agent where to act: a path, a code span, a file name or
+          extension, LICENSE or CODEOWNERS, a seikika command, a field the check
+          reads, or an evidence that reads this entity's fields and so lists the
+          places.
+        computed: >-
+          entity.fixText.matches('`|[A-Za-z0-9_.-]+/[A-Za-z0-9_./<>*-]+|[A-Za-z0-9][.](md|rs|ya?ml|json|toml|sh|py)([^A-Za-z]|$)|LICENSE|CODEOWNERS|seikika
+          [a-z]') || entity.check.fields.exists(f, f.size() > 3 &&
+          entity.fixText.contains(f)) || (entity.hasEvidence &&
+          (entity.evidence.fields.size() > 0 || entity.evidence.loops > 0))
+      evidenceTracksCheck:
+        type: boolean
+        description: >-
+          The evidence names what failed on this entity: it reads an entity field
+          or loops over values. A fixed sentence counts only for a small yes/no
+          check (at most 8 CEL nodes, no loop, no list that must be empty), where
+          the sentence is the whole answer.
+        computed: >-
+          entity.hasEvidence && (entity.evidence.fields.size() > 0 ||
+          entity.evidence.loops > 0 || (entity.check.loops == 0 &&
+          entity.check.nodes <= 8 && !entity.checkCel.matches('size[(][)] *==
+          *0')))
+  - kind: Rubric
+    namespace: meta
+    owner: ${param:owner}
+    description: meta-scoring's signals about a rubric, beyond the core's facts.
+    fields:
+      notOneQuestion:
+        type: list
+        items: string
+        description: >-
+          Criteria whose question isn't exactly one question: one question mark,
+          at the end.
+      alwaysPass:
+        type: list
+        items: string
+        description: 'With three or more assessments: criteria every one passed.'
+      deterministicCandidates:
+        type: list
+        items: string
+        description: >-
+          Criteria whose question a rule or tool could decide (something present,
+          a count or limit, a pattern, a field the kind already has, a tool's
+          output), as `criterion: code ('phrase')`.
+      determinismHints:
+        type: list
+        items: string
+        description: >-
+          Criteria with such a signal that also ask for judgement (intent,
+          adequacy, whether two assessors agree): worth a look, not a finding.
+      reviewRubricHash:
+        type: string
+        description: Version of the rubric-quality rubric declared by the portal.
+      reviewState:
+        type: string
+        description: 'rubric-quality assessment: fresh, stale or missing.'
+        computed: >-
+          inbound.reviewsRubric.size() == 0 ? 'missing' :
+          (inbound.reviewsRubric[0].subjectHash == entity.hash &&
+          inbound.reviewsRubric[0].rubricValid &&
+          (!has(inbound.reviewsRubric[0].rubricHash) ||
+          (has(entity.meta.reviewRubricHash) &&
+          inbound.reviewsRubric[0].rubricHash == entity.meta.reviewRubricHash)) ?
+          'fresh' : 'stale')
+      reviewVerified:
+        type: boolean
+        description: >-
+          The assessment is complete on the current rubric: the connector matched
+          its rubric hash and it gives a reason for each criterion.
+        computed: >-
+          inbound.reviewsRubric.size() > 0 &&
+          inbound.reviewsRubric[0].rubricCurrent &&
+          inbound.reviewsRubric[0].reasons.size() > 0
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the rubric-quality assessment failed.
+        computed: >-
+          inbound.reviewsRubric.size() == 0 ? [] :
+          inbound.reviewsRubric[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the assessor was unsure of.
+        computed: 'inbound.reviewsRubric.size() == 0 ? [] : inbound.reviewsRubric[0].unsure'
+      reviewUncited:
+        type: list
+        items: string
+        description: >-
+          Criteria whose reasons in the current assessment cite nothing that
+          resolves in the repository.
+        computed: >-
+          inbound.reviewsRubric.size() == 0 ? [] :
+          inbound.reviewsRubric[0].uncited
+    map:
+    - from: seikika/rubric
+      id: "'rubric:' + record.portal + '/' + record.name"
+      set: >-
+        {'alwaysPass': record.alwaysPass, 'notOneQuestion':
+        has(record.notOneQuestion) ? record.notOneQuestion : [],
+        'deterministicCandidates': has(record.deterministicCandidates) ?
+        record.deterministicCandidates : [], 'determinismHints':
+        has(record.determinismHints) ? record.determinismHints : [],
+        'reviewRubricHash': has(record.reviewRubricHash) ?
+        record.reviewRubricHash : null}
+  - kind: Assessment
+    namespace: meta
+    owner: ${param:owner}
+    description: >-
+      Links each assessment made with one of meta-scoring's rubrics to what it
+      reviewed, so the review fields read only those.
+    relations:
+      reviewsScorecard: {to: Scorecard, many: false, unresolved: ignore}
+      reviewsRubric: {to: Rubric, many: false, unresolved: ignore}
+      reviewsPortal: {to: Portal, many: false, unresolved: ignore}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: '{}'
+      relations:
+        reviewsScorecard: >-
+          record.rubric == 'scorecard-quality' &&
+          record.entity.startsWith('scorecard:') ? [record.entity] : []
+        reviewsRubric: >-
+          record.rubric == 'rubric-quality' && record.entity.startsWith('rubric:')
+          ? [record.entity] : []
+        reviewsPortal: >-
+          record.rubric == 'portal-quality' && record.entity.startsWith('portal:')
+          ? [record.entity] : []

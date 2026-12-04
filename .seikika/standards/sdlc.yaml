@@ -166,6 +166,23 @@ kinds:
          'namedIn': has(record.namedIn) ? record.namedIn : record.docs}
       relations: {stageOf: "['sdlc:' + record.layer]"}
 
+# Assessments of a SdlcStage link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations:
+      assessesSdlcStage: {to: SdlcStage, many: false, unresolved: ignore}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesSdlcStage: >-
+          record.entity.startsWith('sdlc-stage:') ? [record.entity] : []
+
 scorecards:
   - name: sdlc-stage
     title: SDLC stages

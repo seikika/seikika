@@ -719,7 +719,13 @@ impl Checker {
             .collect();
         let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
         for (i, k) in m.kinds.iter().enumerate() {
-            kinds.entry(k.name.as_str()).or_insert(i); // first definition wins; duplicates are reported
+            // The first definition wins, except that the core's declaration of a reserved kind
+            // wins over a portal's redeclaration; duplicates are reported.
+            if k.reserved {
+                kinds.insert(k.name.as_str(), i);
+            } else {
+                kinds.entry(k.name.as_str()).or_insert(i);
+            }
         }
         let declared =
             |conn: &str, rec: &str| connectors.get(conn).is_some_and(|r| r.contains(rec));
@@ -1169,6 +1175,32 @@ impl Checker {
     fn kind_collisions(&mut self, m: &Manifest) {
         let mut first: BTreeMap<&str, &crate::manifest::Kind> = BTreeMap::new();
         for (i, k) in m.kinds.iter().enumerate() {
+            // Reserved kinds (D01M91JBYV2Z4TGTJ6YQ1XVXJ61): the core declares them at load, so a
+            // portal's own entry with the name is a redeclaration, not a second owner.
+            if k.reserved && !crate::reserved::is_reserved(&k.name) {
+                self.push(
+                    "reserved.unknown",
+                    format!("/kinds/{i}/reserved"),
+                    format!(
+                        "{} is not a reserved kind; only Seikika marks a kind reserved. Remove \
+                         `reserved: true`",
+                        k.name
+                    ),
+                );
+            }
+            if !k.reserved && crate::reserved::is_reserved(&k.name) {
+                self.push(
+                    "reserved.redeclared",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is a reserved kind: Seikika declares it in every portal and owns its \
+                         shape. Remove this declaration; add fields with kindExtensions under a \
+                         namespace of your own (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+                continue;
+            }
             let Some(prior) = first.get(k.name.as_str()) else {
                 first.insert(&k.name, k);
                 continue;

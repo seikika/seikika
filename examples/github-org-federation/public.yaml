@@ -6,16 +6,7 @@ include:
   - meta.yaml
   - public-connector.yaml
   - self-publication.yaml
-  - package: ../../packages/meta-scoring
-    with:
-      track: portal-quality
-      describeCommand:
-        - target/debug/seikika
-        - describe
-        - portal
-        - examples/github-org-federation/public.yaml
-      manifest: examples/github-org-federation/public.yaml
-      assessments: [examples/github-org-federation/assessments/**/*.y*ml]
+  - {package: ../../packages/meta-scoring, with: {track: portal-quality}}
 
 portal:
   name: seikika-organization

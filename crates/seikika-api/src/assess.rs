@@ -51,13 +51,18 @@ pub fn rubric<'a>(m: &'a Manifest, kind: &str, name: Option<&str>) -> Result<&'a
     }
 }
 
+/// A rubric's scope field on an entity, which may be namespaced (`meta.inReview`).
+fn scope(fields: &Map<String, Value>, key: &str) -> Option<bool> {
+    seikika_model::extend::get(fields, key).and_then(Value::as_bool)
+}
+
 /// Whether `r` judges an entity with these fields. A rubric never judges an assessment made with
 /// itself, so reviews stop at one level (docs/design/scorecards-for-scorecards.md §1, §6.1).
 pub fn applies(r: &Rubric, fields: &Map<String, Value>) -> bool {
     fields.get("rubric").and_then(Value::as_str) != Some(r.name.as_str())
-        && r.scope_field
-            .as_ref()
-            .is_none_or(|key| fields.get(key).and_then(Value::as_bool) == Some(true))
+        && r.scope_field.as_ref().is_none_or(|key| {
+            seikika_model::extend::get(fields, key).and_then(Value::as_bool) == Some(true)
+        })
 }
 
 /// The brief for `entity` (a `GET /v1/entities/{id}` body: `{id, kind, fields}`).
@@ -65,15 +70,16 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     let id = entity["id"].as_str().unwrap_or_default();
     let kind = entity["kind"].as_str().unwrap_or_default();
     let r = rubric(m, kind, rubric_name)?;
+    let fields = entity["fields"].as_object();
     if let Some(field) = &r.scope_field
-        && entity["fields"][field].as_bool() != Some(true)
+        && fields.and_then(|f| scope(f, field)) != Some(true)
     {
         return Err(format!(
             "rubric {} does not apply to {id} ({field} is not true)",
             r.name
         ));
     }
-    if entity["fields"].as_object().is_some_and(|f| !applies(r, f)) {
+    if fields.is_some_and(|f| !applies(r, f)) {
         return Err(format!(
             "{id} was made with rubric {}, which does not review its own assessments",
             r.name

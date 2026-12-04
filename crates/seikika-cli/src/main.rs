@@ -421,8 +421,9 @@ enum AssessWhat {
         /// The running server.
         #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
         url: String,
-        /// The remote connector the records belong to (dev servers, without a token).
-        #[arg(long, default_value = "assessments")]
+        /// The connector the records belong to (dev servers, without a token): by default the
+        /// core's, which feeds the reserved `Assessment` kind.
+        #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
         #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]

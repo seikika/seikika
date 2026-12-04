@@ -98,6 +98,9 @@ pub struct KindExtension {
     /// The extension's fields, without the namespace.
     #[serde(default)]
     pub fields: BTreeMap<String, Field>,
+    /// Relations the extension adds to the kind. Their names may not shadow the kind's own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub relations: BTreeMap<String, Relation>,
     /// How the namespace reads on an entity's page. It may name only the extension's own fields
     /// (entity-pages.md §8.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -334,12 +337,19 @@ pub struct Portal {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub assessment_directories: BTreeMap<String, String>,
+    /// Other portals, relative to this one, that the core describes alongside it, so their
+    /// standards are scored here too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub describes: Vec<String>,
 }
 
 /// A configured connector and the records it supplies.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Connector {
     pub name: String,
+    /// Declared by the core to feed reserved kinds; a portal can't set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reserved: bool,
     pub package: String,
     pub runtime: String,
     pub config: Option<Value>,
@@ -355,6 +365,9 @@ pub struct Connector {
 #[serde(rename_all = "camelCase")]
 pub struct Kind {
     pub name: String,
+    /// Declared by the core in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W); a portal can't set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reserved: bool,
     /// Who owns the kind's meaning: its base fields and identity. Others extend it by namespace.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,

@@ -22,56 +22,5 @@ connectors:
     records: [site-page]
     refresh: {site-page: [external_ids]}
     freshness: {site-page: 5m}
-
-  - name: meta-assessments
-    package: builtin:workspace
-    runtime: in-image
-    config:
-      root: .
-      crates: false
-      lastChange: false
-      assessments: [.seikika/assessments/writing-quality/**/*.yaml]
-      assessmentManifest: .seikika/writing/seikika.yaml
-    records: [assessment]
-    refresh: {assessment: [external_ids]}
-    freshness: {assessment: 5m}
-
-kinds:
-  - name: Assessment
-    description: A review recorded against the writing rubric.
-    identityFrom: [connector:meta-assessments]
-    fields:
-      entity: {type: string}
-      rubric: {type: string}
-      subjectHash: {type: string}
-      rubricHash: {type: string}
-      rubricValid: {type: boolean}
-      rubricCurrent: {type: boolean}
-      assessorName: {type: string}
-      assessorKind: {type: string}
-      failing: {type: list, items: string}
-      unsure: {type: list, items: string}
-      summary: {type: string}
-      at: {type: string}
-      verdict: {type: string}
-      reasons: {type: list, items: string}
-      suggestions: {type: list, items: string}
-      path: {type: string}
-    relations:
-      assessesSitePage: {to: SitePage, many: false, unresolved: ignore}
-    sources: {default: [connector:meta-assessments]}
-    map:
-    - from: meta-assessments/assessment
-      id: "'assessment:' + record.rubric + '/' + record.entity"
-      set: >-
-        {'entity': record.entity, 'rubric': record.rubric, 'subjectHash': record.subjectHash,
-         'rubricHash': has(record.rubricHash) ? record.rubricHash : null,
-         'rubricValid': has(record.rubricValid) && record.rubricValid,
-         'rubricCurrent': has(record.rubricCurrent) && record.rubricCurrent,
-         'assessorName': record.assessor.name, 'assessorKind': record.assessor.kind, 'at': string(record.at),
-         'failing': record.failing, 'unsure': record.unsure, 'summary': record.summary,
-         'verdict': record.verdict, 'path': record.path,
-         'reasons': record.verdicts.map(v, v.verdict + ' ' + v.criterion + ': ' + v.reason),
-         'suggestions': record.verdicts.filter(v, has(v.suggestion)).map(v, v.criterion + ': ' + v.suggestion)}
-      relations:
-        assessesSitePage: "record.rubric == 'writing-quality' ? [record.entity] : []"
+# Assessments are a reserved kind, fed by the core from assessmentDirectories; site.yaml links
+# them to their pages (docs/design/reserved-kinds.md).
