@@ -36,12 +36,16 @@ export async function checkPackageGuide(page, manifest) {
   assert(new Set(tasks).size >= 2, path + ' needs at least two distinct uses');
   assert((await card.innerText()).includes('v' + manifest.version));
   await card.press('Enter');
-  const uses = content.getByRole('list', { name: 'Use cases' }).getByRole('listitem');
+  const useCases = content.getByRole('list', { name: 'Use cases' });
+  await useCases.waitFor();
+  const uses = useCases.getByRole('listitem');
   assert.equal(await uses.count(), tasks.length);
   for (const [index, task] of tasks.entries()) assert((await uses.nth(index).innerText()).startsWith(task));
   const guides = content.getByRole('navigation', { name: 'Package guides' });
   await guides.getByRole('link', { name: 'Parameter reference' }).press('Enter');
   assert.equal(new URL(page.url()).pathname, path + 'reference/');
+  // The URL changes on commit; wait for the new page before reading its table.
+  await page.getByRole('heading', { level: 1, name: /parameter reference$/ }).waitFor();
   const parameters = manifest.parameters ?? {};
   const rows = content.locator('tbody tr');
   assert.deepEqual(await rows.getByRole('rowheader').allTextContents(), Object.keys(parameters));
