@@ -12,7 +12,7 @@ prototypes (K, L, M) built on this repository's report. The reader picked K, the
 
 | Part | What it shows |
 |---|---|
-| **About** | The kind's description; the kind with "one of N"; the scorecards that rate the entity, their tracks, and the ones it is out of scope for |
+| **About** | The kind's description; the kind with "one of N"; the scorecards that rate the entity and the ones it is out of scope for. Their tracks stay with the campaigns under *How does it relate to the rest?*, so a track is linked once |
 | **Facts** | One row per featured fact: the value, the spread of that fact across the kind with this entity marked, where it stands in words, and the thresholds the entity's scorecards set on it, each met or not |
 | **Report card** | One row per scorecard, grouped as *Checked by tools*, *Judged by agents*, *Meta-standards* and *Comparisons*: level, how the kind spreads across the scorecard's levels, a tick per check and the next step. A row opens to the next step and the rules. The first row with something to fix starts open |
 | **Roster** | The kind's members beside the page, weakest first, with a filter. It is open by default; folded, it is a column of level dots, and the choice is remembered. Phones leave it out |
