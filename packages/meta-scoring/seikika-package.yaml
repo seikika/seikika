@@ -126,4 +126,24 @@ parameters:
     description: >-
       Days after its end before an open campaign is flagged (health-campaign
       closed-on-time).
+  waiverMaxDays:
+    type: integer
+    default: 180
+    description: >-
+      Longest a waiver may run, from its decision to its expiry, in days
+      (meta-waiver bounded).
+  rollUpAgreement:
+    type: integer
+    default: 80
+    description: >-
+      Percent of (parent, criterion) pairs on which every sibling must agree
+      before a rubric is a candidate to judge at its parent (portal-quality
+      judges-at-the-root).
+  contestedRulePercent:
+    type: integer
+    default: 10
+    description: >-
+      Most of a rule's applicable entities that may be waived or have an
+      upheld rejection (meta-voice rules-heard). Google Tricorder's bar for
+      analyzers.
 fragments: [fragments/*.yaml]

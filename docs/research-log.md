@@ -2,6 +2,73 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## Root findings built: waiver exits, voice, stage rules, root brief (2026-12-03)
+
+[design/root-findings.md](./design/root-findings.md) §7 lists where the build differs from the
+proposal (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+
+**`release.yml`.** zizmor 1.32.0 `--offline` on the patched workflow and the new
+`.github/actions/install-dist/action.yml` reports no findings (4 ignored, 12 suppressed).
+actionlint 1.7.12 reports the same four shellcheck notes before and after the patch (SC2129 ×2,
+SC2086 ×2 in the untouched `gh release create` step). The five dist 0.34.0 archive sums come from
+the release's `.sha256` files. CI's new step checks that every pinned dist download matches
+`cargo-dist-version`: it found v0.34.0 = v0.34.0 locally. The pull request rehearsed the
+five-runner build with a temporary `pr-run-mode = "upload"`, removed before merge: the pinned dist
+downloaded, passed its SHA-256 check and installed on all five runners.
+
+**Waivers.**
+- `crates/seikika-cli/tests/ratchet.rs` pins a waiver that holds, then lapses when its pinned
+  file changes and again past its expiry. Each time the ratchet exits 1, and stderr names the
+  waiver.
+- Four new failing-manifest cases pin the validator: no `expires`, mitigated without mitigations,
+  an unknown mitigation rule, and a pin that is not a digest.
+- Five `meta-waiver` fixture tests decide each rule both ways, with unknown when there are no
+  results.
+
+**Stages.**
+- `references:` was taken from the `beyond-one-reference` reasons in the 27 committed stage
+  assessments. The 13 stages that passed each declare two or more. The 13 that failed declare
+  fewer than two, and so does `user/discover`, judged unsure, because its assessor found only the
+  reference portal. So the new rule agrees with every committed pass and fail.
+- `sdlc-stage/has-exit-check` fails exactly the 8 stages with an empty `checks:`. All 8 failed
+  `executable-exit`. The other 6 that failed it list checks, and stay with the narrowed
+  criterion.
+- Six stage assessments had no `rubricHash`. Each held verdicts for all six criteria of the
+  rubric at b2075a16…, so they are pinned to it and read as stale, not invalid.
+- `seikika assess brief portal:seikika --skip runner,github-actions` reports
+  `sdlc-stage-quality → SdlcLayer: siblings agree on 5% of (parent, criterion) pairs`. That is
+  close to §3.1's hand count of 1 in 24, measured over 21 assessed stages on the 5 remaining
+  criteria.
+
+**Voice.** `seikika rebellion assignments` loads the committed charter. The journal is empty.
+`seikika rebellion identity` returns `unix:0` in this container, so no case was recorded (§7).
+
+**Docs.** The waiver example on the operators standards page uses the fields the schema now
+requires. The same shape is validated in `ratchet.rs`.
+
+## Root assessment findings: voice, grain, waiver exits (2026-12-03)
+
+[design/root-findings.md](./design/root-findings.md) (built since; see the entry above).
+
+**Sources read** from their repositories, because most docs hosts are blocked here:
+- *Software Engineering at Google*, ch. 20 and 22 (abseil.github.io);
+- the Rust RFC README, PEP 1, KEP-0000, GitHub's delegated-bypass docs;
+- exception schemas: Conftest, zizmor, Azure Policy, cargo-deny, cargo-audit, Trivy, OSV-Scanner, Snyk, Kyverno, NIST OSCAL and todo-or-die;
+- OWASP SAMM, OpenSSF Scorecard and SLSA v1.2;
+- axodotdev/cargo-dist at 932e1156 (v0.34.0 is the latest release).
+
+**Secondary:** RFC 7282, the Tricorder papers (10% and 25% tiers), Cortex and Soundcheck exemptions, CMMI SCAMPI, ISO 19011, IAF MD 1, and the LLM batching papers (*Judged in Company*, *Batch Prompting*). All were read as search snippets or abstracts only.
+
+**Measured:**
+- `sdlc-stage-quality`: in 23 of 24 (layer, criterion) pairs, the stages of one layer got different verdicts.
+- All 8 stages with an empty `checks:` list failed `executable-exit`. The 19 with checks split 12 pass, 6 fail and 1 unsure.
+- 3 of 774 commits touched `.seikika/sdlc/stages/`, and all 27 stage assessments are fresh.
+- `zizmor --offline` 1.32.0 on `release.yml`: 2 high `unpinned-images` and 3 medium `template-injection` findings. The high `excessive-permissions` finding the waiver cites is gone.
+- The build jobs install dist with an unhashed `curl | sh`, while the plan job pins it by SHA-256.
+- dist's own zizmor test config (`cargo-dist/tests/gallery/zizmor_testing_config.yml`) disables `template-injection` and `unpinned-images`.
+- A scratch patch of `release.yml`, outside the repository, reported no zizmor findings. Through actionlint 1.7.12, shellcheck reports 8 notes on it against 4 on the current file. The extra ones are the unfinished install step's unused variables and the deliberately unquoted arguments. It was not run on GitHub's runners.
+- `seikika assess check .seikika` lists `portal:acme` and `portal:repo` as missing `portal-quality` assessments.
+
 ## The report UI without el() (2026-12-03)
 
 Every report page in `npm/report-ui` is now a Vue component, and `el()`, `svg()`, `link()`, `ReportContent` and `buildView` are gone. The proof that nothing changed for a reader is DOM parity against main. A script loads each of the 152 Storybook stories in Chromium at 1280×800, on main's build and on the branch's, and serializes `#storybook-root`. Before comparing, it normalizes what carries no meaning:

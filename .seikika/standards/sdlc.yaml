@@ -74,6 +74,12 @@ kinds:
         type: list
         items: string
         description: Files that verify the stage (CI workflows, scripts, tests).
+      references:
+        type: list
+        items: string
+        description: >-
+          The distinct portals, repositories, packages or platforms the stage's
+          checks exercise, each as the path that holds it.
       docs:
         type: list
         items: string
@@ -151,6 +157,7 @@ kinds:
       set: >-
         {'layer': record.layer, 'name': record.name, 'order': record.order, 'intent': record.intent,
          'exitCriterion': record.exitCriterion, 'commands': record.commands, 'checks': record.checks,
+         'references': has(record.references) ? record.references : [],
          'docs': record.docs, 'status': record.status, 'gaps': record.gaps,
          'missingPaths': record.missingPaths, 'hash': record.hash,
          'unresolvedCommands': has(record.unresolvedCommands) ? record.unresolvedCommands : [],
@@ -221,6 +228,21 @@ scorecards:
       rationale: >-
         A stage that points at a missing doc or check claims a design or a gate
         that isn't there, and an agent following the pointer reaches a dead end.
+    - name: has-exit-check
+      level: bronze
+      check: entity.checks.size() > 0
+      evidence: >-
+        ['no check is listed for the exit of ' + entity.layer + '/' +
+        entity.name + ': ' + entity.exitCriterion]
+      fix: >-
+        List under `checks:` in .seikika/sdlc/stages/<layer>.yaml the CI
+        workflow, script or test that fails when the exit criterion is not met;
+        write it if it doesn't exist.
+      rationale: >-
+        With nothing listed, only judgement enforces the exit. All 8 stages with
+        an empty `checks:` failed the sdlc-stage-quality executable-exit
+        criterion, so a count decides it and the rubric keeps only whether a
+        listed check would fail (docs/design/root-findings.md §3.4).
     - name: agent-operable
       level: silver
       check: >-
@@ -252,6 +274,20 @@ scorecards:
         An exit criterion that no CI job runs is checked by eye, if at all, and
         regresses without anyone noticing; CI is what keeps it true after every
         change.
+    - name: beyond-one-reference
+      level: silver
+      check: entity.references.size() >= 2
+      evidence: >-
+        [entity.references.size() == 0 ? 'no reference is declared' : 'only ' +
+        entity.references[0] + ' is exercised']
+      fix: >-
+        Exercise the stage on a second portal, repository, package or platform,
+        and list each under `references:` in .seikika/sdlc/stages/<layer>.yaml.
+      rationale: >-
+        A stage proven on one example can pass by fitting it. The determinism
+        grader found the former rubric criterion countable once stages declare
+        what they exercise (D01M8Y571ZWW2ETYM027VJ8N5AX,
+        D01M8Z2FXGPT86NTKBEAVKGYMW1).
     - name: built
       level: gold
       check: entity.status == 'built' && entity.gaps.size() == 0
@@ -421,10 +457,13 @@ rubrics:
       .seikika/sdlc/stages/, its docs and checks, and try its commands.
     criteria:
     - name: executable-exit
-      question: Is the exit criterion checked by a command or CI step, not by judgement?
+      question: >-
+        Would a check listed under `checks:` fail if the exit criterion were not
+        met?
       guidance: >-
-        Fail when nothing in `checks:` would fail if the exit criterion were not
-        met.
+        Name the check and the step in it that enforces the exit. Fail when the
+        listed checks run but none tests the exit; a stage with no checks is
+        decided by the sdlc-stage has-exit-check rule, so judge it unsure.
       examples:
       - verdict: pass
         case: >-
@@ -510,21 +549,3 @@ rubrics:
           The stage declares an exit but no runnable local check, so the first
           signal is CI or a reviewer.
         reason: There is no measured local gate.
-    - name: beyond-one-reference
-      question: >-
-        Is the stage proven on more than one reference (portal, repository,
-        package or platform), so it cannot pass by fitting one example?
-      guidance: >-
-        Fail when every check or fixture the stage runs uses one reference, such
-        as only Seikika's own portal, and name it. Pass and name the second
-        reference otherwise, or when the stage produces something with no
-        example to fit, such as a release tag.
-      examples:
-      - verdict: pass
-        case: >-
-          The build runs on the CI runner and is rehearsed as release archives on
-          x86_64 and aarch64 Linux.
-        reason: A second reference exercises the same stage.
-      - verdict: fail
-        case: Every check the stage runs uses only Seikika's own portal.
-        reason: The stage could pass by fitting that one example.

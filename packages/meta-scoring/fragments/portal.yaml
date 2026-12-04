@@ -125,6 +125,59 @@ kinds:
         computed: >-
           inbound.assessesPortal.size() == 0 ? [] :
           inbound.assessesPortal[0].unsure
+      owners:
+        type: list
+        items: string
+        description: >-
+          Per family (scorecard, track, campaign), how many definitions the portal
+          owner owns, and every owner.
+      deferredToJudgement:
+        type: list
+        items: string
+        description: >-
+          Rationale sentences that say a question is not gated or takes judgement,
+          as `scorecard/rule: sentence`. A text search: candidates for the root's
+          assessor.
+      gatedBy:
+        type: list
+        items: string
+        description: The meta rule that already decides each root fact.
+      charter:
+        type: string
+        description: >-
+          The rebellion charter (rebellion-policy.json): adopted, empty, missing,
+          or invalid with the reason.
+      charterGaps:
+        type: list
+        items: string
+        description: >-
+          Assignments that name no steward or appeal owner, or set no time to
+          acknowledge or decide.
+      cases: {type: integer, description: Cases in the rebellion journal.}
+      answeredCases:
+        type: integer
+        description: Cases that have had at least one source disposition.
+      overdueCases:
+        type: list
+        items: string
+        description: >-
+          Open cases past their acknowledge or decide deadline. Reads the
+          clock.
+      contestedRules:
+        type: list
+        items: string
+        description: >-
+          Rules with waivers or upheld rejections, and the share of their
+          applicable entities in the committed results.
+      maxContestedPercent:
+        type: integer
+        description: The largest such share, in percent.
+      inReview:
+        type: boolean
+        description: >-
+          The operator reviews this portal (the package's reviewScope), so a
+          portal-quality assessment is due for it.
+        computed: ${param:reviewScope}
     sources: {default: [connector:meta-catalog]}
     map:
     - from: meta-catalog/portal
@@ -138,6 +191,16 @@ kinds:
          'deterministicCandidates': record.deterministicCandidates, 'waivers': record.waivers,
          'campaigns': record.campaigns, 'metaLevels': record.metaLevels,
          'atNone': record.atNone, 'hash': record.hash,
+         'owners': has(record.owners) ? record.owners : [],
+         'deferredToJudgement': has(record.deferredToJudgement) ? record.deferredToJudgement : [],
+         'gatedBy': has(record.gatedBy) ? record.gatedBy : [],
+         'charter': has(record.charter) ? record.charter : 'missing',
+         'charterGaps': has(record.charterGaps) ? record.charterGaps : [],
+         'cases': has(record.cases) ? record.cases : 0,
+         'answeredCases': has(record.answeredCases) ? record.answeredCases : 0,
+         'overdueCases': has(record.overdueCases) ? record.overdueCases : [],
+         'contestedRules': has(record.contestedRules) ? record.contestedRules : [],
+         'maxContestedPercent': has(record.maxContestedPercent) ? record.maxContestedPercent : 0,
          'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null}
 
 scorecards:
@@ -226,6 +289,84 @@ scorecards:
         goes stale instead.
     facets: {summary: public, details: public}
 
+  # Reads the clock (overdue cases) and the journal, so it advises and is kept out of the ratchet.
+  - name: meta-voice
+    title: Teams can contest standards
+    kind: Portal
+    appliesTo: ${param:reviewScope}
+    description: >-
+      The portal has adopted a rebellion charter that names who hears and who
+      reviews an objection and how fast, answers its cases on time, and has no
+      rule contested on more than a small share of its entities (charter goal
+      "give affected teams a voice", docs/design/root-findings.md §2).
+    rationale: >-
+      The people who carry out a standard often see its defects first. A
+      portal that gives them no route to the author, or leaves their cases
+      unanswered, keeps enforcing a wrong rule. Bronze is a charter; silver is
+      answering on time; gold is evidence the route is used and no rule is
+      widely contested, using Google Tricorder's 10% bar for analyzers. An
+      empty journal is ambiguous (no one disagrees, or no one dares), so it
+      stops at silver. A decided case always carries a disposition from the
+      closed set and a reason, because the journal refuses a command without
+      one, so no rule checks it. Whether people feel safe to object is not
+      measured here.
+    links:
+    - title: A voice the portal can measure
+      url: https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#2-a-voice-the-portal-can-measure
+    - title: Standard rebellion playbook
+      url: https://github.com/seikika/seikika/blob/main/docs/design/standard-rebellion.md
+    - title: Software Engineering at Google, ch. 20 (Tricorder)
+      url: https://github.com/abseil/abseil.github.io/blob/master/resources/swe-book/html/ch20.html
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    rules:
+    - name: charter-adopted
+      level: bronze
+      check: entity.charter == 'adopted' && entity.charterGaps.size() == 0
+      evidence: >-
+        entity.charter != 'adopted' ? ['rebellion charter: ' + entity.charter] :
+        entity.charterGaps
+      fix: >-
+        Commit rebellion-policy.json in the portal directory with an assignment
+        naming stewards, appeal owners, acknowledgeWithinSeconds and
+        decideWithinSeconds; check it with `seikika rebellion assignments`.
+      rationale: >-
+        Without a charter an objection has no owner and no deadline, so it
+        travels as a hallway complaint. Requiring an appeal owner is our
+        inference from the playbook; PEP 1 has none.
+    - name: answered-on-time
+      level: silver
+      check: entity.overdueCases.size() == 0
+      evidence: entity.overdueCases
+      fix: >-
+        Acknowledge or decide each listed case with `seikika rebellion respond`,
+        or appeal it if its steward cannot act.
+      rationale: >-
+        A case past its deadline tells the filer the route is for show.
+        Kubernetes proposes time in state as a KEP metric, and GitHub's bypass
+        requests expire after seven days; the deadlines are the charter's.
+    - name: rules-heard
+      level: gold
+      check: >-
+        entity.answeredCases > 0 && entity.maxContestedPercent <=
+        ${param:contestedRulePercent}
+      evidence: >-
+        entity.answeredCases == 0 ? ['no case has been filed and answered; an
+        empty journal does not show that teams can object'] :
+        entity.contestedRules
+      fix: >-
+        Fix or narrow each rule contested on more than the package's
+        contestedRulePercent of its entities, or retire it. With an empty
+        journal, invite the teams the standards bind to file their objections.
+      rationale: >-
+        Tricorder disables analyzers whose findings developers mark not useful
+        more than 10% of the time unless their owners fix them. Waivers and
+        upheld rejections stand in for "not useful" here, an equivalence we
+        infer rather than measured.
+    facets: {summary: public, details: public}
+
   # Advisory: a root assessment goes stale whenever what it reads changes, and that must not
   # block the change.
   - name: review-portal
@@ -312,7 +453,10 @@ rubrics:
       when it states goals, and the decisions the waivers cite. The
       deterministic cards have already judged each node's form, so don't open
       rules, fields or assessments one by one: open a child only to cite a
-      finding.
+      finding. gatedBy names the meta rule that already decides each fact;
+      cite its committed level instead of judging the fact again. Use owners,
+      rollUps and deferredToJudgement as inputs, not findings.
+    scopeField: inReview
     links:
     - title: 'Decision: judgement at the root, checks at the leaves'
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md
@@ -368,22 +512,28 @@ rubrics:
         Is each rubric on the highest kind where its findings still name the
         part to fix?
       guidance: >-
-        meta-portal already fails a rubric under a judged parent. Using
-        judgedParents, fail and name the rubric when its kind has a parent whose
-        children share that parent's owner or template, or are few enough (about
-        ten) for one assessment to name each that fails. Also fail one that sits
-        so high its findings can't say which child to change.
+        meta-portal already fails a rubric under a judged parent, and the brief
+        measures the rest: rollUps gives, for each rubric on a kind with a
+        to-one parent, how often siblings under one parent got the same verdict.
+        Only a rubric at or above ${param:rollUpAgreement}% is a candidate. Fail
+        and name a candidate whose children share one owner and source, when one
+        parent judgement covering at most about five children would still name
+        the failing child. Below the threshold the children differ, so pass.
+        Also fail a rubric that sits so high its findings can't say which child
+        to change (docs/design/root-findings.md §3.3).
       examples:
       - verdict: pass
         case: >-
-          scorecard-quality asks whether each scorecard's rules measure intent and
-          names the failing rule in its reason.
-        reason: One verdict per scorecard still points at the rule to fix.
+          rollUps lists sdlc-stage-quality under SdlcLayer at 5%: stages of one
+          layer rarely share a verdict.
+        reason: The faults belong to each stage, so judging per stage is right.
       - verdict: fail
         case: >-
-          A rubric judges each of the seven stages of a layer with the same
-          questions, and the layer is owned by one team.
-        reason: One assessment of the layer would name the failing stage.
+          rollUps lists a rubric at 95% under a parent with four children, all
+          generated from one template the parent's team owns.
+        reason: >-
+          One assessment of the parent would give the same verdicts and could name
+          the child that differs.
     - name: worth-its-cost
       question: >-
         Do the most costly rubrics produce findings that the portal acts on?

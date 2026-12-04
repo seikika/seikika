@@ -100,13 +100,17 @@ pub fn brief(
     skip: &[String],
     output: &str,
 ) -> ExitCode {
-    let (_, m, d) = match crate::report::live(portal, fixtures, skip) {
+    let (root, m, d) = match crate::report::live(portal, fixtures, skip) {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
-    let Some(body) = entity_body(&d, entity) else {
+    let Some(mut body) = entity_body(&d, entity) else {
         return fail(format!("no entity {entity}"));
     };
+    // The root judges grain; give it the measured agreement it would otherwise have to count.
+    if body["kind"] == "Portal" {
+        body["fields"]["rollUps"] = json!(crate::model::roll_ups(&root, &m, &d));
+    }
     match assess::brief(&m, &body, rubric) {
         Ok(b) if output == "json" => {
             println!("{}", seikika_derive::pyjson::pretty(&b));

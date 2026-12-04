@@ -188,22 +188,25 @@ assert:
       ['actions/checkout@v4 at line 12', 'actions/setup-python@v5 at line 18',
       'actions/setup-go@v5 at line 24', 'actions/setup-node@v4 at line 72']
   - name: >-
-      a waived high finding keeps its evidence, and a write token on the same
-      workflow still fails silver
+      with no zizmor finding, a write token on a risky trigger still keeps
+      release.yml at bronze
     expect: >-
       score('maintainer-ci-security',
       'workflow:.github/workflows/release.yml').rules['no-high-findings'] ==
-      'waived' && score('maintainer-ci-security',
-      'workflow:.github/workflows/release.yml').evidence['no-high-findings']
-      == ['high dangerous-triggers at line 3: use of fundamentally insecure
-      workflow trigger'] && score('maintainer-ci-security',
+      'pass' && score('maintainer-ci-security',
       'workflow:.github/workflows/release.yml').rules['no-write-tokens-on-risky-triggers']
-      == 'fail'
-  - name: An unwaived high finding fails the security rule
+      == 'fail' && score('maintainer-ci-security',
+      'workflow:.github/workflows/release.yml').level == 'bronze'
+  - name: >-
+      An unwaived high finding fails the security rule and names its tool rule
+      and line
     expect: >-
       score('maintainer-ci-security',
       'workflow:.github/workflows/demo/unsafe.yml').rules['no-high-findings']
-      == 'fail'
+      == 'fail' && score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/unsafe.yml').evidence['no-high-findings']
+      == ['high dangerous-triggers at line 1: use of fundamentally insecure
+      workflow trigger']
   - name: without actionlint's output its rule is unknown, not failing
     expect: >-
       score('maintainer-ci-security',
@@ -1128,7 +1131,22 @@ assert:
       'sdlc-stage:demo-done/plan').rules['agent-operable'] == 'pass' &&
       score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['automated'] ==
       'pass' && score('sdlc-stage',
-      'sdlc-stage:demo-done/plan').rules['built'] == 'pass'
+      'sdlc-stage:demo-done/plan').rules['built'] == 'pass' &&
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['has-exit-check']
+      == 'pass' && score('sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['beyond-one-reference'] == 'pass'
+  - name: >-
+      a stage with no listed check fails bronze, and one proven on a single
+      reference stops below silver
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-gap/release').evidence['has-exit-check'] == ['no check
+      is listed for the exit of demo-gap/release: The fixture command passes
+      in CI and its output is committed.'] && score('sdlc-stage',
+      'sdlc-stage:demo-partial/ship').evidence['beyond-one-reference'] ==
+      ['only examples/reference-portal is exercised'] && score('sdlc-stage',
+      'sdlc-stage:demo-gap/release').evidence['beyond-one-reference'] == ['no
+      reference is declared']
   - name: a vague exit criterion or a missing doc fails bronze
     expect: >-
       score('sdlc-stage',

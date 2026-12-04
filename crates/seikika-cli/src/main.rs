@@ -25,6 +25,8 @@ mod run;
 mod server;
 mod standards_graph;
 mod tools;
+mod voice;
+mod waivers;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 

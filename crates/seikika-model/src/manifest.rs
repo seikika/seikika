@@ -823,6 +823,32 @@ pub struct Waiver {
     /// A decision file id (`docs/decisions/<id>.md`).
     pub decision: String,
     pub reason: String,
+    /// `waiver` (the default) or `mitigated`: other rules on the entity meet the rule's intent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Last day the waiver holds (UTC `YYYY-MM-DD`). Required by validation; after it the rule
+    /// fails again (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Files the waiver depends on: it lapses as soon as one no longer has the pinned digest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub until: Vec<WaiverPin>,
+    /// For a mitigated waiver, the `scorecard/rule`s on the same entity that meet its intent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mitigations: Vec<String>,
+    /// Why the waiver no longer holds (expired, or a pinned file changed), when the loader found
+    /// it lapsed. A lapsed waiver waives nothing. Not part of the manifest.
+    #[serde(skip)]
+    pub lapsed: Option<String>,
+}
+
+/// A file a waiver depends on, pinned by content.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WaiverPin {
+    /// Path from the portal root.
+    pub file: String,
+    /// Lowercase hex SHA-256 of the file's bytes when the waiver was decided.
+    pub sha256: String,
 }
 
 /// Authorization model, tests, and tuple derivations for the portal.

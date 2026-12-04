@@ -75,6 +75,15 @@ kinds:
         description: >-
           Days since its end date, 0 before it. The only fact that reads the
           clock, so only the advisory health-campaign card reads it.
+      inScope:
+        type: integer
+        description: >-
+          Entities its goals cover in the committed results; null without them.
+      short:
+        type: integer
+        description: >-
+          Of those, entities still short of their goal in the committed results;
+          null without them.
       hash: {type: string, description: Content hash of the campaign's definition.}
     sources: {default: [connector:meta-catalog]}
     map:
@@ -85,7 +94,9 @@ kinds:
          'track': record.track, 'described': record.described, 'start': record.start, 'end': record.end,
          'days': record.days, 'milestones': record.milestones, 'includes': record.includes,
          'targetPercent': record.targetPercent, 'draft': record.draft,
-         'declaredStatus': record.declaredStatus, 'daysPastEnd': record.daysPastEnd, 'hash': record.hash}
+         'declaredStatus': record.declaredStatus, 'daysPastEnd': record.daysPastEnd,
+         'inScope': has(record.inScope) ? record.inScope : null,
+         'short': has(record.short) ? record.short : null, 'hash': record.hash}
 
 scorecards:
   - name: meta-track
@@ -252,8 +263,9 @@ scorecards:
     kind: Campaign
     description: >-
       A campaign past its end date, beyond a grace period, is re-dated,
-      removed or closed with `status: ended`. Advisory: it reads the date
-      (meta-standards C4).
+      removed or closed with `status: ended`, and a met one is closed.
+      Advisory: it reads the date and the committed results (meta-standards
+      C4).
     rationale: >-
       A campaign left open past its deadline keeps showing progress nobody is
       working toward, and teaches readers to ignore campaigns. The grace
@@ -282,4 +294,23 @@ scorecards:
       rationale: >-
         OpsLevel's campaigns end, and a met one can become a check; an open one
         past its date is noise in every report (meta-standards C4).
+    - name: closes-when-met
+      level: bronze
+      check: >-
+        entity.draft || (has(entity.declaredStatus) && entity.declaredStatus ==
+        'ended') || (!has(entity.short) || entity.short == null ? null :
+        entity.short > 0 || entity.inScope == 0)
+      evidence: >-
+        ['all ' + string(entity.inScope) + ' entities in scope meet it; close it
+        with status: ended']
+      fix: >-
+        Set `status: ended` on the campaign in the portal's `campaigns:` and
+        record the outcome in its description. The ratchet keeps the result; if
+        the goal should hold for new entities, raise the scorecard's
+        `ratchet.newEntitiesAtLeast` instead.
+      rationale: >-
+        A met campaign left open looks like work in progress and dilutes the
+        open ones (meta-track focused counts it). The root assessment found
+        three such campaigns by reading the results; the count decides it.
+        Unknown without committed results.
     facets: {summary: public, details: public}

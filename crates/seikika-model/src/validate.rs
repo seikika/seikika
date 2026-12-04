@@ -661,6 +661,42 @@ impl Checker {
         }
     }
 
+    /// A mitigated waiver names the rules that meet its intent, each on a declared scorecard; a
+    /// plain waiver names none (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+    fn waiver_mitigations(
+        &mut self,
+        wi: usize,
+        w: &crate::manifest::Waiver,
+        scorecards: &BTreeMap<&str, &crate::manifest::Scorecard>,
+    ) {
+        let mitigated = w.category.as_deref() == Some("mitigated");
+        if mitigated == w.mitigations.is_empty() {
+            self.push(
+                "waiver.mitigations",
+                format!("/waivers/{wi}/mitigations"),
+                if mitigated {
+                    "waiver: a mitigated waiver names the rules that meet its intent".into()
+                } else {
+                    "waiver: mitigations need category: mitigated".into()
+                },
+            );
+        }
+        for (mi, m) in w.mitigations.iter().enumerate() {
+            let known = m.split_once('/').is_some_and(|(card, rule)| {
+                scorecards
+                    .get(card)
+                    .is_some_and(|sc| sc.rules.iter().any(|r| r.name == rule))
+            });
+            if !known {
+                self.push(
+                    "xref.rule",
+                    format!("/waivers/{wi}/mitigations/{mi}"),
+                    format!("waiver: mitigation {m} is not a scorecard/rule in the manifest"),
+                );
+            }
+        }
+    }
+
     fn push(&mut self, code: &'static str, path: String, message: String) {
         self.errors.push(Diagnostic {
             code,
@@ -1036,6 +1072,7 @@ impl Checker {
                     ),
                 );
             }
+            self.waiver_mitigations(wi, w, &scorecards);
         }
 
         if let Some(authz) = &m.authz {
@@ -1789,6 +1826,12 @@ fn check_files(root: &Path, file: &str, m: &Manifest) -> Vec<Diagnostic> {
             format!("/waivers/{i}/decision"),
             format!("../docs/decisions/{}.md", w.decision),
         )
+    }));
+    wanted.extend(m.waivers.iter().enumerate().flat_map(|(i, w)| {
+        w.until
+            .iter()
+            .enumerate()
+            .map(move |(j, pin)| (format!("/waivers/{i}/until/{j}/file"), pin.file.clone()))
     }));
     wanted
         .into_iter()

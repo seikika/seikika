@@ -1,0 +1,148 @@
+# Waivers: accepted failures with an exit (docs/design/root-findings.md §4,
+# D01M8Z2FXGPT86NTKBEAVKGYMW1).
+
+kinds:
+  - name: Waiver
+    description: >-
+      One accepted failure in one of the described portals: the rule and
+      entity it covers, the decision behind it, and the exit that ends it.
+    identityFrom: [connector:meta-catalog]
+    fields:
+      portal: {type: string, description: Portal that declares it.}
+      entity: {type: string, description: The entity whose failure it accepts.}
+      scorecard: {type: string, description: The scorecard of the waived rule.}
+      rule: {type: string, description: The waived rule.}
+      decision: {type: string, description: The decision id it cites.}
+      decided:
+        type: string
+        description: The `decided:` day of the cited decision (YYYY-MM-DD).
+      category:
+        type: string
+        description: >-
+          `waiver` (the risk is accepted) or `mitigated` (other controls cover
+          it), as in Azure Policy exemptions.
+      expires: {type: string, description: Last day it applies (YYYY-MM-DD).}
+      days:
+        type: integer
+        description: Days from its decision to its expiry, when both are known.
+      lapsed:
+        type: string
+        description: >-
+          Why it no longer applies, such as an expiry passed or a pinned file
+          changed; null while it holds.
+      pinned: {type: integer, description: Files whose SHA-256 it is pinned to.}
+      mitigations:
+        type: list
+        items: string
+        description: The `scorecard/rule` controls a mitigated waiver relies on.
+      mitigationsPass:
+        type: boolean
+        description: >-
+          It lists mitigations and each passes on the waived entity in the
+          committed results; null without results.
+      outcome:
+        type: string
+        description: >-
+          The waived rule's committed outcome on the entity: `waived` while it
+          still fails, `pass` once it no longer does; null without results.
+      hash: {type: string, description: Content hash of the waiver.}
+    sources: {default: [connector:meta-catalog]}
+    map:
+    - from: meta-catalog/waiver
+      id: >-
+        'waiver:' + record.portal + '/' + record.scorecard + '/' + record.rule +
+        '/' + record.entity
+      set: >-
+        {'portal': record.portal, 'entity': record.entity, 'scorecard': record.scorecard,
+         'rule': record.rule, 'decision': record.decision, 'decided': record.decided,
+         'category': record.category, 'expires': record.expires, 'days': record.days,
+         'lapsed': record.lapsed, 'pinned': record.pinned, 'mitigations': record.mitigations,
+         'mitigationsPass': record.mitigationsPass, 'outcome': record.outcome, 'hash': record.hash}
+
+scorecards:
+  - name: meta-waiver
+    title: Waivers end
+    kind: Waiver
+    description: >-
+      Each waiver still holds, is still needed, ends within a bounded time of
+      its decision, and a mitigated one names controls that pass
+      (meta-standards W2–W3).
+    rationale: >-
+      A waiver is a decision to accept a failure for now; without an exit it
+      becomes a permanent hole in the standard that nobody revisits. Azure
+      Policy, cargo-deny, Trivy, OSV-Scanner and Snyk all expire exceptions.
+      `seikika validate` already requires a cited decision and an `expires:`
+      day (W1). Bronze reports a waiver that has lapsed; silver asks that it
+      still covers a real failure and runs a bounded time; gold re-checks the
+      controls a mitigated waiver relies on, as Kyverno does.
+    links:
+    - title: Waivers that end
+      url: https://github.com/seikika/seikika/blob/main/docs/design/root-findings.md#4-waivers-that-end
+    - title: Default meta-standards
+      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: bronze} # a new waiver must hold
+    rules:
+    - name: not-lapsed
+      level: bronze
+      check: "!has(entity.lapsed) || entity.lapsed == null"
+      evidence: "[entity.rule + ' on ' + entity.entity + ': ' + entity.lapsed]"
+      fix: >-
+        Decide again: fix the failure and delete the waiver, or write a new
+        decision and point the waiver at it with a new `expires:` day and, for a
+        changed pin, the file's new `sha256`.
+      rationale: >-
+        A lapsed waiver no longer applies, so its rule fails again on the next
+        report, as in Azure Policy and cargo-deny. Flagging the waiver too says
+        which decision ran out, rather than leaving a reader to find it from the
+        rule.
+    - name: still-needed
+      level: silver
+      check: >-
+        !has(entity.outcome) || entity.outcome == null ? null : entity.outcome
+        != 'pass'
+      evidence: >-
+        [entity.rule + ' passes on ' + entity.entity + ' without the waiver']
+      fix: >-
+        Delete the waiver from the portal's `waivers:`; the rule passes on its
+        own.
+      rationale: >-
+        A waiver on a passing rule would hide the next regression of that rule.
+        cargo-deny's `unused-ignored-advisory` and cargo-audit's
+        `warn_unused_ignores` flag the same thing. Unknown without committed
+        results.
+    - name: bounded
+      level: silver
+      check: >-
+        !has(entity.days) || entity.days == null ? null : entity.days >= 0 &&
+        entity.days <= ${param:waiverMaxDays}
+      evidence: >-
+        [string(entity.days) + ' days from decision ' + entity.decision + ' to
+        expiry; the limit is ${param:waiverMaxDays}']
+      fix: >-
+        Move the waiver's `expires:` to at most the package's `waiverMaxDays`
+        after its decision, and renew it with a new decision if the failure
+        remains then.
+      rationale: >-
+        A far expiry is no exit: the decision is forgotten before it ends. Snyk
+        defaults to 30 days. The limit is chosen and is the package's
+        `waiverMaxDays` parameter. Unknown when the decision has no `decided:`
+        day.
+    - name: mitigated-is-checked
+      level: gold
+      check: >-
+        entity.category != 'mitigated' || (!has(entity.mitigationsPass) ||
+        entity.mitigationsPass == null ? null : entity.mitigationsPass)
+      evidence: >-
+        entity.mitigations.map(m, m + ' is listed as a mitigation; not all pass
+        on ' + entity.entity)
+      fix: >-
+        Fix the listed mitigation rules on the entity, or change the waiver's
+        `category:` to `waiver` with a reason that accepts the risk outright.
+      rationale: >-
+        A mitigated waiver claims other controls cover the risk; Kyverno
+        re-checks those controls on every evaluation and denies the exception
+        while one fails. Without that check, a waiver outlives its cover.
+    facets: {summary: public, details: public}

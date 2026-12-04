@@ -10,6 +10,7 @@ records:
       same authorization.
     commands: [seikika search, seikika get, seikika owner, seikika mcp]
     checks: [crates/seikika-api/tests/mcp.rs, scripts/m4-acceptance.sh]
+    references: [examples/reference-portal]
     docs: [docs/design/user-sdlc.md]
     status: built
     gaps: []
@@ -21,6 +22,7 @@ records:
     exitCriterion: A typed client generated from the portal's OpenAPI compiles against it.
     commands: [seikika query]
     checks: [crates/seikika-api/tests/mcp.rs]
+    references: []
     docs: [docs/design/user-sdlc.md]
     status: partial
     gaps:
@@ -34,6 +36,7 @@ records:
     exitCriterion: Reads pinned with min_snapshot return the same data.
     commands: [seikika get]
     checks: [scripts/m2-acceptance.sh]
+    references: [examples/reference-portal]
     docs: [docs/v1-spec.md]
     status: partial
     gaps: [no recorded-fixture mode for user apps]
@@ -45,6 +48,7 @@ records:
     exitCriterion: A service identity with scoped access calls the portal from CI.
     commands: [seikika token create]
     checks: [scripts/m3-acceptance.sh]
+    references: [examples/reference-portal]
     docs: [docs/design/user-sdlc.md]
     status: partial
     gaps: [service identities are designed; personal access tokens only today]
@@ -56,6 +60,7 @@ records:
     exitCriterion: Deprecations are announced on the API and MCP surfaces with a timeline.
     commands: []
     checks: []
+    references: []
     docs: [docs/design/user-sdlc.md]
     status: designed
     gaps: [no stability or deprecation policy enforcement]
