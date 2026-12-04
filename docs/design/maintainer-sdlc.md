@@ -54,9 +54,21 @@ Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR
 | `seikika test examples/reference-portal` (20 expectations + `.fga.yaml`) | 0.2 s |
 | `cargo clippy --all-targets -D warnings` | 4.7 s |
 | `scripts/m4-acceptance.sh` (Postgres, OpenFGA, three connectors, Chromium) | 7.9 s |
-| `npm run check` in `report-ui` (`tsc`, then the Vite bundle against the committed one) | 0.5 s |
-| `npm run build-storybook` (53 stories over five fixtures) | 1.3 s |
-| `npm run probe` (53 stories × 4 views = 212 checks; 4 workers) | 33 s |
+| `pnpm build` (embedded UI and offline report) | 8.9 s |
+| `pnpm check:ui` (every UI package's types and bundles) | 38 s |
+| `pnpm --filter @seikika/astro-report check` (`report-ui` alone) | 17 s |
+| `pnpm storybook:build` (172 stories) | 5.4 s |
+| `node scripts/probe.mjs storybook-static --filter <story>` (one story × 4 views) | 4.4 s |
+| `pnpm storybook:probe` (172 stories × 4 views = 688 checks; 4 workers) | 290 s |
+| `node scripts/smoke.mjs` in `report-ui` (hosted portal, offline report, docs site) | 57 s |
+| `pnpm docs:build` (Starlight site and Storybook) | 27 s |
+| `pnpm check:browser-waits` | 0.1 s |
+
+The UI rows were measured on 2026-12-04. The story probe has regressed from 33 s for 53 stories: it
+now checks 3.2 times as many story views, and each view takes 2.7 times as long (0.42 s against
+0.16 s). While editing one view, probe its stories with `--filter` and leave the full run to CI. This is
+the kind of regression D44 waits for; probing only the stories a change affects is the candidate,
+and it is not built.
 
 The workspace has 13 crates. The deferred velocity tooling (hakari, affected-test selection, result
 caching) comes back only when these numbers regress (D44, [developer-velocity.md](./developer-velocity.md)).
@@ -81,7 +93,8 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Go connector SDK | In `extensions/connectors/go`, run `gofmt -l . ../tests/sources/catalog.go`, `go vet ./...`, `go vet ../tests/sources/catalog.go` and `go test ./...`. | The Go job requires a clean format check. The cross-language behavior suite is documented in [connector verification](../../extensions/connectors/verification.md). |
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
 | Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `pnpm check`, `pnpm build` |
-| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `pnpm check:browser-waits` |
 | Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `seikika test .seikika`; [run the ratchet locally](../../.seikika/README.md#run-it) |
 
 Each row is recorded with its result in [research-log.md](../research-log.md) when a milestone
