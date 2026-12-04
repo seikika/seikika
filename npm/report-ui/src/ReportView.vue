@@ -18,6 +18,7 @@ import { catalogEntityPath, type Route } from "./lib/routes";
 import type { Summary } from "./lib/summary";
 import GroupStandings from "./GroupStandings.vue";
 import OverviewLead from "./views/OverviewLead.vue";
+import HomeInventory from "./views/HomeInventory.vue";
 import OverviewRest from "./views/OverviewRest.vue";
 import { missingTarget } from "./lib/routes";
 import CatalogLayout from "./extensions/CatalogLayout.vue";
@@ -235,6 +236,7 @@ const scoredBy = computed(() => {
     </MetaCatalogDetails>
   </div>
   <div v-else-if="overview" class="view report-overview">
+    <HomeInventory :data="data" :summary="summary" :route="route" />
     <OverviewLead :data="data" :summary="summary" />
     <GroupStandings :data="data" :summary="summary" />
     <OverviewRest :data="data" :summary="summary" />

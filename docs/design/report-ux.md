@@ -21,9 +21,9 @@ not a quality judgement.
 
 | Mode | Job | Primary content |
 |---|---|---|
-| **Overview** (default) | Fleet health verdict | The repository level as a medal, a one-sentence verdict, the next level and the ladder of repository standards that hold it, with standards at their top level marked and a standard that caps the repository named in the next step; a strip of track rings, furthest from its goal first; tiles for checks passing, gold entities, scorecards at `none` and campaigns on target; campaign cards with progress rings; scorecards that need attention, with the clear ones collapsed; catalog kinds as chips |
+| **Overview** (default) | What exists, then fleet health | The inventory first, provisionally (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF): the catalog's kind cards for the work's kinds, then the repository level as a medal, a one-sentence verdict, the next level and the ladder of repository standards that hold it, with standards at their top level marked and a standard that caps the repository named in the next step; a strip of track rings, furthest from its goal first; tiles for checks passing, gold entities, scorecards at `none` and campaigns on target; campaign cards with progress rings; scorecards that need attention, with the clear ones collapsed; catalog kinds as chips |
 | **Tracks** | Lines of work | One card per track, furthest from its goal first: a ring for the share of entities at the top level, the weakest scorecard, and the track's description; a comparison track gets a segmented ring instead, one segment per factor coloured ahead, at parity or behind, so it is never read as a share; a key above the cards replaces the colour prose; the comparison card names the factors it is behind on; a track page lists its scorecards and comparisons, with the other tracks as a compact strip rather than the grid again |
-| **Catalog** | What exists | Kinds in their `kindGroups`; a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |
+| **Catalog** | What exists | Kinds in their `kindGroups`, as cards packed into columns by height, each naming its first members with their weakest level and the scorecards that rate it with the share at their top level; the kind search matches member names too (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |
 | **Campaigns** | Time-bound focus | Lowest progress first; progress vs target; milestones; entities not meeting includes ([campaigns.md](./campaigns.md), D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | **Scorecards** | Standards debt and proof | Ranked debt list (not equal pills); defaults to highest `none`; what each level needs; most common failures; level and outcome filters; every rule outcome on expand |
 | **Compare** | Head to head | A verdict sentence (ahead, parity, behind as a tally of factors, which are not weighted), how it was measured, one card per factor; a factor page shows each rule, what it reads and both products' values |
@@ -83,7 +83,8 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
 
 ## 6. Interaction rules
 
-- Default hash is Overview (`#` / `#overview`).
+- Default hash is Overview (`#` / `#overview`). It opens with the inventory; the status follows
+  (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF, provisional).
 - Deep links: `#tracks`, `#track/<name>`, `#scorecards`, `#catalog`, `#catalog/<Kind>`, `#entity/<id>`, `#campaign/<name>`,
   `#scorecard/<name>`, `#rule/<scorecard>/<rule>`, `#compare`, `#compare/<name>`. A scorecard's filters
   ride in the hash (`#scorecard/<name>?level=none&outcome=failing&rule=<rule>&q=<text>`), so a work list

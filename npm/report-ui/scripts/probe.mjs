@@ -295,6 +295,17 @@ const contracts = {
     await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
   },
+  "pages-seikika-for-seikika--overview": async (page) => {
+    // The home leads with the inventory: each kind names its first members, and a search narrows them.
+    const body = page.locator("#report-body");
+    await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
+    const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });
+    await crates.getByRole("link", { name: /seikika-api$/ }).waitFor();
+    await crates.getByRole("link", { name: /^\d+ more →$/ }).waitFor();
+    await body.getByRole("searchbox", { name: "Search kinds and their entities" }).fill("seikika-cli");
+    await crates.locator(".kcard-n").getByText(/^1 of \d+$/).waitFor();
+    assert.equal(await crates.locator(".kcard-m li").count(), 1);
+  },
   "pages-seikika-for-seikika--catalog-kind": async (page) => {
     // Cards lead with the facts the kind's display features, under each crate's levels.
     const card = page.locator(".kind-card").filter({ hasText: "seikika-cli" }).first();
@@ -513,6 +524,8 @@ const contracts = {
   "hosted-portal--guest-report-different-scorecard": async (page) => {
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links the scorecard too, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/recovery"]').length === 1);
     const recovery = page.locator('#report-body a[href="#scorecard/recovery"]');
     await recovery.waitFor();
     assert.match(await recovery.innerText(), /Recovery readiness/);
@@ -522,6 +535,8 @@ const contracts = {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links this scorecard twice, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/readiness"]').length === 1);
     const readiness = page.locator('#report-body a[href="#scorecard/readiness"]');
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
