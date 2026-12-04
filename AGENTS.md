@@ -57,7 +57,7 @@ an activated mise shell or prefix them with `mise exec --`. On a fresh checkout,
 Rebuild the assets after frontend edits. Run `pnpm check:coupling` for the Rust and npm module boundaries ([module-coupling.md](./docs/design/module-coupling.md)). Then run `cargo build`, `cargo test`, `cargo clippy
 --all-targets -- -D warnings`, then `target/debug/seikika validate examples/reference-portal`.
 `python scripts/validate-parity.py` checks `seikika validate` against `examples/reference-portal/tools/validate.py`.
-`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G). `python3 scripts/research-log.py check` checks that the research log is one well-formed file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
+`yamark format --check` (yamark 0.6.1, D97, pinned in `scripts/requirements-yamark.txt`) checks every tracked `.yaml` and `.yml` except the generated `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98), and the fixture repositories under `examples/frontend-lint-fleet/fleet/` and `packages/frontend-lint/tests/fleet/` (D01M9100RE1QDDNE6ADBP92W5PS). `python3 scripts/decision-id.py --self-test` checks the ULID encoding for decision ids (D01M7XKEXQH4HG5371629M50E2G). `python3 scripts/research-log.py check` checks that the research log is one well-formed file per entry (D01M94B8SPAKTTEG6RPF0DBZXRV).
 `.github/workflows/ci.yml` runs all of this. **M0–M4 are done.** Commands: `validate`, `test`,
 `plan --local --base <manifest>`, `derive`, `serve [--database-url]`, `push`, `token create`, the reads
 (`get`, `query`, `search`, `graph`, `owner`, `explain`, `score`, `scorecard`, `refresh`, `actions`), `mcp` (stdio
@@ -160,7 +160,8 @@ The full loop, check pyramid and measured timings are in
   (D01M8VWHQNYQF2KWY07D1WS0X6V).
 - **YAML format:** before you push workflow or manifest edits, run `yamark format` on the files you
   touched (yamark 0.6.1, D97). CI’s `yamark format --check` covers every tracked `.yaml`/`.yml`
-  except `.github/workflows/release.yml` (cargo-dist / D98); whitespace-only CI edits still fail
+  except `.github/workflows/release.yml` (cargo-dist / D98) and fixture repositories
+  (D01M9100RE1QDDNE6ADBP92W5PS); whitespace-only CI edits still fail
   until reformatted.
 - **When you change a decision:** mint an id with `python3 scripts/decision-id.py` and add
   `docs/decisions/<id>.md`. Do not edit a decision file that is already there. Update the owning

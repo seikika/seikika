@@ -1,0 +1,1 @@
+{ "jsPlugins": ["@acme/eslint-plugin"], "rules": { "@acme/no-legacy-http": "error" } }

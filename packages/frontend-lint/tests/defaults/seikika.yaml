@@ -1,0 +1,16 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: frontend-lint-defaults
+  title: "Front-end lint standard package tests: default parameters"
+  owner: group:frontend-platform
+  seikika: "0.1"
+include:
+  - package: ../..
+    with:
+      command:
+        - node
+        - npm/lint-inventory/bin/lint-inventory.mjs
+        - scan
+        - packages/frontend-lint/tests/fleet
+        - --fleet
+tests: [standards.test.yaml]

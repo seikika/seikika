@@ -1,0 +1,10 @@
+{
+  "id": 211,
+  "path": "acme/legacy/partner-portal",
+  "defaultBranch": "main",
+  "revision": "2663731d38f2c1bed1c98e0b6f41e1844982ea0e",
+  "webUrl": "https://gitlab.acme.example/acme/legacy/partner-portal",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": []
+}

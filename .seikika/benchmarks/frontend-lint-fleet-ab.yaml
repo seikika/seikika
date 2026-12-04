@@ -1,0 +1,38 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: frontend-lint-fleet-ab
+    title: >-
+      Front-end lint adoption across a GitLab group: package or glab and
+      scripts
+    question: >-
+      Does a fresh agent with the frontend-lint package answer a platform
+      team's ESLint adoption questions about a GitLab group at least as
+      accurately as one with glab and its own scripts, at no more cost, and
+      does a team's agent reach silver as often with the package's skill?
+    layers: [operator, user]
+    stages: [operator/monitor, user/build]
+    hypotheses: [H1-accuracy, H2-cost, H3-team-loop]
+    rival: >-
+      glab, git, curl and the agent's own scripts against the same GitLab
+      group and token; for the team task, the organization's written guide
+    repos:
+    - mastodon/mastodon@fddb5f7a4b180923e54b2d2f03514e99bb5569ae
+    - vuejs/core@ad81e5497830228a152df858a5b0516a2e7fc42b
+    - excalidraw/excalidraw@4372494df0805507ec302026cdc69ae76b9304dc
+    - withastro/astro@f11a768bf790aff1ea099b579b4321631e7827dd
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/frontend-lint-fleet-ab/README.md
+    results: ''
+    protocol: 2
+    prompts: experiments/frontend-lint-fleet-ab/prompts
+    runsPerArm: 3
+    measure: >-
+      grade.py accuracy and acceptance against the frozen truth table; the
+      team checkout's frontend-lint level; provider-reported tokens and wall
+      time
+    designer: the agent that built the example and the package

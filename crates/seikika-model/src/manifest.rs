@@ -896,7 +896,8 @@ pub struct Waiver {
     pub entity: String,
     pub scorecard: String,
     pub rule: String,
-    /// A decision file id (`docs/decisions/<id>.md`).
+    /// A decision id (`../docs/decisions/<id>.md`) or the relative path of a decision record
+    /// ending in `.md` ([`Waiver::decision_file`]).
     pub decision: String,
     pub reason: String,
     /// `waiver` (the default) or `mitigated`: other rules on the entity meet the rule's intent.
@@ -916,6 +917,20 @@ pub struct Waiver {
     /// it lapsed. A lapsed waiver waives nothing. Not part of the manifest.
     #[serde(skip)]
     pub lapsed: Option<String>,
+}
+
+impl Waiver {
+    /// The decision file, relative to the portal root. `decision` is either a Seikika decision
+    /// id, found at `../docs/decisions/<id>.md` (a `.seikika/` portal beside the repository's
+    /// `docs/`), or the relative path of the organization's own decision record ending in `.md`,
+    /// such as `docs/adr/0007-biome.md`.
+    pub fn decision_file(&self) -> String {
+        if self.decision.ends_with(".md") {
+            self.decision.clone()
+        } else {
+            format!("../docs/decisions/{}.md", self.decision)
+        }
+    }
 }
 
 /// A file a waiver depends on, pinned by content.
@@ -1029,4 +1044,28 @@ pub struct UiBundle {
     pub entry: String,
     pub framework: Option<String>,
     pub mounts: Vec<Value>,
+}
+
+#[cfg(test)]
+mod waiver_tests {
+    use super::Waiver;
+
+    fn waiver(decision: &str) -> Waiver {
+        serde_json::from_value(serde_json::json!({
+            "entity": "e:x", "scorecard": "s", "rule": "r", "decision": decision, "reason": "r"
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn decision_file_resolves_ids_and_paths() {
+        assert_eq!(
+            waiver("D01M90YXPQ6PSWJBAHWRSE9ZFPJ").decision_file(),
+            "../docs/decisions/D01M90YXPQ6PSWJBAHWRSE9ZFPJ.md"
+        );
+        assert_eq!(
+            waiver("docs/adr/0007-biome.md").decision_file(),
+            "docs/adr/0007-biome.md"
+        );
+    }
 }

@@ -1,0 +1,15 @@
+{
+  "name": "@monorepo/shared",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0"
+  }
+}

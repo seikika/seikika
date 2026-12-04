@@ -1,0 +1,18 @@
+{
+  "name": "@monorepo/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@acme/ui": "^12.3.0",
+    "next": "^16.0.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@acme/eslint-config": "^3.2.0",
+    "eslint": "^10.16.0"
+  }
+}

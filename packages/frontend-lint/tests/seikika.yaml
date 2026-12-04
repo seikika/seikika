@@ -1,0 +1,21 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: frontend-lint-package
+  title: Front-end lint standard package tests
+  owner: group:frontend-platform
+  seikika: "0.1"
+# Eight small projects (make-fleet.mjs), one per rule edge, under the default prefer-eslint
+# policy. eslint-only/ and any-compatible/ score the same fleet under the other two policies.
+include:
+  - package: ..
+    with:
+      command:
+        - node
+        - npm/lint-inventory/bin/lint-inventory.mjs
+        - scan
+        - packages/frontend-lint/tests/fleet
+        - --fleet
+      orgConfig: "@acme/eslint-config"
+      orgPlugin: "@acme/eslint-plugin"
+      orgRules: ["@acme/no-legacy-http"]
+tests: [standards.test.yaml]

@@ -1,0 +1,17 @@
+{
+  "name": "acme-design-system",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "lint:ci": "eslint . --format json --output-file eslint-report.json"
+  },
+  "devDependencies": {
+    "@acme/eslint-config": "^3.2.0",
+    "eslint": "^10.16.0",
+    "lefthook": "^2.0.4",
+    "typescript-eslint": "^8.74.0"
+  }
+}

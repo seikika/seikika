@@ -1,0 +1,11 @@
+{
+  "id": 205,
+  "path": "acme/data/analytics",
+  "defaultBranch": "main",
+  "revision": "2b2701cb306b8b26115873f6a016f49edbb2962e",
+  "webUrl": "https://gitlab.acme.example/acme/data/analytics",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [],
+  "centralError": "eslint 10.16.0: ESLint couldn't find an eslint.config.* file."
+}

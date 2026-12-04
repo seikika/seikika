@@ -1,0 +1,10 @@
+{
+  "id": 7,
+  "path": "t/unread",
+  "defaultBranch": "main",
+  "revision": null,
+  "webUrl": "https://gitlab.example.com/t/unread",
+  "status": "error",
+  "error": "403 Forbidden",
+  "artifacts": []
+}

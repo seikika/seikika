@@ -1,0 +1,17 @@
+{
+  "id": 208,
+  "path": "acme/mobile/companion-web",
+  "defaultBranch": "main",
+  "revision": "f51301c21a10fd207d5cd0c4e2756b119b4e47d9",
+  "webUrl": "https://gitlab.acme.example/acme/mobile/companion-web",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "biome",
+      "file": ".fleet/artifacts/biome/gl-code-quality.json",
+      "revision": "f51301c21a10fd207d5cd0c4e2756b119b4e47d9",
+      "base": ""
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "acme-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "astro": "^5.16.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0"
+  }
+}

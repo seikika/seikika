@@ -1,0 +1,3 @@
+biome:
+  script:
+    - npx biome ci . --reporter=gitlab --colors=off > gl-code-quality.json

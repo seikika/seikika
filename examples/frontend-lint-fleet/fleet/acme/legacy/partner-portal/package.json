@@ -1,0 +1,14 @@
+{
+  "name": "partner-portal",
+  "private": true,
+  "scripts": {
+    "build": "gulp build"
+  },
+  "dependencies": {
+    "jquery": "^3.7.1"
+  },
+  "devDependencies": {
+    "gulp": "^5.0.1",
+    "webpack": "^5.102.0"
+  }
+}

@@ -57,7 +57,7 @@ jobs:
       - name: YAML is formatted (yamark 0.6.1, D97)
         run: |
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
-          yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml')
+          yamark format --check $(git ls-files '*.yaml' '*.yml' ':!.github/workflows/release.yml' ':!pnpm-lock.yaml' ':!examples/frontend-lint-fleet/fleet/' ':!packages/frontend-lint/tests/fleet/')
       - name: M0 parity with tools/validate.py
         run: cargo build --locked && python scripts/validate-parity.py
       - name: >-
@@ -252,6 +252,20 @@ jobs:
             target/debug/seikika validate "$t"
             target/debug/seikika test "$t"
           done
+      - name: >-
+          Front-end lint fleet: lint-inventory, the package's policy portals, the
+          org report's fixtures and real-linter evidence, and the team's loop
+        run: |
+          pnpm --filter @seikika/lint-inventory test
+          node packages/frontend-lint/tests/make-fleet.mjs --check
+          for t in packages/frontend-lint/tests/eslint-only packages/frontend-lint/tests/any-compatible packages/frontend-lint/tests/defaults examples/frontend-lint-fleet; do
+            target/debug/seikika validate "$t"
+            target/debug/seikika test "$t"
+          done
+          node npm/lint-inventory/bin/lint-inventory.mjs scan examples/frontend-lint-fleet/fleet --fleet |
+            diff -u examples/frontend-lint-fleet/fixtures/frontend-lint.ndjson -
+          # Installs tools/toolchain's lockfile (npm ci), reruns every linter, then replays the team's loop
+          node examples/frontend-lint-fleet/tools/team-loop.mjs --toolchain "$RUNNER_TEMP/frontend-lint-toolchain"
       - name: >-
           CI linters for the ratchet, at the versions the committed baseline was
           made with

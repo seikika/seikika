@@ -1,0 +1,11 @@
+{
+  "name": "@acme/eslint-plugin",
+  "version": "3.2.0",
+  "description": "ESLint rules for Acme's private component and standard libraries.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "peerDependencies": {
+    "eslint": ">=9"
+  }
+}
