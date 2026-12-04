@@ -10,7 +10,7 @@
 // npm/report-ui/scripts/browser-wait.mjs. A read that is settled on purpose takes a
 // `// settled: <reason>` comment on its line.
 //
-//   node scripts/check-browser-waits.mjs [FILE...]   (default: every tracked browser script)
+//   node scripts/check-browser-waits.mjs [FILE...]   (default: every tracked browser script but unit tests)
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -39,7 +39,8 @@ export function findRaces(source) {
 
 function browserScripts() {
   return execFileSync("git", ["ls-files", "*.mjs"], { encoding: "utf8" }).split("\n")
-    .filter(file => file && !file.includes("node_modules") && /\bgetByRole\(|\bchromium\b/.test(readFileSync(file, "utf8")));
+    // Unit tests (`*.test.mjs`) drive no browser; this checker's own test holds browser code in strings.
+    .filter(file => file && !file.endsWith(".test.mjs") && /\bgetByRole\(|\bchromium\b/.test(readFileSync(file, "utf8")));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
