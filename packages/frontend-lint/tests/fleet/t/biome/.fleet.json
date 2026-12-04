@@ -1,0 +1,17 @@
+{
+  "id": 4,
+  "path": "t/biome",
+  "defaultBranch": "main",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webUrl": "https://gitlab.example.com/t/biome",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "biome",
+      "file": ".fleet/artifacts/biome/gl-code-quality.json",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": ""
+    }
+  ]
+}

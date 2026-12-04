@@ -1,0 +1,37 @@
+{
+  "grader": "experiments/frontend-lint-fleet-ab/grade.py",
+  "observations": [
+    {
+      "control": "positive",
+      "exit": 0,
+      "decision": "accepted",
+      "accuracy": 1.0,
+      "meetsSilverWrong": 0,
+      "unreadExact": true
+    },
+    {
+      "control": "target-miss",
+      "exit": 0,
+      "decision": "rejected",
+      "accuracy": 0.3889,
+      "meetsSilverWrong": 11,
+      "unreadExact": false
+    },
+    {
+      "control": "config-only",
+      "exit": 0,
+      "decision": "rejected",
+      "accuracy": 0.9,
+      "meetsSilverWrong": 2,
+      "unreadExact": true
+    },
+    {
+      "control": "truncated",
+      "exit": 0,
+      "decision": "unavailable",
+      "accuracy": null,
+      "meetsSilverWrong": null,
+      "unreadExact": null
+    }
+  ]
+}

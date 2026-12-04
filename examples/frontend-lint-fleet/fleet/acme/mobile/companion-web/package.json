@@ -1,0 +1,20 @@
+{
+  "name": "companion-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@acme/http": "^4.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "lefthook": "^2.0.4",
+    "vite": "^7.2.0"
+  }
+}

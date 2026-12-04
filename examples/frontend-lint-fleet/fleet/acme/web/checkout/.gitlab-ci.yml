@@ -1,0 +1,11 @@
+stages: [test]
+lint:
+  stage: test
+  image: node:24
+  allow_failure: true
+  script:
+    - npm ci
+    - npx eslint . --format json --output-file eslint-report.json
+  artifacts:
+    when: always
+    paths: [eslint-report.json]

@@ -1,0 +1,25 @@
+# What a front-end team commits as .seikika/seikika.yaml to run the platform team's standard in
+# its own repository, locally and in CI. Same package and parameters as the organization's
+# report, so a team sees the score the platform team sees, with the evidence to raise it.
+#
+#   seikika report .seikika                       # from the repository root
+#   seikika report .seikika --baseline .seikika/results.json --update
+#
+# Pin the package to a released revision. tools/team-loop.mjs vendors it from this checkout.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: checkout-lint
+  title: Checkout front-end lint
+  owner: group:web-checkout
+  seikika: "0.2"
+include:
+  - package: github:seikika/seikika/packages/frontend-lint@main
+    with:
+      owner: group:frontend-platform
+      # In a repository the inventory also runs the installed ESLint (--run), so the result is
+      # measured on the working copy, before CI publishes one.
+      command: [lint-inventory, scan, ., --run]
+      orgConfig: "@acme/eslint-config"
+      orgPlugin: "@acme/eslint-plugin"
+      orgRules: ["@acme/no-deep-imports", "@acme/no-legacy-http"]
+      linterPolicy: prefer-eslint

@@ -1,0 +1,4 @@
+lint:
+  allow_failure: true
+  script:
+    - npx eslint --format json --output-file eslint-report.json .

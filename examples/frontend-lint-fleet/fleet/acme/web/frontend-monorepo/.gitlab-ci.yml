@@ -1,0 +1,11 @@
+stages: [test]
+lint-web:
+  stage: test
+  image: node:24
+  script:
+    - corepack enable
+    - pnpm install --frozen-lockfile
+    - pnpm --filter ./apps/web exec eslint . --format json --output-file ../../eslint-report.json
+  artifacts:
+    when: always
+    paths: [eslint-report.json]

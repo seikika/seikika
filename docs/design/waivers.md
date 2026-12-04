@@ -18,7 +18,7 @@ not hide a finding from the report. Related:
 | `entity` | The entity id, for example `workflow:.github/workflows/release.yml` |
 | `scorecard` | A scorecard in the manifest |
 | `rule` | A rule on that scorecard |
-| `decision` | A file `docs/decisions/<id>.md`, checked from the portal root |
+| `decision` | A decision id, whose file `../docs/decisions/<id>.md` is checked from the portal root, or the portal-relative path of the organization's own record ending in `.md` (D01M90YXPQ6PSWJBAHWRSE9ZFPJ) |
 | `reason` | Why this entity's rule is accepted |
 | `expires` | Required: the last day (`YYYY-MM-DD`) it applies |
 | `until` | Optional: `{file, sha256}` pins; a change to any pinned file ends it |
@@ -55,3 +55,4 @@ A waiver is not a zizmor ignore, and it is not a way to make `--update` accept a
 - [D98](../decisions/D01M7XJYYDS0000000000000000.md) — `release.yml` is generated; `dist plan` fails if the bytes differ.
 - [D01M7Y5VWNAWB8K1DNMY31KQPQ0](../decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md) — this design.
 - [D01M8Z2FXGPT86NTKBEAVKGYMW1](../decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md) — waivers end; the `release.yml` waivers are deleted.
+- [D01M90YXPQ6PSWJBAHWRSE9ZFPJ](../decisions/D01M90YXPQ6PSWJBAHWRSE9ZFPJ.md) — a waiver can cite the organization's own decision record by path.

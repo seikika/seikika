@@ -1,0 +1,10 @@
+{
+  "id": 3,
+  "path": "t/eslintrc",
+  "defaultBranch": "main",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webUrl": "https://gitlab.example.com/t/eslintrc",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": []
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@acme/eslint-config",
+  "version": "3.2.0",
+  "description": "Acme's shared ESLint flat configs for front-end projects.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "dependencies": {
+    "@acme/eslint-plugin": "3.2.0",
+    "@eslint/js": "^10.0.1",
+    "globals": "^17.15.0"
+  },
+  "peerDependencies": {
+    "eslint": ">=9"
+  }
+}

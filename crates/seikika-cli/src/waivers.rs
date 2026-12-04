@@ -4,8 +4,8 @@
 use serde_json::{Value, json};
 
 /// The day a decision file records in its `decided:` front matter (`YYYY-MM-DD`).
-fn decided(root: &std::path::Path, id: &str) -> Option<String> {
-    let text = std::fs::read_to_string(root.join(format!("../docs/decisions/{id}.md"))).ok()?;
+fn decided(root: &std::path::Path, w: &seikika_model::manifest::Waiver) -> Option<String> {
+    let text = std::fs::read_to_string(root.join(w.decision_file())).ok()?;
     text.lines()
         .find_map(|line| line.strip_prefix("decided:"))
         .map(|v| v.trim().chars().take(10).collect())
@@ -44,7 +44,7 @@ pub(crate) fn records(
     m.waivers
         .iter()
         .map(|w| {
-            let decided = decided(&local.root, &w.decision);
+            let decided = decided(&local.root, w);
             let expires = w.expires.as_deref();
             let span = expires.and_then(day).zip(decided.as_deref().and_then(day));
             let found = results.and_then(|r| outcome(r, &w.scorecard, &w.entity, &w.rule));

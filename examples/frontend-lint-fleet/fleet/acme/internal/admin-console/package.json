@@ -1,0 +1,21 @@
+{
+  "name": "admin-console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@acme/http": "^4.1.0",
+    "@acme/ui-vue": "^2.0.0",
+    "vue": "^3.5.22"
+  },
+  "devDependencies": {
+    "@acme/eslint-config": "^3.2.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "vite": "^7.2.0"
+  }
+}

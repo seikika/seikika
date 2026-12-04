@@ -1,0 +1,17 @@
+{
+  "id": 209,
+  "path": "acme/labs/edge-widgets",
+  "defaultBranch": "main",
+  "revision": "85bd7176bae198fbd4789eaf847dbca28f5d8eba",
+  "webUrl": "https://gitlab.acme.example/acme/labs/edge-widgets",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "oxlint",
+      "file": ".fleet/artifacts/oxlint/oxlint-report.json",
+      "revision": "85bd7176bae198fbd4789eaf847dbca28f5d8eba",
+      "base": ""
+    }
+  ]
+}

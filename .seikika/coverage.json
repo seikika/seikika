@@ -1,19 +1,19 @@
 {
   "format": "seikika-coverage-policy/v1",
   "portal": "seikika",
-  "fileTypeReviewExclude": ["experiments/**"],
+  "fileTypeReviewExclude": ["experiments/**", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**"],
   "fileTypeReviews": {
     ".py": "Maintainers run Ruff through maintainer-python for non-experiment Python. The coverage policy declares that scope and the score report supplies per-file outcomes.",
     ".css": "Maintainers run pnpm lint:files through pnpm check in CI for standalone Git-inventory stylesheets. Embedded styles need separate dialect review.",
     ".go": "The connector SDK and catalog fixture use the cross-language protocol tests in extensions/connectors/tests/check.py. The Go job enforces gofmt, go vet and go test. Experimental modules are outside the maintained tooling review.",
     "go.mod": "SDK CI runs go test ./... and go vet ./... alongside the SDK protocol harness. A successful build alone leaves test coverage open.",
-    "package.json": "maintainer-package checks maintained manifests. pnpm lint:files enforces the dedicated npm-package-json-lint checks. Three experiment scaffolds are excluded."
+    "package.json": "maintainer-package checks maintained manifests. pnpm lint:files enforces the dedicated npm-package-json-lint checks. Three experiment scaffolds and the front-end lint fixture repositories are excluded."
   },
   "assignments": [
     {
       "scorecard": "maintainer-package",
       "files": ["**/package.json"],
-      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json"],
+      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**"],
       "prefix": "package-json:"
     },
     {

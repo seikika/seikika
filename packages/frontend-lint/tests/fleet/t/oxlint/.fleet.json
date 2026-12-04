@@ -1,0 +1,17 @@
+{
+  "id": 5,
+  "path": "t/oxlint",
+  "defaultBranch": "main",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webUrl": "https://gitlab.example.com/t/oxlint",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "oxlint",
+      "file": ".fleet/artifacts/oxlint/oxlint-report.json",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "base": ""
+    }
+  ]
+}

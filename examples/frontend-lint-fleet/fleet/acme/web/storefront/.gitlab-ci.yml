@@ -1,0 +1,10 @@
+include:
+  - component: gitlab.acme.example/acme/platform/ci-components/eslint@3.2.0
+stages: [test, build]
+build:
+  stage: build
+  image: node:24
+  script:
+    - corepack enable
+    - pnpm install --frozen-lockfile
+    - pnpm build

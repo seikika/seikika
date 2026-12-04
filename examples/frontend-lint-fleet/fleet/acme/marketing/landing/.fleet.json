@@ -1,0 +1,10 @@
+{
+  "id": 206,
+  "path": "acme/marketing/landing",
+  "defaultBranch": "main",
+  "revision": "f0a10e0de55aa13c31a8e047920ede5730514949",
+  "webUrl": "https://gitlab.acme.example/acme/marketing/landing",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": []
+}

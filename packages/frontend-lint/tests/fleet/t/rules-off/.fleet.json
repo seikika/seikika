@@ -1,0 +1,17 @@
+{
+  "id": 6,
+  "path": "t/rules-off",
+  "defaultBranch": "main",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webUrl": "https://gitlab.example.com/t/rules-off",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "lint",
+      "file": ".fleet/artifacts/lint/eslint-report.json",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "base": ""
+    }
+  ]
+}

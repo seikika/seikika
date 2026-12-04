@@ -1,0 +1,15 @@
+{
+  "id": 207,
+  "path": "acme/internal/admin-console",
+  "defaultBranch": "main",
+  "revision": "4d0d2ad9a9abf468956158a636fa6fc44e3a37e4",
+  "webUrl": "https://gitlab.acme.example/acme/internal/admin-console",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [],
+  "central": {
+    "file": ".fleet/central/eslint-report.json",
+    "revision": "4d0d2ad9a9abf468956158a636fa6fc44e3a37e4",
+    "toolchain": "eslint@10.16.0"
+  }
+}
