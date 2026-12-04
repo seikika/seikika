@@ -1984,6 +1984,7 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         derived,
         children: Vec::new(),
         as_of: seikika_store::oldest_observation(&inputs),
+        federated: None,
     })
 }
 
@@ -2072,6 +2073,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         derived: d,
         children,
         as_of,
+        federated,
     } = evaluate_report(o)?;
     let now = results(&d, &advisory(&m));
     let decisions = LocalDecisions::load(&root, decision_time())
@@ -2086,7 +2088,11 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
-        offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?.to_string()
+        let mut snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
+        if let Some(f) = federated {
+            snapshot["federated"] = f;
+        }
+        snapshot.to_string()
     } else {
         String::new()
     };
@@ -2115,20 +2121,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         "standard" => standard(o, &m),
         "html" => html_page(&web),
         "snapshot" if o.tree => web,
-        "md" => {
-            let mut body = markdown(&m, &d, o.all);
-            if !v.coverage.is_empty() {
-                body.push_str("\n## Expected subject coverage\n\n");
-                for (card, row) in &v.coverage {
-                    body.push_str("- ");
-                    body.push_str(&row.summary(card));
-                }
-            }
-            if let Some(local) = decisions.publication(&d, &m, |_, _| true) {
-                decisions_md(&mut body, &local);
-            }
-            body
-        }
+        "md" => markdown_body(o, &m, &d, &v, &decisions),
         other => {
             return Err(format!(
                 "-o {other}: expected md, json, failures, standard, html or web"
@@ -2141,6 +2134,29 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     }
     eprint!("{summary}");
     Ok(code)
+}
+
+/// The Markdown report: every scorecard, then expected subject coverage and the portal's own
+/// standard decisions where there are any.
+fn markdown_body(
+    o: &Options,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    v: &Verdict,
+    decisions: &LocalDecisions,
+) -> String {
+    let mut body = markdown(m, d, o.all);
+    if !v.coverage.is_empty() {
+        body.push_str("\n## Expected subject coverage\n\n");
+        for (card, row) in &v.coverage {
+            body.push_str("- ");
+            body.push_str(&row.summary(card));
+        }
+    }
+    if let Some(local) = decisions.publication(d, m, |_, _| true) {
+        decisions_md(&mut body, &local);
+    }
+    body
 }
 
 fn report_json(

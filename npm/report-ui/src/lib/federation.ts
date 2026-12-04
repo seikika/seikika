@@ -1,4 +1,4 @@
-import type { CatalogAlias, CatalogReport, ReportAction, ReportChild, ReportData, ReportEntity, Score } from "../types";
+import type { CatalogAlias, CatalogReport, EntityViewFacts, ReportAction, ReportChild, ReportData, ReportEntity, Score } from "../types";
 import { withMetaCatalog } from "./meta-catalog";
 
 const map = <T>(): Record<string, T> => Object.create(null);
@@ -63,6 +63,10 @@ function valid(data: unknown): data is ReportData {
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
     && optionalMap(data.views, viewFacts)
+    && (data.federated == null || record(data.federated)
+      && (data.federated.pages == null || Array.isArray(data.federated.pages) && data.federated.pages.every(viewFacts))
+      && optionalMap(data.federated.views, ids => validMap(ids, entry => record(entry) && Number.isInteger(entry.page)
+        && (entry.results == null || record(entry.results)))))
     && optionalMap(data.pageTemplates, pageSpec)
     && (data.kindGroups == null || Array.isArray(data.kindGroups) && data.kindGroups.every(group => record(group)
       && typeof group.name === "string" && textFields(group, ["title", "description"]) && strings(group.kinds)))
@@ -130,6 +134,22 @@ function rewriteRelations(detail: ReportEntity, id: (original: string) => string
       out: (detail.relations?.out ?? []).map(row => ({ ...row, to: id(row.to) })),
     },
   };
+}
+
+/** The federation keys the top portal's composed view gives the entity a source reports as `original`. */
+function composedPage(parent: CatalogReport, path: string[], original: string): EntityViewFacts | undefined {
+  const entry = parent.federated?.views?.[path.join("/")]?.[original];
+  const page = entry && parent.federated?.pages?.[entry.page];
+  return page && (entry.results ? { ...page, results: entry.results } : page);
+}
+
+/** A source's own view facts with the keys the top portal's composed view gives the same entity:
+ * what its kind's word means here, who else reports it, and whether they agree. The source keeps
+ * its next steps, location and owner; the composed owner wins only where the term has a steward. */
+function withComposed(facts: EntityViewFacts | undefined, composed: EntityViewFacts | undefined): EntityViewFacts | undefined {
+  if (!composed) return facts;
+  const { next: _next, location: _location, blocks: _blocks, owner, ...keys } = composed;
+  return { ...facts, ...keys, owner: owner?.source === "steward" || !facts?.owner ? owner ?? facts?.owner : facts.owner };
 }
 
 function withTitle(value: { title?: string | null }, fallback: string, source: string) {
@@ -256,9 +276,11 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (source !== key) sources[source] ??= { title: String(repository), parent: key, repository: true };
         entitySources[entity] = { source, original };
         if (overview) out.entityOverview![entity] = overview;
-        const facts = doc.views?.[original];
+        const facts = withComposed(doc.views?.[original], composedPage(parent, path, original));
         if (facts) out.views![entity] = { ...facts, owner: facts.owner && { ...facts.owner, owner: owner(facts.owner.owner) },
-          next: facts.next && Object.fromEntries(entries(facts.next).map(([card, step]) => [id(card), step])) };
+          next: facts.next && Object.fromEntries(entries(facts.next).map(([card, step]) => [id(card), step])),
+          results: facts.results && Object.fromEntries(entries(facts.results)
+            .filter(([card]) => doc.scorecards[card]).map(([card, result]) => [id(card), result])) };
         if (detail) out.entities![entity] = rewriteRelations(detail, entityId);
       }
     }

@@ -181,19 +181,7 @@ pub struct PortalSpec {
     pub aliases: Vec<Alias>,
 }
 
-/// A child record that is one of the parent's entities (`federation.catalogAliases`).
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Alias {
-    /// Source path below this portal, e.g. `startup` or `startup/web`.
-    pub source: String,
-    /// The kind shared by the child record and the parent entity.
-    pub kind: String,
-    /// The child's entity id.
-    pub from: String,
-    /// The parent's entity id.
-    pub to: String,
-}
+pub use seikika_derive::compose::Alias;
 
 /// A claim about the result, as CEL.
 #[derive(Debug, Clone, Deserialize, Serialize)]

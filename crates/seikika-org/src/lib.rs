@@ -15,46 +15,16 @@ pub mod scenario;
 pub mod squads;
 
 use scenario::{Package, PortalSpec, Scenario};
-use seikika_derive::{Derived, DerivedState, FullRecompute};
+use seikika_derive::{DerivedState, FullRecompute};
 use seikika_expr::{Expr, ExprValue};
-use seikika_model::Manifest;
-use seikika_model::vocabulary::{Finding, Participant, Severity, TermDecl, Vocabulary, compose};
 use seikika_store::{InputSnapshot, Record};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use seikika_derive::compose::{Built, Contribution, Place, compose, compose_view};
+
 /// The version the generated `portal.seikika` field names.
 pub const SEIKIKA: &str = "0.5";
-
-/// One built portal: its manifest document and, when valid, its typed manifest and derived state.
-pub struct Built {
-    /// The portal key.
-    pub key: String,
-    /// The manifest document built from the scenario.
-    pub document: Value,
-    /// The typed manifest, when the portal is valid.
-    pub manifest: Option<Manifest>,
-    /// Entities and scores, when the portal is valid.
-    pub derived: Option<Derived>,
-    /// Load and validation diagnostics as `{code, path, message}`.
-    pub diagnostics: Vec<Value>,
-    /// The records the portal read.
-    pub inputs: InputSnapshot,
-    /// What each included package contributed.
-    pub contributions: Vec<Contribution>,
-}
-
-/// The names one included package brings into a portal.
-pub struct Contribution {
-    /// The package key.
-    pub package: String,
-    /// Kinds it declares.
-    pub kinds: Vec<String>,
-    /// Extension namespaces it declares.
-    pub extensions: Vec<String>,
-    /// Scorecards it declares.
-    pub scorecards: Vec<String>,
-}
 
 /// Run a scenario from its YAML text.
 pub fn evaluate_text(text: &str) -> Value {
@@ -404,42 +374,10 @@ pub fn build(s: &Scenario, key: &str) -> Built {
     }
 }
 
-fn kinds_json(m: &Manifest) -> Value {
-    m.kinds
-        .iter()
-        .map(|k| {
-            let fields: Map<String, Value> = k
-                .fields
-                .iter()
-                .map(|(n, f)| {
-                    let mut o = json!({"type": f.ty});
-                    if let Some(ns) = &f.namespace {
-                        o["namespace"] = ns.clone().into();
-                    }
-                    if let Some(owner) = &f.owner {
-                        o["owner"] = owner.clone().into();
-                    }
-                    if f.computed.is_some() {
-                        o["computed"] = true.into();
-                    }
-                    (n.clone(), o)
-                })
-                .collect();
-            json!({"name": k.name, "owner": k.owner, "fields": fields,
-                   "extensible": k.extensible.unwrap_or(true)})
-        })
-        .collect()
-}
-
-fn portal_json(s: &Scenario, b: &Built) -> Value {
-    let spec = &s.portals[&b.key];
-    let children: Vec<&String> = s
-        .portals
-        .iter()
-        .filter(|(_, p)| p.parent.as_deref() == Some(&b.key))
-        .map(|(k, _)| k)
-        .collect();
-    let includes: Vec<Value> = spec
+/// A scenario portal's place: its key is also its path segment.
+pub fn place(s: &Scenario, key: &str) -> Place {
+    let spec = &s.portals[key];
+    let includes = spec
         .include
         .iter()
         .filter_map(|i| s.packages.get(i).map(|p| (i, p)))
@@ -448,429 +386,18 @@ fn portal_json(s: &Scenario, b: &Built) -> Value {
                    "version": p.version, "owner": Scenario::group(&p.owner)})
         })
         .collect();
-    let mut out = json!({
-        "key": b.key, "title": spec.title.clone().unwrap_or_else(|| b.key.clone()),
-        "owner": Scenario::group(&spec.owner), "team": spec.owner,
-        "parent": spec.parent, "children": children, "includes": includes,
-        "valid": b.manifest.is_some(), "diagnostics": b.diagnostics,
-        "records": b.inputs.records.len(),
-    });
-    if let (Some(m), Some(d)) = (&b.manifest, &b.derived) {
-        definitions_json(&mut out, b, m);
-        derived_json(&mut out, d);
+    Place {
+        key: key.to_owned(),
+        segment: key.to_owned(),
+        parent: spec.parent.clone(),
+        title: spec.title.clone().unwrap_or_else(|| key.to_owned()),
+        owner: Scenario::group(&spec.owner),
+        team: spec.owner.clone(),
+        includes,
+        terms: spec.terms.clone(),
+        strict_terms: spec.strict_terms,
+        aliases: spec.aliases.clone(),
     }
-    out
-}
-
-/// A valid portal's kinds, extensions and scorecards, each with the package it came from.
-fn definitions_json(out: &mut Value, b: &Built, m: &Manifest) {
-    let package_of = |list: usize, name: &str| -> Value {
-        b.contributions
-            .iter()
-            .find(|c| {
-                [&c.kinds, &c.extensions, &c.scorecards][list]
-                    .iter()
-                    .any(|n| n == name)
-            })
-            .map_or(Value::Null, |c| c.package.clone().into())
-    };
-    out["kinds"] = kinds_json(m);
-    if let Some(display) = &m.display {
-        out["display"] = json!(display);
-    }
-    out["extensions"] = m
-        .kind_extensions
-        .iter()
-        .map(|e| {
-            let mut x = json!({"kind": e.kind, "namespace": e.namespace, "owner": e.owner,
-                   "fields": e.fields.keys().collect::<Vec<_>>(),
-                   "package": package_of(1, &e.namespace)});
-            if let Some(display) = &e.display {
-                x["display"] = json!(display);
-            }
-            x
-        })
-        .collect();
-    out["scorecards"] = m
-        .scorecards
-        .iter()
-        .map(|c| {
-            let rules: Vec<Value> = c
-                .rules
-                .iter()
-                .map(|r| json!({"name": r.name, "level": r.level, "fix": r.fix}))
-                .collect();
-            json!({"name": c.name, "kind": c.kind, "owner": c.owner, "levels": c.levels,
-                   "title": c.title, "rules": rules, "package": package_of(2, &c.name)})
-        })
-        .collect();
-}
-
-/// A valid portal's entities, levels, rule results and derive diagnostics.
-fn derived_json(out: &mut Value, d: &Derived) {
-    out["entities"] = d
-        .entities
-        .iter()
-        .map(|(id, e)| (id.clone(), json!({"kind": e.kind, "fields": e.fields})))
-        .collect::<Map<_, _>>()
-        .into();
-    let per_card = |f: &dyn Fn(&seikika_derive::Score) -> Option<Value>| -> Value {
-        d.scores
-            .iter()
-            .map(|(card, by)| {
-                let m: Map<String, Value> = by
-                    .iter()
-                    .filter_map(|(id, sc)| f(sc).map(|v| (id.clone(), v)))
-                    .collect();
-                (card.clone(), Value::Object(m))
-            })
-            .collect::<Map<_, _>>()
-            .into()
-    };
-    out["scores"] = per_card(&|sc| Some(sc.level.clone().into()));
-    out["rules"] = per_card(&|sc| sc.rules.as_ref().map(|r| json!(r)));
-    out["deriveDiagnostics"] = d
-        .diagnostics
-        .iter()
-        .map(|x| json!({"code": x.code, "location": x.location, "message": x.message}))
-        .collect();
-}
-
-/// Deep-merge entity fields: the first value of a base field wins (a later different value is a
-/// conflict); namespace objects merge field by field.
-fn merge_fields(
-    into: &mut Map<String, Value>,
-    from: &Map<String, Value>,
-    namespaces: &BTreeSet<String>,
-    source: &str,
-    provenance: &mut Map<String, Value>,
-    conflicts: &mut Vec<Value>,
-) {
-    for (k, v) in from {
-        if namespaces.contains(k) {
-            into.entry(k.clone())
-                .or_insert_with(|| Value::Object(Map::new()));
-        }
-        if namespaces.contains(k)
-            && let (Some(Value::Object(have)), Value::Object(add)) = (into.get_mut(k), v)
-        {
-            for (f, fv) in add {
-                let name = format!("{k}.{f}");
-                if let Some(existing) = have.get(f) {
-                    if existing != fv {
-                        conflicts.push(json!({"field": name, "kept": provenance.get(&name), "dropped": source}));
-                    }
-                    continue;
-                }
-                have.insert(f.clone(), fv.clone());
-                provenance.insert(name, source.into());
-            }
-            continue;
-        }
-        match into.get(k) {
-            Some(existing) if existing != v => {
-                conflicts.push(json!({"field": k, "kept": provenance.get(k), "dropped": source}));
-            }
-            Some(_) => {}
-            None => {
-                into.insert(k.clone(), v.clone());
-                provenance.insert(k.clone(), source.into());
-            }
-        }
-    }
-}
-
-fn label(source: &str) -> &str {
-    if source.is_empty() { "self" } else { source }
-}
-
-/// What a parent composes from: its members by source path, their vocabulary and its aliases.
-struct Composer<'a> {
-    members: Vec<(String, &'a Built)>,
-    vocabulary: Vocabulary,
-    aliases: BTreeMap<(String, String, String), String>,
-}
-
-impl<'a> Composer<'a> {
-    fn new(s: &Scenario, key: &str, built: &'a BTreeMap<String, Built>) -> Self {
-        let spec = &s.portals[key];
-        let members: Vec<(String, &Built)> = tree_order(s)
-            .iter()
-            .filter_map(|k| source_path(s, key, k).map(|p| (p, &built[k])))
-            .collect();
-        let participants: Vec<Participant> = members
-            .iter()
-            .filter_map(|(p, b)| {
-                b.manifest.as_ref().map(|m| Participant {
-                    source: p.clone(),
-                    manifest: m,
-                })
-            })
-            .collect();
-        let below: Vec<(String, &BTreeMap<String, TermDecl>)> = members
-            .iter()
-            .filter(|(p, _)| !p.is_empty())
-            .filter_map(|(p, b)| s.portals.get(&b.key).map(|spec| (p.clone(), &spec.terms)))
-            .collect();
-        let vocabulary = compose(
-            &participants,
-            &spec.terms,
-            &below,
-            spec.strict_terms,
-            spec.parent.is_some(),
-        );
-        let aliases = spec
-            .aliases
-            .iter()
-            .map(|a| {
-                (
-                    (a.source.clone(), a.kind.clone(), a.from.clone()),
-                    a.to.clone(),
-                )
-            })
-            .collect();
-        Composer {
-            members,
-            vocabulary,
-            aliases,
-        }
-    }
-
-    /// The valid members, with their manifests and derived state.
-    fn valid(&self) -> impl Iterator<Item = (&str, &'a Manifest, &'a Derived)> + '_ {
-        self.members
-            .iter()
-            .filter_map(|(p, b)| match (&b.manifest, &b.derived) {
-                (Some(m), Some(d)) => Some((p.as_str(), m, d)),
-                _ => None,
-            })
-    }
-
-    /// Catalog key for one source's kind: the term when merged, else `Term@source`.
-    fn place(&self, source: &str, kind: &str) -> (String, bool) {
-        match self.vocabulary.term_of(source, kind) {
-            Some(t) if t.merged() => (t.name.clone(), true),
-            Some(t) => (format!("{}@{}", t.name, label(source)), false),
-            None => (kind.to_owned(), true),
-        }
-    }
-
-    fn canonical(&self, source: &str, kind: &str, id: &str) -> String {
-        self.aliases
-            .get(&(source.to_owned(), kind.to_owned(), id.to_owned()))
-            .cloned()
-            .unwrap_or_else(|| id.to_owned())
-    }
-
-    /// One row per entity per catalog key, its fields merged across sources, with conflicts.
-    fn catalog(&self) -> (BTreeMap<String, BTreeMap<String, Value>>, Vec<Value>) {
-        let mut catalog: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
-        let mut conflicts = Vec::new();
-        for (source, m, d) in self.valid() {
-            for (own_id, e) in &d.entities {
-                let id = self.canonical(source, &e.kind, own_id);
-                let namespaces: BTreeSet<String> = m
-                    .kinds
-                    .iter()
-                    .filter(|k| k.name == e.kind)
-                    .flat_map(|k| k.fields.values().filter_map(|f| f.namespace.clone()))
-                    .collect();
-                let slot = catalog
-                    .entry(self.place(source, &e.kind).0)
-                    .or_default()
-                    .entry(id.clone())
-                    .or_insert_with(
-                        || json!({"sources": [], "kinds": {}, "fields": {}, "provenance": {}}),
-                    );
-                if let Some(list) = slot["sources"].as_array_mut() {
-                    list.push(label(source).into());
-                }
-                slot["kinds"][label(source)] = e.kind.clone().into();
-                // An aliased record keeps its own id, so readers can find it in its source.
-                if *own_id != id {
-                    slot["ids"][label(source)] = own_id.clone().into();
-                }
-                let mut fields = slot["fields"].as_object().cloned().unwrap_or_default();
-                let mut provenance = slot["provenance"].as_object().cloned().unwrap_or_default();
-                let mut local = Vec::new();
-                merge_fields(
-                    &mut fields,
-                    &e.fields,
-                    &namespaces,
-                    label(source),
-                    &mut provenance,
-                    &mut local,
-                );
-                slot["fields"] = fields.into();
-                slot["provenance"] = provenance.into();
-                let term = self.place(source, &e.kind).0;
-                conflicts.extend(local.into_iter().map(|mut c| {
-                    c["entity"] = id.clone().into();
-                    c["term"] = term.clone().into();
-                    c
-                }));
-            }
-        }
-        (catalog, conflicts)
-    }
-
-    /// Every member's scorecards, with results keyed by canonical entity and counted by level.
-    fn scores(&self) -> Vec<Value> {
-        let mut scores = Vec::new();
-        for (source, m, d) in self.valid() {
-            for card in &m.scorecards {
-                let (term, merged) = self.place(source, &card.kind);
-                let results: Map<String, Value> = d
-                    .scores
-                    .get(&card.name)
-                    .into_iter()
-                    .flatten()
-                    .map(|(id, sc)| {
-                        (
-                            self.canonical(source, &card.kind, id),
-                            sc.level.clone().into(),
-                        )
-                    })
-                    .collect();
-                let mut by_level: BTreeMap<String, u64> = BTreeMap::new();
-                for l in results.values().filter_map(Value::as_str) {
-                    *by_level.entry(l.to_owned()).or_default() += 1;
-                }
-                let count = |skip: &[&str]| {
-                    results
-                        .values()
-                        .filter(|l| !skip.contains(&l.as_str().unwrap_or("")))
-                        .count()
-                };
-                scores.push(json!({
-                    "source": label(source), "scorecard": card.name, "owner": card.owner,
-                    "kind": card.kind, "term": term, "merged": merged, "levels": card.levels,
-                    "results": results, "byLevel": by_level,
-                    "scored": count(&["skipped"]), "passing": count(&["skipped", "none"]),
-                }));
-            }
-        }
-        scores
-    }
-
-    /// Catalog aliases that point at nothing: an unknown source, a record the source doesn't
-    /// have, a target the parent doesn't have, or two kinds that differ.
-    fn alias_findings(&self, aliases: &[scenario::Alias]) -> Vec<Finding> {
-        let mut out = Vec::new();
-        let target = self
-            .members
-            .iter()
-            .find(|(p, _)| p.is_empty())
-            .and_then(|(_, b)| b.derived.as_ref());
-        for a in aliases {
-            let finding = |code, message: String| Finding {
-                severity: Severity::Error,
-                code,
-                term: a.kind.clone(),
-                sources: vec![a.source.clone()],
-                message,
-            };
-            let from = self
-                .members
-                .iter()
-                .find(|(p, _)| *p == a.source)
-                .map(|(_, b)| b);
-            let Some(from) = from else {
-                out.push(finding(
-                    "alias.source",
-                    format!("no portal at {} below this one", a.source),
-                ));
-                continue;
-            };
-            match from.derived.as_ref().and_then(|d| d.entities.get(&a.from)) {
-                None => out.push(finding(
-                    "alias.from",
-                    format!("{} has no entity {}", a.source, a.from),
-                )),
-                Some(e) if e.kind != a.kind => out.push(finding(
-                    "alias.kind",
-                    format!(
-                        "{} is a {} in {}, not a {}",
-                        a.from, e.kind, a.source, a.kind
-                    ),
-                )),
-                Some(_) => {}
-            }
-            match target.and_then(|d| d.entities.get(&a.to)) {
-                None => out.push(finding(
-                    "alias.to",
-                    format!("this portal has no entity {}", a.to),
-                )),
-                Some(e) if e.kind != a.kind => out.push(finding(
-                    "alias.kind",
-                    format!("{} is a {} here, not a {}", a.to, e.kind, a.kind),
-                )),
-                Some(_) => {}
-            }
-        }
-        out
-    }
-
-    fn terms(&self) -> Map<String, Value> {
-        self.vocabulary
-            .terms
-            .iter()
-            .map(|t| {
-                let sources: Vec<&str> = t.uses.iter().map(|u| label(&u.source)).collect();
-                (t.name.clone(), json!({"meaning": t.meaning, "steward": t.steward, "uses": t.uses, "sources": sources}))
-            })
-            .collect()
-    }
-}
-
-/// One warning per field two sources gave different values for one entity: the first is kept.
-fn conflict_findings(conflicts: &[Value]) -> Vec<Finding> {
-    conflicts
-        .iter()
-        .map(|c| {
-            let text = |k: &str| c[k].as_str().unwrap_or_default().to_owned();
-            Finding {
-                severity: Severity::Warning,
-                code: "entity.conflict",
-                term: text("term"),
-                sources: vec![text("kept"), text("dropped")],
-                message: format!(
-                    "{} has different values for {} in {} and {}; {}'s is kept",
-                    text("entity"),
-                    text("field"),
-                    text("kept"),
-                    text("dropped"),
-                    text("kept")
-                ),
-            }
-        })
-        .collect()
-}
-
-/// The federated view a portal with children composes from itself and the portals below it.
-fn view(s: &Scenario, key: &str, built: &BTreeMap<String, Built>) -> Value {
-    let c = Composer::new(s, key, built);
-    let (catalog, conflicts) = c.catalog();
-    let invalid: Vec<&String> = c
-        .members
-        .iter()
-        .filter(|(_, b)| b.manifest.is_none())
-        .map(|(p, _)| p)
-        .collect();
-    let mut findings = c.vocabulary.findings.clone();
-    findings.extend(c.alias_findings(&s.portals[key].aliases));
-    findings.extend(conflict_findings(&conflicts));
-    findings.sort_by(|a, b| (a.severity, &a.term, a.code).cmp(&(b.severity, &b.term, b.code)));
-    json!({
-        "portal": key,
-        "sources": c.members.iter().map(|(p, _)| label(p)).collect::<Vec<_>>(),
-        "invalidSources": invalid,
-        "terms": c.terms(),
-        "findings": findings,
-        "catalog": catalog,
-        "conflicts": conflicts,
-        "scores": c.scores(),
-    })
 }
 
 /// Run a scenario as a viewer who may not see the `hidden` portals. Those portals, and every
@@ -952,19 +479,8 @@ pub fn evaluate(s: &Scenario) -> Value {
 fn evaluate_one(s: &Scenario) -> Value {
     let order = tree_order(s);
     let built: BTreeMap<String, Built> = order.iter().map(|k| (k.clone(), build(s, k))).collect();
-    let portals: Map<String, Value> = order
-        .iter()
-        .map(|k| (k.clone(), portal_json(s, &built[k])))
-        .collect();
-    let views: Map<String, Value> = order
-        .iter()
-        .filter(|k| {
-            s.portals
-                .values()
-                .any(|p| p.parent.as_deref() == Some(k.as_str()))
-        })
-        .map(|k| (k.clone(), view(s, k, &built)))
-        .collect();
+    let places: BTreeMap<String, Place> = order.iter().map(|k| (k.clone(), place(s, k))).collect();
+    let composed = compose(&order, &places, &built);
     let teams: Map<String, Value> = s
         .teams
         .iter()
@@ -990,7 +506,7 @@ fn evaluate_one(s: &Scenario) -> Value {
         "story": s.story, "highlights": s.highlights, "capabilities": s.capabilities,
         "recognize": s.recognize, "grouping": s.grouping, "squads": s.squads,
         "references": s.references, "teams": teams, "teamOrder": s.teams.iter().map(|t| &t.id).collect::<Vec<_>>(),
-        "packages": packages, "order": order, "portals": portals, "views": views,
+        "packages": packages, "order": order, "portals": composed["portals"], "views": composed["views"],
     });
     let declared: BTreeSet<String> = built
         .values()

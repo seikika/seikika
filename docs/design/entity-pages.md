@@ -318,8 +318,27 @@ Steps 1 to 6 are built. Each later step lands as its own pull request on top of 
    without design-system), and the probe checks each level's reader task and that no page shows a
    block error.
    *Not built:* `freshness`, because the scenarios carry no clock; the `facets.<kind>` display key
-   (a facet lists the source's own fields by name); and `seikika report` for a parent portal, which
-   still writes the federated report without these keys. Version skew is deferred (appendix).
+   (a facet lists the source's own fields by name); and federation keys in a served portal's pages
+   (step 8). Version skew is deferred (appendix).
+
+8. **Federated pages in `seikika report --tree`.** A root portal with components composes its tree
+   with the same engine the scenarios run (`seikika_derive::compose::compose_view`, the root's view only) and
+   publishes `federated`: each listed entity's v2 keys once in `pages`, and, by source path and the
+   source's own id, the page index and the results of the scorecards that source runs. The report UI
+   lays each page over the entity it flattens from that source, so a component's entity shows its
+   term, every reporting portal with its package versions, the namespace cards, agreement and
+   findings. The CLI reads package versions from `{package: …}` includes and from included files
+   below a `seikika-package.yaml`. Restricted (`facet`) fields are removed before composing, as the
+   offline report removes them. Exit check: `tests/org_full_stack.rs` compares what each entity's
+   page says (term and meaning, reporting kinds, namespace versions, per-card agreement, findings,
+   reported fields) between `report --tree` and the in-memory harness for seven scenarios, including
+   twelve copies of a full-stack squad; `tests/component_tree.rs` checks that a component's
+   restricted field never reaches the parent's keys, and a tree 150 portals deep stays under the
+   publication size limit because pages are shared rather than repeated per source.
+   *Not built:* the served portal. `seikika serve` with `reportSources` has only its children's
+   published reports, not their manifests, so it cannot compose terms or package versions; a parent
+   page there shows each source's own keys. Composing from published reports would need every report
+   to carry its kind, extension and scorecard definitions.
 
 ## 8. Federation: pages for entities that many portals describe
 
