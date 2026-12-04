@@ -535,6 +535,8 @@ const contracts = {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links this scorecard twice, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/readiness"]').length === 1);
     const readiness = page.locator('#report-body a[href="#scorecard/readiness"]');
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
