@@ -12,8 +12,9 @@ proposal (D01M8Z2FXGPT86NTKBEAVKGYMW1).
 actionlint 1.7.12 reports the same four shellcheck notes before and after the patch (SC2129 ×2,
 SC2086 ×2 in the untouched `gh release create` step). The five dist 0.34.0 archive sums come from
 the release's `.sha256` files. CI's new step checks that every pinned dist download matches
-`cargo-dist-version`: it found v0.34.0 = v0.34.0 locally. The five-runner build is rehearsed in
-the pull request with a temporary `pr-run-mode = "upload"`.
+`cargo-dist-version`: it found v0.34.0 = v0.34.0 locally. The pull request rehearsed the
+five-runner build with a temporary `pr-run-mode = "upload"`, removed before merge: the pinned dist
+downloaded, passed its SHA-256 check and installed on all five runners.
 
 **Waivers.**
 - `crates/seikika-cli/tests/ratchet.rs` pins a waiver that holds, then lapses when its pinned
