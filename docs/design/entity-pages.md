@@ -38,6 +38,11 @@ Federation adds no tier and no operator work. In the nine federated examples the
 between zero and three lines. The rest comes from the packages whose owners define each part
 (§8).
 
+The `guide` template reads as a report card among the entity's peers
+(D01M90WK6MM7DHQVM0M2JER7VBE): About beside Facts, each fact drawn against the rest of its kind
+with its better direction and thresholds; a report card of scorecards grouped by who checks them;
+and the kind's members, weakest first, beside the page.
+
 The prototype showed all four tiers on one engine. Tier 1's single `template:` line switches between the three
 earlier designs (A guide, B improve, C map). Tier 3 is a page in the operator's own theme, with two new visual
 blocks. Three of its five panels are still built-in blocks.

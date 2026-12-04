@@ -13,7 +13,8 @@ kinds:
         - {field: linePercent, label: Line coverage, unit: "%"}
         - {field: testsPerKloc, label: Tests per 1k lines}
         - {field: maxComplexity, label: Highest complexity}
-        - unwraps
+        # The unwrap check is a ratio to code lines, so no threshold says which way is better.
+        - {field: unwraps, label: Unwraps, better: lower}
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
       questions:

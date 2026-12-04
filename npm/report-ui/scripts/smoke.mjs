@@ -323,9 +323,13 @@ try {
   const story = id => docsOrigin + "storybook/iframe.html?viewMode=story&id=" + id;
   // The meta-standards track moved to the operators' own index (D01M8WNGJV4QYBRY621KEVSM8DA), so jump to a work track.
   await page.goto(story("pages-seikika-for-seikika--scorecards"));
-  await page.getByRole("button", { name: "CI and supply chain", exact: true }).click();
-  await page.waitForFunction(() => document.activeElement?.textContent?.includes("CI and supply chain") &&
-    document.activeElement.tagName === "H3");
+  // The jump names whichever track has the most scorecards at none in the fixture, so read its name.
+  const debtJump = page.locator(".sc-debt").getByRole("button");
+  await debtJump.waitFor();
+  const debtTrack = (await debtJump.textContent()).trim();
+  await debtJump.click();
+  await page.waitForFunction(name => document.activeElement?.textContent?.includes(name) &&
+    document.activeElement.tagName === "H3", debtTrack);
   await page.goto(story("pages-seikika-for-seikika--scorecard"));
   const filterJump = page.getByRole("button", { name: /Filter entities/ });
   await filterJump.waitFor();

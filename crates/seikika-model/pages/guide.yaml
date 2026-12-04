@@ -6,6 +6,7 @@ description: One section per question, in the order a newcomer asks them.
 sections:
   - id: what
     question: What is it?
+    layout: halves
     blocks:
     - {about: {}}
     - {term-note: {}}

@@ -948,7 +948,8 @@
                     "properties": {
                       "field": {"$ref": "#/$defs/fieldName"},
                       "label": {"type": "string"},
-                      "unit": {"type": "string"}
+                      "unit": {"type": "string"},
+                      "better": {"enum": ["lower", "higher"]}
                     }
                   }
                 ]
@@ -1085,7 +1086,8 @@
                     "properties": {
                       "field": {"$ref": "#/$defs/displayField"},
                       "label": {"type": "string", "description": "The words readers see; defaults to the field name split into words."},
-                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."}
+                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."},
+                      "better": {"enum": ["lower", "higher"], "description": "Which way the value improves. Entity pages tint the peers it beats. Left out, it is inferred from scorecard checks that compare the field with a number."}
                     }
                   }
                 ]

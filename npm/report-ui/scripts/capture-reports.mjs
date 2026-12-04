@@ -8,6 +8,30 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+// The region around a heading, such as the section a block draws. A rule's heading sits in a
+// report card row, which may start folded.
+async function regionOf(page, heading, region) {
+  if (region === '.rule') await openRows(page);
+  const title = page.getByRole('heading', { name: heading, exact: true }).last();
+  await title.waitFor();
+  return (await title.evaluateHandle((node, selector) => node.closest(selector), region)).asElement();
+}
+
+async function openRows(page) {
+  await page.locator('.report-card').waitFor();
+  await page.evaluate(() => document.querySelectorAll('details.rc-row').forEach(row => { row.open = true; }));
+}
+
+// A report card row, opened, named by its scorecard or by one of its rules.
+async function scorecardRow(page, heading) {
+  await openRows(page);
+  const byRule = page.locator('details.rc-row').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+  const byName = page.locator('details.rc-row').filter({ has: page.locator('.rc-name b').getByText(heading, { exact: true }) });
+  const row = byName.or(byRule).first();
+  await row.waitFor();
+  return row.elementHandle();
+}
+
 export async function captureReports(section, captures) {
   const work = await mkdtemp(join(tmpdir(), 'report-captures-'));
   const server = createServer(async (_request, response) => {
@@ -25,11 +49,8 @@ export async function captureReports(section, captures) {
       execFileSync(process.env.SEIKIKA_BIN || join(root, 'target/debug/seikika'),
         ['report', portal, '--fixtures', '-o', 'html', '--out', join(work, 'report.html')], { cwd: root });
       await page.goto(`http://127.0.0.1:${server.address().port}/${slug}#entity/${encodeURIComponent(id)}`);
-      const title = page.getByRole('heading', { name: heading, exact: true }).last();
-      await title.waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const element = await title.evaluateHandle((node, selector) => node.closest(selector), region);
-      const target = element.asElement();
+      const target = region === '.rc-row' ? await scorecardRow(page, heading) : await regionOf(page, heading, region);
       if (!target) throw new Error(`Missing report region for ${slug}`);
       const path = join(root, 'npm/site/public', section, 'screens', slug + '.png');
       if (section === 'connectors' && slug === 'git-files') {
