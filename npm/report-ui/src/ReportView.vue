@@ -33,6 +33,9 @@ import { VIEW_COMPONENTS } from "./views";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 import EntityFacts from "./views/EntityFacts.vue";
 import EntityLevel from "./views/EntityLevel.vue";
+import KindRoster from "./views/KindRoster.vue";
+import { hasBothRoles } from "./lib/roles";
+import { kindRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
 import ScorecardIntro from "./views/ScorecardIntro.vue";
@@ -146,6 +149,8 @@ const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
   title: entity.value.title, service: service.value,
 } : undefined);
+// A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
+const rosterRole = computed(() => entity.value && hasBothRoles(props.data) && kindRole(entity.value.kind, props.data.kinds) === "meta" ? "meta" : undefined);
 const scoredBy = computed(() => {
   const id = entity.value?.id;
   return id ? Object.keys(props.data.scores).filter(name => props.data.scores[name][id]) : [];
@@ -153,7 +158,9 @@ const scoredBy = computed(() => {
 </script>
 
 <template>
-  <EntityPage v-if="entity" :entity="entity" heading="h2" class="view report-entity"
+  <div v-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec }">
+  <KindRoster v-if="pageSpec" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :id="entity.id" :role="rosterRole" />
+  <EntityPage :entity="entity" heading="h2" class="view report-entity"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
     <template #breadcrumbs><EntityCrumbs :data="data" :summary="summary" :id="entity.id" /></template>
     <template #meta>
@@ -165,7 +172,7 @@ const scoredBy = computed(() => {
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
     </template>
-    <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" /></template>
+    <template #header-actions><EntityLevel :data="data" :summary="summary" :id="entity.id" :compact="Boolean(pageSpec)" /></template>
     <div v-if="pageSpec && blockContext" ref="facts" class="entity-body">
       <template v-if="pageExtension">
         <slot name="entity-tools" :id="entity.id" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" />
@@ -197,6 +204,7 @@ const scoredBy = computed(() => {
       </template>
     </CatalogLayout>
   </EntityPage>
+  </div>
   <div v-else-if="cardName" class="view split">
     <section><ScorecardSidebar :key="scorecardKey" :data="data" :summary="summary" :active="cardName" /></section>
     <section :class="detailClass">

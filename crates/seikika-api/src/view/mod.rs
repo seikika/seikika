@@ -191,7 +191,9 @@ fn display_facts(m: &Manifest, kind: Option<&Kind>, fields: &Map<String, Value>)
         .iter()
         .map(|f| match f {
             DisplayFact::Field(field) => json!({"field": field, "value": field_value(fields, field)}),
-            DisplayFact::Labelled { field, label, unit } => {
+            DisplayFact::Labelled {
+                field, label, unit, ..
+            } => {
                 json!({"field": field, "label": label, "unit": unit, "value": field_value(fields, field)})
             }
         })

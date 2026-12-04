@@ -455,6 +455,10 @@ pub enum DisplayFact {
         label: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         unit: Option<String>,
+        /// Which way the value improves, `lower` or `higher`, as comparative rules say it. Left
+        /// out, readers infer it from scorecard checks that compare the field with a number.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        better: Option<String>,
     },
 }
 

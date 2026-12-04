@@ -15,6 +15,8 @@ export interface ShownField {
   description?: string;
   /** Whether the kind's display lists it among the facts that matter most. */
   featured: boolean;
+  /** Which way the value improves, when the kind's display says so. */
+  better?: "lower" | "higher";
 }
 
 /** A kind's display, resolved against its fields: the summary field, featured facts and grid grouping. */
@@ -77,7 +79,7 @@ export function kindDisplay(D: CatalogReport, kind: string): KindDisplay {
   const facts = (def?.display?.facts ?? []).flatMap(fact => {
     const name = typeof fact === "string" ? fact : fact.field;
     if (!names.has(name)) return [];
-    return [typeof fact === "string" ? shown(name, true) : shown(name, true, fact.label ?? undefined, fact.unit ?? undefined)];
+    return [typeof fact === "string" ? shown(name, true) : { ...shown(name, true, fact.label ?? undefined, fact.unit ?? undefined), ...(fact.better ? { better: fact.better } : {}) }];
   });
   // Without display facts the core names the fields the kind's scorecards read; failing that (or in
   // a report from before it did), a kind with no display features its first four numeric or yes/no fields.

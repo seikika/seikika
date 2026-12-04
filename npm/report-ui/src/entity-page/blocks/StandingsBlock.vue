@@ -6,7 +6,7 @@
  */
 import { computed } from "vue";
 import { title } from "../../lib/rings";
-import EntityScores from "../../views/EntityScores.vue";
+import ReportCard from "../../views/ReportCard.vue";
 import type { BlockContext } from "../types";
 
 const props = defineProps<{ ctx: BlockContext; params: Record<string, unknown> }>();
@@ -18,7 +18,7 @@ const disagreeing = computed(() => measured.value.filter(r => !r.agreement));
 </script>
 
 <template>
-  <EntityScores :data="ctx.data" :summary="ctx.summary" :id="ctx.id" />
+  <ReportCard :data="ctx.data" :summary="ctx.summary" :id="ctx.id" />
   <div v-if="measured.length" class="entity-agreement">
     <p v-if="agreeing.length">
       <template v-if="!disagreeing.length">Every source that measures it gives the same level.</template>
