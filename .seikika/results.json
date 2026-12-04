@@ -5373,6 +5373,18 @@
       "doc:docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JBZYCJTWTDF6KFTVT5YPK.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5578,6 +5590,9 @@
         "level": "silver"
       },
       "doc:docs/design/report-ux.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/reserved-kinds.md": {
         "level": "silver"
       },
       "doc:docs/design/results-spec.md": {
