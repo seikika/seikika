@@ -81,7 +81,8 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Go connector SDK | In `extensions/connectors/go`, run `gofmt -l . ../tests/sources/catalog.go`, `go vet ./...`, `go vet ../tests/sources/catalog.go` and `go test ./...`. | The Go job requires a clean format check. The cross-language behavior suite is documented in [connector verification](../../extensions/connectors/verification.md). |
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
 | Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `pnpm check`, `pnpm build` |
-| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `pnpm check:browser-waits` |
 | Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `seikika test .seikika`; [run the ratchet locally](../../.seikika/README.md#run-it) |
 
 Each row is recorded with its result in [research-log.md](../research-log.md) when a milestone

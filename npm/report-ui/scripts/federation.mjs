@@ -5,6 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { waitForCount } from "./browser-wait.mjs";
 
 const binary = process.env.SEIKIKA_BIN;
 assert(binary, "Set SEIKIKA_BIN to the built CLI");
@@ -164,7 +165,7 @@ try {
     assert.equal(await groups.count(), 3);
     await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("combobox", { name: "Catalog source" }).selectOption({ label: "Child-defined · alpha portal" });
-    assert.equal(await cards.count(), 1);
+    await waitForCount(cards, 1);
     assert.match(new URL(page.url()).hash, /[?&]source=/);
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();

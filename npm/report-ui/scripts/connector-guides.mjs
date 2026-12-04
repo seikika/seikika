@@ -24,6 +24,8 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
     const cardUses = await card.getByRole('list', { name: 'Use cases' }).getByRole('listitem').allTextContents();
     assert(new Set(cardUses).size >= 2, `${route} must list distinct uses in the directory`);
     await card.press('Enter');
+    // The directory's cards also list use cases, so wait for the guide itself to load.
+    await page.waitForURL(url => url.pathname === route);
     const content = page.locator('.sl-markdown-content');
     const uses = content.getByRole('list', { name: 'Use cases' }).getByRole('listitem');
     assert.deepEqual(await uses.getByRole('heading').allTextContents(), cardUses);
@@ -41,7 +43,7 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
     await content.getByRole('heading', { name: 'Compatibility' }).waitFor();
     assert(await content.locator('a[href^="https://"]').count() > 0);
     await content.locator(`a[href="${route}reference/"]`).first().press('Enter');
-    assert.equal(new URL(page.url()).pathname, route + 'reference/');
+    await page.waitForURL(url => url.pathname === route + 'reference/');
     assert(await content.locator('table tbody tr').count() > 0);
     await content.locator(`a[href="${route}example/"]`).first().press('Enter');
     assert.equal(new URL(page.url()).pathname, route + 'example/');
