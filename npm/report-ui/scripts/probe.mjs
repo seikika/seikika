@@ -21,7 +21,43 @@ const opt = (name) => {
 const dir = resolve(argv.find((a, i) => !a.startsWith("--") && !(i && argv[i - 1].startsWith("--"))) || "storybook-static");
 const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
+/** Each journey question has its section, in the template's order; `collapsed` ones fold. */
+const journey = (order, folded = []) => async (page) => {
+  await page.locator("[data-section]").first().waitFor();
+  const sections = await page.locator("[data-section]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.section, folded: node.tagName === "DETAILS" })));
+  const ids = sections.map(s => s.id);
+  assert.deepEqual(ids.filter(id => order.includes(id)), order, `journey sections in order: ${ids.join(", ")}`);
+  assert.deepEqual(sections.filter(s => s.folded).map(s => s.id), folded, "collapsed sections fold");
+};
 const contracts = {
+  "pages-seikika-for-seikika--entity": async (page) => {
+    await journey(["what", "good", "better", "hotspots", "relate", "code"], [])(page);
+    // A tier 2 table: values the core evaluated, each function linked to its line.
+    const table = page.locator('[data-section="hotspots"] table');
+    await table.waitFor();
+    const link = table.locator("tbody a").first();
+    assert.match(await link.getAttribute("href") ?? "", /^https:\/\/github\.com\/seikika\/seikika\/blob\/main\/crates\/seikika-cli\/.+#L\d+$/);
+  },
+  "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
+  "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),
+  // The ejected page: the extension's shadow root holds one native slot per section, in the
+  // page's order, and each section the host drew is assigned to the slot of its own id.
+  "pages-seikika-for-seikika--entity-ejected": async (page) => {
+    const host = page.locator('[data-catalog-extension="story/crate-page"]');
+    await host.waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-catalog-extension="story/crate-page"]')?.shadowRoot?.querySelector("slot"));
+    const placed = await host.evaluate(node => {
+      const slots = [...node.shadowRoot.querySelectorAll("slot")];
+      return {
+        slots: slots.map(slot => slot.name),
+        assigned: slots.flatMap(slot => slot.assignedElements().map(el => [slot.name, el.dataset.section])),
+      };
+    });
+    assert.deepEqual(placed.slots, ["what", "good", "better", "hotspots", "relate", "code", "act", "fields"], "one slot per section, in order");
+    assert.ok(placed.assigned.length >= 5, `sections are slotted: ${JSON.stringify(placed.assigned)}`);
+    for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
+  },
   "start-here--review-map": async (page) => {
     const journeys = page.getByRole("navigation", { name: "Review journeys" });
     const assessment = journeys.getByRole("link", { name: /Examine an assessment/ });

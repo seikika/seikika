@@ -1,0 +1,381 @@
+//! Page specs: the sections and blocks an entity page shows (entity-pages.md §4).
+//!
+//! Templates are written in the same YAML operators write and ship with Seikika. The report
+//! carries them as `pageTemplates`, so every reader lays out the page the same way.
+
+use crate::manifest::Kind;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
+/// The templates that ship with Seikika, by name, as YAML.
+const TEMPLATES: &[(&str, &str)] = &[
+    ("guide", include_str!("../pages/guide.yaml")),
+    ("improve", include_str!("../pages/improve.yaml")),
+    ("map", include_str!("../pages/map.yaml")),
+];
+
+/// The blocks the built-in pages use. A page spec may name only these, or an extension block
+/// (a name containing `/`).
+pub const BLOCKS: &[&str] = &[
+    "about",
+    "facts",
+    "standings",
+    "next-steps",
+    "relations",
+    "context",
+    "location",
+    "actions",
+    "fields",
+    "table",
+    "note",
+];
+
+/// The template every kind uses until its display chooses another.
+pub const DEFAULT_TEMPLATE: &str = "guide";
+
+/// Every template, parsed.
+pub fn templates() -> Map<String, Value> {
+    TEMPLATES
+        .iter()
+        .map(|(name, yaml)| {
+            let spec: Value =
+                serde_norway::from_str(yaml).expect("built-in page templates are valid YAML");
+            ((*name).to_owned(), spec)
+        })
+        .collect()
+}
+
+/// The block names a page spec uses, in order.
+pub fn block_names(spec: &Value) -> Vec<String> {
+    spec["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|s| s["blocks"].as_array().into_iter().flatten())
+        .filter_map(|b| b.as_object()?.keys().next().cloned())
+        .collect()
+}
+
+/// Per section id, each `(key, page entry)` that set part of it; an empty key set the whole section.
+type Origins = BTreeMap<String, Vec<(String, String)>>;
+
+/// Apply a tier 2 `page` to a template's sections. An entry whose `id` exists replaces the keys it
+/// sets; a new `id` goes `after:` the named section, or last; `remove: true` drops the section.
+/// Returns, per section id, which `page` entry set it (`page/sections/N`) or each key (`…/key`).
+fn patch(mut sections: Vec<Value>, page: &Value) -> (Vec<Value>, Origins, Vec<(String, String)>) {
+    let mut origins = Origins::new();
+    let mut removed = Vec::new();
+    for (pi, entry) in page["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Some(id) = entry["id"].as_str() else {
+            continue;
+        };
+        let from = format!("page/sections/{pi}");
+        let at = sections.iter().position(|s| s["id"] == id);
+        if entry["remove"] == true {
+            if let Some(i) = at {
+                sections.remove(i);
+                origins.remove(id);
+                removed.push((id.to_owned(), format!("{from}/remove")));
+            }
+            continue;
+        }
+        let mut fresh = entry.clone();
+        if let Some(o) = fresh.as_object_mut() {
+            o.remove("after");
+            o.remove("remove");
+        }
+        match at {
+            Some(i) => {
+                for (key, value) in fresh.as_object().into_iter().flatten() {
+                    if key == "id" {
+                        continue;
+                    }
+                    sections[i][key] = value.clone();
+                    origins
+                        .entry(id.to_owned())
+                        .or_default()
+                        .push((key.clone(), format!("{from}/{key}")));
+                }
+            }
+            None => {
+                let after = entry["after"]
+                    .as_str()
+                    .and_then(|a| sections.iter().position(|s| s["id"] == a));
+                let i = after.map_or(sections.len(), |a| a + 1);
+                sections.insert(i, fresh);
+                origins
+                    .entry(id.to_owned())
+                    .or_default()
+                    .push((String::new(), from));
+            }
+        }
+    }
+    (sections, origins, removed)
+}
+
+/// Whether a block's parameters hold an expression the core evaluates.
+pub fn is_dynamic(name: &str, params: &Value) -> bool {
+    name == "table" || params.get("when").is_some() || has_template(params)
+}
+
+fn has_template(v: &Value) -> bool {
+    match v {
+        Value::String(s) => s.contains("${"),
+        Value::Array(a) => a.iter().any(has_template),
+        Value::Object(o) => o.values().any(has_template),
+        _ => false,
+    }
+}
+
+/// The blocks of a page whose parameters hold expressions, as (`section/index`, name, params).
+pub fn dynamic_blocks(page: &Value) -> Vec<(String, String, Value)> {
+    let mut out = Vec::new();
+    for s in page["sections"].as_array().into_iter().flatten() {
+        let id = s["id"].as_str().unwrap_or_default();
+        for (i, b) in s["blocks"].as_array().into_iter().flatten().enumerate() {
+            let Some((name, params)) = b.as_object().and_then(|b| b.iter().next()) else {
+                continue;
+            };
+            if is_dynamic(name, params) {
+                out.push((format!("{id}/{i}"), name.clone(), params.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// The expressions in one block's parameters, with the pointer each sits at inside the params,
+/// for validation: `when`, `${…}` templates, and the table's `rows`, `filter`, `sort` and columns.
+pub fn expressions(name: &str, params: &Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if let Some(w) = params["when"].as_str() {
+        out.push(("when".to_owned(), w.to_owned()));
+    }
+    if name == "table" {
+        for key in ["rows", "filter", "sort"] {
+            if let Some(e) = params[key].as_str() {
+                out.push((key.to_owned(), e.to_owned()));
+            }
+        }
+        for (ci, c) in params["columns"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            for key in ["value", "link"] {
+                if let Some(e) = c[key].as_str() {
+                    out.push((format!("columns/{ci}/{key}"), e.to_owned()));
+                }
+            }
+        }
+        return out;
+    }
+    text_expressions(params, String::new(), &mut out);
+    out
+}
+
+fn text_expressions(v: &Value, at: String, out: &mut Vec<(String, String)>) {
+    match v {
+        Value::String(s) => {
+            for e in split(s).into_iter().filter_map(|p| p.err()) {
+                out.push((at.clone(), e.to_owned()));
+            }
+        }
+        Value::Array(a) => a
+            .iter()
+            .enumerate()
+            .for_each(|(i, x)| text_expressions(x, format!("{at}/{i}"), out)),
+        Value::Object(o) => o
+            .iter()
+            .filter(|(k, _)| k.as_str() != "when")
+            .for_each(|(k, x)| text_expressions(x, format!("{at}/{k}"), out)),
+        _ => {}
+    }
+}
+
+/// A text split into literal parts (`Ok`) and `${…}` expressions (`Err`). Braces inside an
+/// expression nest, and quoted strings may hold any brace.
+pub fn split(text: &str) -> Vec<Result<&str, &str>> {
+    let mut parts = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("${") {
+        let body = &rest[start + 2..];
+        let Some(end) = closing(body) else { break };
+        if start > 0 {
+            parts.push(Ok(&rest[..start]));
+        }
+        parts.push(Err(body[..end].trim()));
+        rest = &body[end + 1..];
+    }
+    if !rest.is_empty() {
+        parts.push(Ok(rest));
+    }
+    parts
+}
+
+fn closing(body: &str) -> Option<usize> {
+    let (mut depth, mut quote) = (0usize, None::<char>);
+    let mut chars = body.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match (quote, c) {
+            (Some(_), '\\') => {
+                chars.next();
+            }
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '{') => depth += 1,
+            (None, '}') if depth == 0 => return Some(i),
+            (None, '}') => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The section ids a page spec has, in order.
+pub fn section_ids(spec: &Value) -> Vec<String> {
+    spec["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| Some(s["id"].as_str()?.to_owned()))
+        .collect()
+}
+
+/// A kind's page with its display keys applied, and which key set each part.
+#[derive(Debug, Clone)]
+pub struct Resolved {
+    /// The page spec readers lay out: `template` and `sections`, each block with its parameters.
+    pub page: Value,
+    /// For each JSON pointer into `page` that a display key set, the key's pointer inside the
+    /// kind's `display` (`questions/what`). Everything else comes from the template.
+    pub set_by: BTreeMap<String, String>,
+    /// Sections the kind hides, with the `hide` entry that hid each.
+    pub hidden: Vec<(String, String)>,
+}
+
+/// Apply a kind's light display keys to its template: `questions` reword sections, `hide` drops
+/// them, `about` and `relations` become the parameters of the blocks that show them. An unknown
+/// template falls back to the default (`seikika validate` rejects it).
+pub fn resolve(kind: &Kind) -> Resolved {
+    let display = kind.display.clone().unwrap_or_default();
+    let mut templates = templates();
+    let chosen = display
+        .template
+        .clone()
+        .filter(|t| templates.contains_key(t))
+        .unwrap_or_else(|| DEFAULT_TEMPLATE.to_owned());
+    let page = display.page.clone().unwrap_or(Value::Null);
+    let chosen = page["extends"]
+        .as_str()
+        .filter(|t| templates.contains_key(*t))
+        .map_or(chosen, str::to_owned);
+    let spec = templates.remove(&chosen).unwrap_or(Value::Null);
+    let mut set_by = BTreeMap::new();
+    if page["extends"].is_string() {
+        set_by.insert("/template".to_owned(), "page/extends".to_owned());
+    } else if display.template.is_some() {
+        set_by.insert("/template".to_owned(), "template".to_owned());
+    }
+    let base = spec["sections"].as_array().cloned().unwrap_or_default();
+    let (patched, origins, mut hidden) = patch(base, &page);
+    let mut sections = Vec::new();
+    for section in &patched {
+        let id = section["id"].as_str().unwrap_or_default();
+        if let Some(i) = display.hide.iter().position(|h| h == id) {
+            hidden.push((id.to_owned(), format!("hide/{i}")));
+            continue;
+        }
+        let at = format!("/sections/{}", sections.len());
+        for (key, from) in origins.get(id).into_iter().flatten() {
+            let ptr = if key.is_empty() {
+                at.clone()
+            } else {
+                format!("{at}/{key}")
+            };
+            set_by.insert(ptr, from.clone());
+        }
+        let mut section = section.clone();
+        if let Some(q) = display.questions.get(id) {
+            section["question"] = json!(q);
+            set_by.insert(format!("{at}/question"), format!("questions/{id}"));
+        }
+        for (bi, block) in section["blocks"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let Some((name, params)) = block.as_object_mut().and_then(|b| b.iter_mut().next())
+            else {
+                continue;
+            };
+            let set = match name.as_str() {
+                "about" => display.about.as_ref().map(|a| ("about", json!(a))),
+                "relations" if !display.relations.is_empty() => {
+                    Some(("relations", json!({"labels": display.relations})))
+                }
+                _ => None,
+            };
+            if let Some((key, value)) = set {
+                if let (Some(p), Some(v)) = (params.as_object_mut(), value.as_object()) {
+                    for (k, v) in v {
+                        p.entry(k.clone()).or_insert_with(|| v.clone());
+                    }
+                }
+                set_by.insert(format!("{at}/blocks/{bi}/{name}"), key.to_owned());
+            }
+        }
+        sections.push(section);
+    }
+    Resolved {
+        page: json!({"template": chosen, "sections": sections}),
+        set_by,
+        hidden,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn templates_parse_and_use_known_blocks() {
+        let all = templates();
+        assert!(all.contains_key(DEFAULT_TEMPLATE));
+        for (name, spec) in &all {
+            let blocks = block_names(spec);
+            assert!(!blocks.is_empty(), "{name} has no blocks");
+            for b in blocks {
+                assert!(
+                    BLOCKS.contains(&b.as_str()),
+                    "{name} uses unknown block {b}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn templates_match_the_page_schema() {
+        use crate::schema;
+        for (name, spec) in templates() {
+            assert_eq!(
+                schema::errors(schema::page_spec(), &spec),
+                Vec::<(String, String)>::new(),
+                "{name}"
+            );
+        }
+        let bad = serde_json::json!({"sections": [{"id": "x", "blocks": [{"a": {}, "b": {}}]}]});
+        assert!(
+            !schema::page_spec().is_valid(&bad),
+            "a block is a one-key map"
+        );
+    }
+}

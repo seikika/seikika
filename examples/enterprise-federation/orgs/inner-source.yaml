@@ -96,6 +96,9 @@ packages:
           - name: owners-are-teams
             level: bronze
             check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+            fix: >-
+              List only @acme/ team handles in the repository's CODEOWNERS file,
+              replacing any personal accounts.
   payments-standards:
     owner: payments
     version: 1.0.0
@@ -108,6 +111,9 @@ packages:
           - name: owners-are-teams
             level: bronze
             check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+            fix: >-
+              List only @acme/ team handles in the repository's CODEOWNERS file,
+              replacing any personal accounts.
   company-standards:
     owner: company
     version: 1.0.0
@@ -120,9 +126,15 @@ packages:
           - name: owners-are-teams
             level: bronze
             check: has(entity.owners) && entity.owners.all(o, o.startsWith('@acme/'))
+            fix: >-
+              List only @acme/ team handles in the repository's CODEOWNERS file,
+              replacing any personal accounts.
           - name: two-owners
             level: silver
             check: has(entity.owners) && entity.owners.size() >= 2
+            fix: >-
+              Add a second team handle to the service's entry in the repository's
+              CODEOWNERS file.
 world:
   gitlab/project:
     - {path: pay/checkout, team: checkout}

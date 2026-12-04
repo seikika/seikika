@@ -1359,3 +1359,159 @@ The review also corrected four descriptions:
 - RaftScope shows elections and log replication, not membership changes.
 
 The simulator's outline styles are now described with their ✓, ✗ and ⌀ marks, not by colour alone. All of these are fixed.
+
+## Entity view model in the core (2026-12-03)
+
+D01M8YT5VTWYKZC6QMYJVC8XTW3, [entity-pages.md](./design/entity-pages.md) §7 step 1. The design was
+prototyped first on the real `crate:seikika-api` snapshot (four tiers on one engine) and on nine
+federated pages from the `seikika-org` scenarios (acquisition, version-skew, monorepo-components,
+functional); §8.3 lists what that pressure test found.
+
+**What was built.** `crates/seikika-api/src/view/`: owner, location and the next step per scorecard
+(the report UI's `nextStep` rule, ported and unit-tested: unrun checks first, then failing rules at or
+below the next level; `waived` passes, `skipped` and `unknown` never block).
+`GET /v1/entities/{id}/view` and the MCP `entity_view` tool serve the whole view, built from the
+caller-shaped entity and scores; the report embeds compact facts as `views`. The contract is
+`entity-view.schema.json`, compiled into the binary. Child reports' `views` are validated before
+they are merged, and a location is only ever an `http(s)` address.
+
+**Measured on Seikika for Seikika.** 2,610 entities get view facts. The report grows from 503 KB to
+533 KB gzipped (5.9%; 11.7% uncompressed). Owner, location and next steps cost about the same each.
+`crate:seikika-api` now shows *Owner group:maintainers (portal owner)* and a *Source* link from the
+new `repository` policy. GitHub Actions no longer show their publisher (`Swatinem`) as owner.
+
+| Check | Result |
+|---|---|
+| `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | Pass |
+| `cargo test --workspace --no-fail-fast` | Pass, skipping `confine::a_confined_connector_cannot_read_a_sibling`, which can't hold as root (this container) |
+| `pnpm build`, `pnpm check:coupling`, report-ui `vue-tsc` | Pass |
+| `seikika validate examples/reference-portal`, `seikika validate .seikika`, `seikika test .seikika` | Pass; 199 passed |
+| `node npm/report-ui/scripts/federation-parity.mjs` | Pass (needs the CI tools on `PATH`; without `scorecard` the OpenSSF connector fails) |
+| `scripts/security-smoke.py` | Pass |
+| Ratchet `seikika report .seikika … --baseline .seikika/results.json` | No regressions; baseline updated |
+| Schema: a view and its facts accepted, an unknown `next.state` rejected | Pass (`views_match_the_published_schema`) |
+
+## Entity pages from the guide template (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 2. The entity body is now laid out from the
+core's `guide` page spec: *What is it?*, *How good is it?*, *How do I get it to good?*, *How does it
+relate to the rest?*, *Where does it live?*, *What can I do with it?*, *Every field*.
+
+**On Seikika for Seikika.** `crate:seikika-api` shows six sections (no actions target it). *How do I
+get it to good?* lists *Rust crates: run Clippy clean, Tests pass and report again* first, then
+*Crates, reviewed by agents · bronze needs: No open findings* with its fix text, from the core's
+`views`. `action:Swatinem/rust-cache` drops the next-steps section (nothing blocks it) and says
+under *Where does it live?* that no source reports a location and what would link it. No block
+raised an error on either page.
+
+`npm/report-ui/fixtures/s4s.json` was regenerated with the command in `scripts/fixtures.sh`, so the
+Storybook probe renders the guide layout. `scripts/assessment-fixture.mjs` fails on the current
+report (an assessment id with no entity), so `s4s-assessments.json` was left as it was.
+
+## Light display keys (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 3, §4.1. A kind's display now takes `template`,
+`about`, `relations`, `questions` and `hide`. The core applies them to the template
+(`seikika_model::page::resolve`); the report carries the result as the kind's `page` when a key changes
+it, and `GET /v1/entities/{id}/view` always does.
+
+**Fixtures.** Each key has a valid case in `crates/seikika-model/tests/display_keys.rs` and an
+invalid one in `crates/seikika-model/tests/failing/display-*.yaml` (six files: inbound and outbound
+relations are separate). The resolved page passes the page-spec schema.
+
+**On Seikika for Seikika.** The Crate kind rewords two questions and labels four relations, including
+the inbound `^assessesCrate` from the model's Assessment kind. `seikika display show Crate --resolved
+--portal .seikika` marks each of those lines with `standards/crates.yaml#/kinds/0/display/…` and leaves
+the template's lines bare. The `crate:seikika-model` page shows *What does this crate do?* and *What
+does it build on, and what uses it?*, with edges reading *Used by ← crate:seikika-api* and *Mentioned in
+← doc:…*; no block raised an error.
+
+**Found while wiring it up.** The docs capture listed the CLI's nested command groups by hand, so the
+new `display show` skill did not count towards `cli-skill` until `display` was added to the capture in
+`.seikika/seikika.yaml`.
+
+## Page specs and display expressions (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 4. A kind's `display.page` now patches a
+template's sections by id, and the `table` and `note` blocks read CEL display expressions over
+`entity`, `view` and `row`, with `num`, `source` and `standing`. The `improve` and `map` templates
+ship as YAML next to `guide`.
+
+**Fixtures.** `crates/seikika-model/tests/display_keys.rs` resolves a page that adds, moves and
+removes sections and checks the origin each change records. Twelve invalid cases in the model
+crate's misconfigured-manifest corpus cover an unknown template, `after` target, removed section and
+block, a block with two keys, a CEL syntax error, an unknown variable, `row` outside a table, an
+undeclared field (in a page and in a tier 1 `about`), a table missing its parts and a literal `when`.
+`crates/seikika-api/src/view/expressions.rs` tests a table's filter, sort, limit and links, a `when`
+that hides, and an error kept to its block. `crates/seikika-cli/tests/display.rs` previews a
+Repository with a new section as JSON, Markdown and HTML.
+
+**On Seikika for Seikika.** The Crate kind adds *Where is the code hardest to change?* after
+*How do I get it to good?*. `seikika display preview Crate --entity crate:seikika-derive --portal
+.seikika --fixtures` printed that section with five functions, most complex first, and
+`Pipeline::run` linked to `crates/seikika-derive/src/lib.rs#L185`. The live report evaluated
+it for all 21 crates with no block errors. The Storybook probe passed the guide, improve and map
+stories at both widths in light and dark, after one fix: `main-side` now stacks below 720 px,
+because the map template's standings column was squeezed on phones.
+
+**Found while wiring it up.** The ratchet flagged the first Markdown renderer and the page validator
+as too long and too complex for `maintainer-crate`. Both are now one small function per block or
+check. The local review found that a `sort` mixing numbers and text could make Rust's `sort_by`
+panic (the order was not total), that `row` passed validation outside a table, that `when: false`
+was ignored, and that the report's `view` variable lacked keys REST and MCP had. Each is fixed and
+covered by a test or an invalid case.
+
+## Extension contract v2 and display eject (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 5 (D01M8YZ0QK5J44R9626NKAWVWNG). Version 2 of
+the catalog extension contract adds a `block`, which a page spec places by its namespaced id, and a
+`page`, which arranges a kind's sections through one native slot each while the host still draws
+them. `seikika display eject KIND` prints the resolved page as a Vue component with those slots.
+
+**Example, run in a built report.** `examples/catalog-ui-extensions/check.sh` passed. Its
+GitHubApp fixture places `example/permission-list` (React) in a new *permissions* section, with a
+`text` of `${entity.slug} asks for these permissions.`, and registers `example/app-page` (Vue), which
+puts the sections in two columns. `catalog-extensions.mjs` opened `githubapp:renovate` and found the
+block's evaluated text and its five permissions, each section in the slot of its own id, and no
+section left unplaced. The registry tests cover a v2 block and page, and a page and a v1 layout on
+one kind, which drop each other.
+
+**Ejected page.** `seikika display eject Crate --portal .seikika` printed eight slots, from *what*
+to *fields*. The output is committed as the `EntityEjected` story; a CLI test keeps the file equal
+to what `eject` prints, and the Storybook probe found each of the crate's sections assigned to its
+own slot, in order, at both widths in light and dark. Another CLI test ejects a Repository page with
+a section added by `after` and one hidden, and checks the slots follow the resolved page.
+
+**Text form.** `display preview -o md` and MCP `entity_view` print an extension block's `text`
+parameter, evaluated by the core, in the block's place. A block without one appears as a
+placeholder that names it.
+
+**Found while wiring it up.** The example check failed before any v2 code ran: since the guide
+template branch, the entity view read the registry through a helper that asks for the lazy module,
+so a catalog listing loaded the detail components. CI does not run that check. The view now reads
+the registry without asking, and the fix was merged forward from the guide template branch.
+
+## Fix text on every example scorecard rule (2026-12-03)
+
+Every scorecard rule in the example federations now says how to fix it. Rules must have fix text, because an entity page can't say how to improve without it. `meta-rule`'s `explains-fix` (at least five words naming what to change and where) enforces this for portals that include meta-scoring, and Seikika for Seikika has no failures. The examples had no such check, and 66 of their rules had no `fix`:
+- 64 rules in 16 scenarios under [`examples/enterprise-federation/orgs/`](../examples/enterprise-federation/orgs/);
+- 2 rules in [`examples/federated-storage/shared/catalog.yaml`](../examples/federated-storage/shared/catalog.yaml).
+
+Each fix names the change and where it is made, in the scenario's own terms: the pipeline, repository, registry or GRC tool the rule's facts come from. The same rule copied across package versions keeps identical text, as in `inner-source`, `matrix` and `version-skew`. Checks, levels and names are unchanged. Parsing every file before and after and removing `fix` gives identical documents. Sixteen flow-style rules became block style, which is how Yamark lays out a mapping wider than 80 columns.
+
+[`crates/seikika-org/tests/rule_fixes.rs`](../crates/seikika-org/tests/rule_fixes.rs) keeps it that way. It counts words the way `explains-fix` does, and has two checks:
+- Every scenario is read with `Scenario::parse`, and the test checks the scorecards in each package's and each portal's manifest.
+- Each federated-storage portal is loaded with `seikika_model::load::load`, which merges its includes. The test then checks the merged scorecards.
+
+A failure names the scenario or portal, the package or portal, the scorecard, the rule and its word count. On the old `functional.yaml` and `shared/catalog.yaml` both tests failed and named every rule without a fix. The scenario summaries in `expected/` don't carry rule text, so none changed.
+
+| Check | Result |
+|---|---|
+| `cargo test -p seikika-org` | Pass (37 tests, including the 3 new ones and `every_scenario_holds` against the unchanged `expected/`) |
+| `cargo clippy -p seikika-org --all-targets -- -D warnings`, `cargo fmt -p seikika-org --check` | Pass |
+| `cargo test -p seikika-cli --test org_full_stack` | Pass (8 tests) |
+| `seikika validate` on each `examples/federated-storage` portal | Pass, 0 errors |
+| `yamark format --check` on the 17 touched files and on every tracked YAML file | Pass |
+| `scripts/check-generated.sh` | Blocked: the STANDARD.md step stops on `maintainer-openssf`, because `scorecard` isn't installed here, and `shellcheck`, `actionlint`, `osv-scanner` and `shfmt` are missing too. Its other steps were run by hand and pass: the maintained-Python roster, the four compiled skills, the CLI reference fingerprint and YAML formatting |
+| Ratchet with the missing tools' connectors skipped (`--skip runner,github-actions,maintainer-openssf,maintainer-shell`) | No regressions. The only changes are unknown `actionlint-clean` outcomes and the skipped OpenSSF checks |
+| `scripts/federation-storage-acceptance.py` | Not run: it needs OpenFGA and a PostgreSQL 16 server, and neither is in this container. CI doesn't run it |

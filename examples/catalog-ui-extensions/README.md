@@ -8,6 +8,15 @@ Use this authoring kit to change how an entity owner reads a catalog field or an
 | Svelte | `nextReviewAt` | Repository | Both scenarios |
 | Vue | `observedAt` | User | Both scenarios |
 
+Version 2 of the contract adds two more, both on GitHubApp:
+
+| Framework | Block placed from YAML | Page |
+| --- | --- | --- |
+| React | `example/permission-list`: the app's permissions, in a *What may this app do?* section the fixture's page spec adds | |
+| Vue | | `example/app-page`: the host's sections in two columns |
+
+The page renders one native slot per section of the kind's page, and the host draws each section into its slot, so the YAML page still decides what each section shows. The block's `text` parameter is a `${…}` template the core evaluates, so MCP's Markdown reads the same sentence. `seikika display eject GitHubApp` writes a starting page like this one.
+
 The selectors are operator choices. Change the kind on a layout declaration to use that implementation for a different kind. Only one layout can occupy a given kind. All three fields are shown together on Payments API. The example requires JavaScript in the browser.
 
 ## Run the working example

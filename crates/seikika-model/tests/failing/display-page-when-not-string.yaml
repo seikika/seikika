@@ -1,0 +1,8 @@
+why: >-
+  `when: false` is a YAML boolean, not an expression, so the block would
+  always show. Quote the expression, or remove the block.
+patch:
+  /kinds/0/display:
+    page:
+      sections: [{id: what, blocks: [{note: {when: false, text: Hidden}}]}]
+expect: [xref.display /kinds/0/display/page/sections/0/blocks/0/note/when]

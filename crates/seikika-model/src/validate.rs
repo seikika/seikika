@@ -193,6 +193,302 @@ impl Checker {
         }
     }
 
+    /// A kind's page keys name a template that ships, its sections, and the kind's relations.
+    fn page_keys(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let at = |key: &str| format!("/kinds/{ki}/display/{key}");
+        let templates = crate::page::templates();
+        let name = d
+            .template
+            .as_deref()
+            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+        let Some(spec) = templates.get(name) else {
+            let known: Vec<&str> = templates.keys().map(String::as_str).collect();
+            self.push(
+                "xref.display",
+                at("template"),
+                format!(
+                    "kind {}: no page template {name} (templates: {})",
+                    k.name,
+                    known.join(", ")
+                ),
+            );
+            return;
+        };
+        let mut sections = crate::page::section_ids(spec);
+        if let Some(about) = &d.about {
+            self.about_expressions(ki, k, about);
+        }
+        if let Some(page) = &d.page {
+            self.page_spec(ki, k, page);
+            // A tier 2 page adds and removes sections that `questions` and `hide` may name.
+            let patched = crate::page::resolve(k);
+            sections = crate::page::section_ids(&patched.page);
+            sections.extend(patched.hidden.into_iter().map(|(id, _)| id));
+        }
+        let keyed = d
+            .questions
+            .keys()
+            .map(|id| (format!("questions/{id}"), id))
+            .chain(
+                d.hide
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| (format!("hide/{i}"), id)),
+            );
+        for (key, id) in keyed {
+            if !sections.contains(id) {
+                self.push(
+                    "xref.display",
+                    at(&key),
+                    format!(
+                        "kind {}: template {name} has no section {id} (sections: {})",
+                        k.name,
+                        sections.join(", ")
+                    ),
+                );
+            }
+        }
+        self.relation_labels(m, ki, k);
+    }
+
+    /// Each relation label names a relation the kind has, or (`^name`) one another kind points at it.
+    fn relation_labels(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind) {
+        let Some(d) = &k.display else { return };
+        let at = |key: &str| format!("/kinds/{ki}/display/{key}");
+        for key in d.relations.keys() {
+            let known = match key.strip_prefix('^') {
+                Some(r) => m
+                    .kinds
+                    .iter()
+                    .any(|o| o.relations.get(r).is_some_and(|rel| rel.to == k.name)),
+                None => k.relations.contains_key(key),
+            };
+            if !known {
+                let side = if key.starts_with('^') {
+                    "no kind relates to it as"
+                } else {
+                    "it has no relation"
+                };
+                self.push(
+                    "xref.display",
+                    at(&format!("relations/{key}")),
+                    format!(
+                        "kind {}: display labels {key}, but {side} {}",
+                        k.name,
+                        key.trim_start_matches('^')
+                    ),
+                );
+            }
+        }
+    }
+
+    /// A kind's tier 2 `page`: the page-spec shape, a template that ships, sections that exist,
+    /// blocks that exist, and display expressions that parse and read the kind's own fields.
+    fn page_spec(&mut self, ki: usize, k: &crate::manifest::Kind, page: &Value) {
+        let at = format!("/kinds/{ki}/display/page");
+        let errors = schema::errors(schema::page_spec(), page);
+        if !errors.is_empty() {
+            for (path, message) in errors {
+                self.push("schema", format!("{at}{path}"), message);
+            }
+            return;
+        }
+        let templates = crate::page::templates();
+        if let Some(name) = page["extends"].as_str()
+            && !templates.contains_key(name)
+        {
+            self.push(
+                "xref.display",
+                format!("{at}/extends"),
+                format!("kind {}: page extends no template {name}", k.name),
+            );
+        }
+        let template = page["extends"]
+            .as_str()
+            .or(k.display.as_ref().and_then(|d| d.template.as_deref()))
+            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+        let mut ids = templates
+            .get(template)
+            .map(crate::page::section_ids)
+            .unwrap_or_default();
+        for (si, s) in page["sections"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let here = format!("{at}/sections/{si}");
+            if self.page_section(k, template, &mut ids, &here, s) {
+                self.page_blocks(k, &here, s);
+            }
+        }
+    }
+
+    /// One section entry against the sections placed so far: `after` and `remove` name one, and a
+    /// new section brings blocks. Returns whether the entry keeps the section, so its blocks count.
+    fn page_section(
+        &mut self,
+        k: &crate::manifest::Kind,
+        template: &str,
+        ids: &mut Vec<String>,
+        here: &str,
+        s: &Value,
+    ) -> bool {
+        let id = s["id"].as_str().unwrap_or_default();
+        let known = ids.iter().any(|i| i == id);
+        if let Some(after) = s["after"].as_str()
+            && !ids.iter().any(|i| i == after)
+        {
+            self.push(
+                "xref.display",
+                format!("{here}/after"),
+                format!("kind {}: no section {after} to place {id} after", k.name),
+            );
+        }
+        if s["remove"] == true {
+            if !known {
+                self.push(
+                    "xref.display",
+                    format!("{here}/remove"),
+                    format!(
+                        "kind {}: removes section {id}, which {template} does not have",
+                        k.name
+                    ),
+                );
+            }
+            ids.retain(|i| i != id);
+            return false;
+        }
+        if !known {
+            ids.push(id.to_owned());
+            if s["blocks"].as_array().is_none_or(Vec::is_empty) {
+                self.push(
+                    "xref.display",
+                    here.to_owned(),
+                    format!("kind {}: new section {id} has no blocks", k.name),
+                );
+            }
+        }
+        true
+    }
+
+    /// A section's blocks: each one ships or is an extension's, and its expressions type-check.
+    fn page_blocks(&mut self, k: &crate::manifest::Kind, section: &str, s: &Value) {
+        for (bi, b) in s["blocks"].as_array().into_iter().flatten().enumerate() {
+            let Some((name, params)) = b.as_object().and_then(|b| b.iter().next()) else {
+                continue;
+            };
+            let here = format!("{section}/blocks/{bi}/{name}");
+            if !name.contains('/') && !crate::page::BLOCKS.contains(&name.as_str()) {
+                self.push(
+                    "xref.display",
+                    here,
+                    format!(
+                        "kind {}: no block {name} (blocks: {}; an extension block's name has a /)",
+                        k.name,
+                        crate::page::BLOCKS.join(", ")
+                    ),
+                );
+                continue;
+            }
+            self.block_shape(k, &here, name, params);
+            for (key, expr) in crate::page::expressions(name, params) {
+                let ptr = format!("{here}/{}", key.trim_start_matches('/'));
+                // `row` is bound only while a table reads each of its rows.
+                let per_row = name == "table"
+                    && (key == "filter" || key == "sort" || key.starts_with("columns/"));
+                let site = if per_row {
+                    Site::DisplayRow
+                } else {
+                    Site::Display
+                };
+                self.display_expression(k, ptr, &expr, site);
+            }
+        }
+    }
+
+    /// `about` becomes the about block's parameters, so `${…}` in its text and link is evaluated
+    /// like any page expression.
+    fn about_expressions(
+        &mut self,
+        ki: usize,
+        k: &crate::manifest::Kind,
+        about: &crate::manifest::DisplayAbout,
+    ) {
+        for (key, value) in [("text", &about.text), ("link", &about.link)] {
+            for e in crate::page::split(value.as_deref().unwrap_or_default())
+                .into_iter()
+                .filter_map(Result::err)
+            {
+                let at = format!("/kinds/{ki}/display/about/{key}");
+                self.display_expression(k, at, e, Site::Display);
+            }
+        }
+    }
+
+    /// One display expression: it parses, reads only the site's variables, and reads only fields the
+    /// kind declares.
+    fn display_expression(
+        &mut self,
+        k: &crate::manifest::Kind,
+        ptr: String,
+        expr: &str,
+        site: Site,
+    ) {
+        self.cel_one(ptr.clone(), expr, site);
+        if let Ok(analysis) = seikika_expr::analysis::analyse(expr) {
+            for message in undeclared_reads(k, &analysis) {
+                self.push("cel.field", ptr.clone(), message);
+            }
+        }
+    }
+
+    /// The parameters the evaluator needs: `when` is an expression string, a `table` has `rows`
+    /// and labelled `columns` with values and a `limit` from 1 to 50, and a `note` has `text`.
+    fn block_shape(&mut self, k: &crate::manifest::Kind, here: &str, name: &str, params: &Value) {
+        let mut wrong = |key: &str, message: &str| {
+            self.push(
+                "xref.display",
+                format!("{here}/{key}").trim_end_matches('/').to_owned(),
+                format!("kind {}: block {name}: {message}", k.name),
+            );
+        };
+        if params.get("when").is_some_and(|w| !w.is_string()) {
+            wrong(
+                "when",
+                "`when` is a CEL expression in a string, such as \"entity.x > 0\"",
+            );
+        }
+        match name {
+            "note" if !params["text"].is_string() => wrong("text", "`text` is required"),
+            "table" => {
+                if !params["rows"].is_string() {
+                    wrong("rows", "`rows` is required: an expression for a list");
+                }
+                let columns = params["columns"].as_array().filter(|c| !c.is_empty());
+                if columns.is_none() {
+                    wrong("columns", "`columns` needs at least one column");
+                }
+                for (ci, c) in columns.into_iter().flatten().enumerate() {
+                    if !c["label"].is_string() || !c["value"].is_string() {
+                        wrong(
+                            &format!("columns/{ci}"),
+                            "each column needs a `label` and a `value`",
+                        );
+                    }
+                }
+                if params
+                    .get("limit")
+                    .is_some_and(|l| !l.as_u64().is_some_and(|n| (1..=50).contains(&n)))
+                {
+                    wrong("limit", "`limit` is a whole number from 1 to 50");
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// A kind's display names its own fields, each fact once, and a text field as its summary.
     fn display(&mut self, ki: usize, k: &crate::manifest::Kind) {
         let Some(d) = &k.display else { return };
@@ -547,6 +843,7 @@ impl Checker {
                 }
             }
             self.display(ki, k);
+            self.page_keys(m, ki, k);
         }
 
         self.rubrics(m, &kinds);

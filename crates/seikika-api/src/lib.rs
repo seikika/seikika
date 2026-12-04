@@ -21,6 +21,7 @@ pub mod routes;
 pub mod scope;
 pub mod state;
 pub mod ui;
+pub mod view;
 
 pub use state::{AppState, Config, Published};
 
