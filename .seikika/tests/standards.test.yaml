@@ -2089,3 +2089,58 @@ assert:
       'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
       == 'fail' && score('maintainer-decision-coverage',
       'doc:docs/design/dashboards.md').level == 'skipped'
+  # Languages: the package's kinds over tokei's records, and our extensions that connect them to
+  # this portal's code kinds (standards/languages.yaml).
+  - name: tokei's counts become a Language with its share of our code
+    expect: >-
+      entity('language:rust').name == 'Rust' &&
+      !entity('language:rust').literate && entity('language:rust').files == 17
+      && entity('language:rust').code == 7080 &&
+      entity('language:rust').comments == 880 &&
+      entity('language:rust').blanks == 553 && entity('language:rust').lines
+      == 8513 && entity('language:rust').codeShare == 93.6 &&
+      entity('language:rust').commentRatio == 12.4 &&
+      entity('language:rust').embeddedCode == 6 &&
+      entity('language:rust').embeddedFiles == 1 &&
+      entity('language:rust').embeddedComments == 0 &&
+      entity('language:rust').embeddedBlanks == 1 &&
+      !entity('language:rust').inaccurate && entity('language:rust').unitCount
+      == 4
+  - name: >-
+      a language says how many of our crates, npm, standard packages and
+      plugins use it
+    expect: >-
+      entity('language:rust').s4s.crates == 3 &&
+      entity('language:rust').s4s.npmPackages == 0 &&
+      entity('language:typescript').s4s.npmPackages == 1 &&
+      entity('language:python').s4s.standardPackages == 1 &&
+      entity('language:markdown').s4s.plugins == 1 &&
+      entity('language:json').s4s.crates == 0
+  - name: a code unit carries its counts and primary language
+    expect: >-
+      entity('code-unit:crate/crates/seikika-derive').group == 'crate' &&
+      entity('code-unit:crate/crates/seikika-derive').name == 'seikika-derive'
+      && entity('code-unit:crate/crates/seikika-derive').path ==
+      'crates/seikika-derive' &&
+      entity('code-unit:crate/crates/seikika-derive').files == 13 &&
+      entity('code-unit:crate/crates/seikika-derive').code == 5222 &&
+      entity('code-unit:crate/crates/seikika-derive').comments == 641 &&
+      entity('code-unit:crate/crates/seikika-derive').blanks == 413 &&
+      entity('code-unit:crate/crates/seikika-derive').lines == 6276 &&
+      entity('code-unit:crate/crates/seikika-derive').primary == 'rust' &&
+      entity('code-unit:crate/crates/seikika-derive').languages == ['rust',
+      'toml'] && entity('code-unit:crate/crates/seikika-derive').primaryShare
+      == 99.6 && entity('code-unit:crate/crates/seikika-derive').languageCount
+      == 2 && entity('code-unit:plugin/plugins/demo/focused').primary ==
+      'json'
+  - name: each code unit names the entity of ours it measures
+    expect: >-
+      entity('code-unit:crate/crates/seikika-derive').s4s.measures ==
+      'crate:seikika-derive' &&
+      entity('code-unit:npm-package/packages/demo/focused').s4s.measures ==
+      'package-json:packages/demo/focused/package.json' &&
+      entity('code-unit:standard-package/packages/demo-listed').s4s.measures
+      == 'standard-package:packages/demo-listed/seikika-package.yaml' &&
+      entity('code-unit:plugin/plugins/demo/focused').s4s.measures ==
+      'plugin:plugins/demo/focused' &&
+      entity('code-unit:repository/.').s4s.measures == 'repo:seikika/seikika'

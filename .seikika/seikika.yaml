@@ -84,6 +84,8 @@ kindGroups:
     - ShellScript
     - File
     - JsonSchema
+    - Language
+    - CodeUnit
   - name: surfaces
     title: Agent and user surfaces
     description: >-
@@ -418,6 +420,25 @@ include:
       track: standards
       reviewScope: entity.portal == 'seikika'
       portal: .seikika
+  # The languages we write, counted by tokei (D01M92F2SKX621PH8DS7DBGBWTM). Each unit group is
+  # the directories of one code kind; standards/languages.yaml relates them to its entities.
+  - package: ../packages/languages
+    with:
+      units:
+        - {group: crate, globs: [crates/*]}
+        - group: npm-package
+          globs:
+          - npm/*
+          - sites/*
+          - scripts/github-emulate
+          - scripts/playwright-ci
+          - scripts/release
+          - extensions/connectors/node
+          - examples/catalog-ui-extensions
+          - examples/cloudflare-containers
+        - {group: standard-package, globs: [packages/*]}
+        - {group: plugin, globs: [plugins/*]}
+        - {group: repository, globs: [.]}
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).

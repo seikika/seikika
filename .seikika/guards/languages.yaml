@@ -1,0 +1,16 @@
+# Guards for the language-statistics decision (docs/design/language-statistics.md). See
+# reserved-kinds.yaml for the format.
+records:
+  - id: tokei-counts-linked
+    name: counts_each_language_and_skips_excluded_paths
+    decision: D01M92F2SKX621PH8DS7DBGBWTM
+    decisionDoc: docs/decisions/D01M92F2SKX621PH8DS7DBGBWTM.md
+    statement: >-
+      The tokei connector counts with the linked tokei library, so a portal
+      needs no tokei install, and its per-language counts and excludes stay
+      what tokei reports with the same options.
+    basis: measured
+    check: crates/seikika-connector-tokei/src/tests.rs
+    scope:
+    - crates/seikika-connector-tokei/src/main.rs
+    - crates/seikika-connector-tokei/Cargo.toml

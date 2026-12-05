@@ -1278,6 +1278,8 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `portal`: `".seikika"`
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `track`: `"standards"`
+- `../packages/languages`
+  - `units`: `[{"globs":["crates/*"],"group":"crate"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm-package"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/*"],"group":"plugin"},{"globs":["."],"group":"repository"}]`
 - `../packages/github-actions`
   - `githubOrg`: `"seikika"`
   - `githubRepo`: `"seikika"`

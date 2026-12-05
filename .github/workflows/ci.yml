@@ -247,6 +247,7 @@ jobs:
           target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
           target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
           target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
+          target/debug/seikika connector test --name tokei --portal .seikika -- target/debug/seikika-connector-tokei
       # The Pages workflow generates the report snapshot. The ratchet verdict below is the gate.
       - name: Seikika for Seikika — ratchet against .seikika/results.json
         uses: ./actions/report # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
@@ -312,7 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version: 1.27.4, cache: false}
       - name: Check Go SDK and protocol fixture
         working-directory: extensions/connectors/go
@@ -335,7 +336,7 @@ jobs:
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: {key: github-connector}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "24"}
       - run: cargo build --locked -p seikika-connector-github
       - run: >-
@@ -638,7 +639,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24}
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
@@ -706,7 +707,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci --no-audit --no-fund
       - run: npm run check
