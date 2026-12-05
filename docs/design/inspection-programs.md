@@ -544,6 +544,18 @@ every source their criteria read, and don't hash every input. Part of `stable-su
 pushed down to a deterministic check (§3.10). It would compare the files a rubric's guidance names
 with the paths its subject hash covers.
 
+A script tried the cheaper half of that on the data-declared kinds: it compares each repository file
+an assessment's reasons cite with the files its subject hash covers. Of 314 cited files, 96 were
+hashed. 150 were declared in the entity's own path fields but left out of its hash, 143 of them
+in `sdlc-stage`, which declares `docs`, `checks` and `references` but sets no `hashPaths`. The other
+68 weren't declared at all. That reproduces three of the assessors' fails without a model:
+`sdlc-stage`, the unhashed probe of `storybook-review`, and `testing-contract`'s unhashed `ci`. The
+last one is deliberate and commented, so such a check needs a recorded exception. It can't see the
+other direction, a hash wider than what's read, such as the dropped `#anchor`. Hashing every cited
+file isn't free either: `sdlc-stage` cites whole design docs, so each edit to one would stale every
+stage that names it. The assessor's own suggestion was narrower: hash the stage-owned check scripts,
+and leave shared files out with a note.
+
 ### 6.2 The benchmark, before levels produce verdicts of record
 
 The claim "a tiered program finds the fails a frontier-only program finds, for less" is a DX
