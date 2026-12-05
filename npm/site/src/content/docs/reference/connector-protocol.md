@@ -7,6 +7,8 @@ A stdio connector is a child process that reads commands from standard input and
 
 To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source, which are newer than the release pinned below, and its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
 
+To see how this protocol compares with Airbyte, Singer, Port Ocean, Backstage, Crossplane, Terraform, MCP and LSP, and to tell us where it falls short, read [Connector protocols compared](/compare/protocols/).
+
 ## Compatibility
 
 The v1 conversation below works with the released v0.2.1 CLI. The Python, Node, and Go SDKs used here come from source revision `b7c955d`. Pin both the CLI release and the SDK revision when distributing a connector. The SDK's implementation version, the CLI version, and the wire major are independent. [CLI release](https://github.com/seikika/seikika/releases/tag/v0.2.1) · [SDK source and test suite](https://github.com/seikika/seikika/tree/b7c955db7f360bb629b1d5a7b8ed1c33260a8907/extensions/connectors)
