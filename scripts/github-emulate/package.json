@@ -10,6 +10,6 @@
     "test": "node --test connector.test.mjs"
   },
   "devDependencies": {
-    "emulate": "0.14.0"
+    "emulate": "0.15.0"
   }
 }
