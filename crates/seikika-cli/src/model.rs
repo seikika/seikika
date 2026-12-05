@@ -260,8 +260,22 @@ fn connector_record(portal: &str, c: &seikika_model::manifest::Connector, local:
         "refreshable": c.refresh.iter()
             .filter(|(_, modes)| modes.iter().any(|mode| mode == "external_ids"))
             .map(|(kind, _)| kind).collect::<Vec<_>>(),
-        "fixtureRecords": fixtures, "hash": hash(c),
+        "fixtureRecords": fixtures, "hash": connector_hash(c),
     })
+}
+
+/// A connector's hash, of what its portal declares. The `federation.children` connector's `root`
+/// is where this machine keeps the clones (`federation::clones_dir`), which differs between a
+/// `report` and a `serve` of the same portal, so it is left out.
+fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
+    if c.name != seikika_model::federation::CONNECTOR {
+        return hash(c);
+    }
+    let mut declared = serde_json::to_value(c).unwrap_or_default();
+    if let Some(config) = declared.get_mut("config").and_then(Value::as_object_mut) {
+        config.remove("root");
+    }
+    hash(&declared)
 }
 
 /// Valid assessments, each with whether it answers the current version of its rubric. Omit

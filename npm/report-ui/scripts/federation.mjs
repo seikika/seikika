@@ -138,9 +138,16 @@ try {
   }
   const forbidden = await fetch(live + "/v1/views/report");
   assert.equal(forbidden.status, 401);
-  const response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+  // Ready means the children were read; the core connectors that describe the portal itself
+  // (docs/design/reserved-kinds.md) land in a later snapshot, so wait for the catalog to settle.
+  let response, served;
+  for (let check = 0; check < 150; check++) {
+    response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+    served = await response.json();
+    if (JSON.stringify(served.catalog) === JSON.stringify(snapshot.catalog)) break;
+    await pause();
+  }
   assert.equal(response.headers.get("cache-control"), "private, no-store");
-  const served = await response.json();
   for (const key of ["portalName", "catalog", "entities", "scorecards", "scores", "tracks", "campaigns", "actions", "children"]) {
     assert.deepEqual(served[key], snapshot[key], key);
   }

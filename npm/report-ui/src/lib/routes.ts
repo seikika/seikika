@@ -134,11 +134,15 @@ function catalogKindOf(data: ReportData, id: string): string | undefined {
 
 /**
  * Whether `id` is a reserved kind's entity drawn by the page engine on the core's `model` template
- * (reserved-kinds.md §5). Its page is then its one address; older reports keep the dedicated views.
+ * (reserved-kinds.md §5). Its page is then its one address; older reports keep the dedicated views,
+ * and so does a child portal's entity in a parent's report (`campaign:alpha/…`), whose dedicated
+ * view names the child it came from.
  */
 export function onModelPage(data: ReportData, id: string): boolean {
   const kind = catalogKindOf(data, id);
-  return Boolean(kind && data.kinds?.[kind]?.page?.template === "model");
+  const portal = /^[^:]+:([^/]+)\//.exec(id)?.[1];
+  const own = !data.portalName || !portal || portal === data.portalName;
+  return Boolean(own && kind && data.kinds?.[kind]?.page?.template === "model");
 }
 
 export function catalogEntityPath(data: CatalogReport, id: string): string {

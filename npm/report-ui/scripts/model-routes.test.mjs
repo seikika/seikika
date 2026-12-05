@@ -33,3 +33,14 @@ test("an action keeps its run page, and an older report its dedicated views", ()
   assert.equal(reportRoute(older, { mode: "entity", id: "scorecard:p/ready" }).mode, "scorecard");
   assert.equal(canonicalDetailHash(older, "#scorecard/ready"), "#scorecard/ready");
 });
+
+test("a child portal's entity in a parent's report keeps its dedicated view", () => {
+  const data = report("model");
+  const child = "scorecard:alpha/ready";
+  data.catalog.Scorecard.push(child);
+  data.scorecards["@alpha/ready"] = { title: "Ready", rules: {} };
+  data.metaDetails[child] = { kind: "Scorecard", name: "@alpha/ready" };
+  assert.equal(catalogEntityPath(data, child), "scorecard/%40alpha%2Fready");
+  assert.equal(reportRoute(data, { mode: "scorecard", name: "@alpha/ready" }).mode, "scorecard");
+  assert.equal(canonicalDetailHash(data, "#scorecard/%40alpha%2Fready"), "#scorecard/%40alpha%2Fready");
+});
