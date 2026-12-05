@@ -41,7 +41,14 @@ When a team disputes the requirement itself, use the [standard rebellion playboo
 
 ## 2. What this repository waives
 
-Nothing. The three `release.yml` waivers (D01M7Y5VWNAWB8K1DNMY31KQPQ0) were deleted when the dist
+One rule. `maintainer-dependency/one-version` on `dependency:cargo:thiserror` is waived until
+2027-06-01 (D01M92F2SKX621PH8DS7DBGBWTM): tokei 15 always depends on `table_formatter`, which
+needs `thiserror` 1, and it is compiled only into `seikika-connector-tokei`. The waiver pins that
+connector's `Cargo.toml`, so changing its tokei requirement re-checks it. Its exit is a tokei
+release that puts `table_formatter` behind its `cli` feature
+([language-statistics.md](./language-statistics.md) §6).
+
+The three `release.yml` waivers (D01M7Y5VWNAWB8K1DNMY31KQPQ0) were deleted when the dist
 install was pinned and the matrix values moved to `env:`, so zizmor reports no finding there
 (D01M8Z2FXGPT86NTKBEAVKGYMW1). The `meta-rubric/judgement-only` waiver on `sdlc-stage-quality`
 reached its exit, stage records declaring their references, in the same change.
@@ -55,3 +62,4 @@ A waiver is not a zizmor ignore, and it is not a way to make `--update` accept a
 - [D98](../decisions/D01M7XJYYDS0000000000000000.md) — `release.yml` is generated; `dist plan` fails if the bytes differ.
 - [D01M7Y5VWNAWB8K1DNMY31KQPQ0](../decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md) — this design.
 - [D01M8Z2FXGPT86NTKBEAVKGYMW1](../decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md) — waivers end; the `release.yml` waivers are deleted.
+- [D01M92F2SKX621PH8DS7DBGBWTM](../decisions/D01M92F2SKX621PH8DS7DBGBWTM.md) — tokei's `thiserror` 1 is waived.
