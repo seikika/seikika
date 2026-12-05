@@ -671,6 +671,7 @@ jobs:
           node --test npm/report-ui/scripts/review-map.test.mjs
           npm/report-ui/scripts/cascade-filter.test.mjs
           npm/report-ui/scripts/report-paths.test.mjs
+          npm/report-ui/scripts/model-routes.test.mjs
           npm/report-ui/scripts/probe-failure.test.mjs
           npm/report-ui/scripts/peers.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode

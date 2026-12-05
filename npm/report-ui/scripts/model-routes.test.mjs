@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { register } from "node:module";
+import test from "node:test";
+
+register("./ts-resolve.mjs", import.meta.url);
+const { canonicalDetailHash, catalogEntityPath, reportRoute } = await import("../src/lib/routes.ts");
+
+// A report whose Scorecard kind is drawn on the core's model template (reserved-kinds.md §5), and
+// one from before it, where scorecards keep their dedicated view.
+function report(template) {
+  const id = "scorecard:p/ready";
+  return {
+    portal: "P", portalName: "p", catalog: { Scorecard: [id], Action: ["action:p/go"] },
+    kinds: { Scorecard: { fields: {}, page: template ? { template, sections: [] } : undefined } },
+    scorecards: { ready: { title: "Ready", rules: {} } }, scores: {},
+    metaDetails: { [id]: { kind: "Scorecard", name: "ready" }, "action:p/go": { kind: "Action" } },
+  };
+}
+
+test("a model entity's page is its one address", () => {
+  const data = report("model");
+  assert.equal(catalogEntityPath(data, "scorecard:p/ready"), "entity/scorecard%3Ap%2Fready");
+  assert.deepEqual(reportRoute(data, { mode: "scorecard", name: "ready" }), { mode: "entity", id: "scorecard:p/ready", query: undefined });
+  assert.equal(reportRoute(data, { mode: "entity", id: "scorecard:p/ready" }).mode, "entity");
+  assert.equal(canonicalDetailHash(data, "#scorecard/ready?level=gold"), "#entity/scorecard%3Ap%2Fready?level=gold");
+});
+
+test("an action keeps its run page, and an older report its dedicated views", () => {
+  const data = report("model");
+  assert.equal(catalogEntityPath(data, "action:p/go"), "action/action%3Ap%2Fgo");
+  const older = report(undefined);
+  assert.equal(catalogEntityPath(older, "scorecard:p/ready"), "scorecard/ready");
+  assert.equal(reportRoute(older, { mode: "entity", id: "scorecard:p/ready" }).mode, "scorecard");
+  assert.equal(canonicalDetailHash(older, "#scorecard/ready"), "#scorecard/ready");
+});

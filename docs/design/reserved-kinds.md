@@ -180,11 +180,13 @@ portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
 
 ## 7. What is built
 
-Steps 1, 2 and 4 are built; step 3 is half built (the split, not the tool).
+Steps 1, 2, 4, 5 and 6 are built; step 3 is half built (the split, not the tool). The arrangement
+key of step 6 is the existing tier 2 `page` key: an operator's entry names a section of `model` by
+id, as it did on `guide`.
 
 | Piece | Where | Notes |
 |---|---|---|
-| The ten model kinds' declarations, and `Group` and `User` | `crates/seikika-model/reserved/kinds.yaml`, loaded by `seikika_model::reserved` | Appended after the portal's own kinds, so a portal's pointers are unchanged; diagnostics on them name `seikika:reserved/kinds.yaml`. `Action` comes with step 5 |
+| The ten model kinds' declarations, and `Group` and `User` | `crates/seikika-model/reserved/kinds.yaml`, loaded by `seikika_model::reserved` | Appended after the portal's own kinds, so a portal's pointers are unchanged; diagnostics on them name `seikika:reserved/kinds.yaml` |
 | Bindings | `reserved::inject` | A `Group` or `User` entry without `fields` keeps its identityFrom, sources and map and takes the core's fields in place; the core's copy is then not appended. Unbound, they take native values only |
 | Core tuples | `reserved/authz.rs` | Appended to `authz.tuples` as ordinary CEL derivations, so `derive`, `validate` and `plan` treat them like a portal's own. Each is added only when the model file has the type and direct type it writes. The reference portal's oracle implements them separately in Python |
 | CODEOWNERS by `externalIds` | `seikika-derive` `authority()` | `teamField` is gone: `@acme/payments` matches the Group with `github:acme/payments` or `gitlab:acme/payments` |
@@ -194,6 +196,10 @@ Steps 1, 2 and 4 are built; step 3 is half built (the split, not the tool).
 | Extensions add relations | `extend.rs`, `extension.relation` on a clash | How S4S links assessments to its own kinds, and how `meta-scoring` links its reviews |
 | Namespaced scope fields | `scopeField: meta.inReview` | Rubrics, briefs and preflight read the namespace's object |
 | `ModelPart` from declarations | `model_kinds.rs` | A kind is part of the model when the core declared it, whatever feeds it |
+| `Action` entities | `seikika describe portal`'s `action` records, mapped by `kinds.yaml` | Id `action:<portal>/<name>`, the one the UI already used; `actsOn` → the target `Kind`. `verified` is true when the action has a postcondition it does not mark unverified |
+| The `model` template and own questions | `crates/seikika-model/pages/model.yaml`; `page::default_template`, `page::own_question` | A reserved kind with no `display.template` resolves to `model`; the report writes the resolved page for every reserved kind |
+| The `own` block | `npm/report-ui/src/entity-page/blocks/OwnBlock.vue`, `entity-page/own/own.ts` | Scorecards, rules, tracks, campaigns, rubrics and assessments show their dedicated view's body under the page's heading; `Kind`, `Field`, `Portal`, `PortalConnector`, `Action`, `Group` and `User` are drawn from the report |
+| One address per model entity | `lib/routes.ts` `onModelPage` | Where the report gives a kind the `model` page, `#scorecard/x`, `#rule/…`, `#track/…`, `#campaign/…`, `#rubric/…` and `#assessment/…` redirect to `#entity/<id>`. A report without it keeps the dedicated views. `#compare/…` and `#action/…` stay: one compares snapshots, the other previews and runs |
 | `meta-scoring` as opinions | `packages/meta-scoring/fragments/signals.yaml` | 28 signal fields under `meta.*`; its own `reviewsScorecard`, `reviewsRubric` and `reviewsPortal` relations on `Assessment` keep its review fields to its own rubrics. Parameters `root`, `describeCommand`, `manifest`, `assessments` and the four relation pairs are gone |
 
 Differences from the decisions, found while building:
@@ -214,11 +220,21 @@ More differences, from step 4:
 | `memberGroups` and the interaction lines → Group | Lists of group ids | A binding can't declare relations, and the core tuples read fields; `parent` is a `ref`, so it is an edge as well |
 | Six portals migrate | Five, plus `seikika init`'s catalog, the TypeScript builder prototype and `experiments/backstage-compare` | `federated-storage` binds in its shared `catalog.yaml` |
 
+More differences, from steps 5 and 6:
+
+| Decided | Built | Why |
+|---|---|---|
+| `Action` declared like the model kinds | Declared, but not a `ModelPart` | Actions have their own list page and run route; nothing scores them as part of the model yet |
+| Every reserved kind's page lists its own content | `Kind`, `Field` and `Portal` of a portal S4S `describes` say their entities are in that portal's report | The describer lists another portal's model, not its catalog, so a roster or value count here would be empty or wrong |
+| The old dedicated routes redirect | All but `#compare/…` and `#action/…` | Comparison and running are views of their own, not the entity |
+
 S4S after step 2: no ratchet regression. 187 core fields, 10 kinds and 2 connectors are no longer
 S4S's entities; the 28 signal fields are new under `meta.*`, at gold. After step 4, the reference
 portal's `Group` and `User` and their six fields leave S4S the same way, again with no regression.
 The reference portal's FGA tests pass (3 tests, 16 checks) with only its static tuples and its
-Repository emit written by hand.
+Repository emit written by hand. After steps 5 and 6, S4S's ratchet again shows no regression, and
+`seikika get action:acme/install-approved-app` on the served reference portal returns the entity
+from `connector:seikika`.
 
 ## Sources
 

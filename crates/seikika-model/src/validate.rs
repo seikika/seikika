@@ -239,7 +239,7 @@ impl Checker {
         let name = d
             .template
             .as_deref()
-            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+            .unwrap_or(crate::page::default_template(k));
         let Some(spec) = templates.get(name) else {
             let known: Vec<&str> = templates.keys().map(String::as_str).collect();
             self.push(
@@ -345,7 +345,7 @@ impl Checker {
         let template = page["extends"]
             .as_str()
             .or(k.display.as_ref().and_then(|d| d.template.as_deref()))
-            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+            .unwrap_or(crate::page::default_template(k));
         let mut ids = templates
             .get(template)
             .map(crate::page::section_ids)

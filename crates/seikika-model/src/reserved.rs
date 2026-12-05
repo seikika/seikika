@@ -17,8 +17,9 @@ pub const CONNECTOR: &str = "seikika";
 /// The connector that reads the portal's assessment files.
 pub const ASSESSMENTS: &str = "seikika-assessments";
 /// The records [`CONNECTOR`] sends. `waiver` has no reserved kind: a package may catalog it.
-pub const RECORDS: [&str; 10] = [
+pub const RECORDS: [&str; 11] = [
     "portal",
+    "action",
     "scorecard",
     "rule",
     "kind",

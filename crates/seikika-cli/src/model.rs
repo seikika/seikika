@@ -543,6 +543,27 @@ fn campaign_record(portal: &str, c: &seikika_model::manifest::Campaign, today: &
     })
 }
 
+/// An action the portal offers: what it acts on, who may run it, how it runs and whether its
+/// result is verified (docs/design/reserved-kinds.md §3.3).
+fn action_record(portal: &str, a: &seikika_model::manifest::Action, m: &Manifest) -> Value {
+    let inputs: Vec<&String> = a
+        .inputs
+        .get("properties")
+        .and_then(Value::as_object)
+        .map(|p| p.keys().collect())
+        .unwrap_or_default();
+    json!({
+        "portal": portal, "name": a.name, "kind": a.kind, "scope": a.scope,
+        "description": a.description, "owner": m.portal.owner, "permission": a.permission,
+        "approval": a.approval, "executor": a.executor.get("type"), "inputs": inputs,
+        "preconditions": a.preconditions,
+        "context": a.context.values().map(|c| &c.kind).collect::<Vec<_>>(),
+        "verified": a.expect.is_some() && a.unverified != Some(true),
+        "postcondition": a.expect.as_ref().map(|e| &e.postcondition),
+        "hash": hash(a),
+    })
+}
+
 /// A description or guidance counts only when it has text: `description: ""` or `guidance: " "`
 /// is the cheapest way to game a `described` or `guided` rule.
 pub(crate) fn filled(text: &Option<String>) -> bool {
@@ -588,24 +609,21 @@ fn guides(text: &Option<String>) -> bool {
     })
 }
 
-/// `kind`, `field`, `rubric` and `connector` records for a loaded portal.
-pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String, String, Value)> {
-    let m = &local.manifest;
-    let portal = m.portal.name.as_str();
-    let ctx = Ctx {
-        m,
-        readers: readers(m),
-        pop: population(local),
-    };
+/// `kind` and `field` records for the portal's kinds.
+fn kind_records(
+    portal: &str,
+    ctx: &Ctx,
+    tested_entities: &BTreeSet<String>,
+) -> Vec<(String, String, Value)> {
     let mut out = Vec::new();
-    for k in &m.kinds {
+    for k in &ctx.m.kinds {
         // A reserved kind is the core's, the same in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W):
         // only the namespaced fields this portal's extensions add to it are the portal's.
         if !k.reserved {
             out.push((
                 "kind".into(),
                 format!("kind:{portal}/{}", k.name),
-                kind_record(portal, k, &ctx, tested_entities),
+                kind_record(portal, k, ctx, tested_entities),
             ));
         }
         for (name, f) in k
@@ -616,10 +634,24 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
             out.push((
                 "field".into(),
                 format!("field:{portal}/{}.{name}", k.name),
-                field_record(portal, &k.name, name, f, &ctx),
+                field_record(portal, &k.name, name, f, ctx),
             ));
         }
     }
+    out
+}
+
+/// `kind`, `field`, `rubric`, `track`, `campaign`, `action` and `connector` records for a loaded
+/// portal.
+pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String, String, Value)> {
+    let m = &local.manifest;
+    let portal = m.portal.name.as_str();
+    let ctx = Ctx {
+        m,
+        readers: readers(m),
+        pop: population(local),
+    };
+    let mut out = kind_records(portal, &ctx, tested_entities);
     let docs = assessments(local);
     let counts = committed(local);
     // Rubrics are judged by the rubric for rubrics, which judges itself too: its assessment is
@@ -656,6 +688,13 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
             "campaign".into(),
             format!("campaign:{portal}/{}", c.name),
             campaign_record(portal, c, &today),
+        ));
+    }
+    for a in &m.actions {
+        out.push((
+            "action".into(),
+            format!("action:{portal}/{}", a.name),
+            action_record(portal, a, m),
         ));
     }
     // The core's own connectors feed every portal the same way; they are not the portal's.

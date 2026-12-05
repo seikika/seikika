@@ -727,6 +727,66 @@ kinds:
         assessesScorecard: "record.entity.startsWith('scorecard:') ? [record.entity] : []"
         assessesPortal: "record.entity.startsWith('portal:') ? [record.entity] : []"
     reserved: true
+  - name: Action
+    title: Action
+    description: >-
+      A self-service action a portal offers: what it acts on, who may run it,
+      how it runs and whether Seikika checks that it worked. Its runs stay out
+      of the catalog; a served portal lists them on the action's page.
+    identityFrom: [connector:seikika]
+    fields:
+      portal: {type: string, description: The portal that offers it.}
+      name: {type: string, description: The name the portal gives it.}
+      kind: {type: string, description: The kind of entity it acts on.}
+      scope:
+        type: string
+        description: >-
+          create, day2, delete or global: whether it makes, changes or removes an
+          entity, or acts on the portal.
+      description: {type: string, description: What it does.}
+      owner: {type: string, description: Who answers for it.}
+      permission:
+        type: string
+        description: >-
+          The relation a person needs on the target entity, checked at preview and
+          again at dispatch.
+      approval:
+        type: string
+        description: The CEL that decides whether a run needs approval.
+      executor:
+        type: string
+        description: 'How it runs: in-image, http, github-workflow, webhook, …'
+      inputs: {type: list, items: string, description: The inputs it asks for.}
+      preconditions:
+        type: list
+        items: string
+        description: CEL that must hold before it runs.
+      context:
+        type: list
+        items: string
+        description: Kinds it looks up besides its target.
+      verified:
+        type: boolean
+        description: >-
+          Whether a postcondition checks each run, so Seikika says when one didn't
+          work.
+      postcondition: {type: string, description: The CEL a run must make true.}
+      hash: {type: string, description: Content hash of the definition.}
+    relations: {actsOn: {to: Kind, many: false, unresolved: ignore}}
+    sources: {default: [connector:seikika]}
+    map:
+    - from: seikika/action
+      id: "'action:' + record.portal + '/' + record.name"
+      set: >-
+        {'portal': record.portal, 'name': record.name, 'kind': record.kind,
+        'scope': record.scope, 'description': record.description, 'owner':
+        record.owner, 'permission': record.permission, 'approval':
+        record.approval, 'executor': record.executor, 'inputs': record.inputs,
+        'preconditions': record.preconditions, 'context': record.context,
+        'verified': record.verified, 'postcondition': record.postcondition,
+        'hash': record.hash}
+      relations: {actsOn: "['kind:' + record.portal + '/' + record.kind]"}
+    reserved: true
   # Access kinds (docs/design/reserved-kinds.md §3). The core feeds neither: a portal binds its
   # identity provider with a `Group` or `User` entry that has no `fields` (identityFrom, sources,
   # map), and the core fills in the shape below. Unbound, they take only native values.
@@ -738,15 +798,21 @@ kinds:
       guilds and chapters, Team Topologies and acquisitions alike.
     identityFrom: [native]
     fields:
-      title: {type: string, description: The group's display name.}
+      title: {type: string, description: "The group's display name."}
       type:
         type: string
         description: >-
           What kind of group it is: leadership, division, function,
           stream-aligned, platform, enabling, complicated-subsystem, community,
           acquired, or another word.
-      parent: {type: ref, to: Group, description: 'The reporting line: the group this one belongs to.'}
-      members: {type: list, items: string, description: Logins of its direct members.}
+      parent:
+        type: ref
+        to: Group
+        description: 'The reporting line: the group this one belongs to.'
+      members:
+        type: list
+        items: string
+        description: Logins of its direct members.
       memberGroups:
         type: list
         items: string
@@ -756,11 +822,15 @@ kinds:
       collaboratesWith:
         type: list
         items: string
-        description: Ids of groups it works with closely for a time (Team Topologies collaboration).
+        description: >-
+          Ids of groups it works with closely for a time (Team Topologies
+          collaboration).
       consumes:
         type: list
         items: string
-        description: Ids of groups whose platform or service it uses as provided (x-as-a-service).
+        description: >-
+          Ids of groups whose platform or service it uses as provided
+          (x-as-a-service).
       facilitatedBy:
         type: list
         items: string
@@ -772,14 +842,16 @@ kinds:
       reportsTo:
         type: list
         items: string
-        description: Ids of groups it reports to outside the parent line, such as a holacracy link.
+        description: >-
+          Ids of groups it reports to outside the parent line, such as a holacracy
+          link.
       externalIds:
         type: list
         items: string
         description: >-
           Its ids elsewhere as `system:id`, such as `github:acme/payments`,
-          `gitlab:acme/web` or a SCIM id. CODEOWNERS teams match the `github:`
-          and `gitlab:` entries.
+          `gitlab:acme/web` or a SCIM id. CODEOWNERS teams match the `github:` and
+          `gitlab:` entries.
     sources: {default: [native]}
     reserved: true
   - name: User
@@ -787,7 +859,7 @@ kinds:
     description: A person who signs in, owns work through their groups, or both.
     identityFrom: [native]
     fields:
-      name: {type: string, description: The person's display name.}
+      name: {type: string, description: The name to show for the person.}
       email: {type: string, facet: contact, description: Where to reach them.}
       externalIds:
         type: list

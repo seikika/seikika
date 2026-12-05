@@ -9,6 +9,7 @@ import { kindDisplay } from "../lib/kind-display";
 import { blockLabels, labelEdges, type RelationLabels } from "../lib/relation-labels";
 import type { ReportEntity } from "../types";
 import { aboutOf } from "./about";
+import { hasOwn } from "./own/own";
 import type { BlockContext } from "./types";
 import AboutBlock from "./blocks/AboutBlock.vue";
 import ActionsBlock from "./blocks/ActionsBlock.vue";
@@ -21,6 +22,7 @@ import LocationBlock from "./blocks/LocationBlock.vue";
 import NamespacesBlock from "./blocks/NamespacesBlock.vue";
 import NextStepsBlock from "./blocks/NextStepsBlock.vue";
 import NoteBlock from "./blocks/NoteBlock.vue";
+import OwnBlock from "./blocks/OwnBlock.vue";
 import RelationsBlock from "./blocks/RelationsBlock.vue";
 import SourcesBlock from "./blocks/SourcesBlock.vue";
 import StandingsBlock from "./blocks/StandingsBlock.vue";
@@ -44,6 +46,8 @@ const pathOf = (c: BlockContext) => c.data.entities?.[c.id]?.fields?.path ?? c.d
 const steps = (c: BlockContext) => Object.values(c.data.views?.[c.id]?.next ?? {}).some(n => n.state === "blocked" || n.state === "unrun");
 
 export const builtinBlocks: Record<string, BlockDef> = {
+  // A reserved kind's own content: its view's body, or what it holds (reserved-kinds.md §5).
+  own: { component: OwnBlock, requires: c => !c.data.publicCatalog && hasOwn(c) },
   about: { component: AboutBlock, requires: (c, p) => Boolean(aboutOf(c, p).text) },
   facts: { component: FactsBlock, requires: c => kindDisplay(c.data, c.kind).facts.length > 0 },
   standings: { component: StandingsBlock, requires: c => !c.data.publicCatalog && scored(c) },

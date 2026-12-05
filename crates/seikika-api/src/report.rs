@@ -562,8 +562,11 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         if !inferred.is_empty() { def["inferredFacts"] = json!(inferred); }
         if let Some(display) = &kind.display {
             def["display"] = json!(display);
-            // Readers use the template as it ships unless the kind's display keys change it.
-            if display.shapes_page() { def["page"] = seikika_model::page::resolve(kind).page; }
+        }
+        // Readers use the guide as it ships unless the kind's display keys change it; a reserved
+        // kind's page is the `model` template with its own section's question.
+        if kind.reserved || kind.display.as_ref().is_some_and(|d| d.shapes_page()) {
+            def["page"] = seikika_model::page::resolve(kind).page;
         }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
