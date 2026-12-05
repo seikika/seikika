@@ -287,6 +287,104 @@ fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
     m
 }
 
+/// The `complete` for a handler that returned `result`: `succeeded`, `partial` when it reported
+/// errors, or `failed`, retryable if it asked and the portal accepts `retry`.
+fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
+    match result {
+        Ok(()) if out.errors.is_empty() => complete(id, "succeeded", out, None),
+        Ok(()) => complete(id, "partial", out, None),
+        Err(e) => {
+            let mut err = json!({"code": "source", "message": e});
+            if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
+                err["retryable"] = json!(true);
+                err["retry_after"] = json!(secs);
+            }
+            complete(id, "failed", out, Some(err))
+        }
+    }
+}
+
+/// Work the connector starts itself (`open`), such as a refresh for a webhook burst or a
+/// subscription update, or its own scheduled full read.
+///
+/// Build one from the portal's `welcome`, which [`Source::welcome`] receives; a portal whose
+/// `welcome` does not list `open` gets `None`, and the connector should wait for a command
+/// instead. Write results to [`Opened::out`] as in [`Source::handle`], then send what
+/// [`Opened::finish`] returns, in order and in one batch, with [`push`]. Seikika tracks the work
+/// like a command it sent, but never delivers it again: if the connector stops first, the work
+/// fails and the connector opens it again. The stdio transport cannot send it yet.
+pub struct Opened {
+    open: Value,
+    out: Out,
+}
+
+impl Opened {
+    /// A refresh of `external_ids` of `kind`, if `welcome` lists `open`. The portal refuses it
+    /// unless `capabilities.refresh` lists `external_ids` for `kind`.
+    pub fn refresh(welcome: &Value, kind: &str, external_ids: &[&str]) -> Option<Self> {
+        Self::new(
+            welcome,
+            json!({"command": "refresh", "kind": kind, "external_ids": external_ids}),
+        )
+    }
+
+    /// A full read of `kinds`, if `welcome` lists `open`. Finish each kind with
+    /// [`Out::snapshot_complete`], as for a portal's `resync`; the portal refuses kinds that
+    /// `capabilities.resync` does not list.
+    pub fn resync(welcome: &Value, kinds: &[&str]) -> Option<Self> {
+        Self::new(welcome, json!({"command": "resync", "kinds": kinds}))
+    }
+
+    fn new(welcome: &Value, mut open: Value) -> Option<Self> {
+        let features = features_of(welcome);
+        if !features.iter().any(|f| f == "open") {
+            return None;
+        }
+        let id = opened_id();
+        open["type"] = json!("open");
+        open["command_id"] = json!(id);
+        let mut out = Out::new(Some(id));
+        out.features = Some(features);
+        Some(Opened { open, out })
+    }
+
+    /// Says why the connector opened the work, such as `push: org/repo`; shown on the command.
+    #[must_use]
+    pub fn reason(mut self, reason: &str) -> Self {
+        self.open["reason"] = json!(reason);
+        self
+    }
+
+    /// The id the connector chose: `cmd_` and a letter, so it never matches one Seikika assigns.
+    pub fn command_id(&self) -> &str {
+        self.open["command_id"].as_str().unwrap_or_default()
+    }
+
+    /// Where results go, as for a command Seikika sent.
+    pub fn out(&mut self) -> &mut Out {
+        &mut self.out
+    }
+
+    /// `open`, the results, and the `complete` that `result` calls for, as one batch.
+    pub fn finish(mut self, result: Result<(), String>) -> Vec<Value> {
+        let id = self.command_id().to_owned();
+        let mut lines = vec![self.open.take()];
+        lines.append(&mut self.out.lines);
+        lines.push(outcome(&id, &self.out, result));
+        lines
+    }
+}
+
+/// A fresh id for opened work: unique within the process, and across restarts by the clock.
+fn opened_id() -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let micros = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_micros());
+    format!("cmd_open{micros:x}n{n:x}")
+}
+
 /// Where the transport sends what a connector writes.
 #[allow(async_fn_in_trait)]
 trait Emit {
@@ -386,16 +484,7 @@ async fn serve(
         };
         let mut lines = std::mem::take(&mut out.lines);
         lines.push(match interrupt {
-            Ok(Ok(())) if out.errors.is_empty() => complete(&id, "succeeded", &out, None),
-            Ok(Ok(())) => complete(&id, "partial", &out, None),
-            Ok(Err(e)) => {
-                let mut err = json!({"code": "source", "message": e});
-                if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
-                    err["retryable"] = json!(true);
-                    err["retry_after"] = json!(secs);
-                }
-                complete(&id, "failed", &out, Some(err))
-            }
+            Ok(result) => outcome(&id, &out, result),
             Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
             Err(Interrupt::Cancelled) => complete(&id, "cancelled", &out, Some(json!({"code": "cancelled", "message": "cancelled by Seikika"}))),
         });
@@ -753,6 +842,50 @@ mod tests {
         );
         assert_eq!(a["command_id"], "cmd_1");
         assert_eq!(first.records, 1);
+    }
+
+    #[test]
+    fn opened_work_waits_for_the_portal_and_arrives_as_one_batch() {
+        assert!(Opened::refresh(&json!({"type": "welcome"}), "item", &["item:1"]).is_none());
+        let welcome = json!({"type": "welcome", "protocol": 1, "seikika": "1",
+                             "features": ["open", "progress"]});
+        let mut a = Opened::refresh(&welcome, "item", &["item:1", "item:2"])
+            .unwrap()
+            .reason("push: org/repo");
+        let b = Opened::resync(&welcome, &["item"]).unwrap();
+        assert_ne!(a.command_id(), b.command_id());
+        a.out().record("item", "item:1", json!({}));
+        a.out().not_found("item", "item:2");
+        a.out().progress(2, Some(2), "records");
+        let msgs = a.finish(Ok(()));
+        let types: Vec<_> = msgs.iter().map(|m| m["type"].as_str().unwrap()).collect();
+        assert_eq!(
+            types,
+            ["open", "record", "not_found", "progress", "complete"]
+        );
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../seikika-model/schema/connector-messages.schema.json"
+        );
+        let schema: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let current = jsonschema::validator_for(&schema).unwrap();
+        for m in &msgs {
+            assert!(current.is_valid(m), "{m}");
+        }
+        // The portal's own rules take it: registered, the work is tracked and settles.
+        let mut hub = seikika_connect_core::hub::HubCore::new();
+        let reg = json!({"type": "register", "connector": "src", "version": "1", "instance": "i",
+                         "capabilities": {"resync": ["item"], "refresh": {"item": ["external_ids"]}}});
+        hub.on_messages("src", &[reg], 1, 1_000);
+        let id = msgs[0]["command_id"].as_str().unwrap().to_owned();
+        hub.check_open("src", &msgs[0], 1_000).unwrap();
+        hub.on_messages("src", &msgs, 1, 1_000);
+        assert_eq!(
+            hub.command(&id).unwrap().status,
+            seikika_connect_core::hub::Status::Succeeded
+        );
+        let failed = b.finish(Err("upstream 500".into()));
+        assert_eq!(failed.last().unwrap()["status"], "failed");
     }
 
     struct Collect(Vec<Value>);

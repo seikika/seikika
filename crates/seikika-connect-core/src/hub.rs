@@ -2288,6 +2288,8 @@ mod tests {
             "reserved while it applies"
         );
         hub.commit_batch("github", "i", 9);
+        // A client that hangs up after the store took the batch releases nothing.
+        hub.release_batch("github", "i", 9);
         assert_eq!(hub.batch("github", "i", 9), Batch::Duplicate);
         assert_eq!(hub.batch("github", "i", 11), Batch::Gap { expected: 10 });
         // A storage error frees the number, so the resend applies.

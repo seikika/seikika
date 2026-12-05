@@ -62,5 +62,5 @@ records:
     basis: measured
     check: crates/seikika-connect-core/src/hub.rs
     scope:
-      - crates/seikika-connect-core/src/hub.rs
-      - crates/seikika-api/src/routes.rs
+    - crates/seikika-connect-core/src/hub.rs
+    - crates/seikika-api/src/routes.rs
