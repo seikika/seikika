@@ -66,6 +66,12 @@ An in-image connector does not inherit the server's environment. It gets the pro
 `SEIKIKA_CONNECTOR_CONFIG`, never `DATABASE_URL`, PATs or `SEIKIKA_SECRET_*`. Its own credentials
 reach it through its config (`token: ${env:GITHUB_TOKEN}`, `${secret:…}`).
 
+Credentials flow one way. No message carries a credential or connector config, and the portal never
+writes a secret: a connector that rotates a credential stores it itself, an in-image one through an
+opt-in token store that writes to a secret manager
+([D01M93GXHGQVMN7Q3B32YEERTHZ](../decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md),
+[secret-vault.md §7](./secret-vault.md#7-rotating-credentials)).
+
 It still runs as the server's user, and a same-user process can read `/proc/<pid>/environ` of any
 dumpable process. So on Linux `seikika serve` makes itself non-dumpable at start-up, and the
 OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a `0600`

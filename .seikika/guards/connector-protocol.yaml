@@ -64,3 +64,16 @@ records:
     scope:
     - crates/seikika-connect-core/src/hub.rs
     - crates/seikika-api/src/routes.rs
+  - id: no-credentials-on-the-wire
+    name: the_protocol_carries_no_credentials
+    decision: D01M93GXHGQVMN7Q3B32YEERTHZ
+    decisionDoc: docs/decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md
+    statement: >-
+      No connector message type, field or feature carries a credential or
+      connector config; a connector that rotates a credential stores it
+      itself.
+    basis: measured
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+    scope:
+    - crates/seikika-model/schema/connector-messages.schema.json
+    - crates/seikika-connect-core/src/hub.rs

@@ -79,9 +79,32 @@ Seikika’s own access to SM should use ADC / Workload Identity. The GCP connect
 `cargo test -p seikika-secrets` — unit fakes per backend, chain precedence, nested resolve,
 redaction, wiremock HTTP for remotes.
 
+## 7. Rotating credentials
+
+Seikika resolves secrets and never writes them
+([D01M93GXHGQVMN7Q3B32YEERTHZ](../decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md)). Some credentials
+change as they are used: a provider that rotates refresh tokens invalidates the old one when it
+issues the next. The connector that uses such a credential stores it, not the portal:
+
+| Connector | Where the new value goes |
+|---|---|
+| Remote | The connector's own store |
+| In-image | An opt-in token store, a library separate from `seikika-connect`, that writes to a secret manager with the connector's own scoped credential, passed as `${secret:…}`. It writes compare-and-set (Vault KV v2 `cas`) and never to a file: in-image connectors share the server's user, so a file is readable by every one of them ([D01M8VTR44WHRZXHKDKCWYZ7JP0](../decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md)), and on Cloud Run it is lost at restart |
+
+The token store is not built yet; the first connector that needs it brings it. First-party
+connectors use credentials that do not rotate: a GitHub App's private key, or a static token. The
+connector protocol carries no credentials, so neither the portal's secret role nor its messages
+change when a connector rotates one.
+
 ## Sources
 
 - [secret-vault-design.md](https://github.com/seikika/seikika) (project store design, mirrored here)
 - D55 — placeholders until server start
 - [v1-spec.md](../v1-spec.md) §5, §10.2
 - [connector-control.md](./connector-control.md)
+- GitHub user access tokens: a used refresh token stops working
+  ([github/docs](https://github.com/github/docs/blob/main/content/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens.md)).
+- Write permissions: AWS `secretsmanager:PutSecretValue`
+  ([botocore model](https://github.com/boto/botocore/blob/develop/botocore/data/secretsmanager/2017-10-17/service-2.json)),
+  Azure *Key Vault Secrets Officer*
+  ([built-in roles](https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/role-based-access-control/built-in-roles/security.md)).

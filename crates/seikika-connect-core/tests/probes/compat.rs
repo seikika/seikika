@@ -70,3 +70,52 @@ fn a_connector_that_names_another_major_is_refused() {
     reg["protocol"] = json!("v2");
     assert!(!check::problems(&reg, None).is_empty());
 }
+
+/// No message type, field or feature carries a credential or connector config: a connector that
+/// rotates a credential stores it itself (D01M93GXHGQVMN7Q3B32YEERTHZ).
+#[test]
+fn the_protocol_carries_no_credentials() {
+    fn names(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::Object(o) => {
+                if let Some(Value::Object(props)) = o.get("properties") {
+                    out.extend(props.keys().cloned());
+                }
+                if let Some(Value::String(c)) = o.get("const") {
+                    out.push(c.clone());
+                }
+                o.values().for_each(|x| names(x, out));
+            }
+            Value::Array(a) => a.iter().for_each(|x| names(x, out)),
+            _ => {}
+        }
+    }
+    let path = format!(
+        "{}/../seikika-model/schema/connector-messages.schema.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let schema: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut all = Vec::new();
+    names(&schema, &mut all);
+    all.extend(hub::FEATURES.iter().map(|f| f.to_string()));
+    assert!(
+        all.iter().any(|n| n == "welcome"),
+        "the walk reaches message types"
+    );
+    let terms = [
+        "credential",
+        "secret",
+        "token",
+        "password",
+        "auth",
+        "config",
+    ];
+    let carried: Vec<_> = all
+        .iter()
+        .filter(|n| terms.iter().any(|t| n.to_lowercase().contains(t)))
+        .collect();
+    assert!(
+        carried.is_empty(),
+        "the protocol would carry credentials: {carried:?}"
+    );
+}
