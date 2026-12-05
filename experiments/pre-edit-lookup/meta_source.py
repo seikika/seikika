@@ -17,7 +17,7 @@ def verify(binary, root):
     (root / portal / "seikika.yaml").write_text(
         "apiVersion: seikika.com/v1alpha1\n"
         "portal: {name: consumer, owner: 'group:team', seikika: '0.2'}\n"
-        "include: [standards/*.yaml, {package: packages/meta-scoring}]\n"
+        "include: [standards/*.yaml, {package: packages/meta-scoring, with: {portal: .seikika}}]\n"
     )
     path = ".seikika/standards/readiness.yaml"
     candidate = pre(binary, root, path, portal)
@@ -69,7 +69,7 @@ def verify(binary, root):
             "--portal",
             portal,
             "--skip",
-            "meta-catalog",
+            "seikika",
         )
     )
     assert all(not d["entities"] for d in skipped["standardSource"]["definitions"])

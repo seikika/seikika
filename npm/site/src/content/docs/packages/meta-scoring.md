@@ -24,7 +24,12 @@ include:
   - package: packages/meta-scoring
     with:
       owner: group:platform
+      portal: .seikika
 ```
+
+`portal` is the portal's path from the directory you run Seikika in. The package's `meta-signals`
+connector passes it to `seikika-meta-signals`. Leave it out only when you run Seikika from inside
+the portal, where the default `.` is right.
 
 ## Find the checks before editing a standard
 

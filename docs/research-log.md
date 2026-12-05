@@ -1718,7 +1718,7 @@ Checks run on the long-running branch after the core began declaring and feeding
 
 ### PR #361's CI: what the reserved kinds broke elsewhere (2026-12-05)
 
-The reserved kinds add expressions, a connector and snapshots to every portal. Five checks failed
+The reserved kinds add expressions, a connector and snapshots to every portal. Several checks failed
 on that, each for its own reason.
 
 | Check | Cause | Fix, and the result after it |
@@ -1730,3 +1730,5 @@ on that, each for its own reason.
 | `acceptance` (M2, M4) | M2 read `User.displayName`, which the reserved User kind calls `name`. M4 serves with real connectors, so the core describer also reports the portal's own kinds, fields and actions, which the fixture-derived oracle never had | M2 reads `name`. M4 leaves out the entities only the core connectors report, compares the rest byte for byte, and prints the diff when a file differs. M2, M3 and M4 pass against PostgreSQL 16; the service-catalog script needs Docker, which this session lacks, so only its `validate` and `test` steps ran (pass) |
 | Pages `build` (`federation.mjs`) | Three causes. The served report was read at readiness, before the core describer's first snapshot. The synthesized `federation` connector's hash covered its clones directory, which differs between `report` and `serve`. The model-page redirect sent `#campaign/@alpha/zizmor`, a child's campaign, to an entity page the parent doesn't draw | The test waits for the served catalog to settle (about a second). The connector hash leaves the clones directory out. A child portal's entities keep their dedicated views, with a route test. `federation.mjs` passes, including the browser checks |
 | `gitlab-acceptance`, Workers Builds | Every served portal now runs `seikika-connector-runner`, and S4S's report runs `seikika-meta-signals`: neither was built or staged there | Build the runner in the GitLab job; stage `seikika-meta-signals` for Cloudflare. The Workers Builds log is on the Cloudflare dashboard, which this session can't read, so that cause is inferred from `stage.sh` |
+| `rust` (meta-source rehearsal) | The rehearsal included meta-scoring from the repository root without `portal`, so `seikika-meta-signals` looked for a manifest in `.`; the published guide's include left it out too. Its skipped lookup still skipped `meta-catalog`, which the core `seikika` connector replaced | The rehearsal and the guide pass `portal: .seikika`, as the package README does, and the skip names `seikika`. `meta_source.py` passes |
+| `rust` (security smoke) | The smoke expected one refused connector without Landlock; every portal now has the core's two as well | It expects all three refused (required) or unconfined (best-effort). `security-smoke.py` passes; the rest of the `rust` job's steps after it pass locally |
