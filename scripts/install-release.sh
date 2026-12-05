@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unpack the repo-portal binaries (seikika, workspace, runner, meta-signals) into one directory
+# Unpack the repo-portal binaries into one directory
 # after checking each release archive's SHA-256. Same layout as actions/report/install.sh.
 #
 # The consumer install is the installer on the GitHub release.
@@ -54,7 +54,10 @@ download() {
     curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256"
   fi
 }
-for app in seikika-cli seikika-connector-workspace seikika-connector-runner seikika-meta-signals; do
+for app in seikika-cli seikika-connector-workspace seikika-connector-runner seikika-meta-signals seikika-connector-tokei; do
+  case "$app:$tag" in
+    seikika-connector-tokei:v0.[0-5].*) continue ;;
+  esac
   file="$app-$target.$ext"
   # Releases before seikika-meta-signals shipped have no archive for it; the meta-scoring
   # package is then the only thing that misses it.

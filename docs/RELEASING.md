@@ -31,6 +31,28 @@ Changeset frontmatter still uses logical names: package YAML `name:` for package
 | Cargo workspace | Check fresh assessments in CI. Rehearse both image architectures, package the workspace and compile the downstream SDK. Publish the crates and run registry smoke tests. Then create `vX.Y.Z` on the reviewed SHA and dispatch cargo-dist on that tag to build the binaries, GitHub Release, image and installer smoke checks. |
 | Both | Both lanes run against the same commit. Track each run through its final smoke checks. |
 
+### Upgrading a portal from 0.5 to 0.6
+
+Validate a copy of the portal with the new CLI before deploying it. The 0.6
+reference portal shows the updated manifest and matching permission expectations.
+
+1. Remove custom `fields` from `Group` and `User`. Keep their connector bindings
+   and map onto the core fields. For example, map the user's display name to `name`.
+   Put organization-specific fields in a namespaced `kindExtensions` entry.
+2. Replace CODEOWNERS `authority.teamField` with group `externalIds` such as
+   `github:acme/payments`. Review the group membership and ownership tuples your
+   OpenFGA model accepts, as the core derives those tuples where the model supports them.
+3. Give every continuing waiver an explicit UTC `expires` date. Review
+   expired waivers and pin the files supporting any exception that should lapse when evidence changes.
+4. Run `seikika validate`, `seikika test`, and a reference derive before and after
+   the upgrade. Check that an intended owner still has access and a reader outside
+   the intended group is refused. For a served portal with shared Postgres and
+   OpenFGA, rehearse the policy transition against a copy of its existing store.
+
+[Reserved kind bindings and CODEOWNERS](design/reserved-kinds.md) ·
+[Updated reference portal](../examples/reference-portal/seikika.yaml) ·
+[Shared policy rollout](../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres)
+
 ### Protect the release PR App credential
 
 Before merging this workflow, a repository admin should configure the following in
@@ -341,9 +363,9 @@ cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}
 python3 scripts/check-crates-release.py sdk target/package
 ```
 
-Workspace members with `publish = false` (the federation playground's `seikika-org` and
-`seikika-org-wasm`) are left out of packaging. A published crate may use them only as
-path-only dev-dependencies, which Cargo strips from the archive.
+Workspace members with `publish = false`, including `seikika-org` and
+`seikika-org-wasm`, are left out of packaging. A published crate may use them only
+as path-only dev-dependencies, which Cargo strips from the archive.
 
 Cargo includes the generated portal and report assets in the crates that embed them.
 The packaging command needs `--allow-dirty` because those files are Git-ignored.
@@ -352,7 +374,11 @@ without frontend tooling.
 
 The protected workflow publishes existing crate names with GitHub OIDC. When the
 plan includes a new name, crates.io requires an owner for its first upload.
-The publish job lists those names and stops before registry smoke tests and tagging.
+The publish job uploads existing crates that can publish independently of the
+first uploads, lists those that still depend on them, and stops before registry
+smoke tests and tagging. Review the first-upload list and confirm the owner has
+a crates.io token with permission to publish new crates before merging the
+version PR. npm publishes independently and may complete during this pause.
 Keep the trusted-publishing requirement enabled on existing crates.
 
 To recover a failed release after a workflow fix, dispatch **Publish Rust crates** on
@@ -364,13 +390,23 @@ or `publish=true` to resume publication and tagging. The original artifact must
 still be available. A plain manual dispatch selects the current main checkout.
 
 For each first upload, check out the original release SHA, download that run’s
-`embedded-ui` artifact into `crates/`, and run the archive and SDK checks above
-using those restored assets (skip the frontend build). Once its exact dependencies
-are in the registry, publish only the new crate with an authorized owner account:
+`embedded-ui` artifact into `crates/`, and download its `crate-release-checksums`
+artifact. Run the archive and SDK checks above using those restored assets. Once
+the exact dependencies are in the registry, confirm the first upload against the
+recorded checksum before publishing with an authorized owner account:
 
 ```bash
-cargo publish --registry crates-io --locked --allow-dirty --package <new-crate-name>
+crate=seikika-connector-tokei
+version=0.6.0
+cargo publish --dry-run --registry crates-io --locked --allow-dirty --no-verify --package "$crate" &&
+grep -F "  $crate-$version.crate" crate-release-checksums.sha256 |
+  (cd target/package && sha256sum --check -) &&
+cargo publish --registry crates-io --locked --allow-dirty --no-verify --package "$crate"
 ```
+
+For 0.6.0, the first-upload crates are `seikika-meta-signals` and
+`seikika-connector-tokei`. They can publish in any order after the workflow
+publishes their existing dependencies.
 
 Then dispatch with the same original `resume_run` and `publish=true`. Published
 versions must match the rebuilt archive checksums. A mismatch stops recovery.
@@ -394,11 +430,14 @@ latest stable, non-yanked CLI release once, then tests that exact version across
 targets with both locked and fresh dependency resolution. Check the failed platform and
 resolution mode in Actions if the scheduled run fails.
 
-Use the pinned Rust toolchain and Python 3.13 to reproduce the portable checks locally.
+Use Python 3.13 and the release's pinned Rust toolchain to reproduce the
+portable checks locally. Run the script and fixtures from the tag you are testing.
 
 ```bash
-python3 scripts/check-crates-release.py install 0.2.1
-python3 scripts/check-crates-release.py install 0.2.1 --resolution fresh
+git worktree add --detach ../seikika-smoke-v0.5.0 v0.5.0
+cd ../seikika-smoke-v0.5.0
+python3 scripts/check-crates-release.py install 0.5.0
+python3 scripts/check-crates-release.py install 0.5.0 --resolution fresh
 ```
 
 The GitHub Release and installer artifacts are built by cargo-dist from the version tag.

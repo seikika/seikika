@@ -4,7 +4,28 @@ import { appendFileSync, createReadStream } from "node:fs";
 import { join } from "node:path";
 
 type Archives = Record<string, { version: string; sha256: string }>;
-async function workspaceArchives(): Promise<Archives> {
+
+// Cargo strips path-only dev-dependencies when it normalizes the archive.
+// Read the packaged manifest so the plan uses the same edges as cargo publish.
+const packagedDependencies = `
+import json, sys, tarfile, tomllib
+
+with tarfile.open(sys.argv[1], "r:gz") as archive:
+    manifest = tomllib.loads(archive.extractfile(sys.argv[2]).read().decode())
+
+names = set()
+for scope in (manifest, *manifest.get("target", {}).values()):
+    for section in ("dependencies", "build-dependencies", "dev-dependencies"):
+        for alias, spec in scope.get(section, {}).items():
+            if isinstance(spec, dict):
+                if "registry-index" not in spec:
+                    names.add(spec.get("package", alias))
+            else:
+                names.add(alias)
+print(json.dumps(sorted(names)))
+`;
+
+async function workspaceArchives() {
   const metadata = JSON.parse(
     execFileSync(
       "cargo",
@@ -13,6 +34,7 @@ async function workspaceArchives(): Promise<Archives> {
     ),
   );
   const archives: Archives = {};
+  const dependencies = new Map<string, string[]>();
   for (const pkg of metadata.packages) {
     if (pkg.publish?.length === 0) continue;
     const file = join(
@@ -23,8 +45,14 @@ async function workspaceArchives(): Promise<Archives> {
     const hash = createHash("sha256");
     for await (const block of createReadStream(file)) hash.update(block);
     archives[pkg.name] = { version: pkg.version, sha256: hash.digest("hex") };
+    dependencies.set(
+      pkg.name,
+      JSON.parse(execFileSync("python3", [
+        "-c", packagedDependencies, file, `${pkg.name}-${pkg.version}/Cargo.toml`,
+      ], { encoding: "utf8" })),
+    );
   }
-  return archives;
+  return { archives, dependencies };
 }
 function pendingPackages(archives: Archives) {
   const pending: string[] = [];
@@ -88,12 +116,25 @@ function pendingPackages(archives: Archives) {
   return { pending, firstUploads };
 }
 if (process.argv[2] === "plan") {
-  const archives = await workspaceArchives();
+  const { archives, dependencies } = await workspaceArchives();
   const version = archives["seikika-cli"]?.version;
   if (!/^\d+\.\d+\.\d+$/.test(version))
     throw Error("unexpected release version " + version);
   const { pending, firstUploads } = pendingPackages(archives);
-  const packages = pending.map((name) => "--package " + name).join(" ");
+  // Wait for owner uploads before publishing any crate that still needs one.
+  const unavailable = new Set(firstUploads);
+  let previousSize = 0;
+  while (previousSize !== unavailable.size) {
+    previousSize = unavailable.size;
+    for (const name of pending) {
+      if (dependencies.get(name)?.some((dependency) => unavailable.has(dependency))) {
+        unavailable.add(name);
+      }
+    }
+  }
+  const deferred = pending.filter((name) => unavailable.has(name));
+  const packages = pending.filter((name) => !unavailable.has(name))
+    .map((name) => "--package " + name).join(" ");
   appendFileSync(
     process.env.GITHUB_OUTPUT!,
     "version=" +
@@ -102,6 +143,8 @@ if (process.argv[2] === "plan") {
       packages +
       "\nfirst_uploads=" +
       firstUploads.join(" ") +
+      "\ndeferred=" +
+      deferred.join(" ") +
       "\narchives=" +
       JSON.stringify(archives) +
       "\n",

@@ -96,7 +96,8 @@ def smoke_registry(version, resolution, full, work):
     ]
     if resolution == "locked":
         command.append("--locked")
-    subprocess.run([*command, *BINARIES], cwd=work, env=env, check=True)
+    binaries = [*BINARIES, "seikika-connector-tokei"]
+    subprocess.run([*command, *binaries], cwd=work, env=env, check=True)
 
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = install / "bin"
@@ -112,6 +113,20 @@ def smoke_registry(version, resolution, full, work):
     fixture = work / "repo-fixture"
     fixture.mkdir()
     (fixture / "README.md").write_text("# Registry smoke fixture\n", encoding="utf-8")
+    (fixture / "main.rs").write_text("fn main() {}\n", encoding="utf-8")
+    report = subprocess.check_output(
+        [cli, "connector", "drive", "--kinds", "language",
+         "--config", json.dumps({"root": str(fixture)}),
+         "--", bin_dir / f"seikika-connector-tokei{suffix}"],
+        cwd=work, text=True, timeout=30,
+    )
+    records = map(json.loads, report.splitlines())
+    if not any(
+        record["kind"] == "language" and record["externalId"] == "language:rust"
+        and record["data"]["files"] == 1
+        for record in records
+    ):
+        raise SystemExit("tokei did not count the installed Rust fixture")
     subprocess.run(
         [cli, "connector", "test", "--name", "workspace", "--portal", starter,
          "--config", json.dumps({"root": str(fixture)}),

@@ -100,6 +100,12 @@ jobs:
                 jq -se --arg name "$connector" --arg version "$version" \
                   'any(.[]; .type == "register" and .connector == $name and .version == $version)'
             done
+            "${run[@]}" --entrypoint sh "$image" -ec '
+              mkdir /tmp/language-smoke
+              echo "fn main() {}" >/tmp/language-smoke/main.rs
+              seikika connector drive --kinds language \
+                --config "{\"root\":\"/tmp/language-smoke\"}" -- seikika-connector-tokei
+            ' | jq -se 'any(.[]; .kind == "language" and .externalId == "language:rust" and .data.files == 1)'
             status=0
             usage=$("${run[@]}" --entrypoint seikika-connector-scim "$image" 2>&1) || status=$?
             [[ $status == 2 && $usage == *"usage: seikika-connector-scim --seikika"* ]]
