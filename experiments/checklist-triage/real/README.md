@@ -87,6 +87,22 @@ first S5, M5 and F5 runs only. Each arm is then scored on both runs, with the ba
 stability ≥ 0.85. A batching difference counts only where it exceeds the arm's own run-to-run
 disagreement.
 
+## Addendum 2: the mid tier at 20 (registered before it ran)
+
+The runs below show the mid tier answering like the frontier tier at 5 subjects per session, and the
+frontier tier holding at 20. The mid tier was never run at 20, yet that's the arm most likely to be
+proposed as the policy. So M20 runs twice, in fresh sessions, with the same brief and prompt as F20,
+at the mid tier's default effort. Neither run's answers are read before both finish.
+
+| Question | Bar |
+|---|---|
+| Stability | M20's two runs agree on ≥ 0.85 of the 80 verdicts |
+| Batching, before labels | Each of the four M20 – M5 pairings agrees on at least M5's own stability minus 0.05: 69 of 80 verdicts |
+| Batching, after labels | As in the bars above: M20's AC1 and fail recall are each within 0.1 of M5's |
+| Cost | Reported relative to F5, as below |
+
+M20 doesn't change the labels. It's scored with the other arms once they exist.
+
 ## Results
 
 **Status: cost measured; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
