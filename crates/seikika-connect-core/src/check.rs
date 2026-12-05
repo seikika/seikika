@@ -43,6 +43,8 @@ impl std::fmt::Display for Problem {
 pub const MESSAGE_TYPES: &[(&str, &str)] = &[
     ("register", "register"),
     ("command", "command"),
+    ("welcome", "welcome"),
+    ("open", "open"),
     ("ack", "ack"),
     ("record", "record"),
     ("delete", "delete"),
@@ -50,7 +52,18 @@ pub const MESSAGE_TYPES: &[(&str, &str)] = &[
     ("state", "state"),
     ("snapshot_complete", "snapshotComplete"),
     ("complete", "complete"),
+    ("progress", "progress"),
     ("log", "log"),
+];
+
+/// Capability keys this portal reads. Others are ignored with a warning (see
+/// [`capability_warnings`]), so a connector can declare what a later portal reads.
+pub const CAPABILITIES: &[&str] = &[
+    "refresh",
+    "resync",
+    "max_concurrency",
+    "rate_limit",
+    "durations",
 ];
 
 /// Field names the protocol uses anywhere, for "did you mean" hints.
@@ -89,6 +102,14 @@ const FIELDS: &[&str] = &[
     "code",
     "message",
     "level",
+    "features",
+    "seikika",
+    "durations",
+    "retryable",
+    "retry_after",
+    "done",
+    "total",
+    "unit",
 ];
 
 fn branches() -> &'static HashMap<&'static str, Validator> {
@@ -158,6 +179,16 @@ fn quoted(message: &str) -> Vec<&str> {
     message.split('\'').skip(1).step_by(2).collect()
 }
 
+/// How to fix a `command_id` that does not match: an answer copies the command's id, and an
+/// `open` makes up its own.
+fn command_id_hint(msg: &Value) -> &'static str {
+    if msg["type"] == "open" {
+        "an opened command's id is `cmd_` and letters or digits, with at least one letter, such as `cmd_wal16b3748`"
+    } else {
+        "copy `command_id` from the command exactly; it starts with `cmd_`"
+    }
+}
+
 fn hint_for(pointer: &str, message: &str, msg: &Value) -> Option<String> {
     if message.contains("unexpected") || message.contains("not allowed") {
         let names = quoted(message);
@@ -205,7 +236,7 @@ fn hint_for(pointer: &str, message: &str, msg: &Value) -> Option<String> {
         ));
     }
     if pointer.ends_with("/command_id") && message.contains("does not match") {
-        return Some("copy `command_id` from the command exactly; it starts with `cmd_`".into());
+        return Some(command_id_hint(msg).into());
     }
     if pointer.ends_with("/kind") && message.contains("does not match") {
         return Some("kinds are lowercase words with dashes, such as `service`".into());
@@ -295,6 +326,35 @@ pub fn problems(msg: &Value, declared: Option<&[String]>) -> Vec<Problem> {
         });
     }
     out
+}
+
+/// Warnings for capability keys this portal does not read: ignored, so a connector can declare
+/// what a later portal understands, but named, because a typo is ignored the same way.
+///
+/// # Examples
+///
+/// ```
+/// use seikika_connect_core::check::capability_warnings;
+/// use serde_json::json;
+///
+/// let reg = json!({"capabilities": {"resync": [], "max_concurency": 4}});
+/// let w = capability_warnings(&reg);
+/// assert!(w[0].contains("max_concurency") && w[0].contains("max_concurrency"));
+/// ```
+pub fn capability_warnings(register: &Value) -> Vec<String> {
+    register["capabilities"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, _)| k)
+        .filter(|k| !CAPABILITIES.contains(&k.as_str()) && !k.starts_with("x_"))
+        .map(|k| match did_you_mean(k, CAPABILITIES) {
+            Some(known) => format!(
+                "capability `{k}` is not one this portal reads, so it is ignored; did you mean `{known}`?"
+            ),
+            None => format!("capability `{k}` is not one this portal reads, so it is ignored"),
+        })
+        .collect()
 }
 
 /// A message held back from the store because it is invalid, but attributable to one command.

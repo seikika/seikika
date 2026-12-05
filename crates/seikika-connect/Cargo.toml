@@ -24,5 +24,8 @@ reqwest.workspace = true
 seikika-connect-core.workspace = true
 seikika-model.workspace = true
 
+[dev-dependencies]
+jsonschema.workspace = true
+
 [lints]
 workspace = true

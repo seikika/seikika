@@ -36,7 +36,7 @@
 use seikika_connect_core::backoff::Backoff;
 use seikika_connect_core::check;
 use seikika_connect_core::conformance::Kit;
-use seikika_connect_core::hub::{Event, HubCore, Request, priority_name};
+use seikika_connect_core::hub::{Event, HubCore, Request, Snapshot, priority_name};
 use seikika_connect_core::reconcile::{self, Plan};
 use seikika_connect_core::session::{self, Batcher};
 use seikika_connect_core::sim;
@@ -129,10 +129,16 @@ impl Sandbox {
                     format!("the request joined queued {id}"),
                     json!({"command_id": id}),
                 ),
+                Event::Opened { id } => ev(
+                    "opened",
+                    format!("the connector opened {id}"),
+                    json!({"command_id": id}),
+                ),
             });
         }
         if self.registered && step.fatal.is_none() {
-            step.deliver = self.hub.dispatch(&self.connector, now);
+            let mut out = self.hub.dispatch(&self.connector, now);
+            step.deliver.append(&mut out);
             for e in self.hub.drain_events() {
                 if let Event::Redelivered {
                     id,
@@ -176,10 +182,29 @@ impl Sandbox {
                 return self.fatal(step, e, now);
             }
             self.registered = true;
+            let warnings = check::capability_warnings(&msg);
             let mut step = self.ingest(vec![msg], step, now);
             self.hub.begin_session(&self.connector);
             step.events.push(ev("registered", "registered", json!({})));
+            for w in warnings {
+                step.events.push(ev("warning", w, json!({})));
+            }
+            // The welcome goes out before any command, as the server sends it.
+            let welcome = self.hub.welcome(
+                &self.connector,
+                concat!("sandbox-", env!("CARGO_PKG_VERSION")),
+            );
+            step.deliver.push(welcome);
             return self.finish(step, now);
+        }
+        if msg["type"] == "open"
+            && let Err(e) = self.hub.open(&self.connector, &msg, now)
+        {
+            return self.fatal(
+                step,
+                format!("the connector opened a command it may not: {e}"),
+                now,
+            );
         }
         if !self.hub.accepts_session_response(&self.connector, &msg) {
             let why = scope_reason(&msg);
@@ -267,14 +292,52 @@ impl Sandbox {
             ));
             self.hub.quarantine(&self.connector, q);
         }
-        let writes = parts
-            .accepted
+        for m in parts.accepted.iter().filter(|m| m["type"] == "progress") {
+            let total = m["total"]
+                .as_u64()
+                .map_or(String::new(), |t| format!(" of {t}"));
+            step.events.push(ev(
+                "progress",
+                format!(
+                    "{}: {}{total} {}",
+                    m["command_id"].as_str().unwrap_or_default(),
+                    m["done"].as_u64().unwrap_or_default(),
+                    m["unit"].as_str().unwrap_or("done")
+                ),
+                json!({"command_id": m["command_id"]}),
+            ));
+        }
+        self.apply_writes(&parts.accepted, size, &mut step);
+        for snap in self
+            .hub
+            .on_messages(&self.connector, &parts.accepted, self.version, now)
+        {
+            self.reconcile(&snap, &mut step);
+        }
+        for m in &parts.accepted {
+            if m["type"] == "complete" {
+                let id = m["command_id"].as_str().unwrap_or_default();
+                if let Some(c) = self.hub.command(id) {
+                    step.events.push(ev(
+                        "completed",
+                        format!("{id} {}", c.status.as_str()),
+                        json!({"command_id": id, "status": c.status.as_str()}),
+                    ));
+                }
+            }
+        }
+        step
+    }
+
+    /// Stores the records and deletes of an accepted batch as one new input version.
+    fn apply_writes(&mut self, msgs: &[Value], size: usize, step: &mut Step) {
+        let writes = msgs
             .iter()
             .filter(|m| matches!(m["type"].as_str(), Some("record" | "delete")))
             .count();
         if writes > 0 {
             self.version += 1;
-            for m in &parts.accepted {
+            for m in msgs {
                 let key = (
                     m["kind"].as_str().unwrap_or_default().to_owned(),
                     m["externalId"].as_str().unwrap_or_default().to_owned(),
@@ -304,64 +367,50 @@ impl Sandbox {
                 json!({"version": self.version}),
             ));
         }
-        for snap in self
-            .hub
-            .on_messages(&self.connector, &parts.accepted, self.version, now)
-        {
-            let existing: Vec<String> = self
-                .store
-                .keys()
-                .filter(|(k, _)| *k == snap.kind)
-                .map(|(_, id)| id.clone())
-                .collect();
-            match reconcile::plan(&existing, &snap.seen, snap.tainted) {
-                Plan::Nothing => step.events.push(ev(
-                    "reconciled",
-                    format!("snapshot of {}: nothing to delete", snap.kind),
-                    json!({}),
-                )),
-                Plan::Delete { ids } => {
-                    self.version += 1;
-                    for id in &ids {
-                        self.store.remove(&(snap.kind.clone(), id.clone()));
-                    }
-                    step.events.push(ev(
-                        "deleted",
-                        format!(
-                            "snapshot of {}: deleted {} records it no longer reports",
-                            snap.kind,
-                            ids.len()
-                        ),
-                        json!({"ids": ids}),
-                    ));
+    }
+
+    /// Deletes what a closed snapshot no longer reports, unless the plan holds the deletes.
+    fn reconcile(&mut self, snap: &Snapshot, step: &mut Step) {
+        let existing: Vec<String> = self
+            .store
+            .keys()
+            .filter(|(k, _)| *k == snap.kind)
+            .map(|(_, id)| id.clone())
+            .collect();
+        match reconcile::plan(&existing, &snap.seen, snap.tainted) {
+            Plan::Nothing => step.events.push(ev(
+                "reconciled",
+                format!("snapshot of {}: nothing to delete", snap.kind),
+                json!({}),
+            )),
+            Plan::Delete { ids } => {
+                self.version += 1;
+                for id in &ids {
+                    self.store.remove(&(snap.kind.clone(), id.clone()));
                 }
-                Plan::Hold {
-                    missing,
-                    existing,
-                    reason,
-                } => step.events.push(ev(
-                    "held",
+                step.events.push(ev(
+                    "deleted",
                     format!(
-                        "snapshot of {}: held {missing} of {existing} deletes: {reason}",
-                        snap.kind
+                        "snapshot of {}: deleted {} records it no longer reports",
+                        snap.kind,
+                        ids.len()
                     ),
-                    json!({}),
-                )),
+                    json!({"ids": ids}),
+                ));
             }
+            Plan::Hold {
+                missing,
+                existing,
+                reason,
+            } => step.events.push(ev(
+                "held",
+                format!(
+                    "snapshot of {}: held {missing} of {existing} deletes: {reason}",
+                    snap.kind
+                ),
+                json!({}),
+            )),
         }
-        for m in &parts.accepted {
-            if m["type"] == "complete" {
-                let id = m["command_id"].as_str().unwrap_or_default();
-                if let Some(c) = self.hub.command(id) {
-                    step.events.push(ev(
-                        "completed",
-                        format!("{id} {}", c.status.as_str()),
-                        json!({"command_id": id, "status": c.status.as_str()}),
-                    ));
-                }
-            }
-        }
-        step
     }
 
     /// Queues a command, as a person, an agent or a freshness policy would.

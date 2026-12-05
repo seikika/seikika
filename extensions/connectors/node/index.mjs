@@ -76,7 +76,7 @@ export async function serve({ name, version, kinds }) {
   const resync = [...sources.keys()].sort();
   if (!resync.length || resync.some(k => !/^[a-z0-9-]+$/.test(k))) throw new Error('expected named record kinds');
   const refresh = Object.fromEntries(resync.filter(k => sources.get(k).lookup).map(k => [k, ['external_ids']]));
-  await write({ type: 'register', protocol: 'v1', connector: name, version, instance: name + '-' + process.pid,
+  await write({ type: 'register', connector: name, version, instance: name + '-' + process.pid,
     capabilities: { resync, refresh, max_concurrency: 1 } });
   for await (const command of commands()) {
     if (command.command === 'cancel') continue;

@@ -285,23 +285,17 @@
       "crate:seikika-connect-core": {
         "short-functions": [
           "0347fe9b",
-          "3a6477d8",
           "7cf74957",
-          "7d3c4aad",
-          "eb4e8154"
+          "e811f3b4"
         ],
         "simple-functions": [
           "0c2da889",
           "6fbae592",
-          "a1cb4048",
-          "b74a7b63",
-          "f3b87b86",
-          "fbee7c2f"
+          "f3b87b86"
         ]
       },
       "crate:seikika-connect-wasm": {
         "short-functions": [
-          "1c9d0839",
           "adae036e"
         ],
         "simple-functions": [
@@ -4010,8 +4004,8 @@
       },
       "crate:seikika-connect-core": {
         "failing": {
-          "short-functions": 5,
-          "simple-functions": 6
+          "short-functions": 3,
+          "simple-functions": 3
         },
         "level": "silver",
         "unknown": [
@@ -4021,7 +4015,7 @@
       },
       "crate:seikika-connect-wasm": {
         "failing": {
-          "short-functions": 2,
+          "short-functions": 1,
           "simple-functions": 1
         },
         "level": "silver",
@@ -5208,6 +5202,12 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {

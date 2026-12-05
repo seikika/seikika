@@ -15,7 +15,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Notify;
 
 pub use seikika_connect_core::hub::{
-    ACK_TIMEOUT_MS, Command, MAX_ATTEMPTS, Registration, Request, Snapshot, Status,
+    ACK_TIMEOUT_MS, Batch, Command, DEFAULT_TIMEOUT_MS, FEATURES, MAX_ATTEMPTS, Registration,
+    Request, Snapshot, Status,
 };
 pub use seikika_connect_core::time::{parse_rfc3339, rfc3339};
 
@@ -114,6 +115,47 @@ impl Hub {
     pub fn disconnect(&self, connector: &str) {
         self.with(|h| h.disconnect(connector, now_ms()));
         self.notify.notify_waiters();
+    }
+
+    /// The `welcome` for `connector`, naming this portal's version `seikika`; see
+    /// [`HubCore::welcome`].
+    pub fn welcome(&self, connector: &str, seikika: &str) -> Value {
+        self.with(|h| h.welcome(connector, seikika))
+    }
+
+    /// Whether `connector` may open the command in `m`; see [`HubCore::check_open`].
+    ///
+    /// # Errors
+    ///
+    /// Why not, worded for the connector's author.
+    pub fn check_open(&self, connector: &str, m: &Value) -> Result<(), String> {
+        self.with(|h| h.check_open(connector, m, now_ms()))
+    }
+
+    /// Starts a command the connector opened; see [`HubCore::open`].
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::check_open`].
+    pub fn open(&self, connector: &str, m: &Value) -> Result<String, String> {
+        let id = self.with(|h| h.open(connector, m, now_ms()));
+        self.notify.notify_waiters();
+        id
+    }
+
+    /// What to do with a numbered HTTP batch; see [`HubCore::batch`].
+    pub fn batch(&self, connector: &str, instance: &str, seq: u64) -> Batch {
+        self.with(|h| h.batch(connector, instance, seq))
+    }
+
+    /// Records a numbered HTTP batch as applied; see [`HubCore::commit_batch`].
+    pub fn commit_batch(&self, connector: &str, instance: &str, seq: u64) {
+        self.with(|h| h.commit_batch(connector, instance, seq));
+    }
+
+    /// Frees a reserved batch number without applying it; see [`HubCore::release_batch`].
+    pub fn release_batch(&self, connector: &str, instance: &str, seq: u64) {
+        self.with(|h| h.release_batch(connector, instance, seq));
     }
 
     /// Records invalid messages that answer a known command; see [`HubCore::quarantine`].

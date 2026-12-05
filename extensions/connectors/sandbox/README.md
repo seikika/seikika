@@ -21,7 +21,7 @@ target/debug/seikika connector test --name status-api --portal extensions/connec
   node extensions/connectors/sandbox/stdio.mjs extensions/connectors/sandbox/cards/steady.js
 ```
 
-It prints 16 `PASS` lines and `status-api: 16 passed, 0 failed`. `SEIKIKA_SANDBOX_SESSION=N` starts a card as its
+It prints 17 `PASS` lines and `status-api: 17 passed, 0 failed`. `SEIKIKA_SANDBOX_SESSION=N` starts a card as its
 Nth restart, which several cards use to misbehave differently on each run. `SEIKIKA_SANDBOX_OFFLINE=1` makes a
 card's `fetch` reject, so `real` uses its bundled sample; both CI scripts set it.
 

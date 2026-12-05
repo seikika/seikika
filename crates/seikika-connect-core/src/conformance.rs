@@ -19,6 +19,9 @@
 //! 6. A `cancel` of a running command ends it.
 //! 7. The connector keeps serving after a `cancel` for an unknown command and after a malformed
 //!    command line.
+//! 8. It ignores what a newer portal adds: the first exchange also carries the `welcome` a portal
+//!    sends after `register` (with a feature name no portal has yet), a message type no portal
+//!    sends yet, and a command field no portal sets yet. The command must still complete.
 
 use crate::check;
 use serde::Serialize;
@@ -79,6 +82,9 @@ pub struct Kit {
     resync_errors: Vec<String>,
     first: Vec<Value>,
     second: Vec<Value>,
+    /// The exchange that carried the additions of a newer portal, until its reply.
+    future: Option<String>,
+    welcomed: bool,
 }
 
 /// Diagnostics and cursor messages can be unsolicited. The result of a command must carry that
@@ -148,7 +154,8 @@ pub fn resync_check(msgs: &[Value], kind: &str, id: &str) -> (bool, String) {
     )
 }
 
-/// Whether a refresh of one present and one missing id succeeded in exactly four replies.
+/// Whether a refresh of one present and one missing id succeeded in exactly four replies, not
+/// counting `log`, `state` and `progress`.
 pub fn refresh_succeeded(
     msgs: &[Value],
     id: &str,
@@ -158,7 +165,7 @@ pub fn refresh_succeeded(
 ) -> bool {
     let events: Vec<_> = msgs
         .iter()
-        .filter(|m| !matches!(m["type"].as_str(), Some("log" | "state")))
+        .filter(|m| !matches!(m["type"].as_str(), Some("log" | "state" | "progress")))
         .collect();
     let [ack, first, second, done] = events.as_slice() else {
         return false;
@@ -220,6 +227,8 @@ impl Kit {
             resync_errors: vec![],
             first: vec![],
             second: vec![],
+            future: None,
+            welcomed: false,
         }
     }
 
@@ -271,8 +280,11 @@ impl Kit {
             protocol.is_none_or(|p| p == crate::session::PROTOCOL),
             match protocol {
                 Some(p) if p == crate::session::PROTOCOL => format!("protocol {p}"),
-                Some(p) => format!("protocol {p}; this portal speaks {}", crate::session::PROTOCOL),
-                None => "omitted, so v1 (hint: send \"protocol\": \"v1\" in `register`, so a portal that speaks another version can refuse it clearly)".into(),
+                Some(p) => format!(
+                    "protocol {p}; this portal speaks {}",
+                    crate::session::PROTOCOL
+                ),
+                None => "omitted, so v1 (the portal's `welcome` states its version)".into(),
             },
         );
         self.resync_kinds = reg["capabilities"]["resync"]
@@ -339,13 +351,61 @@ impl Kit {
         }
     }
 
-    /// The next exchange to run, or `None` when the kit is done.
+    /// The next exchange to run, or `None` when the kit is done. The first one also carries what
+    /// a newer portal would add (check 8).
     pub fn next_exchange(&mut self) -> Option<Exchange> {
-        let first_kind = self.resync_kinds.first().cloned();
-        let read = |id: &str| match &first_kind {
+        let mut ex = self.next_plain()?;
+        if !self.welcomed {
+            self.welcomed = true;
+            let mut features: Vec<&str> = crate::hub::FEATURES.to_vec();
+            features.push("a-feature-from-a-later-portal");
+            let welcome = json!({"type": "welcome", "protocol": crate::session::PROTOCOL,
+                                 "seikika": "conformance-kit", "features": features});
+            let notice = json!({"type": "notice", "message": "a message type from a later portal"});
+            if let Some(last) = ex.lines.last_mut()
+                && let Ok(mut cmd) = serde_json::from_str::<Value>(last)
+                && cmd["type"] == "command"
+            {
+                cmd["trace"] = json!("a field from a later portal");
+                *last = cmd.to_string();
+            }
+            ex.lines
+                .splice(0..0, [welcome.to_string(), notice.to_string()]);
+            self.future = Some(ex.await_id.clone());
+        }
+        Some(ex)
+    }
+
+    /// A resync of the first resync kind with id `id`, or null if the connector has none.
+    fn read(&self, id: &str) -> Value {
+        match self.resync_kinds.first() {
             Some(k) => json!({"command": "resync", "kinds": [k], "command_id": id}),
             None => Value::Null,
+        }
+    }
+
+    /// A command to run past its deadline: a resync, else a refresh of an unknown id.
+    fn late_body(&self) -> Option<Value> {
+        let body = self.read("cmd_late");
+        if !body.is_null() {
+            return Some(body);
+        }
+        let kind = self.refresh_kind()?;
+        Some(json!({"command": "refresh", "kind": kind, "external_ids": [MISSING]}))
+    }
+
+    fn refresh_exchange(&self) -> Exchange {
+        let (kind, ext) = self.sample.clone().expect("sample");
+        let id = if self.step == Step::RefreshB {
+            "cmd_refresh2"
+        } else {
+            "cmd_refresh1"
         };
+        let body = json!({"command": "refresh", "kind": kind, "external_ids": [ext, MISSING]});
+        Self::exchange("scoped refresh", vec![command(id, body)], id)
+    }
+
+    fn next_plain(&mut self) -> Option<Exchange> {
         loop {
             return Some(match &self.step {
                 Step::Done => return None,
@@ -358,17 +418,7 @@ impl Kit {
                         &id,
                     )
                 }
-                Step::RefreshA | Step::RefreshB | Step::Redeliver => {
-                    let (kind, ext) = self.sample.clone().expect("sample");
-                    let id = if self.step == Step::RefreshB {
-                        "cmd_refresh2"
-                    } else {
-                        "cmd_refresh1"
-                    };
-                    let body =
-                        json!({"command": "refresh", "kind": kind, "external_ids": [ext, MISSING]});
-                    Self::exchange("scoped refresh", vec![command(id, body)], id)
-                }
+                Step::RefreshA | Step::RefreshB | Step::Redeliver => self.refresh_exchange(),
                 Step::EmptyRefresh => {
                     let kind = self.refresh_kind().expect("refresh kind");
                     let body = json!({"command":"refresh","kind":kind,"external_ids":[MISSING]});
@@ -379,18 +429,10 @@ impl Kit {
                     )
                 }
                 Step::Deadline => {
-                    let mut body = read("cmd_late");
-                    if body.is_null() {
-                        match self.refresh_kind() {
-                            Some(kind) => {
-                                body = json!({"command":"refresh","kind":kind,"external_ids":[MISSING]})
-                            }
-                            None => {
-                                self.step = Step::CancelRunning;
-                                continue;
-                            }
-                        }
-                    }
+                    let Some(mut body) = self.late_body() else {
+                        self.step = Step::CancelRunning;
+                        continue;
+                    };
                     body["deadline"] = json!("2000-01-01T00:00:00Z");
                     Self::exchange(
                         "a command past its deadline",
@@ -399,7 +441,7 @@ impl Kit {
                     )
                 }
                 Step::CancelRunning => {
-                    let body = read("cmd_stopme");
+                    let body = self.read("cmd_stopme");
                     if body.is_null() {
                         self.step = Step::UnknownCancel;
                         continue;
@@ -413,7 +455,7 @@ impl Kit {
                 }
                 Step::UnknownCancel => {
                     let cancel = json!({"type": "command", "command_id": "cmd_cancel", "command": "cancel", "target": "cmd_unknown"});
-                    let body = read("cmd_after");
+                    let body = self.read("cmd_after");
                     if body.is_null() {
                         self.check(
                             "keeps serving after cancel",
@@ -430,7 +472,7 @@ impl Kit {
                     )
                 }
                 Step::Garbage => {
-                    let body = read("cmd_garbage");
+                    let body = self.read("cmd_garbage");
                     if body.is_null() {
                         self.step = Step::Done;
                         continue;
@@ -448,32 +490,117 @@ impl Kit {
         }
     }
 
+    /// Check 8: the exchange that carried what a newer portal adds still completed.
+    fn check_future(&mut self, msgs: &[Value]) {
+        if let Some(id) = self.future.take() {
+            let done = completion(msgs, &id).is_some();
+            self.check(
+                "ignores what a newer portal adds",
+                done,
+                if done {
+                    "completed with a `welcome`, an unknown message type and an unknown command field in the stream".to_owned()
+                } else {
+                    format!("no `complete` for {id} after a `welcome`, an unknown message type and an unknown command field (hint: skip messages whose `type` you do not handle, and ignore fields you do not read)")
+                },
+            );
+        }
+    }
+
+    fn after_resync(&mut self, i: usize, msgs: &[Value]) {
+        let kind = self.resync_kinds[i].clone();
+        let id = format!("cmd_resync{i}");
+        let (passed, detail) = resync_check(msgs, &kind, &id);
+        self.check(&format!("resync {kind}"), passed, detail);
+        if self.sample.is_none()
+            && self.reg["capabilities"]["refresh"][&kind]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|x| x == "external_ids"))
+            && let Some(r) = msgs.iter().find(|m| m["type"] == "record")
+        {
+            self.sample = Some((
+                kind,
+                r["externalId"].as_str().unwrap_or_default().to_owned(),
+            ));
+        }
+        let keep = 5usize.saturating_sub(self.resync_errors.len());
+        self.resync_errors
+            .extend(invalid(msgs).into_iter().take(keep));
+        self.step = Step::Resync(i + 1);
+        self.advance_past_empty();
+    }
+
+    fn after_redeliver(&mut self, msgs: &[Value]) {
+        let (kind, ext) = self.sample.clone().expect("sample");
+        let (a, b) = (
+            std::mem::take(&mut self.first),
+            std::mem::take(&mut self.second),
+        );
+        let got = ids(&a, "record");
+        self.check(
+            "scoped refresh returns exactly the requested ids",
+            got == BTreeSet::from([ext.clone()]),
+            format!("records: {got:?}"),
+        );
+        self.check(
+            "an unknown id is reported as not_found",
+            ids(&a, "not_found").contains(MISSING),
+            format!("not_found: {:?}{}", ids(&a, "not_found"), if ids(&a, "not_found").is_empty() { " (hint: answer every requested id the source lacks with `not_found`; silence leaves it unresolved)" } else { "" }),
+        );
+        let data = |m: &[Value]| {
+            m.iter()
+                .filter(|m| m["type"] == "record")
+                .map(|m| m["data"].clone())
+                .collect::<Vec<_>>()
+        };
+        self.check("refresh is idempotent", data(&a) == data(&b), String::new());
+        self.check(
+            "refreshes acknowledge and complete the requested scope",
+            refresh_succeeded(&a, "cmd_refresh1", &kind, &ext, MISSING)
+                && refresh_succeeded(&b, "cmd_refresh2", &kind, &ext, MISSING),
+            format!("first exchange: {} messages, repeat: {}", a.len(), b.len()),
+        );
+        self.check(
+            "a redelivered command id is served again",
+            refresh_succeeded(msgs, "cmd_refresh1", &kind, &ext, MISSING) && data(msgs) == data(&a),
+            format!("{} messages (Seikika delivers at least once; a repeated id must be handled, not ignored)", msgs.len()),
+        );
+        let mut errs = invalid(&a);
+        errs.extend(invalid(&b));
+        errs.extend(invalid(msgs));
+        self.check(
+            "every refresh message is valid",
+            errs.is_empty(),
+            errs.join("; "),
+        );
+        self.step = Step::Deadline;
+    }
+
+    fn after_empty_refresh(&mut self, msgs: &[Value]) {
+        let kind = self.refresh_kind().unwrap_or_default();
+        let replies: Vec<_> = msgs
+            .iter()
+            .filter(|m| !matches!(m["type"].as_str(), Some("log" | "state" | "progress")))
+            .collect();
+        let ok = msgs
+            .iter()
+            .all(|m| correlated(m, "cmd_empty") && check::problems(m, None).is_empty())
+            && matches!(replies.as_slice(), [ack, miss, done]
+                if ack["type"] == "ack" && miss["type"] == "not_found" && miss["externalId"] == MISSING
+                && miss["kind"] == kind.as_str() && done["type"] == "complete" && done["status"] == "succeeded");
+        self.check(
+            "scoped refresh without a sample record",
+            ok,
+            "no record was available for a positive lookup; checked an unknown external ID",
+        );
+        self.step = Step::Deadline;
+    }
+
     /// Hands over what the connector wrote during the last exchange.
     pub fn reply(&mut self, msgs: Vec<Value>) {
+        self.check_future(&msgs);
         match self.step.clone() {
             Step::Done => {}
-            Step::Resync(i) => {
-                let kind = self.resync_kinds[i].clone();
-                let id = format!("cmd_resync{i}");
-                let (passed, detail) = resync_check(&msgs, &kind, &id);
-                self.check(&format!("resync {kind}"), passed, detail);
-                if self.sample.is_none()
-                    && self.reg["capabilities"]["refresh"][&kind]
-                        .as_array()
-                        .is_some_and(|a| a.iter().any(|x| x == "external_ids"))
-                    && let Some(r) = msgs.iter().find(|m| m["type"] == "record")
-                {
-                    self.sample = Some((
-                        kind,
-                        r["externalId"].as_str().unwrap_or_default().to_owned(),
-                    ));
-                }
-                let keep = 5usize.saturating_sub(self.resync_errors.len());
-                self.resync_errors
-                    .extend(invalid(&msgs).into_iter().take(keep));
-                self.step = Step::Resync(i + 1);
-                self.advance_past_empty();
-            }
+            Step::Resync(i) => self.after_resync(i, &msgs),
             Step::RefreshA => {
                 self.first = msgs;
                 self.step = Step::RefreshB;
@@ -482,70 +609,8 @@ impl Kit {
                 self.second = msgs;
                 self.step = Step::Redeliver;
             }
-            Step::Redeliver => {
-                let (kind, ext) = self.sample.clone().expect("sample");
-                let (a, b) = (
-                    std::mem::take(&mut self.first),
-                    std::mem::take(&mut self.second),
-                );
-                let got = ids(&a, "record");
-                self.check(
-                    "scoped refresh returns exactly the requested ids",
-                    got == BTreeSet::from([ext.clone()]),
-                    format!("records: {got:?}"),
-                );
-                self.check(
-                    "an unknown id is reported as not_found",
-                    ids(&a, "not_found").contains(MISSING),
-                    format!("not_found: {:?}{}", ids(&a, "not_found"), if ids(&a, "not_found").is_empty() { " (hint: answer every requested id the source lacks with `not_found`; silence leaves it unresolved)" } else { "" }),
-                );
-                let data = |m: &[Value]| {
-                    m.iter()
-                        .filter(|m| m["type"] == "record")
-                        .map(|m| m["data"].clone())
-                        .collect::<Vec<_>>()
-                };
-                self.check("refresh is idempotent", data(&a) == data(&b), String::new());
-                self.check(
-                    "refreshes acknowledge and complete the requested scope",
-                    refresh_succeeded(&a, "cmd_refresh1", &kind, &ext, MISSING)
-                        && refresh_succeeded(&b, "cmd_refresh2", &kind, &ext, MISSING),
-                    format!("first exchange: {} messages, repeat: {}", a.len(), b.len()),
-                );
-                self.check(
-                    "a redelivered command id is served again",
-                    refresh_succeeded(&msgs, "cmd_refresh1", &kind, &ext, MISSING) && data(&msgs) == data(&a),
-                    format!("{} messages (Seikika delivers at least once; a repeated id must be handled, not ignored)", msgs.len()),
-                );
-                let mut errs = invalid(&a);
-                errs.extend(invalid(&b));
-                errs.extend(invalid(&msgs));
-                self.check(
-                    "every refresh message is valid",
-                    errs.is_empty(),
-                    errs.join("; "),
-                );
-                self.step = Step::Deadline;
-            }
-            Step::EmptyRefresh => {
-                let kind = self.refresh_kind().unwrap_or_default();
-                let replies: Vec<_> = msgs
-                    .iter()
-                    .filter(|m| m["type"] != "log" && m["type"] != "state")
-                    .collect();
-                let ok = msgs
-                    .iter()
-                    .all(|m| correlated(m, "cmd_empty") && check::problems(m, None).is_empty())
-                    && matches!(replies.as_slice(), [ack, miss, done]
-                        if ack["type"] == "ack" && miss["type"] == "not_found" && miss["externalId"] == MISSING
-                        && miss["kind"] == kind.as_str() && done["type"] == "complete" && done["status"] == "succeeded");
-                self.check(
-                    "scoped refresh without a sample record",
-                    ok,
-                    "no record was available for a positive lookup; checked an unknown external ID",
-                );
-                self.step = Step::Deadline;
-            }
+            Step::Redeliver => self.after_redeliver(&msgs),
+            Step::EmptyRefresh => self.after_empty_refresh(&msgs),
             Step::Deadline => {
                 let done = completion(&msgs, "cmd_late");
                 let records = msgs.iter().filter(|m| m["type"] == "record").count();
@@ -662,6 +727,8 @@ mod tests {
             }
             Some("refresh") => {
                 out.push(json!({"type":"ack","command_id":id}));
+                // The kit's `welcome` lists `progress`, so a connector may send it.
+                out.push(json!({"type":"progress","command_id":id,"done":0,"total":2}));
                 for ext in cmd["external_ids"].as_array().unwrap() {
                     match store.iter().find(|(e, _)| ext == e) {
                         Some((e, name)) => out.push(json!({"type":"record","command_id":id,"kind":"item","externalId":e,"data":{"name":name}})),

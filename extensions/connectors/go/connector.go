@@ -87,7 +87,7 @@ func Serve(src Source) error {
 	}
 	sort.Strings(kinds)
 	capabilities := message{"resync": kinds, "refresh": refresh, "max_concurrency": 1}
-	if err := write(os.Stdout, message{"type": "register", "protocol": "v1", "connector": src.Name, "version": src.Version,
+	if err := write(os.Stdout, message{"type": "register", "connector": src.Name, "version": src.Version,
 		"instance": fmt.Sprintf("%s-%d", src.Name, os.Getpid()), "capabilities": capabilities}); err != nil {
 		return err
 	}

@@ -20,11 +20,26 @@ use std::time::Duration;
 use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
+/// The portal version a `welcome` names.
+pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
+
 /// Validate and apply one batch of connector messages (records, deletes and control messages).
 pub async fn ingest_messages(
     s: &Arc<AppState>,
     connector: &str,
     messages: Vec<Value>,
+) -> Result<u64, Response> {
+    ingest_numbered(s, connector, messages, None).await
+}
+
+/// [`ingest_messages`] for HTTP batch number `numbered` (instance, number): the number is
+/// committed the moment the store holds the batch, so a client that hangs up later cannot have
+/// it applied twice.
+pub async fn ingest_numbered(
+    s: &Arc<AppState>,
+    connector: &str,
+    messages: Vec<Value>,
+    numbered: Option<(&str, u64)>,
 ) -> Result<u64, Response> {
     let Some(declared) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return Err(problem(
@@ -37,25 +52,14 @@ pub async fn ingest_messages(
     // and the rest of the batch kept. Anything else invalid rejects the whole batch.
     let parts = seikika_connect::core::check::partition(messages, &declared.records);
     if !parts.rejected.is_empty() {
-        let errors: Vec<String> = parts
-            .rejected
-            .iter()
-            .flat_map(|r| {
-                r.problems
-                    .iter()
-                    .map(move |p| format!("message {}{p}", r.index))
-            })
-            .chain(parts.quarantined.iter().flat_map(|q| {
-                q.problems
-                    .iter()
-                    .map(move |p| format!("message {}{p}", q.index))
-            }))
-            .collect();
         return Err(problem(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid-messages",
-            errors.join("; "),
+            batch_problems(&parts),
         ));
+    }
+    if let Err(e) = check_opens(s, connector, &parts.accepted) {
+        return Err(problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-open", e));
     }
     for q in &parts.quarantined {
         tracing::warn!(connector = %connector, command = %q.command_id,
@@ -87,8 +91,16 @@ pub async fn ingest_messages(
             .await
             .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
     };
+    if let Some((instance, seq)) = numbered {
+        s.hub.commit_batch(connector, instance, seq);
+    }
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
+    for m in messages.iter().filter(|m| m["type"] == "register") {
+        for warning in seikika_connect::core::check::capability_warnings(m) {
+            tracing::warn!(connector = %connector, "{warning}");
+        }
+    }
     for snapshot in s.hub.on_messages(connector, &messages, version) {
         reconcile(s, connector, &snapshot).await;
     }
@@ -97,6 +109,34 @@ pub async fn ingest_messages(
     }
     s.changed.notify_one();
     Ok(version)
+}
+
+/// Every problem of a rejected batch, rejected and quarantined messages alike, as
+/// `message N: problem` joined by `; `.
+fn batch_problems(parts: &seikika_connect::core::check::Partition) -> String {
+    let rejected = parts.rejected.iter().map(|r| (r.index, &r.problems));
+    let quarantined = parts.quarantined.iter().map(|q| (q.index, &q.problems));
+    rejected
+        .chain(quarantined)
+        .flat_map(|(index, problems)| problems.iter().map(move |p| format!("message {index}{p}")))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Checks every `open` in a batch before anything is stored: its results must find their
+/// command. The error names the first that fails.
+fn check_opens(s: &Arc<AppState>, connector: &str, messages: &[Value]) -> Result<(), String> {
+    // The same `open` twice is opened once, as a resent one is.
+    for (index, m) in messages
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m["type"] == "open")
+    {
+        s.hub
+            .check_open(connector, m)
+            .map_err(|e| format!("message {index}: {e}"))?;
+    }
+    Ok(())
 }
 
 /// After a full read of a kind, delete the records it no longer reports, unless the plan holds
@@ -158,7 +198,12 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             external_ids: vec![],
             reason: "initial sync".into(),
             priority: "background",
-            timeout_ms: 600_000,
+            timeout_ms: s
+                .hub
+                .registration(connector)
+                .map_or(seikika_connect::hub::DEFAULT_TIMEOUT_MS, |r| {
+                    r.timeout_ms("resync")
+                }),
             selector: None,
             since: None,
             requested_by: "seikika".into(),
@@ -448,6 +493,9 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     session::open(&register).map_err(io::Error::other)?;
     ingest_batch(s, name, vec![register]).await?;
     s.hub.begin_session(name);
+    let mut stdin = stdin;
+    let welcome = s.hub.welcome(name, SEIKIKA_VERSION);
+    stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
     tokio::select! {
         result = watch_deadlines(s, name) => result,
         result = write_commands(s, name, stdin) => result,
@@ -501,6 +549,13 @@ async fn read_messages(
         let Some((message, size)) = next else {
             return ingest_batch(s, name, batcher.flush()).await;
         };
+        if message["type"] == "open"
+            && let Err(e) = s.hub.open(name, &message)
+        {
+            return Err(io::Error::other(format!(
+                "the connector opened a command it may not: {e}"
+            )));
+        }
         if !s.hub.accepts_session_response(name, &message) {
             return Err(io::Error::other(
                 "connector response outside the dispatched command scope",

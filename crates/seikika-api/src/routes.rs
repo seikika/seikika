@@ -871,41 +871,148 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
             "ingest needs a connector token",
         );
     };
-    let text = String::from_utf8_lossy(&body);
-    let messages: Vec<Value> = if text.trim_start().starts_with('[') {
-        match serde_json::from_str(&text) {
-            Ok(v) => v,
-            Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e.to_string()),
-        }
-    } else {
-        let mut out = Vec::new();
-        for (i, line) in text
-            .lines()
-            .enumerate()
-            .filter(|(_, l)| !l.trim().is_empty())
-        {
-            match serde_json::from_str(line) {
-                Ok(v) => out.push(v),
-                Err(e) => {
-                    return problem(
-                        StatusCode::BAD_REQUEST,
-                        "bad-json",
-                        format!("line {}: {e}", i + 1),
-                    );
-                }
-            }
-        }
-        out
+    let messages = match parse_messages(&body) {
+        Ok(m) => m,
+        Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     let n = messages.len();
-    match crate::connectors::ingest_messages(&s, &connector, messages).await {
-        Ok(version) => (
-            StatusCode::ACCEPTED,
-            Json(json!({"input_version": version, "accepted": n})),
-        )
-            .into_response(),
+    let registered = messages.iter().any(|m| m["type"] == "register");
+    // A resent registration still gets its `welcome`: the first answer may be the one lost.
+    let welcome = |s: &AppState| {
+        registered.then(|| {
+            s.hub
+                .welcome(&connector, crate::connectors::SEIKIKA_VERSION)
+        })
+    };
+    let mut reserved = match batch_number(&s, &connector, &headers, welcome(&s)) {
+        Ok(n) => n.map(|(instance, seq)| Reserved {
+            s: s.clone(),
+            connector: connector.clone(),
+            instance,
+            seq,
+            settled: false,
+        }),
+        Err(r) => return *r,
+    };
+    let number = reserved.as_ref().map(|r| (r.instance.as_str(), r.seq));
+    let result = crate::connectors::ingest_numbered(&s, &connector, messages, number).await;
+    // An invalid batch is consumed like an applied one; a storage failure is not, so a resend
+    // with the same number applies (the guard releases it).
+    let consumed = result
+        .as_ref()
+        .map_or_else(|r| r.status().is_client_error(), |_| true);
+    if let Some(r) = reserved.as_mut().filter(|_| consumed) {
+        s.hub.commit_batch(&r.connector, &r.instance, r.seq);
+        r.settled = true;
+    }
+    match result {
+        Ok(version) => {
+            let mut body = json!({"input_version": version, "accepted": n});
+            if let Some(w) = welcome(&s) {
+                body["welcome"] = w;
+            }
+            (StatusCode::ACCEPTED, Json(body)).into_response()
+        }
         Err(r) => r,
     }
+}
+
+/// The messages of an ingest body: a JSON array, or one JSON object per line.
+fn parse_messages(body: &Bytes) -> Result<Vec<Value>, String> {
+    let text = String::from_utf8_lossy(body);
+    if text.trim_start().starts_with('[') {
+        return serde_json::from_str(&text).map_err(|e| e.to_string());
+    }
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, line)| serde_json::from_str(line).map_err(|e| format!("line {}: {e}", i + 1)))
+        .collect()
+}
+
+/// `batch_sequence`: a connector that numbers its batches gets each applied once, in order.
+/// Returns the batch's instance and number to apply, or the response for a duplicate, a gap or
+/// a bad number. A duplicate's answer carries `welcome` when given one.
+fn batch_number(
+    s: &AppState,
+    connector: &str,
+    headers: &HeaderMap,
+    welcome: Option<Value>,
+) -> Result<Option<(String, u64)>, Box<Response>> {
+    let (instance, seq) = match (
+        header(headers, "seikika-instance"),
+        header(headers, "seikika-batch").map(str::parse::<u64>),
+    ) {
+        (Some(instance), Some(Ok(seq))) if seq > 0 => (instance.to_owned(), seq),
+        (_, None) => return Ok(None),
+        _ => {
+            return Err(Box::new(problem(
+                StatusCode::BAD_REQUEST,
+                "bad-batch-number",
+                "Seikika-Batch needs a positive integer and Seikika-Instance the connector's instance",
+            )));
+        }
+    };
+    match s.hub.batch(connector, &instance, seq) {
+        seikika_connect::hub::Batch::Apply => Ok(Some((instance, seq))),
+        seikika_connect::hub::Batch::Duplicate => {
+            let mut body = json!({"accepted": 0, "duplicate": true});
+            if let Some(w) = welcome {
+                body["welcome"] = w;
+            }
+            Err(Box::new((StatusCode::OK, Json(body)).into_response()))
+        }
+        seikika_connect::hub::Batch::Busy => {
+            let mut r = problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "batch-in-progress",
+                format!("batch {seq} is being applied by another request: try again shortly"),
+            );
+            r.headers_mut()
+                .insert("retry-after", axum::http::HeaderValue::from_static("1"));
+            Err(Box::new(r))
+        }
+        seikika_connect::hub::Batch::Gap { expected } => {
+            let mut r = problem(
+                StatusCode::CONFLICT,
+                "batch-out-of-order",
+                format!("batch {seq} arrived before batch {expected}: resend from {expected}"),
+            );
+            r.headers_mut().insert(
+                "seikika-batch-expected",
+                expected
+                    .to_string()
+                    .parse()
+                    .expect("a number is a header value"),
+            );
+            Err(Box::new(r))
+        }
+    }
+}
+
+/// A batch number [`batch_number`] reserved. Unless the request commits it, dropping the guard
+/// releases it: a client that hangs up mid-request drops the handler, and its number must not
+/// stay reserved.
+struct Reserved {
+    s: Arc<AppState>,
+    connector: String,
+    instance: String,
+    seq: u64,
+    settled: bool,
+}
+
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        if !self.settled {
+            self.s
+                .hub
+                .release_batch(&self.connector, &self.instance, self.seq);
+        }
+    }
+}
+
+fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers.get(name).and_then(|v| v.to_str().ok())
 }
 
 /// The reference-format outputs of the current snapshot (operator export for differential checks).

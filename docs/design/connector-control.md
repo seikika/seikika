@@ -13,8 +13,12 @@ with [action-runs.md](./action-runs.md), which uses scoped refreshes to verify a
 > I/O in `crates/seikika-connect-core` (this doc is about the box): redelivery, `max_concurrency`,
 > rate-limit holds, cancel on timeout, `since` cursors, quarantine and scan protection are built,
 > and the [connector sandbox](https://seikika.com/connectors/sandbox/) runs the same code in the
-> browser. **Not yet:** commands are held in memory and lost on a portal restart (durable with
-> M5); the simulated connector for `seikika dev`. Details: [v1-spec.md](../v1-spec.md) §9 (M4 notes).
+> browser. Since [D01M939Q54YMW25S35NCQ97VXP5](../decisions/D01M939Q54YMW25S35NCQ97VXP5.md) the hub
+> answers `register` with `welcome`, and connectors use the features it lists: `open`,
+> `connector_state`, `retry`, `progress` and `batch_sequence`. Commands are held in memory by
+> design, and one instance runs connector control
+> ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)). **Not yet:** the
+> simulated connector for `seikika dev`. Details: [v1-spec.md](../v1-spec.md) §9 (M4 notes).
 
 ---
 
@@ -40,8 +44,9 @@ refresh of *specific* records, and a way to know **when the fresh data is visibl
    requester which snapshot contains the result (read-your-writes).
 3. **Works in the single-container deployment (G1):** in-image connectors need no network setup, and
    remote connectors need no inbound ports.
-4. **Durable and bounded:** commands survive restarts, coalesce, respect connector concurrency and rate
-   limits, and time out visibly.
+4. **Bounded:** commands coalesce, respect connector concurrency and rate limits, and time out
+   visibly. They are held in memory: a portal restart ends them, and connectors resync on
+   registration (D01M938EYJJEDCA61SXAB3YS1F7).
 5. **Safe:** a scoped refresh never causes implicit deletes; only explicit `DELETE` or `not_found`
    results remove data.
 6. **Replaceable (G3):** the control messages are transport-independent, so a connector can move from
@@ -118,11 +123,41 @@ expose `on_resync(kind)` but no scoped refresh.
 - A record's `observed_at` (RFC 3339) says when the connector read the source. It stays out of
   `data`, so an unchanged source refreshes to identical data; mappings read it as `observedAt`
   (D01M8VRYSQN2FXT38V61ZXJZSGP).
-- `complete {command_id, status: succeeded | partial | failed, counts, errors}`.
+- `complete {command_id, status: succeeded | partial | failed, counts, errors}`. An error may carry
+  `retryable: true` and `retry_after` seconds (`retry`).
+
+**Negotiation** (D01M939Q54YMW25S35NCQ97VXP5). Right after it accepts `register`, Seikika sends
+`welcome`. On stdio it is the next line; over HTTP it is in the response to the batch that carried
+`register`:
+
+```json
+{ "type": "welcome", "protocol": "v1", "seikika": "0.5.0",
+  "features": ["open", "connector_state", "retry", "progress", "batch_sequence"],
+  "state": "wal:0/16B3748" }
+```
+
+A connector uses a feature's messages only after `welcome` lists the feature, and ignores message
+types, fields and features it does not know. Until it gets a `welcome`, a connector sends only
+what the v0.5.0 release accepts, which closes every message to unknown keys: no `protocol` in
+`register` (the SDKs leave it out) and no `command_id` on `state`. Unknown `capabilities` keys are
+ignored with a warning, never refused, by hosts newer than v0.5.0.
+
+| Feature | Message or field | Meaning |
+|---|---|---|
+| `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook) and sends its results like any other. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
+| `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state` |
+| `retry` | `complete.errors[].retryable`, `retry_after` | A failed command whose every error is retryable is queued again after the wait, up to three attempts and within its deadline. Its scan keeps the ids already reported; its cursors are dropped |
+| `progress` | `progress {command_id, done, total?, unit?, message?}` | Acknowledges the command and shows on it until it ends |
+| `batch_sequence` | HTTP headers `Seikika-Instance`, `Seikika-Batch` (from 1) | Each numbered batch applies once and in order: a repeat gets 200 `duplicate` (with `welcome` again for a registration), a gap 409 with `seikika-batch-expected`, a concurrent resend 503. A new instance starts at 1 |
+
+`capabilities.durations {resync, refresh}` (seconds) sets the deadline of work Seikika starts on
+its own: the initial resync, freshness refreshes and opened commands. The default is 600 s.
 
 ## 5. Semantics
 
-- **Durable:** commands are workflow state in Postgres (D39; built: in memory). Delivery is
+- **Delivery:** commands are held in memory, not in Postgres (D01M938EYJJEDCA61SXAB3YS1F7, which
+  supersedes D39): a portal restart fails delivered work and connectors resync on registration, so
+  one instance runs connector control. Delivery is
   at-least-once; commands are idempotent by `command_id`. Work delivered to a session that ends, to a
   remote connector that registers as a new instance, or to a remote connector that does not
   acknowledge it within 30 s, is delivered again with the same id and an `attempt` number, up to
@@ -183,10 +218,19 @@ serve. Every command is audited with its requester.
 - The connector conformance kit (`seikika connector test`, `seikika_connect_core::conformance::Kit`)
   checks registration, resync, scoped refresh, `not_found` vs. missing, idempotence, a redelivered
   id, a command past its deadline, cancel of a running command, and survival of an unknown cancel
-  and a malformed command line. The docs site's connector workbench runs the same kit, compiled to
+  and a malformed command line, and that a connector ignores what a newer portal adds: its first
+  exchange carries a `welcome` with an unknown feature, an unknown message type and an unknown
+  command field (check 8). The docs site's connector workbench runs the same kit, compiled to
   WebAssembly (`crates/seikika-connect-wasm`), against JavaScript connectors in a Web Worker. Nine
   cards in `extensions/connectors/sandbox` must fail exactly the checks `cards.json` lists, both
   through `seikika connector test` and through the browser engine; CI runs both.
+- Probes in `crates/seikika-connect-core/tests/probes/` play the messages of connectors Seikika
+  does not ship against the hub: an MCP bridge (pages, `-32002` misses, subscriptions as `open`),
+  HTTP with `batch_sequence` (lost responses, reordering, restarts), a Postgres reader (a 50,000-row
+  snapshot, watermark lookback, a replication LSN as connector state, `40001` retries, deadlines),
+  and Singer and Airbyte adapters. `compat.rs` checks a frozen corpus of v0.5.0 messages against
+  v0.5.0's schema and this portal's, and that a connector from a later release still registers.
+  The Rust SDK checks everything it writes before a `welcome` against v0.5.0's schema.
 - `seikika_connect_core::sim` runs Seikika's rules and a hand-rolled sync against one seeded,
   faulty upstream (latency tails, crashes, malformed records, 503s, empty pages, stalls, herds) and
   asserts six invariants: no catalog collapse, no malformed id stored, every request ends, none

@@ -21,6 +21,12 @@
 //!    connector gets a `cancel`. A `cancelled` reply does not overwrite `timed_out`, and one
 //!    with code `deadline_exceeded` is `timed_out` even if it arrives first; a late
 //!    result can still make it `succeeded`, `partial` or `failed`.
+//! 5. **Retries.** A `failed` completion whose error is `retryable` is delivered again after its
+//!    `retry_after`, while deliveries and the deadline allow.
+//!
+//! Beyond the v1 baseline, a host sends [`HubCore::welcome`] once it accepts `register`, naming
+//! [`FEATURES`]. A connector may then [`HubCore::open`] commands itself, keep one connector-wide
+//! cursor, report `progress`, and (over HTTP) number its batches ([`HubCore::batch`]).
 
 use crate::check::Quarantined;
 use crate::session::DEADLINE_GRACE_SECS;
@@ -37,6 +43,18 @@ pub const ACK_TIMEOUT_MS: u64 = 30_000;
 const MAX_ERRORS: usize = 20;
 /// Events kept for [`HubCore::drain_events`]; older ones are dropped if nobody drains them.
 const MAX_EVENTS: usize = 1000;
+/// What this hub accepts beyond the v1 baseline, as `welcome` names it.
+pub const FEATURES: &[&str] = &[
+    "open",
+    "connector_state",
+    "retry",
+    "progress",
+    "batch_sequence",
+];
+/// The deadline of work Seikika schedules itself, when the connector declares no `durations`.
+pub const DEFAULT_TIMEOUT_MS: u64 = 600_000;
+/// The furthest ahead a connector may set the deadline of a command it opens.
+pub const MAX_OPEN_SECS: u64 = 86_400;
 
 /// The lifecycle state of a connector command.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -134,6 +152,14 @@ pub struct Command {
     pub finished_ms: Option<u64>,
     /// Messages of this command held back as invalid.
     pub quarantined: u32,
+    /// The connector opened this command itself (`open`); Seikika never delivers it.
+    pub opened: bool,
+    /// The latest `progress` the connector reported.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub progress: Option<Value>,
+    /// After a retryable failure, the earliest time to deliver it again (Unix milliseconds).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_at_ms: Option<u64>,
     #[serde(skip)]
     late_errors: Vec<Value>,
     #[serde(skip)]
@@ -253,6 +279,33 @@ impl Registration {
             .as_u64()
             .map_or(1, |n| n.max(1) as usize)
     }
+
+    /// The deadline, in milliseconds, of a `command` (`resync` or `refresh`) Seikika schedules
+    /// itself: the connector's declared `durations`, else [`DEFAULT_TIMEOUT_MS`].
+    pub fn timeout_ms(&self, command: &str) -> u64 {
+        self.capabilities["durations"][command]
+            .as_u64()
+            .map_or(DEFAULT_TIMEOUT_MS, |secs| {
+                secs.clamp(1, MAX_OPEN_SECS) * 1000
+            })
+    }
+}
+
+/// What to do with a numbered HTTP batch (`batch_sequence`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "batch", rename_all = "snake_case")]
+pub enum Batch {
+    /// Apply it, then [`HubCore::commit_batch`].
+    Apply,
+    /// Already applied: answer as if it were, and change nothing.
+    Duplicate,
+    /// The same number is being applied by another request: try again shortly.
+    Busy,
+    /// A batch before it is missing: the connector resends from `expected`.
+    Gap {
+        /// The number Seikika expects next.
+        expected: u64,
+    },
 }
 
 /// Requests a scoped refresh or full resync from a named connector.
@@ -375,6 +428,11 @@ pub enum Event {
         /// Command id.
         id: String,
     },
+    /// The connector opened a command itself.
+    Opened {
+        /// Command id.
+        id: String,
+    },
 }
 
 type ScanInventory = HashMap<(String, String), BTreeSet<String>>;
@@ -400,7 +458,15 @@ pub struct HubCore {
     /// The input version that holds each (connector, kind)'s first finished sync.
     tried: HashMap<(String, String), u64>,
     cursors: HashMap<(String, String), String>,
-    staged_cursors: HashMap<String, Vec<(String, String)>>,
+    /// Cursors a command reported, kept once it succeeds: (kind, or none for the connector-wide
+    /// cursor, cursor).
+    staged_cursors: HashMap<String, Vec<(Option<String>, String)>>,
+    /// connector → its connector-wide cursor.
+    connector_state: HashMap<String, String>,
+    /// connector → commands it opened that have not finished.
+    opened: HashMap<String, BTreeSet<String>>,
+    /// (connector, instance) → the last batch number applied, and one being applied.
+    batches: HashMap<(String, String), (u64, Option<u64>)>,
     rates: HashMap<String, Rate>,
     events: Vec<Event>,
 }
@@ -423,6 +489,41 @@ fn unfinished(
         })
         .cloned()
         .collect()
+}
+
+/// Whether `id` may name a command a connector opens: `cmd_`, then letters or digits with at
+/// least one letter, so it never matches an id the hub assigns.
+fn opened_id(id: &str) -> bool {
+    id.strip_prefix("cmd_").is_some_and(|rest| {
+        rest.chars().all(|c| c.is_ascii_alphanumeric())
+            && rest.chars().any(|c| c.is_ascii_alphabetic())
+    })
+}
+
+/// The string field `k` of `m`, or an empty string.
+fn text(m: &Value, k: &str) -> String {
+    m.get(k)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// For a `failed` completion whose every error asks for a retry: the wait in seconds and the
+/// first error's code.
+fn retry_after(m: &Value) -> Option<(u64, String)> {
+    if m["status"] != "failed" {
+        return None;
+    }
+    // One final error makes the failure final.
+    let errors = m["errors"].as_array()?;
+    if !errors.iter().all(|e| e["retryable"] == true) {
+        return None;
+    }
+    let e = errors.first()?;
+    Some((
+        e["retry_after"].as_u64().unwrap_or(0).min(MAX_OPEN_SECS),
+        e["code"].as_str().unwrap_or("retryable").to_owned(),
+    ))
 }
 
 fn rate_from(v: &Value) -> Option<Rate> {
@@ -515,12 +616,253 @@ impl HubCore {
             delivered_ms: None,
             finished_ms: None,
             quarantined: 0,
+            opened: false,
+            progress: None,
+            retry_at_ms: None,
             late_errors: vec![],
             resolved: BTreeSet::new(),
         };
         self.commands.insert(id.clone(), cmd);
         self.insert_queued(&r.connector, id.clone(), false);
         id
+    }
+
+    /// The `welcome` to send once `connector`'s registration is accepted: the protocol, `seikika`
+    /// (the portal's version), [`FEATURES`], and the connector-wide cursor if one was kept.
+    pub fn welcome(&self, connector: &str, seikika: &str) -> Value {
+        let mut w = json!({"type": "welcome", "protocol": crate::session::PROTOCOL,
+                           "seikika": seikika, "features": FEATURES});
+        if let Some(state) = self.connector_state.get(connector) {
+            w["state"] = json!(state);
+        }
+        w
+    }
+
+    /// Whether `connector` may `open` the command in message `m` now. A command it already has
+    /// open passes, so a host may apply an `open` before batching it.
+    ///
+    /// # Errors
+    ///
+    /// Why not, worded for the connector's author.
+    pub fn check_open(&self, connector: &str, m: &Value, now_ms: u64) -> Result<(), String> {
+        let id = m["command_id"].as_str().unwrap_or_default();
+        if self.opened.get(connector).is_some_and(|o| o.contains(id)) {
+            return Ok(());
+        }
+        if self.registration(connector).is_none() {
+            return Err(format!("`open` of {id} before `register`: register first"));
+        }
+        if !opened_id(id) {
+            return Err(format!(
+                "`open` id {id:?} is not `cmd_` and letters or digits with at least one letter, so it could match an id Seikika assigns"
+            ));
+        }
+        if self.commands.contains_key(id) {
+            return Err(format!(
+                "command id {id} is already in use: open each command with a new id, such as one with a random suffix"
+            ));
+        }
+        match m["command"].as_str() {
+            Some("resync") => {
+                for kind in m["kinds"].as_array().into_iter().flatten() {
+                    let kind = kind.as_str().unwrap_or_default();
+                    if !self.can_resync(connector, kind) {
+                        return Err(format!(
+                            "`open` of a resync of `{kind}`, which `capabilities.resync` does not list: declare it, or open a refresh"
+                        ));
+                    }
+                }
+            }
+            Some("refresh") => {
+                let kind = m["kind"].as_str().unwrap_or_default();
+                let scope = ["external_ids", "selector", "since"]
+                    .into_iter()
+                    .find(|k| m.get(*k).is_some())
+                    .unwrap_or("external_ids");
+                if !self.can_refresh(connector, kind, scope) {
+                    return Err(format!(
+                        "`open` of a refresh of `{kind}` by {scope}, which `capabilities.refresh` does not list for that kind"
+                    ));
+                }
+            }
+            _ => return Err("`open` takes the command `refresh` or `resync`".into()),
+        }
+        if let Some(d) = m.get("deadline") {
+            let at = d
+                .as_str()
+                .and_then(parse_rfc3339)
+                .ok_or("`deadline` is not an RFC 3339 time")?;
+            if at <= now_ms / 1000 {
+                return Err(format!(
+                    "`deadline` {} has passed: give the opened command time to run",
+                    rfc3339(at)
+                ));
+            }
+            if at > now_ms / 1000 + MAX_OPEN_SECS {
+                return Err(format!(
+                    "`deadline` {} is more than 24 hours ahead: split the work, or report `progress` and open another command",
+                    rfc3339(at)
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Starts a command `connector` opened itself (`open`). It is tracked like one Seikika
+    /// delivered (acknowledged, in scope for results, reconciled when its snapshot closes) but it
+    /// takes no delivery slot and is never delivered again: if the session ends first, it fails.
+    /// Opening a command that is already open does nothing.
+    ///
+    /// # Errors
+    ///
+    /// See [`Self::check_open`].
+    pub fn open(&mut self, connector: &str, m: &Value, now_ms: u64) -> Result<String, String> {
+        self.check_open(connector, m, now_ms)?;
+        let id = m["command_id"].as_str().unwrap_or_default().to_owned();
+        if self.opened.get(connector).is_some_and(|o| o.contains(&id)) {
+            return Ok(id);
+        }
+        let command = m["command"].as_str().unwrap_or("refresh").to_owned();
+        let strings = |k: &str| -> Vec<String> {
+            m[k].as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        };
+        let deadline = m["deadline"]
+            .as_str()
+            .and_then(parse_rfc3339)
+            .unwrap_or_else(|| {
+                let ms = self
+                    .registration(connector)
+                    .map_or(DEFAULT_TIMEOUT_MS, |r| r.timeout_ms(&command));
+                (now_ms + ms) / 1000
+            });
+        let kinds = if command == "resync" {
+            strings("kinds")
+        } else {
+            vec![]
+        };
+        for kind in &kinds {
+            self.seen.entry((id.clone(), kind.clone())).or_default();
+        }
+        self.commands.insert(
+            id.clone(),
+            Command {
+                id: id.clone(),
+                connector: connector.to_owned(),
+                kind: m["kind"].as_str().map(str::to_owned),
+                kinds,
+                external_ids: strings("external_ids"),
+                selector: m.get("selector").cloned(),
+                since: m["since"].as_str().map(str::to_owned),
+                reason: m["reason"]
+                    .as_str()
+                    .unwrap_or("opened by the connector")
+                    .to_owned(),
+                priority: "background".into(),
+                command,
+                deadline,
+                requested_by: format!("connector:{connector}"),
+                status: Status::Acked,
+                completed_version: None,
+                errors: vec![],
+                counts: json!({}),
+                merged: vec![],
+                joined: 0,
+                attempts: 1,
+                unresolved: vec![],
+                requested_ms: now_ms,
+                delivered_ms: Some(now_ms),
+                finished_ms: None,
+                quarantined: 0,
+                opened: true,
+                progress: None,
+                retry_at_ms: None,
+                late_errors: vec![],
+                resolved: BTreeSet::new(),
+            },
+        );
+        self.opened
+            .entry(connector.to_owned())
+            .or_default()
+            .insert(id.clone());
+        self.events.push(Event::Opened { id: id.clone() });
+        self.trim_events();
+        Ok(id)
+    }
+
+    /// Fails the commands `connector` opened and has not finished: nobody can finish them now.
+    fn fail_opened(&mut self, connector: &str, reason: &str, now_ms: u64) {
+        for id in self.opened.remove(connector).unwrap_or_default() {
+            let Some(c) = self.commands.get_mut(&id) else {
+                continue;
+            };
+            if c.status.terminal() {
+                continue;
+            }
+            let missing = unfinished(&mut self.seen, &mut self.tainted, c);
+            c.status = Status::Failed;
+            c.finished_ms = Some(now_ms);
+            c.errors = vec![json!({"code": "disconnected", "message": reason})];
+            if !missing.is_empty() {
+                c.errors.push(incomplete_snapshot(&missing));
+            }
+            self.events.push(Event::GaveUp { id });
+        }
+        self.trim_events();
+    }
+
+    /// What to do with HTTP batch number `seq` from `instance` of `connector`. Numbers start at 1
+    /// for each instance. [`Batch::Apply`] reserves the number until [`Self::commit_batch`] or
+    /// [`Self::release_batch`], so two requests carrying it cannot both apply it.
+    ///
+    /// The hub expects 1 from an instance it has not seen while the connector is registered: a
+    /// restarted connector's first batches are applied in order too. An unseen instance of a
+    /// connector with no registration applies whatever its number, because after a portal
+    /// restart the hub cannot know what came before.
+    pub fn batch(&mut self, connector: &str, instance: &str, seq: u64) -> Batch {
+        let key = (connector.to_owned(), instance.to_owned());
+        let (last, applying) = match self.batches.get(&key) {
+            Some(&state) => state,
+            None if self.registrations.contains_key(connector) => (0, None),
+            None => (seq.saturating_sub(1), None),
+        };
+        let verdict = if seq <= last {
+            Batch::Duplicate
+        } else if applying.is_some() {
+            Batch::Busy
+        } else if seq == last + 1 {
+            Batch::Apply
+        } else {
+            Batch::Gap { expected: last + 1 }
+        };
+        if verdict == Batch::Apply {
+            self.batches.insert(key, (last, Some(seq)));
+        }
+        verdict
+    }
+
+    /// Records that batch `seq` of `instance` was applied, or rejected as invalid: either way the
+    /// connector must not send it again. After a storage error call [`Self::release_batch`]
+    /// instead, so a resend applies.
+    pub fn commit_batch(&mut self, connector: &str, instance: &str, seq: u64) {
+        let state = self
+            .batches
+            .entry((connector.to_owned(), instance.to_owned()))
+            .or_insert((0, None));
+        *state = (state.0.max(seq), None);
+    }
+
+    /// Frees the number [`Self::batch`] reserved, without applying it.
+    pub fn release_batch(&mut self, connector: &str, instance: &str, seq: u64) {
+        let key = (connector.to_owned(), instance.to_owned());
+        if let Some(state) = self.batches.get_mut(&key)
+            && state.1 == Some(seq)
+        {
+            state.1 = None;
+        }
     }
 
     fn insert_queued(&mut self, connector: &str, id: String, front_of_rank: bool) {
@@ -554,7 +896,12 @@ impl HubCore {
                 let delivered = self
                     .leases
                     .get(&c.connector)
-                    .is_some_and(|l| l.contains_key(&c.id));
+                    .is_some_and(|l| l.contains_key(&c.id))
+                    || (c.opened
+                        && self
+                            .opened
+                            .get(&c.connector)
+                            .is_some_and(|o| o.contains(&c.id)));
                 if delivered {
                     cancels.push((c.connector.clone(), c.id.clone()));
                 }
@@ -568,6 +915,22 @@ impl HubCore {
             self.outbox.entry(connector).or_default().push(json!({
                 "type": "command", "command_id": format!("{target}x"), "command": "cancel",
                 "target": target, "reason": "deadline passed"}));
+        }
+        // An opened command that timed out stays in scope for a late result through the grace
+        // period, as a delivered one keeps its lease.
+        // A supervised process keeps them for its session, as it keeps its leases: a late
+        // result must not end the session.
+        let cutoff = t.saturating_sub(DEADLINE_GRACE_SECS);
+        let (commands, sessions) = (&self.commands, &self.sessions);
+        for (connector, open) in &mut self.opened {
+            if sessions.contains(connector) {
+                continue;
+            }
+            open.retain(|id| {
+                commands
+                    .get(id)
+                    .is_some_and(|c| !c.status.terminal() || c.deadline >= cutoff)
+            });
         }
         self.trim_events();
     }
@@ -622,11 +985,15 @@ impl HubCore {
             if c.status.terminal() {
                 continue;
             }
-            if free == 0 || (spent && c.priority != "interactive") {
+            if free == 0
+                || (spent && c.priority != "interactive")
+                || c.retry_at_ms.is_some_and(|at| at > now_ms)
+            {
                 kept.push_back(id);
                 continue;
             }
             free -= 1;
+            c.retry_at_ms = None;
             c.attempts += 1;
             c.delivered_ms.get_or_insert(now_ms);
             self.leases.entry(connector.to_owned()).or_default().insert(
@@ -734,12 +1101,16 @@ impl HubCore {
         let Some(id) = message.get("command_id").and_then(Value::as_str) else {
             return true;
         };
-        if !self.sessions.contains(connector)
-            || !self
-                .leases
-                .get(connector)
-                .is_some_and(|l| l.contains_key(id))
-        {
+        // The host applies an `open` (Self::open) before it asks about the results that follow.
+        if message["type"] == "open" {
+            return true;
+        }
+        let ours = self
+            .leases
+            .get(connector)
+            .is_some_and(|l| l.contains_key(id))
+            || self.opened.get(connector).is_some_and(|o| o.contains(id));
+        if !self.sessions.contains(connector) || !ours {
             return false;
         }
         let c = &self.commands[id];
@@ -788,6 +1159,11 @@ impl HubCore {
             self.release(connector, id, "connector session ended");
         }
         self.leases.remove(connector);
+        self.fail_opened(
+            connector,
+            "the connector's session ended before it completed",
+            now_ms,
+        );
     }
 
     /// Records messages that failed validation but answer a known command of `connector`: the
@@ -844,13 +1220,14 @@ impl HubCore {
     ) -> Vec<Snapshot> {
         let mut closed = Vec::new();
         for m in msgs {
-            let s = |k: &str| {
-                m.get(k)
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned()
-            };
-            let cid = s("command_id");
+            let cid = text(m, "command_id");
+            let ty = text(m, "type");
+            if ty == "open" {
+                // A host checks `open` before it stores the batch (Self::check_open); one that
+                // fails here was not checked, and its results find no command.
+                let _ = self.open(connector, m, now_ms);
+                continue;
+            }
             if !cid.is_empty()
                 && !self
                     .commands
@@ -859,90 +1236,24 @@ impl HubCore {
             {
                 continue;
             }
-            match s("type").as_str() {
-                "register" => {
-                    // A remote connector that registers as a new instance has restarted: the
-                    // work the old instance held is delivered again.
-                    let restarted = !self.sessions.contains(connector)
-                        && self
-                            .registrations
-                            .get(connector)
-                            .is_some_and(|r| r.instance != s("instance"));
-                    if restarted {
-                        let ids: Vec<String> = self
-                            .leases
-                            .get(connector)
-                            .map(|l| l.keys().cloned().collect())
-                            .unwrap_or_default();
-                        for id in ids.iter().rev() {
-                            self.release(connector, id, "connector restarted");
-                        }
-                    }
-                    if let Some(rate) = rate_from(&m["capabilities"]["rate_limit"]) {
-                        self.rates.insert(connector.to_owned(), rate);
-                    }
-                    self.registrations.insert(
-                        connector.to_owned(),
-                        Registration {
-                            instance: s("instance"),
-                            version: s("version"),
-                            capabilities: m["capabilities"].clone(),
-                            at: now_ms / 1000,
-                        },
-                    );
-                }
-                "ack" => {
-                    // A late ack for a command taken back and queued again leaves it queued.
-                    if let Some(l) = self.leases.get_mut(connector).and_then(|l| l.get_mut(&cid)) {
-                        l.acked = true;
-                        if let Some(c) = self.commands.get_mut(&cid)
-                            && c.status == Status::Pending
-                        {
-                            c.status = Status::Acked;
-                        }
-                    }
-                }
-                ty @ ("record" | "delete" | "not_found") => {
-                    let (kind, ext) = (s("kind"), s("externalId"));
-                    // A result shows the command arrived, whether or not its ack came first.
-                    if let Some(l) = self.leases.get_mut(connector).and_then(|l| l.get_mut(&cid)) {
-                        l.acked = true;
-                    }
-                    if !cid.is_empty() {
-                        if let Some(seen) = self.seen.get_mut(&(cid.clone(), kind.clone())) {
-                            seen.insert(ext.clone());
-                        }
-                        if let Some(c) = self.commands.get_mut(&cid) {
-                            c.resolved.insert(ext.clone());
-                        }
-                    }
-                    // A write by another command while a full read runs is newer than that read:
-                    // the snapshot must not delete it.
-                    if ty != "not_found" {
-                        for ((scan, k), seen) in self.seen.iter_mut() {
-                            if *k == kind
-                                && *scan != cid
-                                && self
-                                    .commands
-                                    .get(scan)
-                                    .is_some_and(|c| c.connector == connector)
-                            {
-                                seen.insert(ext.clone());
-                            }
-                        }
-                    }
-                }
+            match ty.as_str() {
+                "register" => self.on_register(connector, m, now_ms),
+                "ack" => self.on_ack(connector, &cid),
+                "record" | "delete" | "not_found" => self.on_result(connector, &cid, m),
                 "state" => {
-                    let entry = (s("kind"), s("cursor"));
+                    let kind = Some(text(m, "kind")).filter(|k| !k.is_empty());
                     if cid.is_empty() {
-                        self.cursors
-                            .insert((connector.to_owned(), entry.0), entry.1);
+                        self.keep_cursor(connector, kind, text(m, "cursor"));
                     } else {
-                        self.staged_cursors.entry(cid).or_default().push(entry);
+                        self.staged_cursors
+                            .entry(cid)
+                            .or_default()
+                            .push((kind, text(m, "cursor")));
                     }
                 }
+                "progress" => self.on_progress(connector, &cid, m),
                 "snapshot_complete" => {
-                    let key = (cid.clone(), s("kind"));
+                    let key = (cid, text(m, "kind"));
                     if let Some(seen) = self.seen.remove(&key) {
                         closed.push(Snapshot {
                             kind: key.1.clone(),
@@ -963,6 +1274,105 @@ impl HubCore {
         closed
     }
 
+    fn on_register(&mut self, connector: &str, m: &Value, now_ms: u64) {
+        let instance = text(m, "instance");
+        // A remote connector that registers as a new instance has restarted: the work the old
+        // instance held is delivered again.
+        let restarted = !self.sessions.contains(connector)
+            && self
+                .registrations
+                .get(connector)
+                .is_some_and(|r| r.instance != instance);
+        if restarted {
+            for id in self.in_flight(connector).iter().rev() {
+                self.release(connector, id, "connector restarted");
+            }
+            self.fail_opened(
+                connector,
+                "the connector restarted before it completed",
+                now_ms,
+            );
+        }
+        if let Some(rate) = rate_from(&m["capabilities"]["rate_limit"]) {
+            self.rates.insert(connector.to_owned(), rate);
+        }
+        // An earlier instance's numbers are not needed: its late batches now meet a registered
+        // connector and must start at 1.
+        self.batches
+            .retain(|(c, i), _| c != connector || *i == instance);
+        self.registrations.insert(
+            connector.to_owned(),
+            Registration {
+                instance,
+                version: text(m, "version"),
+                capabilities: m["capabilities"].clone(),
+                at: now_ms / 1000,
+            },
+        );
+    }
+
+    /// Marks the delivery of `cid` acknowledged; returns whether it was out on a lease.
+    fn lease_acked(&mut self, connector: &str, cid: &str) -> bool {
+        let lease = self.leases.get_mut(connector).and_then(|l| l.get_mut(cid));
+        lease.map(|l| l.acked = true).is_some()
+    }
+
+    fn on_ack(&mut self, connector: &str, cid: &str) {
+        // A late ack for a command taken back and queued again leaves it queued.
+        if self.lease_acked(connector, cid)
+            && let Some(c) = self.commands.get_mut(cid)
+            && c.status == Status::Pending
+        {
+            c.status = Status::Acked;
+        }
+    }
+
+    fn on_result(&mut self, connector: &str, cid: &str, m: &Value) {
+        let (kind, ext) = (text(m, "kind"), text(m, "externalId"));
+        // A result shows the command arrived, whether or not its ack came first.
+        self.lease_acked(connector, cid);
+        if !cid.is_empty() {
+            if let Some(seen) = self.seen.get_mut(&(cid.to_owned(), kind.clone())) {
+                seen.insert(ext.clone());
+            }
+            if let Some(c) = self.commands.get_mut(cid) {
+                c.resolved.insert(ext.clone());
+            }
+        }
+        if m["type"] == "not_found" {
+            return;
+        }
+        // A write by another command while a full read runs is newer than that read: the
+        // snapshot must not delete it.
+        for ((scan, k), seen) in self.seen.iter_mut() {
+            let same_connector = || {
+                self.commands
+                    .get(scan)
+                    .is_some_and(|c| c.connector == connector)
+            };
+            if *k == kind && scan != cid && same_connector() {
+                seen.insert(ext.clone());
+            }
+        }
+    }
+
+    fn on_progress(&mut self, connector: &str, cid: &str, m: &Value) {
+        let leased = self.lease_acked(connector, cid);
+        let Some(c) = self.commands.get_mut(cid).filter(|c| !c.status.terminal()) else {
+            return;
+        };
+        // Like a late ack, late progress leaves a command queued for redelivery queued.
+        if c.status == Status::Pending && (leased || c.opened) {
+            c.status = Status::Acked;
+        }
+        let mut p = m.clone();
+        if let Some(o) = p.as_object_mut() {
+            o.remove("type");
+            o.remove("command_id");
+        }
+        c.progress = Some(p);
+    }
+
     fn complete(&mut self, connector: &str, cid: &str, m: &Value, version: u64, now_ms: u64) {
         if self
             .queues
@@ -974,7 +1384,7 @@ impl HubCore {
         if let Some(l) = self.leases.get_mut(connector) {
             l.remove(cid);
         }
-        let Some(c) = self.commands.get_mut(cid) else {
+        let Some(c) = self.commands.get(cid) else {
             return;
         };
         // A late result still settles a command that timed out, or that ran out of deliveries
@@ -982,23 +1392,66 @@ impl HubCore {
         if c.status.terminal() && !c.settleable() {
             return;
         }
+        if self.retry(connector, cid, m, now_ms) {
+            return;
+        }
+        let Some(c) = self.commands.get_mut(cid) else {
+            return;
+        };
         let missing = unfinished(&mut self.seen, &mut self.tainted, c);
         c.finish(m, version, &missing, now_ms);
         let ok = matches!(c.status, Status::Succeeded | Status::Partial);
+        let succeeded = c.status == Status::Succeeded;
+        let kinds: Vec<String> = c.kind.iter().chain(&c.kinds).cloned().collect();
+        if let Some(o) = self.opened.get_mut(connector) {
+            o.remove(cid);
+        }
         if let Some(staged) = self.staged_cursors.remove(cid)
             && ok
         {
             for (kind, cursor) in staged {
-                self.cursors.insert((connector.to_owned(), kind), cursor);
+                self.keep_cursor(connector, kind, cursor);
             }
         }
-        for kind in c.kind.iter().chain(&c.kinds) {
-            let key = (connector.to_owned(), kind.clone());
-            if c.status == Status::Succeeded {
+        for kind in kinds {
+            let key = (connector.to_owned(), kind);
+            if succeeded {
                 self.last_read.insert(key.clone(), now_ms / 1000);
             }
             self.tried.entry(key).or_insert(version);
         }
+    }
+
+    /// Queues `cid` again when its failed completion asked for a retry that its attempts and
+    /// deadline allow; returns whether it did.
+    fn retry(&mut self, connector: &str, cid: &str, m: &Value, now_ms: u64) -> bool {
+        let Some((after, code)) = retry_after(m) else {
+            return false;
+        };
+        let retry_at = now_ms + after * 1000;
+        let Some(c) = self.commands.get_mut(cid).filter(|c| {
+            !c.opened
+                && !c.status.terminal()
+                && c.attempts < MAX_ATTEMPTS
+                && retry_at / 1000 < c.deadline
+        }) else {
+            return false;
+        };
+        // The scan keeps what it saw, as a redelivery does; its cursors were not earned.
+        c.status = Status::Pending;
+        c.retry_at_ms = Some(retry_at);
+        c.resolved.clear();
+        c.progress = None;
+        let attempt = c.attempts + 1;
+        self.staged_cursors.remove(cid);
+        self.events.push(Event::Redelivered {
+            id: cid.to_owned(),
+            attempt,
+            reason: format!("the connector asked to retry after {after} s ({code})"),
+        });
+        self.trim_events();
+        self.insert_queued(connector, cid.to_owned(), true);
+        true
     }
 
     /// The command, after marking overdue work.
@@ -1070,6 +1523,22 @@ impl HubCore {
             .copied()
     }
 
+    fn keep_cursor(&mut self, connector: &str, kind: Option<String>, cursor: String) {
+        match kind {
+            Some(kind) => {
+                self.cursors.insert((connector.to_owned(), kind), cursor);
+            }
+            None => {
+                self.connector_state.insert(connector.to_owned(), cursor);
+            }
+        }
+    }
+
+    /// The connector-wide cursor `connector` last reported (`state` without `kind`).
+    pub fn connector_state(&self, connector: &str) -> Option<&str> {
+        self.connector_state.get(connector).map(String::as_str)
+    }
+
     /// The resume cursor `connector` last reported for `kind`.
     pub fn cursor(&self, connector: &str, kind: &str) -> Option<&str> {
         self.cursors
@@ -1110,15 +1579,19 @@ impl HubCore {
         if (now_ms / 1000).saturating_sub(last) <= max_secs {
             return None;
         }
+        let timeout = |command: &str| {
+            self.registration(connector)
+                .map_or(DEFAULT_TIMEOUT_MS, |r| r.timeout_ms(command))
+        };
         let mut r = if self.can_refresh(connector, kind, "since")
             && let Some(cursor) = self.cursor(connector, kind)
         {
-            let mut r = Request::new(connector, "refresh", "freshness", 600_000);
+            let mut r = Request::new(connector, "refresh", "freshness", timeout("refresh"));
             r.kind = Some(kind.to_owned());
             r.since = Some(cursor.to_owned());
             r
         } else if self.can_resync(connector, kind) {
-            let mut r = Request::new(connector, "resync", "freshness", 600_000);
+            let mut r = Request::new(connector, "resync", "freshness", timeout("resync"));
             r.kinds = vec![kind.to_owned()];
             r
         } else {
@@ -1556,5 +2029,342 @@ mod tests {
             ids.insert(hub.enqueue(r, T + i * 997));
         }
         assert_eq!(ids.len(), 2_000);
+    }
+
+    fn welcomed(hub: &mut HubCore, capabilities: Value) {
+        let reg = json!({"type":"register","connector":"github","version":"1","instance":"i",
+                         "capabilities":capabilities});
+        hub.on_messages("github", &[reg], 1, T);
+    }
+
+    #[test]
+    fn welcome_names_the_features_and_returns_the_connector_cursor() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let w = hub.welcome("github", "1.2.3");
+        assert_eq!(w["features"], json!(FEATURES));
+        assert_eq!(w["seikika"], "1.2.3");
+        assert!(w.get("state").is_none());
+        assert!(crate::check::problems(&w, None).is_empty());
+        let state = json!({"type":"state","cursor":"lsn:42"});
+        hub.on_messages("github", &[state], 1, T);
+        assert_eq!(hub.connector_state("github"), Some("lsn:42"));
+        assert_eq!(hub.welcome("github", "1.2.3")["state"], "lsn:42");
+    }
+
+    #[test]
+    fn a_connector_wide_cursor_from_a_command_is_kept_only_when_it_succeeds() {
+        let mut hub = HubCore::new();
+        welcomed(
+            &mut hub,
+            json!({"resync":["repository"],"max_concurrency":2}),
+        );
+        // Each is delivered before the next is asked for, so they do not coalesce.
+        let a = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        let b = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        assert_ne!(a, b);
+        for (id, cursor, status) in [(&a, "lsn:1", "failed"), (&b, "lsn:2", "succeeded")] {
+            let msgs = [
+                json!({"type":"state","command_id":id,"cursor":cursor}),
+                json!({"type":"snapshot_complete","command_id":id,"kind":"repository"}),
+                json!({"type":"complete","command_id":id,"status":status}),
+            ];
+            hub.on_messages("github", &msgs, 2, T);
+        }
+        assert_eq!(hub.connector_state("github"), Some("lsn:2"));
+    }
+
+    #[test]
+    fn an_opened_resync_reconciles_takes_no_slot_and_fails_with_its_session() {
+        let mut hub = HubCore::new();
+        hub.begin_session("github");
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let open = json!({"type":"open","command_id":"cmd_nightly1","command":"resync","kinds":["repository"]});
+        assert!(hub.accepts_session_response("github", &open));
+        assert_eq!(hub.open("github", &open, T).unwrap(), "cmd_nightly1");
+        // Opening it again, as a host that applied it before batching does, changes nothing.
+        hub.on_messages("github", std::slice::from_ref(&open), 1, T);
+        let c = hub.command("cmd_nightly1").unwrap();
+        assert!(c.opened && c.status == Status::Acked && c.attempts == 1);
+        assert_eq!(c.deadline, (T + DEFAULT_TIMEOUT_MS) / 1000);
+        // It is not delivered, and it does not hold the only slot.
+        let queued = hub.enqueue(resync(&["repository"]), T);
+        let out = hub.dispatch("github", T);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0]["command_id"], queued.as_str());
+        let rec = json!({"type":"record","command_id":"cmd_nightly1","kind":"repository","externalId":"repo:a","data":{}});
+        assert!(hub.accepts_session_response("github", &rec));
+        hub.on_messages("github", &[rec], 2, T);
+        let close =
+            json!({"type":"snapshot_complete","command_id":"cmd_nightly1","kind":"repository"});
+        let snaps = hub.on_messages("github", &[close], 2, T);
+        assert_eq!(snaps[0].seen, BTreeSet::from(["repo:a".into()]));
+        let done = json!({"type":"complete","command_id":"cmd_nightly1","status":"succeeded"});
+        hub.on_messages("github", &[done], 2, T);
+        assert_eq!(
+            hub.command("cmd_nightly1").unwrap().status,
+            Status::Succeeded
+        );
+        assert_eq!(hub.last_read("github", "repository"), Some(T / 1000));
+        // A finished id cannot be opened again; an unfinished one fails when the session ends.
+        assert!(
+            hub.open("github", &open, T)
+                .unwrap_err()
+                .contains("already in use")
+        );
+        let again = json!({"type":"open","command_id":"cmd_nightly2","command":"resync","kinds":["repository"]});
+        hub.open("github", &again, T).unwrap();
+        hub.disconnect("github", T + 1000);
+        let c = hub.command("cmd_nightly2").unwrap();
+        assert_eq!(c.status, Status::Failed);
+        assert_eq!(c.errors[0]["code"], "disconnected");
+        assert_eq!(c.errors[1]["code"], "incomplete_snapshot");
+        // The hub's own command is delivered again; the opened one is not.
+        assert_eq!(hub.command(&queued).unwrap().status, Status::Pending);
+    }
+
+    #[test]
+    fn open_is_refused_with_a_reason() {
+        let mut hub = HubCore::new();
+        let open = |extra: Value| {
+            let mut m = json!({"type":"open","command_id":"cmd_mine","command":"resync","kinds":["repository"]});
+            for (k, v) in extra.as_object().unwrap() {
+                m[k] = v.clone();
+            }
+            m
+        };
+        assert!(
+            hub.check_open("github", &open(json!({})), T)
+                .unwrap_err()
+                .contains("register first")
+        );
+        welcomed(
+            &mut hub,
+            json!({"resync":["repository"],"refresh":{"repository":["external_ids"]}}),
+        );
+        assert!(
+            hub.check_open("github", &open(json!({"kinds":["team"]})), T)
+                .unwrap_err()
+                .contains("capabilities.resync")
+        );
+        let by_cursor = open(json!({"command":"refresh","kind":"repository","since":"c"}));
+        assert!(
+            hub.check_open("github", &by_cursor, T)
+                .unwrap_err()
+                .contains("by since")
+        );
+        let far = rfc3339(T / 1000 + MAX_OPEN_SECS + 60);
+        assert!(
+            hub.check_open("github", &open(json!({"deadline":far})), T)
+                .unwrap_err()
+                .contains("24 hours")
+        );
+        // A finished opened command's id stays taken.
+        let used = open(json!({"command_id":"cmd_used"}));
+        hub.open("github", &used, T).unwrap();
+        let done = json!({"type":"complete","command_id":"cmd_used","status":"failed"});
+        hub.on_messages("github", &[done], 1, T);
+        assert!(
+            hub.check_open("github", &used, T)
+                .unwrap_err()
+                .contains("in use")
+        );
+        let hub_like = open(json!({"command_id":"cmd_0001"}));
+        assert!(
+            hub.check_open("github", &hub_like, T)
+                .unwrap_err()
+                .contains("letter")
+        );
+        let past = rfc3339(T / 1000 - 1);
+        assert!(
+            hub.check_open("github", &open(json!({"deadline":past})), T)
+                .unwrap_err()
+                .contains("has passed")
+        );
+        let soon = rfc3339(T / 1000 + 60);
+        hub.open("github", &open(json!({"deadline":soon})), T)
+            .unwrap();
+        assert_eq!(hub.command("cmd_mine").unwrap().deadline, T / 1000 + 60);
+    }
+
+    #[test]
+    fn an_opened_command_past_its_deadline_is_cancelled() {
+        let mut hub = HubCore::new();
+        hub.begin_session("github");
+        welcomed(
+            &mut hub,
+            json!({"resync":["repository"],"durations":{"resync":30}}),
+        );
+        let open = json!({"type":"open","command_id":"cmd_mine","command":"resync","kinds":["repository"]});
+        hub.open("github", &open, T).unwrap();
+        assert_eq!(hub.command("cmd_mine").unwrap().deadline, T / 1000 + 30);
+        let out = hub.dispatch("github", T + 31_000);
+        assert_eq!(out[0]["command"], "cancel");
+        assert_eq!(out[0]["target"], "cmd_mine");
+        // Its late result, even past the grace period, still settles it and does not end the
+        // session, as a delivered command's does.
+        hub.expire(T + 60_000);
+        let done = json!({"type":"complete","command_id":"cmd_mine","status":"failed"});
+        assert!(hub.accepts_session_response("github", &done));
+        hub.on_messages("github", &[done], 1, T + 60_000);
+        assert_eq!(hub.command("cmd_mine").unwrap().status, Status::Failed);
+    }
+
+    #[test]
+    fn a_retryable_failure_is_delivered_again_after_its_wait() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        assert_eq!(hub.dispatch("github", T).len(), 1);
+        let rec = json!({"type":"record","command_id":id,"kind":"repository","externalId":"repo:a","data":{}});
+        hub.on_messages("github", &[rec], 1, T);
+        let busy = json!({"type":"complete","command_id":id,"status":"failed","errors":[
+            {"code":"upstream_unavailable","message":"503","retryable":true,"retry_after":5}]});
+        hub.on_messages("github", std::slice::from_ref(&busy), 1, T + 1000);
+        let c = hub.command(&id).unwrap();
+        assert_eq!(c.status, Status::Pending);
+        assert_eq!(c.retry_at_ms, Some(T + 6000));
+        assert!(hub.dispatch("github", T + 5000).is_empty());
+        let again = hub.dispatch("github", T + 6000);
+        assert_eq!(again[0]["attempt"], 2);
+        // The retry continues the same read: what attempt 1 saw is not deleted.
+        let close = json!({"type":"snapshot_complete","command_id":id,"kind":"repository"});
+        let snaps = hub.on_messages("github", &[close], 2, T + 7000);
+        assert!(snaps[0].seen.contains("repo:a"));
+        // The third delivery is the last one, so its retryable failure is final.
+        hub.on_messages("github", std::slice::from_ref(&busy), 2, T + 8000);
+        hub.dispatch("github", T + 13_000);
+        hub.on_messages("github", &[busy], 3, T + 14_000);
+        let c = hub.command(&id).unwrap();
+        assert_eq!((c.status.clone(), c.attempts), (Status::Failed, 3));
+        assert_eq!(c.errors[0]["code"], "upstream_unavailable");
+    }
+
+    #[test]
+    fn a_failure_that_is_not_retryable_or_would_pass_the_deadline_is_final() {
+        let mut hub = HubCore::new();
+        welcomed(
+            &mut hub,
+            json!({"resync":["repository"],"max_concurrency":2}),
+        );
+        let a = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        let b = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        assert_ne!(a, b);
+        let fail = |id: &str, e: Value| json!({"type":"complete","command_id":id,"status":"failed","errors":[e]});
+        hub.on_messages(
+            "github",
+            &[fail(
+                &a,
+                json!({"code":"config","message":"bad token","retryable":false}),
+            )],
+            1,
+            T,
+        );
+        hub.on_messages(
+            "github",
+            &[fail(
+                &b,
+                json!({"code":"busy","message":"later","retryable":true,"retry_after":3600}),
+            )],
+            1,
+            T,
+        );
+        assert_eq!(hub.command(&a).unwrap().status, Status::Failed);
+        assert_eq!(hub.command(&b).unwrap().status, Status::Failed);
+    }
+
+    #[test]
+    fn numbered_batches_apply_once_and_in_order() {
+        let mut hub = HubCore::new();
+        // With no registration (as after a portal restart) an instance's number is taken as is.
+        assert_eq!(hub.batch("github", "i", 9), Batch::Apply);
+        assert_eq!(
+            hub.batch("github", "i", 9),
+            Batch::Busy,
+            "reserved while it applies"
+        );
+        hub.commit_batch("github", "i", 9);
+        assert_eq!(hub.batch("github", "i", 9), Batch::Duplicate);
+        assert_eq!(hub.batch("github", "i", 11), Batch::Gap { expected: 10 });
+        // A storage error frees the number, so the resend applies.
+        assert_eq!(hub.batch("github", "i", 10), Batch::Apply);
+        hub.release_batch("github", "i", 10);
+        assert_eq!(hub.batch("github", "i", 10), Batch::Apply);
+        hub.commit_batch("github", "i", 10);
+        // Once registered, a new instance starts at 1, even when its batch 2 arrives first.
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        assert_eq!(hub.batch("github", "i-2", 2), Batch::Gap { expected: 1 });
+        assert_eq!(hub.batch("github", "i-2", 1), Batch::Apply);
+        hub.commit_batch("github", "i-2", 1);
+        let reg = json!({"type":"register","connector":"github","version":"1","instance":"i-2",
+                         "capabilities":{"resync":["repository"]}});
+        hub.on_messages("github", &[reg], 1, T);
+        // The old instance's late resend is not taken for new data.
+        assert_eq!(hub.batch("github", "i", 11), Batch::Gap { expected: 1 });
+    }
+
+    #[test]
+    fn late_progress_leaves_a_queued_command_queued() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        let p = json!({"type":"progress","command_id":id,"done":1});
+        hub.on_messages("github", &[p], 1, T);
+        assert_eq!(hub.command(&id).unwrap().status, Status::Pending);
+    }
+
+    #[test]
+    fn one_final_error_makes_a_failure_final() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        let mixed = json!({"type":"complete","command_id":id,"status":"failed","errors":[
+            {"code":"rate_limited","message":"429","retryable":true,"retry_after":1},
+            {"code":"forbidden","message":"403"}]});
+        hub.on_messages("github", &[mixed], 1, T);
+        assert_eq!(hub.command(&id).unwrap().status, Status::Failed);
+    }
+
+    #[test]
+    fn progress_is_kept_on_the_command_and_counts_as_an_ack() {
+        let mut hub = HubCore::new();
+        welcomed(&mut hub, json!({"resync":["repository"]}));
+        let id = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        let p = json!({"type":"progress","command_id":id,"done":40,"total":100,"unit":"records"});
+        assert!(crate::check::problems(&p, None).is_empty());
+        hub.on_messages("github", &[p], 1, T);
+        let c = hub.command(&id).unwrap();
+        assert_eq!(c.status, Status::Acked);
+        assert_eq!(
+            c.progress,
+            Some(json!({"done":40,"total":100,"unit":"records"}))
+        );
+    }
+
+    #[test]
+    fn declared_durations_set_the_deadlines_seikika_chooses() {
+        let mut hub = HubCore::new();
+        welcomed(
+            &mut hub,
+            json!({"resync":["repository"],"durations":{"resync":7200}}),
+        );
+        let reg = hub.registration("github").unwrap();
+        assert_eq!(reg.timeout_ms("resync"), 7_200_000);
+        assert_eq!(reg.timeout_ms("refresh"), DEFAULT_TIMEOUT_MS);
+        let id = hub.enqueue(resync(&["repository"]), T);
+        hub.dispatch("github", T);
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
+        let close = json!({"type":"snapshot_complete","command_id":id,"kind":"repository"});
+        hub.on_messages("github", &[close, done], 1, T);
+        let r = hub
+            .freshness_request("github", "repository", 60, "hourly", T + 120_000)
+            .unwrap();
+        assert_eq!(r.timeout_ms, 7_200_000);
     }
 }

@@ -794,6 +794,7 @@ impl Sim<'_> {
                         format!("{id} again (delivery {attempt}): {reason}"),
                     );
                 }
+                Event::Opened { .. } => {}
                 Event::GaveUp { id } => {
                     self.out.gave_up += 1;
                     self.note("gave_up", format!("{id} failed after three deliveries"));

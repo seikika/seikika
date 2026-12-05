@@ -99,6 +99,13 @@ pub trait Source {
     /// `failed` completion with error code `source`. Messages already written to `out` are still
     /// sent, so emit a snapshot completion marker only after a successful full read of its kind.
     async fn handle(&mut self, command: &Value, out: &mut Out) -> Result<(), String>;
+
+    /// Called with the portal's `welcome` once it accepts the registration, before any command.
+    /// It names the portal's features and, if one was kept, the connector-wide cursor in
+    /// `state`. A portal without `welcome` never calls this. The default does nothing.
+    fn welcome(&mut self, welcome: &Value) {
+        let _ = welcome;
+    }
 }
 
 /// Buffers messages and completion counts for the current command.
@@ -111,6 +118,10 @@ pub struct Out {
     records: u64,
     not_found: u64,
     errors: Vec<Value>,
+    /// The features the portal's `welcome` listed, or `None` before a `welcome`: then the
+    /// portal may be a release that knows only the first release's messages.
+    features: Option<Vec<String>>,
+    retry_after: Option<u64>,
 }
 
 impl Out {
@@ -121,7 +132,49 @@ impl Out {
             records: 0,
             not_found: 0,
             errors: Vec::new(),
+            features: None,
+            retry_after: None,
         }
+    }
+
+    /// Whether the portal's `welcome` listed `feature`, such as `progress`. Without a `welcome`,
+    /// none is listed.
+    pub fn has(&self, feature: &str) -> bool {
+        self.features.iter().flatten().any(|f| f == feature)
+    }
+
+    /// Reports how far the command has got, if the portal accepts `progress`; otherwise does
+    /// nothing. `unit` names what `done` and `total` count, such as `records`.
+    pub fn progress(&mut self, done: u64, total: Option<u64>, unit: &str) {
+        if let (true, Some(c)) = (self.has("progress"), &self.command_id) {
+            let mut m = json!({"type": "progress", "command_id": c, "done": done, "unit": unit});
+            if let Some(t) = total {
+                m["total"] = json!(t);
+            }
+            self.lines.push(m);
+        }
+    }
+
+    /// Asks Seikika to deliver the command again after `secs` if the handler then returns an
+    /// error: for a temporary upstream failure, not a wrong configuration. Without the portal's
+    /// `retry` feature the failure is final, as before.
+    pub fn retry_after(&mut self, secs: u64) {
+        self.retry_after = Some(secs);
+    }
+
+    /// Reports one cursor for the whole connector, such as a change-log position every kind
+    /// shares, if the portal accepts `connector_state`; returns whether it was sent. Seikika
+    /// keeps it once this command succeeds and returns it in the next `welcome`.
+    pub fn connector_state(&mut self, cursor: &str) -> bool {
+        if !self.has("connector_state") {
+            return false;
+        }
+        let mut m = json!({"type": "state", "cursor": cursor});
+        if let Some(c) = &self.command_id {
+            m["command_id"] = json!(c);
+        }
+        self.lines.push(m);
+        true
     }
 
     /// Reports a failure that affects part of the command, such as one id whose lookup failed.
@@ -137,10 +190,12 @@ impl Out {
     }
 
     /// Reports a resume point for `refresh … since` on `kind`. Seikika keeps it once this command
-    /// succeeds, and sends it back as `since` when a freshness policy needs the kind again.
+    /// succeeds, and sends it back as `since` when a freshness policy needs the kind again. A
+    /// portal that sent no `welcome` gets the cursor untagged, as its release expects, and keeps
+    /// it at once.
     pub fn state(&mut self, kind: &str, cursor: &str) {
         let mut m = json!({"type": "state", "kind": kind, "cursor": cursor});
-        if let Some(c) = &self.command_id {
+        if let (Some(_), Some(c)) = (&self.features, &self.command_id) {
             m["command_id"] = json!(c);
         }
         self.lines.push(m);
@@ -214,10 +269,11 @@ impl Out {
     }
 }
 
+/// The registration. It leaves out `protocol`, which means v1: releases through v0.5.0 refuse a
+/// `register` that names it, and the portal's `welcome` states the version instead.
 fn register(src: &impl Source, instance: &str) -> Value {
-    json!({"type": "register", "protocol": seikika_connect_core::session::PROTOCOL,
-           "connector": src.name(), "version": src.version(), "instance": instance,
-           "capabilities": src.capabilities()})
+    json!({"type": "register", "connector": src.name(), "version": src.version(),
+           "instance": instance, "capabilities": src.capabilities()})
 }
 
 fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
@@ -266,7 +322,12 @@ fn deadline_of(cmd: &Value) -> Option<tokio::time::Instant> {
 
 /// Serves commands from `rx` one at a time, acknowledging each on arrival and honouring
 /// deadlines and `cancel`. Returns when `rx` closes and the queue is empty.
-async fn serve(src: &mut impl Source, rx: &mut mpsc::Receiver<Value>, emit: &mut impl Emit) {
+async fn serve(
+    src: &mut impl Source,
+    rx: &mut mpsc::Receiver<Value>,
+    emit: &mut impl Emit,
+    mut features: Option<Vec<String>>,
+) {
     let mut queue: VecDeque<Value> = VecDeque::new();
     let mut closed = false;
     loop {
@@ -281,8 +342,16 @@ async fn serve(src: &mut impl Source, rx: &mut mpsc::Receiver<Value>, emit: &mut
                 None => return,
             },
         };
+        // A `welcome` read while a command ran waits its turn in the queue, so commands after
+        // it see its features.
+        if cmd["type"] == "welcome" {
+            features = Some(features_of(&cmd));
+            src.welcome(&cmd);
+            continue;
+        }
         let id = cmd["command_id"].as_str().unwrap_or_default().to_owned();
         let mut out = Out::new(Some(id.clone()));
+        out.features.clone_from(&features);
         let deadline = deadline_of(&cmd);
         if deadline.is_some_and(|d| d <= tokio::time::Instant::now()) {
             let late = json!({"code": "deadline_exceeded", "message": "the command's deadline passed before it started"});
@@ -319,7 +388,14 @@ async fn serve(src: &mut impl Source, rx: &mut mpsc::Receiver<Value>, emit: &mut
         lines.push(match interrupt {
             Ok(Ok(())) if out.errors.is_empty() => complete(&id, "succeeded", &out, None),
             Ok(Ok(())) => complete(&id, "partial", &out, None),
-            Ok(Err(e)) => complete(&id, "failed", &out, Some(json!({"code": "source", "message": e}))),
+            Ok(Err(e)) => {
+                let mut err = json!({"code": "source", "message": e});
+                if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
+                    err["retryable"] = json!(true);
+                    err["retry_after"] = json!(secs);
+                }
+                complete(&id, "failed", &out, Some(err))
+            }
             Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
             Err(Interrupt::Cancelled) => complete(&id, "cancelled", &out, Some(json!({"code": "cancelled", "message": "cancelled by Seikika"}))),
         });
@@ -327,9 +403,21 @@ async fn serve(src: &mut impl Source, rx: &mut mpsc::Receiver<Value>, emit: &mut
     }
 }
 
-/// Handles one incoming command line: acknowledge a command, or apply a cancel to the queue.
-/// Returns the command when it should run.
+fn features_of(welcome: &Value) -> Vec<String> {
+    welcome["features"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| f.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Handles one incoming line: acknowledge a command, or apply a cancel to the queue. Returns
+/// the command, or a `welcome`, when it should be taken in turn.
 async fn accept(c: Value, queue: &mut VecDeque<Value>, emit: &mut impl Emit) -> Option<Value> {
+    if c["type"] == "welcome" {
+        return Some(c);
+    }
     if c["command"] == "cancel" {
         let target = c["target"].as_str().unwrap_or_default();
         if let Some(pos) = queue.iter().position(|q| q["command_id"] == target) {
@@ -348,8 +436,9 @@ async fn accept(c: Value, queue: &mut VecDeque<Value>, emit: &mut impl Emit) -> 
 /// Runs an in-image connector over newline-delimited JSON on stdin and stdout.
 ///
 /// Run this on a Tokio runtime. It registers on stdout, then serves commands one at a time until
-/// stdin closes. Each command is acknowledged on arrival; a line that is not a JSON command is
-/// skipped with a `log` warning. Output write failures are discarded. If the host explicitly
+/// stdin closes. Each command is acknowledged on arrival. The portal's `welcome` is handed to
+/// [`Source::welcome`]; other messages a newer portal may send are skipped, and a line that is not
+/// JSON is skipped with a `log` warning. Output write failures are discarded. If the host explicitly
 /// selects an unsupported wire major, this function reports it on stderr and returns before
 /// registration. Send application diagnostics to stderr so stdout stays machine-readable.
 ///
@@ -371,11 +460,13 @@ pub async fn run_stdio(mut src: impl Source) {
         let mut lines = BufReader::new(tokio::io::stdin()).lines();
         while let Ok(Some(line)) = lines.next_line().await {
             match serde_json::from_str::<Value>(&line) {
-                Ok(cmd) if cmd["type"] == "command" => {
+                Ok(cmd) if cmd["type"] == "command" || cmd["type"] == "welcome" => {
                     if tx.send(cmd).await.is_err() {
                         return;
                     }
                 }
+                // A message type this SDK does not know comes from a newer portal: skip it.
+                Ok(other) if other.is_object() => {}
                 _ => {
                     let shown: String = line.chars().take(80).collect();
                     let _ = warn_tx.send(json!({"type": "log", "level": "warn",
@@ -388,7 +479,7 @@ pub async fn run_stdio(mut src: impl Source) {
         out: stdout,
         warnings: &mut warn_rx,
     };
-    serve(&mut src, &mut rx, &mut forward).await;
+    serve(&mut src, &mut rx, &mut forward, None).await;
 }
 
 /// Writes pending warnings before each emit.
@@ -422,6 +513,8 @@ struct Remote {
     url: String,
     name: String,
     token: Option<String>,
+    /// With the portal's `batch_sequence`: this instance and the last batch number sent.
+    numbered: Option<(String, std::sync::atomic::AtomicU64)>,
 }
 
 impl Remote {
@@ -432,14 +525,48 @@ impl Remote {
         }
     }
 
-    async fn post(&self, msgs: &[Value]) -> Result<(), String> {
-        self.auth(self.http.post(format!("{}/v1/ingest", self.url)).json(msgs))
+    /// Posts one batch, numbered `seq` when the portal orders batches. Returns the response body.
+    async fn post(&self, msgs: &[Value], seq: Option<u64>) -> Result<Value, PostError> {
+        let mut r = self.auth(self.http.post(format!("{}/v1/ingest", self.url)).json(msgs));
+        if let (Some((instance, _)), Some(seq)) = (&self.numbered, seq) {
+            r = r
+                .header("seikika-instance", instance)
+                .header("seikika-batch", seq.to_string());
+        }
+        let resp = r
             .send()
             .await
-            .map_err(|e| e.to_string())?
-            .error_for_status()
-            .map_err(|e| e.to_string())?;
-        Ok(())
+            .map_err(|e| PostError::Failed(e.to_string()))?;
+        let expected = resp
+            .headers()
+            .get("seikika-batch-expected")
+            .and_then(|v| v.to_str().ok()?.parse().ok());
+        match (resp.status(), expected) {
+            (s, Some(n)) if s == reqwest::StatusCode::CONFLICT => Err(PostError::Expected(n)),
+            (s, _) if s.is_client_error() => Err(PostError::Rejected(s.to_string())),
+            (s, _) if !s.is_success() => Err(PostError::Failed(s.to_string())),
+            _ => Ok(resp.json().await.unwrap_or_default()),
+        }
+    }
+}
+
+/// Why a post did not apply.
+enum PostError {
+    /// The portal refused the batch as invalid (4xx): sending it again cannot help.
+    Rejected(String),
+    /// The portal expects batch number `n` first: an earlier batch never arrived.
+    Expected(u64),
+    /// The request failed or the portal had an error (5xx): try again.
+    Failed(String),
+}
+
+impl std::fmt::Display for PostError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PostError::Rejected(e) => write!(f, "the portal rejected the batch: {e}"),
+            PostError::Expected(n) => write!(f, "the portal expects batch {n} first"),
+            PostError::Failed(e) => write!(f, "{e}"),
+        }
     }
 }
 
@@ -447,14 +574,27 @@ impl Emit for &Remote {
     /// Retries with jittered backoff; a batch the portal rejects as invalid (4xx) is not retried.
     async fn emit(&mut self, msgs: Vec<Value>) {
         let mut backoff = seikika_connect_core::backoff::Backoff::new(500, 30_000, 60_000);
+        // One number per batch, kept across retries, so the portal applies a resend once.
+        let mut seq = self
+            .numbered
+            .as_ref()
+            .map(|(_, n)| n.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1);
         for _ in 0..6 {
-            match self.post(&msgs).await {
-                Ok(()) => return,
-                Err(e) if e.contains("HTTP status client error") => {
+            match self.post(&msgs, seq).await {
+                Ok(_) => return,
+                Err(PostError::Rejected(e)) => {
                     eprintln!("seikika: the portal rejected a batch: {e}");
                     return;
                 }
-                Err(_) => {
+                // An earlier batch was dropped: this one takes its number, so later ones apply.
+                Err(PostError::Expected(n)) if seq.is_some_and(|s| n < s) => {
+                    eprintln!("seikika: batch {n} never arrived; sending this batch as {n}");
+                    if let Some((_, counter)) = &self.numbered {
+                        counter.store(n, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    seq = Some(n);
+                }
+                Err(PostError::Expected(_) | PostError::Failed(_)) => {
                     tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter()))).await
                 }
             }
@@ -485,19 +625,34 @@ pub async fn run_remote(
     url: &str,
     token: Option<&str>,
 ) -> Result<(), String> {
-    let remote = std::sync::Arc::new(Remote {
+    let mut remote = Remote {
         http: reqwest::Client::new(),
         url: url.to_owned(),
         name: src.name().to_owned(),
         token: token.map(str::to_owned),
-    });
+        numbered: None,
+    };
     // A container's pid is often 1 on every start: the clock tells restarts apart, so Seikika
     // delivers the old instance's work again.
     let started = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_micros() % 0x100_0000);
     let instance = format!("{}-{}-{started:x}", remote.name, std::process::id());
-    remote.post(&[register(&src, &instance)]).await?;
+    let answer = remote
+        .post(&[register(&src, &instance)], None)
+        .await
+        .map_err(|e| e.to_string())?;
+    // A portal without `welcome` answers without one: the connector uses no features.
+    let features = answer["welcome"]
+        .is_object()
+        .then(|| features_of(&answer["welcome"]));
+    if features.is_some() {
+        src.welcome(&answer["welcome"]);
+    }
+    if features.iter().flatten().any(|f| f == "batch_sequence") {
+        remote.numbered = Some((instance, std::sync::atomic::AtomicU64::new(0)));
+    }
+    let remote = std::sync::Arc::new(remote);
     let (tx, mut rx) = mpsc::channel(64);
     let poller = remote.clone();
     tokio::spawn(async move {
@@ -526,7 +681,7 @@ pub async fn run_remote(
         }
     });
     let mut emit = &*remote;
-    serve(&mut src, &mut rx, &mut emit).await;
+    serve(&mut src, &mut rx, &mut emit, features).await;
     Ok(())
 }
 
@@ -656,7 +811,7 @@ mod tests {
         tx.send(cmd("cmd_part", "partial", future)).await.unwrap();
         drop(tx);
         let mut out = Collect(vec![]);
-        serve(&mut Slow, &mut rx, &mut out).await;
+        serve(&mut Slow, &mut rx, &mut out, None).await;
         let done = |id: &str| {
             out.0
                 .iter()
@@ -679,6 +834,174 @@ mod tests {
             .position(|m| m["type"] == "complete" && m["command_id"] == "cmd_slow")
             .unwrap();
         assert!(ack < slow_done, "acknowledged while another command ran");
-        assert_eq!(register(&Slow, "slow-1")["protocol"], "v1");
+        assert!(register(&Slow, "slow-1").get("protocol").is_none());
+    }
+
+    struct Flaky(Vec<Value>);
+    impl Source for Flaky {
+        fn name(&self) -> &str {
+            "flaky"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"resync": ["item"]})
+        }
+        fn welcome(&mut self, w: &Value) {
+            self.0.push(w.clone());
+        }
+        async fn handle(&mut self, _: &Value, out: &mut Out) -> Result<(), String> {
+            // Every other message the SDK writes, so the released-host test below sees them all.
+            out.record("item", "item:a", json!({"id": "a"}));
+            out.record_observed("item", "item:b", json!({"id": "b"}), 1);
+            out.delete("item", "item:c");
+            out.not_found("item", "item:d");
+            out.state("item", "page:2");
+            out.snapshot_complete("item");
+            out.log("info", "read two pages");
+            out.error("upstream", "one page failed", Some("item:e"));
+            out.progress(1, Some(2), "pages");
+            out.connector_state("lsn:7");
+            out.retry_after(30);
+            Err("upstream returned 503".into())
+        }
+    }
+
+    /// Before a `welcome` the SDK uses no feature; after one it uses those it lists.
+    #[tokio::test]
+    async fn features_are_used_only_once_the_portal_lists_them() {
+        let (tx, mut rx) = mpsc::channel(8);
+        let future = "2099-01-01T00:00:00Z";
+        tx.send(cmd("cmd_before", "", future)).await.unwrap();
+        tx.send(json!({"type":"welcome","protocol":"v1","features":["progress","connector_state","retry","later"],"state":"lsn:6"}))
+            .await
+            .unwrap();
+        tx.send(cmd("cmd_after", "", future)).await.unwrap();
+        drop(tx);
+        let mut out = Collect(vec![]);
+        let mut src = Flaky(vec![]);
+        serve(&mut src, &mut rx, &mut out, None).await;
+        assert_eq!(src.0[0]["state"], "lsn:6");
+        let of = |id: &str, ty: &str| {
+            out.0
+                .iter()
+                .filter(|m| m["command_id"] == id && m["type"] == ty)
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        assert!(of("cmd_before", "progress").is_empty() && of("cmd_before", "state").is_empty());
+        let before = of("cmd_before", "complete")[0]["errors"]
+            .as_array()
+            .and_then(|e| e.last().cloned())
+            .unwrap();
+        assert!(before.get("retryable").is_none());
+        assert_eq!(of("cmd_after", "progress")[0]["total"], 2);
+        let states = of("cmd_after", "state");
+        assert!(
+            states.iter().any(|m| m["kind"] == "item"),
+            "tagged once welcomed"
+        );
+        assert!(
+            states
+                .iter()
+                .any(|m| m.get("kind").is_none() && m["cursor"] == "lsn:7")
+        );
+        let after = of("cmd_after", "complete")[0]["errors"]
+            .as_array()
+            .and_then(|e| e.last().cloned())
+            .unwrap();
+        assert_eq!(
+            (after["retryable"].clone(), after["retry_after"].clone()),
+            (json!(true), json!(30))
+        );
+        for m in &out.0 {
+            assert!(
+                seikika_connect_core::check::problems(m, Some(&["item".into()])).is_empty(),
+                "{m}"
+            );
+        }
+    }
+
+    /// After a batch was dropped, the portal expects its number: the next batch takes it, so
+    /// numbering does not stall on a gap for good.
+    #[tokio::test]
+    async fn a_batch_after_a_dropped_one_takes_its_number() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let mut seen = vec![];
+            for _ in 0..2 {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0u8; 65_536];
+                let n = sock.read(&mut buf).await.unwrap();
+                let req = String::from_utf8_lossy(&buf[..n]).to_lowercase();
+                let seq = req
+                    .lines()
+                    .find_map(|l| l.strip_prefix("seikika-batch: "))
+                    .unwrap()
+                    .trim()
+                    .to_owned();
+                let reply = if seq == "5" {
+                    "HTTP/1.1 409 Conflict\r\nseikika-batch-expected: 3\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                } else {
+                    "HTTP/1.1 202 Accepted\r\ncontent-type: application/json\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}"
+                };
+                sock.write_all(reply.as_bytes()).await.unwrap();
+                seen.push(seq);
+            }
+            seen
+        });
+        let remote = Remote {
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+            url,
+            name: "c".into(),
+            token: None,
+            // Batches up to 4 were sent; 3 never arrived.
+            numbered: Some(("c-1".into(), AtomicU64::new(4))),
+        };
+        let mut emit = &remote;
+        emit.emit(vec![
+            json!({"type": "log", "level": "info", "message": "x"}),
+        ])
+        .await;
+        let seen = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .expect("the batch was sent again under the expected number")
+            .unwrap();
+        assert_eq!(seen, vec!["5", "3"]);
+        assert_eq!(
+            remote.numbered.as_ref().unwrap().1.load(Ordering::SeqCst),
+            3
+        );
+    }
+
+    /// Without a `welcome`, everything the SDK writes is valid for the oldest host a connector
+    /// may meet: the frozen v0.5.0 message schema, whose objects are closed to unknown keys.
+    #[tokio::test]
+    async fn without_a_welcome_a_released_host_accepts_every_message() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../seikika-connect-core/tests/fixtures/connector-messages.v0.5.0.schema.json"
+        );
+        let schema: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let released = jsonschema::validator_for(&schema).unwrap();
+        let (tx, mut rx) = mpsc::channel(8);
+        tx.send(cmd("cmd_1", "", "2099-01-01T00:00:00Z"))
+            .await
+            .unwrap();
+        drop(tx);
+        let mut out = Collect(vec![register(&Flaky(vec![]), "flaky-1")]);
+        let mut src = Flaky(vec![]);
+        serve(&mut src, &mut rx, &mut out, None).await;
+        let types: std::collections::BTreeSet<&str> =
+            out.0.iter().filter_map(|m| m["type"].as_str()).collect();
+        assert_eq!(types.len(), 9, "every message type: {types:?}");
+        for m in &out.0 {
+            let errors: Vec<String> = released.iter_errors(m).map(|e| e.to_string()).collect();
+            assert!(errors.is_empty(), "v0.5.0 would reject {m}: {errors:?}");
+        }
     }
 }

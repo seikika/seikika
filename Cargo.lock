@@ -2577,6 +2577,7 @@ dependencies = [
 name = "seikika-connect"
 version = "0.5.0"
 dependencies = [
+ "jsonschema",
  "jsonwebtoken",
  "regex",
  "reqwest",

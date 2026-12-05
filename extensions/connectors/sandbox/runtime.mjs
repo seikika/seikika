@@ -11,10 +11,14 @@
 //   SESSION          how many times this connector has been started before (0 on the first run)
 //   SERVICES, BUNDLED_PEOPLE   the sample data upstream serves
 //   fetch            the platform's fetch, or one that always rejects when started `offline`
+//   HUB              what the portal's `welcome` said: HUB.features, HUB.state, HUB.has(feature)
 //
 // Handlers get `out`: record(kind, id, data, observedAt?), notFound(kind, id), delete(kind, id),
-// snapshotComplete(kind), state(kind, cursor), error(code, message, id?), raw(message) to send a
-// line as written, `command` and an AbortSignal `signal`.
+// snapshotComplete(kind), state(kind, cursor) (kind null: the connector-wide cursor),
+// progress(done, total?, unit?), retryAfter(seconds) before throwing a temporary failure,
+// error(code, message, id?), raw(message) to send a line as written, `command` and an AbortSignal
+// `signal`. Features the portal did not list in `welcome` are skipped, so a card runs unchanged
+// against a portal without them.
 //
 // Like the Rust SDK, the runtime acknowledges a command on arrival, runs one at a time, completes
 // a command whose deadline has passed without running it, and on `cancel` or at the deadline
@@ -70,13 +74,14 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
     async get(id) { await this.wait(); const s = SERVICES.find((x) => x.id === id); return s ? { ...s, data: { ...s.data } } : null; },
   };
 
+  const HUB = { features: [], state: null, has(f) { return this.features.includes(f); } };
   let spec = null;
   const queue = [];
   let running = null;
   function connector(s) {
     if (spec) throw new Error('connector() may be called once');
     spec = s;
-    emit({ type: 'register', protocol: 'v1', connector: s.name, version: s.version, instance: `${s.name}-${session}`, capabilities: s.capabilities });
+    emit({ type: 'register', connector: s.name, version: s.version, instance: `${s.name}-${session}`, capabilities: s.capabilities });
   }
 
   const complete = (id, status, counts, errors) =>
@@ -92,6 +97,7 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
     const errors = [];
     const control = new AbortController();
     let open = true;
+    let retry = null;
     const say = (m) => { if (open) emit(m); };
     const out = {
       command: cmd, signal: control.signal,
@@ -103,7 +109,14 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
       notFound(kind, externalId) { if (open) { counts.not_found++; say({ type: 'not_found', kind, externalId, command_id: id }); } },
       delete(kind, externalId) { say({ type: 'delete', kind, externalId, command_id: id }); },
       snapshotComplete(kind) { say({ type: 'snapshot_complete', kind, command_id: id }); },
-      state(kind, cursor) { say({ type: 'state', kind, cursor, command_id: id }); },
+      state(kind, cursor) {
+        if (kind == null) { if (HUB.has('connector_state')) say({ type: 'state', cursor, command_id: id }); }
+        else say({ type: 'state', kind, cursor, command_id: id });
+      },
+      progress(done, total, unit) {
+        if (HUB.has('progress')) say({ type: 'progress', command_id: id, done, ...(total != null ? { total } : {}), ...(unit ? { unit } : {}) });
+      },
+      retryAfter(seconds) { retry = Math.max(0, Math.floor(seconds)); },
       error(code, message, externalId) { errors.push(externalId ? { code, message, externalId } : { code, message }); },
       raw(m) { say(m); },
     };
@@ -131,7 +144,9 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
       }
     } catch (e) {
       if (dead) return;
-      complete(id, 'failed', counts, [...errors, { code: 'source', message: String((e && e.message) || e) }]);
+      const failure = { code: 'source', message: String((e && e.message) || e) };
+      if (retry != null && HUB.has('retry')) Object.assign(failure, { retryable: true, retry_after: retry });
+      complete(id, 'failed', counts, [...errors, failure]);
     } finally {
       open = false;
       if (timer) clearTimeout(timer);
@@ -144,14 +159,20 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
   }
 
   const cardFetch = offline ? () => Promise.reject(new Error('offline')) : globalThis.fetch;
-  new Function('connector', 'upstream', 'log', 'crash', 'sleep', 'rand', 'SESSION', 'SERVICES', 'BUNDLED_PEOPLE', 'fetch', code)(
-    connector, upstream, log, crash, sleep, rand, session, SERVICES, BUNDLED_PEOPLE, cardFetch);
+  new Function('connector', 'upstream', 'log', 'crash', 'sleep', 'rand', 'SESSION', 'SERVICES', 'BUNDLED_PEOPLE', 'fetch', 'HUB', code)(
+    connector, upstream, log, crash, sleep, rand, session, SERVICES, BUNDLED_PEOPLE, cardFetch, HUB);
   if (!spec) crash('the card never called connector()');
 
   return {
     deliver(line) {
       let c;
       try { c = JSON.parse(line); } catch { log('warn', `skipped a command line that is not JSON: ${String(line).slice(0, 80)}`); return; }
+      if (c && c.type === 'welcome') {
+        HUB.features = Array.isArray(c.features) ? c.features : [];
+        HUB.state = c.state ?? null;
+        return;
+      }
+      // Anything else that is not a command comes from a newer portal: skip it.
       if (!c || c.type !== 'command') return;
       if (c.command === 'cancel') {
         if (running && running.id === c.target) running.stop('cancelled');
