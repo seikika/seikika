@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import FaultLab from '../../../components/connectors/FaultLab.vue';
-import { sandbox } from '../../../lib/connectors/data';
+import FaultLab from '../../components/connectors/FaultLab.vue';
+import { sandbox } from '../../lib/connectors/data';
 
 const data = sandbox();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -20,7 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       lost work. Both see the same faults from the same seed.
       Time is virtual, so fifteen minutes take well under a second, and <code>cargo test</code> runs the same
       simulation and checks the same invariants. Seikika does not win everything: with one command at a time, a long
-      full read can make an interactive request wait. The <a href={`${base}/connectors/sandbox/`}>workbench</a> shows
+      full read can make an interactive request wait. The <a href={`${base}/connector-sandbox/`}>workbench</a> shows
       each rule on a real connector.
     </p>
   </div>

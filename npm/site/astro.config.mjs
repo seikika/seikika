@@ -70,9 +70,9 @@ export default defineConfig({
         {
           label: 'Connectors',
           items: [
-            { label: 'Workbench', link: '/connectors/sandbox/' },
-            { label: 'Protocol tour', link: '/connectors/sandbox/tour/' },
-            { label: 'Fault lab', link: '/connectors/sandbox/fault-lab/' },
+            { label: 'Workbench', link: '/connector-sandbox/' },
+            { label: 'Protocol tour', link: '/connector-sandbox/tour/' },
+            { label: 'Fault lab', link: '/connector-sandbox/fault-lab/' },
             { autogenerate: { directory: 'connectors', collapsed: true } },
           ],
         },

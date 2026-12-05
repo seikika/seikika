@@ -12,7 +12,7 @@ with [action-runs.md](./action-runs.md), which uses scoped refreshes to verify a
 > [D01M92P2NP204DRQPD2PE2CYG6E](../decisions/D01M92P2NP204DRQPD2PE2CYG6E.md) the rules run without
 > I/O in `crates/seikika-connect-core` (this doc is about the box): redelivery, `max_concurrency`,
 > rate-limit holds, cancel on timeout, `since` cursors, quarantine and scan protection are built,
-> and the [connector sandbox](https://seikika.com/connectors/sandbox/) runs the same code in the
+> and the [connector sandbox](https://seikika.com/connector-sandbox/) runs the same code in the
 > browser. Since [D01M939Q54YMW25S35NCQ97VXP5](../decisions/D01M939Q54YMW25S35NCQ97VXP5.md) the hub
 > answers `register` with `welcome`, and connectors use the features it lists: `open`,
 > `connector_state`, `retry`, `progress` and `batch_sequence`. Commands are held in memory by

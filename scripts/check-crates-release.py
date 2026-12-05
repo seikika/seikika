@@ -71,7 +71,7 @@ def copy_scaffold(destination, dependency):
 def check_packaged_sdk(archives, work):
     with (REPO / "Cargo.toml").open("rb") as manifest:
         version = tomllib.load(manifest)["workspace"]["package"]["version"]
-    packages = [SDK, "seikika-model", "seikika-expr"]
+    packages = [SDK, "seikika-connect-core", "seikika-model", "seikika-expr"]
     for package in packages:
         with tarfile.open(archives / f"{package}-{version}.crate") as archive:
             archive.extractall(work, filter="data")

@@ -18,5 +18,5 @@ cargo build --locked -p seikika-connect-wasm --target wasm32-unknown-unknown --p
 node npm/site/scripts/connector-sandbox-data.mjs   # builds it and copies it into the site
 ```
 
-- [Connector sandbox](https://seikika.com/connectors/sandbox/)
+- [Connector sandbox](https://seikika.com/connector-sandbox/)
 - [Connector control design](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md)

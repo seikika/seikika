@@ -1,7 +1,7 @@
 # Connector sandbox cards
 
-These are the JavaScript connectors the docs site's [connector workbench](https://seikika.com/connectors/sandbox/),
-[protocol tour](https://seikika.com/connectors/sandbox/tour/) and fault lab run in the browser. This directory is a
+These are the JavaScript connectors the docs site's [connector workbench](https://seikika.com/connector-sandbox/),
+[protocol tour](https://seikika.com/connector-sandbox/tour/) and fault lab run in the browser. This directory is a
 tool: a small protocol v1 runtime and nine test cards that run under any Seikika host. The box's side, Seikika's
 connector rules compiled to WebAssembly, is [`crates/seikika-connect-wasm`](../../../crates/seikika-connect-wasm/README.md).
 

@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import Workbench from '../../../components/connectors/Workbench.vue';
-import { sandbox } from '../../../lib/connectors/data';
+import Workbench from '../../components/connectors/Workbench.vue';
+import { sandbox } from '../../lib/connectors/data';
 
 const data = sandbox();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -18,8 +18,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       JavaScript card, and the portal side is Seikika's own connector core compiled to WebAssembly: the command hub,
       framing, validation, quarantine and reconciliation that <code>seikika serve</code> runs, with your browser's clock.
       Pick a card, press Run, then send commands. Break the code and watch what Seikika does. The
-      {' '}<a href={`${base}/connectors/sandbox/tour/`}>guided tour</a> walks through the rules, and the
-      {' '}<a href={`${base}/connectors/sandbox/fault-lab/`}>fault lab</a> runs hours of faults in a second.
+      {' '}<a href={`${base}/connector-sandbox/tour/`}>guided tour</a> walks through the rules, and the
+      {' '}<a href={`${base}/connector-sandbox/fault-lab/`}>fault lab</a> runs hours of faults in a second.
     </p>
   </div>
   <style is:global>

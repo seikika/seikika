@@ -5,7 +5,7 @@ description: Look up registration, scans, targeted reads, completion, and failur
 
 A stdio connector is a child process that reads commands from standard input and writes replies to standard output. Use this reference when implementing a connector without an SDK or interpreting a failed host check. [Build your first stdio connector](/authors/connector-quickstart/)
 
-To watch the protocol run before you write one, open the [connector workbench](/connectors/sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source, which are newer than the release pinned below, and its [protocol tour](/connectors/sandbox/tour/) shows one rule per chapter.
+To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source, which are newer than the release pinned below, and its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
 
 ## Compatibility
 

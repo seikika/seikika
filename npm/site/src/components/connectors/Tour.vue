@@ -79,10 +79,10 @@ async function play(ch: Chapter) {
       <h3>{{ ch.title }}</h3>
       <p><template v-for="(part, i) in ch.lesson.split('`')" :key="i"><code v-if="i % 2">{{ part }}</code><template v-else>{{ part }}</template></template></p>
       <p class="fed-muted" v-if="ch.card">
-        Card: <a :href="`${base}/connectors/sandbox/?card=${ch.card}`">{{ cards.find((c) => c.key === ch.card)?.title }}</a><span v-if="ch.session">, from process run {{ ch.session + 1 }}</span><span v-if="ch.append">, with <code>{{ ch.append }}</code></span>
+        Card: <a :href="`${base}/connector-sandbox/?card=${ch.card}`">{{ cards.find((c) => c.key === ch.card)?.title }}</a><span v-if="ch.session">, from process run {{ ch.session + 1 }}</span><span v-if="ch.append">, with <code>{{ ch.append }}</code></span>
       </p>
       <p class="fed-muted" v-else-if="ch.sim">
-        Profile: <a :href="`${base}/connectors/sandbox/fault-lab/?profile=${ch.sim.profile}`">{{ ch.sim.profile }}</a>, seed {{ ch.sim.seed }}
+        Profile: <a :href="`${base}/connector-sandbox/fault-lab/?profile=${ch.sim.profile}`">{{ ch.sim.profile }}</a>, seed {{ ch.sim.seed }}
       </p>
       <div class="cx-verdict" aria-label="What this chapter claims">
         <span v-for="c in claims(ch, runs[ch.key]?.verdict ?? ch.verdict)" :key="c.text">

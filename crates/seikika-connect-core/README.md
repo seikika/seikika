@@ -21,4 +21,4 @@ cargo test -p seikika-connect-core
 ```
 
 - [Connector control design](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md)
-- [Connector sandbox](https://seikika.com/connectors/sandbox/)
+- [Connector sandbox](https://seikika.com/connector-sandbox/)
