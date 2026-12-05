@@ -38,6 +38,12 @@ and assess the evidence for high-consequence behaviors.
 
 Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
 
+The required UI job tests report refresh state with `node --test npm/report-ui/scripts/portal-requests.test.mjs`.
+Run `node npm/report-ui/scripts/portal-regression.mjs` after building the embedded UI and installing
+Playwright Chromium to verify catalog focus, animation, and federation with local fixtures.
+The browser clock triggers refreshes without waiting for the live poll interval.
+Check live readiness on rollout using the [Cloudflare runbook](../../examples/cloudflare-containers/README.md#verify-a-rollout).
+
 ### Tooling for each maintained language and file format
 
 When a change introduces a language or file format into maintained code, its author records a tooling review in `.seikika/coverage.json`. The reviewer checks which paths it covers, the actual commands used in CI, and what failure they catch. Consider formatting, lint or static analysis, behavior tests, and dependency or security checks where applicable. Reuse an existing harness when it exercises the relevant behavior. Name any open gap and its owner, or explain why a check is unnecessary for that scope. For example, CSS needs a parser that catches an invalid declaration, while the Go connector needs a protocol test that exercises the SDK. A data or generated format can cite its validator or producer.
