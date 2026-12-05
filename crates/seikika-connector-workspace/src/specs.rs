@@ -278,7 +278,6 @@ mod tests {
         for rel in [
             "crates/seikika-model/schema/manifest.schema.json",
             "crates/seikika-model/schema/connector-messages.schema.json",
-            "crates/seikika-model/schema/executor-messages.schema.json",
             "crates/seikika-model/schema/assessment.schema.json",
         ] {
             let rec = analyse(

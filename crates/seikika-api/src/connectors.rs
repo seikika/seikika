@@ -67,7 +67,7 @@ pub async fn ingest_numbered(
             "quarantined an invalid connector message");
         s.hub.quarantine(connector, q);
     }
-    let messages = parts.accepted;
+    let messages = s.hub.hold_back_preview_results(connector, parts.accepted);
     let records = messages
         .iter()
         .filter(|m| m.get("type").and_then(Value::as_str) == Some("record"))
@@ -207,6 +207,9 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             selector: None,
             since: None,
             requested_by: "seikika".into(),
+            body: None,
+            idempotent: false,
+            keep_records: false,
         });
     }
 }
@@ -741,6 +744,9 @@ pub async fn refresh_entity(
                 selector: None,
                 since: None,
                 requested_by: caller.user.clone(),
+                body: None,
+                idempotent: false,
+                keep_records: false,
             })
         })
         .collect();
@@ -832,6 +838,9 @@ mod tests {
                 selector: None,
                 since: None,
                 requested_by: "user:test".into(),
+                body: None,
+                idempotent: false,
+                keep_records: false,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);

@@ -14,8 +14,8 @@ pub struct ExecutorType {
     /// Fields of which this type needs at least one.
     pub either: &'static [&'static str],
     /// A `dispatched` run is carried by a remote runner that reports later, so it outlives a
-    /// restart of the portal that dispatched it. An `in-image` or `http` run is `dispatched` only
-    /// when its executor answered `accepted` with an `executor_run_id` and no `result`.
+    /// restart of the portal that dispatched it. A `connector` run is `dispatched` only when the
+    /// connector completed it naming the record that tracks it (`tracks`).
     pub detached: bool,
     /// The forge type its `forge:` URL (default: that type's public host) must resolve to.
     pub forge: Option<Kind>,
@@ -34,9 +34,9 @@ pub const TYPES: &[ExecutorType] = &[
         ci: None,
     },
     ExecutorType {
-        name: "in-image",
-        required: &[],
-        either: &["command", "package"],
+        name: "connector",
+        required: &["connector"],
+        either: &[],
         detached: true,
         forge: None,
         ci: None,
@@ -64,14 +64,6 @@ pub const TYPES: &[ExecutorType] = &[
         detached: true,
         forge: Some(Kind::Gitlab),
         ci: Some(CiType::GitlabCi),
-    },
-    ExecutorType {
-        name: "http",
-        required: &["url"],
-        either: &[],
-        detached: true,
-        forge: None,
-        ci: None,
     },
     ExecutorType {
         name: "webhook",

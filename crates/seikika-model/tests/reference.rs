@@ -89,8 +89,16 @@ fn negative_cases_are_rejected() {
             std::fs::write(&path, text).unwrap();
         }
         let report = seikika_model::validate_portal(&dir).unwrap();
-        if !report.errors.iter().any(|d| d.code == code) {
-            failures.push(format!("{name}: expected {code}, got {:?}", report.errors));
+        let says = case["message"].as_str().unwrap_or_default();
+        if !report
+            .errors
+            .iter()
+            .any(|d| d.code == code && d.message.contains(says))
+        {
+            failures.push(format!(
+                "{name}: expected {code} saying {says:?}, got {:?}",
+                report.errors
+            ));
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -691,6 +691,8 @@ mod tests {
             related: Map::new(),
             grant: None,
             cwd: cwd.to_path_buf(),
+            plan: None,
+            idempotent: false,
         };
         (exec, ctx)
     }

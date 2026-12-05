@@ -62,7 +62,7 @@ pub fn app_state_with(
             report::ReportPublications::load(root, &manifest)
         });
     let manifest_hash = state::policy_hash(manifest_doc, authz.as_ref().map(|a| a.model()));
-    Arc::new(AppState {
+    let s = Arc::new(AppState {
         hub: seikika_connect::Hub::new(),
         authn,
         authz,
@@ -76,7 +76,10 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
-    })
+    });
+    // A `connector` executor reaches the connectors through the hub.
+    actions::HubLine::install(&s);
+    s
 }
 
 /// Serve on `listener` until the process exits (the snapshot loop runs alongside).

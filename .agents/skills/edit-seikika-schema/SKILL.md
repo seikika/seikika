@@ -18,7 +18,7 @@ seikika skills preflight PATH --portal '.seikika'
 Read the authoring guidance in `docs/design/schema-standards.md` before drafting. After saving an edit, run the following from the repository root. Replace the example entity with the one you changed.
 
 ```sh
-seikika skills check '.seikika/edit-schema/recipe.json' 'json-schema:crates/seikika-model/schema/executor-messages.schema.json'
+seikika skills check '.seikika/edit-schema/recipe.json' 'json-schema:crates/seikika-model/schema/connector-messages.schema.json'
 ```
 
 On error, check the entity ID, working directory and availability of the portal connectors.

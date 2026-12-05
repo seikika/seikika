@@ -65,7 +65,7 @@ earlier ones. Tracks in [AGENTS.md](../AGENTS.md) map onto these. Every mileston
 | **M2** ✅ | Postgres and API | `PgStore` (§8), ingest endpoint, snapshot loop, REST reads (§7.2), snapshot ids | Same outputs as M1 when fixtures arrive through `POST /v1/ingest`; `min_snapshot` read-your-writes works; restart loses nothing |
 | **M3** ✅ | Authorization | Authn (IAP JWT, OIDC, PAT), OpenFGA co-process over the tuple view, facet shaping, `seikika test` runs `.fga.yaml` | Reference `authz/model.fga.yaml` passes through `Authorizer`; A3/A4/A10 behave as specified; a membership removal is enforced within 60 s |
 | **M4** ✅ | Agents and connectors | MCP (§7.3), CLI (§7.7), the read pages of the [minimal UI](./design/minimal-ui.md), connector runtime with control channel (§7.4), GitHub, git-files and SCIM connectors | Acceptance A1–A5 and A11; connector conformance kit passes for all three connectors |
-| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), run records under a lease (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github-apps` executor. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `in-image` (a command or a pinned released `package`), `http`, `webhook` and federated `seikika` executors, with the protocol's `status`, `cancel` and `verify` messages sent (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`) under a per-run lease, checked across two instances by `scripts/action-durability-acceptance.py`. Durable step execution is out of scope (D01M938EYJJEDCA61SXAB3YS1F7). **Not yet:** the UI pages, the `github-apps` executor | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
+| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), run records under a lease (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github` connector's actions. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `connector` (actions as connector commands, D01M93WWPNRQ4ZACJ7HX61CPY54), `webhook` and federated `seikika` executors, with tracked runs, `cancel` and `expect.refresh` verification (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`) under a per-run lease, checked across two instances by `scripts/action-durability-acceptance.py`. Durable step execution is out of scope (D01M938EYJJEDCA61SXAB3YS1F7). **Not yet:** the UI pages, the `github` connector's actions | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
 | **M6** ⏸ | Ship (**paused**, D01M7Y46VDDBK2SW6H96ZSG89MP: repo-level value first, [repo-value.md](./design/repo-value.md)) | Image build, Cloud Run deployment, `plan --remote`, `verify`, the operator SDLC workflow, metrics | A12; the reference workflow runs end to end on a sandbox project; `v0.1` tagged |
 
 ## 4. Architecture and crates
@@ -348,7 +348,7 @@ preview → run flow.
 
 Messages: [`crates/seikika-model/schema/connector-messages.schema.json`](../crates/seikika-model/schema/connector-messages.schema.json);
 semantics: [connector-control.md](./design/connector-control.md). Golden conversation:
-[`protocol/install-approved-app.connector.ndjson`](../examples/reference-portal/protocol/install-approved-app.connector.ndjson).
+[`protocol/install-approved-app.ndjson`](../examples/reference-portal/protocol/install-approved-app.ndjson).
 In-image connectors: NDJSON over stdin/stdout, started and supervised by the server (restart with
 backoff). Remote connectors: `POST /v1/ingest` and the long-poll stream, authenticated with a
 per-connector token scoped to its record kinds.
@@ -359,24 +359,27 @@ webhooks for repository and push events; installation visibility per Q14), `git-
 
 ### 7.5 Executor protocol
 
-Messages: [`crates/seikika-model/schema/executor-messages.schema.json`](../crates/seikika-model/schema/executor-messages.schema.json);
-semantics: [action-runs.md](./design/action-runs.md) §5. Golden conversation:
-[`protocol/install-approved-app.executor.ndjson`](../examples/reference-portal/protocol/install-approved-app.executor.ndjson).
-In-image executors are child processes over stdio, started with a cleared environment: a fixed
-base set plus only their declared secrets (built). Running them as a separate Unix user is still
-open (Q12). `http` executors receive the same messages as POST bodies. An executor that answers
-`accepted` with an `executor_run_id` and no `result` keeps the run `dispatched`; Seikika then asks
-after it with `status` and stops it with `cancel`. An executor that declares `verify: true` is sent
-`verify` when the action has no postcondition (built). Credentials for the acting identity arrive
-per request in `identity.credentials` and are never logged. **GitHub Actions executor:** dispatch with `return_run_details` and track that
+Actions are commands on the connector protocol (D01M93WWPNRQ4ZACJ7HX61CPY54): messages are
+[`crates/seikika-model/schema/connector-messages.schema.json`](../crates/seikika-model/schema/connector-messages.schema.json),
+semantics are [action-runs.md](./design/action-runs.md) §5 and
+[connector-control.md](./design/connector-control.md) §4, and the golden conversation is
+[`protocol/install-approved-app.ndjson`](../examples/reference-portal/protocol/install-approved-app.ndjson).
+A `connector` executor names the connector that lists the action in `capabilities.actions`. It gets
+`preview` and `run` on its session, through the hub in `serve` and one process per command in a
+checkout (built). A run is delivered once unless the action is annotated `idempotent`. A run that
+carries on names a record it can refresh (`tracks`) and stays `dispatched` until that record's
+`data.state` ends. Verification refreshes the scopes `expect.refresh` names, at verification
+priority. `identity` is `{mode, principal}`: no credential travels (D01M93GXHGQVMN7Q3B32YEERTHZ).
+Executor protocol v1 and the `in-image` and `http` executors were deleted. **GitHub Actions executor:** dispatch with `return_run_details` and track that
 run id through the runs API; a server that returns no id falls back to the one run named for the
 Seikika run, on the dispatched ref, created after the dispatch. Conclusions map to `result`, a run
 that never finishes is `timed_out`, and previews come from the Seikika layer only. The dispatch
 token and API are the portal's, never a child manifest's. **CI hosts** (D01M87T16JRH53YV6VVWM8PH169,
 [forges.md](./design/forges.md) §4.7): a manifest declares the CI systems it starts runs on under
 `ci:`, apart from `forges:`. Each is `github-actions`, `gitlab-ci`, or `http`, a service that
-speaks this protocol (`run`, `status`, `cancel`) for any other CI, with the child's run record in
-the result's `outputs.record`. `forges[].ci` picks the host a forge's `runner: {type: ci}`
+speaks the connector protocol over HTTP for any other CI: Seikika POSTs a `welcome` and one `run`,
+`refresh` or `cancel`, and the service answers with its `register` and replies. The child's run
+record is in the tracked record's `data.outputs.record`. `forges[].ci` picks the host a forge's `runner: {type: ci}`
 children run on, and the default is the forge's own CI. `github-workflow` and `gitlab-pipeline`
 may take their endpoint and token from a host (`ci:`) (built).
 
@@ -413,7 +416,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika campaign [NAME]` | One campaign's progress and gaps (MCP `campaign_report`) |
 | `seikika assess brief ID` / `assess check` / `assess submit FILE` | Brief a coding agent on an entity (MCP `assessment_brief`), validate a portal's `assessments/`, or push an assessment to a server (D79) |
 | `seikika install [PORTAL] [--frozen]` | Download released executable connectors (`package: github:owner/repo[/app]@version`) for this platform, verify them against `seikika.lock` (pinning new ones), and unpack them into the cache (D90) |
-| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector and executor package resolves and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
+| `seikika doctor [PORTAL] [--mise]` | Check every in-image connector resolves and every declared `tools:` entry is at its pinned version; `--mise` prints the mise config that installs them (D90) |
 | `include: [{package: <dir or github:owner/repo[/subdir]@ref>, with: {...}}]` | A package (D89): fragments merged with typed parameters (`${param:name}`; parameters with `tighten` may only move that way); git packages are cloned by `seikika install` (semver tag `v…`, branch, or commit SHA) and pinned in `seikika.lock` by content hash, checked on every load |
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
@@ -455,7 +458,7 @@ workflows ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7
 | Admission | A run and its spent token are inserted in one transaction before dispatch, so one token admits one run across instances |
 | Ownership | Each transition takes a Postgres advisory lock on the run id (`try_run_lease`) and writes through the connection that holds it; losing the connection fences the owner |
 | Approval waits | The run stays `awaiting_approval` in `seikika.runs`, on no timer. Each approval takes the lease and records its decision; the final one re-checks the run against the current definition, effects and approvers, then moves it on or fails it as stale |
-| Detached work | `github-workflow` and `gitlab-pipeline` runs, and an `http` or `in-image` run that answers `accepted`, stay `dispatched`; the reconcile loop (every 10 s) polls them (`status`, or the CI API) until a result or the deadline |
+| Detached work | `github-workflow` and `gitlab-pipeline` runs, and a `connector` run that completes with `tracks`, stay `dispatched`; the reconcile loop (every 10 s) polls them (a refresh of the tracked record, or the CI API) until a result or the deadline |
 | Interruption | Any other run in flight that a restart or a dead owner cut off, including one confirmed or approved but not yet dispatched, is failed with its effect unknown and is never replayed; a person or agent checks the target and runs the action again |
 | Idempotency | Protocol executors receive `idempotency_key` (action, entity and run id); `command` executors receive the run id as `SEIKIKA_RUN_ID`, and `github-workflow` as the `seikika_run` input. An executor that retries deduplicates on it |
 
@@ -511,7 +514,7 @@ instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
 ### 10.1 Image
 
 `FROM ghcr.io/seikika/seikika:<version>` plus `/portal/seikika.yaml`, `authz/`, UI bundle
-`dist/` directories and executor binaries (reference [`Dockerfile`](../examples/reference-portal/Dockerfile)).
+`dist/` directories and connector binaries (reference [`Dockerfile`](../examples/reference-portal/Dockerfile)).
 The base image contains `seikika` and the pinned OpenFGA binary.
 
 ### 10.2 Runtime configuration (environment)

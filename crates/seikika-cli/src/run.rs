@@ -260,6 +260,35 @@ fn effect_line(e: &Value) -> String {
     }
 }
 
+/// Let `connector` executors reach this checkout's in-image connectors: each command starts the
+/// connector, as `seikika report` does, and stops it after.
+pub(crate) fn install_line(portal: &Path, m: &Manifest) {
+    let connectors = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image")
+        .map(|c| {
+            let config = seikika_api::connectors::resolve_config(
+                &c.name,
+                c.config.as_ref().unwrap_or(&Value::Null),
+            );
+            let mut env = seikika_api::connectors::connector_env();
+            env.push(("SEIKIKA_CONNECTOR_CONFIG".into(), config.to_string()));
+            let spawn = seikika_exec::line::Spawn {
+                program: seikika_api::connectors::binary_for(&c.package),
+                env,
+                kinds: c.records.clone(),
+            };
+            (c.name.clone(), spawn)
+        })
+        .collect();
+    let cwd = seikika_exec::executor::portal_repo_dir(&portal_dir(portal));
+    seikika_exec::line::install(
+        &m.portal.name,
+        std::sync::Arc::new(seikika_exec::line::Once::new(connectors, cwd)),
+    );
+}
+
 /// Re-reads the portal's facts (all its in-image connectors) for verification.
 struct Local {
     portal: PathBuf,
@@ -408,6 +437,7 @@ pub fn run(o: &Options) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(&portal, &m);
     let all = federation::offered(&m, &d);
     match &o.action {
         None => list(o, &portal, &m, &all, &d),
@@ -538,6 +568,7 @@ fn decide(o: &Options, portal: &Path, id: &str) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(portal, &m);
     let mut run = match waiting_run(&m, id) {
         Ok(r) => r,
         Err(e) => return error(o, 2, e),
@@ -1108,6 +1139,7 @@ fn verify_file(o: &Options, portal: &Path, file: &Path) -> ExitCode {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),
     };
+    install_line(portal, &m);
     let all = federation::offered(&m, &d);
     let Some(off) = all.iter().find(|x| {
         x.action.name == run.action && x.entity.as_ref().is_none_or(|e| e == &run.entity)

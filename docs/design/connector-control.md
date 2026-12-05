@@ -15,7 +15,9 @@ with [action-runs.md](./action-runs.md), which uses scoped refreshes to verify a
 > and the [connector sandbox](https://seikika.com/connector-sandbox/) runs the same code in the
 > browser. Since [D01M939Q54YMW25S35NCQ97VXP5](../decisions/D01M939Q54YMW25S35NCQ97VXP5.md) the hub
 > answers `register` with `welcome`, and connectors use the features it lists: `open`,
-> `connector_state`, `retry`, `progress` and `batch_sequence`. Commands are held in memory by
+> `connector_state`, `retry`, `progress` and `batch_sequence`. Since
+> [D01M93WWPNRQ4ZACJ7HX61CPY54](../decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md) a connector can also
+> carry out actions: `preview` and `run` are commands on its session (§4). Commands are held in memory by
 > design, and one instance runs connector control
 > ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)). **Not yet:** the
 > simulated connector for `seikika dev`. Details: [v1-spec.md](../v1-spec.md) §9 (M4 notes).
@@ -118,7 +120,9 @@ expose `on_resync(kind)` but no scoped refresh.
 |---|---|---|
 | `refresh` | `command_id`, `kind`, one of `external_ids[]` / `selector` / `since`, `reason`, `priority`, `deadline` | Re-read exactly this scope and ingest it |
 | `resync` | `command_id`, `kinds[]` | Full read with snapshot markers; the only command that can cause implicit deletes (with the existing safety valves) |
-| `cancel` | `command_id` | Stop a running command |
+| `cancel` | `command_id`, `target` | Stop a running command, or a run that carries on |
+| `preview` | `command_id`, `action`, `action_version`, `entity`, `inputs`, `identity`, `related`, `deadline` | Say what the action would do; read-only (`actions`) |
+| `run` | the `preview` fields, `run_id`, `confirmed_effects`, `plan` | Do it (`actions`) |
 
 **Results** (connector → Seikika):
 
@@ -154,10 +158,31 @@ ignored with a warning, never refused, by hosts newer than v0.5.0.
 | `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state` |
 | `retry` | `complete.errors[].retryable`, `retry_after` | A failed command whose every error is retryable is queued again after the wait, up to three attempts and within its deadline. Its scan keeps the ids already reported; its cursors are dropped |
 | `progress` | `progress {command_id, done, total?, unit?, message?}` | Acknowledges the command and shows on it until it ends |
+| `actions` | `capabilities.actions`, the `preview` and `run` commands, `ack.external`, and `effects`, `warnings`, `blockers`, `plan`, `outputs`, `tracks` on `complete` | The connector carries out the actions it lists (D01M93WWPNRQ4ZACJ7HX61CPY54, below) |
 | `batch_sequence` | HTTP headers `Seikika-Instance`, `Seikika-Batch` (from 1) | Each numbered batch applies once and in order: a repeat gets 200 `duplicate` (with `welcome` again for a registration), a gap 409 with `seikika-batch-expected`, a concurrent resend 503. A new instance starts at 1 |
 
 `capabilities.durations {resync, refresh}` (seconds) sets the deadline of work Seikika starts on
 its own: the initial resync, freshness refreshes and opened commands. The default is 600 s.
+
+**Actions** (`actions`, D01M93WWPNRQ4ZACJ7HX61CPY54). The tool that reads a system also changes it,
+on the same session, so its credentials, concurrency and rate-limit budget are declared once:
+
+```json
+{ "type": "register", "connector": "github", "version": "1.4.0", "instance": "github-7f3c",
+  "capabilities": { "refresh": { "installation": ["external_ids", "selector"] },
+    "actions": { "install-approved-app": { "preview": true, "cancel": true } } } }
+```
+
+- `preview` must not change anything and reports no records (a record in reply is quarantined). It
+  completes with `effects`, `warnings`, `blockers` and an optional opaque `plan`, which comes back
+  unchanged in the `run`.
+- `run` reports the records it changed. It is delivered once unless the action is annotated
+  `idempotent`, because its effect is unknown after a lost session. A run that carries on completes
+  with `tracks {kind, externalId}`, a record Seikika refreshes until its `data.state` ends, and may
+  say where in `ack.external {id, url}`.
+- `identity` is `{mode, principal}`. No credential travels.
+- [action-runs.md](./action-runs.md) §5 has the run lifecycle; the full conversation of the reference
+  portal is [`protocol/install-approved-app.ndjson`](../../examples/reference-portal/protocol/install-approved-app.ndjson).
 
 ## 5. Semantics
 

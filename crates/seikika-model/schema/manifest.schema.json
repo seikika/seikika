@@ -372,7 +372,7 @@
               "gitlab-ci",
               "http"
             ],
-            "description": "github-actions (workflow_dispatch, run tracked by id, record from the seikika-run artifact), gitlab-ci (a pipeline with typed inputs, record from the seikika job's artifact), or http: a service that speaks the executor protocol (run, status, cancel) and bridges to any other CI; its result's outputs.record is the child's run record."
+            "description": "github-actions (workflow_dispatch, run tracked by id, record from the seikika-run artifact), gitlab-ci (a pipeline with typed inputs, record from the seikika job's artifact), or http: a service that speaks the connector protocol over HTTP and bridges to any other CI. Seikika POSTs a welcome and one command (run, refresh or cancel) as NDJSON, and the service answers with its register and its replies. A run that carries on names the record that tracks it (complete.tracks), whose data.outputs.record is the child's run record once data.state ends."
           },
           "url": {
             "type": "string",
@@ -1752,32 +1752,20 @@
             "type": {
               "enum": [
                 "command",
-                "in-image",
+                "connector",
                 "change",
                 "github-workflow",
                 "gitlab-pipeline",
-                "http",
                 "webhook"
               ]
             },
-            "command": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "in-image: the executor protocol v1 program; with package, the arguments the released binary gets."
-            },
-            "package": {
-              "type": "string",
-              "description": "in-image: a released executor, github:owner/repo[/app]@version, which seikika install downloads and pins in seikika.lock (D90), as it does connectors."
-            },
-            "verify": {
-              "type": "boolean",
-              "description": "in-image and http: the executor answers protocol verify with a read-back of the run's effect, which Seikika asks for when the action declares no expect."
+            "connector": {
+              "$ref": "#/$defs/name",
+              "description": "connector: the portal connector that carries out the action. It must list the action in its registration's capabilities.actions, and gets preview and run as commands on its connector session."
             },
             "url": {
               "type": "string",
-              "description": "http: where Seikika POSTs each protocol message and reads the replies (NDJSON or one JSON value). webhook: where it POSTs the protocol run message, and only its status counts."
+              "description": "webhook: where Seikika POSTs the action's run command, and only the response status counts."
             },
             "workflow": {
               "type": "string"
@@ -1786,14 +1774,15 @@
               "enum": [
                 "user",
                 "service"
-              ]
+              ],
+              "description": "connector: who the action acts for, user (the requester) or service (the portal). Only the principal is sent; the connector acts with its own credentials."
             },
             "secrets": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "command, change and in-image: environment variables the executor gets beyond the base set (PATH, HOME, locale, proxies, git identity). Executors start with a cleared environment."
+              "description": "command and change: environment variables the executor gets beyond the base set (PATH, HOME, locale, proxies, git identity). Executors start with a cleared environment."
             },
             "run": {
               "oneOf": [
@@ -1983,34 +1972,6 @@
           "required": [
             "unverified"
           ]
-        },
-        {
-          "required": [
-            "executor"
-          ],
-          "properties": {
-            "executor": {
-              "required": [
-                "type",
-                "verify"
-              ],
-              "properties": {
-                "type": {
-                  "anyOf": [
-                    {
-                      "const": "in-image"
-                    },
-                    {
-                      "const": "http"
-                    }
-                  ]
-                },
-                "verify": {
-                  "const": true
-                }
-              }
-            }
-          }
         },
         {
           "required": [

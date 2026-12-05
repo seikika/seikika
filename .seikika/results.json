@@ -1538,7 +1538,10 @@
           "a1817f31"
         ]
       },
-      "example:examples/reference-portal/executors/github-apps/README.md": {
+      "example:examples/reference-portal/actions/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
         "says-how-to-check": [
           "825aff0c"
         ]
@@ -7816,6 +7819,9 @@
       "doc:docs/decisions/D01M93JVAV12TTB7CKM6G1D0P96.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8586,8 +8592,9 @@
       "example:examples/reference-portal/README.md": {
         "level": "gold"
       },
-      "example:examples/reference-portal/executors/github-apps/README.md": {
+      "example:examples/reference-portal/actions/README.md": {
         "failing": {
+          "cites-the-design": 1,
           "says-how-to-check": 1
         },
         "level": "bronze"
@@ -9107,9 +9114,6 @@
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
-        "level": "gold"
-      },
-      "json-schema:crates/seikika-model/schema/executor-messages.schema.json": {
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/manifest.schema.json": {

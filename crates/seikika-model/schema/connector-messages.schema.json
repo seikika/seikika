@@ -28,6 +28,31 @@
       "properties": {"remaining": {"type": "integer"}, "resets_at": {"type": "string", "format": "date-time"}}
     },
     "kind": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "actionName": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "An action's name as the portal manifest declares it."},
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "operation"],
+      "description": "One change an action makes, as the requester confirms it.",
+      "properties": {
+        "resource": {"type": "string", "description": "What changes, such as `github:installation/4413`."},
+        "operation": {"enum": ["create", "update", "delete", "grant", "revoke", "noop"]},
+        "before": {},
+        "after": {},
+        "permissions": {"type": "object", "additionalProperties": {"type": "string"}},
+        "detail": {"type": "string"}
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "principal"],
+      "description": "Who the action acts for. It names a principal and carries no credential: a connector acts with its own, and keeps any token it holds for a user in its own store.",
+      "properties": {
+        "mode": {"enum": ["user", "service"]},
+        "principal": {"type": "string", "description": "`user:<id>` in user mode. In service mode, whoever asked for the run, or the portal; the connector acts with its own credentials."}
+      }
+    },
     "register": {
       "type": "object",
       "additionalProperties": false,
@@ -52,6 +77,19 @@
               "additionalProperties": false,
               "description": "How long each command usually takes, in seconds. Seikika sets this deadline on the work it schedules itself (initial sync, freshness, a command the connector opens without a deadline); a requester's own deadline is unchanged.",
               "properties": {"resync": {"type": "integer", "minimum": 1, "maximum": 86400}, "refresh": {"type": "integer", "minimum": 1, "maximum": 86400}}
+            },
+            "actions": {
+              "type": "object",
+              "description": "The portal's actions this connector carries out, by name. Seikika sends `preview` and `run` only for an action listed here, and only after its `welcome` lists `actions`.",
+              "propertyNames": {"$ref": "#/$defs/actionName"},
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "preview": {"type": "boolean", "description": "The connector answers `preview` with the effects a run would have, changing nothing. Without it Seikika previews from the manifest alone."},
+                  "cancel": {"type": "boolean", "description": "The connector stops a run on `cancel`, including one it carries on elsewhere (`tracks`)."}
+                }
+              }
             }
           }
         }
@@ -65,7 +103,7 @@
       "properties": {
         "type": {"const": "command"},
         "command_id": {"$ref": "#/$defs/commandId"},
-        "command": {"enum": ["refresh", "resync", "cancel"]},
+        "command": {"enum": ["refresh", "resync", "cancel", "preview", "run"]},
         "kind": {"$ref": "#/$defs/kind"},
         "kinds": {"type": "array", "items": {"$ref": "#/$defs/kind"}},
         "external_ids": {"type": "array", "items": {"type": "string"}},
@@ -75,14 +113,25 @@
         "priority": {"enum": ["interactive", "verification", "freshness", "background"]},
         "deadline": {"type": "string", "format": "date-time"},
         "target": {"$ref": "#/$defs/commandId", "description": "For cancel: the command to stop."},
-        "attempt": {"type": "integer", "minimum": 2, "description": "Set when Seikika delivers a command again after the connector's session ended before it completed. The command id is unchanged: handle it idempotently."}
+        "attempt": {"type": "integer", "minimum": 2, "description": "Set when Seikika delivers a command again after the connector's session ended before it completed. The command id is unchanged: handle it idempotently."},
+        "action": {"$ref": "#/$defs/actionName", "description": "For preview and run: the action, one the connector lists in `capabilities.actions`."},
+        "action_version": {"type": "string", "description": "For preview and run: the manifest hash of the action's definition."},
+        "entity": {"type": "object", "required": ["id"], "description": "For preview and run: the target entity as Seikika saw it at the preview."},
+        "inputs": {"type": "object", "description": "For preview and run: the inputs, validated against the action's schema."},
+        "identity": {"$ref": "#/$defs/identity"},
+        "related": {"type": "object", "description": "For preview and run: the results of the action's `context` lookups at the same snapshot as `entity` (name to list of entities)."},
+        "run_id": {"type": "string", "minLength": 1, "description": "For run: the run. A run with the same `run_id` is the same run, so a connector that sees it again reports what it did instead of doing it twice."},
+        "confirmed_effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}, "description": "For run: the effects the requester confirmed. The connector must not exceed them."},
+        "plan": {"description": "For run: the `plan` the connector returned with the preview the requester confirmed, unchanged."}
       },
       "allOf": [
         {"if": {"properties": {"command": {"const": "refresh"}}},
          "then": {"required": ["kind", "priority", "deadline"],
                   "oneOf": [{"required": ["external_ids"]}, {"required": ["selector"]}, {"required": ["since"]}]}},
         {"if": {"properties": {"command": {"const": "resync"}}}, "then": {"required": ["kinds"]}},
-        {"if": {"properties": {"command": {"const": "cancel"}}}, "then": {"required": ["target"]}}
+        {"if": {"properties": {"command": {"const": "cancel"}}}, "then": {"required": ["target"]}},
+        {"if": {"properties": {"command": {"const": "preview"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline"]}},
+        {"if": {"properties": {"command": {"const": "run"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline", "run_id", "confirmed_effects"]}}
       ]
     },
     "welcome": {
@@ -95,7 +144,7 @@
         "type": {"const": "welcome"},
         "protocol": {"enum": ["v1"]},
         "seikika": {"type": "string", "description": "The portal's version."},
-        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress` and, over HTTP, `batch_sequence`. Later portals add names."},
+        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions` and, over HTTP, `batch_sequence`. Later portals add names."},
         "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
       }
     },
@@ -124,7 +173,17 @@
     },
     "ack": {
       "type": "object", "additionalProperties": false, "required": ["type", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
-      "properties": {"type": {"const": "ack"}, "command_id": {"$ref": "#/$defs/commandId"}}
+      "properties": {
+        "type": {"const": "ack"},
+        "command_id": {"$ref": "#/$defs/commandId"},
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id"],
+          "description": "For run: where the run carries on, such as a workflow run, shown with the run. Send it only after `welcome` lists `actions`.",
+          "properties": {"id": {"type": "string", "minLength": 1}, "url": {"type": "string", "format": "uri"}}
+        }
+      }
     },
     "record": {
       "type": "object",
@@ -182,7 +241,19 @@
           }
         },
         "rate_limit": {"$ref": "#/$defs/rateLimit"},
-        "snapshot_id": {"type": "string", "description": "Set by Seikika when it reports completion to requesters, never by the connector."}
+        "snapshot_id": {"type": "string", "description": "Set by Seikika when it reports completion to requesters, never by the connector."},
+        "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}, "description": "For preview: what the run would change. For run, optionally: what it changed; Seikika fails a run that reports an effect the requester did not confirm."},
+        "warnings": {"type": "array", "items": {"type": "string"}, "description": "For preview: what the requester should know before confirming."},
+        "blockers": {"type": "array", "items": {"type": "string"}, "description": "For preview: why the action cannot run now. Seikika refuses to run it."},
+        "plan": {"description": "For preview: anything the connector wants back with the run, such as ids it resolved. Seikika binds it to the confirmation and returns it unchanged in `run`. At most 64 KiB as JSON."},
+        "outputs": {"type": "object", "description": "For run: values the run produced, which the action's postcondition can read as `outputs`."},
+        "tracks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "externalId"],
+          "description": "For run that carries on after `complete`, such as a dispatched workflow: the record that reports it. Seikika refreshes it by external id until its `data.state` is `succeeded`, `failed` or `cancelled` (`running` while it runs), reading `data.outputs` and `data.error`, then checks the postcondition.",
+          "properties": {"kind": {"$ref": "#/$defs/kind"}, "externalId": {"$ref": "#/$defs/externalId"}}
+        }
       }
     },
     "progress": {

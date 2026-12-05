@@ -4,6 +4,8 @@
 //
 // A card is a script that calls `connector({...})` once. It sees these names:
 //   connector(spec)  register; spec has name, version, capabilities, resync(kind, out), refresh(kind, ids, out)
+//                    and, for the actions `capabilities.actions` lists, preview(action, cmd, out) and
+//                    run(action, cmd, out)
 //   upstream         a fake vendor API: list(), get(id), with knobs latency, fail and empty
 //   log(level, msg)  a log message (stdout carries only protocol messages)
 //   crash(reason)    end the process, as a panic would
@@ -17,8 +19,11 @@
 // snapshotComplete(kind), state(kind, cursor) (kind null: the connector-wide cursor),
 // progress(done, total?, unit?), retryAfter(seconds) before throwing a temporary failure,
 // error(code, message, id?), raw(message) to send a line as written, `command` and an AbortSignal
-// `signal`. Features the portal did not list in `welcome` are skipped, so a card runs unchanged
-// against a portal without them.
+// `signal`. For `preview` and `run` it also has effect(e), warning(text), blocker(text), plan(value),
+// output(name, value), tracks(kind, id) for a run that carries on, and external(id, url?) to say
+// where. Features the portal did not list in `welcome` are skipped, so a card runs unchanged
+// against a portal without them. A `preview` or `run` of an action the card does not list completes
+// `failed` with code `invalid`.
 //
 // Like the Rust SDK, the runtime acknowledges a command on arrival, runs one at a time, completes
 // a command whose deadline has passed without running it, and on `cancel` or at the deadline
@@ -84,8 +89,8 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
     emit({ type: 'register', connector: s.name, version: s.version, instance: `${s.name}-${session}`, capabilities: s.capabilities });
   }
 
-  const complete = (id, status, counts, errors) =>
-    emit({ type: 'complete', command_id: id, status, ...(counts ? { counts } : {}), ...(errors?.length ? { errors } : {}) });
+  const complete = (id, status, counts, errors, result) =>
+    emit({ type: 'complete', command_id: id, status, ...(counts ? { counts } : {}), ...(errors?.length ? { errors } : {}), ...result });
 
   async function run(cmd) {
     const id = cmd.command_id;
@@ -95,6 +100,9 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
     }
     const counts = { records: 0, not_found: 0 };
     const errors = [];
+    // What an action command reports in its `complete`.
+    const result = {};
+    const push = (k, v) => { (result[k] ||= []).push(v); };
     const control = new AbortController();
     let open = true;
     let retry = null;
@@ -119,6 +127,15 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
       retryAfter(seconds) { retry = Math.max(0, Math.floor(seconds)); },
       error(code, message, externalId) { errors.push(externalId ? { code, message, externalId } : { code, message }); },
       raw(m) { say(m); },
+      effect(e) { push('effects', e); },
+      warning(text) { push('warnings', String(text)); },
+      blocker(text) { push('blockers', String(text)); },
+      plan(value) { result.plan = value; },
+      output(name, value) { (result.outputs ||= {})[name] = value; },
+      tracks(kind, externalId) { result.tracks = { kind, externalId }; },
+      external(externalId, url) {
+        if (HUB.has('actions')) say({ type: 'ack', command_id: id, external: { id: externalId, ...(url ? { url } : {}) } });
+      },
     };
     let stop;
     const stopped = new Promise((r) => { stop = r; });
@@ -126,8 +143,18 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
     const left = cmd.deadline ? Date.parse(cmd.deadline) + 999 - Date.now() : Infinity;
     const timer = left < 2 ** 31 ? setTimeout(() => stop('deadline_exceeded'), Math.max(0, left)) : null;
     running = { id, stop };
+    const acts = cmd.command === 'preview' || cmd.command === 'run';
     const work = (async () => {
-      if (cmd.command === 'resync') { for (const k of cmd.kinds || []) await spec.resync(k, out); }
+      if (acts) {
+        const declared = spec.capabilities?.actions?.[cmd.action];
+        const handler = spec[cmd.command];
+        if (!declared || !handler || (cmd.command === 'preview' && declared.preview !== true)) {
+          const e = new Error(`no ${cmd.command} of action ${cmd.action} here`);
+          e.code = 'invalid';
+          throw e;
+        }
+        await handler(cmd.action, cmd, out);
+      } else if (cmd.command === 'resync') { for (const k of cmd.kinds || []) await spec.resync(k, out); }
       else await spec.refresh(cmd.kind, cmd.external_ids || [], out);
     })();
     try {
@@ -140,11 +167,11 @@ export function start({ code, send, exit, session = 0, seed = 1, offline = false
           ? { code: 'deadline_exceeded', message: 'the command passed its deadline' }
           : { code: 'cancelled', message: 'cancelled by Seikika' }]);
       } else {
-        complete(id, errors.length ? 'partial' : 'succeeded', counts, errors);
+        complete(id, errors.length ? 'partial' : 'succeeded', counts, errors, acts ? result : undefined);
       }
     } catch (e) {
       if (dead) return;
-      const failure = { code: 'source', message: String((e && e.message) || e) };
+      const failure = { code: (e && e.code) || 'source', message: String((e && e.message) || e) };
       if (retry != null && HUB.has('retry')) Object.assign(failure, { retryable: true, retry_after: retry });
       complete(id, 'failed', counts, [...errors, failure]);
     } finally {

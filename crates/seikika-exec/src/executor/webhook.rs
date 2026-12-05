@@ -1,6 +1,6 @@
-//! `webhook`: fire and forget (docs/design/action-runs.md §5). The protocol `run` message is
-//! POSTed to `url`, and a 2xx means only that it was delivered: the run is then checked by its
-//! postcondition, or ends `unverified`, never `succeeded` on the webhook's word.
+//! `webhook`: fire and forget (docs/design/action-runs.md §5). The connector protocol's `run`
+//! command is POSTed to `url`, and a 2xx means only that it was delivered: the run is then checked
+//! by its postcondition, or ends `unverified`, never `succeeded` on the webhook's word.
 
 use super::{Context, Executor, Outcome, Preview};
 use seikika_model::ci::Hosts;
@@ -40,7 +40,7 @@ impl Executor for Webhook {
     fn run(&self, ctx: &Context, confirmed: &[Value]) -> Outcome {
         let mut req = crate::http::client()
             .post(&self.url)
-            .json(&super::protocol::run_message(ctx, confirmed));
+            .json(&run_command(ctx, confirmed));
         if let Some(var) = &self.token_env {
             match std::env::var(var) {
                 Ok(t) => req = req.bearer_auth(t),
@@ -63,6 +63,25 @@ impl Executor for Webhook {
     }
 }
 
+/// The `run` command a connector would get for this run.
+pub(crate) fn run_command(ctx: &Context, confirmed: &[Value]) -> Value {
+    let run_id = ctx.run_id.clone().unwrap_or_default();
+    let id: String = run_id.chars().filter(char::is_ascii_alphanumeric).collect();
+    let mode = if ctx.actor.starts_with("user:") {
+        "user"
+    } else {
+        "service"
+    };
+    let body = json!({"action": ctx.action, "action_version": ctx.action_version,
+        "entity": ctx.entity, "inputs": ctx.inputs, "related": ctx.related,
+        "identity": {"mode": mode, "principal": ctx.actor}, "run_id": run_id,
+        "confirmed_effects": confirmed});
+    crate::line::message(
+        &format!("cmd_{id}"),
+        &crate::line::Call::new("run", body, super::connector::RUN_TIMEOUT),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +101,8 @@ mod tests {
             related: Map::new(),
             grant: None,
             cwd: std::env::temp_dir(),
+            plan: None,
+            idempotent: false,
         }
     }
 
@@ -94,8 +115,12 @@ mod tests {
         assert_eq!(out.outputs, json!({"delivered": 202}));
         let body: Value = serde_json::from_str(&seen.lock().unwrap()[0].2).unwrap();
         assert!(
-            seikika_model::schema::executor_messages().is_valid(&body),
+            seikika_connect::core::check::problems(&body, None).is_empty(),
             "{body}"
+        );
+        assert_eq!(
+            (body["command"].as_str(), body["run_id"].as_str()),
+            (Some("run"), Some("run_3"))
         );
         let w = parse(
             &json!({"url": format!("{url}/elsewhere")}),

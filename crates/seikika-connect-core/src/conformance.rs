@@ -22,6 +22,10 @@
 //! 8. It ignores what a newer portal adds: the first exchange also carries the `welcome` a portal
 //!    sends after `register` (with a feature name no portal has yet), a message type no portal
 //!    sends yet, and a command field no portal sets yet. The command must still complete.
+//! 9. For a connector that lists `capabilities.actions`: a `preview` of each action that declares
+//!    `preview: true` completes without reporting records, and a `run` of an action it does not list
+//!    completes `failed` without reporting records or effects. The kit never runs a listed action:
+//!    that changes the system, so a connector tests its runs against its own sandbox.
 
 use crate::check;
 use serde::Serialize;
@@ -67,6 +71,8 @@ enum Step {
     CancelRunning,
     UnknownCancel,
     Garbage,
+    Preview(usize),
+    UnknownAction,
     Done,
 }
 
@@ -192,6 +198,32 @@ pub fn invalid(msgs: &[Value]) -> Vec<String> {
         .collect()
 }
 
+/// The action fields the kit sends with a `preview` or `run` of `action`.
+fn action_body(command: &str, action: &str) -> Value {
+    let mut b = json!({"command": command, "action": action, "action_version": "conformance",
+        "entity": {"id": "conformance:entity"}, "inputs": {}, "related": {},
+        "identity": {"mode": "service", "principal": "service:conformance-kit"},
+        "priority": "interactive"});
+    if command == "run" {
+        b["run_id"] = json!("run_conformance");
+        b["confirmed_effects"] = json!([]);
+    }
+    b
+}
+
+/// What an action command must not report: records, deletes, or (for a refused run) effects.
+fn side_effects(msgs: &[Value]) -> Vec<String> {
+    msgs.iter()
+        .filter_map(|m| match m["type"].as_str() {
+            Some(t @ ("record" | "delete")) => Some(format!("{t} {}", m["externalId"])),
+            Some("complete") if m["effects"].as_array().is_some_and(|e| !e.is_empty()) => {
+                Some(format!("effects {}", m["effects"]))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// A command line with the kit's defaults.
 pub fn command(id: &str, body: Value) -> Value {
     let mut c = json!({"type": "command", "command_id": id, "reason": "conformance", "priority": "background",
@@ -238,6 +270,30 @@ impl Kit {
             passed,
             detail: detail.into(),
         });
+    }
+
+    /// The actions the connector lists that declare their own preview.
+    fn previewed(&self) -> Vec<String> {
+        self.reg["capabilities"]["actions"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(_, a)| a["preview"] == true)
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    fn lists_actions(&self) -> bool {
+        self.reg["capabilities"]["actions"].is_object()
+    }
+
+    /// After the protocol checks: the action checks, or the end.
+    fn after_protocol(&self) -> Step {
+        if self.lists_actions() {
+            Step::Preview(0)
+        } else {
+            Step::Done
+        }
     }
 
     fn refresh_kind(&self) -> Option<String> {
@@ -474,7 +530,7 @@ impl Kit {
                 Step::Garbage => {
                     let body = self.read("cmd_garbage");
                     if body.is_null() {
-                        self.step = Step::Done;
+                        self.step = self.after_protocol();
                         continue;
                     }
                     let mut ex = Self::exchange(
@@ -486,6 +542,26 @@ impl Kit {
                         .insert(0, "{\"type\":\"command\",\"command_id\":".into());
                     ex
                 }
+                Step::Preview(i) => {
+                    let Some(action) = self.previewed().get(*i).cloned() else {
+                        self.step = Step::UnknownAction;
+                        continue;
+                    };
+                    let id = format!("cmd_preview{i}");
+                    Self::exchange(
+                        &format!("preview {action}"),
+                        vec![command(&id, action_body("preview", &action))],
+                        &id,
+                    )
+                }
+                Step::UnknownAction => Self::exchange(
+                    "run an action it does not list",
+                    vec![command(
+                        "cmd_unlisted",
+                        action_body("run", "no-such-action-conformance"),
+                    )],
+                    "cmd_unlisted",
+                ),
             });
         }
     }
@@ -611,51 +687,110 @@ impl Kit {
             }
             Step::Redeliver => self.after_redeliver(&msgs),
             Step::EmptyRefresh => self.after_empty_refresh(&msgs),
-            Step::Deadline => {
-                let done = completion(&msgs, "cmd_late");
-                let records = msgs.iter().filter(|m| m["type"] == "record").count();
-                let status = done.map_or(Value::Null, |m| m["status"].clone());
-                self.check(
-                    "a command past its deadline ends without reading",
-                    done.is_some() && status != "succeeded" && records == 0,
-                    format!("complete={status}, {records} records{}", if records > 0 || status == "succeeded" { " (hint: compare `deadline` with the clock before starting, and stop when it passes; complete `cancelled` with code `deadline_exceeded`)" } else { "" }),
-                );
-                self.step = Step::CancelRunning;
-            }
-            Step::CancelRunning => {
-                let status =
-                    completion(&msgs, "cmd_stopme").map_or(Value::Null, |m| m["status"].clone());
-                self.check(
-                    "a cancel ends a running command",
-                    status == "cancelled" || status == "succeeded",
-                    format!("complete={status}{}", match status.as_str() {
-                        Some("succeeded") => " (it finished before the cancel arrived)",
-                        Some("cancelled") => "",
-                        _ => " (hint: keep reading commands while one runs; on `cancel` for it, stop and complete `cancelled`)",
-                    }),
-                );
-                self.step = Step::UnknownCancel;
-            }
-            Step::UnknownCancel => {
-                let ok = completion(&msgs, "cmd_after").is_some_and(|m| m["status"] == "succeeded");
-                self.check("keeps serving after cancel", ok, String::new());
-                self.step = Step::Garbage;
-            }
-            Step::Garbage => {
-                let ok =
-                    completion(&msgs, "cmd_garbage").is_some_and(|m| m["status"] == "succeeded");
-                self.check(
-                    "keeps serving after a malformed command line",
-                    ok,
-                    if ok {
-                        String::new()
-                    } else {
-                        "hint: skip a command line that is not JSON and log it; do not exit".into()
-                    },
-                );
-                self.step = Step::Done;
-            }
+            Step::Deadline => self.after_deadline(&msgs),
+            Step::CancelRunning => self.after_cancel_running(&msgs),
+            Step::UnknownCancel => self.after_unknown_cancel(&msgs),
+            Step::Garbage => self.after_garbage(&msgs),
+            Step::Preview(i) => self.after_preview(i, &msgs),
+            Step::UnknownAction => self.after_unknown_action(&msgs),
         }
+    }
+
+    fn after_deadline(&mut self, msgs: &[Value]) {
+        let done = completion(msgs, "cmd_late");
+        let records = msgs.iter().filter(|m| m["type"] == "record").count();
+        let status = done.map_or(Value::Null, |m| m["status"].clone());
+        self.check(
+            "a command past its deadline ends without reading",
+            done.is_some() && status != "succeeded" && records == 0,
+            format!("complete={status}, {records} records{}", if records > 0 || status == "succeeded" { " (hint: compare `deadline` with the clock before starting, and stop when it passes; complete `cancelled` with code `deadline_exceeded`)" } else { "" }),
+        );
+        self.step = Step::CancelRunning;
+    }
+
+    fn after_cancel_running(&mut self, msgs: &[Value]) {
+        let status = completion(msgs, "cmd_stopme").map_or(Value::Null, |m| m["status"].clone());
+        self.check(
+            "a cancel ends a running command",
+            status == "cancelled" || status == "succeeded",
+            format!("complete={status}{}", match status.as_str() {
+                Some("succeeded") => " (it finished before the cancel arrived)",
+                Some("cancelled") => "",
+                _ => " (hint: keep reading commands while one runs; on `cancel` for it, stop and complete `cancelled`)",
+            }),
+        );
+        self.step = Step::UnknownCancel;
+    }
+
+    fn after_unknown_cancel(&mut self, msgs: &[Value]) {
+        let ok = completion(msgs, "cmd_after").is_some_and(|m| m["status"] == "succeeded");
+        self.check("keeps serving after cancel", ok, String::new());
+        self.step = Step::Garbage;
+    }
+
+    fn after_garbage(&mut self, msgs: &[Value]) {
+        let ok = completion(msgs, "cmd_garbage").is_some_and(|m| m["status"] == "succeeded");
+        self.check(
+            "keeps serving after a malformed command line",
+            ok,
+            if ok {
+                String::new()
+            } else {
+                "hint: skip a command line that is not JSON and log it; do not exit".into()
+            },
+        );
+        self.step = self.after_protocol();
+    }
+
+    fn after_preview(&mut self, i: usize, msgs: &[Value]) {
+        let action = self.previewed()[i].clone();
+        let id = format!("cmd_preview{i}");
+        let done = completion(msgs, &id).map(|m| m["status"].clone());
+        let extra = side_effects(
+            &msgs
+                .iter()
+                .filter(|m| m["type"] != "complete")
+                .cloned()
+                .collect::<Vec<_>>(),
+        );
+        let errs = invalid(msgs);
+        self.check(
+            &format!("a preview of {action} reports no records"),
+            done.is_some() && extra.is_empty() && errs.is_empty(),
+            match (&done, extra.is_empty(), errs.is_empty()) {
+                (None, _, _) => format!("no `complete` for {id}"),
+                (Some(_), false, _) => format!(
+                    "{} (hint: a preview is read-only: report effects, not records)",
+                    extra.join(", ")
+                ),
+                (Some(_), true, false) => errs.join("; "),
+                (Some(s), true, true) => format!("complete={s} for inputs the kit made up"),
+            },
+        );
+        self.step = Step::Preview(i + 1);
+    }
+
+    fn after_unknown_action(&mut self, msgs: &[Value]) {
+        let status = completion(msgs, "cmd_unlisted").map_or(Value::Null, |m| m["status"].clone());
+        let extra = side_effects(msgs);
+        self.check(
+            "a run of an action it does not list fails without acting",
+            status == "failed" && extra.is_empty(),
+            format!(
+                "complete={status}{}{}",
+                if extra.is_empty() {
+                    String::new()
+                } else {
+                    format!(", {}", extra.join(", "))
+                },
+                if status == "failed" && extra.is_empty() {
+                    ""
+                } else {
+                    " (hint: complete `failed` with code `invalid` for an action you do not list)"
+                }
+            ),
+        );
+        self.step = Step::Done;
     }
 
     /// The checks so far, in order.
@@ -737,8 +872,85 @@ mod tests {
                 }
                 out.push(json!({"type":"complete","command_id":id,"status":"succeeded"}));
             }
+            Some("preview") => {
+                out.push(json!({"type":"ack","command_id":id}));
+                out.push(
+                    json!({"type":"complete","command_id":id,"status":"succeeded",
+                    "effects":[{"resource":"item:1","operation":"update"}]}),
+                );
+            }
+            Some("run") => {
+                out.push(json!({"type":"ack","command_id":id}));
+                out.push(json!({"type":"complete","command_id":id,"status":"failed",
+                    "errors":[{"code":"invalid","message":"no such action"}]}));
+            }
             _ => {}
         }
+    }
+
+    fn drive(kit: &mut Kit, f: impl Fn(&str, &mut Vec<Value>)) {
+        while let Some(ex) = kit.next_exchange() {
+            let mut out = vec![];
+            for line in &ex.lines {
+                f(line, &mut out);
+            }
+            kit.reply(out);
+        }
+    }
+
+    const ACTING: &str = r#"{"type":"register","protocol":"v1","connector":"c","version":"1","instance":"c-1",
+        "capabilities":{"resync":["item"],"refresh":{"item":["external_ids"]},
+        "actions":{"rename":{"preview":true},"poke":{}}}}"#;
+
+    #[test]
+    fn an_acting_connector_previews_without_records_and_refuses_an_unlisted_run() {
+        let store = [("item:1", "one")];
+        let mut kit = Kit::new(&["item".into()]);
+        kit.on_register(Some(serde_json::from_str(ACTING).unwrap()));
+        drive(&mut kit, |line, out| answer(line, &store, out));
+        let failed: Vec<_> = kit.results().iter().filter(|r| !r.passed).collect();
+        assert!(failed.is_empty(), "{failed:#?}");
+        let names: Vec<_> = kit.results().iter().map(|r| r.name.as_str()).collect();
+        assert!(
+            names.contains(&"a preview of rename reports no records"),
+            "{names:?}"
+        );
+        assert!(!names.iter().any(|n| n.contains("poke")), "{names:?}");
+        assert!(names.contains(&"a run of an action it does not list fails without acting"));
+    }
+
+    #[test]
+    fn a_preview_that_reports_records_or_a_run_that_acts_anyway_fails() {
+        let store = [("item:1", "one")];
+        let mut kit = Kit::new(&["item".into()]);
+        kit.on_register(Some(serde_json::from_str(ACTING).unwrap()));
+        drive(&mut kit, |line, out| {
+            let cmd: Value = serde_json::from_str(line).unwrap_or_default();
+            let id = cmd["command_id"].as_str().unwrap_or_default();
+            match cmd["command"].as_str() {
+                Some("preview" | "run") => {
+                    out.push(json!({"type":"ack","command_id":id}));
+                    out.push(json!({"type":"record","command_id":id,"kind":"item","externalId":"item:1","data":{"name":"x"}}));
+                    out.push(
+                        json!({"type":"complete","command_id":id,"status":"succeeded",
+                        "effects":[{"resource":"item:1","operation":"update"}]}),
+                    );
+                }
+                _ => answer(line, &store, out),
+            }
+        });
+        let failed: Vec<_> = kit
+            .results()
+            .iter()
+            .filter(|r| !r.passed)
+            .map(|r| (r.name.as_str(), r.detail.as_str()))
+            .collect();
+        assert_eq!(failed.len(), 2, "{failed:#?}");
+        assert!(failed[0].1.contains("record \"item:1\""), "{failed:#?}");
+        assert!(
+            failed[1].1.contains("complete=\"succeeded\""),
+            "{failed:#?}"
+        );
     }
 
     #[test]

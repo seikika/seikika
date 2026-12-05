@@ -24,6 +24,12 @@
 //! 5. **Retries.** A `failed` completion whose error is `retryable` is delivered again after its
 //!    `retry_after`, while deliveries and the deadline allow.
 //!
+//! Action commands (`preview` and `run`, the `actions` feature) follow the same rules with three
+//! exceptions: they never coalesce, a `run` is delivered once unless its action is idempotent
+//! ([`Request::idempotent`]), so a lost session or a retry cannot repeat its effect, and the hub
+//! keeps what the connector answered ([`Command::result`], [`Command::external`],
+//! [`Command::records`]) for the run that waits on it.
+//!
 //! Beyond the v1 baseline, a host sends [`HubCore::welcome`] once it accepts `register`, naming
 //! [`FEATURES`]. A connector may then [`HubCore::open`] commands itself, keep one connector-wide
 //! cursor, report `progress`, and (over HTTP) number its batches ([`HubCore::batch`]).
@@ -50,7 +56,10 @@ pub const FEATURES: &[&str] = &[
     "retry",
     "progress",
     "batch_sequence",
+    "actions",
 ];
+/// Records an action command or a kept refresh holds for its requester; later ones are counted.
+pub const MAX_KEPT_RECORDS: usize = 100;
 /// The deadline of work Seikika schedules itself, when the connector declares no `durations`.
 pub const DEFAULT_TIMEOUT_MS: u64 = 600_000;
 /// The furthest ahead a connector may set the deadline of a command it opens.
@@ -160,13 +169,112 @@ pub struct Command {
     /// After a retryable failure, the earliest time to deliver it again (Unix milliseconds).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_at_ms: Option<u64>,
+    /// Not serialized, like the other action fields below: `GET /v1/commands/{id}` shows a
+    /// command's status to any caller, and a run's inputs, plan, outputs and records are the
+    /// run's to show.
+    /// For `preview` and `run`: the action fields Seikika sends (`action`, `entity`, `inputs`,
+    /// `identity` and the rest), merged into the wire command.
+    #[serde(skip)]
+    pub body: Option<Value>,
+    /// A `run` of an idempotent action: delivered again after a lost session or a retryable
+    /// failure, like a read. Otherwise a `run` is delivered once.
+    pub idempotent: bool,
+    /// For an action command: the action fields of its `complete` (`effects`, `warnings`,
+    /// `blockers`, `plan`, `outputs`, `tracks`).
+    #[serde(skip)]
+    pub result: Option<Value>,
+    /// For a `run`: where the connector said the run carries on (`ack.external`).
+    #[serde(skip)]
+    pub external: Option<Value>,
+    /// For an action command or a refresh requested with [`Request::keep_records`]: the records
+    /// it answered with, up to [`MAX_KEPT_RECORDS`]. Others are applied but not kept here.
+    #[serde(skip)]
+    pub records: Vec<Value>,
+    #[serde(skip)]
+    keep_records: bool,
     #[serde(skip)]
     late_errors: Vec<Value>,
     #[serde(skip)]
     resolved: BTreeSet<String>,
 }
 
+/// The status a `complete` reports. A connector that stopped at the deadline itself timed out,
+/// whoever noticed first.
+fn reported_status(frame: &Value) -> Status {
+    let at_deadline = || {
+        frame["errors"]
+            .as_array()
+            .is_some_and(|e| e.iter().any(|e| e["code"] == "deadline_exceeded"))
+    };
+    match frame["status"].as_str() {
+        Some("succeeded") => Status::Succeeded,
+        Some("partial") => Status::Partial,
+        Some("cancelled") if at_deadline() => Status::TimedOut,
+        Some("cancelled") => Status::Cancelled,
+        _ => Status::Failed,
+    }
+}
+
+/// The action fields of a `complete`: everything but the fields every command's completion has.
+fn action_result(frame: &Value) -> Value {
+    let mut result = frame.clone();
+    if let Some(o) = result.as_object_mut() {
+        for k in [
+            "type",
+            "command_id",
+            "status",
+            "counts",
+            "errors",
+            "rate_limit",
+        ] {
+            o.remove(k);
+        }
+    }
+    result
+}
+
 impl Command {
+    /// A pending command for `r`, requested at `now_ms`.
+    fn queued(id: String, r: Request, now_ms: u64) -> Self {
+        Command {
+            id,
+            deadline: now_ms / 1000 + (r.timeout_ms / 1000).max(1),
+            connector: r.connector,
+            command: r.command.into(),
+            kind: r.kind,
+            kinds: r.kinds,
+            external_ids: r.external_ids,
+            selector: r.selector,
+            since: r.since,
+            reason: r.reason,
+            priority: r.priority.into(),
+            requested_by: r.requested_by,
+            status: Status::Pending,
+            completed_version: None,
+            errors: vec![],
+            counts: json!({}),
+            merged: vec![],
+            joined: 0,
+            attempts: 0,
+            unresolved: vec![],
+            requested_ms: now_ms,
+            delivered_ms: None,
+            finished_ms: None,
+            quarantined: 0,
+            opened: false,
+            progress: None,
+            retry_at_ms: None,
+            keep_records: r.keep_records || r.body.is_some(),
+            body: r.body,
+            idempotent: r.idempotent,
+            result: None,
+            external: None,
+            records: vec![],
+            late_errors: vec![],
+            resolved: BTreeSet::new(),
+        }
+    }
+
     /// A terminal command a late result may still settle: it timed out, or ran out of deliveries
     /// while the connector was in fact working on it.
     fn settleable(&self) -> bool {
@@ -179,20 +287,7 @@ impl Command {
     }
 
     fn finish(&mut self, frame: &Value, version: u64, missing: &[String], now_ms: u64) {
-        let reported = match frame["status"].as_str() {
-            Some("succeeded") => Status::Succeeded,
-            Some("partial") => Status::Partial,
-            // A connector that stopped at the deadline itself timed out, whoever noticed first.
-            Some("cancelled")
-                if frame["errors"]
-                    .as_array()
-                    .is_some_and(|e| e.iter().any(|e| e["code"] == "deadline_exceeded")) =>
-            {
-                Status::TimedOut
-            }
-            Some("cancelled") => Status::Cancelled,
-            _ => Status::Failed,
-        };
+        let reported = reported_status(frame);
         let gap = if missing.is_empty() {
             self.errors
                 .iter()
@@ -225,6 +320,9 @@ impl Command {
                 .collect();
         }
         self.counts = frame.get("counts").cloned().unwrap_or(json!({}));
+        if self.body.is_some() {
+            self.result = Some(action_result(frame));
+        }
         self.completed_version = Some(version);
         self.finished_ms.get_or_insert(now_ms);
     }
@@ -232,8 +330,8 @@ impl Command {
     /// Builds the wire command sent to the connector.
     ///
     /// The message includes request context and a UTC deadline. A `refresh` carries `kind` and
-    /// one of `external_ids`, `selector` or `since`; a `resync` carries `kinds`. A redelivery
-    /// carries `attempt`.
+    /// one of `external_ids`, `selector` or `since`; a `resync` carries `kinds`; a `preview` or
+    /// `run` carries its [`Command::body`]. A redelivery carries `attempt`.
     pub fn message(&self) -> Value {
         let mut m = json!({"type": "command", "command_id": self.id, "command": self.command,
                            "reason": self.reason, "priority": self.priority,
@@ -251,6 +349,14 @@ impl Command {
             }
             "resync" => m["kinds"] = json!(self.kinds),
             _ => {}
+        }
+        if let (Some(body), Some(o)) = (
+            self.body.as_ref().and_then(Value::as_object),
+            m.as_object_mut(),
+        ) {
+            for (k, v) in body {
+                o.entry(k.clone()).or_insert_with(|| v.clone());
+            }
         }
         if self.attempts > 1 {
             m["attempt"] = json!(self.attempts);
@@ -334,6 +440,15 @@ pub struct Request {
     pub timeout_ms: u64,
     /// Principal that requested the command.
     pub requested_by: String,
+    /// For `preview` and `run`: the action fields of the wire command. Such a command never
+    /// coalesces with another.
+    pub body: Option<Value>,
+    /// For a `run`: its action is idempotent, so a lost session or a retryable failure may deliver
+    /// it again. Without it a `run` is delivered once and a lost session fails it.
+    pub idempotent: bool,
+    /// Keep the records the command answers with in [`Command::records`], as an action command
+    /// always does: for a refresh whose requester reads them, such as a run's tracked record.
+    pub keep_records: bool,
 }
 
 impl Request {
@@ -351,6 +466,19 @@ impl Request {
             priority: priority_name(priority),
             timeout_ms,
             requested_by: "seikika".into(),
+            body: None,
+            idempotent: false,
+            keep_records: false,
+        }
+    }
+
+    /// An action command, `preview` or `run`, carrying `body` (`action`, `entity`, `inputs`,
+    /// `identity` and, for a run, `run_id`, `confirmed_effects` and `plan`).
+    pub fn action(connector: &str, command: &'static str, body: Value, timeout_ms: u64) -> Self {
+        Self {
+            body: Some(body),
+            reason: format!("{command} an action"),
+            ..Self::new(connector, command, "interactive", timeout_ms)
         }
     }
 }
@@ -450,6 +578,9 @@ pub struct HubCore {
     sessions: BTreeSet<String>,
     /// Cancels waiting to go out, per connector.
     outbox: HashMap<String, Vec<Value>>,
+    /// The ids of cancels sent on a supervised session and not yet completed, per connector: their
+    /// `ack` and `complete` are in scope though no lease covers them.
+    cancelling: HashMap<String, BTreeSet<String>>,
     /// (command, kind) → external ids seen, for resync reconciliation.
     seen: ScanInventory,
     tainted: BTreeSet<(String, String)>,
@@ -551,80 +682,61 @@ impl HubCore {
     /// connector, command, kinds, selector and cursor, and for a refresh by ids, all the requested
     /// ids. That command takes the higher of the two priorities and keeps its deadline.
     pub fn enqueue(&mut self, r: Request, now_ms: u64) -> String {
-        let deadline = now_ms / 1000 + (r.timeout_ms / 1000).max(1);
-        let ids: BTreeSet<&String> = r.external_ids.iter().collect();
-        let delivered: BTreeSet<&String> = self
-            .leases
-            .get(&r.connector)
-            .map(|l| l.keys().collect())
-            .unwrap_or_default();
-        let existing = self
-            .commands
-            .values()
-            .find(|c| {
-                !c.status.terminal()
-                    && c.delivered_ms.is_none()
-                    && !delivered.contains(&c.id)
-                    && c.connector == r.connector
-                    && c.command == r.command
-                    && c.kind == r.kind
-                    && c.kinds == r.kinds
-                    && c.selector == r.selector
-                    && c.since == r.since
-                    && (r.command != "refresh" || ids.iter().all(|i| c.external_ids.contains(i)))
-            })
-            .map(|c| c.id.clone());
-        if let Some(id) = existing {
-            let c = self.commands.get_mut(&id).expect("found above");
-            c.joined += 1;
-            if priority_rank(r.priority) < priority_rank(&c.priority) {
-                c.priority = r.priority.into();
-                let q = self.queues.entry(r.connector.clone()).or_default();
-                q.retain(|x| *x != id);
-                self.insert_queued(&r.connector, id.clone(), false);
-            }
-            self.events.push(Event::Joined { id: id.clone() });
-            self.trim_events();
+        if let Some(id) = self.joinable(&r) {
+            self.join(&id, &r);
             return id;
         }
         self.seq += 1;
         // The sequence, then a fixed-width time suffix: ids never collide, and ids of one width sort
         // in creation order.
         let id = format!("cmd_{:08}{:05}", self.seq, (now_ms / 1000) % 100_000);
-        let cmd = Command {
-            id: id.clone(),
-            connector: r.connector.clone(),
-            command: r.command.into(),
-            kind: r.kind,
-            kinds: r.kinds,
-            external_ids: r.external_ids,
-            selector: r.selector,
-            since: r.since,
-            reason: r.reason,
-            priority: r.priority.into(),
-            deadline,
-            requested_by: r.requested_by,
-            status: Status::Pending,
-            completed_version: None,
-            errors: vec![],
-            counts: json!({}),
-            merged: vec![],
-            joined: 0,
-            attempts: 0,
-            unresolved: vec![],
-            requested_ms: now_ms,
-            delivered_ms: None,
-            finished_ms: None,
-            quarantined: 0,
-            opened: false,
-            progress: None,
-            retry_at_ms: None,
-            late_errors: vec![],
-            resolved: BTreeSet::new(),
-        };
-        self.commands.insert(id.clone(), cmd);
-        self.insert_queued(&r.connector, id.clone(), false);
+        let connector = r.connector.clone();
+        self.commands
+            .insert(id.clone(), Command::queued(id.clone(), r, now_ms));
+        self.insert_queued(&connector, id.clone(), false);
         id
+    }
+
+    /// A queued, undelivered command that already covers `r`.
+    fn joinable(&self, r: &Request) -> Option<String> {
+        let ids: BTreeSet<&String> = r.external_ids.iter().collect();
+        let delivered: BTreeSet<&String> = self
+            .leases
+            .get(&r.connector)
+            .map(|l| l.keys().collect())
+            .unwrap_or_default();
+        let same = |c: &Command| {
+            c.connector == r.connector
+                && c.command == r.command
+                && c.kind == r.kind
+                && c.kinds == r.kinds
+                && c.selector == r.selector
+                && c.since == r.since
+                && c.keep_records == r.keep_records
+        };
+        // An action command carries a body and is never joined.
+        let joins = |c: &Command| c.body.is_none() && r.body.is_none();
+        let covers =
+            |c: &Command| r.command != "refresh" || ids.iter().all(|i| c.external_ids.contains(i));
+        self.commands
+            .values()
+            .filter(|c| !c.status.terminal() && c.delivered_ms.is_none())
+            .find(|c| !delivered.contains(&c.id) && same(c) && joins(c) && covers(c))
+            .map(|c| c.id.clone())
+    }
+
+    /// Join `r` to the queued command `id`, which takes the higher of the two priorities.
+    fn join(&mut self, id: &str, r: &Request) {
+        let c = self.commands.get_mut(id).expect("joinable");
+        c.joined += 1;
+        if priority_rank(r.priority) < priority_rank(&c.priority) {
+            c.priority = r.priority.into();
+            let q = self.queues.entry(r.connector.clone()).or_default();
+            q.retain(|x| x != id);
+            self.insert_queued(&r.connector, id.to_owned(), false);
+        }
+        self.events.push(Event::Joined { id: id.to_owned() });
+        self.trim_events();
     }
 
     /// The `welcome` to send once `connector`'s registration is accepted: the protocol, `seikika`
@@ -747,11 +859,9 @@ impl HubCore {
         for kind in &kinds {
             self.seen.entry((id.clone(), kind.clone())).or_default();
         }
-        self.commands.insert(
+        let mut c = Command::queued(
             id.clone(),
-            Command {
-                id: id.clone(),
-                connector: connector.to_owned(),
+            Request {
                 kind: m["kind"].as_str().map(str::to_owned),
                 kinds,
                 external_ids: strings("external_ids"),
@@ -761,29 +871,18 @@ impl HubCore {
                     .as_str()
                     .unwrap_or("opened by the connector")
                     .to_owned(),
-                priority: "background".into(),
-                command,
-                deadline,
                 requested_by: format!("connector:{connector}"),
-                status: Status::Acked,
-                completed_version: None,
-                errors: vec![],
-                counts: json!({}),
-                merged: vec![],
-                joined: 0,
-                attempts: 1,
-                unresolved: vec![],
-                requested_ms: now_ms,
-                delivered_ms: Some(now_ms),
-                finished_ms: None,
-                quarantined: 0,
-                opened: true,
-                progress: None,
-                retry_at_ms: None,
-                late_errors: vec![],
-                resolved: BTreeSet::new(),
+                ..Request::new(connector, "refresh", "background", 0)
             },
+            now_ms,
         );
+        c.command = command;
+        c.deadline = deadline;
+        c.status = Status::Acked;
+        c.attempts = 1;
+        c.delivered_ms = Some(now_ms);
+        c.opened = true;
+        self.commands.insert(id.clone(), c);
         self.opened
             .entry(connector.to_owned())
             .or_default()
@@ -881,6 +980,65 @@ impl HubCore {
         q.insert(pos, id);
     }
 
+    /// Stops command `id` on request: a queued one is `cancelled` here; a delivered one, or a
+    /// `run` that finished but said where its effect carries on (`complete.tracks`), gets a
+    /// `cancel` for its connector. Returns whether a `cancel` will go out.
+    pub fn cancel(&mut self, id: &str, reason: &str, now_ms: u64) -> bool {
+        let Some(c) = self.commands.get_mut(id) else {
+            return false;
+        };
+        let delivered = self
+            .leases
+            .get(&c.connector)
+            .is_some_and(|l| l.contains_key(id));
+        let tracked =
+            c.command == "run" && c.result.as_ref().is_some_and(|r| r.get("tracks").is_some());
+        if !c.status.terminal() && !delivered && !c.opened {
+            c.status = Status::Cancelled;
+            c.finished_ms = Some(now_ms);
+            c.errors = vec![json!({"code": "cancelled", "message": reason})];
+            let connector = c.connector.clone();
+            if let Some(q) = self.queues.get_mut(&connector) {
+                q.retain(|x| x != id);
+            }
+            return false;
+        }
+        if !(delivered || tracked) {
+            return false;
+        }
+        let connector = c.connector.clone();
+        self.send_cancel(&connector, id, reason);
+        true
+    }
+
+    /// Sends `connector` a cancel for `target`, a command this hub no longer holds, such as a
+    /// tracked run from before a restart. Returns whether `connector` is registered to get it.
+    pub fn cancel_unknown(&mut self, connector: &str, target: &str, reason: &str) -> bool {
+        if self.registrations.contains_key(connector) {
+            self.send_cancel(connector, target, reason);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn send_cancel(&mut self, connector: &str, target: &str, reason: &str) {
+        let id = format!("{target}x");
+        // Only a supervised session checks replies against it, and its end clears them.
+        if self.sessions.contains(connector) {
+            self.cancelling
+                .entry(connector.to_owned())
+                .or_default()
+                .insert(id.clone());
+        }
+        self.outbox
+            .entry(connector.to_owned())
+            .or_default()
+            .push(json!({
+            "type": "command", "command_id": id, "command": "cancel",
+            "target": target, "reason": reason}));
+    }
+
     /// Marks overdue commands `timed_out` and queues a `cancel` for each one already delivered.
     pub fn expire(&mut self, now_ms: u64) {
         let t = now_ms / 1000;
@@ -912,9 +1070,7 @@ impl HubCore {
             }
         }
         for (connector, target) in cancels {
-            self.outbox.entry(connector).or_default().push(json!({
-                "type": "command", "command_id": format!("{target}x"), "command": "cancel",
-                "target": target, "reason": "deadline passed"}));
+            self.send_cancel(&connector, &target, "deadline passed");
         }
         // An opened command that timed out stays in scope for a late result through the grace
         // period, as a delivered one keeps its lease.
@@ -1047,7 +1203,10 @@ impl HubCore {
         let Some(c) = self.commands.get_mut(id) else {
             return;
         };
-        let give_up = !c.status.terminal() && c.attempts >= MAX_ATTEMPTS;
+        // A run may have had its effect before the session ended: deliver it again only when its
+        // action is idempotent.
+        let once = c.command == "run" && !c.idempotent;
+        let give_up = !c.status.terminal() && (c.attempts >= MAX_ATTEMPTS || once);
         // A scan that gives up loses what it saw; record its open kinds as incomplete, as a
         // timeout does, so a late success cannot certify a snapshot that was never reconciled.
         let missing = if c.status.terminal() || give_up {
@@ -1060,8 +1219,14 @@ impl HubCore {
         }
         if give_up {
             c.status = Status::Failed;
-            c.errors = vec![json!({"code": "disconnected",
-                "message": format!("{reason}; gave up after {} deliveries", c.attempts)})];
+            let message = if once {
+                format!(
+                    "{reason}; a run is delivered once unless its action is idempotent, so its effect is unknown"
+                )
+            } else {
+                format!("{reason}; gave up after {} deliveries", c.attempts)
+            };
+            c.errors = vec![json!({"code": "disconnected", "message": message})];
             if !missing.is_empty() {
                 c.errors.push(incomplete_snapshot(&missing));
             }
@@ -1071,6 +1236,8 @@ impl HubCore {
         }
         c.status = Status::Pending;
         c.resolved.clear();
+        c.records.clear();
+        c.external = None;
         self.events.push(Event::Redelivered {
             id: id.to_owned(),
             attempt: c.attempts + 1,
@@ -1105,6 +1272,17 @@ impl HubCore {
         if message["type"] == "open" {
             return true;
         }
+        // A cancel's own reply carries no results.
+        if self
+            .cancelling
+            .get(connector)
+            .is_some_and(|c| c.contains(id))
+        {
+            return matches!(
+                message["type"].as_str(),
+                Some("ack" | "progress" | "log" | "complete")
+            );
+        }
         let ours = self
             .leases
             .get(connector)
@@ -1123,6 +1301,12 @@ impl HubCore {
         {
             return true;
         }
+        self.in_scope(c, message)
+    }
+
+    /// Whether a well-formed result is in its command's scope.
+    fn in_scope(&self, c: &Command, message: &Value) -> bool {
+        let id = c.id.as_str();
         let kind = message["kind"].as_str().unwrap_or_default();
         match message["type"].as_str() {
             Some("record" | "delete" | "not_found") if c.command == "refresh" => {
@@ -1132,6 +1316,13 @@ impl HubCore {
                         || c.external_ids
                             .iter()
                             .any(|ext| message["externalId"] == *ext))
+            }
+            // A run reports what it wrote; a preview changes nothing, so it has nothing to report.
+            Some("record" | "delete") if c.command == "run" => true,
+            Some("record" | "delete" | "not_found" | "snapshot_complete")
+                if c.command == "preview" =>
+            {
+                false
             }
             Some("record" | "delete" | "snapshot_complete") => {
                 self.seen.contains_key(&(id.to_owned(), kind.to_owned()))
@@ -1147,6 +1338,7 @@ impl HubCore {
         self.registrations.remove(connector);
         self.sessions.remove(connector);
         self.outbox.remove(connector);
+        self.cancelling.remove(connector);
         self.expire(now_ms);
         let ids: Vec<String> = self
             .leases
@@ -1164,6 +1356,43 @@ impl HubCore {
             "the connector's session ended before it completed",
             now_ms,
         );
+    }
+
+    /// Holds back the results in `msgs` that answer one of `connector`'s previews, quarantining
+    /// each on its preview, and returns the rest. A preview changes nothing, so it has nothing to
+    /// report; a supervised session ends instead (Self::accepts_session_response).
+    pub fn hold_back_preview_results(&mut self, connector: &str, msgs: Vec<Value>) -> Vec<Value> {
+        let mut kept = Vec::with_capacity(msgs.len());
+        for m in msgs {
+            let cid = text(&m, "command_id");
+            let preview = self
+                .commands
+                .get(&cid)
+                .is_some_and(|c| c.connector == connector && c.command == "preview");
+            let result = matches!(
+                m["type"].as_str(),
+                Some("record" | "delete" | "not_found" | "snapshot_complete")
+            );
+            if !(preview && result) {
+                kept.push(m);
+                continue;
+            }
+            self.quarantine(
+                connector,
+                &Quarantined {
+                    index: 0,
+                    command_id: cid,
+                    kind: None,
+                    external_id: m["externalId"].as_str().map(str::to_owned),
+                    problems: vec![crate::check::Problem {
+                        pointer: String::new(),
+                        message: "a preview reports no records".into(),
+                        hint: Some("report effects, not records".into()),
+                    }],
+                },
+            );
+        }
+        kept
     }
 
     /// Records messages that failed validation but answer a known command of `connector`: the
@@ -1228,17 +1457,12 @@ impl HubCore {
                 let _ = self.open(connector, m, now_ms);
                 continue;
             }
-            if !cid.is_empty()
-                && !self
-                    .commands
-                    .get(&cid)
-                    .is_some_and(|c| c.connector == connector)
-            {
+            if !self.answers_a_command(connector, &cid, &ty) {
                 continue;
             }
             match ty.as_str() {
                 "register" => self.on_register(connector, m, now_ms),
-                "ack" => self.on_ack(connector, &cid),
+                "ack" => self.on_ack(connector, &cid, m),
                 "record" | "delete" | "not_found" => self.on_result(connector, &cid, m),
                 "state" => {
                     let kind = Some(text(m, "kind")).filter(|k| !k.is_empty());
@@ -1317,12 +1541,31 @@ impl HubCore {
         lease.map(|l| l.acked = true).is_some()
     }
 
-    fn on_ack(&mut self, connector: &str, cid: &str) {
-        // A late ack for a command taken back and queued again leaves it queued.
-        if self.lease_acked(connector, cid)
-            && let Some(c) = self.commands.get_mut(cid)
-            && c.status == Status::Pending
+    /// Whether a message tagged `cid` answers one of `connector`'s commands. The `complete` of a
+    /// cancel ends its scope (Self::accepts_session_response).
+    fn answers_a_command(&mut self, connector: &str, cid: &str, ty: &str) -> bool {
+        if ty == "complete"
+            && let Some(c) = self.cancelling.get_mut(connector)
         {
+            c.remove(cid);
+        }
+        cid.is_empty()
+            || self
+                .commands
+                .get(cid)
+                .is_some_and(|c| c.connector == connector)
+    }
+
+    fn on_ack(&mut self, connector: &str, cid: &str, m: &Value) {
+        let leased = self.lease_acked(connector, cid);
+        let Some(c) = self.commands.get_mut(cid) else {
+            return;
+        };
+        if c.command == "run" && m.get("external").is_some() {
+            c.external = m.get("external").cloned();
+        }
+        // A late ack for a command taken back and queued again leaves it queued.
+        if leased && c.status == Status::Pending {
             c.status = Status::Acked;
         }
     }
@@ -1337,6 +1580,13 @@ impl HubCore {
             }
             if let Some(c) = self.commands.get_mut(cid) {
                 c.resolved.insert(ext.clone());
+                if c.keep_records && m["type"] == "record" && c.records.len() < MAX_KEPT_RECORDS {
+                    let mut r = m.clone();
+                    if let Some(o) = r.as_object_mut() {
+                        o.remove("command_id");
+                    }
+                    c.records.push(r);
+                }
             }
         }
         if m["type"] == "not_found" {
@@ -1432,6 +1682,7 @@ impl HubCore {
         let Some(c) = self.commands.get_mut(cid).filter(|c| {
             !c.opened
                 && !c.status.terminal()
+                && (c.command != "run" || c.idempotent)
                 && c.attempts < MAX_ATTEMPTS
                 && retry_at / 1000 < c.deadline
         }) else {
@@ -1441,6 +1692,8 @@ impl HubCore {
         c.status = Status::Pending;
         c.retry_at_ms = Some(retry_at);
         c.resolved.clear();
+        c.records.clear();
+        c.external = None;
         c.progress = None;
         let attempt = c.attempts + 1;
         self.staged_cursors.remove(cid);
@@ -1625,6 +1878,125 @@ mod tests {
     fn register(max: u64) -> Value {
         json!({"type":"register","connector":"github","version":"1","instance":"i",
                "capabilities":{"resync":["repository"],"max_concurrency":max}})
+    }
+
+    fn act(command: &'static str, idempotent: bool) -> Request {
+        let body = json!({"action": "install-app", "action_version": "sha256:1",
+            "entity": {"id": "repository:web"}, "inputs": {"app": "renovate"},
+            "identity": {"mode": "user", "principal": "user:bob"}, "run_id": "run_1",
+            "confirmed_effects": []});
+        let mut r = Request::action("github", command, body, 60_000);
+        r.idempotent = idempotent;
+        r
+    }
+
+    #[test]
+    fn action_commands_carry_their_body_and_never_coalesce() {
+        let mut hub = HubCore::new();
+        hub.on_messages("github", &[register(4)], 1, T);
+        let a = hub.enqueue(act("preview", false), T);
+        let b = hub.enqueue(act("preview", false), T);
+        assert_ne!(a, b);
+        let out = hub.dispatch("github", T);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0]["command"], "preview");
+        assert_eq!(out[0]["action"], "install-app");
+        assert_eq!(out[0]["identity"]["principal"], "user:bob");
+        assert_eq!(out[0]["priority"], "interactive");
+        let done = json!({"type":"complete","command_id":a,"status":"succeeded",
+            "effects":[{"resource":"github:installation/1","operation":"grant"}],
+            "plan":{"installation":1},"counts":{}});
+        hub.on_messages("github", &[done], 1, T);
+        let c = hub.get(&a, T).unwrap();
+        assert_eq!(c.status, Status::Succeeded);
+        let result = c.result.unwrap();
+        assert_eq!(result["plan"]["installation"], 1);
+        assert!(result.get("status").is_none() && result.get("counts").is_none());
+    }
+
+    #[test]
+    fn a_run_is_delivered_once_unless_its_action_is_idempotent() {
+        for (idempotent, redelivered) in [(false, false), (true, true)] {
+            let mut hub = HubCore::new();
+            hub.begin_session("github");
+            hub.on_messages("github", &[register(1)], 1, T);
+            let id = hub.enqueue(act("run", idempotent), T);
+            hub.dispatch("github", T);
+            hub.disconnect("github", T);
+            let c = hub.get(&id, T).unwrap();
+            assert_eq!(
+                c.status == Status::Pending,
+                redelivered,
+                "idempotent {idempotent}"
+            );
+            if !redelivered {
+                assert_eq!(c.status, Status::Failed);
+                assert!(
+                    c.errors[0]["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("effect is unknown")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_run_is_retried_only_when_idempotent() {
+        for (idempotent, retried) in [(false, false), (true, true)] {
+            let mut hub = HubCore::new();
+            hub.on_messages("github", &[register(1)], 1, T);
+            let id = hub.enqueue(act("run", idempotent), T);
+            hub.dispatch("github", T);
+            let failed = json!({"type":"complete","command_id":id,"status":"failed",
+                "errors":[{"code":"rate","message":"later","retryable":true,"retry_after":1}]});
+            hub.on_messages("github", &[failed], 1, T);
+            assert_eq!(hub.get(&id, T).unwrap().status == Status::Pending, retried);
+        }
+    }
+
+    #[test]
+    fn a_run_keeps_its_records_and_where_it_carries_on() {
+        let mut hub = HubCore::new();
+        hub.begin_session("github");
+        hub.on_messages("github", &[register(1)], 1, T);
+        let id = hub.enqueue(act("run", false), T);
+        hub.dispatch("github", T);
+        let record = json!({"type":"record","command_id":id,"kind":"installation",
+            "externalId":"installation:1","data":{"repositories":["web"]}});
+        assert!(hub.accepts_session_response("github", &record));
+        let ack = json!({"type":"ack","command_id":id,"external":{"id":"wf-9","url":"https://ci.example/9"}});
+        let done = json!({"type":"complete","command_id":id,"status":"succeeded",
+            "outputs":{"n":1},"tracks":{"kind":"workflow-run","externalId":"workflow-run:9"}});
+        hub.on_messages("github", &[ack, record, done], 1, T);
+        let c = hub.get(&id, T).unwrap();
+        assert_eq!(c.external.unwrap()["id"], "wf-9");
+        assert_eq!(c.records.len(), 1);
+        assert!(c.records[0].get("command_id").is_none());
+        assert_eq!(c.result.unwrap()["tracks"]["externalId"], "workflow-run:9");
+        // A tracked run can still be stopped: the connector gets a cancel for it.
+        assert!(hub.cancel(&id, "requested", T));
+        let out = hub.dispatch("github", T);
+        assert_eq!(
+            (out[0]["command"].as_str(), out[0]["target"].as_str()),
+            (Some("cancel"), Some(id.as_str()))
+        );
+    }
+
+    #[test]
+    fn a_preview_reports_no_records_and_a_queued_command_cancels_in_place() {
+        let mut hub = HubCore::new();
+        hub.begin_session("github");
+        hub.on_messages("github", &[register(1)], 1, T);
+        let p = hub.enqueue(act("preview", false), T);
+        let queued = hub.enqueue(act("preview", false), T);
+        hub.dispatch("github", T);
+        let record = json!({"type":"record","command_id":p,"kind":"installation",
+            "externalId":"installation:1","data":{}});
+        assert!(!hub.accepts_session_response("github", &record));
+        assert!(!hub.cancel(&queued, "requested", T));
+        assert_eq!(hub.get(&queued, T).unwrap().status, Status::Cancelled);
+        assert!(hub.dispatch("github", T).is_empty());
     }
 
     #[test]

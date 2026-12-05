@@ -312,11 +312,10 @@ actions:
         kind: GitHubAppInstallation
         where: candidate.app == inputs.app
     preconditions: [inputs.app in policy.approvedApps, "!entity.archived"]
-    executor:
-      type: in-image
-      command: [/portal/executors/github-apps/bin/github-apps]
-      identity: user # on-behalf-of token (offline_access)
-      secrets: [github-app-private-key]
+    executor: # the connector that reads installations also changes them
+      type: connector
+      connector: github
+      identity: user # acts for the requester; the connector holds its own credentials
     expect:
       postcondition: inputs.app in entity.installedApps
       refresh:
@@ -339,11 +338,7 @@ actions:
       installation:
         kind: GitHubAppInstallation
         where: candidate.app == inputs.app
-    executor:
-      type: in-image
-      command: [/portal/executors/github-apps/bin/github-apps]
-      identity: user
-      secrets: [github-app-private-key]
+    executor: {type: connector, connector: github, identity: user}
     expect:
       postcondition: "!(inputs.app in entity.installedApps)"
       refresh:
