@@ -18,7 +18,7 @@ const counts = computed(() => ({
   <div class="fed-stack">
     <section>
       <h4>Terms</h4>
-      <div class="fed-scroll">
+      <div class="fed-scroll" tabindex="0">
         <table>
           <thead><tr><th scope="col">Word</th><th scope="col">Meaning here</th><th scope="col">Used by</th><th scope="col">Steward</th></tr></thead>
           <tbody>

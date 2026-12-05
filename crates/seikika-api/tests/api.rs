@@ -498,3 +498,84 @@ async fn a_dev_server_does_not_take_your_word_where_the_forge_says_who_you_are()
     assert_eq!(r.status(), 200, "reads stay open");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// HTTP batch numbering through `/v1/ingest` (D01M939Q54YMW25S35NCQ97VXP5): a duplicate is answered
+/// without being applied, a gap names the number expected, and a rejected batch uses up its number.
+#[tokio::test]
+async fn numbered_batches_apply_once_and_in_order_over_http() {
+    let dir = std::env::temp_dir().join(format!("seikika-api-batches-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("seikika.yaml"), EDGES).unwrap();
+    let url = start_at(&dir).await;
+    let c = reqwest::Client::new();
+    let post = |seq: &'static str, batch: Value| {
+        c.post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "things")
+            .header("seikika-instance", "things-1")
+            .header("seikika-batch", seq)
+            .json(&batch)
+            .send()
+    };
+    let thing = |team: &str| {
+        serde_json::json!([{"type": "record", "kind": "thing", "externalId": "thing:x",
+                            "data": {"name": "x", "team": team}}])
+    };
+    let register = serde_json::json!([{"type": "register", "connector": "things", "version": "0.1.0",
+                                       "instance": "things-1", "capabilities": {"resync": ["thing"]}}]);
+
+    let r = post("1", register.clone()).await.unwrap();
+    assert!(r.status().is_success(), "{}", r.status());
+    let first: Value = r.json().await.unwrap();
+    assert_eq!(first["welcome"]["type"], "welcome", "{first}");
+
+    let r = post("2", thing("a")).await.unwrap();
+    assert!(r.status().is_success(), "{}", r.status());
+    let applied: Value = r.json().await.unwrap();
+    let r: Value = post("2", thing("b")).await.unwrap().json().await.unwrap();
+    assert_eq!(r["duplicate"], true, "{r}");
+    let r: Value = post("1", register).await.unwrap().json().await.unwrap();
+    assert_eq!(
+        r["welcome"]["type"], "welcome",
+        "a resent registration still gets its welcome: {r}"
+    );
+
+    let r = post("4", thing("c")).await.unwrap();
+    assert_eq!(r.status(), 409);
+    assert_eq!(r.headers()["seikika-batch-expected"], "3");
+
+    let undeclared = serde_json::json!([{"type": "record", "kind": "pull-request",
+                                         "externalId": "x:1", "data": {}}]);
+    assert_eq!(post("3", undeclared).await.unwrap().status(), 422);
+    let r: Value = post("3", thing("d")).await.unwrap().json().await.unwrap();
+    assert_eq!(
+        r["duplicate"], true,
+        "a rejected batch uses up its number: {r}"
+    );
+
+    let r = c
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "things")
+        .header("seikika-batch", "0")
+        .json(&thing("e"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 400);
+
+    let v = applied["input_version"].as_u64().unwrap().to_string();
+    let e: Value = c
+        .get(format!("{url}/v1/entities/thing:x"))
+        .header("x-seikika-user", "dave")
+        .query(&[("min_snapshot", &v)])
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        e["fields"]["team"], "a",
+        "neither the duplicate nor the refused batches applied: {e}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

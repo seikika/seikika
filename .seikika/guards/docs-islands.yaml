@@ -1,0 +1,13 @@
+# Guards for the docs site's interactive pages. See reserved-kinds.yaml for the format.
+records:
+  - id: docs-islands-have-browser-tests
+    name: every hydrated island is named in a testing contract
+    decision: D01M93JVAV12TTB7CKM6G1D0P96
+    decisionDoc: docs/decisions/D01M93JVAV12TTB7CKM6G1D0P96.md
+    statement: >-
+      Every component a docs page hydrates with a client directive is named in
+      a testing contract whose tests include the browser test of the built
+      site, which pages.yml runs.
+    basis: measured
+    check: npm/site/scripts/check-islands.mjs
+    scope: [npm/site/src/components, npm/site/src/pages]

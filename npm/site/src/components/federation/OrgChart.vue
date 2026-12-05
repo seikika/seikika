@@ -32,7 +32,7 @@ const types = computed(() => [...new Set(teams.value.map((t) => t.type))]);
 
 <template>
   <figure class="fed-org">
-    <div class="fed-scroll">
+    <div class="fed-scroll" tabindex="0">
       <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="img"
         :aria-label="`Organization chart of ${result.title}: ${teams.length} teams`">
         <path v-for="e in edges" :key="e.id" class="edge" :d="e.d" />

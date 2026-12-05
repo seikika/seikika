@@ -27,6 +27,27 @@ portal, Astro integration and offline report accept the same component module. T
 cover React, Svelte and Vue. [Authoring kit](../../examples/catalog-ui-extensions/README.md) ·
 [Design and primary sources](../../examples/catalog-ui-extensions/DESIGN.md)
 
+## Interactive docs pages
+
+The docs site hydrates Vue islands that run Seikika's engines in the reader's browser: the
+connector workbench, tour and fault lab, the federation playground, scenario pages and evolution
+simulator, and the CLI reference. They are tested on the built site, not in Storybook
+([D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)). The reasons:
+an island reads the site's generated data and WebAssembly, the report's Storybook may not import
+the site ([module coupling](./module-coupling.md)), and the built page is what readers get.
+
+| Rule | How it is checked |
+|---|---|
+| Every component a page hydrates with `client:` is named in a testing contract's `implementation` | `node npm/site/scripts/check-islands.mjs` in `pages.yml` |
+| The reader's main task works, with user-facing locators | `npm/report-ui/scripts/docs-simulators.mjs` against `npm/site/dist` in Chromium |
+| A result that the build or native code also computes is the same in the browser: conformance verdicts, tour claims, the replay hashes `sim.rs` pins, scenario tests | The same script, reading `npm/site/.generated` and `sim.rs` |
+| No script error; tab lists and radio groups use arrow keys with one Tab stop (`npm/site/src/lib/rove.ts`); scroll areas are focusable | The same script |
+| No horizontal overflow at 390 px; no serious or critical axe-core WCAG A/AA violation in the islands, light and dark | The same script |
+
+The checks do not establish usability with readers, screen reader output, other browsers or visual
+stability. A component that becomes reusable moves to `@seikika/ui`, where it gets stories and the
+Storybook probe.
+
 The sections below record the earlier self-service design. Framework recommendations there were
 superseded by [the Astro and Vue decision](../decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md).
 
@@ -183,10 +204,10 @@ export default function InstallApprovedApp({ entity }: { entity?: string }) {
 | Entity-dependent options (`enumFrom`) | Planned ([action-entities.md](./action-entities.md) §5b) | **Add rich option metadata in code:** `label`, `description`, `icon`, `badges`, `group`, `searchOn`, `disabledWhen: { expr, reason }`, all computed in the recompute pipeline, so options stay current |
 | **Option-search API** | **New** | `GET /v1/actions/{id}/options/{field}?entity=…&q=…&cursor=…` returns ranked, permission-shaped options with disabled reasons. The same data is exposed to agents via an MCP `action_options` tool, so agents and humans see identical labels and reasons |
 | Dry-run | Planned (§4.3 of plan) | **Add a latency SLO** (p95 ≤ 150 ms) and caching by `(inputs hash, snapshot id)`, so live preview is viable |
-| Run timeline | Planned (SSE, durable workflows) | Step events map to timeline states |
+| Run timeline | Planned (SSE over run records; durable workflows are out of core, D01M938EYJJEDCA61SXAB3YS1F7) | Step events map to timeline states |
 | Read context | Composite view endpoints (D56) | View and action UIs use the typed client generated from the portal's OpenAPI |
 
-**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, durable
+**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, recorded
 runs with SSE, composite view endpoints, operator-only code-defined UI and no per-portal native
 codegen all already exist in the design. The additions are the option-search API with rich option
 metadata, a dry-run latency SLO, the `ui` field on actions, and committing to React (§4).

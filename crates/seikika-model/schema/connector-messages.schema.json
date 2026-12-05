@@ -6,6 +6,8 @@
   "oneOf": [
     {"$ref": "#/$defs/register"},
     {"$ref": "#/$defs/command"},
+    {"$ref": "#/$defs/welcome"},
+    {"$ref": "#/$defs/open"},
     {"$ref": "#/$defs/ack"},
     {"$ref": "#/$defs/record"},
     {"$ref": "#/$defs/delete"},
@@ -13,31 +15,43 @@
     {"$ref": "#/$defs/state"},
     {"$ref": "#/$defs/snapshotComplete"},
     {"$ref": "#/$defs/complete"},
+    {"$ref": "#/$defs/progress"},
     {"$ref": "#/$defs/log"}
   ],
   "$defs": {
     "commandId": {"type": "string", "pattern": "^cmd_[A-Za-z0-9]+$"},
+    "externalId": {"type": "string", "pattern": "^[a-z0-9-]+:.+$", "description": "A stable id with a kind-like prefix, such as `service:checkout`."},
+    "rateLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The upstream budget. While `remaining` is 0 and `resets_at` is ahead, Seikika delivers only interactive commands.",
+      "properties": {"remaining": {"type": "integer"}, "resets_at": {"type": "string", "format": "date-time"}}
+    },
     "kind": {"type": "string", "pattern": "^[a-z0-9-]+$"},
     "register": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "connector", "version", "instance", "capabilities"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {
         "type": {"const": "register"},
+        "protocol": {"enum": ["v1"], "description": "The control-channel major version the connector speaks. Omitted means v1; a portal refuses a version it does not speak, at registration."},
         "connector": {"type": "string"},
         "version": {"type": "string"},
         "instance": {"type": "string"},
         "capabilities": {
           "type": "object",
-          "additionalProperties": false,
+          "description": "What the connector can do. Seikika ignores a key it does not know, with a warning, so a connector may declare capabilities a later portal reads.",
           "properties": {
             "refresh": {"type": "object", "additionalProperties": {"type": "array", "items": {"enum": ["external_ids", "selector", "since"]}}},
             "resync": {"type": "array", "items": {"$ref": "#/$defs/kind"}},
-            "max_concurrency": {"type": "integer", "minimum": 1},
-            "rate_limit": {
+            "max_concurrency": {"type": "integer", "minimum": 1, "description": "Commands the connector runs at once. Seikika never delivers more; the default is 1."},
+            "rate_limit": {"$ref": "#/$defs/rateLimit"},
+            "durations": {
               "type": "object",
               "additionalProperties": false,
-              "properties": {"remaining": {"type": "integer"}, "resets_at": {"type": "string", "format": "date-time"}}
+              "description": "How long each command usually takes, in seconds. Seikika sets this deadline on the work it schedules itself (initial sync, freshness, a command the connector opens without a deadline); a requester's own deadline is unchanged.",
+              "properties": {"resync": {"type": "integer", "minimum": 1, "maximum": 86400}, "refresh": {"type": "integer", "minimum": 1, "maximum": 86400}}
             }
           }
         }
@@ -47,6 +61,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "command_id", "command"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {
         "type": {"const": "command"},
         "command_id": {"$ref": "#/$defs/commandId"},
@@ -59,7 +74,8 @@
         "reason": {"type": "string"},
         "priority": {"enum": ["interactive", "verification", "freshness", "background"]},
         "deadline": {"type": "string", "format": "date-time"},
-        "target": {"$ref": "#/$defs/commandId", "description": "For cancel: the command to stop."}
+        "target": {"$ref": "#/$defs/commandId", "description": "For cancel: the command to stop."},
+        "attempt": {"type": "integer", "minimum": 2, "description": "Set when Seikika delivers a command again after the connector's session ended before it completed. The command id is unchanged: handle it idempotently."}
       },
       "allOf": [
         {"if": {"properties": {"command": {"const": "refresh"}}},
@@ -69,54 +85,113 @@
         {"if": {"properties": {"command": {"const": "cancel"}}}, "then": {"required": ["target"]}}
       ]
     },
+    "welcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "protocol", "features"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "Sent by Seikika once it accepts `register`: over stdio as the next line, over HTTP in the response to the batch that carried `register`. A connector sends a feature's messages and fields only after a `welcome` lists that feature. No `welcome` (a command arrives first, or the response has none) means no features. Connectors ignore feature names and fields they do not know.",
+      "properties": {
+        "type": {"const": "welcome"},
+        "protocol": {"enum": ["v1"]},
+        "seikika": {"type": "string", "description": "The portal's version."},
+        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress` and, over HTTP, `batch_sequence`. Later portals add names."},
+        "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
+      }
+    },
+    "open": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "command_id", "command"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "Starts a command the connector chose to run, such as its own scheduled full read or a burst of webhooks. Seikika tracks it like a command it sent: results carry its id, `complete` ends it, and a `resync` that closes its snapshot deletes what it did not report, with the same holds. Seikika does not deliver it again. Send it only after `welcome` lists `open`.",
+      "properties": {
+        "type": {"const": "open"},
+        "command_id": {"type": "string", "pattern": "^cmd_[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*$", "description": "Chosen by the connector and unused by it before. It holds a letter, so it never matches an id Seikika assigns."},
+        "command": {"enum": ["refresh", "resync"]},
+        "kind": {"$ref": "#/$defs/kind"},
+        "kinds": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/kind"}},
+        "external_ids": {"type": "array", "items": {"type": "string"}},
+        "selector": {"type": "object", "description": "Field equality selector, e.g. {\"app\": \"renovate\"}."},
+        "since": {"type": "string", "description": "Opaque cursor or RFC 3339 time."},
+        "reason": {"type": "string"},
+        "deadline": {"type": "string", "format": "date-time", "description": "When Seikika marks the command timed out. Default: the connector's `durations` for the command, otherwise ten minutes. At most 24 hours ahead."}
+      },
+      "allOf": [
+        {"if": {"properties": {"command": {"const": "refresh"}}}, "then": {"required": ["kind"], "oneOf": [{"required": ["external_ids"]}, {"required": ["selector"]}, {"required": ["since"]}]}},
+        {"if": {"properties": {"command": {"const": "resync"}}}, "then": {"required": ["kinds"]}}
+      ]
+    },
     "ack": {
-      "type": "object", "additionalProperties": false, "required": ["type", "command_id"],
+      "type": "object", "additionalProperties": false, "required": ["type", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {"type": {"const": "ack"}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "record": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "kind", "externalId", "data"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {
         "type": {"const": "record"},
         "kind": {"$ref": "#/$defs/kind"},
-        "externalId": {"type": "string", "pattern": "^[a-z0-9-]+:.+$"},
+        "externalId": {"$ref": "#/$defs/externalId"},
         "data": {"type": "object"},
         "observed_at": {"type": "string", "format": "date-time"},
         "command_id": {"$ref": "#/$defs/commandId"}
       }
     },
     "delete": {
-      "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId"],
-      "properties": {"type": {"const": "delete"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string"}, "command_id": {"$ref": "#/$defs/commandId"}}
+      "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "properties": {"type": {"const": "delete"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string", "description": "The id as the connector reported it in a record; not pattern-checked, so deletes of older ids stay valid."}, "observed_at": {"type": "string", "format": "date-time"}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "notFound": {
-      "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId", "command_id"],
-      "properties": {"type": {"const": "not_found"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string"}, "command_id": {"$ref": "#/$defs/commandId"}}
+      "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "properties": {"type": {"const": "not_found"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string", "description": "The id as the connector reported it in a record; not pattern-checked, so an older id can still be reported missing."}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "state": {
-      "type": "object", "additionalProperties": false, "required": ["type", "kind", "cursor"],
-      "properties": {"type": {"const": "state"}, "kind": {"$ref": "#/$defs/kind"}, "cursor": {"type": "string"}}
+      "type": "object", "additionalProperties": false, "required": ["type", "cursor"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "A resume point. With `kind`, the cursor for `refresh … since` of that kind; without, one cursor for the whole connector, such as a change-log position shared by every kind, which Seikika returns in `welcome` (send it only after `welcome` lists `connector_state`). Tagged with a command id, Seikika keeps it once that command succeeds; untagged, at once.",
+      "properties": {"type": {"const": "state"}, "kind": {"$ref": "#/$defs/kind"}, "cursor": {"type": "string"}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "snapshotComplete": {
-      "type": "object", "additionalProperties": false, "required": ["type", "kind", "command_id"],
+      "type": "object", "additionalProperties": false, "required": ["type", "kind", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {"type": {"const": "snapshot_complete"}, "kind": {"$ref": "#/$defs/kind"}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "complete": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "command_id", "status"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {
         "type": {"const": "complete"},
         "command_id": {"$ref": "#/$defs/commandId"},
         "status": {"enum": ["succeeded", "partial", "failed", "cancelled"]},
         "counts": {"type": "object", "additionalProperties": {"type": "integer"}},
-        "errors": {"type": "array", "items": {"type": "object", "required": ["code", "message"], "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "externalId": {"type": "string"}}}},
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {"type": "string"},
+              "message": {"type": "string"},
+              "externalId": {"type": "string"},
+              "retryable": {"type": "boolean", "description": "With status `failed`: true asks Seikika to deliver the command again, with the same id and the next `attempt`, after `retry_after`, while deliveries and the deadline allow. False or absent: the failure is final, such as a configuration or permission error. Honored once `welcome` lists `retry`."},
+              "retry_after": {"type": "integer", "minimum": 0, "maximum": 86400, "description": "Seconds to wait before that delivery."}
+            }
+          }
+        },
+        "rate_limit": {"$ref": "#/$defs/rateLimit"},
         "snapshot_id": {"type": "string", "description": "Set by Seikika when it reports completion to requesters, never by the connector."}
       }
     },
+    "progress": {
+      "type": "object", "additionalProperties": false, "required": ["type", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "How far a long command has got. Seikika shows the latest one with the command and counts it as an acknowledgement; it changes nothing else. Send it only after `welcome` lists `progress`.",
+      "properties": {"type": {"const": "progress"}, "command_id": {"$ref": "#/$defs/commandId"}, "done": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}, "unit": {"type": "string", "description": "What `done` and `total` count, such as `records` or `pages`."}, "message": {"type": "string"}}
+    },
     "log": {
-      "type": "object", "additionalProperties": false, "required": ["type", "level", "message"],
+      "type": "object", "additionalProperties": false, "required": ["type", "level", "message"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
       "properties": {"type": {"const": "log"}, "level": {"enum": ["debug", "info", "warn", "error"]}, "message": {"type": "string"}, "command_id": {"$ref": "#/$defs/commandId"}}
     }
   }

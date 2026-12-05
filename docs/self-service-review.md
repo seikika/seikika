@@ -44,6 +44,12 @@ them.
 | F23 | low | Deferred | Temporary paths | — |
 | F24 | low | Partly fixed | Self-approval and repeat approval compare principals without case; the email-to-user fallback is unchanged | f9e158d |
 
+**Status note (2026-12-05).** [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md) takes durable workflows out of core
+Seikika. F18's "durable runs" residue is resolved without them: runs and approvals are written to
+Postgres (`seikika.runs`) under a per-run lease, and an approval wait is run state, re-checked when
+each approval arrives (v1-spec §6.6, §8.1). The served audit journal remains deferred. The review below is
+unchanged.
+
 ---
 
 ## The review, as reported

@@ -3,6 +3,7 @@
 use strict;
 use warnings;
 use JSON::PP qw(encode_json decode_json);
+use Time::Local qw(timegm);
 
 binmode STDIN, ':raw';
 binmode STDOUT, ':raw';
@@ -16,7 +17,7 @@ my $seed = $config->{seed} // 'alpha';
 my $external = "example:$seed";
 
 sub send_message { print encode_json({ @_ }), "\n" or die "stdout closed\n" }
-send_message(type => 'register', connector => 'example', version => '0.1.0', instance => "example-$$",
+send_message(type => 'register', protocol => 'v1', connector => 'example', version => '0.1.0', instance => "example-$$",
     capabilities => {resync => [$kind], refresh => {$kind => ['external_ids']}, max_concurrency => 1});
 
 while (my $line = <STDIN>) {
@@ -27,6 +28,13 @@ while (my $line = <STDIN>) {
     next if !defined($id) || ref($id) || $id eq '' || $verb eq 'cancel';
     my @tag = (command_id => $id);
     send_message(type => 'ack', @tag);
+    # A command whose deadline has passed ends without reading the source.
+    if (($cmd->{deadline} // '') =~ /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)Z$/
+            && timegm($6, $5, $4, $3, $2 - 1, $1) < time) {
+        send_message(type => 'complete', @tag, status => 'cancelled',
+            errors => [{code => 'deadline_exceeded', message => 'the deadline passed before the command started'}]);
+        next;
+    }
     my $record = sub {
         send_message(type => 'record', @tag, kind => $kind, externalId => $external,
             data => {id => $seed, title => "Example $seed"});

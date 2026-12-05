@@ -86,7 +86,8 @@ no secrets) to the production portal. The portal computes the plan **server-side
 - It recomputes derived state under the candidate manifest over the same snapshot as the current one (two full recomputes and a diff, D37), using the same engine
   ([incremental-computation.md](./incremental-computation.md)).
 - It evaluates against current state.
-- Plan jobs run as durable workflows with resource limits.
+- Plan jobs run with resource limits. A plan cut off by a restart is not resumed; CI retries it
+  (durable workflows are out of core, D01M938EYJJEDCA61SXAB3YS1F7).
 
 **Plan sections:**
 
@@ -232,7 +233,7 @@ What the reusable workflow does:
 | Phase | Scope |
 |---|---|
 | 1 | `seikika dev/test/build`; `setup-seikika`, `test`, `build` Actions; signing + provenance; `verify` + rollback |
-| 2 | Remote plan as a durable workflow (portal repo is the access boundary); `plan` Action with sticky comment and gates (deletion, authz, operator access, notifications); detailed plan pages |
+| 2 | Remote plan, computed server-side (portal repo is the access boundary); `plan` Action with sticky comment and gates (deletion, authz, operator access, notifications); detailed plan pages |
 | 3 | Preview environments (compose, k8s), GitHub Deployments, GC; fixture/synthetic data modes; ownership-aware review |
 | 4 | Redacted production sample mode; `upgrade --check` PRs; agent authoring tools for plan and preview |
 

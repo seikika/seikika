@@ -14,7 +14,9 @@
 > the requester and entity and are single-use in a server; approvals are refused over MCP and from
 > personal access tokens (D57); `timed_out` is emitted, `compensated` is not yet; a `change` can land on its base once approved
 > (`land: push`) and is verified by the base. Runs in `serve` are written through to Postgres or
-> the state directory and survive a restart; durable steps across instances are not built.
+> the state directory and survive a restart. Durable step execution is out of core Seikika
+> (D01M938EYJJEDCA61SXAB3YS1F7): an interrupted dispatch fails with its effect unknown, and long
+> work belongs to a detached executor.
 
 ---
 
@@ -48,7 +50,7 @@ Three mechanisms make this work:
 | State | Meaning | Shown as |
 |---|---|---|
 | `previewed` | Inputs validated, policy and approvals evaluated, effects listed | The preview panel |
-| `awaiting_approval` | Durable wait for approvers | Who must approve, and why |
+| `awaiting_approval` | Waiting for approvers; stored with the run, on no timer, and re-checked when each approval arrives | Who must approve, and why |
 | `confirmed` | The requester confirmed this exact preview | — |
 | `dispatched` | The executor accepted the run (it has an id) | "Started" |
 | `running` | Progress events, steps and logs arriving | A live timeline |
@@ -60,8 +62,14 @@ Three mechanisms make this work:
 | `unverified` | The executor reported success but Seikika could not observe the effect (no postcondition, no refresh capability) | A distinct warning state; never rendered as plain success |
 | `cancelled` / `compensated` | Stopped by a user, or undone by a declared compensation | — |
 
-Runs are durable workflows (D39): every transition is checkpointed in Postgres, with idempotency keys,
-deadlines and recovery after restarts.
+Runs are durable records, not durable workflows ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md),
+superseding D39). A run and its spent token are committed before dispatch, and every transition is
+written to `seikika.runs` under a Postgres advisory-lock lease that fences the run's owner. The
+reconcile loop re-checks dispatched and verifying runs every 10 seconds; an approval wait is run state
+re-checked when each approval arrives. A non-detached run that a restart or a dead
+owner cut off is failed with its effect unknown and is never replayed. Long, multi-step or retrying
+work belongs to a detached executor (CI, `http`, or an engine behind it), which receives an
+idempotency key and is polled with `status`.
 
 ## 3. Preview and confirm
 

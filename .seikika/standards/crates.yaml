@@ -577,9 +577,8 @@ rubrics:
     - name: replaceable-defaults
       revision: 1
       question: >-
-        If it wraps a default (cel-rust, OpenFGA, DBOS, Postgres, React), could
-        that default be swapped behind a Seikika-owned contract (charter goal
-        3)?
+        If it wraps a default (cel-rust, OpenFGA, Postgres, React), could that
+        default be swapped behind a Seikika-owned contract (charter goal 3)?
       guidance: >-
         Pass when it wraps no third-party default. Fail when a public signature
         names the default's types, or a caller depends on the default directly

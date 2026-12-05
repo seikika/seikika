@@ -3000,15 +3000,38 @@ dependencies = [
 name = "seikika-connect"
 version = "0.5.0"
 dependencies = [
+ "jsonschema",
  "jsonwebtoken",
  "regex",
  "reqwest",
+ "seikika-connect-core",
  "seikika-model",
  "serde",
  "serde_json",
  "sha2",
  "tokio",
  "walkdir",
+]
+
+[[package]]
+name = "seikika-connect-core"
+version = "0.5.0"
+dependencies = [
+ "jsonschema",
+ "libm",
+ "seikika-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "seikika-connect-wasm"
+version = "0.5.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "seikika-connect-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

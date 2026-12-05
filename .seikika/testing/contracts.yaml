@@ -192,3 +192,61 @@
   - scripts/release/dist-host.test.ts
   - scripts/test-publication-integrity.py
   ci: .github/workflows/ci.yml
+
+# Interactive docs pages (D01M93JVAV12TTB7CKM6G1D0P96): every island the site hydrates is listed
+# here, and npm/site/scripts/check-islands.mjs fails CI when one is not.
+- id: docs-connector-sandbox
+  title: Connector sandbox in the browser
+  contract: >-
+    A reader can run a connector card, send commands and see the catalog
+    fill. The conformance kit, guided tour and fault lab give the verdicts,
+    claims and replay hashes the build computed natively. Each page works
+    from the keyboard, fits a phone and passes axe-core in both themes.
+  specification: docs/design/frontend.md
+  implementation:
+  - npm/site/src/components/connectors/Workbench.vue
+  - npm/site/src/components/connectors/Tour.vue
+  - npm/site/src/components/connectors/FaultLab.vue
+  - npm/site/src/components/connectors/FreshnessChart.vue
+  - npm/site/src/components/connectors/EventLog.vue
+  - npm/site/src/lib/connectors/driver.mjs
+  - npm/site/src/lib/rove.ts
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/connector-sandbox-data.mjs
+  fixtures:
+  - extensions/connectors/sandbox/cards.json
+  - npm/site/src/data/connector-tour.json
+  - crates/seikika-connect-core/src/sim.rs
+  ci: .github/workflows/pages.yml
+
+- id: docs-federation-simulators
+  title: Federation playground and evolution simulator
+  contract: >-
+    Each organization loads in the playground with all of its tests passing,
+    broken YAML shows an error and Reset restores the scenario. The
+    evolution simulator steps through a change with every invariant held by
+    the protocol. Each page works from the keyboard, fits a phone and passes
+    axe-core in both themes.
+  specification: docs/design/federation-evolution.md
+  implementation:
+  - npm/site/src/components/federation/FederationPlayground.vue
+  - npm/site/src/components/federation/ScenarioView.vue
+  - npm/site/src/components/federation/EvolutionSimulator.vue
+  - npm/site/src/lib/rove.ts
+  tests: [npm/report-ui/scripts/docs-simulators.mjs]
+  fixtures:
+  - examples/enterprise-federation/changes.yaml
+  - examples/enterprise-federation/orgs/acquisition.yaml
+  - examples/enterprise-federation/orgs/holacracy.yaml
+  ci: .github/workflows/pages.yml
+
+- id: docs-cli-reference
+  title: CLI reference filter
+  contract: >-
+    Typing in the CLI reference narrows the commands and announces the
+    count. The page passes axe-core in both themes and fits a phone.
+  specification: docs/design/frontend.md
+  implementation: [npm/site/src/components/CliReference.vue]
+  tests: [npm/report-ui/scripts/docs-simulators.mjs]
+  ci: .github/workflows/pages.yml

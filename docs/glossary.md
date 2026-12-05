@@ -53,7 +53,7 @@ Shared vocabulary across the design documents. Keep entries short and link to th
 | **Log position** | *(Deferred, D37; replaced by the snapshot id.)* A position in the change log | [design/incremental-computation.md](./design/incremental-computation.md) §3 |
 | **Circuit** | *(Deferred, D37.)* The DBSP dataflow, built at runtime from the manifest, that incrementally maintains every derived value | [design/incremental-computation.md](./design/incremental-computation.md) |
 | **Epoch** | *(Deferred, D37.)* A circuit version identified by `(engine version, manifest hash)`; built in the background and cut over atomically | [design/incremental-computation.md](./design/incremental-computation.md) §3 |
-| **Durable workflow** | A side-effecting process checkpointed in Postgres (DBOS model): actions, syncs, notifications, timers | [design/incremental-computation.md](./design/incremental-computation.md) §4 |
+| **Durable workflow** | A multi-step process whose steps are checkpointed so it resumes after a crash (the DBOS or Temporal model). **Not part of core Seikika** ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)): Seikika durably records action runs under a lease, and long or multi-step work runs in an executor | [design/action-runs.md](./design/action-runs.md) §2 |
 | **Facet** | A named group of fields guarded by a permission (e.g. score summary vs details) | [authorization.md](./authorization.md) §4.2 |
 | **Declassification** | An explicit, reviewed declaration that lowers a derived value's facet label | [authorization.md](./authorization.md) §4.2 |
 | **Derived tuples** | OpenFGA relationship tuples computed from catalog data as a circuit view; never written separately | [authorization.md](./authorization.md) §4.1 |
@@ -87,7 +87,7 @@ Shared vocabulary across the design documents. Keep entries short and link to th
 | **Charter goals (G1–G3)** | Simple single-container deployment, agent SDLC (in four layers, D63, D87), replaceable components | [decisions.md](./decisions/README.md) D33–D35 |
 | **Snapshot / snapshot id** | A consistent (`REPEATABLE READ`) read of Postgres inputs from which all derived state is recomputed; its id is the consistency token | [decisions.md](./decisions/README.md) D37 |
 | **Full recompute** | The v1 derived-state engine: recompute every derived value from a snapshot on change, behind the `DerivedState` contract | [technology-critique.md](./technology-critique.md) §7.1 |
-| **Replaceable contract** | A Seikika-owned trait, protocol or mount contract with conformance tests, behind which a default technology sits (`DerivedState`, `Authorizer`, `Durable`, UI extension contract, executor protocol) | [plan.md](./plan.md) §3 |
+| **Replaceable contract** | A Seikika-owned trait, protocol or mount contract with conformance tests, behind which a default technology sits (`DerivedState`, `Authorizer`, UI extension contract, executor protocol) | [plan.md](./plan.md) §3 |
 | **UI extension contract** | How operator UI bundles (any framework; React by default) are built into the image and mounted | [decisions.md](./decisions/README.md) D40 |
 | **In-image executor** | Action code packaged into the Seikika image and run as a child process over stdio | [decisions.md](./decisions/README.md) D40 |
 | **Sprawl budget** | The cap on implementation languages, required services and author-facing languages in v1 | [decisions.md](./decisions/README.md) D45 |

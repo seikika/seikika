@@ -49,7 +49,7 @@ const last = computed(() => props.round >= rounds.value.length);
 
 <template>
   <div class="evo-peers">
-    <div class="fed-scroll">
+    <div class="fed-scroll" tabindex="0">
       <svg :viewBox="`0 0 ${size.w} ${size.h}`" :width="size.w" role="group" :aria-label="`Round ${now.round}: ${keys.length} portals`">
         <defs>
           <marker id="evo-arrow" viewBox="0 0 10 10" refX="30" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

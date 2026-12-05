@@ -37,8 +37,8 @@ and the [releases](https://github.com/seikika/seikika/releases) for available bi
 ## Project status
 
 Seikika v1 is in development. Repository checks, catalog reads, and federated
-self-service actions are implemented. Durable action runs and action pages in the
-portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
+self-service actions are implemented, with runs recorded in Postgres. Action pages
+in the portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
 
 Seikika [scores this repository](https://seikika.com/report/) using its own standards.
 The [developer experience benchmarks](.seikika/benchmarks/) record how agents fare

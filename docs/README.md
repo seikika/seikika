@@ -25,7 +25,7 @@ or the [open questions](questions.md). For build and review instructions, see [A
 - [experiments/](../experiments/) — small reproducible experiments cited by the docs, and the DX Benchmarks' harnesses
 - Detailed designs:
   - [design/meta-catalog.md](design/meta-catalog.md): the portal catalogs, owns and scores itself
-  - [design/incremental-computation.md](design/incremental-computation.md): DBSP incremental circuit + DBOS-model durable workflows over one change log
+  - [design/incremental-computation.md](design/incremental-computation.md): full recompute in v1, the deferred DBSP circuit, and side effects as recorded runs (durable workflows rejected)
   - [design/extensibility.md](design/extensibility.md): code-first extensibility and the right language for each job
   - [design/repo-value.md](design/repo-value.md): **the current focus**, proving repo-level value: hypotheses, pilots, stop conditions
   - [design/repo-portals.md](design/repo-portals.md): Seikika without a server — `seikika report`, evidence, ratchets, one-file HTML; adopt it with the [report action](../actions/report/README.md) and the [starter](../examples/repo-portal-starter/README.md)

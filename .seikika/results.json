@@ -282,12 +282,24 @@
           "a2a1dd02"
         ]
       },
-      "crate:seikika-connect": {
-        "no-huge-functions": [
-          "39c55bc5"
-        ],
+      "crate:seikika-connect-core": {
         "short-functions": [
-          "39c55bc5"
+          "0347fe9b",
+          "7cf74957",
+          "e811f3b4"
+        ],
+        "simple-functions": [
+          "0c2da889",
+          "6fbae592",
+          "f3b87b86"
+        ]
+      },
+      "crate:seikika-connect-wasm": {
+        "short-functions": [
+          "adae036e"
+        ],
+        "simple-functions": [
+          "01146f49"
         ]
       },
       "crate:seikika-derive": {
@@ -5152,11 +5164,29 @@
         ]
       },
       "crate:seikika-connect": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connect-core": {
         "failing": {
-          "no-huge-functions": 1,
-          "short-functions": 1
+          "short-functions": 3,
+          "simple-functions": 3
         },
-        "level": "bronze",
+        "level": "silver",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connect-wasm": {
+        "failing": {
+          "short-functions": 1,
+          "simple-functions": 1
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -6734,6 +6764,9 @@
       "dependency:cargo:landlock": {
         "level": "gold"
       },
+      "dependency:cargo:libm": {
+        "level": "gold"
+      },
       "dependency:cargo:mimalloc": {
         "level": "gold"
       },
@@ -7766,6 +7799,21 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M93JVAV12TTB7CKM6G1D0P96.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -8987,6 +9035,12 @@
       "crate:seikika-connect": {
         "level": "skipped"
       },
+      "crate:seikika-connect-core": {
+        "level": "skipped"
+      },
+      "crate:seikika-connect-wasm": {
+        "level": "skipped"
+      },
       "crate:seikika-connector-cloudflare": {
         "level": "skipped"
       },
@@ -9865,6 +9919,15 @@
     },
     "maintainer-testing": {
       "testing-contract:action-lifecycle": {
+        "level": "silver"
+      },
+      "testing-contract:docs-cli-reference": {
+        "level": "silver"
+      },
+      "testing-contract:docs-connector-sandbox": {
+        "level": "silver"
+      },
+      "testing-contract:docs-federation-simulators": {
         "level": "silver"
       },
       "testing-contract:module-coupling": {

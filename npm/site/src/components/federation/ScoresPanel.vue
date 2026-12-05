@@ -22,7 +22,7 @@ const segments = (s: (typeof props.view.scores)[number]) => {
   <div class="fed-stack">
     <section>
       <h4>Standards in this view</h4>
-      <div class="fed-scroll">
+      <div class="fed-scroll" tabindex="0">
         <table>
           <thead><tr><th scope="col">Scorecard</th><th scope="col">Owner</th><th scope="col">Run in</th><th scope="col">Scores</th><th scope="col">Meeting a level</th></tr></thead>
           <tbody>
@@ -51,7 +51,7 @@ const segments = (s: (typeof props.view.scores)[number]) => {
           </select>
         </label>
       </h4>
-      <div class="fed-scroll">
+      <div class="fed-scroll" tabindex="0">
         <table>
           <thead>
             <tr>

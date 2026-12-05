@@ -236,7 +236,9 @@ async fn fresh_children(s: &AppState, user: &str) {
         external_ids: ids,
         reason: "read the children's branches".into(),
         priority: "interactive",
-        timeout: Duration::from_secs(30),
+        timeout_ms: 30_000,
+        selector: None,
+        since: None,
         requested_by: user.to_owned(),
     });
     let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
@@ -535,7 +537,9 @@ impl Observer for Served {
                         external_ids: vec![ext.clone()],
                         reason: format!("verify run {}", run.id),
                         priority: "interactive",
-                        timeout: Duration::from_secs(60),
+                        timeout_ms: 60_000,
+                        selector: None,
+                        since: None,
                         requested_by: run.requested_by.clone(),
                     });
                 }

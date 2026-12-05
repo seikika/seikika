@@ -1,6 +1,12 @@
 # Technology Critique: Is the Seikika Architecture Sprawl?
 
 > **Status 2026-11-20:** adopted as the v1 baseline with amendments (D36–D47). C2 (OpenFGA sidecar) became "OpenFGA inside the container" (D38), C3 (no durable engine before Phase 3) became "DBOS-model workflows in-process" (D39) and C7 (headless UI) became the UI extension contract with in-image bundles (D40), all because of charter goal G1 (single-container deployment).
+>
+> **Status 2026-12-05:** C3's direction is adopted. [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md) supersedes D22 and
+> D39: there is no durable-execution engine in core. Runs are records in Postgres under a per-run
+> lease, and executors that own durability (CI, or an engine behind an `http` executor) carry long
+> work. Unlike C3, the decision sets no Phase 3 trigger for adding an engine to core. The critique
+> below is unchanged.
 
 *Written 2026-11-19 as a skeptical principal engineer's **technology-only** review. Go-to-market,
 demand, adoption and funding are out of scope (the maintainer set them aside). The question is whether
