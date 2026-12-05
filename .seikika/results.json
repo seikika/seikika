@@ -7813,6 +7813,9 @@
       "doc:docs/decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M93JVAV12TTB7CKM6G1D0P96.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -9916,6 +9919,15 @@
     },
     "maintainer-testing": {
       "testing-contract:action-lifecycle": {
+        "level": "silver"
+      },
+      "testing-contract:docs-cli-reference": {
+        "level": "silver"
+      },
+      "testing-contract:docs-connector-sandbox": {
+        "level": "silver"
+      },
+      "testing-contract:docs-federation-simulators": {
         "level": "silver"
       },
       "testing-contract:module-coupling": {
