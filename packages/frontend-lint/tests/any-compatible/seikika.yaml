@@ -1,0 +1,20 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: frontend-lint-any-compatible
+  title: "Front-end lint standard package tests: any-compatible"
+  owner: group:frontend-platform
+  seikika: "0.1"
+include:
+  - package: ../..
+    with:
+      command:
+        - node
+        - npm/lint-inventory/bin/lint-inventory.mjs
+        - scan
+        - packages/frontend-lint/tests/fleet
+        - --fleet
+      orgConfig: "@acme/eslint-config"
+      orgPlugin: "@acme/eslint-plugin"
+      orgRules: ["@acme/no-legacy-http"]
+      linterPolicy: any-compatible
+tests: [standards.test.yaml]

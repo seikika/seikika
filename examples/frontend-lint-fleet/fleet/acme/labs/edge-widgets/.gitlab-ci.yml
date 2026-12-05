@@ -1,0 +1,10 @@
+stages: [test]
+oxlint:
+  stage: test
+  image: node:24
+  script:
+    - npm ci
+    - npx oxlint --format=json > oxlint-report.json
+  artifacts:
+    when: always
+    paths: [oxlint-report.json]

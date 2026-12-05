@@ -1,0 +1,17 @@
+{
+  "src/address.jsx": {
+    "@acme/no-legacy-http": {
+      "count": 1
+    }
+  },
+  "src/payment.jsx": {
+    "@acme/no-legacy-http": {
+      "count": 1
+    }
+  },
+  "src/totals.js": {
+    "@acme/no-legacy-http": {
+      "count": 1
+    }
+  }
+}

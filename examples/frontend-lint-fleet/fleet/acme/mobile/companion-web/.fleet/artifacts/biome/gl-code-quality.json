@@ -1,0 +1,38 @@
+[
+  {
+    "description": "The use of the recommended field has been deprecated, and will removed in the next major version of Biome. Use preset instead.",
+    "check_name": "deserialize",
+    "fingerprint": "12441781634011704385",
+    "severity": "minor",
+    "location": {
+      "path": "biome.json",
+      "lines": {
+        "begin": 3
+      }
+    }
+  },
+  {
+    "description": "File content differs from formatting output",
+    "check_name": "format",
+    "fingerprint": "10925519656716835470",
+    "severity": "critical",
+    "location": {
+      "path": "lefthook.yml",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "File content differs from formatting output",
+    "check_name": "format",
+    "fingerprint": "9260849702702481502",
+    "severity": "critical",
+    "location": {
+      "path": "src/Pairing.jsx",
+      "lines": {
+        "begin": 1
+      }
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@acme/eslint-plugin"],
+  "rules": {
+    "@acme/no-deep-imports": "error",
+    "@acme/no-legacy-http": "error",
+    "@acme/prefer-ui-components": "warn"
+  }
+}

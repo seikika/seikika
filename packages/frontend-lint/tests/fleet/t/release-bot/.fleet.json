@@ -1,0 +1,10 @@
+{
+  "id": 8,
+  "path": "t/release-bot",
+  "defaultBranch": "main",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webUrl": "https://gitlab.example.com/t/release-bot",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": []
+}

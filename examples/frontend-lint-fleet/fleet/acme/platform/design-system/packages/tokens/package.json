@@ -1,0 +1,9 @@
+{
+  "name": "@acme/tokens",
+  "version": "12.3.0",
+  "type": "module",
+  "main": "src/index.jsx",
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

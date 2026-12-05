@@ -1,0 +1,17 @@
+{
+  "id": 202,
+  "path": "acme/web/checkout",
+  "defaultBranch": "main",
+  "revision": "090146baa54c0fffe1ef3deb04103148415061d6",
+  "webUrl": "https://gitlab.acme.example/acme/web/checkout",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": [
+    {
+      "job": "lint",
+      "file": ".fleet/artifacts/lint/eslint-report.json",
+      "revision": "090146baa54c0fffe1ef3deb04103148415061d6",
+      "base": ""
+    }
+  ]
+}

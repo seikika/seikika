@@ -1,0 +1,9 @@
+name: frontend-lint (default parameters, no shared config or plugin)
+assert:
+  - name: With no shared config, plugin or rules, org-rules does not block gold
+    expect: >-
+      score('frontend-lint', 'unit:t/gold:.').level == 'gold' &&
+      score('frontend-lint', 'unit:t/oxlint:.').rules['org-rules'] == 'pass'
+  - name: With nothing org-specific to run, Biome needs no waiver
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').rules['org-rules'] == 'pass'

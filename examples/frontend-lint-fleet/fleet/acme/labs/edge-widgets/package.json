@@ -1,0 +1,18 @@
+{
+  "name": "edge-widgets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rolldown -c",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@acme/http": "^4.1.0",
+    "preact": "^10.27.0"
+  },
+  "devDependencies": {
+    "@acme/eslint-plugin": "^3.2.0",
+    "oxlint": "^1.96.0",
+    "rolldown": "^1.0.0"
+  }
+}

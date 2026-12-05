@@ -1,0 +1,69 @@
+name: frontend-lint (policy prefer-eslint)
+assert:
+  - name: An unreadable project stays in the inventory as unknown
+    expect: >-
+      score('frontend-lint-inventory', 'project:7').rules['inventoried'] ==
+      'unknown' && score('frontend-lint-inventory',
+      'project:1').rules['inventoried'] == 'pass'
+  - name: A package with no browser dependency is out of scope
+    expect: score('frontend-lint', 'unit:t/release-bot:.').level == 'skipped'
+
+  - name: The golden path reaches gold from its CI artifact
+    expect: score('frontend-lint', 'unit:t/gold:.').level == 'gold'
+  - name: An installed linter with no config is a failed adoption
+    expect: >-
+      score('frontend-lint', 'unit:t/unconfigured:.').level == 'none' &&
+      score('frontend-lint',
+      'unit:t/unconfigured:.').evidence['linter-configured'] == ['installed:
+      eslint', 'no config file applies to .']
+  - name: ESLint 8 with an eslintrc config is below the supported version
+    expect: >-
+      score('frontend-lint', 'unit:t/eslintrc:.').rules['supported-version']
+      == 'fail' && score('frontend-lint',
+      'unit:t/eslintrc:.').evidence['supported-version'] == ['eslint 8,
+      eslintrc config']
+  - name: >-
+      With no linter result, silver fails rather than passing on configuration
+      alone
+    expect: >-
+      score('frontend-lint', 'unit:t/eslintrc:.').rules['measured'] == 'fail'
+      && score('frontend-lint', 'unit:t/eslintrc:.').rules['measured-clean']
+      == 'unknown'
+
+  - name: >-
+      Partial adoption: CI allowed to fail, an old artifact, errors, a rule
+      turned off, suppressions
+    expect: >-
+      score('frontend-lint', 'unit:t/rules-off:.').level == 'bronze' &&
+      score('frontend-lint', 'unit:t/rules-off:.').rules['blocks-ci'] ==
+      'fail' && score('frontend-lint',
+      'unit:t/rules-off:.').rules['measured-current'] == 'fail' &&
+      score('frontend-lint', 'unit:t/rules-off:.').measures['measured-clean']
+      == 1.0 && score('frontend-lint',
+      'unit:t/rules-off:.').evidence['measured-clean'] == ['1 error in 1 file
+      (ci)', 'no-undef: 1'] && score('frontend-lint',
+      'unit:t/rules-off:.').evidence['org-rules'] == ['config imports
+      @acme/eslint-config', '@acme/no-legacy-http is turned off'] &&
+      score('frontend-lint',
+      'unit:t/rules-off:.').measures['suppressions-paid-down'] == 2.0
+
+  - name: Oxlint loading the org plugin through jsPlugins meets the org rules
+    expect: >-
+      score('frontend-lint', 'unit:t/oxlint:.').level == 'silver' &&
+      score('frontend-lint', 'unit:t/oxlint:.').rules['org-rules'] == 'pass'
+  - name: Biome is a supported linter, but cannot carry the org rules
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').level == 'silver' &&
+      score('frontend-lint', 'unit:t/biome:.').rules['org-rules'] == 'fail'
+  - name: An empty Code Quality report is a clean, measured run
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').rules['measured-clean'] ==
+      'pass'
+  - name: >-
+      An ESLint version that cannot be read fails, instead of passing as
+      unknown
+    expect: >-
+      score('frontend-lint', 'unit:t/catalog:.').rules['supported-version'] ==
+      'fail' && score('frontend-lint',
+      'unit:t/catalog:.').evidence['supported-version'] == ['the ESLint
+      version cannot be read from package.json']

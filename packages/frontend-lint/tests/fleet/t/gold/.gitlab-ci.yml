@@ -1,0 +1,2 @@
+include:
+  - component: gitlab.example.com/t/ci-components/eslint@1.0.0

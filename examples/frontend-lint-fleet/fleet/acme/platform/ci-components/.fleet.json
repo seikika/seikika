@@ -1,0 +1,10 @@
+{
+  "id": 214,
+  "path": "acme/platform/ci-components",
+  "defaultBranch": "main",
+  "revision": "0867c5e9e9829974655a9ff1990e6e415543fb78",
+  "webUrl": "https://gitlab.acme.example/acme/platform/ci-components",
+  "status": "mirrored",
+  "error": null,
+  "artifacts": []
+}

@@ -1,0 +1,94 @@
+name: Acme front-end lint adoption across the group
+assert:
+  # Inventory: unreadable projects stay in the denominator.
+  - name: An empty repository is unknown, not absent
+    expect: >-
+      score('frontend-lint-inventory', 'project:213').rules['inventoried'] ==
+      'unknown'
+  - name: A project the credential cannot read is unknown
+    expect: >-
+      score('frontend-lint-inventory', 'project:215').rules['inventoried'] ==
+      'unknown'
+  - name: A Node tool with no browser dependency is out of scope
+    expect: >-
+      score('frontend-lint', 'unit:acme/tools/release-bot:.').level ==
+      'skipped'
+
+  # Gold: the golden path (shared CI component, shared config, hook, agent docs).
+  - name: The storefront reaches gold from its CI artifact
+    expect: score('frontend-lint', 'unit:acme/web/storefront:.').level == 'gold'
+  - name: Each design-system package is covered by the root config and CI
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/platform/design-system:packages/ui').level == 'gold' &&
+      score('frontend-lint',
+      'unit:acme/platform/design-system:packages/icons').level == 'gold'
+
+  # Engines: Oxlint can carry the org rules, Biome needs a waiver.
+  - name: Oxlint running the org plugin through jsPlugins meets org-rules
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/labs/edge-widgets:.').rules['org-rules'] == 'pass'
+  - name: Biome cannot load the org plugin, so org-rules is waived by ADR 0007
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/mobile/companion-web:.').rules['org-rules'] == 'waived'
+  - name: Biome's own CI report counts as a measured result
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/mobile/companion-web:.').rules['measured-clean'] == 'fail'
+
+  # Partial and failed adoption.
+  - name: CI that may fail does not count as enforcement
+    expect: >-
+      score('frontend-lint', 'unit:acme/web/checkout:.').rules['blocks-ci'] ==
+      'fail'
+  - name: Bulk suppressions are debt the campaign pays down
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/web/checkout:.').rules['suppressions-paid-down'] == 'fail'
+  - name: Installed but never configured is no adoption
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/marketing/landing:.').rules['linter-configured'] == 'fail' &&
+      score('frontend-lint', 'unit:acme/marketing/landing:.').level == 'none'
+  - name: >-
+      A front end buried in a Python service is found, on an unsupported
+      eslintrc setup
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/data/analytics:services/reporting/web/dashboard').rules['supported-version']
+      == 'fail'
+  - name: The central scan cannot run an eslintrc config, so the result is unknown
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/data/analytics:services/reporting/web/dashboard').rules['measured-clean']
+      == 'unknown'
+  - name: >-
+      Jenkins CI counts as declared enforcement; the central scan supplies the
+      result
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/internal/admin-console:.').rules['blocks-ci'] == 'pass' &&
+      score('frontend-lint',
+      'unit:acme/internal/admin-console:.').rules['measured-clean'] == 'pass'
+
+  # Monorepo with partial adoption.
+  - name: The monorepo's CI lints apps/web only, from an older commit
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/web/frontend-monorepo:apps/web').rules['measured-current'] ==
+      'fail' && score('frontend-lint',
+      'unit:acme/web/frontend-monorepo:packages/shared').rules['blocks-ci'] ==
+      'fail'
+  - name: Packages with no linter at all are none
+    expect: >-
+      score('frontend-lint',
+      'unit:acme/web/frontend-monorepo:packages/legacy-widgets').level ==
+      'none'
+
+  # The campaigns count front-end packages only.
+  - name: Six of fifteen front-end packages are at silver or better
+    expect: >-
+      campaign('frontend-lint-adoption').inScope == 15 &&
+      campaign('frontend-lint-adoption').meeting == 6

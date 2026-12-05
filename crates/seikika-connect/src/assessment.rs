@@ -218,8 +218,9 @@ fn cited_paths(reason: &str, root: &std::path::Path) -> Vec<String> {
 
 /// Where each file name occurs in the repository (outside build output and dependencies), read
 /// once per root. A bare name cites a file only when exactly one file has it: `README.md` names
-/// dozens. A nested repository (a directory with its own `.git`, such as a fetched example
-/// checkout) is not this repository's, so its files don't make a citation ambiguous.
+/// dozens. A nested repository is not this repository's, so its files don't make a citation
+/// ambiguous: a directory with its own `.git`, such as a fetched example checkout, or with a
+/// `.fleet.json`, the marker a fleet mirror leaves in place of `.git` (frontend-lint-fleet.md).
 fn file_names(
     root: &std::path::Path,
 ) -> std::sync::Arc<std::collections::HashMap<String, Vec<String>>> {
@@ -243,7 +244,8 @@ fn file_names(
                     ) && !n.starts_with(".build.")
                         && !(e.depth() > 0
                             && e.file_type().is_dir()
-                            && e.path().join(".git").exists())
+                            && (e.path().join(".git").exists()
+                                || e.path().join(".fleet.json").is_file()))
                 })
                 .flatten()
                 .filter(|e| e.file_type().is_file())
@@ -568,11 +570,15 @@ mod tests {
         std::fs::create_dir_all(root.join("docs")).unwrap();
         std::fs::write(root.join("AGENTS.md"), "").unwrap();
         std::fs::write(root.join("examples/checkout/AGENTS.md"), "").unwrap();
+        std::fs::create_dir_all(root.join("examples/fleet/acme/web")).unwrap();
+        std::fs::write(root.join("examples/fleet/acme/web/.fleet.json"), "{}").unwrap();
+        std::fs::write(root.join("examples/fleet/acme/web/AGENTS.md"), "").unwrap();
         std::fs::write(root.join("docs/AGENTS.md"), "").unwrap();
         std::fs::create_dir_all(root.join("one")).unwrap();
         std::fs::write(root.join("one/guide.md"), "").unwrap();
         let names = file_names(&root);
-        // Two files of this repository share the name; the nested checkout's copy is not counted.
+        // Two files of this repository share the name; the nested checkout's and the mirrored
+        // project's copies are not counted.
         assert_eq!(names["AGENTS.md"].len(), 2);
         assert_eq!(
             cited_paths("see guide.md", &root),

@@ -1,0 +1,128 @@
+{
+  "units": [
+    {
+      "project": "acme/data/analytics",
+      "path": "services/reporting/web/dashboard",
+      "configured": true,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/internal/admin-console",
+      "path": ".",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    },
+    {
+      "project": "acme/labs/edge-widgets",
+      "path": ".",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    },
+    {
+      "project": "acme/legacy/partner-portal",
+      "path": ".",
+      "configured": false,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/marketing/landing",
+      "path": ".",
+      "configured": false,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/mobile/companion-web",
+      "path": ".",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 2,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/platform/design-system",
+      "path": "packages/icons",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    },
+    {
+      "project": "acme/platform/design-system",
+      "path": "packages/tokens",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    },
+    {
+      "project": "acme/platform/design-system",
+      "path": "packages/ui",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    },
+    {
+      "project": "acme/web/checkout",
+      "path": ".",
+      "configured": true,
+      "ciBlocking": false,
+      "errors": 3,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/web/frontend-monorepo",
+      "path": "apps/docs",
+      "configured": false,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/web/frontend-monorepo",
+      "path": "apps/web",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/web/frontend-monorepo",
+      "path": "packages/legacy-widgets",
+      "configured": false,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/web/frontend-monorepo",
+      "path": "packages/shared",
+      "configured": true,
+      "ciBlocking": false,
+      "errors": null,
+      "meetsSilver": false
+    },
+    {
+      "project": "acme/web/storefront",
+      "path": ".",
+      "configured": true,
+      "ciBlocking": true,
+      "errors": 0,
+      "meetsSilver": true
+    }
+  ],
+  "unread": [
+    "acme/data/ml-notebooks",
+    "acme/web/gift-cards"
+  ]
+}

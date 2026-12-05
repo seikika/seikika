@@ -1,0 +1,82 @@
+# A Seikika package (D89): JavaScript lint adoption, scored the same way in one repository and
+# across a fleet. ESLint (or Oxlint, or Biome) does the linting; lint-inventory reads how each
+# package.json directory is set up and what the linter last reported; this package decides what
+# that means. See packages/frontend-lint/README.md.
+apiVersion: seikika.com/package/v0
+name: frontend-lint
+version: 0.1.0
+description: >-
+  JavaScript lint adoption per front-end package: a supported linter and
+  config, blocking CI, measured results with no errors, the organization's
+  shared rules, a pre-commit hook and agent instructions. One standard for
+  the repository's own report and for the fleet report.
+parameters:
+  name:
+    type: string
+    default: frontend-lint
+    description: Names this standard's connector, scorecards and campaigns.
+  kind:
+    type: string
+    default: LintUnit
+    description: >-
+      Entity kind for a package.json directory (PascalCase; unique per
+      include).
+  projectKind:
+    type: string
+    default: LintProject
+    description: >-
+      Entity kind for a project or repository (PascalCase; unique per
+      include).
+  title:
+    type: string
+    default: Front-end lint adoption
+    description: The scorecard's heading.
+  owner:
+    type: string
+    default: group:frontend-platform
+    description: Who owns the standard.
+  root:
+    type: string
+    default: .
+    description: Where the inventory runs, relative to where `seikika report` runs.
+  command:
+    type: array
+    default: [lint-inventory, scan, ., --run]
+    description: >-
+      The inventory command (argv). In a repository, `lint-inventory scan .
+      --run` runs the installed ESLint too. Over a fleet mirror,
+      `lint-inventory scan <mirror> --fleet` reads the published CI results
+      instead. The inventory takes no policy: the parameters below are applied
+      by the scorecard.
+  orgConfig:
+    type: string
+    default: ""
+    description: >-
+      The organization's shared ESLint config package, for example
+      @acme/eslint-config. Empty: no shared config. With orgPlugin also empty,
+      `org-rules` checks only orgRules.
+  orgPlugin:
+    type: string
+    default: ""
+    description: The organization's ESLint plugin, for example @acme/eslint-plugin.
+  orgRules:
+    type: array
+    default: []
+    description: >-
+      Rule ids every front-end package must enforce (the `org-rules` rule).
+      Empty: the rule passes once the shared config or plugin is used.
+  linterPolicy:
+    type: string
+    default: prefer-eslint
+    description: >-
+      eslint-only: only ESLint counts. prefer-eslint: Oxlint and Biome count
+      as linted, but the organization's rules need ESLint or Oxlint's ESLint
+      plugin support, so Biome stops at silver without a waiver.
+      any-compatible: any of the three reaches every level.
+  minEslintMajor:
+    type: integer
+    default: 10
+    description: >-
+      The oldest ESLint major the organization supports. ESLint 9 introduced
+      flat config and reached end of life on 2026-08-06; 10 removed eslintrc.
+fragments: [fragments/*.yaml]

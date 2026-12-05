@@ -1,0 +1,34 @@
+# The Acme front-end platform team's portal: one lint standard, scored across every GitLab
+# project in the `acme` group. Run from the Seikika checkout root:
+#   seikika report examples/frontend-lint-fleet -o web --out /tmp/acme-lint
+# The fleet mirror under fleet/ stands in for `tools/mirror.py` against a real group.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: acme-frontend-lint
+  title: Acme front-end lint adoption
+  owner: group:frontend-platform
+  seikika: "0.2"
+include:
+  - package: ../../packages/frontend-lint
+    with:
+      owner: group:frontend-platform
+      command:
+        - node
+        - npm/lint-inventory/bin/lint-inventory.mjs
+        - scan
+        - examples/frontend-lint-fleet/fleet
+        - --fleet
+      orgConfig: "@acme/eslint-config"
+      orgPlugin: "@acme/eslint-plugin"
+      orgRules: ["@acme/no-deep-imports", "@acme/no-legacy-http"]
+      linterPolicy: prefer-eslint
+waivers:
+  - entity: unit:acme/mobile/companion-web:.
+    scorecard: frontend-lint
+    rule: org-rules
+    decision: docs/adr/0007-companion-web-biome.md
+    reason: >-
+      Biome cannot load @acme/eslint-plugin. The team plans to move to Oxlint,
+      which loads it through jsPlugins (ADR 0007).
+    expires: 2027-03-31
+tests: [standards.test.yaml]

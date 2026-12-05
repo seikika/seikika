@@ -1,0 +1,11 @@
+name: frontend-lint (policy any-compatible)
+assert:
+  - name: Biome reaches gold without the org plugin
+    expect: >-
+      score('frontend-lint', 'unit:t/biome:.').level == 'gold' &&
+      score('frontend-lint', 'unit:t/biome:.').rules['org-rules'] == 'pass'
+  - name: Oxlint and ESLint still need the org rules
+    expect: >-
+      score('frontend-lint', 'unit:t/oxlint:.').rules['org-rules'] == 'pass'
+      && score('frontend-lint', 'unit:t/rules-off:.').rules['org-rules'] ==
+      'fail'

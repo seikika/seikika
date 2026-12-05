@@ -1,0 +1,442 @@
+# lint-inventory runs through the box's NDJSON slot: it prints `lint-project` and `lint-unit`
+# records. The linter's own findings arrive inside them, read from ESLint's JSON (or SARIF, Oxlint
+# JSON, GitLab Code Quality), from a local run or from the CI artifact the project published.
+connectors:
+  - name: ${param:name}
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: ${param:name}
+      root: ${param:root}
+      jobs:
+        - name: ${param:name}
+          command: ${param:command}
+          parse: ndjson
+          kinds: [lint-unit, lint-project]
+          optional: true # lint-inventory not installed → the rules are unknown, not failing
+    records: [lint-unit, lint-project]
+    refresh: {lint-unit: [external_ids], lint-project: [external_ids]}
+    freshness: {lint-unit: 15m, lint-project: 15m}
+
+kinds:
+  - name: ${param:projectKind}
+    description: >-
+      A project or repository the ${param:name} standard inventoried,
+      including projects it could not read.
+    identityFrom: ["connector:${param:name}"]
+    fields:
+      title: {type: string, description: Project path including its namespace.}
+      namespace: {type: string, description: The group or organization path.}
+      revision:
+        type: string
+        description: Default-branch commit the inventory read.
+      webUrl: {type: string, description: Where to open the project.}
+      status:
+        type: string
+        description: >-
+          mirrored, empty or error (from the fleet mirror; `mirrored` for a
+          checkout).
+      error: {type: string, description: Why the project could not be read.}
+      units: {type: integer, description: package.json directories found.}
+      frontendUnits:
+        type: integer
+        description: Of those, front-end packages.
+      evidence:
+        type: list
+        items: string
+        description: The measured-result sources read, and any that failed.
+    sources: {default: ["connector:${param:name}"]}
+    map:
+    - from: ${param:name}/lint-project
+      id: "'project:' + string(record.id)"
+      set: >-
+        {'title': record.path, 'namespace': record.namespace, 'revision':
+        record.revision, 'webUrl': record.webUrl, 'status': record.status,
+        'error': record.error, 'units': record.units, 'frontendUnits':
+        record.frontendUnits, 'evidence': record.evidence}
+
+  - name: ${param:kind}
+    description: >-
+      A package.json directory: the unit a linter config, a lint script and a
+      CI job apply to.
+    identityFrom: ["connector:${param:name}"]
+    relations: {project: {to: "${param:projectKind}"}}
+    fields:
+      title: {type: string, description: Project path and directory.}
+      project: {type: string, description: Project path.}
+      namespace: {type: string, description: The group that owns the project.}
+      path: {type: string, description: Directory within the project.}
+      packageName: {type: string, description: The package.json name.}
+      frontend:
+        type: boolean
+        description: Depends on a browser framework or bundler.
+      frontendSignals:
+        type: list
+        items: string
+        description: The dependencies that made it front-end.
+      engine: {type: string, description: "eslint, oxlint, biome or none."}
+      linterInstalled:
+        type: boolean
+        description: The engine is a dependency here or at a workspace root.
+      linterMajor:
+        type: integer
+        description: Lowest major version the declared range admits.
+      config:
+        type: string
+        description: The config file that applies, relative to the project.
+      configFormat:
+        type: string
+        description: eslint-flat, eslintrc, oxlint, biome or none.
+      configured:
+        type: boolean
+        description: A config file applies to this directory.
+      configImports:
+        type: list
+        items: string
+        description: Packages the config imports or extends.
+      rulesOn:
+        type: list
+        items: string
+        description: Rules the config sets to warn or error.
+      rulesOff:
+        type: list
+        items: string
+        description: Rules the config turns off (anywhere in it).
+      lintScript:
+        type: string
+        description: The package script that runs the linter.
+      ci:
+        type: list
+        items: string
+        description: CI systems with a definition in the project.
+      ciLints:
+        type: boolean
+        description: A CI definition runs the linter over this directory.
+      ciBlocking:
+        type: boolean
+        description: That CI job fails the pipeline when the linter fails.
+      ciEvidence:
+        type: list
+        items: string
+        description: The CI lines that run it.
+      hook:
+        type: string
+        description: "Pre-commit hook manager: husky, lefthook, pre-commit or none."
+      hookLints:
+        type: boolean
+        description: The pre-commit hook runs the linter.
+      agentDocs:
+        type: list
+        items: string
+        description: Agent instruction files in the project.
+      agentDocsNameLint:
+        type: boolean
+        description: An agent instruction file names the lint command.
+      bulkSuppressed:
+        type: integer
+        description: Violations held in eslint-suppressions.json.
+      bulkRules:
+        type: list
+        items: string
+        description: Bulk-suppressed counts per rule.
+      measuredBy:
+        type: string
+        description: >-
+          Where the result came from: ci (the default-branch pipeline's artifact),
+          central (the organization's scan), local (a run in this checkout), or
+          none.
+      measuredTool: {type: string, description: The report format read.}
+      measuredFile: {type: string, description: The report file or run.}
+      measuredCommand:
+        type: string
+        description: The command that reproduces a local run.
+      measuredCurrent:
+        type: boolean
+        description: The result is for the revision inventoried.
+      measuredFiles:
+        type: integer
+        description: Files the linter reported for this directory.
+      measureError:
+        type: string
+        description: Why a scan could not produce a result.
+      errors:
+        type: integer
+        description: Error-severity findings, not suppressed.
+      warnings:
+        type: integer
+        description: Warning-severity findings, not suppressed.
+      inlineSuppressed:
+        type: integer
+        description: Findings hidden by eslint-disable comments.
+      topRules:
+        type: list
+        items: string
+        description: Unsuppressed findings per rule, most first.
+    sources: {default: ["connector:${param:name}"]}
+    map:
+    - from: ${param:name}/lint-unit
+      id: "'unit:' + record.project + ':' + record.path"
+      set: >-
+        {'title': record.path == '.' ? record.project : record.project + '/' +
+        record.path, 'project': record.project, 'namespace': record.namespace,
+        'path': record.path, 'packageName': record.name, 'frontend':
+        record.frontend, 'frontendSignals': record.frontendSignals, 'engine':
+        record.engine, 'linterInstalled': record.linterInstalled, 'linterMajor':
+        record.linterMajor, 'config': record.config, 'configFormat':
+        record.configFormat, 'configured': record.configured, 'configImports':
+        record.configImports, 'rulesOn': record.rulesOn, 'rulesOff':
+        record.rulesOff, 'lintScript': record.lintScript, 'ci': record.ci,
+        'ciLints': record.ciLints, 'ciBlocking': record.ciBlocking,
+        'ciEvidence': record.ciEvidence, 'hook': record.hook, 'hookLints':
+        record.hookLints, 'agentDocs': record.agentDocs, 'agentDocsNameLint':
+        record.agentDocsNameLint, 'bulkSuppressed': record.bulkSuppressed,
+        'bulkRules': record.bulkRules, 'measuredBy': record.measuredBy,
+        'measuredTool': record.measuredTool, 'measuredFile':
+        record.measuredFile, 'measuredCommand': record.measuredCommand,
+        'measuredCurrent': record.measuredCurrent, 'measuredFiles':
+        record.measuredFiles, 'measureError': record.measureError, 'errors':
+        record.errors, 'warnings': record.warnings, 'inlineSuppressed':
+        record.inlineSuppressed, 'topRules': record.topRules}
+      relations: {project: "['project:' + string(record.projectId)]"}
+
+tracks:
+  - name: ${param:name}
+    title: ${param:title}
+    owner: ${param:owner}
+    description: >-
+      Every front-end package linted with a supported linter, in blocking CI,
+      with measured results and the organization's shared rules.
+
+scorecards:
+  - name: ${param:name}-inventory
+    title: "${param:title}: inventory"
+    kind: ${param:projectKind}
+    owner: ${param:owner}
+    track: ${param:name}
+    description: >-
+      Could the standard read this project? A project it could not read stays
+      in the denominator as unknown rather than disappearing.
+    rationale: >-
+      A fleet report that drops unreadable projects looks better as access
+      gets worse. Keeping them visible makes the coverage gap the operator's
+      work.
+    levels: [read]
+    facets: {summary: public, details: public}
+    rules:
+    - name: inventoried
+      level: read
+      check: "entity.status == 'mirrored' ? true : null"
+      evidence: >-
+        entity.status == 'mirrored' ? [] : [entity.status + ': ' +
+        (has(entity.error) ? entity.error : 'no detail')]
+      fix: >-
+        Check the reading credential's access to the project's default branch,
+        or confirm the project is empty, and run the inventory again.
+      rationale: An unread project has unknown adoption, not zero adoption.
+
+  - name: ${param:name}
+    title: ${param:title}
+    kind: ${param:kind}
+    owner: ${param:owner}
+    track: ${param:name}
+    appliesTo: entity.frontend
+    description: >-
+      Bronze: a supported linter with a config. Silver: it blocks CI, and a
+      measured result for the current revision has no errors. Gold: the
+      organization's shared rules, a pre-commit hook, agent instructions that
+      name the lint command, and no bulk suppressions left.
+    rationale: >-
+      Installing a linter is not adoption. A config proves intent, a blocking
+      CI job proves enforcement, and a measured result proves the code meets
+      it. The shared rules carry what the organization learned about its own
+      component and standard libraries; hooks and agent instructions move the
+      check to before a change is proposed.
+    links:
+    - title: ESLint configuration files
+      url: https://eslint.org/docs/latest/use/configure/configuration-files
+    - title: ESLint bulk suppressions
+      url: https://eslint.org/docs/latest/use/suppressions
+    - title: Oxlint JS plugins
+      url: https://oxc.rs/docs/guide/usage/linter/js-plugins
+    levels: [bronze, silver, gold]
+    ratchet: {newEntitiesAtLeast: bronze}
+    facets: {summary: public, details: public}
+    rules:
+    - name: linter-configured
+      level: bronze
+      check: entity.linterInstalled && entity.configured
+      dataFrom: ${param:name}
+      evidence: >-
+        [entity.linterInstalled ? 'installed: ' + entity.engine : 'no linter in
+        package.json', entity.configured ? 'config: ' + entity.config : 'no
+        config file applies to ' + entity.path]
+      fix: >-
+        Add the linter and a config: `npm install -D eslint ${param:orgConfig}`,
+        then an eslint.config.js that spreads the shared config. An installed
+        linter without a config checks nothing.
+      rationale: >-
+        A dependency with no config is a failed adoption: the linter never runs
+        with the team's rules.
+    - name: approved-engine
+      level: bronze
+      check: >-
+        '${param:linterPolicy}' == 'eslint-only' ? entity.engine == 'eslint' :
+        entity.engine in ['eslint', 'oxlint', 'biome']
+      dataFrom: ${param:name}
+      evidence: "['engine: ' + entity.engine + ' (policy ${param:linterPolicy})']"
+      fix: >-
+        Use ESLint. Oxlint can run the organization's ESLint plugins through
+        jsPlugins; `npx @oxlint/migrate` converts a flat config.
+      rationale: >-
+        The organization supports the linters it can configure, measure and help
+        with.
+    - name: supported-version
+      level: bronze
+      check: >-
+        entity.engine != 'eslint' || !entity.configured || (entity.configFormat
+        == 'eslint-flat' && has(entity.linterMajor) && entity.linterMajor >=
+        ${param:minEslintMajor})
+      dataFrom: ${param:name}
+      evidence: >-
+        [has(entity.linterMajor) ? 'eslint ' + string(entity.linterMajor) + ', '
+        + entity.configFormat + ' config' : 'the ESLint version cannot be read
+        from package.json']
+      fix: >-
+        Move to flat config with `npx @eslint/migrate-config .eslintrc.json`,
+        then upgrade ESLint. ESLint 10 no longer reads .eslintrc files. Give
+        eslint a semver range in package.json, so the version can be checked
+        without installing.
+      rationale: >-
+        An eslintrc config on an unsupported ESLint cannot take the shared
+        config or current plugins, and the central scan cannot run it.
+    - name: blocks-ci
+      level: silver
+      check: entity.ciLints && entity.ciBlocking == true
+      dataFrom: ${param:name}
+      evidence: >-
+        entity.ciLints ? entity.ciEvidence.map(e, e + (entity.ciBlocking ? '' :
+        ' (allowed to fail)')) : ['no CI definition runs the linter over ' +
+        entity.path]
+      fix: >-
+        Include the shared lint job in CI and let it fail the pipeline. Remove
+        allow_failure once the errors are fixed or bulk-suppressed.
+      rationale: >-
+        A lint job that may fail is a report nobody reads; a blocking one stops
+        new problems at merge.
+    - name: measured
+      level: silver
+      check: entity.measuredBy != 'none'
+      dataFrom: ${param:name}
+      evidence: >-
+        entity.measuredBy == 'none' ? [has(entity.measureError) &&
+        entity.measureError != null ? entity.measureError : 'no linter result
+        covers ' + entity.path] : ['result from ' + entity.measuredBy + ': ' +
+        entity.measuredFile]
+      fix: >-
+        Publish the linter's report from the default-branch pipeline: include
+        the shared lint job, which keeps eslint-report.json as an artifact. In a
+        checkout, `lint-inventory scan . --run` measures it locally.
+      rationale: >-
+        A level that needs a clean result must see one. Without this rule a
+        package that never ran its linter would reach silver on configuration
+        alone, because rules with no data do not block a level.
+    - name: measured-clean
+      level: silver
+      check: "entity.measuredBy == 'none' ? null : entity.errors == 0"
+      evidence: >-
+        entity.measuredBy == 'none' ? [has(entity.measureError) ?
+        entity.measureError : 'no linter result for this directory'] :
+        [string(entity.errors) + (entity.errors == 1 ? ' error' : ' errors') + '
+        in ' + string(entity.measuredFiles) + (entity.measuredFiles == 1 ? '
+        file' : ' files') + ' (' + entity.measuredBy + ')'] + entity.topRules
+      measure: "entity.measuredBy == 'none' ? 0 : entity.errors"
+      fix: >-
+        Fix the listed errors, or bulk-suppress existing ones with `eslint
+        --suppress-rule <rule>` so new ones still fail. Publish
+        eslint-report.json from CI so the result is measured.
+      rationale: >-
+        Configuration says what should happen; the linter's own report says what
+        did. Without a result this rule is unknown and `measured` fails.
+    - name: measured-current
+      level: silver
+      check: "entity.measuredBy == 'none' ? null : entity.measuredCurrent"
+      evidence: "['result from ' + entity.measuredBy + ' (' + entity.measuredFile + ')']"
+      fix: >-
+        Run the lint job on the default branch's latest commit, so its artifact
+        describes the code that is there now.
+      rationale: A result for an older commit can hide errors added since.
+    - name: org-rules
+      level: gold
+      check: >-
+        ('${param:linterPolicy}' == 'any-compatible' && entity.engine ==
+        'biome') || (((('${param:orgConfig}' == '' && '${param:orgPlugin}' ==
+        '') || ('${param:orgConfig}' != '' && '${param:orgConfig}' in
+        entity.configImports)) || ('${param:orgPlugin}' != '' &&
+        '${param:orgPlugin}' in entity.configImports)) &&
+        ${param:orgRules}.all(r, !(r in entity.rulesOff) &&
+        ('${param:orgConfig}' in entity.configImports || r in entity.rulesOn)))
+      dataFrom: ${param:name}
+      evidence: >-
+        (entity.configImports.size() == 0 ? ['the config imports nothing'] :
+        entity.configImports.map(i, 'config imports ' + i)) +
+        ${param:orgRules}.filter(r, r in entity.rulesOff).map(r, r + ' is turned
+        off')
+      fix: >-
+        Spread ${param:orgConfig} in eslint.config.js, or with Oxlint load
+        ${param:orgPlugin} through jsPlugins and enable its rules. Biome cannot
+        run ESLint plugins: ask the platform team for a waiver.
+      rationale: >-
+        The shared rules encode how the organization's own component and
+        standard libraries must be used; generic rule sets cannot know them.
+    - name: guarded-before-commit
+      level: gold
+      check: entity.hookLints
+      dataFrom: ${param:name}
+      evidence: >-
+        [entity.hook == 'none' ? 'no pre-commit hook' : entity.hook + ' hook
+        does not run the linter']
+      fix: >-
+        Add a pre-commit hook that lints staged files: husky with lint-staged,
+        or lefthook with `eslint --fix {staged_files}`.
+      rationale: The cheapest place to fix a finding is before the commit exists.
+    - name: agents-know-the-command
+      level: gold
+      check: entity.agentDocsNameLint
+      dataFrom: ${param:name}
+      evidence: >-
+        entity.agentDocs.size() == 0 ? ['no AGENTS.md or CLAUDE.md'] :
+        entity.agentDocs.map(d, d + ' does not name the lint command')
+      fix: >-
+        Add the lint command to AGENTS.md (or CLAUDE.md): "Run `npm run lint`
+        before handing off a change."
+      rationale: >-
+        Coding agents follow the checks their instructions name; an unnamed
+        check is found by CI after the agent has finished.
+    - name: suppressions-paid-down
+      level: gold
+      check: entity.bulkSuppressed == 0
+      dataFrom: ${param:name}
+      measure: entity.bulkSuppressed
+      evidence: entity.bulkRules
+      fix: >-
+        Fix the suppressed violations, then run `eslint --prune-suppressions` to
+        shrink eslint-suppressions.json.
+      rationale: >-
+        Bulk suppressions let a rule turn on without a big-bang fix. They are
+        debt the campaign pays down, and the ratchet stops them growing.
+
+campaigns:
+  - name: ${param:name}-adoption
+    title: "${param:title}: every front-end package at silver"
+    owner: ${param:owner}
+    track: ${param:name}
+    description: >-
+      A supported linter, blocking CI and a measured, error-free result in
+      every front-end package.
+    includes: [{scorecard: '${param:name}', atLeast: silver}]
+  - name: ${param:name}-org-rules
+    title: "${param:title}: the shared rules everywhere"
+    owner: ${param:owner}
+    track: ${param:name}
+    description: Every front-end package enforces the organization's shared rules.
+    includes: [{scorecard: '${param:name}', rules: [org-rules]}]

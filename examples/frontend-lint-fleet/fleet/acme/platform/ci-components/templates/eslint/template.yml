@@ -1,0 +1,46 @@
+# The front-end platform team's ESLint job, as a GitLab CI/CD component.
+#
+#   include:
+#     - component: gitlab.acme.example/acme/platform/ci-components/eslint@3.2.0
+#
+# It runs the project's own ESLint with the project's own config and publishes ESLint's built-in
+# JSON output as `eslint-report.json`. The organization's lint report reads that file from the
+# latest default-branch pipeline: keep the name and format stable. With `code_quality: true`
+# (the project needs eslint-formatter-gitlab as a devDependency) a second, cached pass writes a
+# Code Quality report for the merge request widget.
+spec:
+  inputs:
+    stage:
+      default: test
+    image:
+      default: node:24
+    working_directory:
+      default: .
+      description: Directory holding the ESLint config, relative to the project root.
+    install:
+      default: corepack enable && pnpm install --frozen-lockfile
+    allow_failure:
+      type: boolean
+      default: false
+    code_quality:
+      type: boolean
+      default: false
+---
+eslint:
+  stage: $[[ inputs.stage ]]
+  image: $[[ inputs.image ]]
+  allow_failure: $[[ inputs.allow_failure ]]
+  script:
+    - $[[ inputs.install ]]
+    - cd "$[[ inputs.working_directory ]]"
+    - npx eslint . --cache --format json --output-file "$CI_PROJECT_DIR/eslint-report.json" || status=$?
+    - |
+      if [ "$[[ inputs.code_quality ]]" = true ]; then
+        ESLINT_CODE_QUALITY_REPORT="$CI_PROJECT_DIR/gl-code-quality.json" npx eslint . --cache --format gitlab || true
+      fi
+    - exit "${status:-0}"
+  artifacts:
+    when: always
+    paths: [eslint-report.json]
+    reports:
+      codequality: gl-code-quality.json
