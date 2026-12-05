@@ -77,3 +77,33 @@ records:
     scope:
     - crates/seikika-model/schema/connector-messages.schema.json
     - crates/seikika-connect-core/src/hub.rs
+  - id: actions-run-once
+    name: a_lost_session_fails_a_run_rather_than_deliver_it_twice
+    decision: D01M93WWPNRQ4ZACJ7HX61CPY54
+    decisionDoc: docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md
+    statement: >-
+      A run command is delivered once: after a lost session it fails with its
+      effect unknown unless the action is annotated idempotent.
+    basis: measured
+    check: crates/seikika-connect-core/tests/probes/actions.rs
+    scope: [crates/seikika-connect-core/src/hub.rs]
+  - id: actions-run-what-was-confirmed
+    name: a_run_carries_the_plan_and_fails_on_effects_nobody_confirmed
+    decision: D01M93WWPNRQ4ZACJ7HX61CPY54
+    decisionDoc: docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md
+    statement: >-
+      A run carries the previewed plan back to the tool, and a run that
+      reports an effect nobody confirmed fails.
+    basis: measured
+    check: crates/seikika-exec/src/executor/connector.rs
+    scope: [crates/seikika-exec/src/executor/connector.rs]
+  - id: executor-v1-stays-deleted
+    name: a removed in-image executor names its replacement
+    decision: D01M93WWPNRQ4ZACJ7HX61CPY54
+    decisionDoc: docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md
+    statement: >-
+      A manifest that names the removed in-image or http executor fails
+      validation with a message naming `executor: {type: connector}`.
+    basis: measured
+    check: crates/seikika-model/tests/cases.json
+    scope: [crates/seikika-model/schema/manifest.schema.json]

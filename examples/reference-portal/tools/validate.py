@@ -4,7 +4,7 @@ JSON Schemas in the repo-root schema/ directory.
 
 - seikika.yaml against crates/seikika-model/schema/manifest.schema.json
 - every fixture line against crates/seikika-model/schema/connector-messages.schema.json
-- every protocol transcript message against the connector or executor message schema
+- every protocol transcript message against the connector message schema (actions included)
 - cross-references: map rules name declared connectors/records, scorecards and actions name declared
   kinds, precedence lists only name sources that some map rule (or native) provides
 Requires: pyyaml, jsonschema.
@@ -42,7 +42,6 @@ for _k in manifest.get("kinds", []):
 check(schema("manifest.schema.json"), manifest, "seikika.yaml")
 
 conn = schema("connector-messages.schema.json")
-exe = schema("executor-messages.schema.json")
 n = 0
 for path in sorted(glob.glob(os.path.join(ROOT, "fixtures", "*.ndjson"))):
     for i, line in enumerate(open(path), 1):
@@ -52,12 +51,12 @@ for path in sorted(glob.glob(os.path.join(ROOT, "protocol", "*.ndjson"))):
     for i, line in enumerate(open(path), 1):
         if line.strip():
             env = json.loads(line)
-            check(exe if "executor" in env["dir"] else conn, env["msg"], f"{os.path.relpath(path, ROOT)}:{i}"); n += 1
-            if "executor" in env["dir"] and env["msg"].get("type") == "accepted":
+            check(conn, env["msg"], f"{os.path.relpath(path, ROOT)}:{i}"); n += 1
+            if env["msg"].get("command") == "run":
                 # A valid transcript alone cannot reveal a dropped required field.
                 without_id = {key: value for key, value in env["msg"].items() if key != "run_id"}
-                if exe.is_valid(without_id):
-                    errors.append(f"{os.path.relpath(path, ROOT)}:{i}: accepted reply validates without run_id")
+                if conn.is_valid(without_id):
+                    errors.append(f"{os.path.relpath(path, ROOT)}:{i}: run command validates without run_id")
 
 # Cross-references the schema can't express.
 connectors = {c["name"]: set(c["records"]) for c in manifest.get("connectors", [])}

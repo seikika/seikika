@@ -227,6 +227,8 @@ mod tests {
             related: Map::new(),
             grant: None,
             cwd: std::env::temp_dir(),
+            plan: None,
+            idempotent: false,
         }
     }
 

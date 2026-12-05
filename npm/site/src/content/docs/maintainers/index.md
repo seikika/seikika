@@ -57,7 +57,7 @@ Use a Seikika source build with `skills check` and the workspace connector. From
 
 ```sh
 seikika skills check .seikika/edit-package/recipe.json package-json:npm/site/package.json
-seikika skills check .seikika/edit-schema/recipe.json json-schema:crates/seikika-model/schema/executor-messages.schema.json
+seikika skills check .seikika/edit-schema/recipe.json json-schema:crates/seikika-model/schema/connector-messages.schema.json
 ```
 
-On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For an executor schema, run the reference validator against both a permitted reply and a reply missing its required run ID. Record what the consumer accepted and rejected. Each recipe names the owner guide and manual review steps.
+On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For a protocol schema, run the reference validator against both a permitted message and one missing a required field, such as a `run` command without its `run_id`. Record what the consumer accepted and rejected. Each recipe names the owner guide and manual review steps.

@@ -87,7 +87,7 @@ Shared vocabulary across the design documents. Keep entries short and link to th
 | **Charter goals (G1–G3)** | Simple single-container deployment, agent SDLC (in four layers, D63, D87), replaceable components | [decisions.md](./decisions/README.md) D33–D35 |
 | **Snapshot / snapshot id** | A consistent (`REPEATABLE READ`) read of Postgres inputs from which all derived state is recomputed; its id is the consistency token | [decisions.md](./decisions/README.md) D37 |
 | **Full recompute** | The v1 derived-state engine: recompute every derived value from a snapshot on change, behind the `DerivedState` contract | [technology-critique.md](./technology-critique.md) §7.1 |
-| **Replaceable contract** | A Seikika-owned trait, protocol or mount contract with conformance tests, behind which a default technology sits (`DerivedState`, `Authorizer`, UI extension contract, executor protocol) | [plan.md](./plan.md) §3 |
+| **Replaceable contract** | A Seikika-owned trait, protocol or mount contract with conformance tests, behind which a default technology sits (`DerivedState`, `Authorizer`, UI extension contract, connector protocol) | [plan.md](./plan.md) §3 |
 | **UI extension contract** | How operator UI bundles (any framework; React by default) are built into the image and mounted | [decisions.md](./decisions/README.md) D40 |
 | **In-image executor** | Action code packaged into the Seikika image and run as a child process over stdio | [decisions.md](./decisions/README.md) D40 |
 | **Sprawl budget** | The cap on implementation languages, required services and author-facing languages in v1 | [decisions.md](./decisions/README.md) D45 |

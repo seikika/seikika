@@ -165,7 +165,7 @@ new seikika.PlanGates("default", {
 ## 7. Build, deploy, verify, roll back
 
 - `seikika build`:
-  - Produces one OCI image with the canonical `manifest.json`, UI bundles, in-image executors and connectors, and the generated OpenAPI (D33, D53).
+  - Produces one OCI image with the canonical `manifest.json`, UI bundles, in-image connectors (which also carry out actions, D01M93WWPNRQ4ZACJ7HX61CPY54), and the generated OpenAPI (D33, D53).
   - Adds an SBOM, a **build provenance attestation** (`actions/attest-build-provenance`) and a
     cosign/sigstore signature.
 - **Deploy** uses the customer's tooling (Helm, Argo CD, Terraform, ECS…). Seikika provides the chart

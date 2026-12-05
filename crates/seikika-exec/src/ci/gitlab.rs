@@ -241,6 +241,8 @@ mod tests {
             related: Map::new(),
             grant: Some("g".into()),
             cwd: std::env::temp_dir(),
+            plan: None,
+            idempotent: false,
         }
     }
 

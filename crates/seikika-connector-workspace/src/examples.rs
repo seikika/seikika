@@ -165,16 +165,13 @@ See [a referenced file][ref].
     }
 
     #[test]
-    fn the_reference_portal_names_its_checks_and_the_executor_spec_does_not() {
+    fn the_reference_portal_names_its_checks_and_the_actions_spec_does_not() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let portal = analyse(&root, "examples/reference-portal/README.md");
         assert_eq!(portal["missingFiles"], json!([]));
         assert!(portal["commandLines"].as_i64().unwrap() >= 1);
         assert_eq!(portal["citesDesign"], true);
-        let spec = analyse(
-            &root,
-            "examples/reference-portal/executors/github-apps/README.md",
-        );
+        let spec = analyse(&root, "examples/reference-portal/actions/README.md");
         assert_eq!(spec["missingFiles"], json!([]));
         assert_eq!(spec["commandLines"], 0);
     }

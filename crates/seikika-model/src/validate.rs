@@ -1600,14 +1600,14 @@ impl Checker {
                     ),
                 );
             }
-            if let Some(p) = a.executor.get("package").and_then(Value::as_str)
-                && crate::artifacts::parse(p).is_none()
+            if let Some(c) = a.executor.get("connector").and_then(Value::as_str)
+                && !m.connectors.iter().any(|x| x.name == c)
             {
                 self.push(
                     "action.executor",
-                    format!("/actions/{ai}/executor/package"),
+                    format!("/actions/{ai}/executor/connector"),
                     format!(
-                        "action {}: package {p} is not github:owner/repo[/app]@version, a release seikika install can pin",
+                        "action {}: connector {c} is not declared under connectors:",
                         a.name
                     ),
                 );

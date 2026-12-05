@@ -93,6 +93,29 @@ impl Hub {
         }
     }
 
+    /// Stops command `id`; see [`HubCore::cancel`]. Returns whether a `cancel` will go out.
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn cancel(&self, id: &str, reason: &str) -> bool {
+        let sent = self.with(|h| h.cancel(id, reason, now_ms()));
+        self.notify.notify_waiters();
+        sent
+    }
+
+    /// Sends `connector` a cancel for `target`, a command this hub no longer holds, such as a
+    /// tracked run from before a restart. Returns whether `connector` is registered to get it.
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn cancel_unknown(&self, connector: &str, target: &str, reason: &str) -> bool {
+        let sent = self.with(|h| h.cancel_unknown(connector, target, reason));
+        self.notify.notify_waiters();
+        sent
+    }
+
     /// Track dispatched work for the lifetime of one supervised stdio process.
     pub fn begin_session(&self, connector: &str) {
         self.with(|h| h.begin_session(connector));
@@ -161,6 +184,15 @@ impl Hub {
     /// Records invalid messages that answer a known command; see [`HubCore::quarantine`].
     pub fn quarantine(&self, connector: &str, q: &Quarantined) {
         self.with(|h| h.quarantine(connector, q));
+    }
+
+    /// See [`HubCore::hold_back_preview_results`].
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn hold_back_preview_results(&self, connector: &str, msgs: Vec<Value>) -> Vec<Value> {
+        self.with(|h| h.hold_back_preview_results(connector, msgs))
     }
 
     /// Applies control messages from a connector batch committed as input `version`.

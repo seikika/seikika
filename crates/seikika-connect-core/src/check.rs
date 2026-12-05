@@ -64,6 +64,7 @@ pub const CAPABILITIES: &[&str] = &[
     "max_concurrency",
     "rate_limit",
     "durations",
+    "actions",
 ];
 
 /// Field names the protocol uses anywhere, for "did you mean" hints.
@@ -110,6 +111,28 @@ const FIELDS: &[&str] = &[
     "done",
     "total",
     "unit",
+    "actions",
+    "preview",
+    "cancel",
+    "action",
+    "action_version",
+    "entity",
+    "inputs",
+    "identity",
+    "mode",
+    "principal",
+    "related",
+    "run_id",
+    "confirmed_effects",
+    "plan",
+    "external",
+    "effects",
+    "warnings",
+    "blockers",
+    "outputs",
+    "tracks",
+    "resource",
+    "operation",
 ];
 
 fn branches() -> &'static HashMap<&'static str, Validator> {

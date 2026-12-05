@@ -67,7 +67,8 @@ derived state by full recompute, and action runs recorded in Postgres while exec
    (v1 scope per D41):
    - a YAML/JSON manifest, optionally produced by a TypeScript typed builder, for configuration
    - CEL for predicates and mappings
-   - any language for connectors and executors, including in-image executors over stdio (D40)
+   - any language for connectors, which also carry out actions, including in-image connectors over
+     stdio (D40, D01M93WWPNRQ4ZACJ7HX61CPY54)
    - custom UIs through a framework-agnostic UI extension contract, with Vue on the
      `@seikika/ui` design system as the default kit ([frontend.md](./design/frontend.md))
    - deferred: Python SDK, Pulumi-style language hosts, WASM functions
@@ -136,7 +137,7 @@ acme-portal/
 ├── authz/model.fga           # OpenFGA model + *.fga.yaml tests (run over derived tuples)
 ├── fixtures/                 # connector-record fixtures (NDJSON) + native values
 ├── tests/*.test.yaml         # CEL expectations over entities, scores, options
-├── connectors/, executors/   # optional custom connectors and in-image executors (any language)
+├── connectors/               # optional custom connectors, which can also carry out actions (any language)
 ├── ui/<bundle>/              # optional operator UI bundles (Astro and Vue by default)
 ├── Dockerfile                # FROM the Seikika base image; one image (G1)
 ├── .github/workflows/        # validate → test → plan on PRs; build → deploy → verify on main (G2)
@@ -413,7 +414,7 @@ campaign("tier1-oncall", track = "reliability",
 > In-image executors (child processes over stdio) are the default for rich actions; `wasm` is deferred.
 
 - **Executors:** built-in executors are listed below. All *side effects run outside the server
-  process* (in-image executors are separate child processes).
+  process* (in-image connectors, which carry out `connector` actions, are separate child processes).
   - `webhook` (HMAC-signed)
   - `github_workflow` (workflow_dispatch) and `gitlab_pipeline`
   - `argo_workflow` and `k8s_job`
@@ -767,12 +768,12 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
 ### 6.2 Deploy, upgrade, recover
 
 - **Artifact:** `seikika build` produces an OCI image: `FROM ghcr.io/seikika/seikika:<pinned>` plus
-  the canonical `manifest.json`, UI bundles, in-image executors and connectors, and the generated OpenAPI. Config is immutable
+  the canonical `manifest.json`, UI bundles, in-image connectors, and the generated OpenAPI. Config is immutable
   per image, and rollback = deploy the previous image.
 - **Reference target: Google Cloud Run + Cloud SQL for Postgres** (G1, D33). Other targets: docker-compose,
   a Helm chart, Terraform modules for ECS and Fly. Anything that runs one container works.
   - **One image contains everything:** the server, OpenFGA (Q11), the default UI and the operator's UI
-    bundles, and the operator's in-image executors (D40).
+    bundles, and the operator's in-image connectors, which also carry out actions (D40, D01M93WWPNRQ4ZACJ7HX61CPY54).
   - **Cloud Run settings:** background recompute, connector control and the run reconcile loop need
     **instance-based billing** (formerly "CPU always allocated") and **≥ 1 minimum instance**.
     Autoscaling can still stop an instance: its action runs are reconciled by the next lease holder,
@@ -1002,7 +1003,8 @@ real organisation.
 - **ADRs** (recorded in `docs/adr/`): manifest + JSON Schema + TS builder; CEL for predicates and
   mappings; derived state by full recompute behind `DerivedState`; OpenFGA in the container behind
   `Authorizer`; run records under a lease, with long work in executors (D01M938EYJJEDCA61SXAB3YS1F7, which replaced
-  DBOS-model workflows behind `Durable`); the UI extension contract; in-image executors;
+  DBOS-model workflows behind `Durable`); the UI extension contract; actions as connector commands
+  (D01M93WWPNRQ4ZACJ7HX61CPY54, which replaced in-image executors);
   information flow and declassification; CODEOWNERS authority; proxy/OIDC authentication + revocation
   SLO; the sprawl budget; licence (recommend **Apache-2.0**).
 - **Spikes, each with numbers:**
@@ -1184,7 +1186,7 @@ The full, chronological log is in [decisions.md](./decisions/README.md). This se
 
 **Decided (2026-11-20):** charter goals G1 simple deployment, G2 agent SDLC (in three layers since D63, four since D87), G3 replaceable components;
 the minimal architecture as the v1 baseline: full recompute, OpenFGA inside the container, in-process
-DBOS-model workflows (superseded on 2026-12-05, below), UI extension contract with Astro and Vue as the maintained stack, in-image executors, manifest + TS
+DBOS-model workflows (superseded on 2026-12-05, below), UI extension contract with Astro and Vue as the maintained stack, in-image executors (replaced on 2026-12-05 by a connector's actions, D01M93WWPNRQ4ZACJ7HX61CPY54), manifest + TS
 builder, GraphQL deferred, sprawl budget (D33–D47). These supersede the 2026-11-19 lines above where they
 conflict (DBSP, embedded c-archive, Python SDK, GraphQL).
 

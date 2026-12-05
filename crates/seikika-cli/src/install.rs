@@ -1,12 +1,12 @@
 //! `seikika install` and `seikika doctor` (D90): released executable connectors and the upstream
 //! tools a portal needs, without building anything.
 //!
-//! `install` downloads every `github:owner/repo[/app]@version` connector and in-image executor
-//! package for this platform, checks
-//! the archive's SHA-256 against `seikika.lock` (recording it from the release's published `.sha256`
-//! the first time, unless `--frozen`), and unpacks the binary into the cache. `doctor` reports
-//! whether each connector and executor package resolves and each declared tool prints its pinned version; `--mise` prints
-//! the `[tools]` section that installs them.
+//! `install` downloads every `github:owner/repo[/app]@version` connector for this platform, checks
+//! the archive's SHA-256 against `seikika.lock` (recording it from the release's published
+//! `.sha256` the first time, unless `--frozen`), and unpacks the binary into the cache. A connector
+//! also carries out the actions it lists, so there is no separate action package. `doctor` reports
+//! whether each connector resolves and each declared tool prints its pinned version; `--mise`
+//! prints the `[tools]` section that installs them.
 
 use seikika_api::artifacts::{self, Spec};
 use serde_json::{Value, json};
@@ -251,8 +251,7 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
             c.package.as_str(),
         )
     });
-    let executors = executor_packages(&m).map(|(a, p)| ("executors", "action", a, p));
-    for (section, what, name, package) in connectors.chain(executors) {
+    for (section, what, name, package) in connectors {
         let Some(spec) = artifacts::parse(package) else {
             continue;
         };
@@ -281,13 +280,6 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         println!("pinned in {}", root.join(LOCK).display());
     }
     ExitCode::SUCCESS
-}
-
-/// `(action, package)` for each action whose executor runs a released binary.
-fn executor_packages(m: &seikika_model::Manifest) -> impl Iterator<Item = (&str, &str)> {
-    m.actions
-        .iter()
-        .filter_map(|a| Some((a.name.as_str(), a.executor["package"].as_str()?)))
 }
 
 /// The version line a tool prints for its version arguments, if it runs (see `version_line`).
@@ -448,15 +440,6 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
         );
     }
     problems += doctor_confinement(&m);
-    for (action, package) in executor_packages(&m) {
-        let found = artifacts::parse(package).is_some_and(|s| s.installed().is_file());
-        if found {
-            println!("ok      executor {package} (action {action})");
-        } else {
-            problems += 1;
-            println!("MISSING executor {package} (action {action}): run seikika install");
-        }
-    }
     for (_, status) in tool_pins(&m) {
         match status {
             Ok(line) => println!("{line}"),

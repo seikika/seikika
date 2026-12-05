@@ -1,6 +1,6 @@
-//! Executable connectors and executors from releases (D90): a connector's or an `in-image`
-//! executor's `package:` of the form `github:owner/repo[/app]@version` names the release asset
-//! `<app>-<target>.tar.xz` (`.zip` on Windows) at tag `v<version>`, the layout `dist` produces.
+//! Executable connectors from releases (D90): a connector's `package:` of the form
+//! `github:owner/repo[/app]@version` names the release asset `<app>-<target>.tar.xz` (`.zip` on
+//! Windows) at tag `v<version>`, the layout `dist` produces.
 //! `seikika install` downloads it, checks it against the portal's `seikika.lock`, and unpacks it
 //! into the cache, where [`Spec::installed`] finds it.
 

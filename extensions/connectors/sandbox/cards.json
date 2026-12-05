@@ -3,6 +3,8 @@
   "cards": [
     {"key": "steady", "title": "Steady", "connector": "status-api", "records": ["service"], "ids": ["service:ledger", "service:nope"], "proves": "Design",
      "summary": "The baseline: a small upstream with 5 to 25 ms of latency, answering every command.", "kit": []},
+    {"key": "acting", "title": "Acting", "connector": "status-api", "records": ["service"], "ids": ["service:ledger", "service:nope"], "proves": "Design",
+     "summary": "One process that reads and acts: it previews a retier action with an effect and a plan, runs it, and refuses an action it does not list.", "kit": []},
     {"key": "slow", "title": "Molasses", "connector": "status-api", "records": ["service"], "ids": ["service:ledger", "service:auth", "service:search", "service:billing", "service:inventory", "service:nope"], "proves": "Performance",
      "summary": "A long-tailed upstream: about 55 to 670 ms a call, and 8% of calls stall for 9 s. Give a refresh a 3 s deadline.", "kit": []},
     {"key": "liar", "title": "Liar", "connector": "status-api", "records": ["service"], "ids": ["service:ledger"], "proves": "Correctness",

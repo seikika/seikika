@@ -53,7 +53,7 @@ plugins/seikika-operator/
 │   ├── add-action/                # scopes, enumFrom inputs, executors, approvals, dry-run, MCP promotion
 │   ├── add-permission/            # OpenFGA modules, .fga.yaml tests, derivation, CODEOWNERS authority
 │   ├── write-cel/                 # typed CEL: predicates and object construction, common errors
-│   ├── write-executor/            # in-image executors (WASM functions deferred, D41)
+│   ├── write-executor/            # a connector's actions, preview and run (D01M93WWPNRQ4ZACJ7HX61CPY54; WASM functions deferred, D41)
 │   ├── add-view/                  # operator UI views (React/TSX on @seikika/ui), story first
 │   ├── add-action-ui/             # generated → field widget → custom action UI; Storybook page stories + play tests
 │   ├── review-plan/               # reading plan output and gates; when to acknowledge

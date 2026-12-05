@@ -90,6 +90,10 @@ pub trait Source {
     /// Handles one command and writes result messages to `out`.
     ///
     /// Read the requested `kind` and scope for `refresh`, or the requested `kinds` for `resync`.
+    /// A connector that lists actions in `capabilities.actions` also gets `preview` and `run`
+    /// for them: answer a preview with [`Out::effect`], [`Out::warning`], [`Out::blocker`] and
+    /// [`Out::plan`], changing nothing; carry out a run, report what it wrote as records and its
+    /// values with [`Out::output`], and treat a repeated `run_id` as the same run.
     /// Finish a full read with [`Out::snapshot_complete`]. For an external ID refresh, report
     /// each requested ID even when the source cannot find it.
     ///
@@ -122,6 +126,8 @@ pub struct Out {
     /// portal may be a release that knows only the first release's messages.
     features: Option<Vec<String>>,
     retry_after: Option<u64>,
+    /// The action fields of the `complete`: effects, warnings, blockers, plan, outputs, tracks.
+    result: serde_json::Map<String, Value>,
 }
 
 impl Out {
@@ -134,6 +140,7 @@ impl Out {
             errors: Vec::new(),
             features: None,
             retry_after: None,
+            result: serde_json::Map::new(),
         }
     }
 
@@ -175,6 +182,67 @@ impl Out {
         }
         self.lines.push(m);
         true
+    }
+
+    fn push_result(&mut self, key: &str, value: Value) {
+        match self.result.get_mut(key).and_then(Value::as_array_mut) {
+            Some(list) => list.push(value),
+            None => {
+                self.result.insert(key.into(), json!([value]));
+            }
+        }
+    }
+
+    /// For a `preview`: one change the run would make, such as
+    /// `{"resource": "github:installation/4413", "operation": "grant"}`. For a `run`: one change
+    /// it made; Seikika fails a run that reports an effect the requester did not confirm.
+    pub fn effect(&mut self, effect: Value) {
+        self.push_result("effects", effect);
+    }
+
+    /// For a `preview`: something the requester should know before confirming.
+    pub fn warning(&mut self, message: &str) {
+        self.push_result("warnings", json!(message));
+    }
+
+    /// For a `preview`: why the action cannot run now. Seikika refuses to run it.
+    pub fn blocker(&mut self, message: &str) {
+        self.push_result("blockers", json!(message));
+    }
+
+    /// For a `preview`: what the connector wants back with the run, such as ids it resolved.
+    /// Seikika binds it to the confirmation and returns it unchanged as the run's `plan`.
+    pub fn plan(&mut self, plan: Value) {
+        self.result.insert("plan".into(), plan);
+    }
+
+    /// For a `run`: one value it produced, readable as `outputs.<name>` by the postcondition.
+    pub fn output(&mut self, name: &str, value: Value) {
+        let outputs = self.result.entry("outputs").or_insert_with(|| json!({}));
+        outputs[name] = value;
+    }
+
+    /// For a `run` that carries on after it returns, such as a dispatched workflow: the record
+    /// that reports it. Seikika refreshes that record until its `data.state` is `succeeded`,
+    /// `failed` or `cancelled`.
+    pub fn tracks(&mut self, kind: &str, external_id: &str) {
+        self.result.insert(
+            "tracks".into(),
+            json!({"kind": kind, "externalId": external_id}),
+        );
+    }
+
+    /// For a `run`: where it carries on, such as a workflow run and its page, shown with the
+    /// run. Sent at once if the portal accepts `actions`; otherwise does nothing.
+    pub fn external(&mut self, id: &str, url: Option<&str>) {
+        if let (true, Some(c)) = (self.has("actions"), &self.command_id) {
+            let mut external = json!({"id": id});
+            if let Some(u) = url {
+                external["url"] = json!(u);
+            }
+            self.lines
+                .push(json!({"type": "ack", "command_id": c, "external": external}));
+        }
     }
 
     /// Reports a failure that affects part of the command, such as one id whose lookup failed.
@@ -283,6 +351,9 @@ fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
                        "counts": {"records": out.records, "not_found": out.not_found}});
     if !errors.is_empty() {
         m["errors"] = json!(errors);
+    }
+    for (k, v) in &out.result {
+        m[k] = v.clone();
     }
     m
 }
@@ -514,8 +585,13 @@ async fn accept(c: Value, queue: &mut VecDeque<Value>, emit: &mut impl Emit) -> 
             let out = Out::new(None);
             emit.emit(vec![complete(target, "cancelled", &out, None)])
                 .await;
+            return None;
         }
-        return None;
+        // Not queued here: a run that finished but carries on elsewhere (`tracks`) is stopped by
+        // the handler, which gets the cancel as a command of its own.
+        if c["command_id"].is_null() {
+            return None;
+        }
     }
     emit.emit(vec![json!({"type": "ack", "command_id": c["command_id"]})])
         .await;
@@ -1054,6 +1130,105 @@ mod tests {
                 "{m}"
             );
         }
+    }
+
+    struct Apps;
+    impl Source for Apps {
+        fn name(&self) -> &str {
+            "apps"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"refresh": {"installation": ["external_ids"]},
+                   "actions": {"install-app": {"preview": true, "cancel": true}}})
+        }
+        async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+            let app = cmd["inputs"]["app"].as_str().unwrap_or_default();
+            match cmd["command"].as_str() {
+                Some("refresh") => {
+                    out.record("installation", "installation:1", json!({"app": "renovate"}))
+                }
+                Some("preview") => {
+                    out.effect(json!({"resource": "github:installation/1", "operation": "grant"}));
+                    out.warning("asks for administration:read");
+                    out.plan(json!({"installation": 1}));
+                }
+                Some("run") => {
+                    out.external("wf-9", Some("https://ci.example/9"));
+                    out.record("installation", "installation:1", json!({"app": app}));
+                    out.output("installation_id", json!(cmd["plan"]["installation"]));
+                }
+                _ => return Err("unknown command".into()),
+            }
+            Ok(())
+        }
+    }
+
+    /// One connector reads and acts: the same handler answers `refresh`, `preview` and `run`,
+    /// and every line it writes is a valid connector message.
+    #[tokio::test]
+    async fn one_connector_reads_previews_and_runs() {
+        let (tx, mut rx) = mpsc::channel(8);
+        let future = "2099-01-01T00:00:00Z";
+        let ctx = json!({"action": "install-app", "action_version": "sha256:1",
+            "entity": {"id": "repository:web"}, "inputs": {"app": "snyk"},
+            "identity": {"mode": "user", "principal": "user:bob"}, "deadline": future});
+        let with = |id: &str, command: &str, extra: Value| {
+            let mut m = ctx.clone();
+            m["type"] = json!("command");
+            m["command_id"] = json!(id);
+            m["command"] = json!(command);
+            for (k, v) in extra.as_object().unwrap() {
+                m[k] = v.clone();
+            }
+            m
+        };
+        tx.send(json!({"type":"welcome","protocol":"v1","features":["actions"]}))
+            .await
+            .unwrap();
+        tx.send(
+            json!({"type":"command","command_id":"cmd_r","command":"refresh","kind":"installation",
+            "external_ids":["installation:1"],"priority":"interactive","deadline":future}),
+        )
+        .await
+        .unwrap();
+        tx.send(with("cmd_p", "preview", json!({}))).await.unwrap();
+        tx.send(with(
+            "cmd_x",
+            "run",
+            json!({"run_id": "run_1", "confirmed_effects": [], "plan": {"installation": 1}}),
+        ))
+        .await
+        .unwrap();
+        drop(tx);
+        let mut out = Collect(vec![]);
+        serve(&mut Apps, &mut rx, &mut out, None).await;
+        let done = |id: &str| {
+            out.0
+                .iter()
+                .find(|m| m["type"] == "complete" && m["command_id"] == id)
+                .cloned()
+                .unwrap()
+        };
+        assert_eq!(done("cmd_r")["status"], "succeeded");
+        let preview = done("cmd_p");
+        assert_eq!(preview["effects"][0]["operation"], "grant");
+        assert_eq!(preview["plan"]["installation"], 1);
+        assert_eq!(done("cmd_x")["outputs"]["installation_id"], 1);
+        assert!(
+            out.0
+                .iter()
+                .any(|m| m["type"] == "ack" && m["external"]["id"] == "wf-9")
+        );
+        for m in &out.0 {
+            assert!(
+                seikika_connect_core::check::problems(m, Some(&["installation".into()])).is_empty(),
+                "{m}"
+            );
+        }
+        assert!(seikika_connect_core::check::problems(&register(&Apps, "a-1"), None).is_empty());
     }
 
     /// After a batch was dropped, the portal expects its number: the next batch takes it, so

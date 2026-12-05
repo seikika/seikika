@@ -2,14 +2,14 @@
 
 These are the JavaScript connectors the docs site's [connector workbench](https://seikika.com/connector-sandbox/),
 [protocol tour](https://seikika.com/connector-sandbox/tour/) and fault lab run in the browser. This directory is a
-tool: a small protocol v1 runtime and nine test cards that run under any Seikika host. The box's side, Seikika's
+tool: a small protocol v1 runtime and ten test cards that run under any Seikika host. The box's side, Seikika's
 connector rules compiled to WebAssembly, is [`crates/seikika-connect-wasm`](../../../crates/seikika-connect-wasm/README.md).
 
 | File | What it is |
 | --- | --- |
 | `runtime.mjs` | The connector runtime: registers with protocol `v1`, acknowledges on arrival, runs one command at a time, stops at a deadline or on `cancel`. No I/O of its own. |
 | `stdio.mjs` | Runs a card as a stdio connector process with Node 22. |
-| `cards/*.js` | One connector per behaviour: steady, slow, liar, crasher, flaky, forgetful, hostile, a first draft, and real data from dummyjson.com with an offline fallback. |
+| `cards/*.js` | One connector per behaviour: steady, acting (reads and acts), slow, liar, crasher, flaky, forgetful, hostile, a first draft, and real data from dummyjson.com with an offline fallback. |
 | `cards.json` | Each card's title and story, and the conformance checks it must fail. |
 | `portal/` | A manifest declaring the cards' two connectors, for `seikika connector test`. |
 | `check-native.mjs` | Runs every card through `seikika connector test` and compares the failures with `cards.json`. |

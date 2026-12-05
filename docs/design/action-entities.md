@@ -1,6 +1,8 @@
 # Action-Created Entities, Lifecycles (TTL) and Day-2 Actions
 
 > **Status 2026-11-20 (D40):** action code can ship **inside the Seikika image** as in-image executors (child processes over the stdio transport, any language), alongside external executors such as GitHub Actions. Isolation for in-image executors is Q12. Run lifecycle, preview/confirm and verification: [action-runs.md](./action-runs.md) (D49). See [decisions.md](../decisions/README.md).
+>
+> **Since D01M93WWPNRQ4ZACJ7HX61CPY54:** in-image executors are gone. Action code ships as a connector that lists the action in `capabilities.actions` and gets `preview` and `run` on its session; Q12 now covers in-image connectors.
 
 *Status: design. Addresses red-team gaps B4 (self-service results must exist immediately and expire)
 and B3 (visible pending state for PR-based changes).

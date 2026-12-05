@@ -140,8 +140,9 @@ export interface ActionSpec {
   approval?: Cel;
   context?: Record<string, { kind: Kind<string, any>; where: Cel }>;
   preconditions?: readonly Cel[];
-  executor: { type: "in-image" | "http" | "github-workflow" | "webhook"; command?: readonly string[];
-              url?: string; workflow?: string; identity?: "user" | "service"; secrets?: readonly string[] };
+  executor: { type: "command" | "connector" | "change" | "github-workflow" | "gitlab-pipeline" | "webhook";
+              command?: readonly string[]; connector?: Connector<string, string>; url?: string; workflow?: string;
+              identity?: "user" | "service"; secrets?: readonly string[] };
   expect?: { postcondition: Cel; within: Duration;
              refresh?: readonly { connector: Connector<string, string>; kind: string; selector?: Cel; ids?: Cel }[] };
   unverified?: true;
@@ -192,6 +193,7 @@ export function toManifest(p: PortalSpec): Record<string, unknown> {
     },
     actions: p.actions?.map((a) => ({
       name: a.name, ...a.spec, kind: a.spec.kind.name,
+      executor: { ...a.spec.executor, connector: a.spec.executor.connector?.name },
       context: a.spec.context && Object.fromEntries(Object.entries(a.spec.context).map(([n, c]) => [n, { kind: c.kind.name, where: c.where }])),
       expect: a.spec.expect && { ...a.spec.expect,
         refresh: a.spec.expect.refresh?.map((r) => ({ ...r, connector: r.connector.name })) },
