@@ -24,6 +24,25 @@ seikika assess calibrate .seikika --rubric skill-quality
 seikika assess calibrate .seikika -o json
 ```
 
+**Adding calibration to a rubric.** Give the rubric a `calibration` entry naming a portal
+directory of cases, and optionally its bars:
+
+```yaml
+calibration: {cases: calibration/crate-design, minAgreement: 0.6, minFailRecall: 0.7, minStability: 0.85}
+```
+
+Each case file in that directory has a `description` and optional `facts`, which the brief shows,
+and `expected`, a verdict per criterion, which it never shows. At least one case must expect
+`fail`. Fix every expected verdict before any assessor answers, then run `seikika validate` and
+`seikika assess calibrate` (without `--brief`) to check that the set has no problems. The
+[assessments guide](https://seikika.com/operators/assessments/) has a worked example.
+
+```yaml
+description: A crate whose public API is one function taking eleven arguments.
+facts: {publicItems: 1, longestSignature: 11}
+expected: {small-contract: fail}
+```
+
 An assessor's id is `name/model@version#config`. It qualifies on a rubric when its runs on the
 current rubric hash meet every bar: agreement (Gwet's AC1 with the expected verdicts, default 0.6),
 fail recall (default 0.7) and, with two or more runs, stability (default 0.85). Runs on an older hash
