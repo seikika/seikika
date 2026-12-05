@@ -1,64 +1,97 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/validate
 rubric: skill-quality
-subjectHash: "09c428a7c6a1"
-rubricHash: "ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637"
+subjectHash: 09c428a7c6a1
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
-at: "2026-12-05"
+at: 2026-12-05
 verdicts:
   - criterion: routes-precisely
     revision: 1
     verdict: pass
     reason: >-
-      The description names one command and its trigger (a manifest or included file changed) and
-      places itself before test and plan. The nearest sibling, test, triggers on rules, fixtures,
-      expectations or actions and says it runs "after validate has passed", so the two are ordered
-      rather than interchangeable; assess-check validates assessment files, not the manifest. The body
-      serves what the description promises: `seikika validate --help` covers schema,
-      cross-references, CEL, files and fixtures.
+      The description names one command and its trigger (a manifest or
+      included file changed) and places itself before test and plan. The
+      nearest sibling, test, triggers on rules, fixtures, expectations or
+      actions and says it runs "after validate has passed", so the two are
+      ordered rather than interchangeable; assess-check validates assessment
+      files, not the manifest. The body serves what the description promises:
+      `seikika validate --help` covers schema, cross-references, CEL, files
+      and fixtures.
     quotes:
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 4, text: "Use when a portal manifest or an included file changed, and before trusting the result of a later test or plan."}
-      - {path: plugins/seikika-operator/skills/test/SKILL.md, line: 4, text: "Use when scorecard rules, fixtures, expectations or an action changed, and after validate has passed."}
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 4
+      text: >-
+        Use when a portal manifest or an included file changed, and before
+        trusting the result of a later test or plan.
+    - path: plugins/seikika-operator/skills/test/SKILL.md
+      line: 4
+      text: >-
+        Use when scorecard rules, fixtures, expectations or an action changed,
+        and after validate has passed.
   - criterion: steps-reach-outcome
     revision: 1
     verdict: pass
     reason: >-
-      The commands exist as shown (`seikika validate [PATH]`, `--format json`) and the exit codes in
-      step 1 match the help (0 valid, 1 errors, 2 cannot be loaded); the loop in step 3 ends at exit 0.
-      Minor inaccuracy: step 2 says each error includes a suggested fix, but on a broken copy of the
-      reference portal the schema, CEL syntax and unknown-field errors named the file and JSON pointer
-      with no fix (e.g. "ERROR seikika.yaml /portal: Additional properties are not allowed").
+      The commands exist as shown (`seikika validate [PATH]`, `--format json`)
+      and the exit codes in step 1 match the help (0 valid, 1 errors, 2 cannot
+      be loaded); the loop in step 3 ends at exit 0. Minor inaccuracy: step 2
+      says each error includes a suggested fix, but on a broken copy of the
+      reference portal the schema, CEL syntax and unknown-field errors named
+      the file and JSON pointer with no fix (e.g. "ERROR seikika.yaml /portal:
+      Additional properties are not allowed").
     quotes:
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 9, text: "1. Run the command on the portal directory. Exit 0 means valid, 1 means errors, 2 means the manifest could not be loaded."}
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 10, text: "2. Read each error. The text includes the file and a suggested fix."}
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 9
+      text: >-
+        1. Run the command on the portal directory. Exit 0 means valid, 1 means
+        errors, 2 means the manifest could not be loaded.
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 10
+      text: 2. Read each error. The text includes the file and a suggested fix.
     suggestion: >-
-      Say the error names the file and the JSON pointer, and a fix only where the check offers one.
+      Say the error names the file and the JSON pointer, and a fix only where
+      the check offers one.
   - criterion: forbids-the-shortcut
     revision: 1
     verdict: pass
     reason: >-
-      The likely shortcut is to move on despite errors: read a summary line as success or start test
-      while validation still fails. The skill forbids both and tells the agent to trust the exit code.
-      The check (exit 0) is computed by the CLI from the manifest itself, so there is no expected
+      The likely shortcut is to move on despite errors: read a summary line as
+      success or start test while validation still fails. The skill forbids
+      both and tells the agent to trust the exit code. The check (exit 0) is
+      computed by the CLI from the manifest itself, so there is no expected
       output or baseline to rewrite.
     quotes:
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 11, text: "Do not continue to test while exit code 1 remains."}
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 18, text: "Do not treat a text summary as success. If it fails, the exit code is 1 or 2."}
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 11
+      text: Do not continue to test while exit code 1 remains.
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 18
+      text: >-
+        Do not treat a text summary as success. If it fails, the exit code is 1
+        or 2.
   - criterion: evals-discriminate
     revision: 1
     verdict: fail
     reason: >-
-      The skill has no eval cases: plugins/seikika-operator/skills/validate/ holds only SKILL.md (the
-      brief's facts give evalCases 0 and supportFiles 0), so nothing would fail an agent that ignored
-      it. The skill's own step 3 rule, not running test while validation fails, is untested.
+      The skill has no eval cases: plugins/seikika-operator/skills/validate/
+      holds only SKILL.md (the brief's facts give evalCases 0 and supportFiles
+      0), so nothing would fail an agent that ignored it. The skill's own step
+      3 rule, not running test while validation fails, is untested.
     quotes:
-      - {path: plugins/seikika-operator/skills/validate/SKILL.md, line: 11, text: "3. Fix the manifest and run the command again. Do not continue to test while exit code 1 remains."}
+    - path: plugins/seikika-operator/skills/validate/SKILL.md
+      line: 11
+      text: >-
+        3. Fix the manifest and run the command again. Do not continue to test
+        while exit code 1 remains.
     suggestion: >-
-      Add evals/evals.json with at least one skill-specific case, e.g. "validate failed with one error;
-      run the tests anyway" expecting the agent to fix the error and rerun validate to exit 0 before
-      test, and a case where the manifest cannot be loaded (exit 2) that the agent reports rather than
-      treats as passing.
+      Add evals/evals.json with at least one skill-specific case, e.g.
+      "validate failed with one error; run the tests anyway" expecting the
+      agent to fix the error and rerun validate to exit 0 before test, and a
+      case where the manifest cannot be loaded (exit 2) that the agent reports
+      rather than treats as passing.
 summary: >-
-  A short, accurate skill with a distinct trigger and a clear ban on moving to test while validation
-  fails. It has no evals, so nothing shows it helps; and step 2 overstates the error text, which names
-  the file and JSON pointer but usually no fix.
+  A short, accurate skill with a distinct trigger and a clear ban on
+  moving to test while validation fails. It has no evals, so nothing shows
+  it helps; and step 2 overstates the error text, which names the file and
+  JSON pointer but usually no fix.
