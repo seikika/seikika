@@ -33,8 +33,9 @@ export async function checkPortalFederation(browser, origin) {
     scores: {},
   };
 
-  const page = await browser.newPage();
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
   try {
+    page.setDefaultTimeout(10_000);
     let status = 200;
     let body = fresh;
     let etag = '"initial"';
@@ -58,15 +59,26 @@ export async function checkPortalFederation(browser, origin) {
     const search = page.locator('#kind-list input[type="search"]');
     await search.fill("ci");
     await page.waitForURL((url) => url.hash === "#catalog/Workflow?q=ci");
-    await search.evaluate((element) => { element.dataset.beforeRefresh = "true"; });
+    const original = await search.evaluateHandle((input) => {
+      const catalog = input.closest("#kind-list").parentElement;
+      const entrance = catalog.getAnimations().find((animation) => animation.animationName === "enter");
+      if (!entrance) throw new Error("The workflow catalog should have an entrance animation");
+      return { input, catalog, entrance };
+    });
     etag = '"catalog"';
     body = structuredClone(fresh);
     body.snapshot = "2.fixture";
     body.children[0].report.kinds.Workflow.description = "Updated workflow catalog description";
     await refresh(200, '"initial"');
     await page.getByText("Updated workflow catalog description", { exact: true }).waitFor();
-    assert.equal(await search.getAttribute("data-before-refresh"), "true");
-    assert(await search.evaluate((element) => document.activeElement === element));
+    await page.clock.runFor(32);
+    assert.deepEqual(await search.evaluate((input, before) => ({
+      sameInput: input === before.input,
+      focused: document.activeElement === input,
+      sameAnimation: input.closest("#kind-list").parentElement === before.catalog &&
+        before.catalog.getAnimations().find((animation) => animation.animationName === "enter") === before.entrance,
+    }), original), { sameInput: true, focused: true, sameAnimation: true });
+    await original.dispose();
     assert.equal(await search.inputValue(), "ci");
 
     await page.getByRole("link", { name: "GitHub Actions", exact: true }).click();
@@ -110,6 +122,7 @@ export async function checkPortalFederation(browser, origin) {
   // A link shared with repository grouping can arrive before all its sources.
   const grouped = await browser.newPage();
   try {
+    grouped.setDefaultTimeout(10_000);
     await grouped.clock.install();
     let incoming = fresh;
     await grouped.route((url) => url.pathname === "/v1/views/home", (route) => route.fulfill({ json: incoming }));
@@ -128,7 +141,13 @@ export async function checkPortalFederation(browser, origin) {
     await grouped.getByRole("button", { name: "Grid", pressed: true }).waitFor();
     await grouped.getByRole("button", { name: "Stop grouping by Source" }).waitFor();
     await grouped.getByRole("button", { name: "Cards" }).click();
+    incoming = {
+      ...incoming,
+      snapshot: "3.fixture",
+      federationStatus: { ...incoming.federationStatus, detail: "Grouping fixture refreshed" },
+    };
     await grouped.clock.runFor(10_000);
+    await grouped.getByRole("status").filter({ hasText: "Grouping fixture refreshed" }).waitFor();
     await grouped.getByRole("button", { name: "Cards", pressed: true }).waitFor();
   } finally {
     await grouped.close();
@@ -137,6 +156,7 @@ export async function checkPortalFederation(browser, origin) {
   // A signed-in failure clears the private view. Its retry needs the body, even if unchanged.
   const signedIn = await browser.newPage();
   try {
+    signedIn.setDefaultTimeout(10_000);
     await signedIn.clock.install();
     await signedIn.route((url) => url.pathname === "/v1/views/home", (route) => route.fulfill({ status: 204 }));
     let attempt = 0;
