@@ -1,42 +1,83 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:repo/repo-hygiene
 rubric: scorecard-quality
-subjectHash: 82a8ebe701a5
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-18]
-at: 2026-11-30
+subjectHash: 4cddb9d53c1c
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-18]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The starter collects the files that tell newcomers how to understand,
-      reuse and get review on a repository; CODEOWNERS and README are both
-      relevant to that audience. (examples/repo-portal-starter/seikika.yaml)
-  - criterion: levels-are-a-ladder
+      The baseline is the set of files a repository gives a newcomer for
+      orientation, review routing and reuse. Its rationale explicitly names
+      that audience and those three questions. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/repo.rs,
+      examples/repo-portal-starter/tests/standards.test.yaml,
+      examples/repo-portal-starter/README.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Silver combines legal terms with coverage and syntax of CODEOWNERS. A
-      repository can have adequate review ownership and miss silver solely
-      because there is no licence file.
-      (examples/repo-portal-starter/seikika.yaml,
-      examples/repo-portal-starter/tests/standards.test.yaml)
+      has-license promises applicable licensing terms but repo.rs sets
+      licenseHasContent for any nonblank contents. An arbitrary placeholder
+      cannot tell a reader the permitted uses. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/repo.rs.
     suggestion: >-
-      Separate legal reuse from stronger ownership coverage, or document
-      silver as a heterogeneous adoption checklist.
-  - criterion: no-obvious-gap
+      Check for identifiable licensing text or reviewed internal-use terms and
+      add a nonempty-placeholder fixture.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The starter tells a newcomer who reviews changes and how the code is
-      licensed but never asks where contribution/check instructions live.
-      (examples/repo-portal-starter/seikika.yaml)
+      has-readme uses a 50-word count and has-license uses nonblank text.
+      Filler in either file satisfies the structural evidence without
+      answering the corresponding newcomer question. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/repo.rs.
     suggestion: >-
-      Score a CONTRIBUTING or README section pointing a contributor to the
-      repository's check and submission process.
-  - criterion: actionable
+      Add content requirements or a human review for orientation and licensing
+      terms, with insufficient-content examples.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The examples/repo-portal-starter tests cover missing README, catch-all
-      rules and the all-personal-handle exception. The fixes identify files
-      and give the catch-all syntax.
-      (examples/repo-portal-starter/seikika.yaml)
+      The starter fixes name the recognized root filenames, the first owned
+      catch-all syntax, and the allowed handle sets. Applying them to the
+      starter's missing-file and mixed-owner fixtures supplies the fields used
+      by the checks. See examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/repo.rs,
+      examples/repo-portal-starter/README.md.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      The starter rationale distinguishes presence at bronze from ownership
+      coverage and licensing at silver. docs/design/thresholds.md documents
+      the 50-word cutoff, but the card and its rationale do not link to that
+      reasoning.
+    suggestion: >-
+      Link the existing README threshold rationale from the card or the
+      has-readme rule.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The starter's rationale promises newcomers can tell whether the code may
+      be reused. A nonempty LICENSE placeholder leaves that question
+      unanswered while all rules can pass. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/repo.rs,
+      examples/repo-portal-starter/tests/standards.test.yaml,
+      examples/repo-portal-starter/README.md.
+    suggestion: >-
+      Exercise a fixture with a placeholder license and require evidence of
+      actual terms.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

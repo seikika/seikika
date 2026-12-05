@@ -1,40 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/sdlc-stage-quality
 rubric: rubric-quality
-subjectHash: 827fed42f544
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+subjectHash: e60fd5c8ebe2
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
 assessor:
   kind: agent
   name: claude-code-rubric-assessor-2
   model: claude-opus-5-5
-at: 2026-12-03
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
     verdict: pass
     reason: >-
-      The six criteria in .seikika/standards/sdlc.yaml:423-530 ask whether a
-      check would fail when the exit isn't met, whether an agent or an
-      outsider could complete the stage, whether artifacts are reused, whether
-      the fastest gate is measured and whether a second reference proves it.
-      The sdlc-stage rules (sdlc.yaml:187-260) only check that checks exist
-      and run in CI (automated), docs resolve and status is declared; no
-      scanner or other criterion settles the rest.
+      The current five criteria in .seikika/standards/sdlc.yaml ask whether
+      commands complete the stage and detect its exit, reuse artifacts, work
+      outside core and return timely feedback. Empty checks are explicitly
+      delegated to has-exit-check.
+    revision: 1
   - criterion: answerable
     verdict: fail
     reason: >-
-      reuses-artifacts' guidance (.seikika/standards/sdlc.yaml:462) fails
-      "consumers compile Seikika", but its fail example and
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml
-      fail CI jobs that rebuild the UI, a different line; read literally,
-      every maintainer build stage fails. decoupled-from-core (sdlc.yaml:476)
-      asks whether someone outside the maintainers can carry out the stage,
-      which is ill-posed for maintainer stages, and build.yaml passes it by
-      reading "without changing its core" instead.
+      reuses-artifacts still says to fail when a consumer compiles Seikika or
+      installs tools by hand, while its fail example is independent CI jobs
+      rebuilding the embedded UI. Those are meaningfully different audiences
+      and trigger different decisions on the maintainer build stage. See
+      reuses-artifacts and its examples in .seikika/standards/sdlc.yaml.
     suggestion: >-
-      Make reuses-artifacts' guidance match its example ("fail when the stage
-      or its CI rebuilds an artifact another step already produced"). Scope
-      decoupled-from-core to the operator, package-author and user layers, or
-      say how it applies to maintainer stages.
+      Include both duplicating a verified build and forcing a consumer source
+      build in the fail line, or split the maintainer and consumer cases.
+    revision: 1
   - criterion: covers-the-risks
     verdict: fail
     reason: >-
@@ -47,12 +41,17 @@ verdicts:
     suggestion: >-
       Add a criterion such as "Do the stage's declared status and gaps match
       what its commands and checks show?".
+    revision: 1
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
-      The brief's alwaysPass is empty: each criterion failed between 6
-      (reuses-artifacts) and 14 (executable-exit) of the 27 stages under
-      .seikika/assessments/sdlc-stage-quality/sdlc-stage/.
+      The current brief has 27 assessed stages and no always-pass flag for the
+      retained criteria. The checked build and user test records show
+      meaningful failure cases, including incompatible exit semantics and
+      repeated builds, so the current data does not show a soft pass line. See
+      .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml
+      and .seikika/assessments/sdlc-stage-quality/sdlc-stage/user/test.yaml.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
@@ -61,21 +60,21 @@ verdicts:
       while maintainer/design-review passes it
       (.seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/). Each
       stage has its own exit, commands and checks in .seikika/sdlc/stages/.
+    revision: 1
   - criterion: stable-subject
     verdict: fail
     reason: >-
-      Stages set no hashPaths (.seikika/seikika.yaml:220-225), so the hash is
-      the entry as written (crates/seikika-connector-workspace/src/data.rs:70)
-      and nothing unread stales it. But executable-exit's guidance makes the
-      files in `checks:` its primary evidence, and fast-feedback reads the
-      measured times in `docs:`; neither is hashed, so removing the step a
-      check runs leaves an executable-exit pass fresh.
+      .seikika/standards/sdlc.yaml directs an assessor to try commands and
+      read checks. External registry availability and recorded local duration
+      can change with the same stage definition. The workspace facts hash
+      declared inputs and cannot by itself revalidate whether a remote tag or
+      measured timing is current.
     suggestion: >-
-      Hash stage-owned check scripts and the doc section that measures the
-      gate; leave shared workflows out with a note, as the testing-contract
-      source does (.seikika/seikika.yaml:245).
+      Record timed receipts and pin the versions of the released artifacts a
+      stage assessment relies on.
+    revision: 1
 summary: >-
-  Well-grained and judgement-worthy. But reuses-artifacts' guidance
-  disagrees with its own example, decoupled-from-core doesn't fit the
-  maintainer layer, the self-declared status goes unjudged, and the hash
-  misses the checks executable-exit reads.
+  The five questions separate capability from speed, and no longer
+  duplicate the empty-check rule. They need a common artifact-reuse
+  boundary and stronger evidence for status and performance.
+contributors: [Codex v0.6 release evidence reviewer]

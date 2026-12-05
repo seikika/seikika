@@ -1,14 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 539c9caf676a
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: claude-code}
+subjectHash: ddb8e9104d73
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
-at: 2026-12-02
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -21,6 +25,7 @@ verdicts:
       and an explicit rejection (step 10). Every refusal is now bracketed by a
       ref comparison on the target origin, and the forged grant also compares
       the child HEAD and its checkout status.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -30,13 +35,15 @@ verdicts:
       run changed main" and "a refused approval or forged grant changed the
       origin branch". The approved path still requires the succeeded state,
       the landed file and the Requested-By and Approved-By trailers.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The acceptance job in .github/workflows/ci.yml builds with cargo build
-      --locked and runs scripts/m5-acceptance.sh directly, with no network or
-      Postgres; the script runs under set -e and exits through fail on any
-      broken check. A local run passed all eleven steps.
+      .github/workflows/ci.yml runs scripts/m5-acceptance.sh against the built
+      CLI and disposable Git origins. The script stops on a changed target ref
+      after a denied approval, forged grant, rejected push or checkout
+      rejection.
+    revision: 1
 summary: >-
   The M5 acceptance script now proves the contract's negative half:
   refused, forged and rejected actions leave the target branch and

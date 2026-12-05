@@ -2,35 +2,74 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/cli-skill
 rubric: scorecard-quality
 subjectHash: 80b8ebad9eed
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-01]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-01]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      One Command-level check asks whether a maintainer has supplied operator
-      guidance for its invocation. This matches docs/design/cli-skills.md.
-      (.seikika/standards/cli.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      A single bronze coverage signal is proportionate. The checked command
-      with a matching skill passes in the repository fixtures.
-      (.seikika/standards/cli.yaml, .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      has-skill asks whether the command's leaf invocation has discoverable
+      guidance. docs/design/cli-skills.md assigns general skill quality to
+      maintainer-skill. See .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      docs/design/cli-skills.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      An invocation mention can remain valid while examples in its skill use
-      removed flags. The design asks for correct flags and exit codes.
-      (.seikika/standards/cli.yaml)
+      has-skill counts a matching SKILL.md invocation. It never verifies the
+      flags and exit codes promised by the fix; an obsolete usage example with
+      the correct command name passes. See .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
     suggestion: >-
-      Exercise a documented invocation against current command help or a
-      contract fixture.
-  - criterion: actionable
+      Test a command's documented options and outcomes against the current CLI
+      or narrow the claimed behavior.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      A stray leaf invocation in a SKILL.md is sufficient for has-skill. The
+      match does not require that the description would route an agent to this
+      command. See .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
+    suggestion: >-
+      Check the intended task and usage on a representative command skill and
+      reject an incidental mention.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The failed command is identified by name and the fix gives the skill
-      path and invocation to document. The command coverage fixture
-      demonstrates the demanded form. (.seikika/standards/cli.yaml)
+      The fix asks the author to add the full invocation in the operator skill
+      path. The command mapping and leaf match described in
+      docs/design/cli-skills.md recognize that file and invocation. See
+      .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      .seikika/tests/standards.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The definition explicitly chooses one coverage level because
+      maintainer-skill grades the file separately. It does not need an
+      additional threshold. See .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      docs/design/cli-skills.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The design requires the invocation, flags and exit behavior so an agent
+      can act. has-skill checks the invocation alone; a file documenting a
+      removed option still clears the floor. See .seikika/standards/cli.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      docs/design/cli-skills.md.
+    suggestion: >-
+      Add CLI/example verification or link an independently observed outcome
+      for that requirement.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

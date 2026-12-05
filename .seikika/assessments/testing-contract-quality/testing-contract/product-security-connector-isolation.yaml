@@ -1,15 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 2e3607ca56fc
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: claude-code}
+subjectHash: 20419eb33fbf
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
   - cursor-agent
-at: 2026-12-02
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -28,6 +32,7 @@ verdicts:
       crates/seikika-api/src/lib.rs spawns connectors.
       scripts/security-smoke.py covers the required and best-effort refusal
       paths.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -39,13 +44,15 @@ verdicts:
       that read the directory or started anyway fails.
       scripts/security-smoke.py distinguishes refusal from unconfined starts
       by the exact readyz counters.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the API tests with
-      SEIKIKA_REQUIRE_LANDLOCK set, so the confined case cannot skip silently,
-      and runs scripts/security-smoke.py with libseccomp to simulate an
-      unavailable kernel feature.
+      .github/workflows/ci.yml requires Landlock during the API tests and runs
+      scripts/security-smoke.py through the built server. I reran the fallback
+      smoke with OpenFGA. Both required refusal and best-effort starts reached
+      their expected readiness counts.
+    revision: 1
 summary: >-
   Process memory and environment are isolated and tested, both refusal
   modes are exercised, and secrets no longer reach disk, so the contract's

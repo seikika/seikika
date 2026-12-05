@@ -1,37 +1,80 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:repo/docs
 rubric: scorecard-quality
-subjectHash: e4767ffd5e4d
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-18]
-at: 2026-11-30
+subjectHash: 5ef1a1c72cc6
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-18]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Repo maintainers get a local-link integrity check per Doc. It has no
-      dependency on the document's style, topic or audience.
-      (examples/repo-portal-starter/seikika.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze means that the collected relative references resolve. The starter
-      tests exercise one document on each side of that boundary.
-      (examples/repo-portal-starter/seikika.yaml,
-      examples/repo-portal-starter/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      links-resolve is the only rule, scoped to maintainers' relative
+      documentation links. The starter's table specifies that same floor. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      examples/repo-portal-starter/tests/standards.test.yaml,
+      examples/repo-portal-starter/README.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The card checks missing files. Renaming a heading can break links while
-      leaving the referenced file in place and the card passing.
-      (examples/repo-portal-starter/seikika.yaml)
+      links-resolve receives brokenLinks from links_in. Inline destinations
+      use a regex requiring the closing parenthesis immediately after the URL,
+      so a valid Markdown link containing an optional title can hide a missing
+      file. Heading fragments on supported Markdown paths are now checked. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
     suggestion: >-
-      Add an anchor-resolution fixture and distinguish missing targets from
-      missing headings in the evidence.
-  - criterion: actionable
+      Collect inline destinations from the parsed Markdown link events and add
+      a missing-target fixture with a title.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      links-resolve can miss the destination of an otherwise valid titled
+      inline link in crates/seikika-connector-workspace/src/main.rs. Keeping
+      the same dead destination in that form changes what is scored. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
+    suggestion: >-
+      Test equivalent link spellings against the same target and require
+      identical findings.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The broken relative target is present in the evidence, so the reader can
-      repair that link in the scored document and replay the starter fixture.
-      (examples/repo-portal-starter/seikika.yaml)
+      links-resolve returns the missing relative target as evidence. Replacing
+      it with an existing file or heading, or removing the dead link, clears
+      that observation in the starter fixture. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      examples/repo-portal-starter/README.md.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The starter uses a single bronze rule because local-link resolution
+      provides a useful floor without network access or a build. Its README
+      explicitly defines that boundary. See
+      examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      examples/repo-portal-starter/tests/standards.test.yaml,
+      examples/repo-portal-starter/README.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The starter promises resolvable relative links. The titled inline form
+      is part of Markdown, so a dead destination in that form falls inside the
+      stated concern. See examples/repo-portal-starter/seikika.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      examples/repo-portal-starter/tests/standards.test.yaml,
+      examples/repo-portal-starter/README.md.
+    suggestion: Include ordinary titled inline links in the connector test corpus.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

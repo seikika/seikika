@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/writing-quality
 rubric: rubric-quality
-subjectHash: 7e23fbe83e37
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+subjectHash: 8778fbd70e6c
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
 assessor:
   kind: agent
   name: claude-code-rubric-assessor-2
   model: claude-opus-5-5
-at: 2026-12-03
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
     verdict: pass
@@ -18,6 +18,7 @@ verdicts:
       (links, titles, secrets, missing evidence) are SitePage rules in
       .seikika/standards/site.yaml, and the guidance rules out readability
       scores and passing builds as verdicts.
+    revision: 1
   - criterion: answerable
     verdict: pass
     reason: >-
@@ -31,6 +32,7 @@ verdicts:
       operators/standards.md assessment under
       .seikika/assessments/writing-quality/ fails task-completion with a
       reproducible command.
+    revision: 1
   - criterion: covers-the-risks
     verdict: pass
     reason: >-
@@ -38,28 +40,32 @@ verdicts:
       availability claims, accessibility) each have a criterion, and the form
       risks are maintainer-site's rules
       (.agents/skills/write-seikika-docs/SKILL.md).
+    revision: 1
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
       The brief's alwaysPass is empty with two assessments under
       .seikika/assessments/writing-quality/site-page/, fewer than the three
       the fact needs.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
       One assessment per page in review scope (scopeField writingApplicable; 2
       pages in .seikika/writing-scope.json, 8 verdicts). A finding names the
       passage to fix in that page, and scoping keeps unreviewed pages out.
+    revision: 1
   - criterion: stable-subject
     verdict: pass
     reason: >-
-      The subject is writingHash (.seikika/standards/site.yaml:24,
-      crates/seikika-connector-workspace/src/site.rs:27), over the page, its
-      guide and the evidence files .seikika/writing-scope.json declares, which
-      are what the criteria read; the declared list is how a page adds what it
-      depends on. The site theme behind rendered layout claims is not hashed,
-      but headings, links and code blocks come from the hashed page.
+      The two writing scopes in .seikika/writing-scope.json name evidence and
+      source dependencies, including the authoring or rebellion code and the
+      writing style guide. crates/seikika-connector-workspace/src/site.rs
+      derives the writingHash from those inputs and the page, so test evidence
+      or guide changes can trigger a review.
+    revision: 1
 summary: >-
   The strongest rubric of the eight. It names its sources, draws fail and
   unsure lines on every criterion, scopes to reviewed pages, and versions
   what it reads through a declared evidence list.
+contributors: [Codex v0.6 release evidence reviewer]

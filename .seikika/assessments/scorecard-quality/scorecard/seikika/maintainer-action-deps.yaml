@@ -2,38 +2,78 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-action-deps
 rubric: scorecard-quality
 subjectHash: 281bd1670125
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-12]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-12]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The identity is the third-party action across workflows. The concern is
-      whether maintainers can account for each reference when an action
-      changes upstream.
-      (packages/github-actions/fragments/github-actions.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      A single all-refs-pinned level is a defensible floor, with pinned and
-      mixed tag/SHA fixture cases in packages/github-actions/tests. Higher
-      maturity would require a different trust signal.
-      (packages/github-actions/fragments/github-actions.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      pinned-everywhere groups third-party GitHub Action references by action
+      and answers whether all consuming workflows select immutable commits. No
+      run-time or job-duration signal enters this card. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      docs/design/github-actions-standards.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Pinning assures immutability, but cannot identify an already-compromised
-      action commit. The package runs zizmor offline.
-      (packages/github-actions/fragments/github-actions.yaml)
+      pinned-everywhere distinguishes 40 hexadecimal characters from a movable
+      tag, but workflows.rs does not resolve that revision in the upstream
+      repository. A nonexistent 40-hex reference can be classified as an
+      immutable commit. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs.
     suggestion: >-
-      Add a separately sourced compromised-ref check, with the advisory source
-      and freshness visible to maintainers.
-  - criterion: actionable
+      Verify the referenced Git object in a separate pinned-inventory update
+      or narrow the rule's claim to SHA syntax.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      A SHA-shaped placeholder satisfies the pin classifier even if no such
+      action commit exists. A syntactically green inventory can therefore
+      contain an unusable workflow reference. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs.
+    suggestion: >-
+      Bind the pin update to verified commit resolution and include an
+      unresolved-reference test.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The finding lists each ref and its workflow. The mixed SHA/tag fixture
-      makes it clear which use needs replacement with a verified commit.
-      (packages/github-actions/fragments/github-actions.yaml)
+      The fix identifies all uses, resolves an annotated tag to its commit and
+      asks for a full SHA everywhere. That converts every tag in the
+      mixed-reference fixture into the class the rule requires. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      packages/github-actions/tests/fixtures/ci-lint.ndjson.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rationale explains the single bronze threshold: one mutable
+      reference still allows one workflow to pick up a changed action.
+      Intermediate pin percentages would not establish the claimed property.
+      See packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      docs/design/github-actions-standards.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The linked GitHub Actions design assigns the per-action card inventory
+      and immutable references; broader weak workflow permissions and analyzer
+      findings have separate rules. The aggregate reports all observed uses
+      and unpinned refs for that concern. See
+      packages/github-actions/fragments/github-actions.yaml,
+      crates/seikika-connector-workspace/src/workflows.rs,
+      docs/design/github-actions-standards.md.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

@@ -2,39 +2,67 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-schema
 rubric: scorecard-quality
 subjectHash: 1bf883491008
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-10]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The checks address maintainers shipping the JSON Schemas compiled by the
-      Rust model, from dialect and identification to local resolution and
-      wiring. (.seikika/standards/schemas.yaml)
-  - criterion: levels-are-a-ladder
+      docs/design/schema-standards.md scopes the card to schemas the binary or
+      reference validator consumes; identity, dialect and local references all
+      serve contract maintainers.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Gold only adds local references after silver already requires that the
-      schema be wired into the offline compiler. For schemas that compiler
-      actually builds, the second distinction is weak.
-      (.seikika/standards/schemas.yaml, .seikika/tests/standards.test.yaml)
+      has-id only tests startsWith('https://') on the trimmed schemaId. A
+      prefix without a host passes the rule despite the fix promising an
+      absolute HTTPS URI. (crates/seikika-connector-workspace/src/specs.rs)
     suggestion: >-
-      Make the top tier exercise a valid/invalid consumer payload or
-      compatibility corpus.
-  - criterion: no-obvious-gap
+      Parse the URI and require a host; add an invalid prefix-only identifier
+      fixture.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      Dialect, title, ID and local references do not detect removing a field
-      accepted by a previous release. docs/design/schema-standards.md treats
-      these files as consumer contracts. (.seikika/standards/schemas.yaml)
+      described and titled count nonblank root strings and do not assess their
+      meaning. A single punctuation mark can satisfy both while leaving the
+      contract anonymous to readers.
+      (crates/seikika-connector-workspace/src/specs.rs)
     suggestion: >-
-      Replay archived accepted payloads, or flag incompatible changes with a
-      documented version transition.
-  - criterion: actionable
+      Require meaningful non-placeholder metadata or explicitly restrict the
+      judgment to field presence.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The fixture for a well-described schema not compiled by the model stops
-      at bronze. The rule evidence identifies the schema and the fix names the
-      loader that must wire it in. (.seikika/standards/schemas.yaml)
+      The unsafe and partial cases in docs/design/schema-standards.md name the
+      remote reference, missing identity and disconnected source. The
+      documented URI, local fragment and compile-site changes satisfy the
+      corresponding predicates.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The .seikika/standards/schemas.yaml rationale separates an identifiable
+      contract, one loaded by the server, and one that works with local
+      references. The no-hardcoded-secrets rationale specifically explains why
+      published credentials block bronze.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The bronze rationale calls the schema valid, but draft-2020-12 checks
+      the dialect declaration, and has-id checks a string prefix. Neither
+      checks that the schema document itself can compile.
+      (.seikika/standards/schemas.yaml)
+    suggestion: >-
+      Add compilation against the selected dialect as evidence, or narrow the
+      bronze claim to its header metadata.
+contributors: [codex-release-scorecard-assessor, cursor-assessor-10]

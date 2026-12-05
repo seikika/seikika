@@ -1,24 +1,26 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/adopt
 rubric: sdlc-stage-quality
-subjectHash: 6f314f75eb2e
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: 38a94aaac036
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
-contributors: [cursor-assessor-22, Codex]
-at: 2026-11-30
+contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
     verdict: fail
     reason: >-
-      .seikika/sdlc/stages/package-author.yaml names local plan and
-      actions/report/action.yml. Neither supplies the required fleet of
-      upgrade PRs.
+      The report Action in actions/report/action.yml produces a report and
+      checks its scorecard results. It neither asserts a before-and-after
+      package upgrade nor opens one PR per repository, the two exits in
+      .seikika/sdlc/stages/package-author.yaml.
     suggestion: >-
-      Add a disposable two-repository rollout test that checks each proposed
-      version and its plan diff.
+      Exercise one pinned upgrade in a fixture and assert the fleet writer
+      creates one matching PR per repository.
+    revision: 1
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
@@ -28,19 +30,22 @@ verdicts:
     suggestion: >-
       Provide a runnable rollout tool and document credentials and repository
       selection.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: pass
     reason: >-
       Local plan reuses the installed CLI. actions/report/action.yml supports
       a release version for the action consumer instead of requiring a
       workspace build.
+    revision: 1
   - criterion: decoupled-from-core
-    verdict: unsure
+    verdict: pass
     reason: >-
-      The final fleet step could be implemented by an external workflow, but
-      .seikika/sdlc/stages/package-author.yaml lists no complete external
-      workflow to verify on this candidate.
-    suggestion: Publish an external consumer rollout using only public CLI and Git APIs.
+      crates/seikika-derive/src/plan.rs exposes the before-and-after
+      differences for local manifests. An adopter can drive that command and
+      open fleet PRs with external repository automation. The missing packaged
+      rollout does not require changing Seikika crates.
+    revision: 1
   - criterion: fast-feedback
     verdict: fail
     reason: >-
@@ -51,12 +56,4 @@ verdicts:
     suggestion: >-
       Add and time a local two-remote rehearsal of the complete adoption
       workflow.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      actions/report/action.yml handles a single checkout. The adoption stage
-      supplies no fleet test demonstrating matching upgrades in two
-      independent repositories.
-    suggestion: >-
-      Test two repositories with distinct starting package versions and assert
-      the reviewed changes in each.
+    revision: 1

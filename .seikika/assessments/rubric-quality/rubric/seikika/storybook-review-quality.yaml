@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/storybook-review-quality
 rubric: rubric-quality
-subjectHash: 4281e385a9cf
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+subjectHash: 7e8da0192c3b
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
 assessor:
   kind: agent
   name: claude-code-rubric-assessor-2
   model: claude-opus-5-5
-at: 2026-12-03
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
     verdict: pass
@@ -18,22 +18,19 @@ verdicts:
       (storybook.yaml:65-95) only check that scope is declared, links and
       labels resolve (npm/report-ui/scripts/review-map.mjs) and limitations
       are non-empty; axe output is ruled out as a verdict by the guidance.
+    revision: 1
   - criterion: answerable
     verdict: fail
     reason: >-
-      The description (.seikika/standards/storybook.yaml:102) names no source:
-      not the guide, the map, the build command or
-      npm/report-ui/scripts/probe.mjs, on which the one assessment
-      (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml)
-      rests. task-and-state-coverage, responsive-and-accessible and
-      evidence-honesty say what to cite but not what fails (the brief lists
-      them as unguided). responsive-and-accessible joins viewports, keyboard
-      and accessibility evidence, which a story can meet one at a time; it is
-      rubric-quality's own answerable fail example.
+      .seikika/standards/storybook.yaml now gives a failure example for each
+      criterion. responsive-and-accessible identifies axe-only evidence as
+      insufficient, but still leaves how to judge mixed evidence unclear, for
+      example a working keyboard path with documented mobile overflow.
+      docs/design/storybook-review.md describes the combined checks.
     suggestion: >-
-      Name the guide, map, stories, build command and probe in the
-      description. Give each criterion a fail line, and split
-      responsive-and-accessible or say that any one gap fails it.
+      Link the guide and define the verdict when one required accessibility
+      sub-check fails.
+    revision: 1
   - criterion: covers-the-risks
     verdict: unsure
     reason: >-
@@ -44,12 +41,14 @@ verdicts:
     suggestion: >-
       Link docs/design/storybook-review.md from the rubric and say its review
       questions list the risks.
+    revision: 1
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
       The brief's alwaysPass is empty: the rubric has one assessment
       (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml),
       fewer than the three the fact needs.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
@@ -57,21 +56,22 @@ verdicts:
       .seikika/storybook/review.yaml), 4 verdicts per refresh. Per-story
       assessments would multiply that without a new place to act, since fixes
       land in the map or the stories it lists.
+    revision: 1
   - criterion: stable-subject
     verdict: fail
     reason: >-
-      hashPaths covers the guide, map, checker and story files
-      (.seikika/seikika.yaml:253), so nothing unread stales it. But the rubric
-      judges the rendered Storybook, and the stories render components from
-      npm/ui/src/components/ (PortalApp.vue, imported by
-      npm/report-ui/stories/portal.stories.ts) that are not hashed, nor is the
-      probe. A component regression leaves reader-navigation and
-      responsive-and-accessible passes fresh.
+      The Storybook subject names the review map, story files and guide. The
+      outcome also depends on the actual rendering, Storybook tooling and
+      dependencies; the same story source can render differently after an
+      upgrade. Compare the recorded evidence paths in
+      .seikika/standards/storybook.yaml with the browser build and probe
+      described in docs/design/storybook-review.md.
     suggestion: >-
-      List the rendered component files and npm/report-ui/scripts/probe.mjs in
-      a hashed field of .seikika/storybook/review.yaml (hashPaths reads files,
-      not directories).
+      Pin rendered-build evidence or include the verified Storybook build
+      inputs.
+    revision: 1
 summary: >-
   The right questions at the right grain, but it names no sources, draws
   no fail line on three criteria, joins three checks in one, and its hash
   misses the components the stories render.
+contributors: [Codex v0.6 release evidence reviewer]

@@ -1,26 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/deploy
 rubric: sdlc-stage-quality
-subjectHash: 1db18ce21a78
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: 916b59cd49f4
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release stage reviewer
   model: GPT-6
-contributors: [cursor-assessor-21, Codex]
-at: 2026-11-30
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    revision: 1
+    verdict: unsure
+    since: 2026-11-30
     reason: >-
-      .seikika/sdlc/stages/operator.yaml lists serve and no checks for
-      deployment. .github/workflows/image.yml publishes a Seikika image, but
-      does not demonstrate deploying and rolling back an operator portal.
+      .seikika/sdlc/stages/operator.yaml lists serve and no deployment check.
+      examples/cloudflare-containers/README.md documents Wrangler deployment
+      and readiness; the stage has no check for rollback to the prior image.
     suggestion: >-
-      Add a disposable deployment that observes the running digest,
-      substitutes a failing image and verifies rollback.
+      Register an isolated deployment rehearsal that observes the running
+      digest and confirms rollback to the previous image.
   - criterion: agent-can-complete
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       docs/design/sdlc.md §7 describes an operator image build and deploy hook
       as future work. examples/cloudflare-containers/README.md includes real
@@ -30,7 +37,9 @@ verdicts:
       Document a complete, least-privilege deployment recipe with provider
       prerequisites and rollback.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       examples/cloudflare-containers/README.md documents staging Linux
       binaries from a compatible source checkout and points to release
@@ -40,6 +49,7 @@ verdicts:
       Make a verified, pinned binary set the primary documented deployment
       input and show the deployed digest.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       examples/cloudflare-containers/README.md instructs the operator to copy
@@ -47,20 +57,15 @@ verdicts:
       deploy through Wrangler. That deployment can be owned outside the core
       repository.
   - criterion: fast-feedback
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
       .seikika/sdlc/stages/operator.yaml lists no deploy or rollback check to
       time. The CLI serve command only starts a process.
     suggestion: >-
       Add and time a disposable deployment-and-rollback test that identifies
       the restored digest.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      examples/cloudflare-containers/README.md is a concrete operator
-      deployment, while .seikika/sdlc/stages/operator.yaml supplies no second
-      platform demonstrating both deployment and rollback. The core release
-      image jobs test a different outcome.
-    suggestion: >-
-      Exercise the same portal deployment and rollback on two representative
-      operator targets.
+summary: >-
+  Source and released-archive deployment paths exist for Cloudflare.
+  Deployment credentials and a check covering rollback are still required.

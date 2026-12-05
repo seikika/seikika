@@ -2,43 +2,68 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-supply-chain
 rubric: scorecard-quality
 subjectHash: b424d8612083
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-12]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The repository's Dependabot configuration, workflow ownership and CodeQL
-      pinning address how maintainers protect changes to their automation and
-      dependencies. (.seikika/standards/repository.yaml)
-  - criterion: levels-are-a-ladder
+      docs/design/supply-chain-standards.md limits this card to
+      checkout-visible settings for maintainers, adjacent to the separate
+      OpenSSF checks.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Gold requires a pinned code-scanning action, while bronze requires
-      ecosystem coverage in Dependabot. One correct pinned use is cheaper and
-      can leave other action references untouched.
-      (.seikika/standards/repository.yaml, .seikika/tests/standards.test.yaml)
+      code-scanning-pinned uses any matching CodeQL SHA anywhere in workflow
+      text. One pinned reference can coexist with a floating reference without
+      any failure. (crates/seikika-connector-workspace/src/repo.rs)
     suggestion: >-
-      Require all relevant scanning uses pinned and justify the level order
-      against the supply-chain threat model.
-  - criterion: no-obvious-gap
+      Parse uses nodes for every CodeQL action and report each unpinned
+      workflow and step.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      A check for a fixed list of Dependabot ecosystems can miss an uncovered
-      package directory or workflow. The introduction of
-      scripts/release/package.json illustrates why workspace coverage matters.
-      (.seikika/standards/repository.yaml)
+      dependabot extracts ecosystem names with a regex over raw YAML. A
+      comment naming an otherwise missing ecosystem can satisfy the rule.
+      (crates/seikika-connector-workspace/src/repo.rs)
     suggestion: >-
-      Compare actual manifests and workspace membership with the applicable
-      update directories.
-  - criterion: actionable
+      Parse updates entries and test that a commented-out ecosystem remains
+      missing.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: fail
     reason: >-
-      Dependabot evidence identifies missing ecosystems, but a generic
-      code-scanning-pinned result does not enumerate each code-scanning
-      reference that needs a SHA. (.seikika/standards/repository.yaml)
+      code-scanning-pinned instructs maintainers to pin an action, but when
+      CodeQL is absent there is nothing to pin; its predicate also fails in
+      that state. (crates/seikika-connector-workspace/src/repo.rs)
     suggestion: >-
-      Include workflow paths, action references and current revisions in the
-      pinning result.
+      Distinguish absent scanning from floating references and give the
+      installation or pinning fix for each.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      .seikika/standards/repository.yaml explicitly puts ecosystem coverage at
+      the floor, ownership above it and the remaining scanner pin at gold
+      alongside OpenSSF's external pinning score.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The rationale in .seikika/standards/repository.yaml says a workflow
+      change should reach its named owner, but
+      docs/design/supply-chain-standards.md and the connector use the CI
+      workflow as a representative path. Other workflows can therefore lack
+      ownership.
+    suggestion: >-
+      Resolve effective CODEOWNERS for each tracked workflow, or limit the
+      stated risk and rule name to the CI workflow.
+contributors: [codex-release-scorecard-assessor, cursor-assessor-12]

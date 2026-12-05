@@ -1,115 +1,63 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: e4821a979ac1
-rubricHash: dba96e01c2da2de5f9648cdd779d18698a4d9a084cdefb9a50dec385103b05d7
-assessor: {kind: agent, name: claude-code independent assessor, model: ""}
-at: 2026-12-03
+subjectHash: 35170a84410d
+rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
+assessor: {kind: agent, name: claude-code independent assessor, model: ''}
+at: 2026-12-05
 verdicts:
   - criterion: serves-the-goals
-    verdict: fail
+    verdict: pass
     reason: >-
-      The charter (npm/site/src/content/docs/philosophy/index.md) states goals
-      that mostly have a scorecard: executable, owned standards (meta-rule,
-      meta-scorecard), published judgement (meta-rubric, review-rubric),
-      sharing a proven standard (maintainer-standard-package), the cost of
-      advice (maintainer-benchmark), simple deployment
-      (vs-backstage-footprint), replaceable components (the
-      replaceable-defaults criterion behind review-crate,
-      .seikika/standards/crates.yaml) and an agent SDLC per role (sdlc-stage,
-      sdlc-layer). Its section "Give affected teams a voice" (rebellion: a
-      team rejects a requirement and the steward decides) is measured nowhere.
-      The CLI cards only score the rebellion command's help and docs
-      (crates/seikika-cli/src/rebellion.rs), and maintainer-benchmark scores
-      only the form of .seikika/benchmarks/rebellion-ab.yaml. No card in any
-      track looks at whether rebellions are filed, reach the steward and get
-      answered.
-    suggestion: >-
-      Add a scorecard, in the standards or evidence track, on recorded
-      rebellions or counterexamples: each names the standard and its owner,
-      has a steward's answer within a stated time, and closes as a changed
-      rule, a waiver or a reasoned refusal. Link the charter section as the
-      goal.
+      The eight tracks in the current Seikika portal brief map to the
+      maintainer, delivery, documentation, authorization, operator, standards,
+      evidence and comparative goals. The missing voice measure is now
+      explicit: packages/meta-scoring/fragments/portal.yaml checks charter
+      adoption, overdue cases and evidence that objections are answered.
+    revision: 1
   - criterion: judges-what-needs-it
-    verdict: fail
+    verdict: unsure
     reason: >-
-      The maintainer-skill rationale (.seikika/standards/skills.yaml) says
-      that whether a skill raises task success "needs paired model runs and is
-      not gated", and the charter says whether guidance helps a reader starts
-      as a rubric or a reader trial. But no rubric judges the Skill kind or
-      any parent: the eight rubrics sit on Crate, SdlcStage, SitePage,
-      StorybookReview, TestingContract, Scorecard, Rubric and Portal. Skills
-      are loaded into every operator's agent, so this concern sits on the most
-      reused guidance the portal ships. Other stated concerns are judged:
-      sdlc-stage's "only judgement answers that"
-      (.seikika/standards/sdlc.yaml) by sdlc-stage-quality, and rule intent by
-      scorecard-quality.
+      The earlier Skill gap is covered by .seikika/standards/skills.yaml,
+      through skill-quality and review-skill. The meta-voice rationale still
+      says it cannot tell whether people feel safe speaking up. The portal
+      brief contains no demonstrated judgement for that concern, and the
+      charter and playbook do not establish whether the portal intends to
+      measure perceived safety directly.
     suggestion: >-
-      Add a rubric on Skill, or on the plugin that ships them, asking whether
-      an agent following the skill completes its task, with the paired run or
-      reader trial cited as evidence. Alternatively, link maintainer-skill to
-      a benchmark that runs the skills.
+      State that scope and either substantiate it with reader evidence or
+      identify the existing judgement that covers it.
+    revision: 1
   - criterion: judges-at-the-root
-    verdict: fail
+    verdict: pass
     reason: >-
-      sdlc-stage-quality judges each SdlcStage, and judgedParents records
-      SdlcStage → SdlcLayer (stageOf). The 27 stages sit in four layer files
-      (.seikika/sdlc/stages/maintainer.yaml, operator.yaml,
-      package-author.yaml, user.yaml), about seven per layer. No owner field
-      appears under .seikika/sdlc, so every stage falls to the portal owner,
-      group:maintainers. That is the rubric's own failing example: one
-      assessment per layer could name each failing stage, and the rubric costs
-      162 of 696 refresh verdicts. meta-portal does not catch it because
-      SdlcLayer has no rubric. The other rubrics have no parent and pass.
-    suggestion: >-
-      Move sdlc-stage-quality to SdlcLayer (four assessments) and have each
-      reason name the failing stage, or record a per-stage owner that would
-      justify keeping it at stage level.
+      The standalone portal brief reports no nested rubrics and just 5%
+      agreement among pairs of sibling SDLC stages under one layer. That is
+      below the configured 80% threshold in
+      packages/meta-scoring/fragments/portal.yaml. Stage-level findings remain
+      distinct enough to preserve the existing grain.
+    revision: 1
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      Three rubrics cost 598 of 696 refresh verdicts. scorecard-quality (360)
-      feeds review-scorecard, which the close-review-findings campaign
-      includes (14 of 310 short, .seikika/campaigns.yaml). sdlc-stage-quality
-      (162, 22 of 27 with findings) is in no campaign, but its findings are
-      acted on in commits after the assessments, e.g. cda88d3 "Qualify the
-      release stage with reproducible consumer evidence". It rewrites the
-      maintainer release stage and its assessment. crate-design (76, 15 of 19
-      with findings) is also in no campaign, but its assessments change with
-      fixes such as beef226 "Keep connector secrets in memory: remove the file
-      backend" and cfd2086 (git log -- .seikika/assessments/crate-design).
-      Commits show action rather than a campaign, so a reader cannot see how
-      much is left.
+      The portal brief identifies scorecard-quality, sdlc-stage-quality and
+      crate-design as the three largest review workloads.
+      .seikika/campaigns.yaml tracks scorecard findings. Prior SDLC changes
+      such as cda88d3 act on release-stage evidence. The crate review history
+      covers connector secret storage and beef226b removes its plaintext file
+      backend.
+    revision: 1
   - criterion: honest-exceptions
     verdict: fail
     reason: >-
-      The three waivers on workflow:.github/workflows/release.yml
-      (no-high-findings, no-medium-findings, zizmor-clean in
-      .seikika/waivers.yaml) cite D01M7Y5VWNAWB8K1DNMY31KQPQ0, which only says
-      the file is generated by dist (D98) and not edited by hand. Neither the
-      reasons nor the decision name what would let them go. The
-      ci-security-gold campaign only says to review them when cargo-dist
-      changes the template. The judgement-only waiver on sdlc-stage-quality
-      passes: it ends once stages declare their references. Campaigns:
-      cli-skill-coverage is 0 of 27 short and still open.
-      reduce-module-coupling (0 of 23 short) has no end date. So do
-      maintainer-python-zero and maintainer-advisories-zero (both 0 short) and
-      maintainer-openssf-ten (5 of 11 short), none of which has a start
-      either.
-    suggestion: >-
-      Give the release.yml waivers an end condition, for example "until
-      cargo-dist's template sets job-level permissions and pins images, or
-      dist config can", in a new decision, and check whether dist's
-      configuration already allows that. Close cli-skill-coverage. Give
-      reduce-module-coupling, maintainer-openssf-ten and the two -zero
-      campaigns end dates, or turn the met zero-targets into gated rules or a
-      ratchet instead of open campaigns.
+      The current .seikika/waivers.yaml has one thiserror waiver with an
+      expiry and an upstream dependency condition. The campaign facts still
+      show cli-skill-coverage and reduce-module-coupling open with zero short,
+      and maintainer-openssf-ten has no end date.
+    suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
+    revision: 1
 summary: >-
-  The meta-standards are broad and mostly well formed. Meta cards cover
-  every family. The costliest rubric feeds a visible campaign, and the
-  other costly rubrics' findings show up in commits. The portal fails four
-  of the questions. The charter's "Give affected teams a voice" goal has
-  no scorecard. Whether a skill helps an agent is judged nowhere. SDLC
-  stages are judged one by one instead of per layer. The
-  generated-workflow waivers never end, and several campaigns are met or
-  have no end date.
+  Voice and skill judgement now have explicit coverage. The stage roll-up
+  evidence is incomplete and some campaigns remain open after completion
+  or lack an end date.
+contributors: [Codex v0.6 release evidence reviewer]

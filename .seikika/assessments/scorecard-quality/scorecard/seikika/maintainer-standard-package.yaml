@@ -2,41 +2,68 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-standard-package
 rubric: scorecard-quality
 subjectHash: e1dae6217ef2
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The scorecard in .seikika/standards/standard-packages.yaml concerns a
-      public adoption guide for each first-party standards package.
-  - criterion: levels-are-a-ladder
-    verdict: unsure
+      .seikika/standards/standard-packages.yaml answers one question for
+      first-party package maintainers: whether an operator can discover the
+      adoption guide.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
     reason: >-
-      The scorecard has only bronze in
-      .seikika/standards/standard-packages.yaml, so there is no progression to
-      compare.
+      public-guide checks publication metadata, routes and navigation through
+      crates/seikika-connector-workspace/src/site.rs. A published page with no
+      adoption instructions can satisfy it.
     suggestion: >-
-      State whether a single bronze prerequisite is the intended ladder for
-      this concern.
-  - criterion: no-obvious-gap
+      Distinguish a discoverable landing page from an adoption guide verified
+      against the package's consumer example.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      A page containing only a title and description can pass public-guide
+      when the directory is already published and reachable. The connector
+      never reads the guide body.
+      (crates/seikika-connector-workspace/src/site.rs)
+    suggestion: >-
+      Add an empty-body negative case and review the guide against the
+      documented pilot steps.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      public-guide tells the maintainer to publish the package page.
+      crates/seikika-connector-workspace/src/site.rs also requires the
+      packages/index.mdx directory to be published, so a correct page alone
+      can still fail.
+    suggestion: >-
+      Report which page or directory prerequisite failed and provide the
+      corresponding sidebar or publishing fix.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The bronze floor applies to introducing a public package.
+      docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md ties that point to the
+      operator's ability to adopt it.
+  - criterion: covers-the-concern
+    revision: 1
     verdict: fail
     reason: >-
       docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md requires purpose,
-      prerequisites, configuration and verification, while
-      crates/seikika-connector-workspace/src/site.rs only checks page metadata
-      and publication signals.
-    suggestion: Add assessment of the guide content against the adoption requirements.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      The fix in .seikika/standards/standard-packages.yaml omits the published
-      packages/index.mdx prerequisite enforced by
-      crates/seikika-connector-workspace/src/site.rs.
+      prerequisites, configuration and verification. public-guide has no
+      evidence for those contents.
     suggestion: >-
-      Include restoring the published directory index and sidebar when
-      necessary.
-summary: >-
-  The review records the scorecard scope, level structure, coverage and
-  actionable evidence.
+      Add a content review tied to the actual consumer setup and verification
+      steps.
+contributors: [codex]

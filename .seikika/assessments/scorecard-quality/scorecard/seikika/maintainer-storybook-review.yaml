@@ -2,39 +2,66 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-storybook-review
 rubric: scorecard-quality
 subjectHash: 7d79e0a6b76e
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex, model: GPT-6}
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The rules in .seikika/standards/storybook.yaml cover declaration of
-      audience, purpose, evidence and limitations for a Storybook design
-      review.
-  - criterion: levels-are-a-ladder
-    verdict: unsure
+      .seikika/standards/storybook.yaml separates a maintainer's declared
+      review plan from the rubric that judges actual stories, keeping the
+      ready level scoped to a plan.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
     reason: >-
-      The scorecard has a single ready level in
-      .seikika/standards/storybook.yaml; it has no staged ladder.
+      evidence-resolves calls for an executable checker, but
+      crates/seikika-connector-workspace/src/data.rs checks only whether the
+      path exists. An unrelated existing file may satisfy this predicate.
     suggestion: >-
-      Clarify whether the one-level readiness gate is sufficient for this
-      scorecard.
-  - criterion: no-obvious-gap
+      Resolve an executable command or a verified CI run and include a
+      wrong-file fixture.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      scope-declared and limits-declared test a non-whitespace character. A
+      punctuation mark in each field satisfies
+      .seikika/standards/storybook.yaml without naming an audience, task or
+      limitation.
+    suggestion: >-
+      Reject placeholders and send substantive scope and limits to the
+      companion review.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      docs/design/storybook-review.md explicitly limits ready to declaration
-      and path presence and assigns actual task, state and accessibility
-      judgment to a separate review rubric.
-  - criterion: actionable
-    verdict: unsure
+      The negative and positive Storybook fixtures in
+      .seikika/tests/standards.test.yaml distinguish missing references and
+      missing declarations. Filling the named role, task and limits and
+      restoring all indicated paths satisfies the checks.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
     reason: >-
-      The fixes in .seikika/standards/storybook.yaml identify the missing
-      declaration fields and paths, but this review did not repair and rescore
-      a failing entity.
+      docs/design/storybook-review.md says a reviewer needs a findable
+      scenario, its evidence and its limits before reviewing quality. A single
+      ready level is appropriate for that prerequisite.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The readiness card says evidence should include an executable checker.
+      evidence-resolves tests only that the path exists, so a text file can
+      satisfy that readiness requirement. docs/design/storybook-review.md
+      assigns verification against the built Storybook to a separate test.
     suggestion: >-
-      Exercise the fixes on the failing storybook-review fixture and record
-      the result.
-summary: >-
-  The review records the scorecard scope, level structure, coverage and
-  actionable evidence.
+      Verify the declared checker is executable through its configured runner,
+      while keeping rendered verification in its existing lane.
+contributors: [codex]

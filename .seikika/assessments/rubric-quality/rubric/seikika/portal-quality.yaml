@@ -1,55 +1,37 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/portal-quality
 rubric: rubric-quality
-subjectHash: 58414e33d9e9
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
-assessor: {kind: agent, name: claude-code independent assessor, model: ""}
-at: 2026-12-03
+subjectHash: 1edf6d96ffd0
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor: {kind: agent, name: claude-code independent assessor, model: ''}
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
     verdict: fail
     reason: >-
-      serves-the-goals, judges-what-needs-it, worth-its-cost and the waiver
-      half of honest-exceptions ask about meaning, intent or adequacy. The
-      campaign half of honest-exceptions does not. Its guidance
-      (packages/meta-scoring/fragments/portal.yaml:411-412) fails a campaign
-      with no end date, which meta-campaign/dated already checks on every
-      campaign (packages/meta-scoring/fragments/programs.yaml:202). It also
-      fails an open campaign that is 0 short. A pattern over the Portal's
-      campaigns fact decides that: the live brief prints it as
-      "cli-skill-coverage (open, ...): 0 of 27 short". judges-at-the-root's
-      "few enough (about ten)" branch (portal.yaml:368) is also a count over
-      children.
+      The current honest-exceptions guidance in
+      packages/meta-scoring/fragments/portal.yaml includes a completed
+      campaign left open and an undated campaign. The portal brief already
+      exposes names, dates and numbers short, so those two cases can be
+      evaluated from program facts. Assessing whether a waiver names a
+      reasonable end still needs judgement.
     suggestion: >-
-      Remove the campaign half from honest-exceptions. Add a meta-portal (or
-      health-campaign) rule that fails an open campaign with 0 short, and rely
-      on meta-campaign/dated for missing end dates. Keep honest-exceptions to
-      whether each waiver names the condition that ends it. Drop the "about
-      ten" count from judges-at-the-root, or turn it into a fact.
+      Put the end-date and zero-short checks on Campaign and retain the waiver
+      reasoning in the portal rubric.
+    revision: 1
   - criterion: answerable
     verdict: fail
     reason: >-
-      The description (packages/meta-scoring/fragments/portal.yaml:300-310)
-      names the brief's facts, the goal documents, the charter and the
-      waivers' decisions as sources, and says not to open assessments one by
-      one. Three criteria need other sources. judges-what-needs-it says to
-      "Read the scorecards' rationales" (portal.yaml:344), and neither the
-      facts nor the description provide them. judges-at-the-root asks whether
-      children share an owner (portal.yaml:368), and no fact gives children's
-      owners. worth-its-cost needs what each costly rubric's assessments
-      flagged and the files they cite (portal.yaml:388-389), plus which
-      campaign includes which review card, and the campaigns fact doesn't list
-      that (crates/seikika-cli/src/standards_graph.rs:188-216). Assessors who
-      follow the description and those who open children will disagree.
-      honest-exceptions also joins independent asks a portal can split:
-      whether waivers name their end, whether a waiver is avoidable under
-      policy (portal.yaml:410), and campaign hygiene.
+      The standalone portal brief does provide rollUps and yielded 5% for the
+      stage-to-layer group. The rubric can apply its threshold now. For a
+      group over the threshold, it still needs to compare the siblings’ source
+      and owner, which the standalone roll-up currently summarizes as an
+      agreement rate. See packages/meta-scoring/fragments/portal.yaml and the
+      augmentation in crates/seikika-cli/src/assess.rs.
+    revision: 1
     suggestion: >-
-      Name the extra sources in the description: scorecard rationales,
-      children's owners, and, for the costliest rubrics, their assessments and
-      campaign membership. Or add these as Portal facts (each campaign's
-      included cards, per-rubric owners). Split honest-exceptions so that one
-      criterion asks only whether each waiver names its ending condition.
+      Include each candidate group’s source and owner in the standalone brief,
+      or cite an exact follow-up command for those facts.
   - criterion: covers-the-risks
     verdict: pass
     reason: >-
@@ -64,6 +46,7 @@ verdicts:
       the rest. The "Leaf kinds outside the meta families" gap in
       standards-graph.md §7 is assigned to judges-at-the-root. I found no
       named risk left unasked.
+    revision: 1
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
@@ -72,6 +55,7 @@ verdicts:
       (`seikika assess brief portal:seikika`;
       packages/meta-scoring/fragments/portal.yaml:114-126). So no criterion
       has passed everywhere.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
@@ -81,39 +65,20 @@ verdicts:
       Each criterion's finding names one goal, track, rubric, waiver or
       campaign to act on (standards-graph.md §2, "The root names a goal, a
       track, a rubric, a waiver or a campaign").
+    revision: 1
   - criterion: stable-subject
     verdict: fail
     reason: >-
-      shape() (crates/seikika-cli/src/standards_graph.rs:86-100) misses
-      content the criteria read. honest-exceptions judges each waiver's reason
-      (packages/meta-scoring/fragments/portal.yaml:407-410), but the waiver
-      tuple at standards_graph.rs:97 leaves out `reason`, so a waiver can lose
-      its end condition and stay fresh. serves-the-goals and
-      judges-what-needs-it read what scorecards measure and their rationales,
-      but scorecards are hashed as [name, kind, track]
-      (standards_graph.rs:94), and tracks as link URLs only (line 90), so an
-      edit to a goal document, the charter or a scorecard's purpose never
-      makes the root due. worth-its-cost reads each rubric's findings and
-      cost, and the campaign check reads shortfalls, and both are kept out of
-      the hash on purpose (docs/design/standards-graph.md §5.1). The hash also
-      covers every kind's relations, including many-relations of kinds that no
-      rubric judges, which no criterion reads. The design doc says the hash
-      covers "scorecards with their rules' names and levels"
-      (docs/design/standards-graph.md:62), which the code does not do.
+      crates/seikika-cli/src/standards_graph.rs hashes the portal shape. The
+      rubric additionally asks assessors to revisit charter text, decision
+      files and campaign results, which can change without altering that
+      shape.
     suggestion: >-
-      Add the waiver's `reason` and each scorecard's description and rationale
-      to shape(). Hash the text of repository-relative goal documents, not
-      just their URLs. For worth-its-cost and campaign shortfall, add a coarse
-      per-rubric findings bucket to the hash, or move those asks to a
-      deterministic rule. Restrict kinds to judged kinds and their to-one
-      parents, and correct standards-graph.md §2 to match the code.
+      Pin the charter, cited decisions and campaign evidence consumed by the
+      questions.
+    revision: 1
 summary: >-
-  portal-quality is at the right grain, and its questions cover the risks
-  that the standards-graph design names. It falls short in three places.
-  First, honest-exceptions bundles a waiver judgement with campaign checks
-  that rules already settle or could settle. Second, several criteria need
-  sources the description doesn't name, and even tells assessors not to
-  open (scorecard rationales, child owners, assessments of costly
-  rubrics). Third, the subject hash leaves out waiver reasons, scorecard
-  purpose and goal-document text, which the criteria judge, so a verdict
-  can stay fresh after it stops being true.
+  The charter questions are substantive. Move mechanical campaign
+  decisions to rules and supply the roll-up and source evidence in the
+  brief.
+contributors: [Codex v0.6 release evidence reviewer]

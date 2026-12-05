@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: cfbb6a5c143c
-rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
+subjectHash: 65d5ba5fc586
+rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
 assessor: {kind: agent, name: Codex release product assessor, model: GPT-6}
-at: 2026-11-30
+at: 2026-12-05
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -13,33 +13,43 @@ verdicts:
       when an operator needs a campaign or a scorecard. The hearing section
       identifies the steward and adopter by their actions and names the
       information each needs.
+    revision: 1
   - criterion: task-completion
     verdict: fail
     reason: >-
-      The campaign procedure in
-      npm/site/src/content/docs/operators/standards.md sends the reader to the
-      quickstart. I followed its default seikika init --yes, pasted the
-      campaign, and seikika validate .seikika stopped at xref.scorecard for
-      repo-hygiene.
+      I followed npm/site/src/content/docs/start/quickstart.md with a clean
+      v0.6.0 init --yes, pasted the standards.md campaign and ran seikika
+      validate. It exited with xref.scorecard for repo-hygiene, before the
+      reader could record the milestone.
     suggestion: >-
-      Use the quickstart's docs scorecard with its bronze level, or link and
-      install the separate repo-portal-starter that supplies repo-hygiene and
-      silver. Rerun validation, report and campaign from the stated starting
-      point.
+      Use the scorecard and level created by the linked quickstart, or link
+      the separate starter that supplies repo-hygiene.
+    revision: 1
   - criterion: example-accuracy
     verdict: fail
     reason: >-
-      The quickstart generates a docs scorecard with links-resolve at bronze.
-      The guide says it generated repo-hygiene and requests silver.
-      experiments/writing-skills/replay.py passed its separate steward/adopter
-      correction replay, which does not exercise the campaign snippet.
+      The linked default quickstart installs the Workspace connector and a
+      Markdown link check. The campaign excerpt expects the separate
+      repo-hygiene scorecard and silver, which the reproduced default manifest
+      does not contain. Compare npm/site/src/content/docs/start/quickstart.md
+      with the campaign excerpt in
+      npm/site/src/content/docs/operators/standards.md.
     suggestion: >-
-      Update the campaign example and its expected result together and include
-      a receipt that executes it after the current quickstart.
+      Verify the campaign against a clean copy of the exact linked starting
+      setup.
+    revision: 1
   - criterion: accessibility
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The rendered npm/site/src/content/docs/operators/standards.md had four
-      task sections below its title and 20 main-content links. At 390px and
-      1280px Chromium focused Skip to content and reached the main
-      instructions by keyboard. The page had no horizontal overflow.
+      .seikika/writing-evidence/standards.json explicitly records no rendered
+      accessibility check. The current standards.md blob also differs from the
+      recorded pageGitBlob.
+    suggestion: >-
+      Re-run the keyboard and viewport checks on the current rendered page and
+      record its blob.
+    revision: 1
+contributors: [Codex v0.6 release evidence reviewer]
+summary: >-
+  The operator roles still read clearly. The campaign example fails from
+  the linked default quickstart, and its accessibility receipt needs the
+  current page source.

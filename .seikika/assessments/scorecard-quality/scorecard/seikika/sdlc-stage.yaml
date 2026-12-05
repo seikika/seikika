@@ -1,37 +1,74 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/sdlc-stage
 rubric: scorecard-quality
-subjectHash: 1f187258bf1e
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-cloud-agent]
-at: 2026-11-30
+subjectHash: c439bbe13ced
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The stage's status, contract, executable commands and automation all
-      answer whether the maintainer can actually deliver that lifecycle step.
-      (.seikika/standards/sdlc.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze asks for a declared stage with an exit criterion, silver requires
-      a runnable documented path, and gold requires completion with no gaps.
-      Fixtures reach both bronze and gold. (.seikika/standards/sdlc.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      The rules describe successive evidence that a declared stage exists, is
+      runnable and is implemented. They all target the maintainer of the
+      stage. (.seikika/standards/sdlc.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      A known command and a CI reference need not verify the declared exit
-      criterion; a passing unrelated command could satisfy the structural
-      tests. (.seikika/standards/sdlc.yaml)
-    suggestion: >-
-      Capture one command result that exercises the stated exit behavior and
-      reference that evidence from the stage.
-  - criterion: actionable
-    verdict: pass
+      agent-operable checks command resolution. A known executable invoked
+      with irrelevant arguments can pass without performing the operation
+      promised by the stage's exit criterion. (.seikika/standards/sdlc.yaml)
+    suggestion: Run a stage-specific fixture with an assertion on the promised output.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
     reason: >-
-      Unresolved command and missing-path evidence identify the exact stage
-      entry to fix. The stage author can update the record and rerun
-      .seikika/tests/standards.test.yaml. (.seikika/standards/sdlc.yaml)
+      beyond-one-reference checks references.size() >= 2. Two copies of the
+      same reference can satisfy the rule without demonstrating a second
+      environment. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Deduplicate reference identities and require an observation from each
+      distinct reference.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      The has-exit-criterion fix asks for a checkable command or artifact. The
+      example cargo test passes names a command and outcome, but
+      .seikika/standards/sdlc.yaml still rejects it because the check requires
+      at least 20 characters.
+    suggestion: >-
+      Explain the threshold in the fix or replace the length proxy with
+      structured command and outcome fields.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-exit-criterion requires at least 20 characters.
+      docs/design/thresholds.md explains why a stated criterion is bronze, but
+      gives no source for 20 characters as a useful minimum for a verifiable
+      exit. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Justify the chosen length with counterexamples or require a named
+      artifact, test or observable condition.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-exit-check and automated establish declared checks and their
+      invocation. Neither verifies that their assertions test the stage's
+      stated exit condition. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Link each stage criterion to a named assertion and prove that a violated
+      exit condition fails the check.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

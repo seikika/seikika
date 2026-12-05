@@ -67,6 +67,14 @@ jobs:
           path: crates
           run-id: ${{ inputs.resume_run }}
           github-token: ${{ github.token }}
+      - name: Restore the original crate inventory
+        if: inputs.resume_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crate-release-checksums
+          path: ${{ runner.temp }}/original-crates
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
       - run: bash "$RUNNER_TEMP/check-embedded-assets.sh"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13"}
@@ -92,19 +100,21 @@ jobs:
         id: pending
         if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
         run: node "$RUNNER_TEMP/crate-index.ts" plan
-      - name: Save checksums for owner uploads
-        if: >-
-          needs.gate.outputs.publish == 'true' &&
-          steps.pending.outputs.first_uploads != ''
+      - name: Record verified crate inventory
+        if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
         env: {RELEASE_ARCHIVES: "${{ steps.pending.outputs.archives }}"}
         run: >-
-          jq -er 'to_entries[] |
+          jq -er 'to_entries | sort_by(.key) | .[] |
           "\(.value.sha256)  \(.key)-\(.value.version).crate"' <<<
           "$RELEASE_ARCHIVES" > "$RUNNER_TEMP/crate-release-checksums.sha256"
+      - name: Match the original crate inventory
+        if: inputs.resume_run != ''
+        run: |
+          LC_ALL=C sort "$RUNNER_TEMP/original-crates/crate-release-checksums.sha256" > "$RUNNER_TEMP/original-crates/sorted.sha256"
+          LC_ALL=C sort "$RUNNER_TEMP/crate-release-checksums.sha256" > "$RUNNER_TEMP/resumed-crates.sha256"
+          diff -u "$RUNNER_TEMP/original-crates/sorted.sha256" "$RUNNER_TEMP/resumed-crates.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: >-
-          needs.gate.outputs.publish == 'true' &&
-          steps.pending.outputs.first_uploads != ''
+        if: needs.gate.outputs.publish == 'true'
         with:
           name: crate-release-checksums
           path: "${{ runner.temp }}/crate-release-checksums.sha256"

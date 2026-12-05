@@ -264,6 +264,23 @@ class PublicationIntegrity(unittest.TestCase):
                 "cksum": expected["sha256"],
                 "yanked": False,
             }
+        workflow = yaml.safe_load(
+            (ROOT / ".github/workflows/publish-crates.yml").read_text()
+        )
+        steps = {
+            step["name"]: step["run"]
+            for step in workflow["jobs"]["package"]["steps"]
+            if "name" in step and "run" in step
+        }
+        record_inventory = ["bash", "-e", "-c", steps["Record verified crate inventory"]]
+        match_inventory = ["bash", "-e", "-c", steps["Match the original crate inventory"]]
+        self.command(record_inventory)
+        inventory = self.work / "crate-release-checksums.sha256"
+        original = self.work / "original-crates" / inventory.name
+        original.parent.mkdir()
+        shutil.copyfile(inventory, original)
+        self.command(match_inventory)
+
         for name in ("seikika-base", "seikika-test"):
             self.registry.records["/se/ik/" + name] = current_records["/se/ik/" + name]
         self.command([*command, "plan"])
@@ -271,6 +288,30 @@ class PublicationIntegrity(unittest.TestCase):
         self.assertEqual(set(fields["packages"].split()[1::2]), {"seikika-cli", "seikika-middle"})
         self.assertEqual(fields["first_uploads"], "")
         self.assertEqual(fields["deferred"], "")
+
+        # The index cannot verify unreleased archives. Change the gzip mtime
+        # while leaving the normalized manifest and the publication plan intact.
+        cli = self.work / "target/package/seikika-cli-1.0.0.crate"
+        approved = cli.read_bytes()
+        changed = bytearray(approved)
+        changed[4] ^= 1
+        cli.write_bytes(changed)
+        self.command([*command, "plan"])
+        changed_fields = dict(line.split("=", 1) for line in self.output.read_text().splitlines())
+        self.assertEqual(changed_fields["packages"], fields["packages"])
+        self.env["RELEASE_ARCHIVES"] = changed_fields["archives"]
+        self.command(record_inventory)
+        self.assertIn("seikika-cli-1.0.0.crate", self.command(match_inventory, success=False).stdout)
+        cli.write_bytes(approved)
+        omitted = json.loads(fields["archives"])
+        del omitted["seikika-cli"]
+        self.env["RELEASE_ARCHIVES"] = json.dumps(omitted)
+        self.command(record_inventory)
+        self.command(match_inventory, success=False)
+        self.env["RELEASE_ARCHIVES"] = fields["archives"]
+        self.command(record_inventory)
+        self.command(match_inventory)
+
         self.registry.records.update(current_records)
         record = self.registry.records.pop("/se/ik/seikika-test")
         self.command([*command, "plan"])

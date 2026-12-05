@@ -1,80 +1,77 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/scorecard-quality
 rubric: rubric-quality
-subjectHash: d8d5c8076041
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+subjectHash: 7ff127fd7fcc
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
 assessor:
   kind: agent
   name: claude-code-rubric-assessor-2
   model: claude-opus-5-5
-at: 2026-12-03
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
-    verdict: fail
-    reason: >-
-      actionable's guidance
-      (packages/meta-scoring/fragments/catalog.yaml:1809) fails a scorecard
-      when "a rule's fix names no place to change, or it has no evidence".
-      Those are meta-rule's fix-names-a-place (entity.fixNamesPlace,
-      catalog.yaml:678) and always-explains (entity.hasEvidence,
-      catalog.yaml:632). What is left, whether following a fix works, is
-      rule-quality's fix-leads-to-pass (catalog.yaml:1709). one-concern,
-      levels-are-a-ladder and no-obvious-gap need judgement.
-    suggestion: >-
-      Drop actionable's two mechanical fail conditions, or replace it with a
-      question only the whole card answers, such as whether an entity can
-      climb each level in order using the fixes.
-  - criterion: answerable
-    verdict: fail
-    reason: >-
-      no-obvious-gap's guidance (catalog.yaml:1791) says where to look ("the
-      research its design doc cites") but not what makes a gap obvious, and
-      many cards' docs cite no research:
-      .seikika/assessments/scorecard-quality/scorecard/repo/repo-hygiene.yaml
-      fails it for a missing CONTRIBUTING rule citing none. It fails 48 of 61
-      assessments against 3 to 16 for the others. levels-are-a-ladder asks
-      three things (builds on the level below, bronze reachable now, gold
-      worth reaching) and its guidance (:1775) draws a line for none of the
-      last two.
-    suggestion: >-
-      Fail no-obvious-gap only for a rule named in the cited doc, research or
-      a peer scorecard; pass with a note otherwise. Give levels-are-a-ladder a
-      fail line for an unreachable bronze, or drop that clause.
-  - criterion: covers-the-risks
-    verdict: fail
-    reason: >-
-      docs/design/meta-standards-review.md:127 and :167 (M4) name the risk
-      that safety-critical detections sit at gold instead of the floor. No
-      criterion asks whether a card's most consequential rules are at bronze:
-      levels-are-a-ladder judges cost and coherence, and no assessment under
-      .seikika/assessments/scorecard-quality/ raised it.
-    suggestion: >-
-      Add a criterion such as "Are the rules whose failure does the most harm
-      in the lowest level?".
-  - criterion: fails-when-it-should
     verdict: pass
     reason: >-
-      The brief's alwaysPass is empty. one-concern and actionable, which
-      docs/design/meta-standards-review.md:156 found passed every time, have
-      since failed 3 and 16 of 61 assessments, e.g.
-      .seikika/assessments/scorecard-quality/scorecard/acme/github-app-hygiene.yaml.
+      The current six questions in
+      packages/meta-scoring/fragments/catalog.yaml ask whether the check
+      measures the intended outcome, how it can be gamed, whether repairs
+      work, and how the card fits together. fixes-lead-to-pass now says
+      metadata is decided by meta-rule. It asks whether the actual change
+      succeeds.
+    revision: 1
+  - criterion: answerable
+    verdict: pass
+    reason: >-
+      The guidance in packages/meta-scoring/fragments/catalog.yaml names the
+      card definition, linked design, relevant fixture and connector inputs.
+      It defines the decision line for thresholds and qualitative level
+      assignments and limits missing coverage to risks named in those sources.
+    revision: 1
+  - criterion: covers-the-risks
+    verdict: pass
+    reason: >-
+      The current rubric checks false passes, bypasses, ineffective repairs,
+      level justification and omitted risks. Its levels-justified guidance
+      explicitly treats a floor-level risk placed at gold as a failure,
+      covering the previous review’s concern. See levels-justified and
+      covers-the-concern in packages/meta-scoring/fragments/catalog.yaml.
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: unsure
+    reason: >-
+      The candidate has 60 recorded scorecard assessments under the older
+      criterion set. Their fail distribution cannot calibrate
+      rules-measure-intent, hard-to-game, fixes-lead-to-pass, levels-justified
+      or covers-the-concern before the new verdicts are collected. See the
+      revised criteria in packages/meta-scoring/fragments/catalog.yaml and the
+      prior records under .seikika/assessments/scorecard-quality/scorecard/.
+    suggestion: >-
+      Review paired pass and fail examples and compare live verdict
+      distributions after the release batch.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
-      One assessment per scorecard (61 subjects, 244 verdicts, within the 400
-      budget in packages/meta-scoring/seikika-package.yaml:96), the parent of
-      the rules. Ladder, concern and gap only make sense for the whole card,
-      and the fix lands in that scorecard's YAML.
+      The queue counts 60 scorecard assessments and 360 verdicts for the
+      revised six-question rubric. Each finding can identify a named rule in a
+      single card. This avoids turning every rule into a separately refreshed
+      subjective record. See the assessment scope and rule-level guidance in
+      packages/meta-scoring/fragments/catalog.yaml.
+    revision: 1
   - criterion: stable-subject
-    verdict: pass
+    verdict: fail
     reason: >-
-      The subject hash is hash(sc) over the scorecard and all its rules
-      (crates/seikika-cli/src/meta.rs:179), which are the primary evidence for
-      every criterion. It also covers `facets`, which nothing reads but is
-      rarely edited alone. The design doc no-obvious-gap compares against is
-      read but not hashed; it is background, not the subject.
+      The current rubric expressly reads fixtures and connector code in
+      addition to the card. Changing a connector fact can change whether a
+      rule measures intent while its CEL and linked paths stay the same. The
+      scorecard content identity described in
+      packages/meta-scoring/fragments/catalog.yaml does not bind those inputs.
+    suggestion: >-
+      Bind each judgement to the fixtures and connector fact implementation it
+      uses.
+    revision: 1
 summary: >-
-  Ladder, concern and gap are worth asking at the right grain, but
-  actionable repeats two meta-rule checks, no-obvious-gap and
-  levels-are-a-ladder draw no fail line for what they ask, and no
-  criterion asks whether the most harmful rules sit at bronze.
+  The new rubric tests rule intent, bypasses and repairs. Its calibration
+  against newly reviewed scorecards and its evidence fingerprints remain
+  open.
+contributors: [Codex v0.6 release evidence reviewer]

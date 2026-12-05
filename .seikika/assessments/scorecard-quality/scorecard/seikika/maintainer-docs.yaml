@@ -2,39 +2,77 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-docs
 rubric: scorecard-quality
 subjectHash: 092ea6b66793
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-11]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-11]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The documentation track measures whether readers can locate the
-      evidence, scope and decision behind maintained documentation.
-      (.seikika/standards/docs.yaml)
-  - criterion: levels-are-a-ladder
+      The audience uses design and reference documents to find current intent.
+      Source links, decisions, status and layer context all address that use.
+      See .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The two silver tests bypass every document outside the design area. A
-      non-design page with bronze therefore earns silver without additional
-      evidence. (.seikika/standards/docs.yaml,
-      .seikika/tests/standards.test.yaml)
+      cites-sources is based on a heading starting with Sources. doc_record
+      does not check that the section contains a citation, so a design can
+      pass while offering no source for a reader to check. See
+      .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
     suggestion: >-
-      Scope that ladder to design documents or define a meaningful second step
-      for other document kinds.
-  - criterion: no-obvious-gap
+      Require at least one valid source in the section and distinguish an
+      empty heading from a sourced claim.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The AGENTS.md working rules require identification of the
-      box-versus-tool boundary, yet a design can omit it and pass sources,
-      status and SDLC scope. (.seikika/standards/docs.yaml)
+      An empty Sources heading satisfies cites-sources. Similarly
+      names-sdlc-layer can pass without any SDLC occurrence, so no layer is
+      established by that result. See .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs.
     suggestion: >-
-      Add a narrowly scoped check for the relevant designs and package
-      READMEs, preferably using explicit metadata.
-  - criterion: actionable
+      Require positive evidence when a layer or source is mandatory and add
+      negative fixtures for both omissions.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      Broken link targets, missing decision IDs and missing status or Sources
-      sections identify a concrete repair in the named document.
-      (.seikika/standards/docs.yaml)
+      A real status banner and sourced section create the recognized markers.
+      links-resolve and cited-decisions-exist point to the dangling target or
+      absent decision ID that must be corrected. See
+      .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs,
+      .seikika/tests/standards.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      status-banner and cites-sources award silver vacuously to every
+      non-design document that satisfies bronze. The rationale explains
+      stronger design documentation, but no stronger reference-document
+      standard for that shared level. See .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+    suggestion: >-
+      Limit silver to designs or define the corresponding stronger requirement
+      for other documents.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The card description promises the SDLC layer is named. names-sdlc-layer
+      compares occurrences rather than requiring any layer, so a design can
+      lack layer context entirely and still pass. See
+      .seikika/standards/docs.yaml,
+      crates/seikika-connector-workspace/src/main.rs, AGENTS.md.
+    suggestion: >-
+      Add a required layer declaration for documents that the description says
+      must identify it.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.
