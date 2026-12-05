@@ -428,7 +428,9 @@ fn include_package(
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    for (label, doc) in crate::package::fragments(&dir, &with).map_err(err)? {
+    let portal = crate::reserved::portal_path(root, manifest_file);
+    let portal = portal.display().to_string();
+    for (label, doc) in crate::package::fragments(&dir, &with, &portal).map_err(err)? {
         merge_file(document, doc, manifest_file, &label, origins)?;
         included.push(label);
     }

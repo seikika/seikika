@@ -87,7 +87,7 @@ fn text(path: &Path) -> String {
 
 /// The portal's path as `seikika describe portal` takes it: its directory, or its manifest file
 /// when that has another name.
-fn portal_path(root: &Path, manifest_file: &str) -> PathBuf {
+pub(crate) fn portal_path(root: &Path, manifest_file: &str) -> PathBuf {
     if matches!(
         manifest_file,
         "seikika.yaml" | "seikika.yml" | "seikika.json"

@@ -92,9 +92,9 @@ parameters:
       analyzers.
   portal:
     type: string
-    default: .
+    default: ${seikika:portal}
     description: >-
-      The portal's path from the directory Seikika runs in, which
-      seikika-meta-signals describes. It reads the portal's results.json when
-      the portal keeps one.
+      The portal seikika-meta-signals describes, as a path from the directory
+      Seikika runs in. The default is the including portal, as Seikika was
+      given it. It reads the portal's results.json when the portal keeps one.
 fragments: [fragments/*.yaml]

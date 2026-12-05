@@ -17,7 +17,7 @@ def verify(binary, root):
     (root / portal / "seikika.yaml").write_text(
         "apiVersion: seikika.com/v1alpha1\n"
         "portal: {name: consumer, owner: 'group:team', seikika: '0.2'}\n"
-        "include: [standards/*.yaml, {package: packages/meta-scoring, with: {portal: .seikika}}]\n"
+        "include: [standards/*.yaml, {package: packages/meta-scoring}]\n"
     )
     path = ".seikika/standards/readiness.yaml"
     candidate = pre(binary, root, path, portal)
