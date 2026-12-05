@@ -194,15 +194,23 @@ class PublicationIntegrity(unittest.TestCase):
 
     def test_crates_partial_index_collision_yank_and_final_verification(self):
         shutil.copyfile(ROOT / "rust-toolchain.toml", self.work / "rust-toolchain.toml")
-        for package in ("seikika-cli", "seikika-test"):
+        dependencies = {
+            "seikika-cli": ('dependencies', 'seikika-middle', 'seikika-middle'),
+            "seikika-middle": ('target.\'cfg(unix)\'.dev-dependencies', 'seikika-test', 'aliased-test'),
+            "seikika-test": ('build-dependencies', 'seikika-base', 'seikika-base'),
+            "seikika-base": None,
+        }
+        for package, dependency in dependencies.items():
             directory = self.work / package
             (directory / "src").mkdir(parents=True)
             (directory / "src/lib.rs").touch()
-            (directory / "Cargo.toml").write_text(
-                f'[package]\nname="{package}"\nversion="1.0.0"\nedition="2021"\n'
-            )
+            manifest = f'[package]\nname="{package}"\nversion="1.0.0"\nedition="2021"\n'
+            if dependency:
+                section, member, alias = dependency
+                manifest += f'[{section}]\n{alias}={{package="{member}",path="../{member}",version="1.0.0"}}\n'
+            (directory / "Cargo.toml").write_text(manifest)
         (self.work / "Cargo.toml").write_text(
-            '[workspace]\nmembers=["seikika-cli","seikika-test"]\nresolver="2"\n'
+            '[workspace]\nmembers=' + json.dumps(list(dependencies)) + '\nresolver="2"\n'
         )
         self.env["CARGO_TARGET_DIR"] = str(self.work / "target")
         self.command(["cargo", "generate-lockfile", "--offline"])
@@ -232,30 +240,41 @@ class PublicationIntegrity(unittest.TestCase):
             PATH=str(self.work) + os.pathsep + self.env["PATH"],
         )
         command = ["node", ROOT / "scripts/release/crate-index.ts"]
-        self.registry.records["/se/ik/seikika-cli"] = {
-            "name": "seikika-cli", "vers": "0.9.0", "cksum": "0" * 64, "yanked": False,
-        }
+        for name in ("seikika-cli", "seikika-middle", "seikika-base"):
+            self.registry.records["/se/ik/" + name] = {
+                "name": name, "vers": "0.9.0", "cksum": "0" * 64, "yanked": False,
+            }
         self.command([*command, "plan"])
         fields = dict(
             line.split("=", 1) for line in self.output.read_text().splitlines()
         )
-        self.assertEqual(fields["packages"], "--package seikika-cli")
+        self.assertEqual(fields["packages"], "--package seikika-base")
         self.assertEqual(fields["first_uploads"], "seikika-test")
+        self.assertEqual(set(fields["deferred"].split()), {"seikika-cli", "seikika-middle"})
         self.env["RELEASE_ARCHIVES"] = fields["archives"]
+        current_records = {}
         for name, expected in json.loads(fields["archives"]).items():
             path = self.work / f"target/package/{name}-1.0.0.crate"
             self.assertEqual(
                 expected["sha256"], hashlib.sha256(path.read_bytes()).hexdigest()
             )
-            self.registry.records["/se/ik/" + name] = {
+            current_records["/se/ik/" + name] = {
                 "name": name,
                 "vers": "1.0.0",
                 "cksum": expected["sha256"],
                 "yanked": False,
             }
+        for name in ("seikika-base", "seikika-test"):
+            self.registry.records["/se/ik/" + name] = current_records["/se/ik/" + name]
+        self.command([*command, "plan"])
+        fields = dict(line.split("=", 1) for line in self.output.read_text().splitlines())
+        self.assertEqual(set(fields["packages"].split()[1::2]), {"seikika-cli", "seikika-middle"})
+        self.assertEqual(fields["first_uploads"], "")
+        self.assertEqual(fields["deferred"], "")
+        self.registry.records.update(current_records)
         record = self.registry.records.pop("/se/ik/seikika-test")
         self.command([*command, "plan"])
-        self.assertIn("packages=\nfirst_uploads=seikika-test\n", self.output.read_text())
+        self.assertIn("packages=\nfirst_uploads=seikika-test\ndeferred=\n", self.output.read_text())
         self.command([*command, "verify"], success=False)
         self.registry.records["/se/ik/seikika-test"] = record
         self.command([*command, "verify"])
