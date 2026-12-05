@@ -528,6 +528,9 @@ tiers and two batch sizes, with every arm run twice
   tokens.
 - The mid tier answers like the frontier tier within run-to-run noise. The small tier differs beyond
   it, and loses stability at twenty subjects per session (0.83, below the 0.85 bar).
+- The mid tier holds at twenty subjects per session (stability 0.89, and within noise of itself at
+  five and of the frontier tier), at about a quarter of the frontier tier's cost per subject at
+  five. Priced at list rates, batch size moves cost about as much as tier does.
 - Only small-tier sessions reached for session-management tools they had no use for (6 of 19).
   An assessor's kit should hold only the tools its brief needs.
 

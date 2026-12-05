@@ -19,6 +19,9 @@ date: 2026-12-05
 - Priced per API message at each tier's list rates on 2026-12-05, cost per subject relative to the
   frontier tier at 5 is: mid at 5 0.53, frontier at 20 0.37, small at 1, 5 and 20 0.16, 0.08 and 0.05.
   Batch size moves cost about as much as tier does.
+- Addendum 2 (registered in 4a4de1f): the mid tier at 20, run twice. Stability 0.89; each pairing
+  with the mid tier at 5 agrees on 71–73 of 80 (bar 69), and with the frontier runs on 70–75. Cost
+  per subject 0.24 of the frontier tier at 5. Both transcripts clean.
 - 6 of 19 small-tier sessions called a session-management tool with a placeholder id (denied), against
   0 of 26 mid and frontier sessions.
 - §6.1 step 4: the `no-obvious-gap` cluster is on a criterion retired on 2026-12-03 (837048c). The

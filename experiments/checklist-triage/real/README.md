@@ -35,6 +35,7 @@ opened one is excluded.
 | S1 | small | default | 1 | 5 (the first five subjects) | batching cost only |
 | S20 | small | default | 20 | 1 | batching |
 | F20 | frontier | low | 20 | 1 | batching |
+| M20 | mid | default | 20 | 1 | batching (addendum 2) |
 
 Tokens are those the harness reports per session. Tokens per subject are the session's tokens
 divided by its subjects.
@@ -105,7 +106,7 @@ M20 doesn't change the labels. It's scored with the other arms once they exist.
 
 ## Results
 
-**Status: cost measured; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
+**Status: cost and stability measured, M20 included; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
 The 19 sessions ran on 2026-12-05. Their transcripts were checked: no session opened a forbidden
 path or wrote outside its answer file. Two small-tier sessions each made one stray call to a
 messaging tool, which the harness denied. The runs are in [runs/](./runs). Don't open them before
@@ -126,6 +127,7 @@ the second.
 | M5 | 4 | 16,095 | 95,364 | 16,524 | 626 |
 | F5 | 4 | 15,488 | 86,145 | 15,949 | 470 |
 | F20 | 1 | 5,193 | 48,969 | 5,618 | 427 |
+| M20 | 1 | 5,513 | 47,829 | 6,107 | 596 |
 
 "All tokens" counts cache reads, which are priced at a fraction of input. "Uncached + output" is
 input plus cache writes plus output. Every session first writes a base context of about 70k tokens
@@ -145,6 +147,7 @@ hold within 0.02 whether cache writes are priced at the 5-minute or the 1-hour r
 | F5 | 1.00 |
 | M5 | 0.53 |
 | F20 | 0.37 |
+| M20 | 0.24 |
 | S1 | 0.16 |
 | S5 | 0.08 |
 | S20 | 0.05 |
@@ -180,6 +183,7 @@ Same verdict between an arm's two runs, out of 80. Stability is that share, and 
 | F5 | 71 (0.89) | 13 → 21 |
 | S20 | 66 (0.83, below the bar) | 23 → 24 |
 | F20 | 68 (0.85, at the bar) | 18 → 12 |
+| M20 | 71 (0.89) | 15 → 17 |
 
 Agreement across arms, over the four pairings of their runs:
 
@@ -189,12 +193,22 @@ Agreement across arms, over the four pairings of their runs:
 | S5 – F5 | 60–70 | Below both arms' stability: the small tier differs from the frontier tier |
 | S5 – M5 | 65–71 | Below both |
 | F20 – F5 | 69–74 | Within noise: batching 20 changed nothing measurable for the frontier tier |
+| M20 – M5 | 71–73 | Within noise: batching 20 changed nothing measurable for the mid tier |
+| M20 – F5, F20 | 70–75 | Within noise |
 | S20 – S5 | 65–70 | Below S5's stability, and S20 is itself below the bar |
 
 The frontier tier's fail count swung from 13 to 21 between two identical runs, so fail counts from a
 single run say little. Before any label, two conclusions hold: the mid tier is interchangeable with
 the frontier tier on this rubric, and 20 subjects per session costs the small tier stability. Which
 tier is *right* where the small one differs is what the labels decide.
+
+### Addendum 2 result: the mid tier holds at 20
+
+Both runs were checked like the others: neither opened a forbidden path, and each wrote only its
+answer file. Both label-free bars are met. M20's two runs agree on 71 of 80 verdicts (0.89, bar
+0.85). Each of the four M20 – M5 pairings agrees on 71–73, against the bar of 69. M20 also agrees
+with each frontier run on 70–75, within either tier's noise. At 0.24 of F5's cost per subject, it's
+the cheapest arm that answers like the frontier tier. The bar after labels is still to be scored.
 
 ### Assessor sessions reach for tools they weren't given a reason to use
 
