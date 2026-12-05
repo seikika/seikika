@@ -2,47 +2,79 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-supply-chain
 rubric: scorecard-quality
 subjectHash: d32f0ead39d3
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-17]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-17]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The measure combines the dependency inventory, advisory burden and
-      provenance of the shipped artifacts to inform consumers of the product's
-      software supply chain. (.seikika/standards/backstage-comparison.yaml)
-  - criterion: levels-are-a-ladder
+      Package inventory, advisories and verifiable release provenance describe
+      software and assurance inherited by a consumer of the shipped portal.
+      (.seikika/standards/backstage-comparison.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      One bronze requires zero advisories, including lower-severity or
-      disputed ones, together with complete provenance. A documented
-      mitigation has no intermediate level even when the highest risks are
-      resolved. (.seikika/standards/backstage-comparison.yaml,
-      .seikika/tests/standards.test.yaml,
-      experiments/backstage-compare/RESULTS.md)
+      provenance promises a verification percentage for the release but
+      experiments/backstage-compare/footprint.py uses selected npm packages
+      for the Backstage denominator. A passing sample need not cover every
+      released artifact. (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Separate severe unresolved advisories from the stricter zero-advisory
-      target and report provenance independently.
-  - criterion: no-obvious-gap
+      Enumerate the released artifact inventory for each arm or label the
+      measure as a named sample.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The F8 registration in experiments/backstage-compare/RESEARCH.md also
-      calls for per-check OpenSSF data. Counts and provenance do not cover
-      workflow and branch-protection posture.
-      (.seikika/standards/backstage-comparison.yaml,
-      experiments/backstage-compare/RESEARCH.md)
-    suggestion: >-
-      Include the comparable per-check supply-chain results or explicitly
-      bound the card to dependency and artifact evidence.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      The known-vulnerabilities evidence reports a count and points to
-      Cargo.lock, while the shipped product also has a pnpm workspace. A
-      maintainer cannot locate every dependency from the count.
+      The provenance rule accepts a single percentage. Excluding an unsigned
+      artifact from the measured set can make the score improve while leaving
+      the shipped artifact unchanged.
       (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Return advisory IDs and affected lockfile paths for each measured
-      product and verify the suggested rescan covers those paths.
+      Bind the denominator to an independently obtained release manifest and
+      assert coverage before calculating the percentage.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      .seikika/comparisons/backstage.yaml records 16 high advisories. The
+      high-vulnerabilities fix scans only Cargo.lock, while
+      experiments/backstage-compare/README.md specifies Backstage's Yarn lock
+      and also includes OpenFGA and UI dependencies for Seikika.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Report the affected arm, shipped dependency and originating inventory,
+      then rescan every inventory that contributed to its result.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESULTS.md identifies the 1,000-package
+      and zero-known-advisory cutoffs as post-smoke choices. The rationale
+      establishes that dependencies impose costs, but it does not justify the
+      exact package ceiling. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Establish and publish the consumer budget before collecting values or
+      report the package count without this boundary.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F8 in experiments/backstage-compare/RESEARCH.md specifies OpenSSF
+      per-check results in addition to package inventory, advisories and
+      provenance. Four rules cannot reveal these individual project-security
+      controls. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Collect and report the named OpenSSF checks separately with their
+      measurement version.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

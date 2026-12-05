@@ -1,39 +1,66 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-assessment
 rubric: scorecard-quality
-subjectHash: 5cbd56ec989c
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-04]
-at: 2026-11-30
+subjectHash: 53ee89977541
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The card measures whether the written record gives its reader an
-      attributed judgment, a repair for each finding and evidence supporting
-      verdicts. (packages/meta-scoring/fragments/assessments.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze supplies the author and suggestions, silver citations on adverse
-      findings and gold citations on every criterion. All four outcomes occur
-      in the fixtures. (packages/meta-scoring/fragments/assessments.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      All six rules in packages/meta-scoring/fragments/assessments.yaml
+      concern a maintainer or operator relying on the provenance, sources and
+      follow-up of a recorded assessment.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The presence of a suggestion and a citation alone cannot establish that
-      applying the suggestion repairs the defect.
-      docs/design/scorecards-for-scorecards.md delegates semantic quality to
-      assessment-quality. (packages/meta-scoring/fragments/assessments.yaml)
+      cites-everything treats an apparently valid external URL as a citation
+      without resolving it. crates/seikika-connect/src/assessment.rs can
+      therefore accept a reference that the reader cannot open.
     suggestion: >-
-      Link non-actionable suggestions to their independent assessment-quality
-      finding instead of presenting citation coverage as sufficient repair
-      guidance.
-  - criterion: actionable
+      Separate unverified external references from locally resolved sources
+      and expose that distinction in the evidence.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      suggests-fixes counts any nonblank suggestion. A single punctuation mark
+      passes the test in crates/seikika-connect/src/assessment.rs without
+      supplying a next action.
+    suggestion: >-
+      Add a placeholder negative fixture, and delegate the question of whether
+      a substantive suggestion works to the independent assessment review.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      Missing suggestions and uncited criteria are explicit in the record
-      evidence. An author can update the relevant criterion's reason and rerun
-      the assessment check. (packages/meta-scoring/fragments/assessments.yaml)
+      Replacing an incorrect quote makes the quotes-hold predicate pass.
+      Removing it also clears unverifiedQuotes in
+      crates/seikika-connect/src/assessment.rs, although the separate
+      requireQuotes validation can still reject the record. The assessment
+      author should replace required evidence.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      packages/meta-scoring/fragments/assessments.yaml describes the mandatory
+      provenance and suggestions floor, calibration and findings citations at
+      silver, and citations for passes at gold.
+      docs/design/scorecards-for-scorecards.md distinguishes this mechanical
+      floor from independent review.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Each declared structural property has a corresponding rule in
+      packages/meta-scoring/fragments/assessments.yaml, including calibration
+      when the rubric defines it. docs/design/scorecards-for-scorecards.md
+      assigns semantic correctness to independent review.
+contributors: [codex-release-scorecard-assessor, cursor-assessor-04]

@@ -2,37 +2,80 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-connector
 rubric: scorecard-quality
 subjectHash: 105bcb23e3c2
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-10]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-10]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Protocol, configuration, snapshots, conformance and documentation all
-      concern whether a maintainer can ship a usable connector.
-      (.seikika/standards/connectors.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze requires a discoverable documented connector. Later levels add
-      protocol evidence and CI exercise; the repository fixtures distinguish
-      crate docs alone from a conformance-tested connector.
-      (.seikika/standards/connectors.yaml, .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      The checks give maintainers a single shipping question: can an operator
+      configure and exercise a first-party connector that speaks the control
+      protocol? They address a connector rather than upstream service
+      performance. See .seikika/standards/connectors.yaml,
+      crates/seikika-connector-workspace/src/connectors.rs,
+      docs/design/connector-standards.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Configuration documentation and protocol closure do not show which
-      credential scopes a connector requires, although
-      docs/design/connector-standards.md treats deployment of connectors as a
-      consumer concern. (.seikika/standards/connectors.yaml)
+      closes-snapshots accepts the existence of a snapshot-complete call for a
+      connector. Its fix promises every resync kind closes; a missing
+      completion for a second kind remains possible. See
+      .seikika/standards/connectors.yaml,
+      crates/seikika-connector-workspace/src/connectors.rs.
     suggestion: >-
-      Require a documented least-privilege credential example or an explicit
-      declaration that no credential is needed.
-  - criterion: actionable
+      Check each announced resync kind against the conformance run and include
+      a two-kind fixture with one missing completion.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-tests accepts one discovered test with no assertion about its
+      effect. A trivial test can clear silver without establishing a valid
+      record, parser or capabilities response. See
+      .seikika/standards/connectors.yaml,
+      crates/seikika-connector-workspace/src/connectors.rs.
+    suggestion: >-
+      Bind the test to an expected message or state transition and include a
+      test with an empty body.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      public-guide asks for a titled, described nonhidden connector page.
+      crates/seikika-connector-workspace/src/site.rs also requires a published
+      connectors/index.mdx and checks sidebar inclusion independently. The new
+      page alone may still give an empty publicGuide.
+    suggestion: >-
+      Name the published directory index and sidebar prerequisites in the
+      repair.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      The failing public-guide fixture identifies the specific connector; the
-      fix points to its guide and protocol checks. The gold fixture shows how
-      CI adoption is recognized. (.seikika/standards/connectors.yaml)
+      The rationale assigns configuration, discoverability and secret hygiene
+      to bronze, message shapes and tests to silver, then exercised
+      conformance to gold. One disclosed credential is a floor failure. See
+      .seikika/standards/connectors.yaml,
+      crates/seikika-connector-workspace/src/connectors.rs,
+      docs/design/connector-standards.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      docs/design/connector-standards.md requires a configuration reference
+      and worked example for each connector. public-guide establishes a
+      discoverable page, but does not test a worked example or its operator
+      decision. See .seikika/standards/connectors.yaml,
+      crates/seikika-connector-workspace/src/connectors.rs,
+      docs/design/connector-standards.md.
+    suggestion: >-
+      Link the card to an assessment of the guide and an executable worked
+      example.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

@@ -1,33 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 144b3f74cee2
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer, claude-code]
-at: 2026-12-02
+subjectHash: aa452b066b85
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts now runs the source command from
-      .github/workflows/release.yml with real Git history. It covers a valid
-      ancestor, a moved tag, an unmerged producer and a changed Cargo.toml.
-      Its publish case checks digest conflicts and resumes a partial upload.
+      scripts/release/dist-host.test.ts covers a moved tag, a changed source
+      manifest and interrupted GitHub Release uploads. For crates,
+      .github/workflows/publish-crates.yml restores the checksum artifact from
+      the approved original run and requires the entire rebuilt inventory to
+      match before the publishing job can run.
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      scripts/release/dist-host.test.ts checks the exact SHA and tag in
-      GITHUB_OUTPUT on success, and a stage-specific error with empty output
-      on each refusal. The v0.4.0 contract reviewer observed failures in three
-      disposable copies when they separately removed the tag, ancestry or
-      manifest check. The publish case requires three uploads and one
-      publication after two retries.
+      scripts/test-publication-integrity.py executes the workflow’s inventory
+      commands and rejects a changed digest or an absent pending crate. In a
+      separate loopback run, reordering identical entries passed, while
+      changing the actual unpublished CLI archive after recording the original
+      inventory failed with its filename.
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      Job 142981144823 on #295 passed the release workflow rehearsals. All 15
-      release-tool tests and both loopback registry cases in
-      scripts/test-publication-integrity.py passed at c1332d84. The host
-      fixture and release workflow retain their interrupted-upload,
-      byte-mismatch and retry checks.
+      .github/workflows/ci.yml invokes the release-tools, merged-release and
+      loopback publication suites. I ran all 16 release-tool tests, all eight
+      gate cases and both registry cases; the updated inventory comparison ran
+      locally without live registry credentials.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

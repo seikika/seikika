@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-runner
 rubric: crate-design
-subjectHash: 98991ce440d9
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+subjectHash: 8b865b8180bd
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Codex release crate and stage assessor
   model: GPT-6
 contributors: [cursor-assessor-19]
-at: 2026-11-30
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -16,6 +16,7 @@ verdicts:
       crates/seikika-connector-runner/src/main.rs describes running configured
       commands and emitting scoped result records. Its lint and scorecard
       parsers translate those command outputs.
+    revision: 1
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -23,6 +24,7 @@ verdicts:
       crates/seikika-connector-runner/src/main.rs. Its configuration names an
       argv, parser and scope, keeping per-command execution and result parsing
       behind the protocol.
+    revision: 1
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
@@ -30,13 +32,18 @@ verdicts:
       crates/seikika-connector-runner/src/main.rs let another tool supply
       records. Consumers use the protocol instead of the runner's parser
       implementations.
+    revision: 1
   - criterion: tests-match-risk
     verdict: unsure
     reason: >-
-      crates/seikika-connector-runner/tests/any_repo.rs drives NDJSON and lint
-      outside Cargo. src/main.rs tests failed tracked-export cleanup and
-      per-crate counts, but I did not identify a process-level case proving a
-      failed child cannot emit a successful completion for its refresh.
+      crates/seikika-connector-runner/tests/any_repo.rs verifies that a resync
+      fails when required Cargo metadata is unavailable.
+      crates/seikika-connector-runner/src/main.rs distinguishes ordinary
+      exit-code verdicts from NDJSON producer failures, but I found no process
+      test for a failing NDJSON producer on a scoped refresh.
     suggestion: >-
-      Add an executable fixture that emits partial NDJSON, exits nonzero and
-      checks the final command result and affected record IDs.
+      Exercise a scoped NDJSON refresh whose child prints a record and exits
+      unsuccessfully. Assert the protocol completion reports failure and the
+      partial output is discarded.
+    revision: 1
+    since: 2026-11-30

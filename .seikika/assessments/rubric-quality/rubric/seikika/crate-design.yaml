@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/crate-design
 rubric: rubric-quality
-subjectHash: 6c1fbadb68ec
-rubricHash: 27fda24acad65393fbb2a8c6e166969b05d6e853a18f2118711525e3b04da9cf
+subjectHash: 63a47eb78278
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
 assessor:
   kind: agent
   name: claude-code-rubric-assessor-2
   model: claude-opus-5-5
-at: 2026-12-03
+at: 2026-12-05
 verdicts:
   - criterion: needs-judgement
     verdict: pass
@@ -20,24 +20,19 @@ verdicts:
       presence. small-contract and replaceable-defaults overlap on third-party
       types but split on real subjects (8 and 5 fails of 19 under
       .seikika/assessments/crate-design/crate/).
+    revision: 1
   - criterion: answerable
     verdict: fail
     reason: >-
-      replaceable-defaults (.seikika/standards/crates.yaml:526) lists the
-      defaults as "cel-rust, OpenFGA, DBOS, Postgres, React" and cites charter
-      goal 3, but the charter (AGENTS.md:206) names Astro and Vue, DBOS,
-      OpenFGA and the derived-state engine, and the description names only
-      docs/v1-spec.md §4. So assessors pick their own defaults:
-      .seikika/assessments/crate-design/crate/seikika-model.yaml treats
-      jsonschema as one and fails small-contract and replaceable-defaults on
-      the same exposed type. tests-match-risk's guidance says unsure when
-      coverage is only indirect (crates.yaml:551), while its fail example
-      fails a path "covered only indirectly", so the line is drawn twice.
+      The current replaceable-defaults question in
+      .seikika/standards/crates.yaml now name cel-rust, OpenFGA, Postgres and
+      React, while AGENTS.md names Astro and Vue and the derived-state engine.
+      small-contract also rejects third-party types, so a leaked sqlx type may
+      fail both questions without a rule for separating them.
     suggestion: >-
-      List the charter's defaults in replaceable-defaults and say whether
-      other third-party crates count. Leave third-party types in signatures to
-      replaceable-defaults only. Make tests-match-risk's guidance and fail
-      example agree on indirect coverage.
+      Align the named defaults with the charter and state which criterion owns
+      leaked default types.
+    revision: 1
   - criterion: covers-the-risks
     verdict: pass
     reason: >-
@@ -46,36 +41,40 @@ verdicts:
       criterion. Dependency direction is checked by the module-coupling gate
       (docs/design/module-coupling.md) and test presence by maintainer-crate's
       has-tests (.seikika/standards/crates.yaml:214).
+    revision: 1
   - criterion: fails-when-it-should
     verdict: pass
     reason: >-
-      The brief's alwaysPass is empty: of the 19 assessments under
-      .seikika/assessments/crate-design/crate/, one-responsibility failed 3,
-      small-contract 8, replaceable-defaults 5 and tests-match-risk 4.
+      The 20 committed crate-design records at bb7d473c contain respectively
+      four, eight, five and four fails for the four questions. Each criterion
+      has findings that identify a concrete crate boundary or a specific test
+      gap. See the committed records under
+      .seikika/assessments/crate-design/crate/.
+    revision: 1
   - criterion: right-grain
     verdict: pass
     reason: >-
-      One assessment per crate (19 files under
-      .seikika/assessments/crate-design/crate/, 76 verdicts per refresh), the
-      unit with its own crate doc, public API and Cargo.toml. Each fix lands
-      in the crate or its callers; module-level subjects would multiply
-      verdicts without a new place to act.
+      The candidate’s 20 crate assessments, with four criteria each, place the
+      judgement on the component that owns its Cargo manifest, API and tests.
+      Most fixes land in that crate or its nearest callers; splitting the
+      subject by module would duplicate that context. See the component roles
+      and their Cargo units in crates/README.md.
+    revision: 1
   - criterion: stable-subject
     verdict: fail
     reason: >-
-      The crate hash covers its src/, tests/ and Cargo.toml
-      (crates/seikika-connector-workspace/src/rust.rs:405-428), so nothing
-      unread stales it. But small-contract's guidance tells the assessor to
-      search other crates for `use <crate>::` and replaceable-defaults reads
-      callers' Cargo.toml (.seikika/standards/crates.yaml:513, 534). Neither
-      is hashed: a caller that starts importing a public internal module, the
-      small-contract fail example, leaves a pass fresh.
+      The crate rubric directs assessors to docs/v1-spec.md and to caller
+      code. A caller can start using an internal public module without
+      changing the reviewed crate. The brief treats those crate subject
+      versions separately, so the callee can stay current while the
+      small-contract verdict changes.
     suggestion: >-
-      Add the dependents' `use <crate>::` lines and their dependency on the
-      crate's defaults to source_hash, or narrow both criteria to the crate's
-      own public signatures.
+      Include the matching caller imports and relevant architecture section in
+      that criterion’s evidence hash.
+    revision: 1
 summary: >-
   Judgement-worthy questions at the right grain, but replaceable-defaults
   works from a default list that contradicts the charter it cites, and two
   criteria read callers the crate hash doesn't cover, so a caller that
   reaches internals leaves a pass fresh.
+contributors: [Codex v0.6 release evidence reviewer]

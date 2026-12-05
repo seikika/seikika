@@ -2,41 +2,67 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-skill
 rubric: scorecard-quality
 subjectHash: 7d351f857800
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-01]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The checks review skills as a model-facing artifact: routing from
-      metadata, executing the procedure and validating its behavior.
-      Credentials and hidden text affect that same artifact's trustworthiness.
-      (.seikika/standards/skills.yaml)
-  - criterion: levels-are-a-ladder
+      docs/design/skill-standards.md scopes the card to the skill's loadable
+      package and instructions. It explicitly assigns actual changes in task
+      success to paired runs.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      Some gold conditions are nearly free for a one-file skill: shallow
-      indirection and a boundary phrase do not demonstrate execution. Actual
-      evals are a stronger differentiator than those structural conditions.
-      (.seikika/standards/skills.yaml, .seikika/tests/standards.test.yaml)
+      has-example counts code fences, so unrelated text in a fence need not
+      illustrate any command or result.
+      crates/seikika-connector-workspace/src/skills.rs never compares the
+      example with the skill's task.
     suggestion: >-
-      Exercise one realistic task and use the outcome as the defining top-tier
-      signal.
-  - criterion: no-obvious-gap
+      Exercise at least one representative example or explicitly call this a
+      structural code-block check.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      A description can satisfy the routing checks while overlapping another
-      skill closely enough to select the wrong one.
-      docs/design/skill-standards.md discusses routing and description
-      discrimination. (.seikika/standards/skills.yaml)
+      states-boundaries accepts a boundary cue extracted by
+      crates/seikika-connector-workspace/src/skills.rs; a stray use of the
+      word never passes without stating a usable constraint.
     suggestion: >-
-      Add a task-routing evaluation against confusing pairs from the current
-      skill set.
-  - criterion: actionable
+      Check sample boundary statements in the skill review, including a cue
+      with no limit.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The fixture with missing steps and an example stops at bronze; evidence
-      names the absent section or target and the procedure fix gives a
-      concrete change in SKILL.md. (.seikika/standards/skills.yaml)
+      The unsafe and partial fixtures in docs/design/skill-standards.md
+      exhibit the exact frontmatter, missing-link and portability defects.
+      .seikika/standards/skills.yaml names the offending locations and gives
+      the format of the eval array.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/skill-standards.md explains the spec's body budget, the
+      three-eval sharing threshold and the focused-support-file limit.
+      .seikika/standards/skills.yaml distinguishes startup, actionable
+      procedures and advanced safeguards.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      docs/design/skill-standards.md requires guidance a reader can apply. The
+      example rule in .seikika/standards/skills.yaml accepts a code fence
+      without checking that it contains a reference path or invocation. The
+      design separately defers cross-skill overlap.
+    suggestion: >-
+      Check for a concrete invocation or reference path in the example, or
+      leave that part to the grounded skill review.
+contributors: [codex-release-scorecard-assessor, cursor-assessor-01]

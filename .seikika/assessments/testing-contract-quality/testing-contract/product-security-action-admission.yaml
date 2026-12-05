@@ -1,11 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 70f92ea812de
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer, claude-code]
-at: 2026-12-02
+subjectHash: 1fd91f6949f6
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -16,6 +23,7 @@ verdicts:
       crates/seikika-api/src/actions/storage.rs also exercises a cancelled
       file write and reacquisition of its locks, and that a released run lease
       is free while child processes are being spawned.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -24,12 +32,13 @@ verdicts:
       requires the concurrent confirmations to return 202 and 409, one run ID
       and one matching effect. Its restart check requires an uncertain outcome
       and rejects replay.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      On #295 the acceptance job 142981144810 and Rust workspace job
-      142981144638 passed. The PostgreSQL-backed scripts/m2-acceptance.sh and
-      scripts/m5-acceptance.sh steps in .github/workflows/ci.yml still
-      exercise action authorization. The intermittent lock failure in the Rust
-      job came from spawned children briefly holding the lease's descriptor;
-      FileLease::acquire now retries briefly and a test reproduces the race.
+      The acceptance job in .github/workflows/ci.yml provisions PostgreSQL and
+      runs scripts/m2-acceptance.sh. That script creates a dedicated
+      action_contract database and invokes
+      scripts/action-durability-acceptance.py, whose assertions compare
+      recorded effects before and after recovery.
+    revision: 1

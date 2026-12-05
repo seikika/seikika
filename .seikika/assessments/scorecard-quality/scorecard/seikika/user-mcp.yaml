@@ -2,36 +2,73 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-mcp
 rubric: scorecard-quality
 subjectHash: ec338dc5885f
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-14]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-14]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The concern is whether a tool is discoverable and safely callable by a
-      user or agent, from the description and annotations through its contract
-      test. (.seikika/standards/cli.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Self-description and an annotation precede field documentation; a
-      successful observed invocation at gold provides stronger evidence than
-      text in a tool manifest. (.seikika/standards/cli.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      described, annotated, inputs-described, documented and contract-tested
+      address the discovery, selection and direct use of MCP tools by agents.
+      (.seikika/standards/cli.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      In static mode a reference in a tools/call test can satisfy
-      contract-tested without demonstrating that the request completed. The
-      source explicitly documents this fallback. (.seikika/standards/cli.yaml)
+      annotated only tests for the presence of readOnlyHint. A write operation
+      incorrectly marked read-only passes even though it misinforms the
+      client's approval decision. (.seikika/standards/cli.yaml)
     suggestion: >-
-      Distinguish observed passing calls from static references in the gold
-      result when the runner is unavailable.
-  - criterion: actionable
+      Compare the annotation with an operation-level read/write contract and
+      test a deliberately wrong hint.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      contract-tested falls back to exercisedBy when no observed calls are
+      collected. A static tools/call reference can pass without a successful
+      response or a usable structuredContent value.
+      (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Record a successful direct call and validate the returned payload for
+      the requested tool.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      contract-tested tells authors to call the tool directly. When observed
+      exists, a call returning an error leaves calls minus errors at zero, so
+      following that instruction alone does not turn the rule green.
+      (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Require a successful call with valid arguments and assert its expected
+      result.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      The failure names the tool or input property, and the fixes point to the
-      MCP implementation and integration tests. The input-description fixture
-      gives the author a concrete repair. (.seikika/standards/cli.yaml)
+      docs/design/thresholds.md states why tool selection needs a longer
+      20-character summary than command help. The card orders discovery before
+      input documentation and places direct contract exercise last.
+      (.seikika/standards/cli.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The contract-tested rationale promises to protect MCP schema and
+      structuredContent. Neither a static mention nor a count of successful
+      calls verifies the returned schema. (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Validate the actual shape and semantics of the direct tools/call result
+      in a consumer assertion.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

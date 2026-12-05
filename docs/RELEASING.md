@@ -385,9 +385,11 @@ To recover a failed release after a workflow fix, dispatch **Publish Rust crates
 `main` with `resume_run` set to the original failed main-push run ID. The gate checks
 the merged Version Packages PR, green main CI, successful archive verification and
 image rehearsal, and the current Cargo version. It restores that run’s embedded UI
-artifact and packages its reviewed commit. Run with `publish=false` for a rehearsal,
-or `publish=true` to resume publication and tagging. The original artifact must
-still be available. A plain manual dispatch selects the current main checkout.
+artifact and crate checksum inventory, then packages its reviewed commit and
+compares every archive with the original inventory. Run with `publish=false`
+for a rehearsal, or `publish=true` to resume publication and tagging. Both
+original artifacts must still be available. A plain manual dispatch selects the
+current main checkout.
 
 For each first upload, check out the original release SHA, download that run’s
 `embedded-ui` artifact into `crates/`, and download its `crate-release-checksums`
@@ -404,9 +406,11 @@ grep -F "  $crate-$version.crate" crate-release-checksums.sha256 |
 cargo publish --registry crates-io --locked --allow-dirty --no-verify --package "$crate"
 ```
 
-For 0.6.0, the first-upload crates are `seikika-meta-signals` and
-`seikika-connector-tokei`. They can publish in any order after the workflow
-publishes their existing dependencies.
+For 0.6.0, wait for the initial trusted-publisher run to publish the existing
+dependencies of `seikika-connect-core`. Publish that crate first and then
+resume the original run so it can publish `seikika-connect` and the other
+deferred existing crates. Once `seikika-connect` is visible in the index,
+publish `seikika-meta-signals` and `seikika-connector-tokei` in either order.
 
 Then dispatch with the same original `resume_run` and `publish=true`. Published
 versions must match the rebuilt archive checksums. A mismatch stops recovery.

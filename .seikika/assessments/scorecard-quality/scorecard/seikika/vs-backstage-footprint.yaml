@@ -2,46 +2,80 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-footprint
 rubric: scorecard-quality
 subjectHash: c34d9ff59669
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-17]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-17]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Memory use, installed size and setup inputs measure the burden of
-      adopting and running a portal. The footprint and adopter-file counts
-      describe complementary resource costs.
+      Idle and loaded memory, installed bytes, and adopter-owned files and
+      lines all contribute to the ongoing resource or maintenance cost of the
+      first portal installation.
       (.seikika/standards/backstage-comparison.yaml)
-  - criterion: levels-are-a-ladder
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      A single bronze threshold is a readable baseline, but the absolute file
-      and line bars were added after the measures were inspected, as
-      experiments/backstage-compare/RESULTS.md discloses.
-      (.seikika/standards/backstage-comparison.yaml,
-      .seikika/tests/standards.test.yaml,
-      experiments/backstage-compare/RESULTS.md)
-    suggestion: >-
-      Preregister the absolute cutoffs for the next round and distinguish
-      retrospective values in the card.
-  - criterion: no-obvious-gap
-    verdict: fail
-    reason: >-
-      The F3 brief requires peak ingest memory and CPU time; idle RSS and RSS
-      after load can miss both ingest peaks and prolonged CPU saturation.
-      (.seikika/standards/backstage-comparison.yaml,
-      experiments/backstage-compare/RESEARCH.md)
-    suggestion: >-
-      Record cgroup memory.peak and CPU usage for the same corpus and
-      cold-start procedure.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      A measured RSS and a suggestion to trim eager initialization do not
-      locate the allocating component.
+      adopter-lines equates lines in a starter with maintenance cost. A
+      product can consolidate the same required configuration into fewer
+      physical lines and score better with the same ownership burden.
       (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Link a reproducible memory profile or per-process breakdown for the
-      failing corpus size.
+      Measure an adopter maintenance task as well as raw source size and
+      distinguish generated from maintained configuration.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      adopter-files and adopter-lines can both improve by moving configuration
+      into an adopter-maintained dependency outside the measured starter. The
+      work still belongs to the adopter.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Inventory all adopter-owned inputs for a fixed outcome regardless of
+      where they are packaged.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      Backstage records 44 files and 1,357 lines in
+      .seikika/comparisons/backstage.yaml. Moving files out of
+      examples/repo-portal-starter, as both fixes say, edits the Seikika arm
+      and leaves those failures untouched.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Identify each product's measured adopter files and rerun the
+      corresponding footprint.py case after reducing them.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESULTS.md discloses that ten files and
+      500 lines were selected after smoke rounds. The rationale explains
+      ongoing cost but does not ground these exact cutoffs.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Tie each limit to an independently specified maintenance budget and
+      freeze it before the next run.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/RESEARCH.md calls for peak ingest memory
+      and CPU time. The two point-in-time RSS values can miss transient
+      allocations and sustained CPU consumption.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Collect the process tree peak and CPU time during the whole ingest
+      interval.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

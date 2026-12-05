@@ -1,48 +1,55 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/test
 rubric: sdlc-stage-quality
-subjectHash: 1144cdce280a
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: 3316ee0b77f7
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
+  name: Codex independent release stage reviewer
   model: GPT-6
-contributors: [cursor-assessor-21, Codex]
-at: 2026-11-30
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      The test command checks fixture expectations against derived scores.
-      Here seikika test examples/repo-portal-starter passed and
-      examples/reference-portal passed its 23 expectations and FGA cases.
+      .github/workflows/ci.yml runs seikika test on .seikika, the starter and
+      the reference portal. .seikika/tests/standards.test.yaml includes
+      expected pass and fail scores, so changing the derived result fails its
+      fixture.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      docs/v1-spec.md and examples/repo-portal-starter show the manifest,
-      fixtures and expectations an agent can edit. The starter completed
-      without a remote service or token.
+      The released 0.5.0 CLI passed all eight expectations in
+      examples/repo-portal-starter. The pre-#380 0.6.0 CLI passed the current
+      examples/reference-portal suite, including three authorization tests
+      using the pinned OpenFGA binary.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: pass
     reason: >-
       Running seikika test on the starter reused the installed CLI and
       checked-in fixtures. For reference authorization cases I supplied the
       existing OpenFGA executable as documented by AGENTS.md.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       The portal's own expectations live in examples/repo-portal-starter. Rule
       semantics can be checked by editing that portal rather than implementing
       a new Seikika subcommand.
   - criterion: fast-feedback
+    revision: 1
     verdict: pass
     reason: >-
-      The seikika test run on examples/repo-portal-starter/seikika.yaml took
-      0.078 seconds. With the OpenFGA path set, the reference portal including
-      authorization expectations finished in 0.265 seconds.
-  - criterion: beyond-one-reference
-    verdict: pass
-    reason: >-
-      I ran examples/reference-portal and examples/repo-portal-starter. The
-      reference tests organization data and authorization; the starter
-      exercises repository ownership and standards.
+      docs/audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv
+      records the starter at 0.071–0.072 seconds. The current starter
+      completed in 0.51 seconds with the pre-#380 0.6.0 CLI.
+summary: >-
+  The released CLI runs the starter tests directly. The reference portal
+  exercises the 0.6 schema and the local OpenFGA process.

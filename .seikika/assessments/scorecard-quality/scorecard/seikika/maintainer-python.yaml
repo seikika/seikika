@@ -2,36 +2,59 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-python
 rubric: scorecard-quality
 subjectHash: 486ff553f19f
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: Codex release readiness assessor, model: GPT-6}
-at: 2026-12-01
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/seikika.yaml binds Ruff diagnostics to each maintained Python
-      file. The expected inventory gives the same lint check a denominator. CI
-      compares .seikika/maintained-python-inventory.py output with the
-      committed roster; I reproduced that comparison.
-  - criterion: levels-are-a-ladder
+      The package binds the configured Ruff tool to the tracked Python
+      inventory; .seikika/seikika.yaml explicitly names the tool, files and
+      expected inventory.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: pass
     reason: >-
-      The single clean level in packages/sarif/fragments/sarif.yaml gives an
-      actionable threshold for each file. packages/sarif/tests/coverage.py
-      independently checks lint failure and missing coverage, then restores
-      the missing subject and obtains a passing comparison.
-  - criterion: no-obvious-gap
+      no-findings uses the tool's active count.
+      crates/seikika-connect/src/sarif.rs preserves findings by location and
+      packages/sarif/tests/coverage.py distinguishes a clean file from an
+      omitted file.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      no-findings resists inline noqa, but a broad per-file ignore in
+      ruff.toml removes findings before SARIF is emitted, and the scorecard
+      never checks whether the required reason exists.
+    suggestion: >-
+      Validate per-file exceptions against a narrowly scoped, reasoned
+      allowance and add an unexplained ignore as a negative case.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/seikika.yaml scopes the claim to maintained Python passing the
-      configured Ruff rules. It sets --ignore-noqa and binds the Git roster of
-      tracked Python outside experiments. The comparison and
-      packages/sarif/tests/coverage.py exercised both a lint finding and a
-      missing subject. Adding new Ruff rule families is an operator choice.
-  - criterion: actionable
+      The fix in .seikika/seikika.yaml gives both the normal Ruff repair and
+      the reviewed exception path. packages/sarif/tests/coverage.py includes
+      the clean, finding and restored-coverage states.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      The operator can distinguish a Ruff diagnostic from an omitted path.
-      packages/sarif/tests/coverage.py reports the missing entity, preserves
-      the baseline during that failure and passes after restoring coverage. I
-      ran the consumer through all five scenarios.
+      The clean level and zero threshold are defined in
+      packages/sarif/fragments/sarif.yaml as absence of findings from the
+      selected tool, with existing debt handled by the ratchet.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The stated risk is accumulating configured Ruff findings or silently
+      losing covered files. .seikika/maintained-python-inventory.py and
+      packages/sarif/tests/coverage.py support the separate coverage
+      prerequisite.
+contributors: [Codex release readiness assessor]

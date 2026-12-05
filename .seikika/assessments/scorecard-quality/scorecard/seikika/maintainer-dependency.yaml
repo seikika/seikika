@@ -2,37 +2,77 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-dependency
 rubric: scorecard-quality
 subjectHash: 6efe7a20ed50
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-07]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-07]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      A dependency-level card tells Rust maintainers whether a direct
-      dependency's source and resolution are reproducible and shared
-      consistently. (.seikika/standards/dependencies.yaml)
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze bounds the source/version, silver asks about lock resolution and
-      duplication, and gold asks shared dependents to inherit it. The
-      duplicate-resolved fixture stops below the inherited case.
-      (.seikika/standards/dependencies.yaml,
-      .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      Registry origin, a bounded requirement, one locked version and shared
+      declarations concern reproducibility of direct Cargo dependencies for
+      workspace maintainers. See .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs,
+      docs/design/dependency-standards.md.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      All source and lock conditions can pass for a declared direct dependency
-      no code uses. The card cannot expose avoidable dependencies or their
-      maintenance cost. (.seikika/standards/dependencies.yaml)
+      shared-is-inherited uses a flag computed from membership in the root
+      workspace dependency table. It does not establish that all referring
+      member manifests actually set workspace = true. See
+      .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs.
     suggestion: >-
-      Add a reviewed unused-dependency signal with allowances for feature- and
-      build-script-only use.
-  - criterion: actionable
+      Inspect each dependent's resolved declaration and report the specific
+      noninheriting member.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      Adding an unused root declaration makes inherited true in deps.rs even
+      when two member manifests keep independent requirements.
+      shared-is-inherited can therefore pass without removing the duplication.
+      See .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs.
+    suggestion: >-
+      Test a root entry alongside one noninheriting member and require all
+      member declarations to inherit.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The two-version fixture identifies the dependent crate and competing
-      versions. The fixes point to Cargo.toml and workspace inheritance,
-      matching the passing fixture. (.seikika/standards/dependencies.yaml)
+      The shared-is-inherited fix asks authors to declare the dependency once
+      and inherit it in the consuming members. That produces the root
+      declaration the check reads and also corrects the underlying drift. See
+      .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs,
+      .seikika/tests/standards.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rationale assigns source and bounds to bronze, reproducible lock
+      resolution to silver, and consistency between multiple consumers to
+      gold. The one-version boundary follows the stated one-resolved-version
+      policy. See .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs,
+      docs/design/dependency-standards.md.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The linked dependency standard calls for known sources. from-a-registry
+      tests the absence of a git+ source; it does not establish that a source
+      is an approved registry. See .seikika/standards/dependencies.yaml,
+      crates/seikika-connector-workspace/src/deps.rs,
+      docs/design/dependency-standards.md.
+    suggestion: >-
+      Check the resolved source against the allowed registry policy and report
+      alternate or source-less resolutions explicitly.
+summary: >-
+  Reassessed under the six revised scorecard criteria. The previous
+  assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

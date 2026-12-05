@@ -1,31 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 5608cbf1a59f
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer, claude-code]
-at: 2026-12-02
+subjectHash: afdffceaae36
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs coordinates competing writers
-      and checks that watermark, publication head and permission updates
-      agree. scripts/m3-acceptance.sh blocks publication and checks the two
-      readers during failure and recovery with no further ingest.
+      crates/seikika-store/tests/publication.rs tests concurrent publication
+      and input watermarks against PostgreSQL. scripts/m3-acceptance.sh blocks
+      publication of the membership change and exercises both replicas during
+      the failure and after recovery.
   - criterion: meaningful-oracles
+    revision: 1
     verdict: pass
     reason: >-
-      While publication is blocked, scripts/m3-acceptance.sh requires each
-      replica to return the old snapshot watermark to Dave or respond with
-      503. After the block lifts, both must redact Alice's scorecard details
-      at the new watermark. crates/seikika-api/tests/authz.rs also checks that
-      a protected read already in flight across publication is discarded.
+      During the block, scripts/m3-acceptance.sh requires each replica to
+      return the old input version or HTTP 503. Both must redact the revoked
+      reader’s rule details at the new watermark.
+      crates/seikika-api/tests/authz.rs separately exercises a protected read
+      spanning publication.
   - criterion: reliable-execution
+    revision: 1
     verdict: pass
     reason: >-
-      The #295 acceptance job 142981144810 ran the PostgreSQL-backed suite in
-      .github/workflows/ci.yml successfully. The job still invokes
-      scripts/m2-acceptance.sh. Its publication checks and shared-database
-      implementation match the previous candidate.
+      .github/workflows/ci.yml provisions PostgreSQL 16 and OpenFGA and runs
+      scripts/m2-acceptance.sh and scripts/m3-acceptance.sh. The M2 script
+      explicitly includes the ignored shared-store tests. This review checked
+      those CI paths and did not replay the two-replica service.
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor

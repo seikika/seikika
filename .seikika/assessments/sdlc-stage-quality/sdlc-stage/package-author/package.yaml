@@ -1,23 +1,21 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/package
 rubric: sdlc-stage-quality
-subjectHash: 4f3352a84b34
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
+subjectHash: 8a4323943b6c
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+contributors: [Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    verdict: unsure
     reason: >-
-      `checks: []` (.seikika/sdlc/stages/package-author.yaml:81). The nearest
-      thing is crates/seikika-model/src/package.rs:105-106 `content_hash`, a
-      SHA-256 over a directory tree that is pinned in seikika.lock. It is not
-      an archive, and nothing builds a package twice and compares digests.
-    suggestion: >-
-      Add `seikika package build` (tar with sorted entries, zeroed mtimes and
-      owners), and a CI step that builds packages/github-actions twice and
-      diffs the SHA-256.
+      The package stage has an empty checks list.
+      crates/seikika-model/src/package.rs hashes a directory tree, which says
+      nothing about archive reproducibility. Structural absence is decided by
+      has-exit-check.
+    suggestion: Add a twice-build archive digest test and list it in the stage.
+    revision: 1
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
@@ -29,6 +27,7 @@ verdicts:
     suggestion: >-
       Build the archive command first, then let `tools:` carry checksums (or
       emit a mise.lock fragment) so the exit criterion has something to run.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: fail
     reason: >-
@@ -40,17 +39,17 @@ verdicts:
     suggestion: >-
       Attach the archive to the release with its digest, and pin tool
       requirements with checksums in the package.
+    revision: 1
   - criterion: decoupled-from-core
-    verdict: fail
+    verdict: pass
     reason: >-
-      An author could tar a package themselves, but the resolver pins
-      directory content hashes (crates/seikika-model/src/load.rs:344-351) and
-      cannot fetch or verify an archive. Producing a consumable archive
-      therefore needs a change in seikika-model and seikika-cli.
-    suggestion: >-
-      Specify the archive format and digest in the package schema, so third
-      parties can produce it with standard tools and the resolver accepts it.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      The package stage asks for reproducible archive bytes and a checksum
+      manifest. A third-party author can create and compare those from a
+      separate repository without extending Seikika. Consuming the proposed
+      OCI artifact belongs to the distinct distribute stage. Compare the
+      separate package and distribute exits in
+      .seikika/sdlc/stages/package-author.yaml.
+    revision: 1
   - criterion: fast-feedback
     verdict: fail
     reason: >-
@@ -60,15 +59,7 @@ verdicts:
     suggestion: >-
       Add a runnable local check for this exit and record its measured time in
       docs/design/packages.md.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/package-author.yaml declares no executable
-      reference for the exit, and docs/design/packages.md describes the
-      workflow without supplying a second exercised reference.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/package-author.yaml.
+    revision: 1
 summary: >-
   Missing. Git packages are pinned by directory content hash, but there is
   no deterministic archive, no command, no check and no checksummed tool

@@ -1,45 +1,67 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-connector
 rubric: scorecard-quality
-subjectHash: 6c55beea69f2
-assessor: {kind: agent, name: cursor-assessor-03, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: 2f8cc81d6324
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml scores one manifest-level
-      concern: whether a declared connector has fixture evidence, mappings,
-      freshness and refresh declarations.
-  - criterion: levels-are-a-ladder
+      docs/design/scorecards-for-scorecards.md §5 lists exactly the portal
+      operator's four connector concerns: usable records, fixture coverage,
+      freshness and refresh after a fix.
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml gives gold when every
-      required kind declares external_ids. That can still be configured
-      without exercising the runtime capability even though the fix now names
-      the conformance command.
+      refreshable reads external_ids from manifest refresh declarations in
+      crates/seikika-cli/src/model.rs, without checking actual runtime
+      support. A declaration can pass when the connector rejects targeted
+      refresh.
     suggestion: >-
-      Separate declared refresh wiring from verified capability and reserve
-      the strongest claim for tested conformance.
-  - criterion: no-obvious-gap
+      Join the declaration to conformance results, or name the rule as a
+      declaration check.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml checks declaration and
-      runtime routes without evaluating credentials embedded in connector
-      config. Other registered standards may inspect code and schema
-      separately.
-    suggestion: >-
-      Evaluate a bounded connector-config credential hygiene rule if the
-      manifest policy is meant to cover deployment configuration.
-  - criterion: actionable
+      has-fixtures uses the sum of fixture records across declared kinds in
+      crates/seikika-cli/src/model.rs. One unrelated record for a second kind
+      can satisfy the floor without exercising a particular mapping.
+    suggestion: Require a representative ingested fixture for each declared kind.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml now names the manifest
-      refresh scopes, the external_ids value and the conformance test. Fixture
-      and mapping findings identify their relevant locations.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+      The fixes in packages/meta-scoring/fragments/catalog.yaml specify the
+      fixture location, record mapping, freshness keys and refresh scope. The
+      refreshable fix additionally names the conformance command needed to
+      confirm the runtime.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/scorecards-for-scorecards.md §5 and
+      packages/meta-scoring/fragments/catalog.yaml justify mapping and
+      fixtures as the floor, a freshness bound next and targeted refresh after
+      a fix at gold.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The rationale warns about untested mappings. has-fixtures does not
+      ensure a multi-kind connector's individual mappings run, and refreshable
+      does not establish the live refresh behavior.
+      crates/seikika-cli/src/model.rs supplies only aggregate fixtures and
+      manifest scopes.
+    suggestion: >-
+      Expose missing kinds individually and link current runtime conformance
+      evidence to refreshable.
+contributors: [Codex, cursor-assessor-03]

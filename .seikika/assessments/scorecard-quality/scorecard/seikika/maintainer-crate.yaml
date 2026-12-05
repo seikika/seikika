@@ -2,39 +2,77 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-crate
 rubric: scorecard-quality
 subjectHash: 951efe68fec7
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-07]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
+contributors: [codex-release-scorecard-assessor, cursor-assessor-07]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Maintainers use one crate-level bar for whether a Rust component is
-      testable and supportable: tests, lint, documentation and maintainability
-      limits. (.seikika/standards/crates.yaml)
-  - criterion: levels-are-a-ladder
+      The Rust crate's tests, documented API, lint and complexity limits
+      address one maintainer concern: whether another person can safely change
+      the shipped crate. See .seikika/standards/crates.yaml,
+      crates/seikika-connector-workspace/src/rust.rs,
+      docs/design/thresholds.md.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-tests combines a test count with detection of assertions. It does
+      not check that the assertion observes the crate's main behavior, which
+      the fix asks the author to protect. See .seikika/standards/crates.yaml,
+      crates/seikika-connector-workspace/src/rust.rs.
+    suggestion: >-
+      Add behavior-specific review or meaningful negative controls for the
+      crate's important contract.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      tests-scale-with-code and has-tests reward recognizable test cases and
+      assertions. Several copies of a vacuous passing assertion increase the
+      measured density with no new covered outcome. See
+      .seikika/standards/crates.yaml,
+      crates/seikika-connector-workspace/src/rust.rs.
+    suggestion: >-
+      Use behavior coverage or sampled mutation evidence alongside the
+      structural floor.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: pass
     reason: >-
-      The failing-test fixture cannot pass bronze; the tested and lint-clean
-      fixture reaches silver. Gold adds full documentation, shorter functions
-      and reduced unwrap use, a stricter version of the same criteria.
-      (.seikika/standards/crates.yaml, .seikika/tests/standards.test.yaml)
-  - criterion: no-obvious-gap
+      The size, documentation and complexity rules identify offenders or
+      thresholds. tests-pass explains zero passed tests, ignored tests and
+      disabled configurations; enabling and fixing those tests addresses the
+      failures the rule reports. See .seikika/standards/crates.yaml,
+      crates/seikika-connector-workspace/src/rust.rs,
+      .seikika/tests/standards.test.yaml.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      docs/design/thresholds.md ties the two-tests-per-KLOC floor to workspace
+      measurements, explains the 80% and 100% documentation stages, and
+      records the chosen size, complexity and unwrap bounds. See
+      .seikika/standards/crates.yaml,
+      crates/seikika-connector-workspace/src/rust.rs,
+      docs/design/thresholds.md.
+  - criterion: covers-the-concern
+    revision: 1
     verdict: fail
     reason: >-
-      A clean lint result can be achieved by opting out of workspace lint
-      configuration. None of these rules checks actual inheritance of the
-      workspace lint policy. (.seikika/standards/crates.yaml)
+      The has-tests rationale calls out false confidence from a check that
+      cannot detect changed behavior. rust.rs recognizes assertion syntax and
+      tests-pass counts passing tests; neither checks that an assertion
+      depends on the crate's behavior. See .seikika/standards/crates.yaml and
+      crates/seikika-connector-workspace/src/rust.rs.
     suggestion: >-
-      Add a fixture for a workspace member that omits or overrides its
-      intended lint settings.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      Some evidence names functions or diagnostics, but few-unwraps reports
-      the count and does not identify which production call sites need
-      attention. (.seikika/standards/crates.yaml)
-    suggestion: >-
-      List the relevant file and line for counted unwrap calls, excluding
-      tests as the rule specifies.
+      Require a sampled, behavior-changing negative control or independent
+      review for a crate's main test contract.
+summary: >-
+  The earlier assessment also raised possible opt-outs from workspace lint
+  policy. The current coverage finding rests on the stated behavioral
+  purpose of has-tests. The previous assessment was recorded by
+  codex-release-scorecard-assessor on 2026-11-30.

@@ -1,11 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 73e9bb723824
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
-contributors: [Codex release contract reviewer, claude-code, cursor-agent]
-at: 2026-12-02
+subjectHash: 8db4b9f41349
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - cursor-agent
+  - Codex release 0.5 assessor
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -14,6 +22,7 @@ verdicts:
       advisory inventory and an explicitly skipped connector. Its
       fail_on_unknown_catches_a_missing_tool case distinguishes missing input
       from a deliberate skip of the same evidence.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -21,11 +30,13 @@ verdicts:
       rule, entity and added evidence on a regression. The advisory inventory
       case requires exit 0 and the exact missing subject, while strict mode
       must count the skipped rule as unknown.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The Action smoke job 142981145215 and Rust workspace job 142981144638 on
-      #295 passed. The changes to crates/seikika-cli/src/main.rs send
-      authorization diagnostics to stderr for JSON test output. They leave
-      report arguments and the regression assertions in
-      crates/seikika-cli/tests/ratchet.rs unchanged.
+      .github/workflows/ci.yml runs cargo test --locked.
+      crates/seikika-cli/tests/ratchet.rs launches CARGO_BIN_EXE_seikika
+      against private fixture portals, checking the report exit code and
+      structured evidence for regressions, skipped inputs, advisory inventory
+      and lapsed waivers.
+    revision: 1

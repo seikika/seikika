@@ -1,14 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 60a80fe36812
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: claude-code}
+subjectHash: af4a4d3c15f7
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
-at: 2026-12-02
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -19,6 +23,7 @@ verdicts:
       field, score and option changes, a lost membership and, reversed, the
       gained membership (user:alice member of group:payments), so omitting a
       new permission from a plan is now tested.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -29,13 +34,16 @@ verdicts:
       crates/seikika-derive/src/plan.rs suppress gains, or report every tuple
       as gained, failed that assertion; main's tests passed with gains
       suppressed.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the workspace's cargo test, which includes
-      crates/seikika-derive/tests/reference.rs, and separately validates,
-      tests and derives examples/reference-portal and compares five generated
-      files byte for byte. Locally all five reference tests passed.
+      .github/workflows/ci.yml requires results from fixture and authorization
+      tests, derives the reference portal and compares five tracked output
+      files. The candidate CLI reported 23 fixture results and one
+      authorization test file with zero failures.
+      examples/reference-portal/tools/reference.py --check also passed.
+    revision: 1
 summary: >-
   Derivation is checked against the reference outputs under many arrival
   orders, and planning is checked for lost and gained permissions with an

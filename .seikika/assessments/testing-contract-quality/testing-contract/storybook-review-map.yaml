@@ -1,14 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 203f761778f4
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: claude-code}
+subjectHash: 519f61a7525d
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
-at: 2026-12-02
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -19,6 +23,7 @@ verdicts:
       npm/report-ui/scripts/probe.mjs compares every rendered review-map link
       and its accessible name with the scenarios in
       npm/report-ui/stories/review-map.json, not only the first.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -28,13 +33,16 @@ verdicts:
       npm/report-ui/stories/review-board.stories.ts at the first story failed
       the probe's "Every scenario links to its declared story" assertion at
       all four views.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The UI job in .github/workflows/ci.yml builds Storybook, runs node
-      --test npm/report-ui/scripts/review-map.test.mjs and then pnpm
-      storybook:probe as named steps. Locally the test passed and the probe
-      passed 112 stories at four views.
+      .github/workflows/ci.yml builds Storybook, runs
+      npm/report-ui/scripts/review-map.test.mjs and then invokes pnpm
+      storybook:probe. I reran the validator tests locally.
+      npm/report-ui/scripts/probe.mjs exercises the built journey navigation
+      and compares its destinations with the mapped stories.
+    revision: 1
 summary: >-
   The review-map checker is now tested on each incomplete scenario field
   and the browser probe checks every scenario link, with mutations showing

@@ -1,44 +1,72 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: 9e7a4f814778
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: claude-code}
-contributors: [cursor-assessor-03, Codex, claude-code]
-at: 2026-12-02
+subjectHash: 3f74255d7225
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor B
+  model: GPT-6
+  config: assess-entity@bb7d473c
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Every rule of meta-rubric in
-      packages/meta-scoring/fragments/catalog.yaml asks whether a rubric lets
-      assessors judge consistently: described, used, guided and calibrated
-      with examples.
-  - criterion: levels-are-a-ladder
+      packages/meta-scoring/fragments/catalog.yaml groups description, cost,
+      question form, guidance and examples around one audience: operators
+      maintaining the judgment contract for assessors.
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      one-question validates the question mark count and position, so a
+      compound question joined by and can look like one question.
+      docs/design/meta-standards.md B3 calls this a form proxy and assigns
+      meaning to B9.
+    suggestion: >-
+      Label the rule as a question-form check and point its evidence to the
+      separate B9 judgment.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      discriminates accepts paired examples based on verdict labels and
+      minimum word counts. Opposite labels on the same sufficiently long case
+      with the same explanation pass the check in
+      crates/seikika-cli/src/model.rs.
+    suggestion: >-
+      Add a negative control for indistinguishable opposed examples and
+      request semantic assessment of their boundary.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      guided's fix asks for guidance saying what counts as fail but omits the
+      minimum length and lexical condition signal in
+      crates/seikika-cli/src/model.rs. Concise, accurate guidance can still
+      fail.
+    suggestion: >-
+      Include the measured minimum and required signal, with a short worked
+      example.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/catalog.yaml puts a description and one
-      use at bronze, guidance on what counts as fail at silver, and a passing
-      and a failing example per criterion at gold.
-      .seikika/tests/standards.test.yaml pins a rubric at none, one at bronze,
-      one held at silver by a one-sided criterion and two at gold.
-  - criterion: no-obvious-gap
-    verdict: pass
+      docs/design/thresholds.md derives the eight-word case and three-word
+      reason floors from the actual example population.
+      docs/design/meta-standards.md B6–B8 explains the criteria and refresh
+      budgets and the cost rationale.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
     reason: >-
-      D01M8W5WJYXSDWY5AP0FW580JQ3 puts agreement between independent assessors
-      out of scope for the meta standards, so the card no longer owes a
-      measure of it. Within that scope the rules cover what makes a rubric
-      usable: described in use, guided, and illustrated by examples whose
-      floors are in docs/design/thresholds.md.
-  - criterion: actionable
-    verdict: pass
-    reason: >-
-      Each rule's evidence names the rubric or criteria, and the fixes say
-      where to change them; the discriminates fix in
-      packages/meta-scoring/fragments/catalog.yaml names the examples key
-      under each listed criterion.
-summary: >-
-  One concern on a clear ladder, with fixes an agent can follow. Agreement
-  between independent assessors is out of scope by decision. The author of
-  that decision reassessed no-obvious-gap, so it needs an independent
-  review.
+      The rationale asks for representative examples showing distinct
+      verdicts. discriminates never compares the two cases or asks an assessor
+      to discriminate them, permitting contradictory examples.
+      (crates/seikika-cli/src/model.rs)
+    suggestion: >-
+      Link a blinded calibration or independent rubric review verifying the
+      example pair actually distinguishes the outcomes.
+contributors: [Codex, claude-code, cursor-assessor-03]

@@ -1,29 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:maintainer/plan
 rubric: sdlc-stage-quality
-subjectHash: 2eed59615bde
-rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
-assessor: {kind: agent, name: cursor-assessor-21, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: b4c6aa16a44b
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors: [cursor-assessor-21, Codex]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    revision: 1
+    verdict: unsure
+    since: 2026-11-25
     reason: >-
-      The stage lists `checks: []`
-      (.seikika/sdlc/stages/maintainer.yaml:3-12). CI only self-tests the ULID
-      encoding of decision ids (.github/workflows/ci.yml:30-31). The
-      maintainer-docs rule `cited-decisions-exist`
-      (.seikika/standards/docs.yaml:125-128) catches a cited id that has no
-      file. Neither one fails when a change lands without a decision file or
-      without an update to the owning design doc.
+      .seikika/sdlc/stages/maintainer.yaml lists no planning checks.
+      .seikika/standards/guards.yaml checks coverage of recorded decisions,
+      but cannot identify an omitted decision and its corresponding design
+      update.
     suggestion: >-
-      Narrow the exit criterion to what can be checked, for example "every
-      decision id a doc cites is a file, and every new decision file is cited
-      by a design doc". List `python3 scripts/decision-id.py --self-test` and
-      the maintainer-docs ratchet under `checks:`, and add a rule that fails
-      on a decision file no doc in docs/design/ cites.
+      Register a check of the decision record and its owning design change for
+      decisions requiring one.
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
       The procedure is written down and needs no person or secret. Mint an id
@@ -32,38 +32,29 @@ verdicts:
       you change a decision"). The stage lists no commands, though, even
       though decision-id.py is the one it uses.
   - criterion: reuses-artifacts
+    revision: 1
     verdict: pass
     reason: >-
       The stage builds and installs nothing. scripts/decision-id.py is a
       stdlib-only Python script (imports argparse, secrets, sys and time,
       lines 10-15), and the outputs are Markdown files.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
       Planning produces Markdown in docs/decisions/ and docs/design/, plus a
       milestone row in docs/v1-spec.md §3. No crate, builtin or schema changes
       until the build stage.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
   - criterion: fast-feedback
+    revision: 1
     verdict: fail
+    since: 2026-11-25
     reason: >-
-      .seikika/sdlc/stages/maintainer.yaml defines the stage exit but declares
-      no runnable local check for it. docs/decisions/README.md documents the
-      intended workflow.
+      scripts/decision-id.py --self-test validates ID encoding.
+      .seikika/sdlc/stages/maintainer.yaml lists no local check that requires
+      both the decision file and the owning design change.
     suggestion: >-
-      Add a runnable local check for this exit and record its measured time in
-      docs/decisions/README.md.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/maintainer.yaml declares no executable reference
-      for the exit, and docs/decisions/README.md describes the workflow
-      without supplying a second exercised reference.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/maintainer.yaml.
+      Add that local check and measure its passing and missing-document cases.
 summary: >-
-  An agent can easily follow the planning procedure, but nothing executes
-  its exit criterion: with no checks listed, a change without a decision
-  passes CI. Listing decision-id.py as the command and adding a "new
-  decision is cited" rule would make the stage measurable.
+  Decision guards now check recorded decisions. The planning stage still
+  lists no executable check of its own.

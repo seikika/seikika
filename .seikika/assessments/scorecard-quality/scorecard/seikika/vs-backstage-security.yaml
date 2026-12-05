@@ -2,47 +2,77 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
 subjectHash: 0f9db378728e
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-assessor: {kind: agent, name: codex-release-scorecard-assessor, model: GPT-6}
-contributors: [cursor-assessor-16]
-at: 2026-11-30
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-16]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      The card asks what a portal and its extensions can access in their
-      default deployment. Anonymous reads, credential separation and loopback
-      binding all concern those trust boundaries.
+      The authentication, listener, field-access and extension-isolation rules
+      all examine the trust boundary presented by the product as shipped.
       (.seikika/standards/backstage-comparison.yaml)
-  - criterion: levels-are-a-ladder
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      One bronze combines basic access denial with process- and
-      credential-isolation properties. Completing default access controls
-      yields no level until the stronger isolation guarantees also hold.
-      (.seikika/standards/backstage-comparison.yaml,
-      .seikika/tests/standards.test.yaml,
-      experiments/backstage-compare/RESULTS.md)
-    suggestion: >-
-      Distinguish default access control from isolation assurance and require
-      evidence for each.
-  - criterion: no-obvious-gap
-    verdict: fail
-    reason: >-
-      The original F6 probe list includes anonymously served frontend material
-      and the changes documentation requires to enable security. The card
-      measures neither. (.seikika/standards/backstage-comparison.yaml,
-      experiments/backstage-compare/RESEARCH.md)
-    suggestion: >-
-      Add those two registration cases or narrow the stated scope with an
-      explicit rationale.
-  - criterion: actionable
-    verdict: fail
-    reason: >-
-      The loopback fix points to a CLI default, while the comparison design
-      documents the as-shipped image listening on all interfaces. Changing the
-      CLI branch alone cannot establish the image result.
+      client-cannot-delete scores only the historical read-only REST client
+      while its rationale acknowledges that the MCP-capable token had
+      different privileges on Backstage. That pass cannot establish the broad
+      claim about a client token.
       (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Identify the tested packaging mode in each finding and reproduce its
-      network condition on the released image.
+      Specify and test the intended non-administrative client roles for each
+      supported interface, reporting them separately.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      experiments/backstage-compare/facts.yaml supplies several manual
+      positives, including field access. The scoring predicate accepts the
+      Boolean without requiring a current as-shipped control test or binding
+      it to a particular image digest.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Bind the observation to the shipped artifact and require the
+      corresponding access-control test result.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      Both shipped images historically fail loopback-by-default. Changing only
+      the CLI listener default as instructed can leave an image entry point's
+      explicit listener unchanged.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Check the effective bind address of each built image and correct the
+      configuration that determines that image's default.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      Each rule has a specific harm at the as-installed boundary, such as
+      unauthenticated catalog access or exposure of another component's
+      credentials. The single baseline consistently requires all security
+      properties that it lists. (.seikika/standards/backstage-comparison.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F6 in experiments/backstage-compare/RESEARCH.md includes anonymously
+      served frontend material and changes required of an adopter to secure
+      deployment. Neither is measured by the API, MCP or connector checks.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Add an as-installed frontend observation and record the required
+      configuration steps.
+summary: >-
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.
