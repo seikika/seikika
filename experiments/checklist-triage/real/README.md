@@ -75,6 +75,16 @@ and `seikika assess calibrate` scores every arm.
 - **Run order.** Sessions share a machine and run concurrently. Nothing they write is visible to
   another session.
 
+## Addendum: repeat runs (registered before they ran)
+
+The first runs gave every arm one run. `assess calibrate` needs two to measure stability, and its
+bar (≥ 0.85) is part of qualifying. Without a repeat, a difference between batch sizes can't be told
+apart from run-to-run noise. So S5, M5, F5, S20 and F20 each run once more, as before, in fresh
+sessions: 14 sessions. S1 isn't repeated. The repeats don't change the labels, which come from the
+first S5, M5 and F5 runs only. Each arm is then scored on both runs, with the bars above plus
+stability ≥ 0.85. A batching difference counts only where it exceeds the arm's own run-to-run
+disagreement.
+
 ## Results
 
 **Status: cost measured; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
