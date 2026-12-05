@@ -5,7 +5,8 @@ repository. A central repository's workflows check out each target, run the tool
 result file per repository to a results branch. This portal reads that branch and scores each
 result against the organization's inventory.
 
-**Status: proposal.** The portal side runs today on fixtures. The workflows in
+**Status: very early and experimental.** Don't build on this example yet: it waits until the
+Seikika core and the actions framework are solid. The portal side runs today on fixtures. The workflows in
 [`workflows/`](workflows/) are sketches that have not run on GitHub. The two GitHub Agentic
 Workflows files validate against gh-aw's workflow schema, and the plain worker passes actionlint
 and zizmor. The design, its limits and the

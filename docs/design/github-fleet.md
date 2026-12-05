@@ -1,7 +1,9 @@
 # GitHub Fleet Runs: an Orchestrator, Workers, and a Results Branch Seikika Reads
 
-*Status: proposed (D01M8Z37KA82CGE1RAC8NGHHBXZ), with a fixture-backed example in
-[examples/github-fleet](../../examples/github-fleet/README.md). This document is about the box:
+*Status: very early and experimental (D01M8Z37KA82CGE1RAC8NGHHBXZ, proposed), with a
+fixture-backed example in [examples/github-fleet](../../examples/github-fleet/README.md). Deferred:
+the Seikika core and the actions framework come first, and this is not a downstream example to
+build on until they are solid. This document is about the box:
 carrying a tool's results from many repositories to one portal, and remembering them. The tools
 are unchanged. zizmor in the example runs exactly as it does alone, and any tool with SARIF or
 NDJSON output fits the same slot.*

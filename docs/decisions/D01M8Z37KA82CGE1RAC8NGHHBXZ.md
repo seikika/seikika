@@ -5,7 +5,8 @@ decided: 2026-12-03T23:30:00Z
 
 # Fleet results are a file contract on a results branch
 
-Status: proposed. Seikika consumes results from a fleet of GitHub Actions workers, such as a
+Status: proposed, very early and experimental. It waits until the Seikika core and the actions
+framework are solid, and is not a downstream example to build on before then. Seikika consumes results from a fleet of GitHub Actions workers, such as a
 GitHub Agentic Workflows central repository whose orchestrator dispatches one worker per target
 repository, through a file contract rather than an orchestrator integration.
 
