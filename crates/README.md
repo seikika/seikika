@@ -10,6 +10,8 @@ from the repository root.
 | [seikika-authz](seikika-authz/README.md) | Identifies callers and checks what they can access in a portal. |
 | [seikika-cli](seikika-cli/README.md) | Builds the `seikika` command. |
 | [seikika-connect](seikika-connect/README.md) | Defines how Seikika and connectors exchange records and commands. |
+| [seikika-connect-core](seikika-connect-core/README.md) | Holds the connector control channel's rules without I/O, so the server and the browser sandbox run the same code. |
+| [seikika-connect-wasm](seikika-connect-wasm/README.md) | Compiles the connector control channel's rules to WebAssembly for the connector sandbox. |
 | [seikika-connector-git-files](seikika-connector-git-files/README.md) | Reads catalog files from local checkouts or through the GitHub contents API. |
 | [seikika-connector-github](seikika-connector-github/README.md) | Reads GitHub repositories, CODEOWNERS, apps, and installations. |
 | [seikika-connector-cloudflare](seikika-connector-cloudflare/README.md) | Reads Workers deployments and version traffic splits. |

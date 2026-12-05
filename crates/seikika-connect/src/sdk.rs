@@ -58,15 +58,22 @@
 //! ```
 
 use serde_json::{Value, json};
-use std::time::Duration;
+use std::collections::VecDeque;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::sync::mpsc;
 
 /// Supplies a connector's registration and command handlers.
 ///
-/// The SDK calls the handler one command at a time. Make repeated reads safe so a second
-/// refresh of the same scope can return the same records when the upstream data is unchanged.
-/// The transport ignores `cancel` commands and lets each handler finish before reading the next
-/// command.
+/// The SDK calls the handler one command at a time. Make repeated reads safe: Seikika delivers
+/// at least once, so the same command id can arrive again after a restart, and a second refresh of
+/// the same scope should return the same records when the upstream data is unchanged.
+///
+/// The transport acknowledges each command as it arrives and keeps reading while a handler runs.
+/// When the command's `deadline` passes, or Seikika sends `cancel` for it, the transport drops the
+/// handler's future, sends the messages already written to [`Out`], and completes the command
+/// `cancelled`. A command whose deadline has already passed is completed without calling the
+/// handler.
 #[allow(async_fn_in_trait)]
 pub trait Source {
     /// Returns the connector name declared in the portal manifest.
@@ -103,6 +110,7 @@ pub struct Out {
     command_id: Option<String>,
     records: u64,
     not_found: u64,
+    errors: Vec<Value>,
 }
 
 impl Out {
@@ -112,7 +120,30 @@ impl Out {
             command_id,
             records: 0,
             not_found: 0,
+            errors: Vec::new(),
         }
+    }
+
+    /// Reports a failure that affects part of the command, such as one id whose lookup failed.
+    ///
+    /// The command still completes, as `partial` instead of `succeeded`. Return an error from
+    /// [`Source::handle`] instead when nothing useful was read.
+    pub fn error(&mut self, code: &str, message: &str, external_id: Option<&str>) {
+        let mut e = json!({"code": code, "message": message});
+        if let Some(id) = external_id {
+            e["externalId"] = json!(id);
+        }
+        self.errors.push(e);
+    }
+
+    /// Reports a resume point for `refresh … since` on `kind`. Seikika keeps it once this command
+    /// succeeds, and sends it back as `since` when a freshness policy needs the kind again.
+    pub fn state(&mut self, kind: &str, cursor: &str) {
+        let mut m = json!({"type": "state", "kind": kind, "cursor": cursor});
+        if let Some(c) = &self.command_id {
+            m["command_id"] = json!(c);
+        }
+        self.lines.push(m);
     }
 
     /// Reports the current data for a record and increments the completion's record count.
@@ -184,39 +215,143 @@ impl Out {
 }
 
 fn register(src: &impl Source, instance: &str) -> Value {
-    json!({"type": "register", "connector": src.name(), "version": src.version(), "instance": instance,
+    json!({"type": "register", "protocol": seikika_connect_core::session::PROTOCOL,
+           "connector": src.name(), "version": src.version(), "instance": instance,
            "capabilities": src.capabilities()})
 }
 
-async fn run_command(src: &mut impl Source, cmd: &Value) -> Vec<Value> {
-    let id = cmd["command_id"].as_str().map(str::to_owned);
-    let mut out = Out::new(id.clone());
-    if cmd["command"] == "cancel" {
-        // Commands run to completion one at a time, so there's nothing in flight to cancel.
-        return vec![];
+fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
+    let mut errors = out.errors.clone();
+    errors.extend(extra);
+    let mut m = json!({"type": "complete", "command_id": id, "status": status,
+                       "counts": {"records": out.records, "not_found": out.not_found}});
+    if !errors.is_empty() {
+        m["errors"] = json!(errors);
     }
-    let mut lines = vec![json!({"type": "ack", "command_id": id})];
-    let result = src.handle(cmd, &mut out).await;
-    let counts = json!({"records": out.records, "not_found": out.not_found});
-    lines.append(&mut out.lines);
-    lines.push(match result {
-        Ok(()) => {
-            json!({"type": "complete", "command_id": id, "status": "succeeded", "counts": counts})
+    m
+}
+
+/// Where the transport sends what a connector writes.
+#[allow(async_fn_in_trait)]
+trait Emit {
+    async fn emit(&mut self, msgs: Vec<Value>);
+}
+
+struct Stdout(tokio::io::Stdout);
+
+impl Emit for Stdout {
+    async fn emit(&mut self, msgs: Vec<Value>) {
+        for m in msgs {
+            let _ = self.0.write_all(format!("{m}\n").as_bytes()).await;
         }
-        Err(e) => {
-            json!({"type": "complete", "command_id": id, "status": "failed", "counts": counts,
-                         "errors": [{"code": "source", "message": e}]})
+        let _ = self.0.flush().await;
+    }
+}
+
+/// What a running command's transport heard while the handler ran.
+enum Interrupt {
+    Cancelled,
+    Deadline,
+}
+
+/// When the command must stop: the end of its deadline's second, the moment Seikika would mark
+/// it `timed_out`.
+fn deadline_of(cmd: &Value) -> Option<tokio::time::Instant> {
+    let secs = cmd["deadline"]
+        .as_str()
+        .and_then(seikika_connect_core::time::parse_rfc3339)?;
+    let left = (secs * 1000 + 999).saturating_sub(crate::hub::now_ms());
+    Some(tokio::time::Instant::now() + Duration::from_millis(left))
+}
+
+/// Serves commands from `rx` one at a time, acknowledging each on arrival and honouring
+/// deadlines and `cancel`. Returns when `rx` closes and the queue is empty.
+async fn serve(src: &mut impl Source, rx: &mut mpsc::Receiver<Value>, emit: &mut impl Emit) {
+    let mut queue: VecDeque<Value> = VecDeque::new();
+    let mut closed = false;
+    loop {
+        let cmd = match queue.pop_front() {
+            Some(c) => c,
+            None if closed => return,
+            None => match rx.recv().await {
+                Some(c) => match accept(c, &mut queue, emit).await {
+                    Some(c) => c,
+                    None => continue,
+                },
+                None => return,
+            },
+        };
+        let id = cmd["command_id"].as_str().unwrap_or_default().to_owned();
+        let mut out = Out::new(Some(id.clone()));
+        let deadline = deadline_of(&cmd);
+        if deadline.is_some_and(|d| d <= tokio::time::Instant::now()) {
+            let late = json!({"code": "deadline_exceeded", "message": "the command's deadline passed before it started"});
+            emit.emit(vec![complete(&id, "cancelled", &out, Some(late))])
+                .await;
+            continue;
         }
-    });
-    lines
+        let interrupt = {
+            let handler = src.handle(&cmd, &mut out);
+            tokio::pin!(handler);
+            let sleep = tokio::time::sleep_until(deadline.unwrap_or_else(|| {
+                tokio::time::Instant::now() + Duration::from_secs(86_400 * 365)
+            }));
+            tokio::pin!(sleep);
+            loop {
+                tokio::select! {
+                    result = &mut handler => break Ok(result),
+                    () = &mut sleep => break Err(Interrupt::Deadline),
+                    next = rx.recv(), if !closed => match next {
+                        None => closed = true,
+                        Some(c) => {
+                            if c["command"] == "cancel" && c["target"] == id.as_str() {
+                                break Err(Interrupt::Cancelled);
+                            }
+                            if let Some(c) = accept(c, &mut queue, emit).await {
+                                queue.push_back(c);
+                            }
+                        }
+                    },
+                }
+            }
+        };
+        let mut lines = std::mem::take(&mut out.lines);
+        lines.push(match interrupt {
+            Ok(Ok(())) if out.errors.is_empty() => complete(&id, "succeeded", &out, None),
+            Ok(Ok(())) => complete(&id, "partial", &out, None),
+            Ok(Err(e)) => complete(&id, "failed", &out, Some(json!({"code": "source", "message": e}))),
+            Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
+            Err(Interrupt::Cancelled) => complete(&id, "cancelled", &out, Some(json!({"code": "cancelled", "message": "cancelled by Seikika"}))),
+        });
+        emit.emit(lines).await;
+    }
+}
+
+/// Handles one incoming command line: acknowledge a command, or apply a cancel to the queue.
+/// Returns the command when it should run.
+async fn accept(c: Value, queue: &mut VecDeque<Value>, emit: &mut impl Emit) -> Option<Value> {
+    if c["command"] == "cancel" {
+        let target = c["target"].as_str().unwrap_or_default();
+        if let Some(pos) = queue.iter().position(|q| q["command_id"] == target) {
+            queue.remove(pos);
+            let out = Out::new(None);
+            emit.emit(vec![complete(target, "cancelled", &out, None)])
+                .await;
+        }
+        return None;
+    }
+    emit.emit(vec![json!({"type": "ack", "command_id": c["command_id"]})])
+        .await;
+    Some(c)
 }
 
 /// Runs an in-image connector over newline-delimited JSON on stdin and stdout.
 ///
-/// Run this on a Tokio runtime. It registers on stdout, then serves commands serially until stdin
-/// closes or a read fails. It skips malformed JSON and non-command messages. Output write failures
-/// are discarded. If the host explicitly selects an unsupported wire major, this function
-/// reports it on stderr and returns before registration. Send application diagnostics to stderr so stdout stays machine-readable.
+/// Run this on a Tokio runtime. It registers on stdout, then serves commands one at a time until
+/// stdin closes. Each command is acknowledged on arrival; a line that is not a JSON command is
+/// skipped with a `log` warning. Output write failures are discarded. If the host explicitly
+/// selects an unsupported wire major, this function reports it on stderr and returns before
+/// registration. Send application diagnostics to stderr so stdout stays machine-readable.
 ///
 /// # Panics
 ///
@@ -227,25 +362,106 @@ pub async fn run_stdio(mut src: impl Source) {
         eprintln!("unsupported Seikika connector protocol");
         return;
     }
-    let mut stdout = tokio::io::stdout();
+    let mut stdout = Stdout(tokio::io::stdout());
     let instance = format!("{}-{}", src.name(), std::process::id());
-    let write = |v: &Value| format!("{v}\n");
-    let _ = stdout
-        .write_all(write(&register(&src, &instance)).as_bytes())
-        .await;
-    let _ = stdout.flush().await;
-    let mut lines = BufReader::new(tokio::io::stdin()).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
-        let Ok(cmd) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        if cmd["type"] != "command" {
-            continue;
+    stdout.emit(vec![register(&src, &instance)]).await;
+    let (tx, mut rx) = mpsc::channel(64);
+    let (warn_tx, mut warn_rx) = mpsc::unbounded_channel::<Value>();
+    tokio::spawn(async move {
+        let mut lines = BufReader::new(tokio::io::stdin()).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            match serde_json::from_str::<Value>(&line) {
+                Ok(cmd) if cmd["type"] == "command" => {
+                    if tx.send(cmd).await.is_err() {
+                        return;
+                    }
+                }
+                _ => {
+                    let shown: String = line.chars().take(80).collect();
+                    let _ = warn_tx.send(json!({"type": "log", "level": "warn",
+                        "message": format!("skipped a line that is not a JSON command: {shown}")}));
+                }
+            }
         }
-        for m in run_command(&mut src, &cmd).await {
-            let _ = stdout.write_all(write(&m).as_bytes()).await;
+    });
+    let mut forward = WithWarnings {
+        out: stdout,
+        warnings: &mut warn_rx,
+    };
+    serve(&mut src, &mut rx, &mut forward).await;
+}
+
+/// Writes pending warnings before each emit.
+struct WithWarnings<'a, E> {
+    out: E,
+    warnings: &'a mut mpsc::UnboundedReceiver<Value>,
+}
+
+impl<E: Emit> Emit for WithWarnings<'_, E> {
+    async fn emit(&mut self, mut msgs: Vec<Value>) {
+        let mut warnings = Vec::new();
+        while let Ok(w) = self.warnings.try_recv() {
+            warnings.push(w);
         }
-        let _ = stdout.flush().await;
+        warnings.append(&mut msgs);
+        self.out.emit(warnings).await;
+    }
+}
+
+fn jitter() -> u64 {
+    // Jitter only spreads retries out; the clock's sub-second digits are random enough.
+    let n = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .subsec_nanos();
+    u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+struct Remote {
+    http: reqwest::Client,
+    url: String,
+    name: String,
+    token: Option<String>,
+}
+
+impl Remote {
+    fn auth(&self, r: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.token {
+            Some(t) => r.bearer_auth(t),
+            None => r.header("x-seikika-connector", &self.name),
+        }
+    }
+
+    async fn post(&self, msgs: &[Value]) -> Result<(), String> {
+        self.auth(self.http.post(format!("{}/v1/ingest", self.url)).json(msgs))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?
+            .error_for_status()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+impl Emit for &Remote {
+    /// Retries with jittered backoff; a batch the portal rejects as invalid (4xx) is not retried.
+    async fn emit(&mut self, msgs: Vec<Value>) {
+        let mut backoff = seikika_connect_core::backoff::Backoff::new(500, 30_000, 60_000);
+        for _ in 0..6 {
+            match self.post(&msgs).await {
+                Ok(()) => return,
+                Err(e) if e.contains("HTTP status client error") => {
+                    eprintln!("seikika: the portal rejected a batch: {e}");
+                    return;
+                }
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter()))).await
+                }
+            }
+        }
+        eprintln!(
+            "seikika: dropped a batch after 6 attempts; the command will time out or be delivered again"
+        );
     }
 }
 
@@ -253,8 +469,9 @@ pub async fn run_stdio(mut src: impl Source) {
 ///
 /// Run this on a Tokio runtime. Pass the portal base URL without a trailing slash. Supply the
 /// connector's bearer token, or pass `None` to identify it with `x-seikika-connector` in dev mode.
-/// After registration this loops until cancelled. It retries failed polls after a delay and
-/// submits each command's response batch once. Submission failures are discarded.
+/// After registration this loops until cancelled. Failed polls back off exponentially with jitter
+/// (1 s to 30 s); each command's acknowledgement goes out as it arrives, and result batches are
+/// retried with backoff.
 ///
 /// # Errors
 ///
@@ -268,42 +485,49 @@ pub async fn run_remote(
     url: &str,
     token: Option<&str>,
 ) -> Result<(), String> {
-    let http = reqwest::Client::new();
-    let name = src.name().to_owned();
-    let post = |msgs: Vec<Value>| {
-        let mut r = http.post(format!("{url}/v1/ingest")).json(&msgs);
-        r = match token {
-            Some(t) => r.bearer_auth(t),
-            None => r.header("x-seikika-connector", &name),
-        };
-        r.send()
-    };
-    let instance = format!("{name}-{}", std::process::id());
-    post(vec![register(&src, &instance)])
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?;
-    loop {
-        let mut req = http.get(format!("{url}/v1/connectors/{name}/commands?wait=25"));
-        req = match token {
-            Some(t) => req.bearer_auth(t),
-            None => req.header("x-seikika-connector", &name),
-        };
-        let cmds: Value = match req.send().await {
-            Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
-            _ => {
-                tokio::time::sleep(Duration::from_secs(2)).await;
-                continue;
-            }
-        };
-        for cmd in cmds["commands"].as_array().into_iter().flatten() {
-            let msgs = run_command(&mut src, cmd).await;
-            if !msgs.is_empty() {
-                let _ = post(msgs).await;
+    let remote = std::sync::Arc::new(Remote {
+        http: reqwest::Client::new(),
+        url: url.to_owned(),
+        name: src.name().to_owned(),
+        token: token.map(str::to_owned),
+    });
+    // A container's pid is often 1 on every start: the clock tells restarts apart, so Seikika
+    // delivers the old instance's work again.
+    let started = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_micros() % 0x100_0000);
+    let instance = format!("{}-{}-{started:x}", remote.name, std::process::id());
+    remote.post(&[register(&src, &instance)]).await?;
+    let (tx, mut rx) = mpsc::channel(64);
+    let poller = remote.clone();
+    tokio::spawn(async move {
+        let mut backoff = seikika_connect_core::backoff::Backoff::default();
+        loop {
+            let req = poller.auth(poller.http.get(format!(
+                "{}/v1/connectors/{}/commands?wait=25",
+                poller.url, poller.name
+            )));
+            let cmds: Value = match req.send().await {
+                Ok(r) if r.status().is_success() => {
+                    backoff = seikika_connect_core::backoff::Backoff::default();
+                    r.json().await.unwrap_or_default()
+                }
+                _ => {
+                    tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter())))
+                        .await;
+                    continue;
+                }
+            };
+            for cmd in cmds["commands"].as_array().into_iter().flatten() {
+                if tx.send(cmd.clone()).await.is_err() {
+                    return;
+                }
             }
         }
-    }
+    });
+    let mut emit = &*remote;
+    serve(&mut src, &mut rx, &mut emit).await;
+    Ok(())
 }
 
 /// Sends one unsolicited batch to the portal's ingest endpoint.
@@ -374,5 +598,87 @@ mod tests {
         );
         assert_eq!(a["command_id"], "cmd_1");
         assert_eq!(first.records, 1);
+    }
+
+    struct Collect(Vec<Value>);
+    impl Emit for Collect {
+        async fn emit(&mut self, msgs: Vec<Value>) {
+            self.0.extend(msgs);
+        }
+    }
+
+    struct Slow;
+    impl Source for Slow {
+        fn name(&self) -> &str {
+            "slow"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"resync": ["item"]})
+        }
+        async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+            out.record("item", "item:1", json!({}));
+            if cmd["reason"] == "slow" {
+                tokio::time::sleep(Duration::from_secs(3600)).await;
+            }
+            if cmd["reason"] == "partial" {
+                out.error("upstream_unavailable", "503", Some("item:2"));
+            }
+            Ok(())
+        }
+    }
+
+    fn cmd(id: &str, reason: &str, deadline: &str) -> Value {
+        json!({"type":"command","command_id":id,"command":"resync","kinds":["item"],"reason":reason,"deadline":deadline})
+    }
+
+    #[tokio::test]
+    async fn the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results() {
+        let (tx, mut rx) = mpsc::channel(8);
+        let future = "2099-01-01T00:00:00Z";
+        tx.send(cmd("cmd_late", "fast", "2000-01-01T00:00:00Z"))
+            .await
+            .unwrap();
+        tx.send(cmd("cmd_slow", "slow", future)).await.unwrap();
+        tx.send(cmd("cmd_queued", "fast", future)).await.unwrap();
+        tx.send(
+            json!({"type":"command","command_id":"cmd_x","command":"cancel","target":"cmd_queued"}),
+        )
+        .await
+        .unwrap();
+        tx.send(
+            json!({"type":"command","command_id":"cmd_y","command":"cancel","target":"cmd_slow"}),
+        )
+        .await
+        .unwrap();
+        tx.send(cmd("cmd_part", "partial", future)).await.unwrap();
+        drop(tx);
+        let mut out = Collect(vec![]);
+        serve(&mut Slow, &mut rx, &mut out).await;
+        let done = |id: &str| {
+            out.0
+                .iter()
+                .find(|m| m["type"] == "complete" && m["command_id"] == id)
+                .cloned()
+                .unwrap()
+        };
+        assert_eq!(done("cmd_late")["errors"][0]["code"], "deadline_exceeded");
+        assert_eq!(done("cmd_slow")["status"], "cancelled");
+        assert_eq!(done("cmd_queued")["status"], "cancelled");
+        assert_eq!(done("cmd_part")["status"], "partial");
+        let ack = out
+            .0
+            .iter()
+            .position(|m| m["type"] == "ack" && m["command_id"] == "cmd_queued")
+            .unwrap();
+        let slow_done = out
+            .0
+            .iter()
+            .position(|m| m["type"] == "complete" && m["command_id"] == "cmd_slow")
+            .unwrap();
+        assert!(ack < slow_done, "acknowledged while another command ran");
+        assert_eq!(register(&Slow, "slow-1")["protocol"], "v1");
     }
 }

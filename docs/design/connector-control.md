@@ -8,9 +8,13 @@ with [action-runs.md](./action-runs.md), which uses scoped refreshes to verify a
 > `ack`/`complete`), the stdio supervisor for in-image connectors, long-poll for remote ones, initial
 > resync on register, the freshness loop, resync reconciliation with a deletion threshold, and
 > entity refresh routed by the records that produced the entity are built, with the GitHub, git-files
-> and SCIM connectors and a conformance kit (`seikika connector test`). **Not yet:** commands are held
-> in memory and lost on restart (durable with M5); the simulated connector for `seikika dev`. Details:
-> [v1-spec.md](../v1-spec.md) §9 (M4 notes).
+> and SCIM connectors and a conformance kit (`seikika connector test`). Since
+> [D01M92P2NP204DRQPD2PE2CYG6E](../decisions/D01M92P2NP204DRQPD2PE2CYG6E.md) the rules run without
+> I/O in `crates/seikika-connect-core` (this doc is about the box): redelivery, `max_concurrency`,
+> rate-limit holds, cancel on timeout, `since` cursors, quarantine and scan protection are built,
+> and the [connector sandbox](https://seikika.com/connectors/sandbox/) runs the same code in the
+> browser. **Not yet:** commands are held in memory and lost on a portal restart (durable with
+> M5); the simulated connector for `seikika dev`. Details: [v1-spec.md](../v1-spec.md) §9 (M4 notes).
 
 ---
 
@@ -84,11 +88,10 @@ All messages are JSON, versioned with the connector API (`v1`), and identical ac
 **Registration and heartbeat** (connector → Seikika):
 
 ```json
-{ "type": "register", "connector": "github", "version": "1.4.0", "instance": "github-7f3c",
+{ "type": "register", "protocol": "v1", "connector": "github", "version": "1.4.0", "instance": "github-7f3c",
   "capabilities": {
-    "refresh": { "kinds": ["repository", "installation", "team"],
-                 "scopes": ["external_ids", "selector", "since"] },
-    "resync": { "kinds": ["repository", "installation", "team"] },
+    "refresh": { "repository": ["external_ids", "since"], "installation": ["external_ids"] },
+    "resync": ["repository", "installation", "team"],
     "max_concurrency": 4,
     "rate_limit": { "remaining": 4800, "resets_at": "2026-11-20T10:00:00Z" } } }
 ```
@@ -119,22 +122,36 @@ expose `on_resync(kind)` but no scoped refresh.
 
 ## 5. Semantics
 
-- **Durable:** commands are workflow state in Postgres (D39). Delivery is at-least-once; commands are
-  idempotent by `command_id`.
-- **Coalescing:** a pending command with an overlapping scope absorbs a new one; both requesters wait on
-  the same completion.
+- **Durable:** commands are workflow state in Postgres (D39; built: in memory). Delivery is
+  at-least-once; commands are idempotent by `command_id`. Work delivered to a session that ends, to a
+  remote connector that registers as a new instance, or to a remote connector that does not
+  acknowledge it within 30 s, is delivered again with the same id and an `attempt` number, up to
+  three deliveries, then fails `disconnected`. A supervised process is never redelivered to while it
+  lives: it reads its pipe in order, and the deadline watchdog ends a session that hangs. A remote
+  connector's timed-out command frees its slot five seconds after the deadline, whether or not the
+  connector answers the `cancel`. A redelivered resync keeps the ids earlier deliveries reported.
+- **Coalescing:** a queued command whose scope covers a new request absorbs it; both requesters wait
+  on the same completion. The command takes the higher priority and keeps its deadline. A command
+  already delivered never absorbs a request: it may have read the source before it.
 - **Priority:** `interactive` (a person or agent waiting) > `verification` (an action run, see
   [action-runs.md](./action-runs.md)) > `freshness` (scheduled) > `background`.
-- **Backpressure:** Seikika never exceeds the connector's declared `max_concurrency` and pauses
-  low-priority commands as the declared rate-limit budget runs low.
+- **Backpressure:** Seikika never has more than the connector's declared `max_concurrency` (default
+  1) delivered and unfinished, and while the declared rate limit is spent (`remaining` 0 before
+  `resets_at`, from `register` or a later `complete`) it delivers only interactive commands.
 - **Deadlines:** a command past its deadline becomes `timed_out`, and its requesters see that state.
-  Nothing waits forever.
+  If it was delivered, the connector gets `cancel`; a supervised process that still owes the result
+  five seconds later is restarted. Nothing waits forever.
+- **Validation:** an invalid result of a known command is quarantined (dropped, reported on the
+  command as `invalid_message`, which then finishes `partial` at best); anything else invalid
+  rejects its batch. A resync never deletes records another command wrote while it ran, and holds
+  its deletes when they reach 90% of a kind or a quarantined message hid an id.
 - **Read-your-writes:** after `complete`, the next recompute includes the results. `GET
   /v1/commands/{id}?wait=…` returns the terminal status and the **snapshot id** that contains the
   results, so API, MCP, CLI and UI can show fresh data deterministically.
 - **Freshness policies replace connector-side cron.** A kind can declare `maxStaleness` in the
-  manifest, and Seikika issues `refresh … since` commands to meet it. Schedules then live in reviewed
-  config, not inside each connector.
+  manifest, and Seikika issues `refresh … since` the connector's last `state` cursor to meet it, or
+  a resync when the connector offers no `since` scope or has reported no cursor. Schedules then live
+  in reviewed config, not inside each connector.
 
 ## 6. Who requests refreshes
 
@@ -161,8 +178,16 @@ serve. Every command is audited with its requester.
 
 ## 8. Testing (G2)
 
-- The connector conformance kit (`seikika connector test`) adds command scenarios: scoped refresh,
-  coalescing, cancel, deadline, `not_found` vs. missing, and crash between `ack` and `complete`.
+- The connector conformance kit (`seikika connector test`, `seikika_connect_core::conformance::Kit`)
+  checks registration, resync, scoped refresh, `not_found` vs. missing, idempotence, a redelivered
+  id, a command past its deadline, cancel of a running command, and survival of an unknown cancel
+  and a malformed command line. The browser sandbox runs the same kit against JavaScript
+  connectors in a Web Worker.
+- `seikika_connect_core::sim` runs Seikika's rules and a hand-rolled sync against one seeded,
+  faulty upstream (latency tails, crashes, malformed records, 503s, empty pages, stalls, herds) and
+  asserts six invariants: no catalog collapse, no malformed id stored, every request ends, none
+  waits 15 s, no delivered work lost to a crash, never more in flight than declared. Crash between
+  `ack` and `complete` is one of its faults.
 - A simulated connector in `seikika dev` and preview environments answers commands from fixtures, so
   refresh and action-verification flows run in tests without real SaaS calls.
 

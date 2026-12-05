@@ -107,6 +107,7 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
     _write(
         {
             "type": "register",
+            "protocol": "v1",
             "connector": name,
             "version": version,
             "instance": f"{name}-{os.getpid()}",

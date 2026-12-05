@@ -22,6 +22,7 @@ pub mod sdk;
 pub mod stdio;
 
 pub use hub::{Command, Hub, Request, Status};
+pub use seikika_connect_core as core;
 
 /// Environment assignment passed by a stdio host to select the wire major version.
 /// A missing variable means v1 for compatibility with older hosts.
