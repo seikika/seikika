@@ -123,11 +123,19 @@ packages:
           - name: changes-approved
             level: bronze
             check: has(entity.sox.approvedChanges) && entity.sox.approvedChanges >= 1.0
+            fix: >-
+              Get every production change to the in-scope service approved, and file
+              the approvals as evidence in the GRC tool.
         - name: control-testing
           kind: Control
           levels: [bronze]
           rules:
-          - {name: tested-this-period, level: bronze, check: entity.tested}
+          - name: tested-this-period
+            level: bronze
+            check: entity.tested
+            fix: >-
+              Test the control this period and record the result against it in the GRC
+              tool.
   trading:
     owner: trading
     version: 1.0.0
@@ -148,6 +156,9 @@ packages:
           - name: kill-switch
             level: bronze
             check: has(entity.trading.killSwitch) && entity.trading.killSwitch
+            fix: >-
+              Add a kill switch to the trading service and record it with the release
+              in the GRC tool.
 world:
   gitlab/project:
     - {path: trading/engine, team: trading, sox: true}

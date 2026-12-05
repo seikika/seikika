@@ -9,6 +9,9 @@ portal:
   title: Seikika for Seikika
   owner: group:maintainers
   seikika: "0.1"
+  # The core describes these with the portal, so their definitions are scored here too
+  # (docs/design/reserved-kinds.md).
+  describes: [../examples/repo-portal-starter, ../examples/reference-portal]
 
 # Proposal calibration uses its own evidence collector and rules.
 federation:
@@ -16,6 +19,8 @@ federation:
     benchmark-authoring: {directory: ., portal: .seikika/author-benchmark}
 
 policies:
+  # Entity pages link each entity's `path` into this repository (entity-pages.md, D01M8YT5VTWYKZC6QMYJVC8XTW3).
+  repository: {url: https://github.com/seikika/seikika, branch: main}
   consumerChecks:
     - name: published-package
       except: [npm/site/src/content/docs/packages/index.mdx]
@@ -153,7 +158,7 @@ connectors:
         # `seikika get …`, `"$T/seikika" serve …`, the acceptance scripts' `ask owner …`, and
         # subcommands (`seikika assess check`)
         commands: >-
-          (?:\bseikika"?|\bask)\s+(tools\s+coverage\s+runs|(?:connector|token|tools|rebellion|skills|lifecycle)\s+[a-z]+|assess[
+          (?:\bseikika"?|\bask)\s+(tools\s+coverage\s+runs|(?:connector|token|tools|rebellion|skills|lifecycle|display)\s+[a-z]+|assess[
           \t]+[a-z]+|describe[ \t]+(?:portal|scorecards)|[a-z][a-z-]*)
         # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
         # comments: a quoted name alone, or in a comment, calls nothing.
@@ -219,7 +224,7 @@ connectors:
         - {kind: sdlc-layer, globs: [.seikika/sdlc/layers.yaml], paths: [doc]}
         - kind: sdlc-stage
           globs: [.seikika/sdlc/stages/*.yaml]
-          paths: [docs, checks]
+          paths: [docs, checks, references]
           commands: [commands]
           ci: [checks]
           naming: [docs]
@@ -401,33 +406,8 @@ include:
   - package: ../packages/meta-scoring
     with:
       track: standards
-      describeCommand:
-        - seikika
-        - describe
-        - portal
-        - .seikika
-        - examples/repo-portal-starter
-        - examples/reference-portal
-        - --results
-        - .seikika=.seikika/results.json
-      manifest: .seikika
-      assessments: [.seikika/assessments/**/*.y*ml]
       reviewScope: entity.portal == 'seikika'
-      sdlcStageRelation: {to: SdlcStage, many: false, unresolved: ignore}
-      sdlcStageMapping: "record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"
-      crateRelation: {to: Crate, many: false, unresolved: ignore}
-      crateMapping: "record.entity.startsWith('crate:') ? [record.entity] : []"
-      sitePageRelation: {to: SitePage, many: false, unresolved: ignore}
-      sitePageMapping: >-
-        record.rubric == 'writing-quality' &&
-        record.entity.startsWith('site-page:') ? [record.entity] : []
-      testingContractRelation:
-        to: TestingContract
-        many: false
-        unresolved: ignore
-      testingContractMapping: >-
-        record.rubric == 'testing-contract-quality' &&
-        record.entity.startsWith('testing-contract:') ? [record.entity] : []
+      portal: .seikika
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).

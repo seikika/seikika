@@ -188,7 +188,8 @@ Rules, in order of importance:
   `sources.fields[field]` (else `sources.default`) that has a value. Provenance records which source
   won. Sources not in the list are ignored for that field, never silently used.
 - **Authority (`codeowners`):** owners of `path` = the last matching CODEOWNERS rule (`*`, `/exact`,
-  glob). Teams map to Groups through `teamField`. Claim present and backed → `verified` (owner = claim);
+  glob). A team (`@acme/payments`) maps to the reserved Group whose `externalIds` hold
+  `github:acme/payments` or `gitlab:acme/payments`. Claim present and backed → `verified` (owner = claim);
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
 - **Scorecards:** `appliesTo` false → `skipped`. A rule whose evaluation errors (missing field, type
@@ -297,6 +298,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=` | List, facet-shaped |
 | `GET /v1/entities/{id}` | One entity with provenance |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
+| `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
 | `PUT /v1/entities/{id}/native/{field}` | Native write (if the field's sources include `native`) with `If-Match` revision |
@@ -327,6 +329,7 @@ Errors use RFC 9457 problem details with `code`, and for authorization failures 
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
+| `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?` | One scorecard across visible entities: level counts and failing rules with evidence; without `scorecard`, every scorecard (D66) |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |

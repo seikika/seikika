@@ -428,7 +428,9 @@ fn include_package(
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    for (label, doc) in crate::package::fragments(&dir, &with).map_err(err)? {
+    let portal = crate::reserved::portal_path(root, manifest_file);
+    let portal = portal.display().to_string();
+    for (label, doc) in crate::package::fragments(&dir, &with, &portal).map_err(err)? {
         merge_file(document, doc, manifest_file, &label, origins)?;
         included.push(label);
     }
@@ -474,6 +476,13 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
                 }
             }
         }
+    }
+    for (merged, local) in crate::reserved::inject(&root, &manifest_file, &mut document) {
+        origins.push(Origin {
+            merged,
+            file: crate::reserved::FILE.to_owned(),
+            local,
+        });
     }
     crate::federation::expand(&root, &mut document);
     Ok(Source {

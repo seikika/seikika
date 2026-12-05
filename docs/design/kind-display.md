@@ -2,7 +2,9 @@
 
 *Status: decided 2026-12-03 (D01M8XGKQQY4MWEVQRZFPW3BR0E). This document is about the box: how the
 report shows the facts that tools and connectors put on entities. It extends
-[report UX](./report-ux.md) §8 and [the design system](./design-system.md).*
+[report UX](./report-ux.md) §8 and [the design system](./design-system.md). Entity pages build on
+these keys, and add the page keys `template`, `about`, `relations`, `questions` and `hide`: see
+[entity-pages.md §4.1](./entity-pages.md#41-light-keys-tier-1) (D01M8YT5VTWYKZC6QMYJVC8XTW3).*
 
 ---
 
@@ -16,7 +18,7 @@ fields. Readers can still reshape the grid, and their choice also shapes the car
 |---|---|---|
 | **Card** (a kind's page, cards view) | Name, id, summary, a level per scorecard that rates the kind, then up to six facts | `display.summary`; the grid's visible field columns, in order, which start as `display.facts` |
 | **Grid** (a kind's page, grid view) | Name, then a level column per scorecard (first four visible), the featured facts, and every other field as a hidden column | `display.facts`, then each field's declared type; `display.groupBy` is the first grouping |
-| **Entity page** | A strip of the featured facts under the heading, before scores and fields | `display.facts` |
+| **Entity page** | A row per featured fact beside its spread across the kind, which way is better, and the thresholds the entity's scorecards set on it (D01M90WK6MM7DHQVM0M2JER7VBE) | `display.facts`, with `better`; the scorecards' checks |
 | **Assessment page** | The subject's summary, facts and levels, linked to its catalog page | The subject kind's `display` |
 
 ```yaml
@@ -29,7 +31,7 @@ kinds:
         - {field: linePercent, label: Line coverage, unit: "%"}
         - {field: testsPerKloc, label: Tests per 1k lines}
         - {field: maxComplexity, label: Highest complexity}
-        - unwraps
+        - {field: unwraps, better: lower}  # which way the value improves
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
       # groupBy: a low-cardinality field, such as a command's layer (a crate has none)
@@ -39,7 +41,9 @@ kinds:
 twice, features an object (which has no one value to show), or uses a non-text field as the summary
 (`xref.display`). An extension field is named with its namespace, such as `ci.coverage`. The report publishes each kind's
 field types and descriptions with its display, so a grid can sort numbers as numbers and offer the
-right filter comparisons. A kind without `display` shows its first four numeric or yes/no fields.
+right filter comparisons. A kind without `display` shows its first four numeric or yes/no fields. `better` (`lower` or `higher`, as comparative rules say it) tells an entity page which way a
+fact improves. Left out, the page infers it from scorecard checks that compare the field with a
+number, and shows none when they disagree or there are none.
 
 ## 2. The big question, for crates
 

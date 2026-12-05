@@ -170,21 +170,6 @@ fn expand_children(root: &Path, doc: &mut Value) {
             }),
         );
     }
-    if !has_named(doc, "kinds", PORTAL_KIND) {
-        let set = "{'name': record.name, 'key': record.key, \
-                   'title': has(record.title) ? record.title : null, \
-                   'owner': record.owner, 'path': record.path, 'dir': record.dir, \
-                   'actions': record.actions, 'runner': record.runner, \
-                   'git': has(record.git) ? record.git : null, 'error': record.error, \
-                   'warning': has(record.warning) ? record.warning : null, \
-                   'report': has(record.report) ? record.report : null, \
-                   'reportError': has(record.reportError) ? record.reportError : null}";
-        push(
-            doc,
-            "kinds",
-            portal_kind(CONNECTOR, "'portal:' + record.key", set),
-        );
-    }
     let fed = &mut doc["federation"];
     if fed.get("portals").is_none_or(Value::is_null) {
         fed["portals"] = json!(PORTAL_KIND);
@@ -201,7 +186,7 @@ fn expand_self(root: &Path, doc: &mut Value) {
     let on_portal = doc["actions"]
         .as_array()
         .is_some_and(|a| a.iter().any(|x| x["kind"] == PORTAL_KIND));
-    if !on_portal || has_named(doc, "kinds", PORTAL_KIND) || has_named(doc, "connectors", "self") {
+    if !on_portal || has_named(doc, "connectors", "self") {
         return;
     }
     let p = &doc["portal"];
@@ -234,12 +219,105 @@ fn expand_self(root: &Path, doc: &mut Value) {
         }),
     );
     let id = serde_json::to_string(&format!("portal:{name}")).unwrap_or_default();
-    push(doc, "kinds", portal_kind("self", &id, &set));
+    feed_portal(doc, portal_kind("self", &id, &set));
+}
+
+/// Feed the `Portal` kind from a federation connector. The kind is reserved, so the core has
+/// already declared it (D01M91JBXQ58ZQ5ECCKPE4DJB9W): add the connector's identity, sources, map
+/// rule and any field it lacks. Without a declaration (a document not loaded from disk), add the
+/// whole kind.
+fn feed_portal(doc: &mut Value, kind: Value) {
+    let Some(existing) = doc
+        .get_mut("kinds")
+        .and_then(Value::as_array_mut)
+        .and_then(|a| a.iter_mut().find(|k| k["name"] == PORTAL_KIND))
+    else {
+        push(doc, "kinds", kind);
+        return;
+    };
+    let mut append = |key: &str, from: &Value| {
+        if let (Some(into), Some(items)) = (
+            existing.pointer_mut(key).and_then(Value::as_array_mut),
+            from.pointer(key).and_then(Value::as_array),
+        ) {
+            for item in items {
+                if !into.contains(item) {
+                    into.push(item.clone());
+                }
+            }
+        }
+    };
+    append("/identityFrom", &kind);
+    append("/sources/default", &kind);
+    append("/map", &kind);
+    if let (Some(into), Some(fields)) = (
+        existing["fields"].as_object_mut(),
+        kind["fields"].as_object(),
+    ) {
+        for (name, field) in fields {
+            into.entry(name.clone()).or_insert_with(|| field.clone());
+        }
+    }
+}
+
+/// What a child portal's `portal` record sets on its `Portal` entity. Only `key` is required: a
+/// workspace sends every field, a remote inventory may send few.
+const CHILD_SET: &str = "{'name': has(record.name) ? record.name : record.key, 'key': record.key, \
+    'title': has(record.title) ? record.title : null, \
+    'owner': has(record.owner) ? record.owner : null, \
+    'path': has(record.path) ? record.path : null, 'dir': has(record.dir) ? record.dir : null, \
+    'actions': has(record.actions) ? record.actions : [], \
+    'runner': has(record.runner) ? record.runner : null, \
+    'git': has(record.git) ? record.git : null, 'error': has(record.error) ? record.error : null, \
+    'warning': has(record.warning) ? record.warning : null, \
+    'report': has(record.report) ? record.report : null, \
+    'reportError': has(record.reportError) ? record.reportError : null}";
+
+/// Whether a kind or kind extension in `doc` maps `connector`'s `portal` records itself.
+fn maps_portal_records(doc: &Value, connector: &str) -> bool {
+    let from = format!("{connector}/portal");
+    ["kinds", "kindExtensions"]
+        .iter()
+        .filter_map(|key| doc[*key].as_array())
+        .flatten()
+        .filter_map(|k| k["map"].as_array())
+        .flatten()
+        .any(|rule| rule["from"] == from.as_str())
+}
+
+/// Feed `Portal` from each connector that sends `portal` records: the workspace that
+/// `federation.children` declares, one the author wrote, or a remote inventory. `Portal` is
+/// reserved, so these feeds are the core's, not a binding (docs/design/reserved-kinds.md). A child
+/// is identified by where it was found, not by the name it gives itself. A connector whose
+/// `portal` records the manifest maps itself, such as a package's signals about the portal, adds
+/// to entities it does not discover, so it is left to its own map.
+fn expand_discovered(doc: &mut Value) {
+    let discovering: Vec<String> = doc["connectors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["name"] != crate::reserved::CONNECTOR)
+        .filter(|c| {
+            !c["name"]
+                .as_str()
+                .is_some_and(|n| maps_portal_records(doc, n))
+        })
+        .filter(|c| {
+            c["records"]
+                .as_array()
+                .is_some_and(|r| r.iter().any(|x| x == "portal"))
+        })
+        .filter_map(|c| c["name"].as_str().map(str::to_owned))
+        .collect();
+    for name in discovering {
+        feed_portal(doc, portal_kind(&name, "'portal:' + record.key", CHILD_SET));
+    }
 }
 
 /// Fill in what `federation.children` and actions on the portal's own entity declare.
 pub fn expand(root: &Path, doc: &mut Value) {
     expand_children(root, doc);
+    expand_discovered(doc);
     expand_self(root, doc);
 }
 
@@ -289,6 +367,24 @@ mod tests {
         expand(Path::new("/org"), &mut doc);
         assert_eq!(doc["kinds"].as_array().unwrap().len(), 1);
         assert_eq!(doc["federation"]["runners"]["local"]["portals"], json!([]));
+    }
+
+    #[test]
+    fn portal_records_a_package_maps_itself_discover_nothing() {
+        let mut doc = json!({"portal": {"name": "org", "owner": "group:p"},
+            "kinds": [{"name": "Portal", "map": []}],
+            "connectors": [{"name": "inventory", "records": ["portal"]},
+                           {"name": "meta-signals", "records": ["portal"]}],
+            "kindExtensions": [{"kind": "Portal", "namespace": "meta",
+                                "map": [{"from": "meta-signals/portal"}]}]});
+        expand(Path::new("/org"), &mut doc);
+        let froms: Vec<_> = doc["kinds"][0]["map"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["from"].clone())
+            .collect();
+        assert_eq!(froms, [json!("inventory/portal")]);
     }
 
     #[test]

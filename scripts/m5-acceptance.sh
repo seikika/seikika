@@ -146,10 +146,16 @@ for _ in $(seq 100); do
   sleep 0.2
 done
 kill -0 "${PIDS[-1]}" 2>/dev/null || fail "the server did not start: $(cat "$WORK/server.log")"
+# The org portal publishes a new snapshot whenever a child changes, and an action request that
+# spans a publication answers snapshot-not-ready (503, Retry-After) having done nothing: ask again.
 rest() {
-  local who=$1 method=$2 path=$3
+  local who=$1 method=$2 path=$3 out
   shift 3
-  curl -s -X "$method" -H "x-seikika-user: $who" -H 'content-type: application/json' "$URL$path" "$@"
+  for _ in $(seq 150); do
+    out=$(curl -s -X "$method" -H "x-seikika-user: $who" -H 'content-type: application/json' "$URL$path" "$@")
+    case $out in *'"snapshot-not-ready"'*) sleep 0.2 ;; *) break ;; esac
+  done
+  printf '%s\n' "$out"
 }
 OUT=$(rest ann POST /v1/actions/write-readme/previews -d '{"entity":"portal:delta","inputs":{"text":"Delta has no runner here."}}')
 [ "$(echo "$OUT" | field "['code']")" = no-runner ] || fail "delta should be refused: $OUT"
@@ -160,7 +166,8 @@ KEY=$(rest ann GET /v1/actions | field "['approval_key']")
 grep -q "$KEY" "$WORK/server.log" || fail "serve should log its approval key"
 sed -i "s/ed25519:0\{64\}/$KEY/" "$WORK/gamma/.seikika/seikika.yaml"
 git -C "$WORK/gamma" "${G[@]}" commit -qam "accept the org portal's approvals"
-TOKEN=$(rest ann POST /v1/actions/set-owners/previews -d "$BODY" | field "['confirm_token']")
+OUT=$(rest ann POST /v1/actions/set-owners/previews -d "$BODY")
+TOKEN=$(echo "$OUT" | field "['confirm_token']")
 OUT=$(rest ann POST /v1/actions/set-owners/runs -d "{\"entity\":\"portal:gamma\",\"inputs\":{\"team\":\"@acme/gamma\"},\"confirm_token\":\"$TOKEN\"}")
 [ "$(echo "$OUT" | field "['state']")" = awaiting_approval ] || fail "set-owners via the org: $OUT"
 RID=$(echo "$OUT" | field "['id']")
@@ -209,9 +216,14 @@ url, runs = sys.argv[1:]
 def rest(who, method, path, body=None):
     r = urllib.request.Request(url + path, method=method, headers={"x-seikika-user": who,
         "content-type": "application/json"}, data=None if body is None else json.dumps(body).encode())
-    try:
-        with urllib.request.urlopen(r) as f: return json.load(f)
-    except urllib.error.HTTPError as e: return json.load(e)
+    for _ in range(150):
+        try:
+            with urllib.request.urlopen(r) as f: return json.load(f)
+        except urllib.error.HTTPError as e:
+            out = json.load(e)
+            if out.get("code") != "snapshot-not-ready": return out
+            time.sleep(0.2)
+    return out
 body = {"entity": "portal:gamma", "inputs": {"team": "@acme/gamma"}}
 bad = []
 for mode in ["bob twice"] * 4 + ["bob and a cancel"] * 4:

@@ -11,7 +11,7 @@ for pair in amd64:x86_64 arm64:aarch64; do
   arch=${pair%%:*}
   target=${pair##*:}-unknown-linux-gnu
   mkdir -p "$image/bin/$arch"
-  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner seikika-connector-workspace seikika-connector-scim; do
+  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner seikika-connector-workspace seikika-connector-scim seikika-meta-signals; do
     app=$binary
     if [[ $binary == seikika ]]; then
       app=seikika-cli

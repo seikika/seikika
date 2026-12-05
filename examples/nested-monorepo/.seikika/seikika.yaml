@@ -9,17 +9,16 @@ connectors:
     config: {group: acme}
     records: [group, project]
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:gitlab]
-    fields: {path: {type: string}}
     sources: {default: [connector:gitlab]}
-    relations: {parent: {to: Group, many: false}}
     map:
     - from: gitlab/group
       id: "'group:' + record.slug"
-      set: "{'path': record.slug}"
-      relations:
-        parent: "has(record.parent) ? ['group:' + record.parent] : []"
+      set: >-
+        {'title': record.slug, 'externalIds': ['gitlab:' + record.slug],
+        'parent': has(record.parent) ? 'group:' + record.parent : null}
   - name: Project
     identityFrom: [connector:gitlab]
     fields: {path: {type: string}}

@@ -9,13 +9,7 @@ include:
   - package: ../../packages/meta-scoring
     with:
       track: portal-quality
-      describeCommand:
-        - target/debug/seikika
-        - describe
-        - portal
-        - examples/github-org-federation/public.yaml
-      manifest: examples/github-org-federation/public.yaml
-      assessments: [examples/github-org-federation/assessments/**/*.y*ml]
+      portal: examples/github-org-federation/public.yaml
 
 portal:
   name: seikika-organization

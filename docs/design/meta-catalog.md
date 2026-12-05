@@ -1,6 +1,6 @@
 # The Meta Catalog: Seikika Catalogs, Owns and Scores Itself
 
-*Status: design. A cornerstone of the default model. Related: [plan.md](../plan.md),
+*Status: design. **Changed by [reserved-kinds.md](./reserved-kinds.md)** (D01M91JBXQ58ZQ5ECCKPE4DJB9W): the core now declares the meta catalog's kinds, plus Action, User and Group, and feeds them itself. A cornerstone of the default model. Related: [plan.md](../plan.md),
 [authorization.md](../authorization.md), [identity-resolution.md](./identity-resolution.md),
 [notifications.md](./notifications.md), [sdlc.md](./sdlc.md), [dashboards.md](./dashboards.md).*
 

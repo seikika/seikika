@@ -9,7 +9,7 @@ mod connector_snapshot;
 mod coverage;
 #[cfg(unix)]
 mod detach;
-mod determinism;
+mod display;
 mod find;
 mod init;
 mod install;
@@ -24,6 +24,8 @@ mod run;
 mod server;
 mod standards_graph;
 mod tools;
+mod voice;
+mod waivers;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 
@@ -134,6 +136,9 @@ enum Command {
     },
     /// Compile an agent skill or check one draft entity against its recipe.
     Skills(authoring::Options),
+    /// How a kind's entities are shown: `display show KIND` prints its display keys, and
+    /// `--resolved` the page its entities get, marking the file that set each key.
+    Display(display::Options),
     /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
     Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
@@ -415,8 +420,9 @@ enum AssessWhat {
         /// The running server.
         #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
         url: String,
-        /// The remote connector the records belong to (dev servers, without a token).
-        #[arg(long, default_value = "assessments")]
+        /// The connector the records belong to (dev servers, without a token): by default the
+        /// core's, which feeds the reserved `Assessment` kind.
+        #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
         #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]
@@ -824,6 +830,7 @@ fn main() -> ExitCode {
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
         Command::Skills(o) => authoring::run(o),
+        Command::Display(o) => display::run(&o),
         Command::Rebellion(o) => rebellion::run(o),
         Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),

@@ -13,9 +13,42 @@ kinds:
         - {field: linePercent, label: Line coverage, unit: "%"}
         - {field: testsPerKloc, label: Tests per 1k lines}
         - {field: maxComplexity, label: Highest complexity}
-        - unwraps
+        # The unwrap check is a ratio to code lines, so no threshold says which way is better.
+        - {field: unwraps, label: Unwraps, better: lower}
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
+      questions:
+        what: What does this crate do?
+        relate: What does it build on, and what uses it?
+      relations:
+        dependsOn: Builds on
+        ^dependsOn: Used by
+        ^mentionsCrate: Mentioned in
+        ^assessesCrate: Assessed in
+      # Tier 2 (entity-pages.md §4): a section the guide template lacks, with values the core
+      # evaluates per crate. Each function links to its line on GitHub.
+      page:
+        sections:
+          - id: hotspots
+            after: better
+            question: Where is the code hardest to change?
+            blocks:
+            - note:
+                when: has(entity.functions) && entity.functions.size() > 0
+                text: >-
+                  ${num(entity.functions.size())} functions measured; the most complex
+                  scores ${entity.maxComplexity}.
+            - table:
+                rows: entity.functions
+                sort: row.complexity
+                desc: true
+                limit: 5
+                caption: The most complex functions
+                empty: No functions measured.
+                columns:
+                  - {label: Function, value: row.name, link: source(row.at)}
+                  - {label: Complexity, value: row.complexity}
+                  - {label: Lines, value: row.lines}
     fields:
       path: {type: string}
       description: {type: string}
@@ -172,6 +205,22 @@ kinds:
         {'tool': record.tool, 'linePercent': record.linePercent,
          'uncoveredLines': record.uncoveredLines,
          'uncoveredLineCount': record.uncoveredLineCount}
+
+# Assessments of a Crate link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations: {assessesCrate: {to: Crate, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesCrate: >-
+          record.entity.startsWith('crate:') ? [record.entity] : []
 
 scorecards:
   - name: maintainer-crate

@@ -84,12 +84,21 @@ packages:
           - name: security-policy
             level: sandbox
             check: entity.securityPolicy
+            fix: >-
+              Add a SECURITY.md to the project's GitHub repository saying how to
+              report a vulnerability.
           - name: governance-documented
             level: incubating
             check: entity.governance
+            fix: >-
+              Add a GOVERNANCE.md to the project's GitHub repository describing how
+              decisions are made.
           - name: three-maintainer-orgs
             level: graduated
             check: entity.maintainerOrgs >= 3
+            fix: >-
+              Recruit maintainers from at least three organizations and list them in
+              the project's GitHub repository.
   charts:
     owner: helm-charts
     version: 3.0.0

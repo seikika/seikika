@@ -179,9 +179,7 @@ fn a_component_cannot_replace_a_discovered_portal() {
     root["federation"]["portals"] = json!("Portal");
     root["connectors"] =
         json!([{"name":"inventory","runtime":"remote","package":"inventory","records":["portal"]}]);
-    root["kinds"] = json!([{"name":"Portal","identityFrom":["connector:inventory"],"sources":{"default":["connector:inventory"]},
-        "fields":{"key":{"type":"string"},"report":{"type":"object"}},
-        "map":[{"from":"inventory/portal","id":"'portal:' + record.key","set":"record"}]}]);
+    // The core feeds the reserved Portal kind from the inventory's `portal` records.
     write(&path, &root);
     root.as_object_mut().unwrap().remove("federation");
     write(&dir.path().join("web.json"), &root);
@@ -199,4 +197,54 @@ fn a_component_cannot_replace_a_discovered_portal() {
         String::from_utf8_lossy(&result.stderr)
             .contains("local component \"web\" conflicts with a published child")
     );
+}
+
+#[test]
+fn a_parent_page_composes_its_components_without_their_restricted_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("fixtures");
+    std::fs::create_dir(&data).unwrap();
+    write(
+        &data.join("source.ndjson"),
+        &json!({"type":"record","kind":"thing","externalId":"one","data":{"title":"One","secret":"hunter2"}}),
+    );
+    let kind = json!({"name":"Thing", "identityFrom":["connector:source"],"sources":{"default":["connector:source"]},
+        "fields":{"title":{"type":"string"},"secret":{"type":"string","facet":"security"}},
+        "map":[{"from":"source/thing","id":"'thing:one'","set":"{'title': record.title, 'secret': record.secret}"}]});
+    for (file, components) in [
+        (
+            "parent.json",
+            json!({"child":{"directory":".", "portal":"child.json"}}),
+        ),
+        ("child.json", json!({})),
+    ] {
+        let mut doc = manifest(components);
+        doc["portal"]["name"] = json!(file.trim_end_matches(".json"));
+        doc["kinds"] = json!([kind]);
+        doc["connectors"] =
+            json!([{"name":"source","runtime":"remote","package":"source","records":["thing"]}]);
+        write(&dir.path().join(file), &doc);
+    }
+    let tree = output(
+        &dir.path().join("parent.json"),
+        "report",
+        &["--tree", "--fixtures"],
+    );
+    let federated = &tree["federated"];
+    // Both portals report the entity, so each one's page says so and what each reported.
+    for path in ["", "child"] {
+        let index = federated["views"][path]["thing:one"]["page"]
+            .as_u64()
+            .unwrap();
+        let page = &federated["pages"][index as usize];
+        assert_eq!(page["term"]["name"], "Thing", "{path}: {page}");
+        assert_eq!(page["sources"].as_array().unwrap().len(), 2, "{path}");
+    }
+    assert!(
+        !tree["federated"].to_string().contains("hunter2"),
+        "{}",
+        tree["federated"]
+    );
+    // The component's own publication carries no federation keys: it has no components.
+    assert!(tree["children"][0]["report"].get("federated").is_none());
 }

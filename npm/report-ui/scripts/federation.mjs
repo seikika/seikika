@@ -5,6 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { waitForCount } from "./browser-wait.mjs";
 
 const binary = process.env.SEIKIKA_BIN;
 assert(binary, "Set SEIKIKA_BIN to the built CLI");
@@ -137,9 +138,16 @@ try {
   }
   const forbidden = await fetch(live + "/v1/views/report");
   assert.equal(forbidden.status, 401);
-  const response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+  // Ready means the children were read; the core connectors that describe the portal itself
+  // (docs/design/reserved-kinds.md) land in a later snapshot, so wait for the catalog to settle.
+  let response, served;
+  for (let check = 0; check < 150; check++) {
+    response = await fetch(live + "/v1/views/report", { headers: { "x-seikika-user": "fixture" } });
+    served = await response.json();
+    if (JSON.stringify(served.catalog) === JSON.stringify(snapshot.catalog)) break;
+    await pause();
+  }
   assert.equal(response.headers.get("cache-control"), "private, no-store");
-  const served = await response.json();
   for (const key of ["portalName", "catalog", "entities", "scorecards", "scores", "tracks", "campaigns", "actions", "children"]) {
     assert.deepEqual(served[key], snapshot[key], key);
   }
@@ -164,7 +172,7 @@ try {
     assert.equal(await groups.count(), 3);
     await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("combobox", { name: "Catalog source" }).selectOption({ label: "Child-defined · alpha portal" });
-    assert.equal(await cards.count(), 1);
+    await waitForCount(cards, 1);
     assert.match(new URL(page.url()).hash, /[?&]source=/);
     await page.getByRole("link", { name: "alpha workflow", exact: true }).click();
     await page.getByText("alpha catalog data", { exact: true }).waitFor();

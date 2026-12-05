@@ -1,0 +1,16 @@
+# For owners raising a level: what to fix first, then where the entity stands. Same section ids as
+# `guide`, so a kind's `questions` and `hide` work with either.
+description: What to fix first, then where it stands, for owners raising a level.
+sections:
+  - {id: better, question: What should I fix next?, blocks: [{next-steps: {}}]}
+  - {id: good, question: Where does it stand?, blocks: [{standings: {}}]}
+  - id: what
+    question: What is it?
+    layout: halves
+    blocks: [{about: {}}, {facts: {}}]
+  - {id: code, question: Where does it live?, blocks: [{location: {}}]}
+  - {id: act, question: What can I do with it?, blocks: [{actions: {}}]}
+  - id: relate
+    question: How does it relate to the rest?
+    blocks: [{relations: {}}, {context: {}}]
+  - {id: fields, question: Every field, collapsed: true, blocks: [{fields: {}}]}

@@ -1,5 +1,8 @@
 import snapshot from "../fixtures/s4s.json";
 import assessments from "../fixtures/s4s-assessments.json";
+import { createApp } from "vue";
+import type { CatalogExtension } from "../src/extensions/contract";
+import CratePage from "./ejected/CratePage.vue";
 import { fixture, page, routes } from "./report";
 
 const s4s = fixture(snapshot);
@@ -14,6 +17,24 @@ export const Track = page(s4s, r.track);
 export const Catalog = page(s4s, r.catalog);
 export const CatalogKind = page(s4s, r.catalogKind);
 export const Entity = page(s4s, r.entity);
+// The same crate under each template that ships (entity-pages.md §4): `improve` puts what to do
+// next first, `map` where it sits among other entities. The probe checks each journey section.
+const withTemplate = (name: string) => fixture({
+  ...s4s, kinds: { ...s4s.kinds, Crate: { ...s4s.kinds?.Crate, page: s4s.pageTemplates?.[name] } },
+});
+export const EntityImprove = page(withTemplate("improve"), r.entity);
+export const EntityMap = page(withTemplate("map"), r.entity);
+// The Crate page as `seikika display eject Crate` writes it, mounted as a version 2 page: one
+// native slot per section, which the host fills. The probe checks each section lands in its slot.
+const ejected: CatalogExtension = {
+  apiVersion: 2, id: "story/crate-page", target: "page", kind: "Crate",
+  mount(element, props, signal) {
+    const app = createApp(CratePage, { ...props });
+    signal.addEventListener("abort", () => app.unmount(), { once: true });
+    app.mount(element);
+  },
+};
+export const EntityEjected = page(s4s, r.entity, [ejected]);
 export const Campaigns = page(s4s, r.campaigns);
 export const Campaign = page(s4s, r.campaign);
 export const Scorecards = page(s4s, r.scorecards);

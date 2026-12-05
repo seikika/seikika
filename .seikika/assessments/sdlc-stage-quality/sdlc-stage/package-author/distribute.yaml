@@ -2,6 +2,7 @@ apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/distribute
 rubric: sdlc-stage-quality
 subjectHash: 80311bf34ef0
+rubricHash: b2075a163094ef63353f60f236a54080e95584ecddf444362e6fe475bd4f8441
 assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
 at: 2026-11-24
 verdicts:

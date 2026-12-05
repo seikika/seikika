@@ -92,9 +92,15 @@ packages:
           - name: records-of-processing
             level: bronze
             check: has(entity.gdpr.ropa) && entity.gdpr.ropa
+            fix: >-
+              Add the service to the EMEA records of processing activities in its
+              deploy record.
           - name: data-in-eu
             level: silver
             check: has(entity.gdpr.euResidency) && entity.gdpr.euResidency
+            fix: >-
+              Keep the service's EMEA personal data in EU regions, and declare that
+              residency in its deploy record.
   pdpa:
     owner: apac-privacy
     version: 2012.1.0
@@ -116,6 +122,9 @@ packages:
           - name: dpo-named
             level: bronze
             check: has(entity.pdpa.dpoNamed) && entity.pdpa.dpoNamed
+            fix: >-
+              Name the data protection officer for the service's APAC deployment in
+              its deploy record.
   ccpa:
     owner: amer-privacy
     version: 2020.1.0
@@ -137,6 +146,9 @@ packages:
           - name: do-not-sell-link
             level: bronze
             check: has(entity.ccpa.optOut) && entity.ccpa.optOut
+            fix: >-
+              Add a "Do Not Sell or Share" opt-out link to the service's Americas
+              pages and declare it in its deploy record.
 world:
   deploy/service:
     - {name: checkout, regions: [emea, apac, amer]}

@@ -1,3 +1,4 @@
+import { words } from "@seikika/ui/entity";
 import type { CatalogReport } from "../types";
 
 /** One field as readers see it: its words, its type and how a value of it is drawn. */
@@ -14,6 +15,8 @@ export interface ShownField {
   description?: string;
   /** Whether the kind's display lists it among the facts that matter most. */
   featured: boolean;
+  /** Which way the value improves, when the kind's display says so. */
+  better?: "lower" | "higher";
 }
 
 /** A kind's display, resolved against its fields: the summary field, featured facts and grid grouping. */
@@ -25,10 +28,11 @@ export interface KindDisplay {
   groupBy?: string;
 }
 
-/** `testsPerKloc` → "Tests per kloc"; `ci.coverage` → "Ci coverage". */
+/** `testsPerKloc` → "Tests per kloc"; `ci.coverage` → "Ci coverage"; `HTTPServer` → "Http server".
+ * The same rule as the kit's `words` and the Rust page text. */
 export function fieldLabel(name: string): string {
-  const words = name.replace(/\./g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  const spaced = words(name);
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 function inferType(values: unknown[]): string {
@@ -75,11 +79,14 @@ export function kindDisplay(D: CatalogReport, kind: string): KindDisplay {
   const facts = (def?.display?.facts ?? []).flatMap(fact => {
     const name = typeof fact === "string" ? fact : fact.field;
     if (!names.has(name)) return [];
-    return [typeof fact === "string" ? shown(name, true) : shown(name, true, fact.label ?? undefined, fact.unit ?? undefined)];
+    return [typeof fact === "string" ? shown(name, true) : { ...shown(name, true, fact.label ?? undefined, fact.unit ?? undefined), ...(fact.better ? { better: fact.better } : {}) }];
   });
-  const auto = facts.length || def?.display ? [] : [...names]
+  // Without display facts the core names the fields the kind's scorecards read; failing that (or in
+  // a report from before it did), a kind with no display features its first four numeric or yes/no fields.
+  const inferred = facts.length ? [] : (def?.inferredFacts ?? []).filter(name => names.has(name)).map(name => shown(name, true));
+  const auto = facts.length || inferred.length || def?.display ? [] : [...names]
     .filter(name => ["integer", "number", "boolean"].includes(typeOf(name)) && !HIDDEN.has(name)).slice(0, 4).map(name => shown(name, true));
-  const featured = facts.length ? facts : auto;
+  const featured = facts.length ? facts : inferred.length ? inferred : auto;
   const picked = new Set(featured.map(fact => fact.field));
   const summary = def?.display?.summary ?? "description";
   const rest = [...names].filter(name => !picked.has(name) && name !== summary && typeOf(name) !== "object")

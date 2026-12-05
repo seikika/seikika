@@ -1,10 +1,13 @@
 # Meta scoring
 
-Use these standards to check a portal’s own configuration. The package derives catalog entities
-for the portal’s scorecards, rules, kinds, fields, connectors, rubrics, tracks and campaigns, and
-one `Portal` entity at the root of that graph. It reads assessment files
-from the checkout and scores the review evidence. The package’s definitions are in scope too.
-It configures Seikika’s Runner and Workspace connectors for these checks.
+Use these standards to check a portal’s own configuration. They are a recommended set of opinions,
+not part of Seikika: fork them under another namespace, replace them or leave them out
+([reserved kinds](../../docs/design/reserved-kinds.md)). Seikika itself declares the kinds they
+rate in every portal (`Portal`, `Scorecard`, `Rule`, `Kind`, `Field`, `PortalConnector`, `Rubric`,
+`Track`, `Campaign` and `Assessment`) and feeds them by describing the portal and reading its
+assessment files. This package adds the signals its rules read, in the `meta` namespace on those
+kinds (`entity.meta.reviewState`), and the `Waiver` kind. The package’s definitions are in scope
+too.
 
 From a repository with its manifest in `.seikika/seikika.yaml`, vendor the package and include it.
 
@@ -20,7 +23,11 @@ include:
 ```
 
 Run the CLI from the repository root with `seikika` and its runner and Workspace connectors
-available. Use a build that supports `describe portal`.
+available, and the package's own tool, [`seikika-meta-signals`](../../crates/seikika-meta-signals/README.md),
+next to the runner (release archives and `cargo build` put it there). The package's `meta-signals`
+connector runs that tool on the portal that includes the package, at its path as Seikika was given
+it (`.seikika` above), and maps its signals into the `meta` namespace. Set `portal` to describe
+another one.
 
 ```sh
 seikika validate .seikika
@@ -50,10 +57,22 @@ seikika assess brief portal:<name> --portal .seikika
 
 Its facts roll up the whole graph: nodes per family, families no scorecard covers, tracks with
 their goal documents, rubrics with what they cost and found, the parents of each judged kind,
-waivers and campaigns, and, when `describeCommand` passes `--results`, each meta card's committed
-levels and each campaign's shortfall. `meta-portal` checks the structural part deterministically;
+waivers and campaigns, and, when the portal keeps a `results.json` baseline, each meta card's
+committed levels and each campaign's shortfall. `meta-portal` checks the structural part deterministically;
 `portal-quality` asks five questions it leaves open, and `review-portal` reports the answer. The
 root's subject is what those questions read, so judging it never makes it due again ([standards graphs](../../docs/design/standards-graph.md)).
+The brief adds `gatedBy` (the meta rule that already decides each fact), `rollUps` (how often
+siblings under one parent agree; `rollUpAgreement`, default 80, marks a candidate to judge at the
+parent), `owners` and `deferredToJudgement`. `portal-quality` applies within `reviewScope`.
+
+Two cards close the root's other questions ([root findings](../../docs/design/root-findings.md)):
+
+| Card | Kind | Checks |
+|---|---|---|
+| `meta-waiver` | `Waiver` | A waiver has not lapsed (expiry, pinned file), still covers a failure, ends within `waiverMaxDays` (180) of its decision, and a mitigated one's controls pass |
+| `meta-voice` (advisory) | `Portal` | A complete rebellion charter, no overdue case, and at least one answered case with no rule contested on more than `contestedRulePercent` (10) of its entities |
+
+`health-campaign/closes-when-met` flags an open campaign every entity in scope already meets.
 
 Gold on the review cards requires a complete assessment of the current definition and rubric,
 with no failing criterion and a citation in every reason.
@@ -61,10 +80,9 @@ Assessor names are declared in the assessment files. An older assessment can sti
 findings after the rubric changes, and one without a rubric hash can reach silver if its criteria
 and subject still match.
 
-For layouts other than `.seikika`, set `manifest` to the portal path,
-`describeCommand` to the argument vector for `seikika describe portal <manifest>`,
-and `assessments` to globs. All paths are relative to `root`. If your
-portal has a quality track, set `track` to its name. Without it, the package's own cards have no
+Seikika describes the portal it loads and reads `assessments/` beside its manifest. To describe
+other portals with it, list them in `portal.describes`; to read assessments kept elsewhere, use
+`portal.assessmentDirectories`. If your portal has a quality track, set `track` to its name. Without it, the package's own cards have no
 track and fail `meta-scorecard/in-track` at silver, as every other orphan scorecard does. Add a campaign with a concrete scope and target
 for the gaps you intend to close. The [organization portal](../../examples/github-org-federation/meta.yaml)
 tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings

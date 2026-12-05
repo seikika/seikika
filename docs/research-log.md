@@ -2,6 +2,89 @@
 
 How the design research was done, so parallel agents can reproduce, extend or challenge it.
 
+## Browser-check failures and the UI loop (2026-12-04)
+
+- Traced three CI-only failures in one report UI pull request. The service catalog test's
+  `Search` searchbox name also matched a new searchbox. The package guide check read parameter rows
+  before the reference page loaded. A probe read a link while the home it replaces was on screen.
+  None reproduced locally, including with Chromium's CPU throttled four times.
+- A deliberately broken probe contract now reports the line that threw, Playwright's waiting step
+  and a screenshot per failing view. `scripts/check-browser-waits.mjs` found twelve more non-waiting
+  reads after an action across five browser scripts. One was a `count() === 0` that passed against
+  the previous page. After the fixes, the story probe (688 views), `smoke.mjs` and
+  `federation.mjs` pass. The organization block of `smoke.mjs` needs the public organization
+  snapshot, which this container could not build (HTTP 403 from the GitHub organization), so only
+  CI's pages workflow exercises its fixes.
+- Timed the UI loop on a 4 vCPU container with warm caches. The full story probe takes 290 s
+  against 33 s for 53 stories; the per-view time grew 2.7 times. [Measured loop](design/maintainer-sdlc.md#3-measured-loop-4-vcpu-container-warm-caches)
+
+## Root findings built: waiver exits, voice, stage rules, root brief (2026-12-03)
+
+[design/root-findings.md](./design/root-findings.md) §7 lists where the build differs from the
+proposal (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+
+**`release.yml`.** zizmor 1.32.0 `--offline` on the patched workflow and the new
+`.github/actions/install-dist/action.yml` reports no findings (4 ignored, 12 suppressed).
+actionlint 1.7.12 reports the same four shellcheck notes before and after the patch (SC2129 ×2,
+SC2086 ×2 in the untouched `gh release create` step). The five dist 0.34.0 archive sums come from
+the release's `.sha256` files. CI's new step checks that every pinned dist download matches
+`cargo-dist-version`: it found v0.34.0 = v0.34.0 locally. The pull request rehearsed the
+five-runner build with a temporary `pr-run-mode = "upload"`, removed before merge: the pinned dist
+downloaded, passed its SHA-256 check and installed on all five runners.
+
+**Waivers.**
+- `crates/seikika-cli/tests/ratchet.rs` pins a waiver that holds, then lapses when its pinned
+  file changes and again past its expiry. Each time the ratchet exits 1, and stderr names the
+  waiver.
+- Four new failing-manifest cases pin the validator: no `expires`, mitigated without mitigations,
+  an unknown mitigation rule, and a pin that is not a digest.
+- Five `meta-waiver` fixture tests decide each rule both ways, with unknown when there are no
+  results.
+
+**Stages.**
+- `references:` was taken from the `beyond-one-reference` reasons in the 27 committed stage
+  assessments. The 13 stages that passed each declare two or more. The 13 that failed declare
+  fewer than two, and so does `user/discover`, judged unsure, because its assessor found only the
+  reference portal. So the new rule agrees with every committed pass and fail.
+- `sdlc-stage/has-exit-check` fails exactly the 8 stages with an empty `checks:`. All 8 failed
+  `executable-exit`. The other 6 that failed it list checks, and stay with the narrowed
+  criterion.
+- Six stage assessments had no `rubricHash`. Each held verdicts for all six criteria of the
+  rubric at b2075a16…, so they are pinned to it and read as stale, not invalid.
+- `seikika assess brief portal:seikika --skip runner,github-actions` reports
+  `sdlc-stage-quality → SdlcLayer: siblings agree on 5% of (parent, criterion) pairs`. That is
+  close to §3.1's hand count of 1 in 24, measured over 21 assessed stages on the 5 remaining
+  criteria.
+
+**Voice.** `seikika rebellion assignments` loads the committed charter. The journal is empty.
+`seikika rebellion identity` returns `unix:0` in this container, so no case was recorded (§7).
+
+**Docs.** The waiver example on the operators standards page uses the fields the schema now
+requires. The same shape is validated in `ratchet.rs`.
+
+## Root assessment findings: voice, grain, waiver exits (2026-12-03)
+
+[design/root-findings.md](./design/root-findings.md) (built since; see the entry above).
+
+**Sources read** from their repositories, because most docs hosts are blocked here:
+- *Software Engineering at Google*, ch. 20 and 22 (abseil.github.io);
+- the Rust RFC README, PEP 1, KEP-0000, GitHub's delegated-bypass docs;
+- exception schemas: Conftest, zizmor, Azure Policy, cargo-deny, cargo-audit, Trivy, OSV-Scanner, Snyk, Kyverno, NIST OSCAL and todo-or-die;
+- OWASP SAMM, OpenSSF Scorecard and SLSA v1.2;
+- axodotdev/cargo-dist at 932e1156 (v0.34.0 is the latest release).
+
+**Secondary:** RFC 7282, the Tricorder papers (10% and 25% tiers), Cortex and Soundcheck exemptions, CMMI SCAMPI, ISO 19011, IAF MD 1, and the LLM batching papers (*Judged in Company*, *Batch Prompting*). All were read as search snippets or abstracts only.
+
+**Measured:**
+- `sdlc-stage-quality`: in 23 of 24 (layer, criterion) pairs, the stages of one layer got different verdicts.
+- All 8 stages with an empty `checks:` list failed `executable-exit`. The 19 with checks split 12 pass, 6 fail and 1 unsure.
+- 3 of 774 commits touched `.seikika/sdlc/stages/`, and all 27 stage assessments are fresh.
+- `zizmor --offline` 1.32.0 on `release.yml`: 2 high `unpinned-images` and 3 medium `template-injection` findings. The high `excessive-permissions` finding the waiver cites is gone.
+- The build jobs install dist with an unhashed `curl | sh`, while the plan job pins it by SHA-256.
+- dist's own zizmor test config (`cargo-dist/tests/gallery/zizmor_testing_config.yml`) disables `template-injection` and `unpinned-images`.
+- A scratch patch of `release.yml`, outside the repository, reported no zizmor findings. Through actionlint 1.7.12, shellcheck reports 8 notes on it against 4 on the current file. The extra ones are the unfinished install step's unused variables and the deliberately unquoted arguments. It was not run on GitHub's runners.
+- `seikika assess check .seikika` lists `portal:acme` and `portal:repo` as missing `portal-quality` assessments.
+
 ## The report UI without el() (2026-12-03)
 
 Every report page in `npm/report-ui` is now a Vue component, and `el()`, `svg()`, `link()`, `ReportContent` and `buildView` are gone. The proof that nothing changed for a reader is DOM parity against main. A script loads each of the 152 Storybook stories in Chromium at 1280×800, on main's build and on the branch's, and serializes `#storybook-root`. Before comparing, it normalizes what carries no meaning:
@@ -1329,3 +1412,360 @@ The reference contradicts itself in four places, and the design marks each:
 Seikika's CEL runtime has no `lowerAscii()`, so workers write lowercase directory names to match `githubOrg`'s lowercased identities.
 
 **Not run.** gh-aw's compiler: building it from source with Go's toolchain download was declined in this session. Nothing ran on GitHub: dispatch, the App tokens and checkout, the commit retry under contention, the memory push after a `noop`, gh-aw concurrency overrides, and rate limits are untested.
+
+## Entity view model in the core (2026-12-03)
+
+D01M8YT5VTWYKZC6QMYJVC8XTW3, [entity-pages.md](./design/entity-pages.md) §7 step 1. The design was
+prototyped first on the real `crate:seikika-api` snapshot (four tiers on one engine) and on nine
+federated pages from the `seikika-org` scenarios (acquisition, version-skew, monorepo-components,
+functional); §8.3 lists what that pressure test found.
+
+**What was built.** `crates/seikika-api/src/view/`: owner, location and the next step per scorecard
+(the report UI's `nextStep` rule, ported and unit-tested: unrun checks first, then failing rules at or
+below the next level; `waived` passes, `skipped` and `unknown` never block).
+`GET /v1/entities/{id}/view` and the MCP `entity_view` tool serve the whole view, built from the
+caller-shaped entity and scores; the report embeds compact facts as `views`. The contract is
+`entity-view.schema.json`, compiled into the binary. Child reports' `views` are validated before
+they are merged, and a location is only ever an `http(s)` address.
+
+**Measured on Seikika for Seikika.** 2,610 entities get view facts. The report grows from 503 KB to
+533 KB gzipped (5.9%; 11.7% uncompressed). Owner, location and next steps cost about the same each.
+`crate:seikika-api` now shows *Owner group:maintainers (portal owner)* and a *Source* link from the
+new `repository` policy. GitHub Actions no longer show their publisher (`Swatinem`) as owner.
+
+| Check | Result |
+|---|---|
+| `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | Pass |
+| `cargo test --workspace --no-fail-fast` | Pass, skipping `confine::a_confined_connector_cannot_read_a_sibling`, which can't hold as root (this container) |
+| `pnpm build`, `pnpm check:coupling`, report-ui `vue-tsc` | Pass |
+| `seikika validate examples/reference-portal`, `seikika validate .seikika`, `seikika test .seikika` | Pass; 199 passed |
+| `node npm/report-ui/scripts/federation-parity.mjs` | Pass (needs the CI tools on `PATH`; without `scorecard` the OpenSSF connector fails) |
+| `scripts/security-smoke.py` | Pass |
+| Ratchet `seikika report .seikika … --baseline .seikika/results.json` | No regressions; baseline updated |
+| Schema: a view and its facts accepted, an unknown `next.state` rejected | Pass (`views_match_the_published_schema`) |
+
+## Entity pages from the guide template (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 2. The entity body is now laid out from the
+core's `guide` page spec: *What is it?*, *How good is it?*, *How do I get it to good?*, *How does it
+relate to the rest?*, *Where does it live?*, *What can I do with it?*, *Every field*.
+
+**On Seikika for Seikika.** `crate:seikika-api` shows six sections (no actions target it). *How do I
+get it to good?* lists *Rust crates: run Clippy clean, Tests pass and report again* first, then
+*Crates, reviewed by agents · bronze needs: No open findings* with its fix text, from the core's
+`views`. `action:Swatinem/rust-cache` drops the next-steps section (nothing blocks it) and says
+under *Where does it live?* that no source reports a location and what would link it. No block
+raised an error on either page.
+
+`npm/report-ui/fixtures/s4s.json` was regenerated with the command in `scripts/fixtures.sh`, so the
+Storybook probe renders the guide layout. `scripts/assessment-fixture.mjs` fails on the current
+report (an assessment id with no entity), so `s4s-assessments.json` was left as it was.
+
+## Light display keys (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 3, §4.1. A kind's display now takes `template`,
+`about`, `relations`, `questions` and `hide`. The core applies them to the template
+(`seikika_model::page::resolve`); the report carries the result as the kind's `page` when a key changes
+it, and `GET /v1/entities/{id}/view` always does.
+
+**Fixtures.** Each key has a valid case in `crates/seikika-model/tests/display_keys.rs` and an
+invalid one in `crates/seikika-model/tests/failing/display-*.yaml` (six files: inbound and outbound
+relations are separate). The resolved page passes the page-spec schema.
+
+**On Seikika for Seikika.** The Crate kind rewords two questions and labels four relations, including
+the inbound `^assessesCrate` from the model's Assessment kind. `seikika display show Crate --resolved
+--portal .seikika` marks each of those lines with `standards/crates.yaml#/kinds/0/display/…` and leaves
+the template's lines bare. The `crate:seikika-model` page shows *What does this crate do?* and *What
+does it build on, and what uses it?*, with edges reading *Used by ← crate:seikika-api* and *Mentioned in
+← doc:…*; no block raised an error.
+
+**Found while wiring it up.** The docs capture listed the CLI's nested command groups by hand, so the
+new `display show` skill did not count towards `cli-skill` until `display` was added to the capture in
+`.seikika/seikika.yaml`.
+
+## Page specs and display expressions (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 4. A kind's `display.page` now patches a
+template's sections by id, and the `table` and `note` blocks read CEL display expressions over
+`entity`, `view` and `row`, with `num`, `source` and `standing`. The `improve` and `map` templates
+ship as YAML next to `guide`.
+
+**Fixtures.** `crates/seikika-model/tests/display_keys.rs` resolves a page that adds, moves and
+removes sections and checks the origin each change records. Twelve invalid cases in the model
+crate's misconfigured-manifest corpus cover an unknown template, `after` target, removed section and
+block, a block with two keys, a CEL syntax error, an unknown variable, `row` outside a table, an
+undeclared field (in a page and in a tier 1 `about`), a table missing its parts and a literal `when`.
+`crates/seikika-api/src/view/expressions.rs` tests a table's filter, sort, limit and links, a `when`
+that hides, and an error kept to its block. `crates/seikika-cli/tests/display.rs` previews a
+Repository with a new section as JSON, Markdown and HTML.
+
+**On Seikika for Seikika.** The Crate kind adds *Where is the code hardest to change?* after
+*How do I get it to good?*. `seikika display preview Crate --entity crate:seikika-derive --portal
+.seikika --fixtures` printed that section with five functions, most complex first, and
+`Pipeline::run` linked to `crates/seikika-derive/src/lib.rs#L185`. The live report evaluated
+it for all 21 crates with no block errors. The Storybook probe passed the guide, improve and map
+stories at both widths in light and dark, after one fix: `main-side` now stacks below 720 px,
+because the map template's standings column was squeezed on phones.
+
+**Found while wiring it up.** The ratchet flagged the first Markdown renderer and the page validator
+as too long and too complex for `maintainer-crate`. Both are now one small function per block or
+check. The local review found that a `sort` mixing numbers and text could make Rust's `sort_by`
+panic (the order was not total), that `row` passed validation outside a table, that `when: false`
+was ignored, and that the report's `view` variable lacked keys REST and MCP had. Each is fixed and
+covered by a test or an invalid case.
+
+## Extension contract v2 and display eject (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 5 (D01M8YZ0QK5J44R9626NKAWVWNG). Version 2 of
+the catalog extension contract adds a `block`, which a page spec places by its namespaced id, and a
+`page`, which arranges a kind's sections through one native slot each while the host still draws
+them. `seikika display eject KIND` prints the resolved page as a Vue component with those slots.
+
+**Example, run in a built report.** `examples/catalog-ui-extensions/check.sh` passed. Its
+GitHubApp fixture places `example/permission-list` (React) in a new *permissions* section, with a
+`text` of `${entity.slug} asks for these permissions.`, and registers `example/app-page` (Vue), which
+puts the sections in two columns. `catalog-extensions.mjs` opened `githubapp:renovate` and found the
+block's evaluated text and its five permissions, each section in the slot of its own id, and no
+section left unplaced. The registry tests cover a v2 block and page, and a page and a v1 layout on
+one kind, which drop each other.
+
+**Ejected page.** `seikika display eject Crate --portal .seikika` printed eight slots, from *what*
+to *fields*. The output is committed as the `EntityEjected` story; a CLI test keeps the file equal
+to what `eject` prints, and the Storybook probe found each of the crate's sections assigned to its
+own slot, in order, at both widths in light and dark. Another CLI test ejects a Repository page with
+a section added by `after` and one hidden, and checks the slots follow the resolved page.
+
+**Text form.** `display preview -o md` and MCP `entity_view` print an extension block's `text`
+parameter, evaluated by the core, in the block's place. A block without one appears as a
+placeholder that names it.
+
+**Found while wiring it up.** The example check failed before any v2 code ran: since the guide
+template branch, the entity view read the registry through a helper that asks for the lazy module,
+so a catalog listing loaded the detail components. CI does not run that check. The view now reads
+the registry without asking, and the fix was merged forward from the guide template branch.
+
+## Fix text on every example scorecard rule (2026-12-03)
+
+Every scorecard rule in the example federations now says how to fix it. Rules must have fix text, because an entity page can't say how to improve without it. `meta-rule`'s `explains-fix` (at least five words naming what to change and where) enforces this for portals that include meta-scoring, and Seikika for Seikika has no failures. The examples had no such check, and 66 of their rules had no `fix`:
+- 64 rules in 16 scenarios under [`examples/enterprise-federation/orgs/`](../examples/enterprise-federation/orgs/);
+- 2 rules in [`examples/federated-storage/shared/catalog.yaml`](../examples/federated-storage/shared/catalog.yaml).
+
+Each fix names the change and where it is made, in the scenario's own terms: the pipeline, repository, registry or GRC tool the rule's facts come from. The same rule copied across package versions keeps identical text, as in `inner-source`, `matrix` and `version-skew`. Checks, levels and names are unchanged. Parsing every file before and after and removing `fix` gives identical documents. Sixteen flow-style rules became block style, which is how Yamark lays out a mapping wider than 80 columns.
+
+[`crates/seikika-org/tests/rule_fixes.rs`](../crates/seikika-org/tests/rule_fixes.rs) keeps it that way. It counts words the way `explains-fix` does, and has two checks:
+- Every scenario is read with `Scenario::parse`, and the test checks the scorecards in each package's and each portal's manifest.
+- Each federated-storage portal is loaded with `seikika_model::load::load`, which merges its includes. The test then checks the merged scorecards.
+
+A failure names the scenario or portal, the package or portal, the scorecard, the rule and its word count. On the old `functional.yaml` and `shared/catalog.yaml` both tests failed and named every rule without a fix. The scenario summaries in `expected/` don't carry rule text, so none changed.
+
+| Check | Result |
+|---|---|
+| `cargo test -p seikika-org` | Pass (37 tests, including the 3 new ones and `every_scenario_holds` against the unchanged `expected/`) |
+| `cargo clippy -p seikika-org --all-targets -- -D warnings`, `cargo fmt -p seikika-org --check` | Pass |
+| `cargo test -p seikika-cli --test org_full_stack` | Pass (8 tests) |
+| `seikika validate` on each `examples/federated-storage` portal | Pass, 0 errors |
+| `yamark format --check` on the 17 touched files and on every tracked YAML file | Pass |
+| `scripts/check-generated.sh` | Blocked: the STANDARD.md step stops on `maintainer-openssf`, because `scorecard` isn't installed here, and `shellcheck`, `actionlint`, `osv-scanner` and `shfmt` are missing too. Its other steps were run by hand and pass: the maintained-Python roster, the four compiled skills, the CLI reference fingerprint and YAML formatting |
+| Ratchet with the missing tools' connectors skipped (`--skip runner,github-actions,maintainer-openssf,maintainer-shell`) | No regressions. The only changes are unknown `actionlint-clean` outcomes and the skipped OpenSSF checks |
+| `scripts/federation-storage-acceptance.py` | Not run: it needs OpenFGA and a PostgreSQL 16 server, and neither is in this container. CI doesn't run it |
+
+## Federated entity pages (2026-12-03)
+
+[entity-pages.md](./design/entity-pages.md) §7 step 6 (D01M8Z270N9Z9DDGHZ40NDTXJJ7). The core builds a
+federated report per viewing portal from the `seikika-org` engine's output, with the v2 view keys,
+and five new blocks in the `guide` template show them.
+
+**Every scenario, every page.** `crates/seikika-api/tests/federated_pages.rs` evaluates the 16
+scenarios in `examples/enterprise-federation/orgs/`. Their 26 parent views list 135 entities, and
+each gets a page whose view facts match `entity-view.schema.json` and whose levels and rule
+outcomes are in the scorecard definition they are read against. For every parent, and for each
+child hidden from it in turn, the scenario is evaluated without that child
+(`seikika_org::evaluate_visible`), and no `sources`, `findings`, `reported`, `results`,
+`foreign`, page id or finding text names it. The check is structural: in acquisition, the
+`design-system` scorecard shares its name with the hidden portal, so a text search for the bare
+name would prove nothing; the finding-text check looks for the source paths through it. Further
+tests show that counts and term meanings leave a hidden portal out, that each source shows the
+version it runs, that an aliased record keeps its own fields and results, that a conflict shows on
+its own entity only, and that the text form of Kumo's `dashboard`, seen from the CTO office, names
+the steward, the alias, Kumo's own fields, the `term.steward` finding and the team that reports it.
+
+**Rendered.** Storybook's *Pages/Federation* renders one page per level in §8.1 and all 152 pages
+of the fixture, which adds three acquisition reports (commerce, ci-platform and a viewer without
+design-system) to the parent views. The probe passed 7 stories at both widths in light and dark:
+commerce's cards follow its `namespaces.order` (design, then ci); ci-platform's `focus` puts ci
+first; the CTO office's `checkout-web` lists four sources that agree; Kumo's Workload shows its
+alias, its facet and its finding; ui-kit's distinct Component shows the open `term.near` finding;
+a viewer without design-system sees no element naming it; and every page renders with sections
+and no block error.
+
+**Found while building it.**
+- Every federated page lacked next steps: the scorecard parsed from the engine's output had no
+  `owner`, so parsing failed silently. 134 of the fixture's 152 pages now carry `next`.
+- Two distinct terms can give the same entity id (holding-company's group view), so a page is keyed
+  `@<qualifier>/<id>` there.
+- The first render showed the portal header as JSON, because `portal` held an object; it is now the
+  portal's title, as in a lone portal's report.
+
+**Found by an independent review of the first candidate, and fixed.**
+- Filtering hidden sources after the engine ran was not enough. The engine had counted them
+  (version-skew's `namespace.skew` said "in 2 of 3 sources" with one hidden) and they shaped a
+  term's meaning (divisional's Account stayed "distinct" with its other definition hidden). A
+  finding's text named a hidden intermediate portal (deep-hierarchy's
+  `consumer/payments/settlement` with payments hidden), and so did a page id
+  (`@web/ui-kit/…` with web hidden). The engine now runs without the hidden portals, and the
+  builder treats a source as visible only when every portal on its path is. A distinct term with
+  one visible definition reads as that portal's own kind, since the viewer's own `terms` may still
+  declare it distinct.
+- Namespace cards took one definition from anywhere in the organization, so version-skew's cards
+  named `ci@1` for sources running `ci@2` or `ci@3-draft`. Each card now reads the entity's own
+  sources. A scorecard's definition was the first one seen, so storefront's gold was read against
+  `ci@1`'s bronze and silver; another version now gets its own entry, titled with its levels,
+  and sources are compared only when they run the same definition.
+- Catalog aliases were ignored: the engine records an aliased record's own id (`ids`), and the
+  builder reads the source by it.
+- `entity.conflict` findings appeared on every entity of the term; conflicts now come from the
+  view's `conflicts`, for their own entity.
+- The collision sentence lacked its noun, and the text form now prints the sources' disagreements
+  and agreement, and the team only where it isn't the owner.
+
+## Default pages and federated pages in the product (2026-12-04)
+
+**Conclusion.** A kind with no `display` now gets a useful page, and a root portal's
+`seikika report --tree` now carries the federation keys that the scenario harness proved
+(entity-pages.md §7, steps 7 and 8). The served portal still does not compose its sources.
+
+**Tier 0, audited on this repository's portal.** 10 of the 41 kinds in `.seikika` have entities
+but no `display.facts`. Before this change their pages featured nothing. All 10 now feature the
+fields their scorecards read; for example, Kind features `fixtureEntities`, `tested`, `described`
+and `ownFields`, and Campaign features `described`, `days`, `milestones` and `daysPastEnd`.
+The pages were read in a browser before and after the change. These defaults changed as a result:
+- facts with no value are named once;
+- field and relation names read as words, by one rule in Rust, the kit and the report UI;
+- a path with no link says which policy would link it;
+- objects show as pairs and uniform record lists show as tables;
+- the facts card names the common source once;
+- owners drop the `group:` prefix.
+
+**Federation, checked against the harness.** `tests/org_full_stack.rs` writes seven scenarios out
+as checkouts, runs `report --tree --fixtures` and compares the root's pages with
+`federated_overlay` over the in-memory evaluation. The first run differed only in namespace
+versions: the CLI found packages only from included files below a `seikika-package.yaml`, while
+the exported scenarios include packages as `{package: …}` entries, whose fragments are labelled
+`name:file`. Reading the root manifest's package entries fixed this.
+
+The deep-tree test then exposed the cost of a per-source copy. A chain of 150 portals that all
+report one entity produced a 35 MB overlay, over the 16 MiB publication limit, and composing every
+parent's view took about 170 s. The tree now composes the root's view only
+(`seikika_derive::compose::compose_view`) and writes each page once with a per-source index. The same test
+runs in about 1 s.
+
+The composition engine moved from `seikika-org` to `seikika_derive::compose`. `seikika-org` is
+unpublished, and `cargo package -p seikika-cli` refuses a dependency that has no version.
+`seikika-org` re-exports the engine, so the scenarios still compose with the same code.
+
+A child's entity page in the acquisition scenario's rendered report shows:
+- the term's steward as owner;
+- the CI namespace card with `ci 2.1.0`;
+- the four reporting portals with their package versions;
+- agreement on CI baseline;
+- the `term.steward` finding.
+
+**Checks run.**
+- `cargo test` for `seikika-api`, `seikika-model` and `seikika-cli` (`org_full_stack`, `component_tree`).
+- `pnpm build` and `pnpm check:ui`.
+- The Storybook probe: 688 of 688 views.
+- `catalog-extensions.mjs`.
+- The report-ui `smoke.mjs` entity checks, with OpenFGA; its later package-guide step needs a fresh site build.
+
+## Reserved kinds (2026-12-04)
+
+Eight rounds of page mocks for the kinds Seikika ships led to
+[reserved-kinds.md](./design/reserved-kinds.md) and four decisions (D01M91JBXQ58ZQ5ECCKPE4DJB9W,
+D01M91JBYV2Z4TGTJ6YQ1XVXJ61, D01M91JBZYCJTWTDF6KFTVT5YPK, D01M91JC11SHN4M9K4K4T60AV3Q).
+What was checked by hand before deciding:
+
+| Question | Method | Finding |
+|---|---|---|
+| Can a portal extend a package's kind today? | Read `crates/seikika-model/src/extend.rs` and `validate.rs` | Yes, through namespaced `kindExtensions`; redeclaring is `xref.duplicate`, and nothing protects model kinds |
+| Can an operator set display on a package's kind? | Read `manifest.rs` (`PortalDisplay`, `KindExtension.display`) | No: only `focus` and namespace order, and an extension's own facts |
+| Which of `meta-scoring`'s 202 fields are opinions? | Classified every field of its 11 kinds by description | 28: review state over its own rubrics, text heuristics, and facts naming its own cards; 13 of them are computed in Rust by `describe portal` |
+| Which portals declare a reserved name? | `grep` over every manifest | `Group`/`User` in five examples and `seikika init`'s catalog; `Portal` in federated-actions/org; `Assessment` in `.seikika/writing` |
+| What org structures must `Group` hold? | Read the sixteen `examples/enterprise-federation/orgs` scenarios and `seikika-org`'s `Team` | a reporting parent, a type, and six interaction modes (collaboration, x-as-a-service, facilitating, dotted-line, reports-to, member) |
+| Are actions entities? | Read `seikika-api/src/report.rs` and `report-ui/src/lib/meta-catalog.ts` | No: the report lists them and the UI invents `action:<portal>/<name>` ids |
+
+The Team, User and Action pages were mocked on the reference portal's fixture snapshot
+(`seikika report examples/reference-portal --fixtures -o web`), with its real groups, members,
+ownership claims, levels and FGA relations.
+
+### Building steps 1 and 2 (2026-12-04)
+
+Checks run on the long-running branch after the core began declaring and feeding the model kinds:
+
+| Check | Result |
+|---|---|
+| `cargo test --workspace` | All pass except `confine::tests::a_confined_connector_cannot_read_a_sibling`, which fails the same way on the unchanged base in this cloud container |
+| `cargo clippy --all-targets -- -D warnings` | Clean |
+| `seikika validate` on every manifest in the repository | 0 errors, apart from three files named `seikika.yaml` that are not manifests (an assessment and two comparison records), unchanged |
+| Reference portal: `seikika validate`, `tools/validate.py`, `tools/reference.py --check`, `crates/seikika-derive/tests/reference.rs` | Pass; byte-for-byte outputs unchanged |
+| `scripts/validate-parity.py` | 47 checks, 0 mismatches |
+| `seikika test` on `.seikika`, `packages/meta-scoring/tests`, the nested-monorepo runtime and the GitHub organization portal | 210, 6, 2 and 22 passed |
+| S4S report against `.seikika/results.json` | No regression after `describe portal` left out the core's own declarations (first run: 402, 379 of them the reserved kinds' fields counted again in the two described examples) |
+
+### Building step 4: Group and User (2026-12-04)
+
+| Check | Result |
+|---|---|
+| Reference portal, `tools/reference.py --check` and `crates/seikika-derive/tests/reference.rs` | Pass. `authz/tuples.expected.json` is unchanged: the core's membership and ownership derivations reproduce the three hand-written emits exactly. `expected/entities.json` changes only by `githubTeam` → `externalIds` and `displayName` → `name`, regenerated after review |
+| `seikika test examples/reference-portal` with `SEIKIKA_OPENFGA_BIN` | 23 assertions pass; `authz/model.fga.yaml`: tests 3/3, checks 16/16, list_objects 3/3 with no hand-written membership emits |
+| `cargo test -p seikika-authz --test fga` | 6 passed |
+| `scripts/validate-parity.py` | 50 checks, 0 mismatches, with three new cases (`reserved.bound` twice, `reserved.redeclared`) |
+| `seikika validate` on the migrated portals | 0 errors: reference-portal, acme-live, federated-actions/gitlab-org, nested-monorepo, the six federated-storage portals, experiments/backstage-compare |
+| `experiments/typescript-builder`: `npm run check` | Builder output equals the reference manifest (601 canonical lines), with the new `bind()` |
+| `cargo test --workspace`, clippy | All pass except the same environmental `confine` test; clippy clean |
+| S4S report against `.seikika/results.json` | No regression after splitting two functions that `short-functions` caught |
+
+### Building steps 5 and 6: Action and the reserved-kind pages (2026-12-05)
+
+| Check | Result |
+|---|---|
+| `seikika serve examples/reference-portal --fixtures`, then `seikika get action:acme/install-approved-app --as user:dave` | Returns the entity from `connector:seikika`, with `actsOn` → `kind:acme/Repository` |
+| S4S `seikika report -o web`, opened in Chromium | Scorecard, Rule, Kind, Field, Portal, PortalConnector, Track, Campaign, Rubric and Action pages draw an `own` section through the page engine; `#scorecard/maintainer-crate` rewrites to `#entity/scorecard%3Aseikika%2Fmaintainer-crate`; no console errors |
+| Reference portal `seikika report --fixtures -o web` | `group:payments` lists what it owns (Payments API, bronze), its subgroup and its member; `user:alice` lists her group and what it owns |
+| `npm/report-ui/scripts/model-routes.test.mjs` | 2 passed: model pages are the one address; actions and older reports keep their routes |
+| `vue-tsc --noEmit`, `node --test` in `npm/report-ui`, `pnpm check:coupling` | Pass |
+| `cargo test --workspace --no-fail-fast`, clippy | All pass except the environmental `confine` test; `federation-pages.json` regenerated, adding only `pageTemplates.model`; clippy clean |
+| `scripts/validate-parity.py`, reference portal `validate.py` and `reference.py --check` | 50 checks, 0 mismatches; pass |
+| S4S report against `.seikika/results.json` | No regression after splitting `page::resolve` and `model::records`, which `short-functions` and `simple-functions` caught |
+| Storybook fixtures | Not regenerated: they predate the `model` page, so the stories and the probe still exercise the dedicated views, as an older report does |
+
+### Building step 3: seikika-meta-signals (2026-12-05)
+
+| Check | Result |
+|---|---|
+| The tool against the old describer on `.seikika` and the two portals it describes | 293 signal values compared, 0 differences, no record missing |
+| S4S `seikika report -o web` before and after the split | All 1185 `meta.*` values on 410 entities equal |
+| S4S report against `.seikika/results.json` | No regression; `crate:seikika-meta-signals` and `connector:seikika/meta-signals` new at gold. The first run regressed 51 entities until S4S's fixtures moved the signals into `fixtures/meta-signals.ndjson`, and warned on every `portal` record until federation discovery left self-mapped `portal` records alone |
+| `seikika report examples/github-org-federation/public.yaml --skip github-org -o web` (the pages path, without the GitHub API) | The organization's portal and rubrics carry their `meta.*` signals from the tool |
+| `cargo test -p seikika-meta-signals` | Unit tests and three CLI tests that run the binary on a fixture portal |
+| `seikika validate` and `seikika test` on `.seikika`, `packages/meta-scoring/tests` and the organization example | 0 errors; 210, 6 and 22 passed |
+| `pnpm --silent verify:package meta-scoring` | Five stages pass, with `PLAYWRIGHT_CHROMIUM_EXECUTABLE` set to the container's Chromium |
+| `cargo test --workspace --no-fail-fast`, clippy, `validate-parity.py`, `check:coupling`, `bats tests/shell` | All pass except the environmental `confine` test; clippy clean; 50 checks, 0 mismatches; 0 coupling findings |
+
+### PR #361's CI: what the reserved kinds broke elsewhere (2026-12-05)
+
+The reserved kinds add expressions, a connector and snapshots to every portal. Several checks failed
+on that, each for its own reason.
+
+| Check | Cause | Fix, and the result after it |
+|---|---|---|
+| `scale-gate` | Serial instructions +4.26%: Callgrind showed CEL parsing doubled (`parse_with_source_info` 62M → 118M) because `Pipeline::new` compiled every declared expression, the reserved kinds' maps included, on each recompute | Compile each expression on first use. Serial 744,555,314 (−0.97% against the baseline), parallel +1.32%: within tolerance |
+| Pages `build` (smoke) | `seikika report --tree` loads each portal by its absolute path, so the core assessments connector got absolute globs, and the workspace connector matches globs against repo-relative paths: S4S published 0 assessments, 129 without `--tree` | The workspace connector makes an absolute glob under its root relative. The tree report has the same 129 assessments; a unit test covers it |
+| `rust` (pre-edit replay) | The replay runs today's binary on pre-reserved-kind commits, whose `.seikika/writing` declares `Assessment` | The replay rewrites a historical checkout's reserved-kind declarations as today's portals write them (the relation becomes an extension). Passes against full history |
+| `acceptance` (M5) | The org portal publishes again whenever a child changes; an action request spanning a publication gets `snapshot-not-ready` (503 with Retry-After) having done nothing | The script's REST helpers retry that answer. `scripts/m5-acceptance.sh` passes |
+| `acceptance` (M2, M4) | M2 read `User.displayName`, which the reserved User kind calls `name`. M4 serves with real connectors, so the core describer also reports the portal's own kinds, fields and actions, which the fixture-derived oracle never had | M2 reads `name`. M4 leaves out the entities only the core connectors report, compares the rest byte for byte, and prints the diff when a file differs. M2, M3 and M4 pass against PostgreSQL 16; the service-catalog script needs Docker, which this session lacks, so only its `validate` and `test` steps ran (pass) |
+| Pages `build` (`federation.mjs`) | Three causes. The served report was read at readiness, before the core describer's first snapshot. The synthesized `federation` connector's hash covered its clones directory, which differs between `report` and `serve`. The model-page redirect sent `#campaign/@alpha/zizmor`, a child's campaign, to an entity page the parent doesn't draw | The test waits for the served catalog to settle (about a second). The connector hash leaves the clones directory out. A child portal's entities keep their dedicated views, with a route test. `federation.mjs` passes, including the browser checks |
+| `gitlab-acceptance` | Every served portal now runs `seikika-connector-runner`, which the GitLab job didn't build | Build the runner in the GitLab job |
+| Workers Builds (PR preview) | Not this change: the preview build has failed on every PR from the branch `ccr-603ed88a-5e9byx` since #337, while PRs from its sibling branches and `main` passed. The log is on the Cloudflare dashboard, which this session can't read | `stage.sh` now stages `seikika-meta-signals`, which S4S's report runs. Every step of `build.sh` passes locally on the merged head with release binaries, and Workers Builds passed on `main` after the merge (`e88ff08a`) |
+| `rust` (meta-source rehearsal, federation parity) | meta-scoring's `meta-signals` job ran `seikika-meta-signals` on its `portal` parameter, default `.`, but a runner job runs where Seikika runs: the repository root for `report .seikika`, the component directory (not its `.seikika`) under `--tree`. `meta_source.py` and the nested-monorepo tree report both found no manifest. The rehearsal's skipped lookup also still skipped `meta-catalog`, which the core `seikika` connector replaced | A package can write `${seikika:portal}`, the including portal's path as Seikika was given it, which the loader substitutes after the parameters; `portal` defaults to it, as the core describer's command does. The skip names `seikika`. `meta_source.py`, `federation-parity.mjs`, the nested-monorepo tree report, `federation.mjs` (browser checks included) and `verify:package meta-scoring` pass |
+| `rust` (security smoke) | The smoke expected one refused connector without Landlock; every portal now has the core's two as well | It expects all three refused (required) or unconfined (best-effort). `security-smoke.py` passes; the rest of the `rust` job's steps after it pass locally |
+| `rust` (rebellion smoke) | The workbench copies the CLI and the workspace connector into each trial project's `tools/`, and the copied CLI looks for connectors beside itself: the core describer's runner wasn't there. A local run passed only because `SEIKIKA_CONNECTORS_DIR` pointed at the build | Trial projects get the runner too, protected like the other inputs, and the hearing allows it. `smoke.py` passes with no `SEIKIKA_CONNECTORS_DIR`, and the workbench's 47 unit tests pass |

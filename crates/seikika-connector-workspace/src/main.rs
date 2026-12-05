@@ -169,12 +169,22 @@ fn named_regexes(cfg: &Value, key: &str) -> Result<Vec<(String, Regex)>, String>
     Ok(out)
 }
 
-fn globs(cfg: &Value, key: &str) -> Result<Vec<Regex>, String> {
+/// The `key` globs, matched against paths relative to the checkout root. An absolute glob inside
+/// the checkout, as a portal loaded by its absolute path writes them (`seikika report --tree`),
+/// is made relative to it first; one outside it matches nothing.
+fn globs(cfg: &Value, key: &str, root: Option<&Path>) -> Result<Vec<Regex>, String> {
     cfg[key]
         .as_array()
         .into_iter()
         .flatten()
-        .map(|g| glob(g.as_str().ok_or(format!("{key} entries must be strings"))?))
+        .map(|g| {
+            let g = g.as_str().ok_or(format!("{key} entries must be strings"))?;
+            let relative = root
+                .filter(|_| Path::new(g).is_absolute())
+                .and_then(|r| Path::new(g).strip_prefix(r).ok())
+                .and_then(Path::to_str);
+            glob(relative.unwrap_or(g))
+        })
         .collect()
 }
 
@@ -558,26 +568,29 @@ impl Workspace {
                 .map_err(|e| format!("schemaSources must be a list of file paths: {e}"))?,
             None => vec!["crates/seikika-model/src/schema.rs".to_owned()],
         };
+        let root = PathBuf::from(cfg["root"].as_str().unwrap_or("."));
+        let base = root.canonicalize().ok();
+        let globs = |key: &str| globs(&cfg, key, base.as_deref());
         Ok(Workspace {
-            root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
-            exclude: globs(&cfg, "exclude")?,
-            docs: globs(&cfg, "docs")?,
-            files: globs(&cfg, "files")?,
-            betterer: globs(&cfg, "betterer")?,
-            assessments: globs(&cfg, "assessments")?,
+            root,
+            exclude: globs("exclude")?,
+            docs: globs("docs")?,
+            files: globs("files")?,
+            betterer: globs("betterer")?,
+            assessments: globs("assessments")?,
             assessment_manifest: cfg["assessmentManifest"].as_str().map(PathBuf::from),
-            workflows: globs(&cfg, "workflows")?,
-            skills: globs(&cfg, "skills")?,
-            connectors: globs(&cfg, "connectors")?,
+            workflows: globs("workflows")?,
+            skills: globs("skills")?,
+            connectors: globs("connectors")?,
             dependencies: cfg["dependencies"].as_bool().unwrap_or(false),
-            agent_docs: globs(&cfg, "agentDocs")?,
-            plugins: globs(&cfg, "plugins")?,
-            packages: globs(&cfg, "packages")?,
-            standard_packages: globs(&cfg, "standardPackages")?,
-            schemas: globs(&cfg, "schemas")?,
+            agent_docs: globs("agentDocs")?,
+            plugins: globs("plugins")?,
+            packages: globs("packages")?,
+            standard_packages: globs("standardPackages")?,
+            schemas: globs("schemas")?,
             schema_sources,
-            examples: globs(&cfg, "examples")?,
-            pages: globs(&cfg, "pages")?,
+            examples: globs("examples")?,
+            pages: globs("pages")?,
             page_review: cfg
                 .get("pageReview")
                 .map(|file| {
@@ -588,9 +601,9 @@ impl Workspace {
                 })
                 .transpose()?,
             site_dir: cfg["siteDir"].as_str().unwrap_or("site").to_owned(),
-            expo_apps: globs(&cfg, "expoApps")?,
-            storybooks: globs(&cfg, "storybooks")?,
-            portals: globs(&cfg, "portals")?,
+            expo_apps: globs("expoApps")?,
+            storybooks: globs("storybooks")?,
+            portals: globs("portals")?,
             git: clones::sources(&cfg),
             github_org: github_org::Config::from_value(&cfg["githubOrg"])?,
             captures: named_regexes(&cfg, "captures")?,
@@ -1940,5 +1953,21 @@ mod library_kinds {
             assert!(super::library_kind(kind), "{kind}");
         }
         assert!(!super::library_kind("bin") && !super::library_kind("test"));
+    }
+}
+
+#[cfg(test)]
+mod glob_roots {
+    use std::path::Path;
+
+    #[test]
+    fn an_absolute_glob_inside_the_checkout_matches_relative_paths() {
+        let cfg = serde_json::json!({"assessments": [
+            "/work/repo/.seikika/assessments/**/*.y*ml", "/elsewhere/**/*.yaml", "docs/*.md"]});
+        let globs = super::globs(&cfg, "assessments", Some(Path::new("/work/repo"))).unwrap();
+        let matches = |p: &str| globs.iter().filter(|g| g.is_match(p)).count();
+        assert_eq!(matches(".seikika/assessments/crate-design/x.yaml"), 1);
+        assert_eq!(matches("docs/a.md"), 1);
+        assert_eq!(matches("elsewhere/a.yaml"), 0);
     }
 }

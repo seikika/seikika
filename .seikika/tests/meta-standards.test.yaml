@@ -222,3 +222,82 @@ assert:
       score('review-portal', 'portal:seikika').rules['no-open-findings'] ==
       'pass' && score('review-portal', 'portal:demo-costly').level ==
       'skipped'
+  - name: >-
+      a waiver that holds, is needed and is bounded reaches gold; a mitigated
+      one whose controls pass does too
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:held').level ==
+      'gold' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:held').rules['mitigated-is-checked']
+      == 'pass' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').level == 'gold'
+  - name: a mitigated waiver whose control fails stops at silver
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:uncovered').level
+      == 'silver' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:uncovered').evidence['mitigated-is-checked']
+      == ['ready/owned is listed as a mitigation; not all pass on
+      service:uncovered']
+  - name: >-
+      a waiver on a passing rule, running past the limit, stops at bronze and
+      says so
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:unneeded').level
+      == 'bronze' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').evidence['still-needed'] ==
+      ['tested passes on service:unneeded without the waiver'] &&
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').evidence['bounded'] ==
+      ['300 days from decision D01M8Z2FXGPT86NTKBEAVKGYMW1 to expiry; the
+      limit is 180']
+  - name: without committed results, whether a waiver is needed is unknown
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unrun').rules['still-needed'] ==
+      'unknown'
+  - name: a lapsed waiver is none and names why
+    expect: >-
+      score('meta-waiver', 'waiver:demo/ready/tested/service:lapsed').level ==
+      'none' && score('meta-waiver',
+      'waiver:demo/ready/tested/service:lapsed').evidence['not-lapsed'] ==
+      ['tested on service:lapsed: expired after 2026-11-30']
+  - name: >-
+      an open campaign every entity in scope meets fails closes-when-met; one
+      still short passes, and one without results is unknown
+    expect: >-
+      score('health-campaign', 'campaign:demo/met').rules['closes-when-met']
+      == 'fail' && score('health-campaign',
+      'campaign:demo/met').evidence['closes-when-met'] == ['all 5 entities in
+      scope meet it; close it with status: ended'] && score('health-campaign',
+      'campaign:demo/sprint').rules['closes-when-met'] == 'pass' &&
+      score('health-campaign',
+      'campaign:demo/marathon').rules['closes-when-met'] == 'unknown' &&
+      score('health-campaign',
+      'campaign:demo/quarter').rules['closes-when-met'] == 'pass'
+  - name: >-
+      a portal whose charter is complete, whose cases are answered and whose
+      rules are rarely contested reaches gold on meta-voice
+    expect: >-
+      score('meta-voice', 'portal:seikika').level == 'gold' &&
+      score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: an empty journal stops meta-voice at silver and says why
+    expect: >-
+      score('meta-voice', 'portal:seikika-doubt').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-doubt').evidence['rules-heard'] ==
+      ['no case has been filed and answered; an empty journal does not show
+      that teams can object']
+  - name: a rule contested on a quarter of its entities stops at silver
+    expect: >-
+      score('meta-voice', 'portal:seikika-unassessed').level == 'silver' &&
+      score('meta-voice', 'portal:seikika-unassessed').evidence['rules-heard']
+      == ['ready/tested: 5 of 20 entities waived or rejected (25%)']
+  - name: an overdue case stops at bronze, and a charter gap is none
+    expect: >-
+      score('meta-voice', 'portal:seikika-flagged').level == 'bronze' &&
+      score('meta-voice',
+      'portal:seikika-flagged').evidence['answered-on-time'] == ['c1 is not
+      acknowledged'] && score('meta-voice', 'portal:seikika-stale').level ==
+      'none' && score('meta-voice',
+      'portal:seikika-stale').evidence['charter-adopted'] == ['standards names
+      no appeal owner'] && score('meta-voice', 'portal:demo-costly').level ==
+      'skipped'

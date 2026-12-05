@@ -1,0 +1,7 @@
+why: >-
+  The about link is relative, so a report published elsewhere would break
+  it. Give an absolute http(s) address.
+patch:
+  /kinds/0/display:
+    about: {text: A deployable service., link: docs/service.md}
+expect: [schema /kinds/0/display/about/link]

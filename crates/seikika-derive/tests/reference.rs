@@ -143,7 +143,11 @@ fn plan_lists_field_level_tuple_and_option_changes() {
     let (old_m, snap) = reference();
     let mut doc = serde_json::to_value(&old_m).unwrap();
     // Candidate: protect nothing about tier (drop the native source), approve sketchy-bot.
-    doc["kinds"][2]["sources"]["fields"]["tier"] = serde_json::json!(["git:catalog-info"]);
+    let repository = doc["kinds"]
+        .as_array_mut()
+        .and_then(|ks| ks.iter_mut().find(|k| k["name"] == "Repository"))
+        .expect("the reference portal declares Repository");
+    repository["sources"]["fields"]["tier"] = serde_json::json!(["git:catalog-info"]);
     doc["policies"]["approvedApps"]["sketchy-bot"] = serde_json::json!({"steward": "group:platform", "reviewed": "2026-11-20",
         "permissions": {"contents": "write", "metadata": "read"}, "eligible": "true", "approval": "'none'"});
     let new_m = manifest(strip_nulls(doc));
@@ -172,9 +176,20 @@ fn plan_lists_field_level_tuple_and_option_changes() {
     );
     assert!(p.markdown().contains("Scorecard changes"));
 
-    // Ownership change through the manifest: drop CODEOWNERS authority input → tuples lost.
+    // Membership change through the manifest: blank the core's Group.members derivation → the
+    // membership tuples are lost.
     let mut doc = serde_json::to_value(&old_m).unwrap();
-    doc["authz"]["tuples"][1]["emit"] = serde_json::json!("[]");
+    let members = doc["authz"]["tuples"]
+        .as_array_mut()
+        .and_then(|ts| {
+            ts.iter_mut().find(|t| {
+                t["emit"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("entity.members.map"))
+            })
+        })
+        .expect("the core derives Group membership");
+    members["emit"] = serde_json::json!("[]");
     let no_members = manifest(strip_nulls(doc));
     let c = FullRecompute.recompute(&no_members, &snap);
     let p = plan::diff(&old_m, &a, &no_members, &c);

@@ -5,9 +5,9 @@ connectors:
   - {name: idp, package: builtin:scim, runtime: remote, records: [group]}
 
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:idp]
-    fields: {title: {type: string}, members: {type: list, items: string}}
     sources: {default: [connector:idp]}
     map:
     - from: idp/group
@@ -33,8 +33,16 @@ scorecards:
     owner: group:platform
     levels: [bronze, silver]
     rules:
-    - {name: owned, level: bronze, check: has(entity.team)}
+    - name: owned
+      level: bronze
+      check: has(entity.team)
+      fix: >-
+        Set the owning team on the service's GitLab project so the catalog links
+        it to a group.
     - name: tested
       level: silver
       check: has(entity.coverage) && entity.coverage >= 80.0
+      fix: >-
+        Add tests until the service's coverage, reported on its GitLab project,
+        reaches 80%.
     facets: {summary: public, details: owner}

@@ -1,0 +1,9 @@
+why: >-
+  The ci extension's card features a field it does not own. A namespace's
+  display may name only its own fields, without the namespace; the kind's
+  owner features the kind's fields.
+patch:
+  /kindExtensions/0/display:
+    label: CI pipeline
+    facts: [coverage, {field: path, label: Path}]
+expect: [xref.display /kindExtensions/0/display/facts/1]

@@ -404,6 +404,90 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "display eject",
+      "about": "Print a kind's page as a Vue component for a version 2 page extension: one slot per section of the resolved page, in order, so the component shows the same page until edited",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display eject [OPTIONS] <KIND>"
+    },
+    {
+      "name": "display preview",
+      "about": "Render one entity's page from the portal's own data: as Markdown (what MCP `entity_view` returns), as the view model with each display expression evaluated (json), or as the offline report opened on that page (html)",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "entity",
+          "long": "entity",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display preview [OPTIONS] <KIND>"
+    },
+    {
+      "name": "display show",
+      "about": "Print a kind's display keys, or with --resolved the page its entities get: the template with those keys applied, each key marked with the file that set it",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "kind",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "resolved",
+          "long": "resolved",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika display show [OPTIONS] <KIND>"
+    },
+    {
       "name": "doctor",
       "about": "Check that every in-image connector resolves, whether this host would confine it (Landlock), and that every declared tool is at its pinned version; exit 1 when something is missing",
       "mcpTool": null,
@@ -1718,6 +1802,23 @@
           }
         },
         "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "entity_view",
+      "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "Entity id, e.g. repository:payments-api",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
         "type": "object"
       }
     },

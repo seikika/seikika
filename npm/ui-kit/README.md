@@ -266,6 +266,14 @@ The condition builder behind the grid's **Filter** button. Pass `columns` and `r
 
 `useGridView(storageKey, defaults)` keeps grouping, column order, visibility, pinned columns, the filter, its `match`, and the sort for one browser storage key. Saved filters and sorts that no longer parse are dropped. The first render uses `defaults`. A saved layout replaces it after mount. `reset` restores `defaults`. `readGridView` and `writeGridView` are the storage helpers. Storage failures leave the current view usable.
 
+### `@seikika/ui/components/Distribution.vue`
+
+One value among its peers, small enough to sit beside the number. Pass every peer's `values` (the value's own included) and the `value`. The chart draws stacked dots while there are 30 values or fewer, bars when there are fewer than 6 distinct values, and a smoothed curve otherwise; `shape` forces one. A long tail switches to a log scale. With `better` (`lower` or `higher`), the peers the value beats are tinted; without it, the ones below it are. `thresholds` draw as dashed lines in their level's colour. The chart is `aria-hidden`: put the meaning in words beside it, for example with `standingWords` from `@seikika/ui/distribution`. Styles are in `@seikika/ui/components.css`.
+
+### `@seikika/ui/distribution`
+
+The geometry behind `Distribution.vue`, as pure functions. `chooseShape(values, shape)` picks dots, bars or a curve, and `skewed(values)` says whether a log scale fits. `scaleFor(values, thresholds, width)` returns a `Scale`. `binsFor` counts values per `Bin`, `dotsFor` piles one `Dot` per value (or returns `null` when a pile cannot fit at a readable size), and `density` samples a Gaussian kernel density. `beats(value, peer, better)` says whether a value does better than a peer. `standingWords(values, value, plural, better)` says where the value stands: "same as all 21 crates", "best of 4", "best, tied with 1", "better than 60% of crates", or, when no direction is known, "lowest of 4", "highest, tied with 1" or "higher than 50% of crates". `DistributionThreshold`, `DistributionShape`, `Better` and `MAX_DOTS` are the types and the dot limit.
+
 ### `@seikika/ui/components/RelationTable.vue`
 
 Pass a forest of `rows` and a descriptive `caption`. Each branch is a keyboard-operable disclosure inside a native table. Set `expandRoots` to show the first level on entry. Supply `countLabel` for a numeric column and `seriesLabel` for dated bins. Include the units and window in the series label. All rows share a vertical scale. Missing observations display a dash. The table progressively reveals long lists.

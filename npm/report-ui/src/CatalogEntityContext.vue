@@ -2,38 +2,24 @@
 import { hrefTo } from "./lib/nav";
 import { computed } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { assessmentIndex } from "./lib/assessments";
-import { writingLabels, writingState } from "./lib/writing-review";
+import { entityContext } from "./lib/entity-context";
 import { trackPath } from "./lib/routes";
 import type { ReportData } from "./types";
 
-const props = defineProps<{ data: ReportData; id: string }>();
-const editorial = computed(() => {
-  const state = writingState(props.data.entities?.[props.id]?.fields);
-  if (!state) return;
-  const source = props.data.entitySources?.[props.id]?.source ?? "local";
-  const rubric = assessmentIndex(props.data).rubrics.find(item => item.definition.name === "writing-quality"
-    && (props.data.entitySources?.[item.id]?.source ?? "local") === source);
-  const run = rubric?.runs.find(item => item.subjectId === props.id);
-  return { label: writingLabels[state], rubric: rubric?.id, run: run?.id };
-});
-const campaigns = computed(() => Object.entries(props.data.campaigns ?? {}).filter(([, campaign]) =>
-  campaign.entities?.[props.id]));
-const tracks = computed(() => {
-  const scorecardTracks = Object.entries(props.data.scorecards).flatMap(([name, card]) =>
-    props.data.scores[name]?.[props.id] && card.track ? [card.track] : []);
-  const names = new Set([...scorecardTracks, ...campaigns.value.map(([, campaign]) => campaign.track)]);
-  return [...names].filter((name): name is string => Boolean(name && props.data.tracks?.[name]));
-});
+const props = defineProps<{ data: ReportData; id: string; heading?: "h2" | "h3" | "h4" }>();
+const context = computed(() => entityContext(props.data, props.id));
+const editorial = computed(() => context.value.editorial);
+const campaigns = computed(() => context.value.campaigns);
+const tracks = computed(() => context.value.tracks);
 </script>
 
 <template>
-  <SectionCard v-if="editorial" title="Writing assessment">
+  <SectionCard v-if="editorial" title="Writing assessment" :heading="heading">
     <p>{{ editorial.label }}</p>
     <a v-if="editorial.run" :href="hrefTo('assessment/' + encodeURIComponent(editorial.run))">Read verdicts and evidence</a>
     <a v-else-if="editorial.rubric" :href="hrefTo('rubric/' + encodeURIComponent(editorial.rubric))">View rubric and coverage</a>
   </SectionCard>
-  <SectionCard v-if="campaigns.length || tracks.length" title="Campaigns and tracks" class="entity-context-links">
+  <SectionCard v-if="campaigns.length || tracks.length" title="Campaigns and tracks" class="entity-context-links" :heading="heading">
     <ul>
       <li v-for="[name, campaign] in campaigns" :key="'campaign:' + name">
         <a :href="hrefTo('campaign/' + encodeURIComponent(name))">{{ campaign.title || name }}</a>

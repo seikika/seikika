@@ -1,0 +1,108 @@
+<script setup lang="ts">
+/**
+ * What a reserved kind's entity is, in its own terms (reserved-kinds.md §5): a scorecard's results,
+ * a rule's outcomes, a track's scorecards, a campaign's progress, a rubric's or assessment's
+ * criteria, a kind's entities, a field's values, a group's or user's holdings, an action's contract.
+ * The model kinds with a dedicated view show that view's body, under the page's own heading.
+ */
+import { computed } from "vue";
+import AssessmentView from "../../AssessmentView.vue";
+import { hrefTo } from "../../lib/nav";
+import { kindListPath } from "../../lib/routes";
+import { fmt } from "../../lib/words";
+import CampaignView from "../../views/CampaignView.vue";
+import RuleView from "../../views/RuleView.vue";
+import ScorecardBody from "../../views/ScorecardBody.vue";
+import TrackView from "../../views/TrackView.vue";
+import OwnRows from "../own/OwnRows.vue";
+import { fieldOwn, fieldsOf, groupOwn, inThisReport, kindOwn, list, ownView, portalOwn, str, userOwn } from "../own/own";
+import type { BlockContext } from "../types";
+
+const props = defineProps<{ ctx: BlockContext; params: Record<string, unknown> }>();
+const view = computed(() => ownView(props.ctx));
+const f = computed(() => fieldsOf(props.ctx));
+// Each kind's own content, worked out once per entity rather than once per use in the template.
+const group = computed(() => props.ctx.kind === "Group" ? groupOwn(props.ctx) : undefined);
+const user = computed(() => props.ctx.kind === "User" ? userOwn(props.ctx) : undefined);
+const kind = computed(() => props.ctx.kind === "Kind" ? kindOwn(props.ctx) : undefined);
+const field = computed(() => props.ctx.kind === "Field" ? fieldOwn(props.ctx) : undefined);
+const portal = computed(() => props.ctx.kind === "Portal" ? portalOwn(props.ctx) : undefined);
+const assessmentMode = computed(() => view.value?.mode === "rubric" || view.value?.mode === "assessment" ? view.value.mode : undefined);
+</script>
+
+<template>
+  <div class="own-block" :data-own="ctx.kind">
+    <div v-if="view?.mode === 'scorecard' || view?.mode === 'compare'" class="own-embed">
+      <ScorecardBody :data="ctx.data" :summary="ctx.summary" :route="{ mode: 'scorecard', name: view.name }" :active="view.name!" />
+      <p v-if="view.mode === 'compare'"><a :href="hrefTo('compare/' + encodeURIComponent(view.name!))">Open the comparison →</a></p>
+    </div>
+    <div v-else-if="view?.mode === 'rule'" class="own-embed"><RuleView :data="ctx.data" :summary="ctx.summary" :route="view" /></div>
+    <div v-else-if="view?.mode === 'tracks'" class="own-embed"><TrackView :data="ctx.data" :summary="ctx.summary" :name="view.name!" /></div>
+    <div v-else-if="view?.mode === 'campaign'" class="own-embed"><CampaignView :data="ctx.data" :summary="ctx.summary" :route="view" /></div>
+    <div v-else-if="assessmentMode" class="own-embed"><AssessmentView :data="ctx.data" :mode="assessmentMode" :id="view!.id" /></div>
+
+    <template v-else-if="group">
+      <OwnRows :rows="group.owned" title="Owns" empty="Nothing in this snapshot names this group as its owner." />
+      <OwnRows v-if="group.subgroups.length" :rows="group.subgroups" title="Groups within it" />
+      <OwnRows v-if="group.memberGroups.length" :rows="group.memberGroups" title="Member groups" />
+      <OwnRows :rows="group.members" title="Members" empty="No members listed." />
+    </template>
+
+    <template v-else-if="user">
+      <OwnRows :rows="user.groups" title="Groups" empty="No group lists this user." />
+      <OwnRows :rows="user.owned" title="Owned through those groups" empty="Their groups own nothing in this snapshot." />
+    </template>
+
+    <p v-else-if="['Kind', 'Field', 'Portal'].includes(ctx.kind) && !inThisReport(ctx)">Described from another portal: its entities are in that portal's own report.</p>
+
+    <template v-else-if="kind">
+      <OwnRows :rows="kind.rows" title="Its entities" :more="kindListPath(kind.name, undefined, ctx.data.kinds)" empty="No entities of this kind in this snapshot." />
+    </template>
+
+    <template v-else-if="field">
+      <p>{{ fmt(field.total - field.missing) + " of " + fmt(field.total) + " " }}<a :href="hrefTo(kindListPath(field.kind, undefined, ctx.data.kinds))">{{ field.kind }}</a>{{ " entities set " }}<code>{{ field.name }}</code>.</p>
+      <p v-if="field.values.length > 1 && field.values.every(v => v.n === 1)" class="sub">Each of them holds a value of its own.</p>
+      <table v-else-if="field.values.length" class="own-values">
+        <thead><tr><th scope="col">Value</th><th scope="col">Entities</th></tr></thead>
+        <tbody><tr v-for="v in field.values.slice(0, 12)" :key="v.value"><td><code>{{ v.value.length > 80 ? v.value.slice(0, 79) + "…" : v.value }}</code></td><td>{{ fmt(v.n) }}</td></tr></tbody>
+      </table>
+    </template>
+
+    <template v-else-if="portal">
+      <p>{{ "Its catalog holds " + fmt(portal.reduce((n, k) => n + k.n, 0)) + " entities of " + portal.length + " kinds. " }}<a :href="hrefTo('overview')">Open the overview →</a></p>
+      <ul class="own-kinds"><li v-for="k in portal" :key="k.kind"><a :href="hrefTo(kindListPath(k.kind, undefined, ctx.data.kinds))">{{ k.kind }}</a> <small>{{ fmt(k.n) }}</small></li></ul>
+    </template>
+
+    <template v-else-if="ctx.kind === 'Action'">
+      <dl class="own-facts">
+        <template v-if="str(f.kind)"><dt>Acts on</dt><dd><a :href="hrefTo(kindListPath(String(f.kind), undefined, ctx.data.kinds))">{{ f.kind }}</a>{{ str(f.scope) ? " · " + f.scope : "" }}</dd></template>
+        <template v-if="str(f.permission)"><dt>Who may run it</dt><dd><code>{{ f.permission }}</code></dd></template>
+        <template v-if="str(f.approval)"><dt>Approval</dt><dd>{{ f.approval }}</dd></template>
+        <template v-if="str(f.executor)"><dt>Runs on</dt><dd>{{ f.executor }}</dd></template>
+        <template v-if="list(f.inputs).length"><dt>Inputs</dt><dd><code v-for="(i, n) in list(f.inputs)" :key="i">{{ (n ? ", " : "") + i }}</code></dd></template>
+        <dt>Verified</dt><dd>{{ f.verified ? "Yes: a postcondition checks the result" + (str(f.postcondition) ? " (" + f.postcondition + ")" : "") + "." : "No postcondition checks the result." }}</dd>
+      </dl>
+      <p><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview or run it →</a></p>
+    </template>
+
+    <template v-else-if="ctx.kind === 'PortalConnector'">
+      <dl class="own-facts">
+        <template v-for="key in ['package', 'runtime', 'records', 'freshness']" :key="key">
+          <template v-if="f[key] !== undefined"><dt>{{ key }}</dt><dd><code>{{ typeof f[key] === "string" ? f[key] : JSON.stringify(f[key]) }}</code></dd></template>
+        </template>
+      </dl>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.own-embed :deep(nav.crumb), .own-embed :deep(.assessment-breadcrumb), .own-embed :deep(.ehead h2) { display: none; }
+.own-embed :deep(section[data-focus]) { padding-top: 0; }
+.own-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
+.own-facts dt { color: var(--muted); }
+.own-facts dd { margin: 0; }
+.own-values { border-collapse: collapse; margin-top: 8px; }
+.own-values th, .own-values td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+.own-kinds { list-style: none; padding: 0; columns: 3 12rem; }
+.own-kinds small { color: var(--muted); }
+</style>

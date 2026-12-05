@@ -3,6 +3,7 @@
 //! it (D37). The executable reference is `examples/reference-portal/tools/reference.py`; the
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
+pub mod compose;
 pub mod judged;
 pub mod model_kinds;
 pub mod plan;
@@ -17,6 +18,7 @@ use seikika_store::InputSnapshot;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Derived state, recomputed from inputs (D37).
@@ -197,7 +199,9 @@ impl Derived {
 /// Compiled expressions for one manifest.
 struct Pipeline<'m> {
     m: &'m Manifest,
-    exprs: HashMap<String, Result<Expr, String>>,
+    /// Each expression the manifest declares, compiled on first use: a rule whose source sent no
+    /// records, like most of the reserved kinds' in a portal that doesn't feed them, costs nothing.
+    exprs: HashMap<String, OnceLock<Result<Expr, String>>>,
     policy: ExprValue,
 }
 
@@ -239,14 +243,18 @@ impl<'m> Pipeline<'m> {
         sources.extend(enum_from.iter().map(String::as_str));
         let exprs = sources
             .into_iter()
-            .map(|s| (s.to_owned(), Expr::compile(s)))
+            .map(|s| (s.to_owned(), OnceLock::new()))
             .collect();
         let policy = ExprValue::from_json(&Value::Object(m.policies.clone()));
         Pipeline { m, exprs, policy }
     }
 
     fn expr(&self, src: &str) -> Result<&Expr, String> {
-        match self.exprs.get(src) {
+        match self
+            .exprs
+            .get(src)
+            .map(|c| c.get_or_init(|| Expr::compile(src)))
+        {
             Some(Ok(e)) => Ok(e),
             Some(Err(e)) => Err(e.clone()),
             None => Err(format!("expression not compiled: {src}")),
@@ -943,11 +951,12 @@ impl<'m> Pipeline<'m> {
                 Err(_) => "unknown",
             };
             if outcome == "fail"
-                && self
-                    .m
-                    .waivers
-                    .iter()
-                    .any(|w| w.scorecard == sc.name && w.entity == entity && w.rule == r.name)
+                && self.m.waivers.iter().any(|w| {
+                    w.lapsed.is_none()
+                        && w.scorecard == sc.name
+                        && w.entity == entity
+                        && w.rule == r.name
+                })
             {
                 outcome = "waived";
             }
@@ -1080,23 +1089,26 @@ impl<'m> Pipeline<'m> {
 
     fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>) {
         let mut updates: Vec<(String, String, Value)> = Vec::new();
-        let mut team_maps: HashMap<&str, HashMap<String, &str>> = HashMap::new();
+        // CODEOWNERS teams (`@acme/payments`) by the reserved Group whose externalIds name them on
+        // a forge (`github:acme/payments`, `gitlab:acme/payments`).
+        let team_to_group: HashMap<String, &str> = d
+            .entities
+            .iter()
+            .filter(|(_, g)| g.kind == "Group")
+            .flat_map(|(gid, g)| {
+                g.fields
+                    .get("externalIds")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter_map(|x| x.strip_prefix("github:").or(x.strip_prefix("gitlab:")))
+                    .map(move |t| (format!("@{t}"), gid.as_str()))
+            })
+            .collect();
         for (id, e) in &d.entities {
             for (fname, spec) in &kinds[e.kind.as_str()].fields {
                 let Some(a) = &spec.authority else { continue };
-                let team_to_group = team_maps.entry(a.team_field.as_str()).or_insert_with(|| {
-                    let (team_kind, team_field) = a.team_field.split_once('.').unwrap_or_default();
-                    d.entities
-                        .iter()
-                        .filter(|(_, g)| g.kind == team_kind)
-                        .filter_map(|(gid, g)| {
-                            g.fields
-                                .get(team_field)
-                                .and_then(Value::as_str)
-                                .map(|t| (format!("@{t}"), gid.as_str()))
-                        })
-                        .collect()
-                });
                 let claim = e.fields.get(&a.claim).and_then(Value::as_str);
                 let owning: Vec<&str> = codeowners_for(e.fields.get(&a.rules), &a.path)
                     .iter()

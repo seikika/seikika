@@ -296,3 +296,27 @@ th:is(:hover, :focus-within) .sk-colmenu-trigger, .sk-colmenu-trigger[data-state
 
 /* ---------- Data value: the rest of a long list ---------- */
 .sk-show-all { font: inherit; color: var(--color-accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.sk-records { border-collapse: collapse; font-size: .875em; margin: .25rem 0; display: block; max-width: 100%; overflow-x: auto; }
+.sk-records :is(th, td) { text-align: start; padding: .2rem .6rem .2rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.sk-records th { color: var(--color-muted); font-weight: 600; }
+
+/* Distribution: one value among its peers (Distribution.vue). */
+.sk-distribution { display: block; overflow: visible; }
+.sk-distribution .base { stroke: var(--color-line-strong); stroke-width: 1; }
+.sk-distribution .curve { fill: none; stroke: var(--color-subtle); stroke-width: 1.4; }
+.sk-distribution rect { fill: var(--color-line); }
+.sk-distribution rect.mine { fill: var(--color-accent); }
+.sk-distribution circle { fill: var(--color-line-strong); opacity: .5; }
+.sk-distribution circle.mine { fill: var(--color-accent); opacity: 1; stroke: var(--color-card); stroke-width: 1.2; }
+.sk-distribution line.mine { stroke: var(--color-accent); stroke-width: 1.5; }
+.sk-distribution.is-directed path.beaten { fill: var(--color-success-bg); }
+.sk-distribution.is-directed rect.beaten { fill: color-mix(in srgb, var(--color-success) 35%, var(--color-success-bg)); }
+.sk-distribution.is-directed circle.beaten { fill: var(--color-success); opacity: .55; }
+.sk-distribution.is-undirected path.beaten, .sk-distribution.is-undirected rect.beaten { fill: var(--color-accent-bg); }
+.sk-distribution.is-undirected circle.beaten { fill: var(--color-accent); opacity: .3; }
+.sk-distribution .threshold line { stroke-width: 1.3; stroke-dasharray: 2 2; stroke: var(--color-line-strong); }
+.sk-distribution .threshold circle { opacity: 1; stroke: var(--color-card); stroke-width: 1; fill: var(--color-line-strong); }
+.sk-distribution .threshold[data-level="bronze"] line { stroke: var(--color-medal-bronze-ink); } .sk-distribution .threshold[data-level="bronze"] circle { fill: var(--color-medal-bronze); }
+.sk-distribution .threshold[data-level="silver"] line { stroke: var(--color-medal-silver-ink); } .sk-distribution .threshold[data-level="silver"] circle { fill: var(--color-medal-silver); }
+.sk-distribution .threshold[data-level="gold"] line { stroke: var(--color-medal-gold-ink); } .sk-distribution .threshold[data-level="gold"] circle { fill: var(--color-medal-gold); }
+@media (forced-colors: active) { .sk-distribution circle.mine, .sk-distribution rect.mine { fill: Highlight; } }

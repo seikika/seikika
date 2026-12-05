@@ -2558,6 +2558,7 @@ dependencies = [
  "seikika-exec",
  "seikika-expr",
  "seikika-model",
+ "seikika-org",
  "seikika-secrets",
  "seikika-store",
  "seikika-telemetry",
@@ -2764,6 +2765,19 @@ version = "0.5.0"
 dependencies = [
  "cel",
  "serde_json",
+]
+
+[[package]]
+name = "seikika-meta-signals"
+version = "0.5.0"
+dependencies = [
+ "regex",
+ "seikika-connect",
+ "seikika-derive",
+ "seikika-model",
+ "serde_json",
+ "serde_norway",
+ "tempfile",
 ]
 
 [[package]]

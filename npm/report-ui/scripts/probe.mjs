@@ -2,14 +2,18 @@
 // dark: no script errors, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
 // includes target-size), and no sideways scroll at 390 px. Exit 1 on any failure.
 //
-//   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json]
+//   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json] [--failures DIR]
+//
+// A failure names the probe line that threw and Playwright's call log. With --failures (or
+// SEIKIKA_PROBE_FAILURES) each failing view also leaves a screenshot there, which CI uploads.
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { reviewMapProblems } from "./review-map.mjs";
+import { failureDetail } from "./probe-failure.mjs";
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -21,7 +25,90 @@ const opt = (name) => {
 const dir = resolve(argv.find((a, i) => !a.startsWith("--") && !(i && argv[i - 1].startsWith("--"))) || "storybook-static");
 const filter = opt("filter");
 const contractsOnly = argv.includes("--contracts-only");
+const failuresDir = opt("failures") ?? process.env.SEIKIKA_PROBE_FAILURES;
+if (failuresDir) mkdirSync(failuresDir, { recursive: true });
+/** Each journey question has its section, in the template's order; `collapsed` ones fold. */
+const journey = (order, folded = []) => async (page) => {
+  await page.locator("[data-section]").first().waitFor();
+  const sections = await page.locator("[data-section]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.section, folded: node.tagName === "DETAILS" })));
+  const ids = sections.map(s => s.id);
+  assert.deepEqual(ids.filter(id => order.includes(id)), order, `journey sections in order: ${ids.join(", ")}`);
+  assert.deepEqual(sections.filter(s => s.folded).map(s => s.id), folded, "collapsed sections fold");
+};
+const namespaces = (page) => page.locator(".namespace-card").evaluateAll(nodes => nodes.map(n => n.dataset.namespace));
+const portals = (page, selector) => page.locator(selector).evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+const federationPages = JSON.parse(readFileSync(new URL("../fixtures/federation-pages.json", import.meta.url), "utf8"));
 const contracts = {
+  "pages-seikika-for-seikika--entity": async (page) => {
+    await journey(["what", "good", "better", "hotspots", "relate", "code"], [])(page);
+    // A tier 2 table: values the core evaluated, each function linked to its line.
+    const table = page.locator('[data-section="hotspots"] table');
+    await table.waitFor();
+    const link = table.locator("tbody a").first();
+    assert.match(await link.getAttribute("href") ?? "", /^https:\/\/github\.com\/seikika\/seikika\/blob\/main\/crates\/seikika-cli\/.+#L\d+$/);
+  },
+  "pages-seikika-for-seikika--entity-improve": journey(["better", "good", "what", "code", "relate", "fields"], ["fields"]),
+  "pages-seikika-for-seikika--entity-map": journey(["what", "relate", "code", "good", "better", "fields"], ["fields"]),
+  // The ejected page: the extension's shadow root holds one native slot per section, in the
+  // page's order, and each section the host drew is assigned to the slot of its own id.
+  "pages-seikika-for-seikika--entity-ejected": async (page) => {
+    const host = page.locator('[data-catalog-extension="story/crate-page"]');
+    await host.waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-catalog-extension="story/crate-page"]')?.shadowRoot?.querySelector("slot"));
+    const placed = await host.evaluate(node => {
+      const slots = [...node.shadowRoot.querySelectorAll("slot")];
+      return {
+        slots: slots.map(slot => slot.name),
+        assigned: slots.flatMap(slot => slot.assignedElements().map(el => [slot.name, el.dataset.section])),
+      };
+    });
+    assert.deepEqual(placed.slots, ["what", "good", "better", "hotspots", "relate", "code", "act", "fields"], "one slot per section, in order");
+    assert.ok(placed.assigned.length >= 5, `sections are slotted: ${JSON.stringify(placed.assigned)}`);
+    for (const [slot, section] of placed.assigned) assert.equal(section, slot, "each section is in its own slot");
+  },
+  // Federated pages (entity-pages.md §8.1): what each level of federation must tell its reader.
+  "pages-federation--leaf-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.deepEqual(await namespaces(page), ["design", "ci"], "commerce's namespaces.order");
+    await page.getByText("(bar set by ci-platform)").first().waitFor();
+  },
+  "pages-federation--horizontal-portal": async (page) => {
+    await page.locator(".namespace-card").first().waitFor();
+    assert.equal((await namespaces(page))[0], "ci", "ci-platform's focus comes first");
+  },
+  "pages-federation--parent-view": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    assert.deepEqual(await portals(page, ".entity-sources li"), ["enterprise", "ci-platform", "commerce", "design-system"]);
+    await page.getByText("Every source that measures it gives the same level.").waitFor();
+    await page.getByText("term steward").first().waitFor();
+  },
+  "pages-federation--aliased-kind": async (page) => {
+    await page.getByText("kumo calls it a Workload.").waitFor();
+    await page.locator('.facet[data-portal="kumo"]').waitFor();
+    await page.locator('.entity-findings [data-code="term.steward"]').waitFor();
+    await page.getByText("reported by team kumo").first().waitFor();
+  },
+  "pages-federation--distinct-terms": async (page) => {
+    await page.getByText(/This is ui-kit's Component\./).waitFor();
+    await page.locator('.entity-findings [data-code="term.near"]').waitFor();
+  },
+  // Structural, not a text search: the design-system scorecard shares its name with the hidden portal.
+  "pages-federation--restricted-viewer": async (page) => {
+    await page.locator(".entity-sources").waitFor();
+    const named = await page.locator("[data-portal]").evaluateAll(nodes => nodes.map(n => n.dataset.portal));
+    assert.ok(!named.includes("design-system"), `no source names the hidden portal: ${named.join(", ")}`);
+  },
+  "pages-federation--every-page": async (page) => {
+    const expected = Object.values(federationPages).flatMap(portals => Object.values(portals))
+      .reduce((n, report) => n + Object.keys(report.views).length, 0);
+    await page.locator(".federated-page").first().waitFor();
+    const pages = await page.locator(".federated-page").evaluateAll(nodes => nodes.map(n => ({
+      page: n.dataset.page, sections: n.querySelectorAll("[data-section]").length, errors: n.querySelectorAll(".block-error").length,
+    })));
+    assert.equal(pages.length, expected, "a page per listed entity");
+    assert.deepEqual(pages.filter(p => !p.sections || p.errors).map(p => p.page), [], "every page has sections and no block error");
+  },
   "start-here--review-map": async (page) => {
     const journeys = page.getByRole("navigation", { name: "Review journeys" });
     const assessment = journeys.getByRole("link", { name: /Examine an assessment/ });
@@ -213,6 +300,17 @@ const contracts = {
     await page.waitForURL(url => url.hash.startsWith("#campaigns"));
     await body.locator('a[href="#campaign/production"]').first().waitFor();
     assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
+  },
+  "pages-seikika-for-seikika--overview": async (page) => {
+    // The home leads with the inventory: each kind names its first members, and a search narrows them.
+    const body = page.locator("#report-body");
+    await body.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
+    const crates = body.locator("article.kcard").filter({ has: page.getByRole("link", { name: "Crate", exact: true }) });
+    await crates.getByRole("link", { name: /seikika-api$/ }).waitFor();
+    await crates.getByRole("link", { name: /^\d+ more →$/ }).waitFor();
+    await body.getByRole("searchbox", { name: "Search kinds and their entities" }).fill("seikika-cli");
+    await crates.locator(".kcard-n").getByText(/^1 of \d+$/).waitFor();
+    assert.equal(await crates.locator(".kcard-m li").count(), 1);
   },
   "pages-seikika-for-seikika--catalog-kind": async (page) => {
     // Cards lead with the facts the kind's display features, under each crate's levels.
@@ -419,6 +517,8 @@ const contracts = {
     assert.equal(await page.getByRole("link", { name: "Public scorecards" }).count(), 0);
     assert.equal(await page.getByRole("link", { name: "Operations" }).getAttribute("href"), "/ops");
     await page.locator('#report-body a[href="#catalog/Repository"]').first().click();
+    // Read the kind page, not the home it replaces, before checking that it offers no CEL filter.
+    await page.locator("#kind-list").waitFor();
     assert.equal(await page.getByRole("textbox", { name: /CEL filter/ }).count(), 0);
     await page.locator('a[href="#entity/repository%3Aledger"]').first().click();
     await page.getByRole("heading", { name: "example/ledger", exact: true }).waitFor();
@@ -432,6 +532,8 @@ const contracts = {
   "hosted-portal--guest-report-different-scorecard": async (page) => {
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links the scorecard too, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/recovery"]').length === 1);
     const recovery = page.locator('#report-body a[href="#scorecard/recovery"]');
     await recovery.waitFor();
     assert.match(await recovery.innerText(), /Recovery readiness/);
@@ -441,6 +543,8 @@ const contracts = {
     await page.getByRole("tab", { name: /Catalog/ }).waitFor();
     await page.getByRole("link", { name: "Public scorecards" }).click();
     await page.waitForURL(url => url.hash === "#scorecards");
+    // The home's inventory links this scorecard twice, so wait until the scorecards page has replaced it.
+    await page.waitForFunction(() => document.querySelectorAll('#report-body a[href="#scorecard/readiness"]').length === 1);
     const readiness = page.locator('#report-body a[href="#scorecard/readiness"]');
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
@@ -503,10 +607,27 @@ if (!stories.length || missingContracts.length) {
   throw new Error("No matching stories or missing reader-task stories: " + missingContracts.join(", "));
 }
 
-async function probe(context, story, view) {
+const shotName = (story, view) => join(failuresDir, `${story.id}--${view.name}.png`);
+async function screenshot(page, story, view) {
+  if (!failuresDir) return undefined;
+  const path = shotName(story, view);
+  try {
+    await page.screenshot({ path, fullPage: true, timeout: 10_000 });
+    return path;
+  } catch {
+    return undefined;
+  }
+}
+
+async function probe(context, story, view, last) {
   const page = await context.newPage();
   try {
-    return await check(page, story, view);
+    const result = await check(page, story, view);
+    if (result.failures.length) result.screenshot = await screenshot(page, story, view);
+    return result;
+  } catch (error) {
+    if (last) error.screenshot = await screenshot(page, story, view);
+    throw error;
   } finally {
     await page.close();
   }
@@ -573,15 +694,22 @@ await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (next < jobs.length) {
       const [s, v, context] = jobs[next++];
-      // A render timeout on a busy machine is retried once and reported; any other failure is not.
+      // A probe that throws (a render timeout on a busy machine, a race in a reader task) is retried
+      // once. Both attempts are reported when they fail differently.
+      let first;
       for (let attempt = 1; ; attempt++) {
         try {
-          results.push({ ...(await probe(context, s, v)), attempts: attempt });
-          if (attempt > 1) console.log(`RETRY ${s.id} [${v.name}] rendered on attempt ${attempt}`);
+          results.push({ ...(await probe(context, s, v, attempt === 2)), attempts: attempt });
+          if (attempt > 1) console.log(`RETRY ${s.id} [${v.name}] rendered on attempt ${attempt}; the first attempt: ${first.message}`);
           break;
         } catch (e) {
-          if (attempt < 2) continue;
-          results.push({ story: s.id, view: v.name, attempts: attempt, failures: ["did not render: " + e.message.split("\n")[0]] });
+          const failure = failureDetail(e, "probe.mjs");
+          if (attempt < 2) { first = failure; continue; }
+          results.push({
+            story: s.id, view: v.name, attempts: attempt, screenshot: e.screenshot,
+            failures: ["did not render: " + failure.message],
+            detail: [...failure.detail, ...(first.message !== failure.message ? ["first attempt: " + first.message] : [])],
+          });
           break;
         }
       }
@@ -594,7 +722,11 @@ server.close();
 
 results.sort((a, b) => a.story.localeCompare(b.story) || a.view.localeCompare(b.view));
 const failed = results.filter((r) => r.failures.length);
-for (const r of failed) for (const f of r.failures) console.log(`FAIL ${r.story} [${r.view}] ${f}`);
+for (const r of failed) {
+  for (const f of r.failures) console.log(`FAIL ${r.story} [${r.view}] ${f}`);
+  for (const line of r.detail ?? []) console.log("    " + line);
+  if (r.screenshot) console.log("    screenshot: " + r.screenshot);
+}
 if (opt("out")) writeFileSync(opt("out"), JSON.stringify(results, null, 2) + "\n");
 console.log(`${stories.length} stories × ${VIEWS.length} views: ${results.length - failed.length} passed, ${failed.length} failed`);
 process.exit(failed.length ? 1 : 0);

@@ -135,6 +135,7 @@ async fn tools_list_describes_every_input() {
             "query",
             "graph",
             "owner_of",
+            "entity_view",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
@@ -301,6 +302,34 @@ async fn read_tools_over_tools_call() {
         v["scorecards"].as_object().unwrap().len(),
         1,
         "the structured result is narrowed too: {v}"
+    );
+
+    let (v, text) = ok(
+        &url,
+        json!({"name": "entity_view", "arguments": {"id": "repository:checkout-web"}}),
+    )
+    .await;
+    assert_eq!(v["apiVersion"], "seikika.com/view/v1");
+    let ownership = v["standings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["scorecard"] == "ownership")
+        .unwrap();
+    assert_eq!(ownership["level"], "bronze");
+    assert_eq!(ownership["next"]["state"], "blocked");
+    assert!(
+        ownership["next"]["rules"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("branch-protected")),
+        "{ownership}"
+    );
+    assert!(text.starts_with("**"), "{text}");
+    assert!(text.contains("\nOwner: "), "{text}");
+    assert!(
+        text.contains("**ownership**: bronze — next silver needs"),
+        "{text}"
     );
 
     let (v, text) = ok(
@@ -569,7 +598,7 @@ async fn refresh_entity_over_tools_call() {
     );
 
     // What changed: the entity's fields, over the snapshot range the refresh covered.
-    assert_eq!(v["changes"]["fields"], json!(["displayName"]), "{v}");
+    assert_eq!(v["changes"]["fields"], json!(["name"]), "{v}");
     assert_eq!(v["changes"]["to"], json!(snapshot));
     assert!(
         v["changes"]["entities"]
@@ -578,7 +607,7 @@ async fn refresh_entity_over_tools_call() {
             .contains(&json!("user:dave"))
     );
     assert!(
-        text.starts_with("`user:dave`: changed displayName (snapshot "),
+        text.starts_with("`user:dave`: changed name (snapshot "),
         "{text}"
     );
 
@@ -588,7 +617,7 @@ async fn refresh_entity_over_tools_call() {
         json!({"name": "get", "arguments": {"id": "user:dave"}}),
     )
     .await;
-    assert_eq!(v["fields"]["displayName"], "Dave Kim-Park");
+    assert_eq!(v["fields"]["name"], "Dave Kim-Park");
 }
 
 #[tokio::test]
