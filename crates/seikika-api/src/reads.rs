@@ -7,7 +7,7 @@ use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -536,7 +536,8 @@ pub async fn view_home(
     let guest = crate::public_catalog::guest(&s, &headers);
     if query.public_catalog {
         return if guest {
-            crate::report::guest_view(&s).unwrap_or_else(|| crate::public_catalog::report(&s))
+            crate::report::guest_view(&s, headers.get(header::IF_NONE_MATCH))
+                .unwrap_or_else(|| crate::public_catalog::report(&s))
         } else {
             StatusCode::NO_CONTENT.into_response()
         };

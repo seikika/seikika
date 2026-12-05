@@ -1323,7 +1323,10 @@ async fn signed_in_audience<'a>(
     })
 }
 
-pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
+pub(crate) fn guest_view(
+    state: &AppState,
+    if_none_match: Option<&header::HeaderValue>,
+) -> Option<Response> {
     let sources = public_sources(&state.manifest);
     if sources.is_empty() {
         return None;
@@ -1358,7 +1361,13 @@ pub(crate) fn guest_view(state: &AppState) -> Option<Response> {
     };
     let federation = federation_problem(state, published.input_version, Some(&sources));
     Some(live_report(
-        state, &published, &audience, None, federation, None, false,
+        state,
+        &published,
+        &audience,
+        None,
+        federation,
+        if_none_match,
+        false,
     ))
 }
 
@@ -1857,8 +1866,18 @@ mod tests {
             decisions: None,
             by_field: Default::default(),
         })));
-        let response = guest_view(&state).unwrap();
+        let response = guest_view(&state, None).unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+        let unchanged = guest_view(&state, response.headers().get(header::ETAG)).unwrap();
+        assert_eq!(unchanged.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(
+            unchanged.headers()[header::ETAG],
+            response.headers()[header::ETAG]
+        );
+        let unchanged_body = axum::body::to_bytes(unchanged.into_body(), 0)
+            .await
+            .unwrap();
+        assert!(unchanged_body.is_empty());
         let body = axum::body::to_bytes(response.into_body(), 16_384)
             .await
             .unwrap();
