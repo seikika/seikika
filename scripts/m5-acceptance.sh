@@ -160,7 +160,13 @@ KEY=$(rest ann GET /v1/actions | field "['approval_key']")
 grep -q "$KEY" "$WORK/server.log" || fail "serve should log its approval key"
 sed -i "s/ed25519:0\{64\}/$KEY/" "$WORK/gamma/.seikika/seikika.yaml"
 git -C "$WORK/gamma" "${G[@]}" commit -qam "accept the org portal's approvals"
-TOKEN=$(rest ann POST /v1/actions/set-owners/previews -d "$BODY" | field "['confirm_token']")
+# The org portal resyncs the changed child, and answers snapshot-not-ready (503) until it has.
+for _ in $(seq 150); do
+  OUT=$(rest ann POST /v1/actions/set-owners/previews -d "$BODY")
+  echo "$OUT" | grep -q snapshot-not-ready || break
+  sleep 0.2
+done
+TOKEN=$(echo "$OUT" | field "['confirm_token']")
 OUT=$(rest ann POST /v1/actions/set-owners/runs -d "{\"entity\":\"portal:gamma\",\"inputs\":{\"team\":\"@acme/gamma\"},\"confirm_token\":\"$TOKEN\"}")
 [ "$(echo "$OUT" | field "['state']")" = awaiting_approval ] || fail "set-owners via the org: $OUT"
 RID=$(echo "$OUT" | field "['id']")
