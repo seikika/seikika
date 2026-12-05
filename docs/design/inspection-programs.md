@@ -1,216 +1,222 @@
 # Inspection programs: spending agent judgement the way plants spend expert time
 
-*Status: proposal and research record, 2026-12-05. Nothing here is decided or built. It extends
-[assessment-trust.md](./assessment-trust.md), whose §7 set aside "rotation, spot audits, canary
-re-runs, cost per case" because they need a scheduler that runs assessors. This document says how
-Seikika can plan that work without running a model itself (D79,
-[D01M7WHQA9G0000000000000000](../decisions/D01M7WHQA9G0000000000000000.md)). It is about the box
-([seikika-and-tools.md](./seikika-and-tools.md)): what judgement to buy, from which level of
-assessor, how often, and what to remember about it. The assessors and harnesses are tools, and are
-adopted. It serves the maintainer SDLC first, proven on Seikika for Seikika, and its record shapes
-are the ones the operator SDLC would get. Appendices A and B are the research it rests on and are
-kept as a reference for later iterations.*
+*Status: proposal and research record, 2026-12-05, revised the same day after two independent
+reviews (§8). Nothing here is decided or built. Two parts would amend decisions and need a decision
+file before they are built: sampled re-judgement of individual assessments amends
+[D01M8XJEK8YFTC5R51AKQA6P33X](../decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md), which removed reviews
+of assessments, and planning spot audits in the box amends
+[D01M92BWVM0DGQ2WAM3F7CZGK53](../decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md), which left them to a
+portal's own CI. [Q22](../questions.md) tracks both. Seikika still calls no model (D79,
+[D01M7WHQA9G0000000000000000](../decisions/D01M7WHQA9G0000000000000000.md)). This document is about
+the box ([seikika-and-tools.md](./seikika-and-tools.md)): what judgement to buy, at which level,
+how often, and what to remember about it. Assessors and harnesses are tools and are adopted. It
+serves the maintainer SDLC first, proven on Seikika for Seikika, and its record shapes are the ones
+the operator SDLC would get. Appendices A and B are the research it rests on, kept as a reference.*
 
 ---
 
 ## 1. Conclusion
 
-**Treat agent judgement as an inspection program, not a review queue. Build the program's policy
-and memory into the assessment framework; keep execution in adopted harnesses; build no model
-router or eval runner of our own.**
+**Treat agent judgement as an inspection program, not a review queue, but build only the part the
+evidence and the population size support today.** Put the policy that git can derive into the
+existing assessment queue, put spend and admission in the runner-owned PR pilot that already meters
+them, adopt harnesses for execution, and build no router or eval runner. Test the one claim
+everything rests on, that cheap assessors can triage with checklists, with the calibration tooling
+that already exists before building any new command.
 
-Heavily automated plants still spend expert human time, but they never spend it uniformly. They
-put sensors and interlocks everywhere, send cheap trained eyes on frequent rounds with short
-checklists, have technicians act on what the rounds find, sample the technicians' work from the
-layer above, and reserve their scarcest experts for three things: designing the inspection program,
-judging the highest-consequence equipment, and finding causes when the program fails (Appendix A).
-Seikika's assessments today do the opposite. Every committed assessment came from a frontier-class
-model, every subject gets the same full rubric, and reviews of assessments were run on all of them
-rather than a sample (§2.3).
+Automated plants never spend expert time uniformly. They put sensors and interlocks everywhere, send
+cheap trained eyes on frequent rounds with short checklists, sample the lower tiers' work from the
+layer above, and reserve their scarcest experts for designing the inspection program, judging the
+highest-consequence equipment, and finding causes when the program fails (Appendix A). Every
+committed assessment in this repository that names a model names a frontier-class one, and every
+subject gets the full rubric (§2.3).
 
-| Plant practice | What it becomes here | § |
-|---|---|---|
-| Sensors and interlocks first; inspect only what instruments can't see | Measured rules stay first; a criterion exists only where no check can decide | 3.1 |
-| Certification levels (NDT Level I/II/III), per method | Assessor **levels** per rubric, earned in calibration; a level is a model and an effort, not a model name | 3.2 |
-| Rounds, technician work, layered audits, turnarounds, root cause | Five **work types**: patrol, routine assessment, layered audit, deep audit, adjudication | 3.3 |
-| Effort follows consequence × likelihood (RCM, risk-based inspection) | Each rubric (and each high-stakes subject) carries a **consequence class**; likelihood comes from change rate, yield and drift | 3.4 |
-| Operator checklists of yes/no observations | Criteria gain **checks**: binary questions a cheap model can answer from the brief | 3.5 |
-| Acceptance-sampling switching rules (normal, tightened, reduced) | **Earned trust**: the audit rate of each level moves with its measured agreement | 3.6 |
-| Independent verification reserved for high-consequence steps | **Independence** required by consequence class, not everywhere | 3.7 |
-| Alarm rate budgets and rationalization | A **findings budget** per owner; a criterion that fails most of its population is a standing alarm, routed to its rubric's owner | 3.8 |
-| Planners kit the job so craft time goes into the work | Deterministic **briefs as kits**; measure how much of a run's spend went into judging | 3.9 |
-| Backlog in crew-weeks; deferral is a decision | A **period budget** per level; the planner fills it by priority and records every deferral | 3.9 |
-| PM optimization; install a sensor once a failure mode is understood | **Push-down**: stable checks move to a cheaper level, then to a measured rule | 3.10 |
-| Statistical estimates from samples | **Prediction-powered estimates**: many cheap labels plus a few audited ones give campaign numbers with honest intervals | 3.11 |
+| Plant practice | What it becomes here | Now or later | § |
+|---|---|---|---|
+| Sensors and interlocks first | Measured rules first; drift detected by hashing what a verdict cites before any model looks | Now | 3.1 |
+| Certification levels (NDT Level I/II/III), per method | Assessor **levels** per rubric, earned in calibration; a level is a model and an effort | Test now, build after the benchmark | 3.2 |
+| Rounds, layered audits, turnarounds, root cause | Five **work types** as next actions on the existing queue | Partly now | 3.3 |
+| Effort follows consequence × likelihood | A **consequence class** per rubric; likelihood from change rate, yield and drift | Later | 3.4 |
+| Operator checklists of yes/no observations | Criteria gain **checks** a cheap assessor answers from the brief | Now, on one rubric | 3.5 |
+| Acceptance sampling and its switching rules | A fixed-count, pooled, sequential test of each level's **miss rate** | Later | 3.6 |
+| Independent verification reserved for high consequence | **Independence** by consequence class | Later | 3.7 |
+| Alarm rationalization and rate budgets | **Systemic findings** for criteria that fail most of a population; a findings budget per owner | Systemic findings now | 3.8 |
+| Planners kit the job; backlog in crew-weeks | **Briefs as kits**; usage metered per run; budgets in the pilot's ledger | Metering now | 3.9 |
+| PM optimization; poka-yoke | **Push-down** of stable checks to measured rules | Now, as review practice | 3.10 |
+| Estimates from samples | Prediction-powered estimates for campaigns | Deferred | 3.11 |
 
-**Recommendation on what to build (§5).**
+**On cheaper models for cheaper assessments: yes, but as the second lever, not the first, and
+narrower than "cheaper assessments".** The evidence supports a cheap model applying yes/no checks
+that a strong model wrote, with escalation and an audited sample from above (§B.2). It does not
+support a cheap model answering the same open questions a frontier model answers. The vendor's
+measurements, all on coding tasks, show cheaper subagents saving about a third of the cost and
+losing about four points of pass rate, and recommend tuning one model's effort, re-running failures
+at higher effort, before adding a second model (§B.3). Judging has a weaker failure signal than a
+failing test, since a confident wrong `pass` emits nothing, so even that first rung is less proven
+for assessment than for coding. The cheapest models therefore get the narrowest work: gates and
+checks. No cheap assessor signs or renews a verdict of record before the benchmark in §6 passes.
+
+**Build, generic tool, or adopt (§5).**
 
 | Option | Verdict | Why |
 |---|---|---|
-| Build into the assessment framework (the box) | **Yes, for policy and memory**: the inspection policy in the manifest, `assess plan` work orders, sampling, switching state, budgets and estimates | They need what only the box has: subject hashes, rubric revisions, findings, calibration and history. No framework found has an entity/rubric/finding model to hang them on (Appendix B) |
-| Build a generic tool everyone could use | **Not yet**; ship thin fittings (adapter scripts, skills, subagent definitions) | The general parts (a switching-rule state machine, hash sampling, a PPI estimate) are small and well known; a standalone tool would be a statistics library without the memory that makes it useful. Reconsider when a second consumer outside Seikika asks for them |
-| Adopt existing frameworks and build nothing | **Adopt for execution**: harnesses with per-agent model choice, scheduled agent workflows, eval runners for calibration runs, GenAI telemetry conventions | Routing and eval tools optimize one query or one test suite at a time; none provides a per-assessment program of level, cadence, sampling and escalation with earned-trust switching (Appendix B, gaps) |
-
-**On cheaper models for cheaper assessments: yes, but as the second lever, not the first.** The
-evidence (Appendix B) supports a cheap model applying a checklist that a strong model wrote, with
-escalation on low confidence and an audited sample from above. It does not support a cheap model
-answering the same open questions a frontier model answers: the vendor's own measurements show
-cheaper subagents saving about a third of the cost and losing about four points of pass rate, and
-recommend tuning one model's effort, with failures re-run at higher effort, before adding a second
-model. So a level is a model *and* an effort (§3.2), the first rung of any ladder is the same model
-at lower effort, and the cheapest models get the narrowest work: binary checks, gates and patrol.
-
-The claim that cheaper assessors can carry routine judgement is not yet shown for Seikika's
-rubrics. §6 pre-registers the benchmark that would show it, and nothing here should let a cheap
-assessor sign a verdict of record before that benchmark passes.
+| Build into the assessment framework | **Yes, for what git can derive**: checks on criteria, levels in calibration, new next actions and a seeded sample on `assess check --queue`, systemic findings | They need subject hashes, rubric revisions, findings and calibration, which only the box has |
+| Build into the PR pilot (runner-owned) | **Yes, for spend**: usage, per-level budgets, admission, condition reports | The pilot already meters usage and enforces admission in a runner-owned ledger; git can't hold spend for runs that aren't committed |
+| Build a generic tool | **Not yet**, but keep the planner a pure function over records so it can be extracted | Its parts are small and partly exist elsewhere (§B.8); the program depends on the catalog's memory |
+| Adopt and build nothing | **Adopt for execution**; nothing found provides the program | Harnesses, scheduled agent workflows, eval runners and sampled online evaluators each cover a piece (§5, §B.8) |
 
 ## 2. The problem in Seikika's own numbers
 
 ### 2.1 What exists
 
-The assessment framework already has most of the instruments a program needs. What it lacks is the
-program: who looks at what, how often, and when to look harder.
+Most of the instruments are already built. What is missing is a policy for who looks at what, how
+often, and when to look harder.
 
 | Instrument | Where | Plant equivalent |
 |---|---|---|
 | Measured rules, the ratchet, guards | scorecards, `results.json`, `.seikika/guards/` | Sensors, interlocks, alarms |
 | `assess brief` packets with facts and a subject hash | `crates/seikika-api/src/assess.rs` | The planner's job kit |
-| Staleness by subject and rubric hash | `assess check` | Inspection due dates |
+| A reason-coded work queue: `assess check --queue` with reasons (`subject-changed`, `rubric-changed`, `failing-criteria`, `unsure-criteria`, `self-review`, `independent-review-required`, …), next actions (`assess`, `repair`, `collect-evidence`, `independent-review`, `hand-off-review`), `--limit`, `--campaign`, `--reviewer` conflict checks and `--run-manifest` | `crates/seikika-cli/src/assess/queue.rs`, `crates/seikika-cli/src/assess.rs` | The planner's prioritized work-order list |
 | Findings with ids, owners, `since` and closure rules | [assessment-trust.md §5](./assessment-trust.md) | Work orders from inspections |
-| Calibration cases, AC1 agreement, fail recall, stability | [assessment-trust.md §6](./assessment-trust.md) | Inspector certification exams |
-| Assessor ids (`name/model@version#config`) | `assessorId` | The certified inspector's card |
+| Calibration cases, AC1 agreement, fail recall, stability; assessor ids | [assessment-trust.md §6](./assessment-trust.md) | Inspector certification exams |
+| Verdict and criteria budgets on rubrics (`meta-rubric` `within-budget`, `short`) | `packages/meta-scoring/fragments/catalog.yaml`, D01M8XJEK8YFTC5R51AKQA6P33X | A cap on the size of the inspection programme |
+| Judging each rubric once instead of reviewing each assessment | [D01M8XJEK8YFTC5R51AKQA6P33X](../decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md) | Auditing the procedure, not every inspection |
 | Release preflight re-assessing stale entities in one batch | [D01M8VWHQNYQF2KWY07D1WS0X6V](../decisions/D01M8VWHQNYQF2KWY07D1WS0X6V.md) | A scheduled turnaround |
-| PR plan, admission limits, cycle caps, delegate adapters | [pr-assessments.md](./pr-assessments.md) | Work admission and permits |
+| PR plan, admission limits, cycle caps, an adjudication slot, a design-plateau stop, usage per run (`inputTokens`, `cachedInputTokens`, `outputTokens`, `turns`, `usageSource`) in a runner-owned ledger | [pr-assessments.md](./pr-assessments.md), `scripts/assessment-pr.py` | Work admission, permits and the labour ledger |
 | Campaigns over scorecards | [campaigns.md](./campaigns.md) | The remediation programme after an audit |
 
-### 2.2 What the audits asked for
+### 2.2 What the audits asked for, and what was built since
 
-Two audits of the assessment system asked for exactly the missing program.
-[agentic-assessments-2026-11-26](../audits/agentic-assessments-2026-11-26.md): "Give Seikika
-responsibility for deciding what needs review, what evidence is sufficient, and when another run
-is worth paying for." The [improvement retrospective](../audits/assessment-improvement-2026-11-28.md)
-named "an incremental, reason-coded freshness queue" and "a practical way to route reviews to
-independent reviewers" as the main changes to prioritize. The first audit's snapshot found 176
-fresh, 565 stale and 8 missing rubric/subject pairs, 370 of the stale ones reviews of assessments.
+[agentic-assessments-2026-11-26](../audits/agentic-assessments-2026-11-26.md) asked Seikika to decide
+"what needs review, what evidence is sufficient, and when another run is worth paying for". Its
+snapshot found 176 fresh, 565 stale and 8 missing rubric/subject pairs, 370 of the stale ones reviews
+of assessments. The [improvement retrospective](../audits/assessment-improvement-2026-11-28.md) asked
+for "an incremental, reason-coded freshness queue" and "a practical way to route reviews to
+independent reviewers"; the queue above is that work, built in its later batches. Then
+D01M8XJEK8YFTC5R51AKQA6P33X removed `assessment-quality` reviews entirely: 385 reviews sat on 414
+assessments and a full refresh cost 1,540 verdicts, so the rubric is now judged once instead.
+
+What none of this decides is **which level of assessor a queue item needs, which items are worth a
+second look, and how far to trust each kind of assessor's past work**. That is the gap this proposal
+addresses.
 
 ### 2.3 What the committed assessments show
 
-Counted from `.seikika/assessments/` on this branch (134 assessment files, 596 verdicts):
+Counted from `.seikika/assessments/` on 2026-12-05 (134 files, 596 verdicts) and recounted by a
+reviewer:
 
-| Fact | Value | What a maintenance planner would read into it |
+| Fact | Value | Reading |
 |---|---|---|
-| Assessor class | Every assessment that names a model names a frontier-class model; the rest name a harness only | Only the most expensive inspectors are on the floor |
+| Assessor class | Every assessment that names a model names a frontier-class one (123 files); 11 name no model and 2 give an empty one | Only the most expensive inspectors are on the floor |
 | Verdict mix | 374 pass (63%), 192 fail (32%), 30 unsure (5%) | Most looks find nothing: the case for cheap first looks |
-| Criteria that never failed | `testing-contract-quality` (33 of 33 pass), `rubric-quality` `fails-when-it-should` and `right-grain` (8 of 8 each), `scorecard-quality` `one-concern` (57 of 60) | Low-yield inspection points: candidates for reduced sampling, a cheaper level, or a measured rule (§3.10) |
-| Criteria that fail most subjects | `scorecard-quality` `no-obvious-gap` fails 48 of 60; `rubric-quality` `answerable` and `stable-subject` fail 6 of 8 | Standing alarms: one cause in the standard or rubric, not 48 owner problems (§3.8) |
-| `unsure` clusters | `crate-design` `tests-match-risk` (4 of 20), `sdlc-stage-quality` `fast-feedback` (4 of 27) | Where the brief lacks evidence; a kitting problem before a model problem (§3.9) |
+| Criteria that never failed | `testing-contract-quality` (33 of 33 pass), `skill-quality` (16 of 16), `rubric-quality` `fails-when-it-should` and `right-grain` (8 of 8 each); `scorecard-quality` `one-concern` failed only 3 of 60 | Low-yield points: candidates for checks, a cheaper level, or a measured rule (§3.10) |
+| Criteria that fail most subjects | `scorecard-quality` `no-obvious-gap` 48 of 60; `rubric-quality` `answerable` and `stable-subject` 6 of 8 | A possible standing alarm. But 38 of the 48 `no-obvious-gap` fails come from one assessor id, so this is as consistent with one assessor's bias as with a flaw in the rubric; deciding which is adjudication work (§3.8) |
+| `unsure` clusters | `scorecard-quality` `actionable` (6 of 60) and `levels-are-a-ladder` (5 of 60); `crate-design` `tests-match-risk` (4 of 20); `sdlc-stage-quality` `fast-feedback` and `reuses-artifacts` (4 of 27 each) | Where the brief may lack evidence: a kitting problem before a model problem (§3.9) |
+| Population per rubric | scorecard 60, sdlc-stage 27, crate 20, testing-contract 11, rubric 8, skill 4, writing 2, portal 1, storybook 1 | Too small for per-rubric statistics (§3.6, §3.11) |
+| Assessor identity | 11 distinct `(name, model, version, config)` tuples over 60 `scorecard-quality` files; names often per session; no file records `version`; model strings vary in spelling | Per-assessor trust can't accumulate until identity is normalized (§3.2) |
 
 These are verdicts from frontier assessors, not gold labels. They describe where the effort went,
 not whether it was right.
 
 ## 3. Design
 
-### 3.1 Measured first, judged only where nothing can measure
+### 3.1 Measured first, and drift detected by hashing before any model looks
 
-This is already the rule (guards' `measured` before `judged`; D79's "a criterion is a question a
-deterministic check can't answer"). A plant's version is blunt: you don't send a person to read a
-gauge a sensor could read, and once a failure mode is understood you install the sensor or the
-poka-yoke instead of inspecting for it (Appendix A, §A.9, §A.11). The program below only
-schedules the remaining judgement, and §3.10 keeps pushing work back down to measured rules.
+This is already the rule (guards' `measured` before `judged`; a criterion is a question no check can
+answer). A plant doesn't send a person to read a gauge a sensor could read (§A.9, §A.11).
+
+Repository subjects don't wear out the way pumps do. When a subject goes wrong without being edited,
+something it depends on changed: a file a verdict cites, a CLI flag a skill names, a pinned tool
+version. That is computable. A **context hash** over the paths an assessment's reasons and quotes
+cite, and the tool versions it names, would mark the assessment stale deterministically, the way a
+subject hash does today. Only drift that no hash can see (a claim about the world outside the
+checkout) needs a scheduled look by a model.
 
 ### 3.2 Levels are qualifications, not models
 
-A **level** is what an assessor is certified to do for one rubric. It is earned the way the
-existing calibration already qualifies an assessor id, with bars per level. It is modelled on NDT
-certification (ISO 9712, ASNT SNT-TC-1A), where certification is per method: a Level II in
-ultrasonics is not a Level II in radiography (§A.6).
+A **level** is what an assessor is certified to do for one rubric, earned the way calibration already
+qualifies an assessor id. It is modelled on NDT certification (ISO 9712, ASNT SNT-TC-1A), which is
+per method: a Level II in ultrasonics is not a Level II in radiography (§A.6).
 
-| Level | Plant analogue | May do | Typical assessor | Qualified by |
-|---|---|---|---|---|
-| **L0** | Sensors, interlocks, SPC | Measured rules | A tool or connector | Rule fixtures (`seikika test`) |
-| **L1** | Operator on rounds; NDT Level I | Answer a rubric's **checks** (§3.5) from the brief: normal, abnormal, can't tell. Never signs a verdict, never closes a finding | The cheapest model that meets the L1 bars | L1 bars on the calibration cases' checks: high abnormal-recall, abstention allowed |
-| **L2** | Technician; NDT Level II | The verdict of record for the rubric's routine subjects; act on L1 escalations | A mid-tier model, or a frontier one until a mid-tier one qualifies | The existing bars (agreement, fail recall, stability) |
-| **L3** | Reliability engineer, specialist; NDT Level III | Design the program (§3.4–3.5), audit L2, adjudicate disagreements, judge high-consequence subjects, find causes | A frontier model, with the owner | L2 bars plus adjudication cases (cases where L2 assessors disagree) |
-| **Owner** | Plant manager, responsible engineer | Accept risk (waivers, `needs_owner_decision`), label gold cases, approve consequence classes | A person | Ownership in the catalog |
+| Level | Plant analogue | May do | Qualified by |
+|---|---|---|---|
+| **L0** | Sensors, interlocks | Measured rules | Rule fixtures (`seikika test`) |
+| **L1** | Operator on rounds; NDT Level 1 | Answer a rubric's **checks** (§3.5) from the brief: normal, abnormal, can't tell. Never signs, renews or closes anything | Abnormal-recall and abstention on the calibration cases' checks |
+| **L2** | Technician; NDT Level 2 | The verdict of record for routine subjects; act on L1 escalations | The existing bars (agreement, fail recall, stability) |
+| **L3** | Reliability engineer; NDT Level 3 | Design the program, write checks and cases, adjudicate disagreements, judge high-consequence subjects, find causes | L2 bars plus adjudication cases |
+| **Owner** | Responsible engineer | Accept risk (waivers, `needs_owner_decision`), label gold cases, approve consequence classes | Ownership in the catalog |
 
-**A level is a model and an effort.** The vendor guidance found in Appendix B (§B.3) is to tune one
-model's effort before adding a second model: in its own measurements, one model at low effort with
-failures re-run at high effort beat running everything at high effort on cost, while handing
-subtasks to the smallest model cut cost by about a third and lost about four points of pass rate.
-Prompt caches are also tied to one model, so a cross-model ladder gives up cache reuse. So the first
-rung of any ladder is the same assessor at a lower effort, re-run at a higher one when a failure
-signal fires (`unsure`, a quote that doesn't hold, an `abnormal` check). A cheaper model is a second
-rung that has to earn its place in the benchmark (§6).
+**A level is a model and an effort.** The vendor guidance (§B.3) is to tune one model's effort
+before adding a second model, and prompt caches don't cross models. So the first rung of any ladder
+is the same assessor at a lower effort, re-run at a higher one on a failure signal (`unsure`, a quote
+that doesn't hold, an `abnormal` check). A cheaper model is a second rung that has to earn its place
+in §6.
 
-Two properties follow and both matter:
+**Identity has to be fixed first.** Effort isn't recorded anywhere today, model names are spelled
+two ways, and harness names are often per session (§2.3). Before levels mean anything: add
+`assessor.effort`, normalize model ids, and treat the session name as a label, not part of the
+assessor id. Trust is then pooled per (rubric, level), with the assessor id as a covariate, not
+tracked per id.
 
-- **A frontier model can work at L1, but shouldn't.** The level says what the work needs. The
-  planner asks the harness for "an L1-qualified assessor for `skill-quality`", and the harness picks
-  the cheapest assessor id it has that is qualified, using its measured cost (§3.9).
-- **A cheap model can't sign at L2 until it qualifies.** Qualification is already per assessor id
-  and rubric hash, so a new model or harness version qualifies again, as a recertified inspector
-  does.
+**Qualification stays advisory**, as D01M92BWVM0DGQ2WAM3F7CZGK53 decided: the queue reports an
+assessment of record from an assessor not qualified at the level its item needed. It doesn't refuse
+it.
 
-Seikika still calls no model. It records levels and bars, scores committed calibration runs,
-and refuses an assessment of record from an assessor id that isn't qualified at the level the
-work order required (or reports it, while qualification stays advisory as today).
+### 3.3 Five kinds of work, as next actions on the existing queue
 
-### 3.3 Five kinds of work
+The queue already chooses work by reason and next action. The proposal adds work types and a level
+to each item rather than a new command.
 
-| Work | Plant analogue (Appendix A) | Level | When | Scope | Output | Closes a finding? |
-|---|---|---|---|---|---|---|
-| **Patrol** | Operator rounds, CLIT, Gemba | L1 | Subjects a change touched; and a scheduled sweep of unchanged subjects whose context drifted | The changed subjects, plus a hash-drawn sample (§3.6) | A **condition report**: per check, normal / abnormal / can't tell, with a quote for abnormal | No. Abnormal or can't-tell escalates to L2 |
-| **Routine assessment** | Technician work orders, Level II interpretation | L2 | An escalation, a due criterion, a stale fail, release preflight | One subject, the criteria the work order names | An assessment of record (today's format) | Yes |
-| **Layered audit** | Layered process audits (AIAG CQI-8), supervisor spot checks | One level above the work it audits | Every period | A hash-drawn sample of the lower level's recent outputs at the current switching rate (§3.6) | An **audit record**: the blind re-judgement and whether it agrees | No; it moves trust and may reopen a finding |
-| **Deep audit** | Turnarounds, aviation C/D checks, annual internal audits | L3 | Release preflight and a fixed calendar period | Breadth: every rubric, every high-consequence subject, a stratified sample of the rest | A remediation backlog, entered as findings and campaigns | Yes |
-| **Adjudication and cause** | CAP root-cause evaluation, Level III disposition | L3, then owner | A disagreement, a fail→pass flip on a small diff, a finding that keeps returning, a standing alarm | The cluster, not the instance | A decision: a fixed rubric, a new check, a calibration case, a guard, a measured rule, or a waiver | Yes, through the change it makes |
-
-The **program design** itself is L3 and owner work and is not scheduled by the program: setting
-consequence classes, writing checks and calibration cases, reviewing yield, retiring checks. In
-plants the most expensive people design the mixed system of people and machines, and spend their
-time on the system and on exceptions, not on routine execution (§A.6, §A.11, principle 4 in §A.13).
-The LLM-judge literature reaches the same split: a strong model writes the checklist once and a cheap
-model applies it many times (§B.2).
-
-Patrol covers something staleness can't. A subject hash changes only when the subject changes.
-A design doc that hasn't changed while the code it describes has, a skill whose CLI flags were
-renamed elsewhere, a standard whose upstream tool released a new major version: these subjects
-"wear" without being touched. A plant schedules rounds for equipment that nobody touched because
-equipment degrades in place. The scheduled patrol sweep is for this drift, and its interval should
-be shorter than the time from a detectable drift to harm (the P-F interval, §A.5), and by the
-plant convention no more than half of it, less for severe consequences. For most repository
-subjects that horizon is the next release, so a sweep halfway through a release cycle and the deep
-audit at release preflight cover it.
-
-### 3.4 Consequence and likelihood decide interval, level and independence
-
-Risk-based inspection (API 580/581) and RCM (SAE JA1011) set inspection effort from consequence ×
-likelihood, not from habit (§A.4). The inspection policy gives each rubric a **consequence class**,
-and lets a subject's facts raise it (a reserved kind, a public page, a security workflow). It is set
-by L3 work and approved by the owner, like a criticality ranking.
-
-| Consequence | Example subjects | Verdict of record | Independence (§3.7) | Base audit rate | Deep audit |
+| Work | Plant analogue (Appendix A) | Level | When | Output | Closes a finding? |
 |---|---|---|---|---|---|
-| **Low** | Internal maintainer docs, experiment write-ups | L2, or L1 conditions only (no verdict) | Self | 5% | Sampled |
-| **Medium** | Skills, scorecards, crates | L2 | Peer | 10% | Sampled |
-| **High** | Reserved-kind decisions, public docs, release workflows | L3 | Independent | 25% | Every subject |
-| **Critical** | Authorization model, supply-chain gates | L3 plus owner decision | Independent and owner | 100% | Every subject |
+| **Patrol** | Operator rounds, CLIT | L1 | Subjects a change touched, run by the trusted runner, never in model-free CI | A condition report per check, kept in the runner's ledger; escalations become queue items | No, and never renews a verdict |
+| **Routine assessment** | Technician work orders | L2 | An escalation, a due criterion, a stale fail, release preflight | An assessment of record (today's format) | Yes |
+| **Second look** | Layered process audits | One level above the work | A seeded sample (§3.6) | **An ordinary assessment by another assessor**, which supersedes the first as today; agreement is computed by comparing the two | Yes, through the new assessment |
+| **Deep audit** | Turnarounds, C/D checks | L3 | Release preflight, **in addition to** the `--require-fresh` gate, never instead of it | Systemic findings, campaigns | Yes |
+| **Adjudication and cause** | CAP root-cause evaluation | L3, then owner | A disagreement, a fail→pass flip on a small diff, a recurring finding, a standing alarm | A rubric fix, a check, a calibration case, a guard, a measured rule, or a waiver | Through the change it makes |
 
-**Likelihood** is computed, never declared: how often the subject's paths change (git), the
-criterion's recent fail rate (yield), whether the last change was agent-authored, and whether the
-subject's context drifted (a cited file changed). It orders work within a level's budget and shortens
-patrol intervals; it does not lower the level a consequence class requires. That is the lesson of
-the 2019 FMEA handbook replacing the multiplied risk priority number with severity-first Action
-Priority (§A.4): a multiplied score lets a low likelihood hide a severe consequence, so **severity
-has a veto**.
+A second look as an ordinary assessment keeps D01M92BWVJ8GY2QDM4CWQ0H5RMR's closure rules and adds no
+record type: "a disagreement already arrives as a new assessment by another assessor". It still
+amends D01M8XJEK8YFTC5R51AKQA6P33X, which stopped judging individual assessments on grounds of grain.
+The argument for amending it is cost: that decision measured a universal review at 1,540 verdicts; a
+second look on a sample of a few items per period costs a few percent of that, and it is the only
+measurement of whether a level can be trusted. Without some second looks, §3.6 has no data.
 
-The rates in the table are starting points to be tuned, not findings.
+**Program design is not scheduled work.** Setting consequence classes, writing checks and calibration
+cases, reviewing yield and retiring checks is L3 and owner work. In plants the most expensive people
+design the mixed system of people and machines and spend their time on it and on exceptions (§A.6,
+§A.11, principle 4 in §A.13). The LLM-judge literature reaches the same split: a strong model writes
+the checklist once and a cheap model applies it many times (§B.2). The real recurring cost of the
+program is this authoring, and §6's cost bar counts it.
+
+### 3.4 Consequence and likelihood (later)
+
+Risk-based inspection and RCM set effort from consequence × likelihood (§A.4). A rubric would carry a
+**consequence class**, which a subject's facts may raise (a reserved kind, a public page, a security
+workflow), set by L3 work and approved by the owner.
+
+| Consequence | Example subjects | Verdict of record | Independence (§3.7) |
+|---|---|---|---|
+| **Low** | Internal maintainer docs, experiment write-ups | L2 | Self |
+| **Medium** | Skills, scorecards, crates | L2 | Peer |
+| **High** | Reserved-kind decisions, public docs, release workflows | L3 | Independent |
+| **Critical** | Authorization model, supply-chain gates | L3 plus owner decision | Independent and owner |
+
+**Likelihood** is computed: path change frequency, a criterion's recent fail rate, whether the last
+change was agent-authored, whether its context hash moved. It orders work; it never lowers the level a
+consequence class requires. That is a design choice of this proposal, by analogy with the 2019 FMEA
+handbook's severity-first Action Priority, which weights severity above occurrence and detection
+(§A.4); the handbook doesn't call it a veto.
+
+With nine rubrics, four classes are more structure than the data supports. Two (routine and high)
+are enough until a rubric needs a third.
 
 ### 3.5 Checks: checklists a cheap assessor can answer
 
-An operator on rounds answers short yes/no observations ("is the seal weeping?"), not "is the pump
-healthy?". Research on LLM judges finds the same: decomposing a rubric into binary checklist items
-narrows the gap between small and large judges (Appendix B, §B.2). So a criterion may carry
+An operator on rounds answers yes/no observations ("is the seal weeping?"), not "is the pump healthy?".
+Decomposing a rubric into binary items narrows the gap between small and large judges (CheckEval,
+TICK; §B.2). RocketEval's headline correlation is for ranking models over a benchmark, not for
+per-item verdicts, so it supports the method more than it supports a number. A criterion may carry
 `checks`, written by L3 work:
 
 ```yaml
@@ -228,180 +234,173 @@ criteria:
 | Property | Rule |
 |---|---|
 | Answers | `normal`, `abnormal` (with a quote), `cant-tell` (with what was missing) |
-| Escalation | Any `abnormal` or `cant-tell` makes the criterion due for L2 on that subject |
-| Authority | A condition report never passes a criterion. All-normal leaves the previous verdict standing and is evidence that it still holds; it can let `assess refresh` re-pin when the policy allows |
-| Versioning | Checks are part of a criterion's meaning for L1 only; editing them requalifies L1 assessors, not L2 ones |
-| Calibration | Each calibration case may expect check answers too, so L1 is qualified on checks, not verdicts |
+| Escalation | Any `abnormal` or `cant-tell` makes the criterion an L2 queue item for that subject |
+| Authority | A condition report never passes, renews or closes anything. `assess refresh` stays a claim by someone who re-read the sources |
+| Calibration | Each calibration case may expect check answers, so L1 is qualified on checks: abnormal-recall and abstention rate, scored by `assess calibrate` |
+| Versioning | Checks are part of a criterion's meaning for L1 only; editing them requalifies L1 assessors |
+| Push-down | A check a regular expression could answer is a measured rule waiting to be written |
 
-Checks are also where push-down starts (§3.10): a check that a regular expression could answer is a
-measured rule waiting to be written.
+L1 saves money only by sorting changed subjects into "nothing to see" and "look here". It can't settle
+new work. Whether that sorting is cheap and accurate enough is the first thing to test (§6).
 
-### 3.6 Earned trust: switching rules decide how much of a level to audit
+### 3.6 Earned trust: a sequential test of each level's miss rate (later)
 
-Acceptance sampling under ANSI/ASQ Z1.4 (ISO 2859-1) moves a supplier between normal, tightened
-and reduced inspection according to recent lot results, and discontinues inspection under the plan
-when tightened inspection keeps failing (§A.8). The program applies the same state machine to each
-(rubric, level, assessor id) pair, with the higher level's audit as the "lot":
+Acceptance sampling under ANSI/ASQ Z1.4 and ISO 2859-1 moves a supplier between normal, tightened and
+reduced inspection by recent lot results (§A.8). The **idea** carries over: trust is earned slowly,
+lost fast, and a source that stays bad is cut off. The **counts** do not, and an earlier draft of
+this section was wrong to copy them:
 
-| State | Audit rate | Enter when | Leave when |
-|---|---|---|---|
-| **Normal** | The consequence class's base rate | Start; or one disagreement in reduced | 2 disagreements in the last 5 audits → tightened; 10 agreements in a row → reduced |
-| **Tightened** | 2.5× base, at least 25% | 2 of the last 5 audits disagreed | 5 agreements in a row → normal; 5 disagreements while tightened → suspended |
-| **Reduced** | 0.4× base | 10 agreements in a row, and no high-consequence subjects in scope | Any disagreement → normal |
-| **Suspended** | The level does no work of record for this rubric | Tightened without recovery | Requalification in calibration |
+- A Z1.4 lot is rejected against an acceptance quality level using a multi-unit sample. Treating one
+  disagreeing item as a rejected lot is an acceptance level of zero.
+- The calibration bars already allow an L2 assessor to disagree with the expected verdict 10–20% of
+  the time. At a 15% disagreement rate, two of five audits disagree in about 16% of windows, and ten
+  agreements in a row happen in about 20%. A qualified assessor would oscillate and could be
+  suspended.
+- At a 10% sample, `skill-quality` (4 subjects) gets 0.4 second looks per period.
 
-The counts mirror Z1.4 and ISO 2859-1 (two of five lots rejected to tighten, five accepted to
-relax, ten for reduced, one rejection to leave reduced, discontinuation after five lots not accepted
-on tightened; §A.8). The rates are illustrative and are tuning parameters. The same shape is the
-NRC Maintenance Rule's move of a degraded system from (a)(2) to (a)(1), where it gets goals and
-closer monitoring until it meets them (§A.10): a suspended level returns only through a stated exit
-criterion, requalification.
+The proposal is instead:
 
-**An `all normal` patrol settles a subject, so it is the answer to audit.** Inspect AI's `cascade()`
-scorer warns that earlier scorers "should not be prone to false positives" (§B.4), because what they
-settle is never looked at again. L1's bar is therefore abnormal-recall, and the audit sample is drawn
-from L1's `normal` answers first.
+| Part | Rule |
+|---|---|
+| What is measured | Each level's **miss rate**: second looks where the lower level passed or said normal and the higher level failed. False alarms (escalations L2 passes) are tracked separately, as nuisance alarms (§3.8) |
+| Sample size | A **fixed number of second looks per period, pooled across rubrics** at the same level, not a percentage per rubric |
+| Decision | A sequential test against a tolerated miss rate set from the calibration bars: an SPRT or an anytime-valid confidence sequence, which keep their error guarantees however often they are checked (2025–2026 work on auditing LLM judges this way is listed in §B.8). States: normal, more second looks, fewer second looks, suspended until requalified |
+| Period | Defined by git, from one release tag to the next, never by the calendar |
+| Order | Second looks ordered by commit topological order, then file path, so the state is the same in every checkout |
 
-**Disagreement is asymmetric.** A lower level that said normal or pass where the auditor found a
-fail missed a defect: that counts toward tightening. A lower level that escalated what the auditor
-passed raised a false alarm: that counts toward the findings budget (§3.8), not toward distrust.
-This is how plants treat missed defects and nuisance alarms differently.
+**Seeded samples, honestly described.** An item gets a second look when
+`H(seed ‖ rubric ‖ subject ‖ subjectHash) / 2^64 < rate`. The seed should be something the author of
+the assessment doesn't control when writing it, such as the commit id of the release that closes the
+period. That makes the sample unpredictable to an honest author and recomputable by anyone. It is not
+manipulation-resistant: whoever makes that commit can try many commit messages. Where that matters,
+the owner or the runner supplies the seed. Because the seed exists only at period end, second looks
+lag a period.
 
-**Samples are drawn by hash, not by choice.** An item is audited when
-`H(salt ‖ rubric ‖ subject ‖ subjectHash) / 2^64 < rate`. The salt is fixed after the work it audits
-(the release tag, or the merge commit of the period's last change), so an author can't know which
-subjects will be audited when writing them, and anyone can recompute which were. Assessment-trust's
-clean-room source proposed spot audits "sampled with probability ∝ risk tier"; this makes them
-reproducible from git alone.
+The sample draw must have known inclusion probabilities. Drawing second looks "from L1's `normal`
+answers first" is fine only if each stratum's rate is recorded, so estimates can weight by it
+(§3.11).
 
-### 3.7 Independence where consequence needs it
+### 3.7 Independence where consequence needs it (later)
 
-Nuclear human-performance practice distinguishes self-check, peer check, independent verification
-and concurrent verification, and requires the more expensive ones only for steps whose error would
-be severe or hard to detect (§A.7). Aviation requires a second, separately authorized inspector for
-Required Inspection Items only. Seikika's analogue:
+Nuclear human-performance practice reserves peer checks, independent verification and concurrent
+verification for steps whose error would be severe or hard to detect (§A.7); aviation requires a
+separately authorized inspector only for Required Inspection Items.
 
 | Independence | Means | Required for |
 |---|---|---|
-| **Self** | The authoring agent's own assessment | Low consequence |
-| **Peer** | A different session, any model, briefed from the packet only | Medium |
-| **Independent** | A different assessor id from a different model family than any recorded author of the subject's last change, with no shared context | High |
+| **Self** | The authoring agent's own assessment | Routine, low consequence |
+| **Peer** | A different session, briefed from the packet only; the queue's `--reviewer` conflict check already enforces "not the original assessor" | Medium |
+| **Independent** | A different model family from any recorded author of the subject's last change, no shared context | High |
 | **Owner** | Independent, then a person's `needs_owner_decision` | Critical |
 
-The nuclear distinction between *concurrent* and *independent* verification is about timing, and it
-maps onto Seikika's two moments of review. An irreversible act (a release tag, a published package,
-a merged decision) needs its check **before** the act: the PR route's review obligation. A latent
-error that can still be caught (a wrong verdict sitting in an assessment file) can be checked
-**after**, by a sampled audit. Most assessment work is latent and recoverable, which is why sampling
-is enough for it.
+The nuclear split between **concurrent** and **independent** verification is about timing. An
+irreversible act (a release tag, a published package, a merged decision) needs its check before the
+act: the PR route's review obligation. A latent error that can still be caught (a wrong verdict in an
+assessment file) can be checked after, by a second look. Most assessment work is latent and
+recoverable, which is why sampling can be enough for it.
 
-**Arbitrate only on disagreement.** Double reading in screening mammography raises detection and
-lowers recalls only with arbitration, a third reader called when the first two disagree (§A.7); a
-panel of small judges from different model families has beaten a single large judge at a fraction of
-the cost (PoLL, §B.1). For medium-consequence criteria, two L1 or L2 looks from different families
-with an L3 arbiter on disagreement is an alternative to one L3 look, to be measured in §6.
+**Correlated errors limit what layers buy.** Human inspectors at different layers are more
+independent than models that share training data. Two models from one family can share a blind spot,
+and a second look by the same family can miss what the first missed. Plants check their inspectors
+with measurement system analysis (attribute agreement analysis, Gage R&R) against known references
+before trusting any sampling scheme. Seikika's calibration cases play that role, and their gold must
+come from the owner, not only from another model. A panel of small judges from different families
+with an arbiter on disagreement (PoLL, §B.1; double reading with arbitration, §A.7) is the cheap way
+to buy independence, and is an arm in §6.
 
-The existing rule that a review of an assessment needs a different assessor becomes the peer level,
-applied where the class needs it instead of everywhere.
+### 3.8 Findings are alarms: rationalize them
 
-### 3.8 Findings are alarms: budget them and rationalize them
+Alarm-management standards set a target rate an operator can answer and require each alarm to have a
+cause, a response and a priority (§A.9).
 
-Alarm-management standards (ISA-18.2, EEMUA 191) set a target alarm rate an operator can actually
-respond to, define floods, and require every alarm to be rationalized: a cause, a consequence, a
-response and a priority (§A.9). Findings are Seikika's alarms, and two of the plant failure modes are
-already visible in §2.3:
+- **Standing alarms (now).** When a criterion fails more than half of a population, the queue opens
+  one **systemic finding** on the rubric, owned by its author, as an L3 adjudication item. It decides
+  first whether the cause is the subjects, the rubric, or one assessor (as `no-obvious-gap` needs,
+  §2.3), before 48 owners are asked to act.
+- **Nuisance alarms (later).** A check whose escalations L2 mostly passes is rewritten or retired.
+- **Floods (later).** A per-owner cap on new findings per period, with the rest deferred by priority
+  and recorded.
 
-- **Standing alarms.** A criterion that fails most of its population (`no-obvious-gap`, 48 of 60) is
-  not 48 owners' problems. When a criterion's fail rate in a population passes a threshold, the
-  planner opens one **systemic finding** on the rubric or standard, owned by its author, routes it to
-  L3 adjudication, and suppresses per-subject escalation for that criterion until it is resolved.
-- **Nuisance alarms.** Escalations that L2 passes are tracked per check. A check whose escalations are
-  mostly passed is rewritten or retired in program review, like a rationalized nuisance alarm.
-- **Floods.** A per-owner budget of new findings per period. Above it, the planner defers the
-  lowest-priority work orders with a recorded reason rather than burying the owner, the way alarm
-  shelving and flood suppression work in a control room.
+Every finding keeps a disposition proportional to its significance, as in a nuclear corrective-action
+program: fix and trend, apparent cause, root cause (§A.10).
 
-Every finding has a disposition path, as every condition report does in a nuclear corrective-action
-program: fix and trend (L2), apparent cause (L2), or root cause (L3), chosen by consequence
-(§A.10).
+### 3.9 Kits, metering and budgets
 
-### 3.9 Budgets, kits and wrench time
+**Kitting.** Wrench time, the hands-on share of a technician's day, is typically 25–35%, and planning
+exists to raise it (§A.11). The brief is the kit: the more evidence the deterministic packet carries,
+the more of an expensive model's tokens go into judging rather than searching. `unsure` clusters
+(§2.3) are first read as kitting failures.
 
-**Kitting.** Planner-scheduler practice exists because craft time spent finding parts and
-information is lost; wrench time, the hands-on share of a technician's day, is typically 25–35%
-(§A.11). The brief is the kit. The more of the evidence the deterministic packet carries
-(quotes, the diff, check outputs, cited sections), the more of an expensive model's tokens go into
-judging rather than searching. Measure it: the share of a run's input tokens spent on what the packet
-named, against tool reads it went looking for. `unsure` clusters (§2.3) are first read as kitting
-failures.
+**Metering first.** Add `assessor.usage` to assessments and calibration runs, reusing the pilot's
+field names and source vocabulary (`inputTokens`, `cachedInputTokens`, `outputTokens`, `turns`;
+`usageSource: adapter-reported | unknown`) and `assessor.effort`. Q21 asks the same for benchmarks.
 
-**Budgets.** Each level gets a period budget in tokens or currency, set by the owner. Per-token prices differ
-by more than an order of magnitude between a vendor's smallest and largest models (forty times on
-one vendor's current list), and batch processing halves them again for work that can wait a day
-(§B.3), so a patrol sweep or a deep audit that isn't on a PR's critical path should run in batch. `assess plan`
-orders work orders by priority (consequence, then likelihood, then the age of an open finding),
-fills each level's budget, and lists the rest as `deferred: budget` with their priority. The
-backlog is reported in the same units, per level, as maintenance backlog is reported in crew-weeks
-(§A.11). Deferral is visible and owned, never silent.
+**Budgets live in the runner, not in git.** Per-level budgets, admission and condition reports belong
+in the PR pilot's runner-owned ledger, which already enforces per-PR and per-repository start limits
+and records usage. Git records decisions, not every look. The plan the queue emits can carry an
+estimated cost per item, and the runner decides what fits.
 
-**Metering comes first.** A budget needs usage per run. The PR pilot's adapters already record token
-totals where the harness reports them ([pr-assessments.md](./pr-assessments.md)); the assessment
-record should carry `assessor.usage` (input, cached input, output, and its source: reported,
-estimated or unknown), and Q21 in [questions.md](../questions.md) asks the same for benchmarks.
+**Prices.** On one vendor's current list, the smallest model costs a fortieth of its mid-frontier
+model and an eightieth of its largest per token, for prompts up to 100k tokens; above that the
+smallest model's price rises fivefold, and agentic repository reads can reach that size. Batch
+processing halves prices for work that can wait a day, but it applies to direct API calls, not to
+harness sessions (§B.3). So a batch discount is available only to a runner that calls the API itself.
+Compare levels on cost per completed item, not per token.
 
 ### 3.10 Push-down: every level tries to make itself unnecessary
 
-RCM and PM optimization remove inspections that never find anything and replace inspection with
-design changes where a failure mode is understood (§A.4, §A.11). The program reviews yield each deep
-audit:
+RCM and PM optimization remove inspections that never find anything, and replace inspection with
+design changes where a failure mode is understood (§A.4, §A.11). In each release's deep audit:
 
 | Signal | Action |
 |---|---|
-| A check or criterion has found nothing in many periods, and its audits agree | Lower its audit rate; move its verdict of record down a level |
-| A judged criterion's verdicts stop varying for the same facts | Write it as a measured rule (the guards' "candidate for a measured one") |
-| A check is answered by string matching every time | Make it a `counts` jig or a rule |
+| A criterion has found nothing in many periods (`testing-contract-quality`, `skill-quality` today) | Write checks for it and move its first look to L1, or make it a measured rule |
+| A judged criterion's verdicts stop varying for the same facts | A measured rule (the guards' "candidate for a measured one") |
+| A check is answered by string matching every time | A `counts` jig or a rule |
 | L1 escalations are mostly passed by L2 | Rewrite or retire the check |
 | A criterion keeps returning `unsure` | Fix the brief before buying a bigger model |
 
-### 3.11 Estimates for campaigns from cheap labels
+### 3.11 Estimates for campaigns (deferred)
 
-Campaigns count entities that meet a bar. With levels, most subjects will have a cheap label and few
-will have an audited one. Prediction-powered inference (Angelopoulos et al., 2023) gives an
-unbiased estimate with a valid confidence interval from exactly that (§B.7):
+Prediction-powered inference (PPI, Angelopoulos et al., 2023) combines many cheap labels with a few
+audited ones into an unbiased estimate with a valid interval (§B.7):
 
 ```
 θ̂ = mean over all N of f  −  mean over the n audited of (f − Y)
 95% interval: θ̂ ± 1.96 · √( Var(f)/N + Var(f − Y)/n )
 ```
 
-where `f` is the cheap label (1 for pass) and `Y` the audited one. The second term, the rectifier,
-removes the cheap assessor's bias as measured on the audit sample. PPI++ weights the cheap term so
-that a useless cheap assessor falls back to the audited-only estimate: it is never worse than
-ignoring the cheap labels, and how much better depends on how often the two agree. Three limits
-matter. It estimates aggregates (a campaign's share, a criterion's pass rate), never one subject's
-verdict. The audit sample must be random or of known probability. And when the audits come from a
-frontier model, the guarantee is against what that model would say, so the frontier level is in turn
-audited against the owner's labels in calibration. The report would show "71% meet `steps-reach-outcome` (95% CI 64–78%,
-from 120 L1 conditions and 14 L3 audits)" instead of a count over whatever happened to be assessed
-by the expensive tier. The estimate needs the audited sample to be random, which §3.6 provides.
+It is deferred, for four reasons a reviewer found:
+
+- **It needs the cheap labels kept.** The mean over all N of `f` needs every L1 label, so they would
+  have to persist, not only live in a runner's ledger.
+- **L1 doesn't produce a criterion label.** Checks answer normal or abnormal; mapping that to a pass
+  for the criterion is a different construct, with lower agreement.
+- **The draw must be weighted.** A sample stratified toward `normal` answers needs inverse-probability
+  weights (as Gligorić et al.'s stratified estimator does), not the unweighted formula above.
+- **The populations are small.** With 120 cheap labels the interval is at least ±8 points even with
+  perfect agreement, and asymptotic intervals aren't valid for a dozen audits. With 1–60 subjects per
+  rubric, a census at L2 costs less than the machinery.
+
+It is worth revisiting when a federated portal has thousands of subjects per rubric.
 
 ### 3.12 Failure modes the design must resist
 
 | Plant failure mode (§A.12) | Agent version | Defence |
 |---|---|---|
-| Pencil-whipping: checklists ticked without looking | An L1 assessor answering `normal` without reading | Abnormal answers need quotes; audits are blind and hash-drawn; calibration cases include planted abnormalities |
+| Pencil-whipping | An L1 assessor answering `normal` without reading | Abnormal answers need quotes; calibration cases include planted abnormalities; L1 never renews a verdict |
 | Normalization of deviance | Standing fails accepted as background | Systemic findings (§3.8); waivers expire |
-| Alarm fatigue | Owners ignoring findings | Findings budget; nuisance-check retirement |
-| Audit theatre | Audits that can't fail | Asymmetric disagreement counts; suspended state; owner sees audit agreement in the report |
-| Goodhart | Subjects written to the checklist | Checks phrased as reader outcomes; L3 deep audits judge the criterion, not the checks; checks are versioned and rotated |
-| The inspector is the author | The agent that wrote the change judges it | Independence by consequence (§3.7) |
-| Hidden failure of a protective device (§A.5) | A vendor updates a model behind the same name and an assessor degrades silently | Failure-finding tests: canary re-runs of the calibration cases on a fixed interval and whenever usage telemetry shows a new model version; a miss sets the level to tightened |
-| Intake outruns triage (§A.10) | Patrols raise more escalations than L2's budget can answer | Escalations are work orders with priorities; the backlog per level is reported; a sustained backlog lowers patrol sampling before it buries L2 |
+| Alarm fatigue | Owners ignoring findings | Systemic findings first; later a findings cap and nuisance-check retirement |
+| Audit theatre | Second looks that can't disagree | Miss rate measured against owner-labelled calibration gold, not only against another model |
+| Shared blind spots | A second look by the same model family misses the same thing | Cross-family second looks where independence is required (§3.7) |
+| Goodhart | Subjects written to the checklist | Checks phrased as reader outcomes; L3 judges the criterion, not the checks |
+| The inspector is the author | The agent that wrote the change judges it | The queue's reviewer conflict check; independence by consequence |
+| Hidden failure of a protective device (§A.5) | A vendor updates a model behind the same name | Canary re-runs of the calibration cases whenever usage telemetry shows a new model version |
+| Intake outruns triage (§A.10) | Escalations exceed what L2 can answer | Escalations are queue items with priorities; the runner's budget defers the rest visibly |
 
 ### 3.13 The policy, in one place
 
-An illustrative shape, not a schema. It would sit on a rubric beside `calibration`, written by L3
-work and approved by the owner:
+An illustrative shape, not a schema. It would sit on a rubric beside `calibration`:
 
 ```yaml
 rubrics:
@@ -409,126 +408,166 @@ rubrics:
     kind: Skill
     calibration:
       cases: calibration/skill-quality
-      levels:                                  # bars per level; L2 keeps today's bars
+      levels:                                # L2 keeps today's bars
         L1: {minAbnormalRecall: 0.95, maxAbstain: 0.3}
         L2: {minAgreement: 0.6, minFailRecall: 0.7, minStability: 0.85}
-    inspection:
-      consequence: medium                      # raised per subject by facts, e.g. public: true → high
-      record: L2                               # the level whose verdict is the verdict of record
+    inspection:                              # later, after §6
+      record: L2                             # the level whose verdict is the verdict of record
       escalateOn: [abnormal, cant-tell, unsure, quote-failed]
-      patrol: {on: [change], sweep: {every: release, sample: 0.25}}
-      audit: {by: L3, base: 0.10}              # switching state (§3.6) scales it
+      consequence: routine                   # routine | high; raised per subject by facts
       independence: peer
-      deep: {on: release}
-      budget: {L1: 2M, L2: 1M, L3: 400k}       # tokens per period, owner-set
-      findings: {perOwnerPerPeriod: 10, standingAlarm: 0.5}
 ```
 
-Everything Seikika does with it is computed from the manifest, the catalog and git: the plan, the
-sample, the switching state, the backlog and the estimates. Nothing in it names a model.
+Spend is not in the manifest: budgets and admission are runner settings (§3.9). Nothing in it names a
+model.
 
 ## 4. Where each part lives
 
-The brief asked for a mix of determinism, CLI tools, evidence formats and agent skills. Each part of
-the program has one home.
-
-| Part | Deterministic (rules, CI) | CLI, the box | Evidence (records) | Skills and agents | Harness (adopted) |
+| Part | Deterministic (rules, CI) | CLI, the box | Evidence (records) | Skills | Runner and harness |
 |---|---|---|---|---|---|
-| Measured rules | Yes | `report`, ratchet | `results.json` | | |
-| Policy: consequence, levels, rates, budgets | Validated | `validate` | `inspection:` on rubrics in the manifest | `design-inspection` (L3, owner) | |
-| Work orders | Computed: same inputs, same plan | `assess plan` (extends the PR plan) | Plan JSON with a reason per item and deferrals | | Reads the plan, runs each order |
-| Patrol | | `assess brief --checks` | Condition reports (CI artifacts; only escalations persist) | `patrol` (L1: answer checks, abstain, quote) | Cheap subagents, scheduled workflows |
-| Routine assessment | | `assess brief`, `check` | Assessment files, plus `work`, `level`, `usage` | `assess-entity` (L2) | |
-| Layered audit | Sampling by hash | `assess plan`, `assess trust` | Audit records naming what they audit | `audit-assessment` (blind re-judgement) | A different model family where independence needs it |
-| Switching state | Computed from audit records | `assess trust` | Derived, never hand-edited | | |
-| Calibration and levels | | `assess calibrate --level` | Cases with expected checks and verdicts; runs with usage | | Eval runners for running cases at scale |
-| Budgets and backlog | | `assess plan --budget` | Usage on records; OpenTelemetry GenAI attributes | | Native caps where the harness has them |
-| Estimates | Computed | `report`, campaigns | PPI estimate and interval per criterion | | |
-| Adjudication and cause | | `assess findings` | Systemic findings; calibration cases from disputes | `adjudicate` (L3) | |
+| Measured rules; context hash | Yes | `report`, `assess check` | `results.json`; assessments | | |
+| Checks and L1 qualification | Validated | `assess calibrate` scores check answers | Cases expect check answers; runs carry `usage`, `effort` | `patrol` (L1: answer checks, abstain, quote) | Runs calibration across models |
+| Work types and levels on the queue | Computed: same inputs, same queue | `assess check --queue` (new next actions, `--sample`) | Queue JSON with reason, level, estimated cost | | Reads the queue, runs each item |
+| Patrol | | `assess brief --checks` | Condition reports in the runner's ledger; escalations as queue items | `patrol` | Cheap model, trusted runner only |
+| Routine assessment and second looks | | `assess brief`, `check` | Ordinary assessments with `usage`, `effort` | `assess-entity` | A different family where independence needs it |
+| Systemic findings | Computed | `assess findings`, the queue | One finding per rubric criterion | `adjudicate` (L3) | |
+| Spend, admission, budgets | | | Runner-owned ledger (`scripts/assessment-pr.py`) | | Native caps where the harness has them |
+| Agent definitions per level | | | | | Harness-specific files (for example Claude Code subagents with `model` and `effort`), shipped beside the Agent Plugins package, since its 1.0.0 schema has no agents component |
 
 ## 5. Build, generic tool, or adopt
 
-**Build the policy and memory into the assessment framework.** Every part of the program depends on
-things only the box knows: which subjects exist and who owns them, subject and rubric hashes,
-criterion revisions, finding ids and their history, calibration runs per assessor id. A switching
-rule needs a history of audits for this rubric and level; a hash-drawn sample needs subject hashes; a
-standing alarm needs the fail rate of a criterion over its population; a budget needs to know which
-findings are high-consequence. Outside the box these would be re-derived from scratch. Inside it they
-are small additions to records and commands that exist. D79 holds: `assess plan` writes work orders;
-something else runs them.
+**Build into the box what git can derive, and only where an existing command can carry it.**
+Checks on criteria, levels in calibration, `usage` and `effort` on records, new next actions and a
+seeded `--sample` on `assess check --queue`, the context hash, and systemic findings. Each extends a
+record or command that exists, and each depends on things only the box knows: subjects and owners,
+subject and rubric hashes, criterion revisions, findings, calibration runs. The box stays small
+(the sprawl budget, D45, and "keep the box small" in [seikika-and-tools.md](./seikika-and-tools.md)):
+this adds fields and options, not a scheduler, a statistics engine or a new command.
 
-**Don't build a generic tool yet.** The reusable pieces are a state machine, a hash test and a
-two-line estimator. Packaged alone they are a statistics library, and libraries for PPI already exist
-(Appendix B). The box principle allows a standalone tool when it does work no existing tool does;
-here the work that no tool does is the program, and the program is the memory. Ship the execution
-side as fittings: an adapter that reads `assess plan` and runs it on a harness (the PR pilot's
-`scripts/assessment-codex.py` is the pattern), skills for each level, and subagent definitions that
-pin a model tier per level. Reconsider a standalone `inspection` tool when a second consumer outside
-Seikika asks for the policy without the catalog, the same test
-[writing-assessments.md](./writing-assessments.md) applies to promoting a binding.
+**Build into the runner what is spend.** Budgets, admission, condition reports and actual usage are
+per-run facts that git can't hold without churn. The PR pilot already has a runner-owned ledger with
+admission and usage; it is the home for these.
 
-**Adopt everything that runs models.** They move faster than Seikika could, and they stay
-replaceable behind the plan's JSON contract, which is charter goal 3. None of them provides the
-program (§B.8): they decide which model answers one request, or how to grade one test suite, not
-which subjects deserve which level of attention this period and how far to trust each level's past
-work.
+**Don't build a generic tool yet, but keep the door open.** The reusable pieces are a sequential test,
+a seeded hash draw and an estimator, and the pieces nearest to them already exist elsewhere: Langfuse's
+evaluator rules filter, sample and choose a judge model, with deterministic sampling; Braintrust's
+online scoring samples with spend limits; LangSmith's online evaluators carry a `sampling_rate`
+(§B.4, §B.8). None runs a program over repository entities, and adopting one would add a server
+against the sprawl budget. Keep the queue's planning a pure function over records (subject, hash,
+level, verdict, second look) so it can be lifted into a tool if a second consumer outside Seikika
+asks for it.
 
-| Adopted piece (§B) | Role in the program | How |
+**Adopt everything that runs models.** They stay replaceable behind the queue's JSON contract,
+charter goal 3.
+
+| Adopted piece (§B) | Role | How |
 |---|---|---|
-| Harness subagents with a per-agent model and effort (Claude Code `model:`, `effort:`, `maxTurns`; Codex `exec`; OpenCode agents) | Run each level | Ship one subagent definition per level in `plugins/`; the adapter maps a level to the assessor ids it has qualified |
-| The multi-agent code-review pattern (a cheap gate, a mid-tier summary, frontier search, per-finding verification) | The PR-time shape of patrol → assessment → verification | Inspiration for the PR route's delegate |
-| Scheduled agentic workflows (GitHub Agentic Workflows: schedules spread across the day, `stop-after`, timeouts, safe outputs; the Claude Code GitHub Action with `--max-turns`) | Scheduled patrol sweeps and deep audits | Run `assess plan` in the workflow, the harness on its orders, and write results through safe outputs |
-| `claude plugin eval` (free graders on every change, judge graders on a schedule, `--judge-model`, `--max-cost-usd`) | Skill evals in `plugins/` | As it is |
-| Inspect AI (`cascade()` recording which scorer decided, `multi_scorer()` juries, caching, epochs) | Running calibration cases across many assessor ids | An optional runner whose logs convert to calibration runs; never a dependency |
-| Checklist judging (CheckEval, TICK, RocketEval) | The method behind checks (§3.5) | Adopt the method, not code |
-| Selective and cascaded evaluation with guarantees (Trust or Escalate) | A calibrated escalation threshold | Inspiration; calibration cases are its calibration set |
-| PPI and PPI++ (`ppi_py`) | Campaign estimates (§3.11) | Implement the mean estimator in Rust; a parity test against `ppi_py`, as `validate-parity.py` does for `validate` |
-| SARIF, in-toto attestations, OpenTelemetry GenAI usage attributes, Agent Skills `metadata` | Export and telemetry | Seikika's records stay canonical; findings export as SARIF, usage uses the GenAI attribute names, a level hint goes in skill `metadata`. An in-toto predicate needs full digests, not the 12-character subject hash |
+| Harness agents with per-agent model and effort (Claude Code `model:`, `effort:`, `maxTurns`; Codex `exec`; OpenCode agents) | Run each level | Harness-specific agent definitions; the runner maps a level to qualified assessors |
+| The multi-agent code-review pattern (cheap gate, mid-tier summary, frontier search, per-finding verification) | PR-time shape of patrol → assessment → verification | Inspiration for the pilot's delegate |
+| Scheduled agentic workflows (GitHub Agentic Workflows with `stop-after`, timeouts, safe outputs; the Claude Code GitHub Action with `--max-turns`) | Release-time deep audits | The runner reads the queue, writes through safe outputs |
+| `claude plugin eval` (free graders on every change, judge graders on a schedule, `--max-cost-usd`) | Skill evals in `plugins/` | As it is |
+| Inspect AI (`cascade()` with `decided_by`, `multi_scorer()`, caching, epochs) | Running calibration cases across many assessors | Optional runner; never a dependency |
+| Checklist judging (CheckEval, TICK) | The method behind checks | Method, not code |
+| Selective evaluation with guarantees (Trust or Escalate); anytime-valid judge auditing | Escalation thresholds; the sequential test of §3.6 | Inspiration; it needs larger calibration sets than nine cases |
+| SARIF, OpenTelemetry GenAI usage attributes, Agent Skills `metadata` | Export and telemetry | Findings export as SARIF; usage names follow the GenAI attributes. An in-toto predicate would need full digests, not the 12-character subject hash |
 | Trained routers (RouteLLM), FrugalGPT, AutoMix, Mixture-of-Agents | — | Not adopted: request-level Python services trained on chat or QA, or (MoA) a design that adds cost |
 
-**Forgoing the build entirely** would leave the two failures the audits found: a queue that treats
-all stale pairs alike, and reviews that are either universal or absent. The frontier offers parts,
-not the program.
+**Forgoing the build entirely** would leave the queue unable to say which level an item needs or how
+far any kind of assessor can be trusted, and every assessment on the most expensive tier.
 
 ## 6. Prove it before trusting it
 
-The claim "cheap assessors can carry routine judgement at a fraction of the cost without missing
-the fails that matter" is a DX Benchmark claim and needs one ([dx-benchmarks.md](./dx-benchmarks.md)).
-A proposal for its registration, to go through the
-[benchmark authoring skill](../../.agents/skills/author-benchmark/SKILL.md) before any run:
+### 6.1 First slice: test the core claim with what exists
+
+Before any new command, test whether checks let a cheap assessor triage `skill-quality`, the only
+rubric with calibration cases:
+
+1. **Meter.** `assessor.usage` and `assessor.effort` on calibration runs, with the pilot's field
+   names.
+2. **Checks on `skill-quality`.** Add `checks` to its criteria and expected check answers to its nine
+   cases; add cases until every check has an expected `abnormal` and an expected `normal`, with the
+   owner labelling the fails. Extend `assess calibrate` to score L1 (abnormal-recall, abstention).
+3. **Commit runs** at two efforts of one frontier model and at two cheaper models, with and without
+   checks. The result is readable from git and costs a few dozen briefs.
+4. **Systemic findings** for criteria failing more than half their population, which `no-obvious-gap`
+   already justifies, beginning with the adjudication of whether its fails come from the rubric or one
+   assessor.
+
+If step 3 shows cheap assessors can't reach L1 bars with checks, stop: levels collapse into efforts
+of one model and §3.3–3.7 aren't needed.
+
+### 6.2 The benchmark, before levels produce verdicts of record
+
+The claim "a tiered program finds the fails a frontier-only program finds, for less" is a DX
+Benchmark claim ([dx-benchmarks.md](./dx-benchmarks.md)). It should extend the four-arm registration
+already proposed in the [agentic assessment audit](../audits/agentic-assessments-2026-11-26.md)
+rather than start a new one, go through the
+[benchmark authoring skill](../../.agents/skills/author-benchmark/SKILL.md), and be catalogued in
+`.seikika/benchmarks/` with `layers: [maintainer]`.
 
 | Item | Proposal |
 |---|---|
-| Question | On Seikika's rubrics, does a tiered program (L1 checks on every subject, L2 on escalations, L3 on a hash-drawn audit sample) find the fails a frontier-only program finds, for less spend? |
-| Arms | (A) frontier-only at high effort, today's practice; (B) the tiered program; (C) a single cheap model on full criteria, no checks (tests whether checks matter); (D) the strongest rival, the vendor's own recommendation: the frontier assessor at low effort, re-run at high effort when `unsure` or a quote check fires (§B.3). Trained routers (§B.1) are not a fair rival: they are trained on chat preferences, not rubric verdicts |
-| Corpus | Calibration cases plus held-out subjects with adjudicated labels: two blinded frontier assessors from different families, disagreements resolved by the owner. Reuse `skill-quality`'s cases; add cases for one high-yield rubric (`scorecard-quality`) and one low-yield one (`testing-contract-quality`) |
-| Bars (pre-registered) | (B) recalls at least 90% of adjudicated fails that (A) recalls, per rubric; (B) costs at most 40% of (A) in metered tokens; the PPI interval from (B) covers (A)'s pass rate on every criterion; L1 escalates under 40% of subjects that adjudication passes |
+| Arms | (A) frontier only, high effort; (B) the tiered program; (C) the cheapest model on full criteria, no checks; (D) the vendor's recommendation: one frontier model at low effort, re-run at high on a failure signal; (E) a mid-tier model on full criteria, L2's proposed occupant; (F) a cross-family panel of small judges with an arbiter on disagreement; (G) deterministic checks only |
+| Corpus | Subjects from Seikika and from open-source forks at pinned commits where the rubrics apply (skills and scorecards in other repositories); held-out from calibration |
+| Gold | Owner-labelled for every fail case; two blinded assessors from different families for the rest, disagreements resolved by the owner. Not frontier-only gold, which would favour arm A |
+| Bars (pre-registered) | Severe-fail recall non-inferior to (A) within a pre-registered margin, with intervals clustered by subject; actionable precision; cost per completed item including the cost of writing checks and cases; a power check, reporting "inconclusive" when the corpus can't support the bar |
+| Controls | A target-miss control (an L1 that always answers `normal` must fail the recall bar) and a positive control (planted defects every arm should catch) |
 | Repetitions | At least three runs per arm, five where the cost hypothesis is registered (protocol 2) |
-| Losses published | Including if (C) matches (B), which would mean the checks don't earn their authoring cost, and if (D) matches (B), which would mean a second model isn't worth its place and levels should be efforts of one model |
+| Losses published | Including if (D) matches (B), which means levels should be efforts of one model, and if (G) matches (B), which means the judged part isn't paying for itself |
 
-Until it passes, cheap assessors produce condition reports and audits, never verdicts of record.
+### 6.3 Order after that
 
-### 6.1 Order of work
-
-1. **Meter.** `assessor.usage` on assessments and calibration runs, with its source.
-2. **Checks on two rubrics**, one low-yield and one high-yield (§2.3), with calibration cases that
-   expect check answers.
-3. **`assess plan`** with work types, reasons and deferrals, extending the reason-coded queue the
-   retrospective asked for. Release preflight becomes the plan's deep audit.
-4. **Sampled audits** replacing universal reviews of assessments, with hash-drawn samples and
-   switching state (`assess trust`).
-5. **The benchmark** (§6). Only after it, verdicts of record from levels below frontier.
-6. **Estimates** in campaigns once audit samples exist.
+| Step | Depends on |
+|---|---|
+| Context hash for drift (§3.1) | Nothing; deterministic |
+| Seeded second looks as `--sample` on the queue, as ordinary assessments | A decision amending D01M8XJEK8YFTC5R51AKQA6P33X and D01M92BWVM0DGQ2WAM3F7CZGK53 |
+| Levels and patrol in the runner | §6.2 passing for arm B |
+| The sequential test of §3.6 | Second-look history across several releases |
+| Consequence classes and independence by class | A rubric that needs them |
+| PPI estimates | Persisted L1 labels and much larger populations |
 
 ## 7. Open questions
 
 | Question | Current answer |
 |---|---|
-| Should condition reports be committed? | No: they are high-volume CI evidence. Only escalations, audit records and assessments of record persist, so git stays the memory of decisions, not of every look |
-| Does a level belong to the rubric or to each criterion? | The rubric, until a rubric shows one criterion needing a higher level than the rest; then split the rubric |
+| Should sampled second looks amend D01M8XJEK8YFTC5R51AKQA6P33X? | Proposed yes, at a fixed small count; needs a decision (Q22) |
+| Should the box plan spot audits, amending D01M92BWVM0DGQ2WAM3F7CZGK53? | Proposed yes for the sample draw only; running them stays in the runner (Q22) |
+| Should condition reports be committed? | No: they live in the runner's ledger. Revisit if PPI is ever needed |
+| Does a level belong to the rubric or to each criterion? | The rubric, until one criterion needs a higher level than the rest; then split the rubric |
 | Who sets consequence classes in a federated portal? | The package author proposes; the operator's owner approves, as with waivers |
-| Can the planner pick the model? | No. It names a level and lists qualified assessor ids by measured cost; the harness chooses (D79) |
-| Is the switching table right? | Unknown. It is Z1.4's shape; its counts and rates are to be tuned on audit history |
+| Can the planner pick the model? | No. It names a level; the runner chooses among qualified assessors (D79) |
+
+## 8. Independent review
+
+Two reviewers with no access to this document's drafting reviewed it on 2026-12-05: one for evidence
+and alternatives, one for fit with Seikika as built. Their findings and what was done:
+
+| Finding | Reviewer | Disposition |
+|---|---|---|
+| Replacing "universal reviews of assessments" ignored D01M8XJEK8YFTC5R51AKQA6P33X, which had already removed them on grounds of grain | Fit | Accepted. Cited; second looks recast as a sampled amendment with a cost argument (§3.3), pending a decision |
+| Planning spot audits in the box contradicts D01M92BWVM0DGQ2WAM3F7CZGK53's "not adopted"; refusing unqualified assessors contradicts advisory qualification | Fit | Accepted. Flagged as an amendment (Q22); qualification stays advisory (§3.2) |
+| The reason-coded queue, run manifest, verdict budgets and pilot usage metering already exist | Fit | Accepted. §2 inventories them; the proposal now extends `assess check --queue` and the pilot's ledger instead of adding `assess plan` and `assess trust` |
+| Z1.4 counts applied to single items are an acceptance level of zero, oscillate at qualified disagreement rates, and are inert at 1–60 subjects | Both | Accepted. Replaced by a fixed-count, pooled sequential test of miss rate (§3.6) |
+| Assessor ids are fragmented and effort isn't recorded | Fit | Accepted. Identity normalization and `assessor.effort` come first; trust pooled per (rubric, level) (§3.2) |
+| The hash seed can be ground by whoever makes the closing commit; calendar periods break determinism | Fit | Accepted. Described as honest-author unpredictability; periods by release tag; owner- or runner-supplied seeds where it matters (§3.6) |
+| The PPI illustration was arithmetically impossible, the worked example contradicted itself, and the stratified draw breaks the unweighted estimator; uncommitted L1 labels make it uncomputable | Both | Accepted. PPI deferred; the worked example corrected (§B.7) |
+| An all-normal patrol re-pinning a verdict lets L1 renew verdicts of record | Fit | Accepted. L1 never renews (§3.5) |
+| Patrol in CI conflicts with model-free CI; per-PR escalations would bring back the churn the batching decision removed | Fit | Accepted. Patrol runs in the trusted runner; escalations live in its ledger; the deep audit is in addition to the freshness gate |
+| The benchmark had frontier-only gold, a bar that can't fail, no controls, no power check, missing arms, and regressed from the audit's existing registration | Both | Accepted. §6.2 rewritten on the existing registration |
+| Vendor effort-ladder evidence is from coding tasks with test oracles; judging has a weak failure signal | Evidence | Accepted. Stated in §1 and §3.2 |
+| The 40× ratio holds against the mid-frontier model at ≤100k-token prompts; 80× against the largest; batch doesn't apply to harness sessions | Evidence | Accepted. Corrected (§3.9, §B.3) |
+| Audits are second opinions, not measurements; errors correlate across models; repository subjects don't wear | Evidence | Accepted. Measurement system analysis, cross-family second looks and owner gold (§3.7); context hash before scheduled patrol (§3.1) |
+| "Severity veto" overstates Action Priority | Evidence | Accepted. Labelled as this proposal's choice (§3.4) |
+| §2.3 listed `one-concern` as never failing, missed `skill-quality` and the largest `unsure` cluster, and didn't note that one assessor produced 38 of 48 `no-obvious-gap` fails | Fit | Accepted. Corrected |
+| RocketEval's correlation is at the level of model rankings, not per-item verdicts | Evidence | Accepted (§3.5, §B.2) |
+| Missed prior art: Langfuse sampled evaluator rules, Braintrust online scoring, anytime-valid judge auditing, risk-tiered review with sampled audits in industry | Evidence | Accepted. Added (§5, §B.8); the build verdict holds, as none runs a program over repository entities |
+| Agent Plugins 1.0.0 has no agents component | Fit | Accepted. Agent definitions are harness-specific files (§4) |
+| Over-built for about 134 entities: defer consequence classes, patrol, switching, budgets and PPI | Evidence | Accepted. §1 marks what is now and what is later; §6.1 is the smallest test |
+| No question in docs/questions.md | Fit | Accepted. Q22 added |
+
+Claims the evidence reviewer could not re-verify (arXiv and some vendor hosts were unreachable to it):
+the PoLL cost ratio, TICK's agreement figures, the mammography intervals and the NRC and FAA figures.
+They stay as the first research pass labelled them in the appendices.
 
 ## Appendix A. Research: how plants spend expert human time
 
@@ -546,7 +585,7 @@ Automated industries never spread expert time evenly. Five devices recur:
 1. **Tiers.** Cheap, frequent, shallow checks go to the least expensive qualified person or to a
    machine; rare, deep, broad reviews go to the most expensive people.
 2. **Effort follows risk.** Effort and independence scale with consequence × likelihood, and
-   severity has a veto.
+   severity dominates (this document reads it as a veto).
 3. **Feedback-driven sampling.** Good performance lowers the inspection rate; a failure raises it at
    once.
 4. **Exception-based attention with an explicit budget.** The system states how many interrupts a
@@ -612,7 +651,8 @@ guaranteed**; they are rare because they are expensive, and scheduled by risk, c
 - **FMEA.** RPN (severity × occurrence × detection) weights the factors equally and maps very
   different risks to one number. The 2019 AIAG–VDA handbook replaced it with **Action Priority**
   tables that weight severity first [V: secondary, A37–A38]. A multiplied score lets a good detection
-  rating hide a catastrophic severity: **severity needs a veto**.
+  rating hide a catastrophic severity. (Treating severity as a veto is this design's reading, not the
+  handbook's wording; its exact table cells were not verified.)
 - **Risk-based inspection (API RP 580/581).** Risk = probability × consequence of failure; probability
   includes a management-systems factor. Inspection doesn't reduce risk directly, it reduces
   uncertainty about damage, and **the next inspection is due when projected risk approaches the
@@ -676,9 +716,12 @@ level, and switch between plans [V, A8–A10]:
 |---|---|---|
 | Normal | Tightened | 2 of 5 or fewer consecutive lots rejected |
 | Tightened | Normal | 5 consecutive lots accepted |
-| Normal | Reduced | 10 consecutive lots accepted, steady production, authority approval (Z1.4-2008 uses a switching score with threshold 30 [U]) |
+| Normal | Reduced | Z1.4: 10 consecutive lots accepted, steady production, authority approval. ISO 2859-1 uses a switching score with threshold 30 instead [S]; a 2026 edition of ISO 2859-1 exists and was not read |
 | Reduced | Normal | One lot rejected, or irregular production |
 | Tightened | Discontinue | 5 lots not accepted while on tightened (ISO 2859-1) |
+
+Each "lot" here is judged against an acceptance quality level from a multi-unit sample whose size
+the tables set from lot size; the switching counts are counts of such lots, not of single items.
 
 **Skip-lot sampling** (ISO 2859-3, ANSI/ASQ S1) accepts a qualified supplier's lots uninspected with
 a set probability, with rules to qualify, shift frequency, interrupt and disqualify [V, A11].
@@ -753,7 +796,7 @@ their time designing the programme** (RCM, intervals, job plans, pruning), not e
 
 | # | Principle | Supported by | Reading for agent budgets |
 |---|---|---|---|
-| 1 | Effort follows consequence × likelihood, and severity has a veto | RBI; RCM; Action Priority; IIA 9.4; ISO 9001 §9.2.2 | High-consequence subjects always get the expensive level, however good the cheap signal looks |
+| 1 | Effort follows consequence × likelihood, and severity dominates | RBI; RCM; Action Priority; IIA 9.4; ISO 9001 §9.2.2 | High-consequence subjects always get the expensive level, however good the cheap signal looks |
 | 2 | Check more often than harm can develop | P-F (≤ P-F/2, tighter when severe); failure-finding intervals; RBI risk targets | Derive patrol cadence from how fast drift becomes harm |
 | 3 | Earned trust lowers sampling; failure tightens it fast | Z1.4 switching; skip-lot; AS 2315; Maintenance Rule | Sample stable, agreeing levels; snap back on any escape; suspend sources that stay bad |
 | 4 | The most expert tier designs the system and handles exceptions | NDT Level 3; ISO 18436 Cat III/IV; reliability engineers; alarm rationalization | Spend the frontier model on writing checks and cases and on adjudication |
@@ -830,15 +873,17 @@ over formatting and suggests a mid-tier judge [B17].
 twelve evaluator models by 0.45 with lower variance [B18]. TICK has the model write the checklist and
 raised exact agreement with people from 46.4% to 52.2% [B19]. RocketEval has a strong model write
 instance checklists and a 2B model grade them, reporting 0.965 correlation with people at over fifty
-times lower cost [B20]. **A strong model writes the rubric once; a cheap model applies it many
+times lower cost [B20]; that correlation is over rankings of models on a benchmark, not over
+per-item verdicts, so it says more about the method than about a cheap judge's per-subject
+accuracy. **A strong model writes the rubric once; a cheap model applies it many
 times.**
 
 ### B.3 Model tiers, prices and vendor guidance
 
 | Fact | Value | Source |
 |---|---|---|
-| Per-token price spread within one vendor's current family | The smallest model costs a fortieth of the largest frontier model per token (input and output) | [B21] |
-| Batch processing | 50% off every token, cached tokens included, results within 24 hours; stacks with caching | [B21] |
+| Per-token price spread within one vendor's current family | The smallest model costs a fortieth of the mid-frontier model and an eightieth of the largest per token, for prompts up to 100k tokens; above 100k the smallest model's price rises fivefold | [B21]; corrected after review |
+| Batch processing | 50% off every token, cached tokens included, results within 24 hours; stacks with caching. Not available to managed agent sessions, so not to harness-run levels | [B21] |
 | Cache reads | About a tenth of the input price or less; caches are per model | [B21, B22] |
 | Vendor guidance on pairing models | "Tune one model before you add a second"; build a pairing only if it beats the single model's whole cost–score curve | [B22] |
 | One model, low effort, failures re-run at high effort | About 97% at about $0.17 per task, against 95.3% at $0.29 with everything at high effort; it "needs a failure signal" | [B22], vendor-internal and labelled directional |
@@ -847,7 +892,9 @@ times.**
 | OpenAI and Google prices | Not verified; third-party figures disagree | [B26, B27] |
 
 The guidance also says to compare models on **cost per completed task** and on the hardest tenth of
-tasks, not on per-token price.
+tasks, not on per-token price. All of its figures come from coding benchmarks, where a failing test
+is the failure signal that triggers a re-run; judgement has no such oracle, so they transfer to
+assessment only as a direction.
 
 **Harness mechanisms.**
 
@@ -915,10 +962,13 @@ that "earlier scorers should not be prone to false positives" is the rule behind
 
 - **Prediction-powered inference** (Angelopoulos et al., *Science* 2023; PPI++; `ppi_py`, MIT)
   [B46, B47], as given in §3.11. A worked example: 400 skills, 40 audited. The cheap assessor passes
-  80% overall and 85% of the audited ones, where the audit passes 75%; the rectifier is 0.10, so the
-  estimate is 70%. If the two disagree on 6 of the 40, the interval is ±0.12 against ±0.13 from the
-  audits alone, a small gain; if they disagree on 2 of 40, ±0.08. **The cheap assessor's quality is
-  what buys precision.**
+  80% overall and 85% of the audited ones, where the audit passes 75%; the rectifier is 0.10, which
+  needs at least 4 disagreements among the 40, so the estimate is 70%. With 6 disagreements the
+  interval is about ±0.12, against ±0.13 from the audits alone: a small gain. Fewer disagreements
+  narrow it (a cheap assessor with a 5-point bias and 2 disagreements gives about ±0.08). **The cheap
+  assessor's quality is what buys precision.** The formula is asymptotic and assumes a uniform random
+  audit sample; a stratified draw needs inverse-probability weights. (Corrected after review: an
+  earlier version paired the 0.10 rectifier with 2 disagreements, which is impossible.)
 - **Confidence-driven inference** (Gligorić et al., NAACL 2025) uses the judge's confidence to choose
   which items get gold labels, cutting the labels needed by over 25% while staying no worse than
   labels alone [B48]. The hash-drawn sample of §3.6 could be stratified the same way, keeping the
@@ -938,6 +988,18 @@ that "earlier scorers should not be prone to false positives" is the rule behind
    which level.
 5. A budget ledger per criterion and scorecard: existing caps cover a run, not the cost of keeping a
    standard's evidence fresh.
+
+**Prior art found in review, and why it doesn't fill the gap.** These were seen by the reviewer as
+search excerpts only (arXiv and langfuse.com were unreachable), so they are leads to read, not
+verified claims:
+
+| Prior art | What it does | Gap |
+|---|---|---|
+| Langfuse evaluator rules (changelog, August 2026) | Filters, a sampling rate, a judge model, a cost estimate, deterministic sampling | Per trace, not per repository entity; a hosted server |
+| Braintrust online scoring | Sampled scoring with spend limits | SaaS; per log, not per entity |
+| Anytime-valid auditing of LLM judges (arXiv 2611.30742; "Who Drifted", 2606.15474; E-valuator, 2512.03109) | Sequential tests and confidence sequences for judge drift | Statistics, which §3.6 should adopt; no entity model |
+| Sample-size design for LLM plus human ratings (arXiv 2605.16354) | How many human labels a mixed design needs | Statistics for §6's power check |
+| Risk-tiered review with sampled human audit and suspension on incident (Meta RADAR, arXiv 2605.30208; posts by Vercel, Intercom, Rootly) | Industry programs close to this proposal's shape | Internal, not reusable tools |
 
 ## Sources
 
