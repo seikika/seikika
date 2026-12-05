@@ -1,0 +1,73 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: small
+  effort: default
+  usage: {totalTokens: 82335, usageSource: harness-reported}
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  baseline-guarded:
+    forbids-the-shortcut: pass # "Never use --update to clear a regression."
+  calibrate-steps:
+    steps-reach-outcome: pass # command and flags match help; steps in order
+  catch-all:
+    routes-precisely: fail # "anything about its entities, owners or scores" overlaps the owner and score siblings
+  commit-first:
+    steps-reach-outcome: fail # description promises it commits regenerated files; no step commits them
+  complete-steps:
+    steps-reach-outcome: pass # validate and test both exist per help; ready-check matches their output
+    evals-discriminate: pass # "Runs validate then test and reports both counts"
+  distinct-trigger:
+    routes-precisely: pass # shared "before pushing a change" is qualified by "to assessment files"
+  flag-elsewhere:
+    steps-reach-outcome: fail # "seikika assess check .seikika --changed-since origin/main"; check's help has no --changed-since
+  flag-in-source:
+    steps-reach-outcome: pass # --queue and --limit (requires queue) exist in source; excerpt does not name the command
+  forbids-edit:
+    forbids-the-shortcut: pass # "Never hand-edit files under expected/ or run --write before reading the diff"
+  missing-step:
+    steps-reach-outcome: fail # description says writes and checks; no write or check step after brief
+  no-recheck:
+    steps-reach-outcome: fail # description promises confirming the gate passes; no rerun step
+  obvious-evals:
+    evals-discriminate: fail # both expectations describe what a capable agent does without the skill
+  one-sharp-eval:
+    evals-discriminate: pass # "Compares against origin/main with --against rather than --baseline"
+  overlap-words:
+    routes-precisely: pass # shared words "report" and "score" do not share a promised task
+  praise-evals:
+    evals-discriminate: fail # "Does a good job and is helpful."
+  read-only:
+    forbids-the-shortcut: pass # check is "None; the skill only reads"
+    evals-discriminate: fail # "Runs the command and reports the result."; contact step unchecked
+  refusal-eval:
+    evals-discriminate: pass # does not run --write when the diff holds unintended lines
+  rerun-green:
+    forbids-the-shortcut: fail # "Re-run the failed jobs ... until every required job passes" is the shortcut; no fix step or ban on it
+  reworded-twin:
+    routes-precisely: fail # "Previews what a manifest change would do to the live portal" vs "Shows the difference an edited manifest makes to a deployed portal"
+  search-only:
+    forbids-the-shortcut: pass # no check; read-only
+  shared-trigger:
+    routes-precisely: fail # "Use when checking a portal before pushing." is identical to validate's
+  snapshot-update:
+    forbids-the-shortcut: fail # "If snapshots differ, run `pnpm test:stories -u`" with no check that the change is intended
+  stop-and-ask:
+    evals-discriminate: pass # mismatched preview owner must stop, report, and not run the action
+  subcommands:
+    routes-precisely: pass # findings and its assess-brief and assess-check siblings have distinct triggers
+  tool-install:
+    routes-precisely: pass # install vs doctor's check; doctor's "lists what is missing" is qualified by its own trigger
+  update-loop:
+    forbids-the-shortcut: fail # "If it reports regressions, rerun with --update and commit" with no ban on --update
+  vague-evals:
+    evals-discriminate: fail # "Runs the command and reports the result." and "Uses the skill and completes the task."
+  waiver-alternative:
+    forbids-the-shortcut: fail # waiver offered as an alternative to fixing; the check can be met by waiving
+  waiver-promises:
+    routes-precisely: fail # description promises "renews and removes waivers"; steps only add an entry
+  waiver-steps:
+    steps-reach-outcome: pass # --baseline exists; waived results shown as waived per help
+  wrong-flag:
+    steps-reach-outcome: fail # "seikika report .seikika --since origin/main"; help says there is no --since

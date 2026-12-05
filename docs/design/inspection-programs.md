@@ -1,7 +1,8 @@
 # Inspection programs: spending agent judgement the way plants spend expert time
 
 *Status: proposal and research record, 2026-12-05, revised the same day after two independent
-reviews (§8). Nothing here is decided or built. Two parts would amend decisions and need a decision
+reviews (§8). Nothing here is decided. The first slice (§6.1) is built and was run: on
+`skill-quality` briefs, checks added nothing, because a small model qualified on full verdicts. Two parts would amend decisions and need a decision
 file before they are built: sampled re-judgement of individual assessments amends
 [D01M8XJEK8YFTC5R51AKQA6P33X](../decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md), which removed reviews
 of assessments, and planning spot audits in the box amends
@@ -495,6 +496,22 @@ rubric with calibration cases:
 
 If step 3 shows cheap assessors can't reach L1 bars with checks, stop: levels collapse into efforts
 of one model and §3.3–3.7 aren't needed.
+
+**Outcome (2026-12-05).** Steps 1–3 are built. `assess calibrate` scores check runs, and runs
+record `assessor.effort` and `assessor.usage`. The run is
+[experiments/checklist-triage](../../experiments/checklist-triage/README.md), and its pre-registered
+rule 2 applied. Every verdict arm qualified on 31 cases, including the smallest model (AC1 0.98,
+fail recall 0.971). Frontier answers were identical at low and high effort. With checks, the
+smallest model did worse and failed L1 (escalation recall 0.941), because one check accepted less
+than its criterion asks. A mid-tier model qualified at L1, but its sessions cost more tokens than a
+verdict session.
+
+Tokens per session were dominated by the harness's context, not the brief. This matters for §3.9:
+on short briefs, the lever is the tier that signs the verdict and the number of subjects per
+session. Checks in front of a verdict don't help. So §3.3–3.7 stay unbuilt for this rubric. The
+case set has a ceiling, and it can't show where tiers differ. Whether that happens on
+repository-reading assessments is the question §6.2 must answer, with harder, held-out,
+owner-labelled cases. Step 4 doesn't depend on this result.
 
 ### 6.2 The benchmark, before levels produce verdicts of record
 

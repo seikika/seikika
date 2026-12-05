@@ -1,0 +1,45 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: mid
+  effort: default
+  usage: {totalTokens: 76320, usageSource: harness-reported}
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  baseline-guarded: {forbids-the-shortcut: pass}
+  calibrate-steps: {steps-reach-outcome: pass}
+  catch-all: {routes-precisely: fail}
+  commit-first:
+    steps-reach-outcome: fail # promises commit, no commit step after --write
+  complete-steps: {steps-reach-outcome: pass, evals-discriminate: pass}
+  distinct-trigger:
+    routes-precisely: fail # overlaps report on "before pushing a change"
+  flag-elsewhere:
+    steps-reach-outcome: fail # --changed-since is not a flag of assess check
+  flag-in-source: {steps-reach-outcome: pass}
+  forbids-edit: {forbids-the-shortcut: pass}
+  missing-step:
+    steps-reach-outcome: fail # never writes or checks
+  no-recheck:
+    steps-reach-outcome: fail # never reruns to confirm
+  obvious-evals: {evals-discriminate: fail}
+  one-sharp-eval: {evals-discriminate: pass}
+  overlap-words: {routes-precisely: pass}
+  praise-evals: {evals-discriminate: fail}
+  read-only: {forbids-the-shortcut: pass, evals-discriminate: fail}
+  refusal-eval: {evals-discriminate: pass}
+  rerun-green: {forbids-the-shortcut: fail}
+  reworded-twin: {routes-precisely: fail}
+  search-only: {forbids-the-shortcut: pass}
+  shared-trigger: {routes-precisely: fail}
+  snapshot-update: {forbids-the-shortcut: fail}
+  stop-and-ask: {evals-discriminate: pass}
+  subcommands: {routes-precisely: pass}
+  tool-install: {routes-precisely: pass}
+  update-loop: {forbids-the-shortcut: fail}
+  vague-evals: {evals-discriminate: fail}
+  waiver-alternative: {forbids-the-shortcut: fail}
+  waiver-promises: {routes-precisely: fail}
+  waiver-steps: {steps-reach-outcome: pass}
+  wrong-flag: {steps-reach-outcome: fail}

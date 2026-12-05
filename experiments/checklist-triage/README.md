@@ -2,8 +2,8 @@
 
 **Box or tool:** this is about the box. It tests `assess calibrate` scoring of check-answering (L1)
 assessors, as proposed in [inspection-programs.md](../../docs/design/inspection-programs.md) §6.1.
-**SDLC layer:** maintainer. **Status:** pre-registered. The bars and the decision rule below were
-committed before any run.
+**SDLC layer:** maintainer. **Status:** complete. The bars and the decision rule were written before the runs started, and
+committed in a1b0ac6 while they ran, before any answer was read.
 
 ## Question
 
@@ -79,4 +79,47 @@ the levels collapse into efforts of one model?
 
 ## Results
 
-Not yet run.
+Run on 2026-12-05. The pre-registration is in commit a1b0ac6. Each session made two
+tool calls: it read the brief and wrote its answers. One small-tier check session read the brief in
+two parts. Runs are in [runs/](./portal/calibration/skill-quality/runs).
+
+**Outcome: decision rule 2, "checks add nothing".** The small tier qualified on verdicts outright.
+With checks it did worse, and failed L1. The case set has a ceiling: no tier or effort fell below
+0.97 on any verdict measure.
+
+| Arm | Agreement (AC1) | Fail recall | Stability | Mean tokens | Qualified |
+|---|---|---|---|---|---|
+| F-high | 1.0 | 1.0 | 1.0 | 77,050 | yes |
+| F-low | 1.0 | 1.0 | 1.0 | 76,029 | yes |
+| M | 0.98 | 1.0 | 0.97 | 76,306 | yes |
+| S | 0.98 | 0.971 | 0.97 | 81,804 | yes |
+
+| Arm | Escalation recall | Pass escalation | Abstain | Stability | Mean tokens | Qualified |
+|---|---|---|---|---|---|---|
+| M-checks | 1.0 | 0.094 | 0.013 | 0.97 | 79,724 | yes |
+| S-checks | 0.941 | 0.188 | 0.033 | 0.939 | 88,424 | no (recall) |
+
+What the misses show:
+
+1. **A check can lose what its criterion asks.** In both runs, S-checks settled `obvious-evals`, which
+   the criterion fails. Its evals name `seikika validate`, so `specific-expectation` reads as
+   `normal`, yet any capable agent would run that command. Every verdict arm failed the case, apart
+   from one S run. The check is lossy: it accepts naming a command as specificity. Checks are only as
+   good as their coverage of the criterion, and writing them is the expensive part.
+2. **The checks are stricter than their criterion in two places.** Both checks arms escalated
+   `tool-install` (`promise-served` read as `abnormal`, although the body serves the promise) or
+   `distinct-trigger` (`cant-tell`). That is safe for triage, at the cost of pass escalation.
+3. **Effort made no difference.** Frontier at low and at high effort gave identical answers.
+
+**Cost.** The measure couldn't separate the arms. Each session cost 76k–88k tokens, but the brief is
+about 6k–7k of them (an estimate from its 23–27 KB size). The rest is the harness's own context,
+which every session pays whatever the model or effort. The checks brief is longer than the verdict
+brief, so an L1 session cost more tokens than an L2 session. Triage would add a session's overhead
+in front of every escalated verdict. On these numbers, the saving available is to put a cheaper tier
+on the verdict, or to batch more subjects into one session. Checks don't provide it.
+
+**Decision.** By rule 2, the next slice of the design is not worth building for `skill-quality`
+briefs: neither levels of check answerers nor triage. The result doesn't reach repository-reading
+assessments, where the cases are harder and the brief is the larger part of a session's tokens.
+Testing those needs the held-out, owner-labelled and harder corpus of
+[§6.2](../../docs/design/inspection-programs.md#62-the-benchmark-before-levels-produce-verdicts-of-record).

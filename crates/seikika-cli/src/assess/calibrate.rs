@@ -182,6 +182,42 @@ fn brief_markdown(b: &Value) -> String {
     s
 }
 
+/// One row per assessor: its runs, then each measure in `columns` (key, text when absent), then
+/// whether it qualified; then a note for each run it set aside.
+fn assessor_rows(
+    s: &mut String,
+    assessors: &serde_json::Map<String, Value>,
+    columns: &[(&str, &str)],
+) {
+    let mut notes = Vec::new();
+    for (id, m) in assessors {
+        let _ = write!(s, "| `{id}` | {} |", m["runs"]);
+        for (key, none) in columns {
+            let v = &m[*key];
+            let shown = if v.is_null() {
+                (*none).to_owned()
+            } else {
+                v.to_string()
+            };
+            let _ = write!(s, " {shown} |");
+        }
+        let _ = writeln!(
+            s,
+            " {} |",
+            if m["qualified"] == true { "yes" } else { "no" }
+        );
+        for why in m["setAside"].as_array().into_iter().flatten() {
+            notes.push(format!(
+                "- `{id}` set aside {}",
+                why.as_str().unwrap_or_default()
+            ));
+        }
+    }
+    if !notes.is_empty() {
+        let _ = write!(s, "\n{}\n", notes.join("\n"));
+    }
+}
+
 fn report_markdown(reports: &[Value]) -> String {
     let mut s = String::new();
     for rep in reports {
@@ -200,35 +236,13 @@ fn report_markdown(reports: &[Value]) -> String {
             s.push_str("No runs yet: `seikika assess calibrate --rubric NAME --brief`.\n");
         } else {
             s.push_str("| Assessor | Runs | Agreement | Fail recall | Stability | Mean tokens | Qualified |\n|---|---|---|---|---|---|---|\n");
-            let measure = |v: &Value, none: &str| {
-                if v.is_null() {
-                    none.to_owned()
-                } else {
-                    v.to_string()
-                }
-            };
-            let mut notes = Vec::new();
-            for (id, m) in &assessors {
-                let _ = writeln!(
-                    s,
-                    "| `{id}` | {} | {} | {} | {} | {} | {} |",
-                    m["runs"],
-                    measure(&m["agreement"], "none counted"),
-                    measure(&m["failRecall"], "none counted"),
-                    measure(&m["stability"], "one run"),
-                    measure(&m["meanTokens"], "unknown"),
-                    if m["qualified"] == true { "yes" } else { "no" }
-                );
-                for why in m["setAside"].as_array().into_iter().flatten() {
-                    notes.push(format!(
-                        "- `{id}` set aside {}",
-                        why.as_str().unwrap_or_default()
-                    ));
-                }
-            }
-            if !notes.is_empty() {
-                let _ = write!(s, "\n{}\n", notes.join("\n"));
-            }
+            let columns = [
+                ("agreement", "none counted"),
+                ("failRecall", "none counted"),
+                ("stability", "one run"),
+                ("meanTokens", "unknown"),
+            ];
+            assessor_rows(&mut s, &assessors, &columns);
         }
         let checkers = rep["checkAssessors"]
             .as_object()
@@ -244,36 +258,14 @@ fn report_markdown(reports: &[Value]) -> String {
                  |---|---|---|---|---|---|---|---|",
                 cb["escalationRecall"], cb["passEscalation"], cb["abstain"], bars["stability"]
             );
-            let measure = |v: &Value, none: &str| {
-                if v.is_null() {
-                    none.to_owned()
-                } else {
-                    v.to_string()
-                }
-            };
-            let mut notes = Vec::new();
-            for (id, m) in &checkers {
-                let _ = writeln!(
-                    s,
-                    "| `{id}` | {} | {} | {} | {} | {} | {} | {} |",
-                    m["runs"],
-                    measure(&m["escalationRecall"], "none counted"),
-                    measure(&m["passEscalation"], "none counted"),
-                    measure(&m["abstain"], "none counted"),
-                    measure(&m["stability"], "one run"),
-                    measure(&m["meanTokens"], "unknown"),
-                    if m["qualified"] == true { "yes" } else { "no" }
-                );
-                for why in m["setAside"].as_array().into_iter().flatten() {
-                    notes.push(format!(
-                        "- `{id}` set aside {}",
-                        why.as_str().unwrap_or_default()
-                    ));
-                }
-            }
-            if !notes.is_empty() {
-                let _ = write!(s, "\n{}\n", notes.join("\n"));
-            }
+            let columns = [
+                ("escalationRecall", "none counted"),
+                ("passEscalation", "none counted"),
+                ("abstain", "none counted"),
+                ("stability", "one run"),
+                ("meanTokens", "unknown"),
+            ];
+            assessor_rows(&mut s, &checkers, &columns);
         }
         for p in rep["problems"].as_array().into_iter().flatten() {
             let _ = writeln!(s, "\n✗ {}", p.as_str().unwrap_or_default());
