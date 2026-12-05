@@ -46,7 +46,29 @@ export async function checkPortalFederation(browser, origin) {
         ? { status, headers: { etag } }
         : { status, headers: { etag }, json: body });
     });
-    await page.goto(origin);
+    async function refresh(nextStatus, expectedEtag) {
+      status = nextStatus;
+      const received = page.waitForResponse((response) => reportUrl(response.url()) && response.status() === nextStatus);
+      await page.clock.runFor(10_000);
+      const response = await received;
+      assert.equal(await response.request().headerValue("if-none-match"), expectedEtag);
+    }
+
+    await page.goto(new URL("#catalog/Workflow", origin).href);
+    const search = page.locator('#kind-list input[type="search"]');
+    await search.fill("ci");
+    await page.waitForURL((url) => url.hash === "#catalog/Workflow?q=ci");
+    await search.evaluate((element) => { element.dataset.beforeRefresh = "true"; });
+    etag = '"catalog"';
+    body = structuredClone(fresh);
+    body.snapshot = "2.fixture";
+    body.children[0].report.kinds.Workflow.description = "Updated workflow catalog description";
+    await refresh(200, '"initial"');
+    await page.getByText("Updated workflow catalog description", { exact: true }).waitFor();
+    assert.equal(await search.getAttribute("data-before-refresh"), "true");
+    assert(await search.evaluate((element) => document.activeElement === element));
+    assert.equal(await search.inputValue(), "ci");
+
     await page.getByRole("link", { name: "GitHub Actions", exact: true }).click();
     await page.getByText("Observed 1 workflow across 1 of 2 repositories in scope.").waitFor();
     assert.equal(await page.getByRole("link", { name: "Fixture workflow audit" }).getAttribute("href"),
@@ -64,22 +86,15 @@ export async function checkPortalFederation(browser, origin) {
     await page.getByRole("button", { name: /Explore (catalog|federation)/ }).first().click();
     const explorer = page.getByRole("dialog");
     await explorer.waitFor();
-    async function refresh(nextStatus, expectedEtag) {
-      status = nextStatus;
-      const received = page.waitForResponse((response) => reportUrl(response.url()) && response.status() === nextStatus);
-      await page.clock.runFor(10_000);
-      const response = await received;
-      assert.equal(await response.request().headerValue("if-none-match"), expectedEtag);
-    }
-    await refresh(304, '"initial"');
+    await refresh(304, '"catalog"');
     assert(await explorer.isVisible());
-    await refresh(503, '"initial"');
+    await refresh(503, '"catalog"');
     await page.getByText("Report refresh temporarily unavailable. Showing the last public snapshot.").waitFor();
     assert(await explorer.isVisible());
 
     etag = '"changed"';
-    body = { ...fresh, snapshot: "2.fixture", catalog: { ...fresh.catalog, Repository: repositories.slice(0, 1) } };
-    await refresh(200, '"initial"');
+    body = { ...fresh, snapshot: "3.fixture", catalog: { ...fresh.catalog, Repository: repositories.slice(0, 1) } };
+    await refresh(200, '"catalog"');
     await page.getByText("Observed 1 workflow across 1 of 1 repositories in scope.").waitFor();
     assert(await explorer.isVisible());
     await page.keyboard.press("Escape");
@@ -90,6 +105,33 @@ export async function checkPortalFederation(browser, origin) {
     await detail.waitFor({ state: "detached" });
   } finally {
     await page.close();
+  }
+
+  // A link shared with repository grouping can arrive before all its sources.
+  const grouped = await browser.newPage();
+  try {
+    await grouped.clock.install();
+    let incoming = fresh;
+    await grouped.route((url) => url.pathname === "/v1/views/home", (route) => route.fulfill({ json: incoming }));
+    await grouped.goto(new URL("#catalog/Workflow?group=repository", origin).href);
+    await grouped.getByRole("button", { name: "Cards", pressed: true }).waitFor();
+    const docsWorkflow = "workflow:example/docs/.github/workflows/docs.yml";
+    const newSource = structuredClone(fresh.children[0]);
+    newSource.key = "docs";
+    newSource.title = "Docs";
+    newSource.report.catalog.Workflow = [docsWorkflow];
+    newSource.report.entities = {
+      [docsWorkflow]: { fields: { repository: "example/docs", path: ".github/workflows/docs.yml", audited: true, findings: [] } },
+    };
+    incoming = { ...fresh, snapshot: "2.fixture", children: [...fresh.children, newSource] };
+    await grouped.clock.runFor(10_000);
+    await grouped.getByRole("button", { name: "Grid", pressed: true }).waitFor();
+    await grouped.getByRole("button", { name: "Stop grouping by Source" }).waitFor();
+    await grouped.getByRole("button", { name: "Cards" }).click();
+    await grouped.clock.runFor(10_000);
+    await grouped.getByRole("button", { name: "Cards", pressed: true }).waitFor();
+  } finally {
+    await grouped.close();
   }
 
   // A signed-in failure clears the private view. Its retry needs the body, even if unchanged.

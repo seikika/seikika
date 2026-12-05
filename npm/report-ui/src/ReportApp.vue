@@ -378,6 +378,8 @@ function syncHash(navigating = true) {
   const current = currentRoute();
   const canonical = canonicalDetailHash(data.value, current);
   if (canonical !== current) replaceRoute(canonical);
+  // An in-place search may have already replaced the URL without navigating.
+  if (!navigating && lastHash !== undefined && lastHash === hash.value) lastHash = canonical;
   hash.value = canonical;
 }
 function go(path: string) {
