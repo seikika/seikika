@@ -1,7 +1,7 @@
 ---
 name: assess-calibrate
 description: >-
-  Answers a rubric's calibration cases and scores each assessor (agreement, fail recall, stability) to show whether its verdicts on that rubric can be trusted. Use when an assessment is flagged as by an unqualified assessor, when a new model, harness version or skill version starts assessing, after a rubric's criteria are revised, and before adding cases or bars to a rubric's calibration.
+  Answers a rubric's calibration cases and scores each assessor (agreement, fail recall, stability) to show whether its verdicts on that rubric can be trusted. Use when an assessment is flagged as by an unqualified assessor, when a new model, harness version or skill version starts assessing, to requalify assessors on a calibrated rubric's new hash, and when adding cases or bars to a rubric's calibration. For which assessments a rubric edit makes due, use assess-impact; for whether one assessment is current, assess-check.
 ---
 
 # seikika assess calibrate
@@ -22,6 +22,25 @@ description: >-
 seikika assess calibrate .seikika --rubric skill-quality --brief
 seikika assess calibrate .seikika --rubric skill-quality
 seikika assess calibrate .seikika -o json
+```
+
+**Adding calibration to a rubric.** Give the rubric a `calibration` entry naming a portal
+directory of cases, and optionally its bars:
+
+```yaml
+calibration: {cases: calibration/crate-design, minAgreement: 0.6, minFailRecall: 0.7, minStability: 0.85}
+```
+
+Each case file in that directory has a `description` and optional `facts`, which the brief shows,
+and `expected`, a verdict per criterion, which it never shows. At least one case must expect
+`fail`. Fix every expected verdict before any assessor answers, then run `seikika validate` and
+`seikika assess calibrate` (without `--brief`) to check that the set has no problems. The
+[assessments guide](https://seikika.com/operators/assessments/) has a worked example.
+
+```yaml
+description: A crate whose public API is one function taking eleven arguments.
+facts: {publicItems: 1, longestSignature: 11}
+expected: {small-contract: fail}
 ```
 
 An assessor's id is `name/model@version#config`. It qualifies on a rubric when its runs on the

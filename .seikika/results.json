@@ -1800,11 +1800,6 @@
           "6997dad5"
         ]
       },
-      "skill:plugins/seikika-operator/skills/report": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
       "skill:plugins/seikika-operator/skills/report-ux": {
         "has-evals": [
           "6997dad5"
@@ -1877,11 +1872,6 @@
         ],
         "states-boundaries": [
           "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/validate": {
-        "has-evals": [
-          "6997dad5"
         ]
       },
       "skill:plugins/seikika-operator/skills/vendor": {
@@ -9757,10 +9747,7 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/report": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/report-ux": {
         "failing": {
@@ -9856,10 +9843,7 @@
         "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/validate": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/vendor": {
         "failing": {

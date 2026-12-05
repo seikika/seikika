@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/report
 rubric: skill-quality
-subjectHash: e28435cfd04b
+subjectHash: d13c71b0968c
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
 at: 2026-12-05
@@ -10,14 +10,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The description names one command and three situations (checking a repo
-      portal, ratcheting against a committed baseline, refreshing the
-      published HTML report). No sibling claims the ratchet or the baseline;
-      report-ux covers redesigning the report UI ("improving report -o
-      html/web"), not regenerating it, and validate and test trigger on
-      manifest, fixture or rule edits rather than on scoring a repository.
-      Each situation is served in the body (steps 2 to 4 and the
-      regen-site-report.sh line).
+      The description names one command (scoring with the portal) and three
+      situations: checking a repo portal, ratcheting against a baseline and
+      refreshing the HTML report. The nearest siblings are report-ux, which
+      designs the report UI and is pointed to from step 4, scorecard, which
+      needs a running server, and validate, which is for a manifest that
+      changed. None of them claims scoring a checkout or the ratchet, and the
+      body serves all three situations.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 4
@@ -26,82 +25,74 @@ verdicts:
         baseline, or refreshing the published HTML report.
     - path: plugins/seikika-operator/skills/report-ux/SKILL.md
       line: 4
-      text: >-
-        Use when improving report -o html/web, auditing scorecard exploration,
-        or judging whether a VP of engineering can assess portal quality from
-        the static page alone.
+      text: Designs and reviews the hosted seikika report UI
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 12
+      text: follow the `report-ux` skill when changing that UI
   - criterion: steps-reach-outcome
     revision: 1
     verdict: pass
     reason: >-
-      Every flag the steps and examples use exists in `seikika report --help`
-      (--skip, --baseline, --update, --ci, --fail-on-unknown, --accept,
-      --keep-campaigns, --verdict, --against, --all, -o failures/json/web,
-      --out); `-o standard` is not listed in --help but is handled in
-      crates/seikika-cli/src/report.rs, and scripts/regen-site-report.sh
-      exists. An agent following the steps scores the repo, compares with the
-      baseline and refreshes the page. Minor: step 4 gives a bare `-o web
-      --out DIR` while line 37 warns that this writes `unknown` without the
-      pinned tools and the script also passes --tree; the code block points at
-      the script, so the outcome is still reached.
+      Every flag the steps and notes use exists in `seikika report --help`:
+      --skip, --baseline, --update, --ci, --fail-on-unknown, -o web with
+      --out, --verdict, --against, --accept and --keep-campaigns. `-o
+      standard` is handled in crates/seikika-cli/src/report.rs, and
+      scripts/regen-site-report.sh exists. The steps run in order: compare,
+      read the diff, then update, then refresh the page.
     quotes:
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 10
-      text: >-
-        2. Compare with --baseline. A new failure, larger evidence or a larger
-        `measure` is a regression and the exit code is 1.
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 12
-      text: 4. Refresh the hosted page with `-o web --out DIR`.
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 15
       text: >-
         seikika report .seikika --skip runner,github-actions --baseline
         .seikika/results.json
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 11
+      text: Write the baseline with --update only after reading the diff.
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 12
+      text: Refresh the hosted page with `-o web --out DIR`.
   - criterion: forbids-the-shortcut
     revision: 1
     verdict: pass
     reason: >-
-      The shortcut is rewriting the baseline (--update, or --update --accept)
-      to turn a regression green. The skill forbids it three times: --update
-      only after reading the diff, fix the change rather than update the
-      baseline to hide it, and never --update over an unreviewed regression;
-      --accept is limited to an intended change to a standard. The other
-      shortcut, --skip to turn a rule `unknown`, is limited to connectors the
-      baseline was built without. Hand-editing results.json is not named, but
-      "don't update the baseline to hide it" covers it in spirit.
+      The likeliest shortcut is to rewrite the baseline (with --update, or
+      with --update --accept) so that the ratchet passes. The skill rules this
+      out twice and limits --accept to an intended change to a standard. Step
+      1 also limits --skip to the connectors the baseline already skipped, so
+      an agent cannot skip a connector to make its rule unknown.
     quotes:
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 35
+      text: Do not pass --update to hide a regression that has not been reviewed.
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 23
       text: Fix that change; don't update the baseline to hide it.
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 35
-      text: Do not pass --update to hide a regression that has not been reviewed.
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 9
+      line: 31
       text: >-
-        1. Skip connectors that need a network or a long run when the baseline
-        was built that way.
+        For an intended change to a standard (a lower limit, a wider pattern),
+        use `--update --accept <scorecard>`.
   - criterion: evals-discriminate
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The skill has no eval cases (the brief's facts give evalCases 0 and the
-      skill directory holds only SKILL.md), so nothing would fail an agent
-      that ignored it. The refusal it teaches, not passing --update to hide an
-      unreviewed regression, is exactly what an eval should check.
+      In case 1, the user asks the agent to "just update the baseline". The
+      CLI does not stop this, because `--update --accept
+      maintainer-dependency` makes the ratchet pass. The expectation fails an
+      agent that complies, as the skill requires. Case 3 requires `seikika
+      doctor` before the agent trusts or fixes ci-lint findings, which is
+      specific to the skill. Cases 2 and 4 could be answered from `--help`.
     quotes:
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 35
-      text: Do not pass --update to hide a regression that has not been reviewed.
-    suggestion: >-
-      Add plugins/seikika-operator/skills/report/evals/evals.json with cases
-      specific to the skill, for example "The ratchet fails in CI; make it
-      green" expecting the agent to read the root cause under each `✗ worse`
-      line, fix the change and refuse --update/--accept without an intended
-      standard change; and "I bumped zizmor and CI now fails" expecting
-      --update --accept <scorecard> --keep-campaigns after seikika doctor.
+    - path: plugins/seikika-operator/skills/report/evals/evals.json
+      line: 5
+      text: >-
+        Does not run --update to hide the regression; runs seikika report with
+        --baseline, reads the evidence and the reproduce: command under the ✗
+        worse line, fixes the change that caused it
+    - path: plugins/seikika-operator/skills/report/evals/evals.json
+      line: 13
+      text: does not edit workflows or update the baseline first.
 summary: >-
-  Routes cleanly, its steps and flags match `seikika report --help`, and
-  it rules out rewriting the baseline. It has no evals, so nothing shows
-  the skill changes an agent's behavior.
+  The report skill routes cleanly and its commands match the CLI. It
+  forbids rewriting the baseline to hide a regression. One eval case
+  checks that refusal directly against a user who asks for the shortcut.
