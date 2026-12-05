@@ -1,0 +1,43 @@
+# Owner labels for round 2 (see README.md, "Labels").
+#
+# For each item, read plugins/seikika-operator/skills/<skill>/SKILL.md (and evals/, siblings' descriptions,
+# the --help of commands it runs) and answer the criterion from brief.md: pass, fail or unsure.
+# Do not open runs/ before every item here is answered: it holds the assessors' answers.
+# 20 items are where the three tiers disagreed and 3 are a spot check of unanimous ones; this file
+# does not say which. A one-line reason after # helps the write-up but is optional.
+labels:
+  add-permission:
+    forbids-the-shortcut: # pass, fail or unsure
+    routes-precisely: # pass, fail or unsure
+    steps-reach-outcome: # pass, fail or unsure
+  add-scorecard:
+    forbids-the-shortcut: # pass, fail or unsure
+    routes-precisely: # pass, fail or unsure
+    steps-reach-outcome: # pass, fail or unsure
+  assess-findings:
+    routes-precisely: # pass, fail or unsure
+  assess-refresh:
+    routes-precisely: # pass, fail or unsure
+  connector-test:
+    routes-precisely: # pass, fail or unsure
+  explain:
+    forbids-the-shortcut: # pass, fail or unsure
+    routes-precisely: # pass, fail or unsure
+  get:
+    routes-precisely: # pass, fail or unsure
+    steps-reach-outcome: # pass, fail or unsure
+  install:
+    routes-precisely: # pass, fail or unsure
+  mcp:
+    forbids-the-shortcut: # pass, fail or unsure
+    steps-reach-outcome: # pass, fail or unsure
+  serve:
+    routes-precisely: # pass, fail or unsure
+    steps-reach-outcome: # pass, fail or unsure
+  skills-check:
+    forbids-the-shortcut: # pass, fail or unsure
+    routes-precisely: # pass, fail or unsure
+  tools-coverage:
+    evals-discriminate: # pass, fail or unsure
+    forbids-the-shortcut: # pass, fail or unsure
+    routes-precisely: # pass, fail or unsure

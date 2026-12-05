@@ -3,7 +3,13 @@ assessor:
   name: subagent
   model: mid
   effort: default
-  usage: {totalTokens: 79793, usageSource: harness-reported}
+  usage:
+    inputTokens: 79746
+    cachedInputTokens: 139061
+    outputTokens: 3453
+    totalTokens: 222260
+    turns: 3
+    usageSource: harness-reported
 checksHash: 68ace674bd2de4a5b5eca3a45d2d033e211fbba0e4602f0b2fce6fb4cccd84a6
 at: 2026-12-05
 checks:

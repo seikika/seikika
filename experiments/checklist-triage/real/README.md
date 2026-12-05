@@ -2,8 +2,8 @@
 
 **Box or tool:** this is about the box: which assessor, at which batch size, should sign
 `skill-quality` verdicts ([inspection-programs.md](../../../docs/design/inspection-programs.md) §3.9,
-§6.1). **SDLC layer:** maintainer. **Status:** pre-registered. The arms, the bars and the decision
-rule were committed before any session started.
+§6.1). **SDLC layer:** maintainer. **Status:** run; waiting for owner labels. The arms, the bars and the
+decision rule were committed in cbba174, before any session started.
 
 Round 1 ([../README.md](../README.md)) hit a ceiling on short-fact cases. Every tier qualified, and
 harness context was about 90% of every session's tokens. This round asks two questions.
@@ -77,4 +77,48 @@ and `seikika assess calibrate` scores every arm.
 
 ## Results
 
-Not yet run.
+**Status: cost measured; accuracy waits for the owner's labels** ([labels.yaml](./labels.yaml)).
+The 19 sessions ran on 2026-12-05. Their transcripts were checked: no session opened a forbidden
+path or wrote outside its answer file. Two small-tier sessions each made one stray call to a
+messaging tool, which the harness denied. The runs are in [runs/](./runs). Don't open them before
+labelling.
+
+### Batching cost (bar met)
+
+The pre-registered measure was "the tokens the harness reports per session". That turned out to be
+each session's final context size, so the table also gives the total processed, summed from the
+transcripts. The bar holds on both: S5 costs 0.25× S1 per subject on the first measure and 0.39× on
+the second.
+
+| Arm | Sessions | Final context / subject | All tokens / subject | Uncached + output / subject | Output / subject |
+|---|---|---|---|---|---|
+| S1 | 5 | 80,318 | 511,152 | 85,346 | 5,459 |
+| S5 | 4 | 20,307 | 201,909 | 23,667 | 3,445 |
+| S20 | 1 | 6,190 | 51,919 | 7,397 | 1,217 |
+| M5 | 4 | 16,095 | 95,364 | 16,524 | 626 |
+| F5 | 4 | 15,488 | 86,145 | 15,949 | 470 |
+| F20 | 1 | 5,193 | 48,969 | 5,618 | 427 |
+
+"All tokens" counts cache reads, which are priced at a fraction of input. "Uncached + output" is
+input plus cache writes plus output. Every session first writes a base context of about 70k tokens
+that has nothing to do with the subjects. Batching 20 cuts the uncached cost per subject by about
+11× for the small tier.
+
+The small tier isn't cheaper in tokens. It took about twice the turns of the frontier tier at batch
+5, and wrote about seven times its output at batch 5 and three times at batch 20. Any saving comes from its per-token price.
+
+### Agreement between arms (before labels)
+
+| Pair | Same verdict |
+|---|---|
+| M5 – F5 | 72 / 80 |
+| S5 – M5 | 68 / 80 |
+| S5 – F5 | 60 / 80 |
+| F20 – F5 (batching, frontier) | 71 / 80 |
+| S20 – S5 (batching, small) | 65 / 80 |
+| S1 – S5 (five subjects) | 13 / 20 |
+
+Fail verdicts out of 80: S5 32, S20 23, M5 21, F20 18, F5 13. The tiers disagree on 20 of the 80
+verdicts, and 10 of those are `routes-precisely`. No arm ran twice in the same configuration, so the
+S1 – S5 row (65% on five subjects) is the only hint of the small tier's own run-to-run noise. Whether
+more fails means more found or more false alarms is what the labels decide.

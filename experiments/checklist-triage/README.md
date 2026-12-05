@@ -89,15 +89,15 @@ With checks it did worse, and failed L1. The case set has a ceiling: no tier or 
 
 | Arm | Agreement (AC1) | Fail recall | Stability | Mean tokens | Qualified |
 |---|---|---|---|---|---|
-| F-high | 1.0 | 1.0 | 1.0 | 77,050 | yes |
-| F-low | 1.0 | 1.0 | 1.0 | 76,029 | yes |
-| M | 0.98 | 1.0 | 0.97 | 76,306 | yes |
-| S | 0.98 | 0.971 | 0.97 | 81,804 | yes |
+| F-high | 1.0 | 1.0 | 1.0 | 216,766 | yes |
+| F-low | 1.0 | 1.0 | 1.0 | 214,723 | yes |
+| M | 0.98 | 1.0 | 0.97 | 215,284 | yes |
+| S | 0.98 | 0.971 | 0.97 | 226,515 | yes |
 
 | Arm | Escalation recall | Pass escalation | Abstain | Stability | Mean tokens | Qualified |
 |---|---|---|---|---|---|---|
-| M-checks | 1.0 | 0.094 | 0.013 | 0.97 | 79,724 | yes |
-| S-checks | 0.941 | 0.188 | 0.033 | 0.939 | 88,424 | no (recall) |
+| M-checks | 1.0 | 0.094 | 0.013 | 0.97 | 182,352 | yes |
+| S-checks | 0.941 | 0.188 | 0.033 | 0.939 | 283,520 | no (recall) |
 
 What the misses show:
 
@@ -111,12 +111,20 @@ What the misses show:
    `distinct-trigger` (`cant-tell`). That is safe for triage, at the cost of pass escalation.
 3. **Effort made no difference.** Frontier at low and at high effort gave identical answers.
 
-**Cost.** The measure couldn't separate the arms. Each session cost 76k–88k tokens, but the brief is
-about 6k–7k of them (an estimate from its 23–27 KB size). The rest is the harness's own context,
-which every session pays whatever the model or effort. The checks brief is longer than the verdict
-brief, so an L1 session cost more tokens than an L2 session. Triage would add a session's overhead
-in front of every escalated verdict. On these numbers, the saving available is to put a cheaper tier
-on the verdict, or to batch more subjects into one session. Checks don't provide it.
+**Cost.** The measure couldn't separate the arms. Each session processed 182k–284k tokens in all:
+76k–88k written to the prompt cache, 63k–227k read back from it on later turns, and 1k–12k output.
+The brief is about 6k–7k of them (an estimate from its 23–27 KB size). Almost all the rest is the
+harness's own context, which every session pays whatever the model or effort. The checks brief is
+longer than the verdict brief, and the small model wrote far more when answering checks, so an L1
+session cost about as much as an L2 session (mid: 182k against 215k; small: 284k against 227k). Triage would add a session's overhead in front of every
+escalated verdict. On these numbers, the saving available is to put a cheaper tier on the verdict,
+or to batch more subjects into one session. Checks don't provide it.
+
+*Correction, later on 2026-12-05.* This section first reported 76k–88k tokens per session. That
+figure was the harness's per-session number, which turned out to be the final context size, not the
+tokens processed. The run files and the tables above now carry totals summed from each session's
+transcript: input and cache writes as `inputTokens`, cache reads as `cachedInputTokens`. The
+conclusion is unchanged.
 
 **Decision.** By rule 2, the next slice of the design is not worth building for `skill-quality`
 briefs: neither levels of check answerers nor triage. The result doesn't reach repository-reading

@@ -3,7 +3,13 @@ assessor:
   name: subagent
   model: frontier
   effort: high
-  usage: {totalTokens: 77067, usageSource: harness-reported}
+  usage:
+    inputTokens: 77020
+    cachedInputTokens: 137241
+    outputTokens: 2538
+    totalTokens: 216799
+    turns: 3
+    usageSource: harness-reported
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 at: 2026-12-05
 answers:

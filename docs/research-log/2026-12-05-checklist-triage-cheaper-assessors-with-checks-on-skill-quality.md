@@ -13,8 +13,9 @@ date: 2026-12-05
   recall ≥ 0.971), the small tier included. With checks, the small tier failed L1 (escalation recall
   0.941): a check accepted naming a command as specificity, which the criterion doesn't. Frontier
   answers were identical at low and high effort.
-- Tokens couldn't separate the arms. 76k–88k per session, of which the brief is about 6k–7k
-  (estimated from its size), the rest the harness's context. Usage is `harness-reported`.
+- Tokens couldn't separate the arms. Sessions processed 182k–284k tokens each, mostly cache
+  reads of a base context of about 70k; the brief is about 6k–7k of it (estimated from its size).
+  Usage is summed from the transcripts (first reported as the final context, 76k–88k; corrected).
 - Limitations: self-authored cases and labels, short-fact briefs rather than repository reads, one
   vendor family, a ceiling on every verdict measure. Not reproduced elsewhere.
 - Code verified: `cargo fmt --check` and `cargo clippy --all-targets -D warnings` pass for the
