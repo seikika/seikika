@@ -72,6 +72,34 @@
       "usage": "seikika assess brief [OPTIONS] <ENTITY>"
     },
     {
+      "name": "assess calibrate",
+      "about": "Whether an assessor can be trusted on a rubric: with --brief, the rubric's calibration cases without their expected verdicts; otherwise each assessor's runs scored for agreement (Gwet's AC1), fail recall and stability against the rubric's bars",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "brief",
+          "long": "brief",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess calibrate [OPTIONS] [PORTAL]"
+    },
+    {
       "name": "assess check",
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,

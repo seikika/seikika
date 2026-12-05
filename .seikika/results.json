@@ -4058,16 +4058,6 @@
       }
     },
     "operator-cli": {
-      "command:assess-findings": {
-        "exercised": [
-          "a3ea22c0"
-        ]
-      },
-      "command:assess-impact": {
-        "exercised": [
-          "f680ad00"
-        ]
-      },
       "command:connector-records": {
         "exercised": [
           "9160eedd"
@@ -7749,6 +7739,9 @@
       "doc:docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8269,6 +8262,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-brief/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-calibrate/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-check/SKILL.md": {
@@ -9512,6 +9508,9 @@
           "has-evals": 1
         },
         "level": "silver"
+      },
+      "skill:plugins/seikika-operator/skills/assess-calibrate": {
+        "level": "gold"
       },
       "skill:plugins/seikika-operator/skills/assess-check": {
         "failing": {
@@ -13526,6 +13525,9 @@
       "rule:seikika/meta-assessment/cites-for-findings": {
         "level": "gold"
       },
+      "rule:seikika/meta-assessment/qualified-assessor": {
+        "level": "gold"
+      },
       "rule:seikika/meta-assessment/quotes-hold": {
         "level": "gold"
       },
@@ -14451,20 +14453,17 @@
       "command:assess-brief": {
         "level": "silver"
       },
+      "command:assess-calibrate": {
+        "level": "silver"
+      },
       "command:assess-check": {
         "level": "silver"
       },
       "command:assess-findings": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:assess-impact": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:assess-refresh": {
         "level": "silver"
@@ -14847,6 +14846,9 @@
         "level": "bronze"
       },
       "command:assess-brief": {
+        "level": "skipped"
+      },
+      "command:assess-calibrate": {
         "level": "skipped"
       },
       "command:assess-check": {

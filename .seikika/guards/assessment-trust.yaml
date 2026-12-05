@@ -121,3 +121,39 @@ records:
     basis: measured
     check: .seikika/tests/standards.test.yaml
     scope: [packages/meta-scoring/fragments/findings.yaml]
+  - id: calibration-scores-runs
+    name: calibration::score
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      An assessor qualifies on a rubric only when its runs on the current
+      rubric version meet the agreement (AC1), fail-recall and stability bars;
+      runs on another version or with a case unanswered are set aside.
+    basis: measured
+    check: crates/seikika-connect/src/calibration.rs
+    scope: [crates/seikika-connect/src/calibration.rs]
+  - id: calibration-end-to-end
+    name: assess calibrate
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      The calibration brief withholds expected verdicts, `assess calibrate`
+      qualifies a careful assessor and not a generous one, and `assess check`
+      names each assessment's assessor id and whether it is qualified.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess/calibrate.rs
+    - crates/seikika-cli/src/assess.rs
+    - crates/seikika-connector-workspace/src/main.rs
+  - id: qualified-assessor-scored
+    name: qualified-assessor
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      meta-assessment fails an assessment by an assessor its rubric's
+      calibration did not qualify at silver, and passes one under a rubric
+      without calibration.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/assessments.yaml]

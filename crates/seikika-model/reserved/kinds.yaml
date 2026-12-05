@@ -692,6 +692,16 @@ kinds:
         items: string
         description: Other declared authors of the assessment's verdicts.
       assessorKind: {type: string, description: agent or person.}
+      assessorId:
+        type: string
+        description: >-
+          Who made it, as calibration identifies an assessor: name, then /model,
+          @version and #config when recorded.
+      assessorQualified:
+        type: boolean
+        description: >-
+          The assessor met the rubric's calibration bars on its current version;
+          null when the rubric has no calibration.
       at: {type: string, description: When it was assessed.}
       verdict:
         type: string
@@ -761,8 +771,11 @@ kinds:
         record.dueCriteria : [], 'assessorName': has(record.assessor) &&
         has(record.assessor.name) ? record.assessor.name : null, 'assessorKind':
         has(record.assessor) && has(record.assessor.kind) ? record.assessor.kind
-        : null, 'contributors': has(record.contributors) ? record.contributors :
-        [], 'at': has(record.at) ? string(record.at) : null, 'verdict':
+        : null, 'assessorId': has(record.assessorId) ? record.assessorId : null,
+        'assessorQualified': has(record.assessorQualified) ?
+        record.assessorQualified : null, 'contributors':
+        has(record.contributors) ? record.contributors : [], 'at':
+        has(record.at) ? string(record.at) : null, 'verdict':
         has(record.verdict) ? record.verdict : null, 'failing':
         has(record.failing) ? record.failing : [], 'unsure': has(record.unsure)
         ? record.unsure : [], 'reasons': has(record.verdicts) ?

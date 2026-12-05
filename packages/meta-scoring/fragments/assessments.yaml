@@ -7,8 +7,9 @@ scorecards:
     kind: Assessment
     description: >-
       What every assessment must contain to be worth reading: a named
-      assessor, suggestions for findings, quotes that hold and citations that
-      resolve in the repository (D80).
+      assessor, suggestions for findings, quotes that hold, an assessor the
+      rubric's calibration qualifies, and citations that resolve in the
+      repository (D80).
     rationale: >-
       Agents act on assessments and review cards read them, so a malformed one
       misleads twice: a finding without a suggestion can't be acted on, and a
@@ -65,6 +66,21 @@ scorecards:
         A quote is the one part of a verdict a reader can check mechanically;
         one that isn't where it says misstates the evidence, which is worse than
         citing none (D01M92BWVDKYNJ0Z8V319RV4E96).
+    - name: qualified-assessor
+      level: silver
+      check: "!has(entity.assessorQualified) || entity.assessorQualified != false"
+      evidence: >-
+        [entity.assessorId + ' has not met the calibration bars of ' +
+        entity.rubric]
+      fix: >-
+        Run `seikika assess calibrate --rubric <rubric> --brief`, answer the
+        cases as the assessor that made this assessment, commit the run, and
+        reassess with an assessor that qualifies if this one doesn't.
+      rationale: >-
+        A rubric with calibration cases says how far to trust an assessor on it;
+        a verdict from one that misses the known fails is a guess with a
+        citation (D01M92BWVM0DGQ2WAM3F7CZGK53). Rubrics without calibration
+        trust every assessor equally, so this passes.
     - name: cites-for-findings
       level: silver
       check: >-

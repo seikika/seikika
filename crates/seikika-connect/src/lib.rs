@@ -11,6 +11,7 @@
 //! [connector protocol]: https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json
 
 pub mod assessment;
+pub mod calibration;
 pub mod conformance;
 pub mod files;
 pub mod finding;

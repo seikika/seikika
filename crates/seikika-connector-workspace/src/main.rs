@@ -937,12 +937,36 @@ impl Workspace {
                 }
             })
             .transpose()?;
+        // Which assessors each calibrated rubric qualifies, from its cases and runs.
+        let portal_dir = self.assessment_manifest.as_ref().map(|p| {
+            let p = self.root.join(p);
+            if p.is_dir() {
+                p
+            } else {
+                p.parent().map(Path::to_path_buf).unwrap_or(p)
+            }
+        });
+        let parse = |t: &str| serde_norway::from_str::<Value>(t).map_err(|e| e.to_string());
+        let qualified: BTreeMap<String, BTreeSet<String>> = manifest
+            .iter()
+            .zip(&portal_dir)
+            .flat_map(|(m, dir)| {
+                m.rubrics.iter().filter_map(|r| {
+                    let ids = seikika_connect::calibration::qualified(dir, r, &parse)?;
+                    Some((r.name.clone(), ids))
+                })
+            })
+            .collect();
         let mut records = std::collections::BTreeMap::<String, Value>::new();
         let mut findings = std::collections::BTreeMap::<String, Value>::new();
         for rel in paths.iter().filter(|p| Self::matches(&self.assessments, p)) {
             match self.assessment(rel, manifest.as_ref(), out) {
-                Ok((id, data, raised)) => {
+                Ok((id, mut data, raised)) => {
                     findings.extend(raised);
+                    if let Some(ids) = data["rubric"].as_str().and_then(|r| qualified.get(r)) {
+                        let who = data["assessorId"].as_str().unwrap_or_default();
+                        data["assessorQualified"] = json!(ids.contains(who));
+                    }
                     if let Some(previous) = records.get_mut(&id) {
                         out.log("warn", &format!("{rel}: duplicate {id}"));
                         previous["rubricCurrent"] = json!(false);

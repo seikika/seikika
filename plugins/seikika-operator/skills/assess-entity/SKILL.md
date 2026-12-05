@@ -29,7 +29,10 @@ and the portal stores your judgement as data that scorecards read.
    - Say `unsure` rather than guess. An `unsure` with a good reason is more useful than a wrong
      `pass`.
 4. **Write the assessment** to the path the brief names (under the portal's `assessments/`), keeping
-   `subjectHash` exactly as given. Put your harness in `assessor.name` and today's date in `at`.
+   `subjectHash` exactly as given. Put your harness in `assessor.name`, and your `model`, harness
+   `version` and `config` (skill or prompt version) when you know them, the same way every time:
+   together they are the assessor id a rubric's calibration qualifies (`assess-calibrate`). Put
+   today's date in `at`.
 5. **Check it:** `seikika assess check <dir>` validates every file against
    `crates/seikika-model/schema/assessment.schema.json` and the rubric, and lists entities as fresh, stale or missing.
 6. **Portals without a repository:** push instead of committing, with

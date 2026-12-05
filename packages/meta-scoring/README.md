@@ -46,8 +46,9 @@ rubric once against `rubric-quality`, the rubric for rubrics, which judges itsel
 whether each criterion needs judgement at all, whether two assessors would agree, whether the
 criteria cover the subject's known risks, whether a criterion that always passes is earned, and
 whether the rubric judges the coarsest subject and goes stale only when what it reads changes.
-Assessments are not reviewed: `meta-assessment` checks their form, and the rubric that guided them
-is what gets judged. Use `seikika assess brief <id> --portal .seikika` to prepare each review.
+Assessments are not reviewed: `meta-assessment` checks their form, that their quotes hold and,
+under a rubric with calibration cases, that their assessor qualified on them
+(`qualified-assessor`, `seikika assess calibrate`); the rubric that guided them is what gets judged. Use `seikika assess brief <id> --portal .seikika` to prepare each review.
 
 The root question, whether the portal has good meta-standards, is one assessment:
 

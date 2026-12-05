@@ -111,6 +111,55 @@ seikika assess findings PATH_TO_PORTAL --changed-since origin/main
 
 It exits with 1 if a finding closed because a verdict was changed to `pass` with the same `at` and `subjectHash`, or because an assessment was deleted while its subject remains. If you accept a finding for now, waive it on the `meta-finding` scorecard: set `entity` to the finding id, name the rule it fails, and give a decision, a reason and an `expires` day. The finding is scored again after that day.
 
+## Check whether an assessor can be trusted
+
+An assessment names its assessor: the harness `name`, its `model`, `version` and `config`. Seikika joins them into an assessor id, `name/model@version#config`, so a new model or harness version counts as a new assessor. To find out whether an assessor's verdicts on a rubric can be trusted, give the rubric calibration cases whose verdicts you already know:
+
+```yaml
+rubrics:
+  - name: thing-review
+    kind: Thing
+    criteria:
+      - {name: useful, question: Is it useful?, revision: 1}
+    calibration: {cases: calibration/thing-review}
+```
+
+Each file in `calibration/thing-review/` is one case: a `description` and optional `facts`, which the assessor sees, and `expected`, the verdict per criterion, which it doesn't. At least one case must expect `fail`:
+
+```yaml
+description: A thing nobody has opened in years.
+expected: {useful: fail}
+```
+
+The assessor prints the brief, answers every case without opening the case files, and saves its answers as a run in `calibration/thing-review/runs/`. The brief ends with a template that includes the current `rubricHash`:
+
+```sh
+seikika assess calibrate PATH_TO_PORTAL --rubric thing-review --brief
+```
+
+Score every assessor that has runs:
+
+```sh
+seikika assess calibrate PATH_TO_PORTAL
+```
+
+```text
+| Assessor | Runs | Agreement | Fail recall | Stability | Qualified |
+|---|---|---|---|---|---|
+| `careful` | 2 | 1.0 | 1.0 | 1.0 | yes |
+| `generous` | 1 | 0.385 | 0.0 | one run | no |
+```
+
+| Measure | What it counts | Default bar |
+| --- | --- | --- |
+| Agreement | Gwet's AC1 between the assessor's verdicts and the expected ones. Unlike Cohen's kappa, it stays meaningful when most expected verdicts are `pass` | `minAgreement: 0.6` |
+| Fail recall | The share of expected fails the assessor also failed | `minFailRecall: 0.7` |
+| Stability | How often two runs by the same assessor agree, measured once it has two runs | `minStability: 0.85` |
+
+An assessor qualifies when its runs meet every bar. Only runs on the current `rubricHash` count, so when a rubric changes what a criterion asks, each assessor must answer the cases again. The command exits with 1 if the cases themselves are broken, for example when no case expects a fail.
+
+Qualification is advisory. `seikika assess check` names an assessment by an unqualified assessor without failing it, and the `meta-assessment` scorecard stops that assessment at bronze. The case files sit in the same repository the assessor reads, so calibration shows that an honest assessor can do the job; it can't stop one that opens the expected verdicts. To hold the cases back, keep them outside the checkout and point `cases` at their directory.
+
 ## Adapt the writing recipe
 
 Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects; `requireRubricHash` makes an unversioned legacy review stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.

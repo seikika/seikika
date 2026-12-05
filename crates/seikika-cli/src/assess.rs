@@ -4,11 +4,13 @@
 //! from the portal's `assessments/` directory through a connector, or pushed to a server
 //! (`submit`).
 
+mod calibrate;
 mod findings;
 mod impact;
 mod queue;
 mod run;
 
+pub use calibrate::{Calibrate, calibrate};
 pub use findings::{Findings, findings};
 pub use impact::{Impact, impact};
 
@@ -400,6 +402,7 @@ fn local_assessments(
 
 fn check_report(
     options: &Check,
+    root: &Path,
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     files: &LocalAssessments,
@@ -413,6 +416,8 @@ fn check_report(
             continue;
         }
         let rubric_hash = assess::rubric_hash(r);
+        let parse = |t: &str| serde_norway::from_str::<Value>(t).map_err(|e| e.to_string());
+        let qualified = seikika_connect::calibration::qualified(root, r, &parse);
         let mut rows = Vec::new();
         for (id, entity) in &d.entities {
             if entity.kind != r.kind || !assess::applies(r, &entity.fields) || !scope.includes(id) {
@@ -420,7 +425,14 @@ fn check_report(
             }
             scope.matched.insert(id);
             let file = files.by_key.get(&(r.name.clone(), id.clone()));
-            let row = status(&entity.fields, r, file.map(|f| &f.doc), id);
+            let mut row = status(&entity.fields, r, file.map(|f| &f.doc), id);
+            if let Some(doc) = file.map(|f| &f.doc) {
+                let who = seikika_connect::calibration::assessor_id(&doc["assessor"]);
+                if let Some(ids) = &qualified {
+                    row["qualified"] = json!(ids.contains(&who));
+                }
+                row["assessorId"] = json!(who);
+            }
             stale |= row["state"] == "stale";
             if options.queue {
                 work.extend(queue::pending(r, entity, file, row, &rubric_hash, &scope));
@@ -501,7 +513,7 @@ pub fn check(mut options: Check) -> ExitCode {
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
     let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
-    let (report, code) = match check_report(options, &m, &d, &files) {
+    let (report, code) = match check_report(options, &root, &m, &d, &files) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
     };
@@ -569,9 +581,17 @@ fn check_markdown(report: &Value) -> String {
                     ))
                 })
                 .collect();
+            let unqualified = if r["qualified"] == false {
+                format!(
+                    " · assessor `{}` not qualified (seikika assess calibrate)",
+                    r["assessorId"].as_str().unwrap_or("")
+                )
+            } else {
+                String::new()
+            };
             let _ = writeln!(
                 s,
-                "- {} `{}` {}{}",
+                "- {} `{}` {}{}{unqualified}",
                 r["state"].as_str().unwrap_or(""),
                 r["entity"].as_str().unwrap_or(""),
                 r["verdict"].as_str().unwrap_or(""),

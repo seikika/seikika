@@ -394,6 +394,10 @@ enum AssessWhat {
     /// id), who owns each and whether it awaits a fresh pass; with --changed-since, how each
     /// finding closed since the base, failing when one closed without a fresh pass.
     Findings(assess::Findings),
+    /// Whether an assessor can be trusted on a rubric: with --brief, the rubric's calibration
+    /// cases without their expected verdicts; otherwise each assessor's runs scored for agreement
+    /// (Gwet's AC1), fail recall and stability against the rubric's bars.
+    Calibrate(assess::Calibrate),
     /// Re-pin an existing assessment to the entity's current version after you re-read the
     /// sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds
     /// you to `contributors`. Edit the verdicts instead when one no longer holds.
@@ -1330,6 +1334,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
         AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Impact(options) => assess::impact(&options),
         AssessWhat::Findings(options) => assess::findings(&options),
+        AssessWhat::Calibrate(options) => assess::calibrate(&options),
         AssessWhat::Refresh {
             entity,
             by,

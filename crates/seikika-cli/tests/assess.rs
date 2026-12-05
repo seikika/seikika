@@ -1482,6 +1482,8 @@ fn a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Runs `seikika assess impact <dir> --changed-since main` in a git repository whose branch
+/// revised a criterion, so the base is read from the merge base.
 #[test]
 fn impact_reads_the_base_from_the_merge_base() {
     let revisioned = MANIFEST.replace(
@@ -1540,8 +1542,9 @@ fn impact_reads_the_base_from_the_merge_base() {
     std::fs::remove_dir_all(repo).unwrap();
 }
 
-/// Findings keep their id across a re-assessment, carry `since` through the brief, and close only
-/// by a fresh pass: a verdict flipped in place, or a deleted assessment, fails `--changed-since`.
+/// Runs `seikika assess findings <dir> --changed-since main`: findings keep their id across a
+/// re-assessment, carry `since` through the brief, and close only by a fresh pass; a verdict
+/// flipped in place, or a deleted assessment, exits 1.
 #[test]
 fn a_finding_closes_only_by_a_fresh_pass() {
     let repo = portal_with("findings-git", MANIFEST);
@@ -1609,4 +1612,77 @@ fn a_finding_closes_only_by_a_fresh_pass() {
     assert_eq!(passed["closed"][0]["how"], "passed");
     assert_eq!(passed["open"], serde_json::json!([]));
     std::fs::remove_dir_all(repo).unwrap();
+}
+
+/// Runs `seikika assess calibrate <dir> --rubric thing-review --brief`, then scores the runs: the
+/// brief withholds the expected verdicts, scoring qualifies the assessor whose
+/// runs find the fails and agree with each other, and `assess check` marks an assessment by an
+/// assessor the cases didn't qualify.
+#[test]
+fn an_assessor_qualifies_on_the_calibration_cases() {
+    let calibrated = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}\n    calibration: {cases: calibration/thing-review}",
+    );
+    let dir = portal_with("calibrate", &calibrated);
+    let cases = dir.join("calibration/thing-review");
+    std::fs::create_dir_all(cases.join("runs")).unwrap();
+    std::fs::write(
+        cases.join("handy.yaml"),
+        "description: A thing people reach for daily.\nexpected: {useful: pass}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        cases.join("dusty.yaml"),
+        "description: A thing nobody has opened in years.\nexpected: {useful: fail}\n",
+    )
+    .unwrap();
+    let p = dir.to_str().unwrap();
+    let brief = stdout(&seikika(&[
+        "assess",
+        "calibrate",
+        p,
+        "--rubric",
+        "thing-review",
+        "--brief",
+        "-o",
+        "json",
+    ]));
+    let b: Value = serde_json::from_str(&brief).unwrap();
+    assert!(!brief.contains("expected"), "{brief}");
+    let hash = b["rubricHash"].as_str().unwrap().to_owned();
+    let run = |name: &str, dusty: &str| {
+        format!(
+            "assessor: {{kind: agent, name: {name}}}\nrubricHash: \"{hash}\"\nat: \"2026-12-05\"\nanswers:\n  handy: {{useful: pass}}\n  dusty: {{useful: {dusty}}}\n"
+        )
+    };
+    std::fs::write(cases.join("runs/careful-1.yaml"), run("careful", "fail")).unwrap();
+    std::fs::write(cases.join("runs/careful-2.yaml"), run("careful", "fail")).unwrap();
+    std::fs::write(cases.join("runs/generous-1.yaml"), run("generous", "pass")).unwrap();
+    let report: Value =
+        serde_json::from_str(&stdout(&seikika(&["assess", "calibrate", p, "-o", "json"]))).unwrap();
+    let assessors = &report[0]["assessors"];
+    assert_eq!(assessors["careful"]["qualified"], true, "{report}");
+    assert_eq!(assessors["generous"]["qualified"], false);
+    assert_eq!(assessors["generous"]["failRecall"], 0.0);
+
+    // An assessment by the unqualified assessor is marked so.
+    std::fs::write(
+        dir.join("assessments/thing-review/thing/a.yaml"),
+        ASSESSMENT.replace("name: test", "name: generous"),
+    )
+    .unwrap();
+    let check: Value = serde_json::from_str(&stdout(&seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "-o",
+        "json",
+    ])))
+    .unwrap();
+    let row = &check["rubrics"]["thing-review"][0];
+    assert_eq!(row["assessorId"], "generous");
+    assert_eq!(row["qualified"], false);
+    std::fs::remove_dir_all(dir).unwrap();
 }

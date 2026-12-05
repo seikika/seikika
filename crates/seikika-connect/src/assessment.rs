@@ -614,6 +614,7 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
                 ""
             });
     }
+    data["assessorId"] = json!(crate::calibration::assessor_id(&doc["assessor"]));
     if let Some(p) = path {
         data["path"] = json!(p);
     }

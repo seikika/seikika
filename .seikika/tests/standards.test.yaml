@@ -1111,6 +1111,15 @@ assert:
       == 'fail' && score('meta-finding',
       'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['current-question']
       == 'pass'
+  - name: an assessor the rubric's calibration did not qualify stops at bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').rules['qualified-assessor']
+      == 'fail' && score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').level ==
+      'bronze' && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['qualified-assessor']
+      == 'pass'
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',

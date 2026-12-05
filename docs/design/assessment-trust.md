@@ -1,8 +1,8 @@
 # Assessment trust: guarded decisions, checkable verdicts, findings that close
 
 *Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0), quotes
-(D01M92BWVDKYNJ0Z8V319RV4E96), revisions (D01M92BWVFY8EDK7BBMXPY80K1G) and findings
-(D01M92BWVJ8GY2QDM4CWQ0H5RMR); the rest is being built on a long-running branch, and §8 records what is built. This document is about the box: how Seikika
+(D01M92BWVDKYNJ0Z8V319RV4E96), revisions (D01M92BWVFY8EDK7BBMXPY80K1G), findings
+(D01M92BWVJ8GY2QDM4CWQ0H5RMR) and calibration (D01M92BWVM0DGQ2WAM3F7CZGK53); the rest is being built on a long-running branch, and §8 records what is built. This document is about the box: how Seikika
 remembers agents' judgements, decides when they still hold, and reports what they found. The
 judging itself stays with the developer's own agent (D79). It is a maintainer SDLC design first,
 proven on Seikika for Seikika, and its record shapes are the ones operators get. It adopts parts of
@@ -192,6 +192,61 @@ Assessments gain `finding.open`, the ids of the findings each raised.
 A closed finding leaves the catalog, so a campaign over findings would count only the open ones and
 show no progress until the last closed.
 
+## 6. Assessors are identified and calibrated
+
+Seikika calls no model (D79), so it cannot test an assessor itself. It can score the answers an
+assessor commits to cases whose verdicts are known (D01M92BWVM0DGQ2WAM3F7CZGK53).
+
+### 6.1 Identity
+
+An assessment's `assessor` names its harness (`name`), `model`, harness `version` and `config` (a
+skill or prompt version, or a digest of the configuration). Its **assessor id** joins them:
+`name/model@version#config`, leaving out what isn't given. The reserved Assessment kind carries
+`assessorId`, and calibration qualifies ids, so a new model or harness version is a new assessor
+that has to qualify again.
+
+### 6.2 Calibration
+
+A rubric's `calibration` names a directory of **cases** and the bars an assessor must meet:
+
+```yaml
+rubrics:
+  - name: skill-quality
+    calibration: {cases: calibration/skill-quality, minAgreement: 0.6, minFailRecall: 0.7, minStability: 0.85}
+```
+
+| File | Holds |
+|---|---|
+| `<cases>/<case>.yaml` | `description` and `facts`, what the brief shows; `expected`, the verdict per criterion. At least one case expects a fail |
+| `<cases>/runs/<run>.yaml` | `assessor`, the `rubricHash` it answered, `at`, and `answers`: a verdict, or `{verdict, reason}`, per case and criterion |
+
+`seikika assess calibrate PORTAL --rubric R --brief` shows the cases without `expected`, with the
+rubric hash and a run template. Without `--brief`, it scores every assessor id that has runs:
+
+| Measure | Of | Default bar |
+|---|---|---|
+| Agreement | Gwet's AC1 between the assessor's verdicts and the expected ones, over pass, fail and unsure | 0.6 |
+| Fail recall | Expected fails the assessor also failed | 0.7 |
+| Stability | Pairs of its runs that agree on a case and criterion, when it has two or more | 0.85 |
+
+AC1, not Cohen's kappa: when pass dominates, as it does in most rubrics, kappa falls towards zero
+even for an assessor that agrees on almost every case. An assessor is **qualified** when its runs on
+the current rubric hash meet every bar. A run on another hash, or that leaves a case unanswered, is
+listed as set aside. The hash ignores examples and calibration, and under revisions (§4) it ignores
+rewording, so only a change to what the verdicts answer asks the assessors to qualify again.
+`assess calibrate` exits 1 when the set itself is broken: no cases, two cases with one name, an
+unknown criterion or verdict, a case that expects nothing, no case that expects a fail, or a run without `assessor.name`.
+
+**Qualification is advisory.** Assessments under a calibrated rubric carry `assessorQualified`;
+`assess check` names an unqualified assessor without failing, and `meta-assessment`'s
+`qualified-assessor` fails it at silver. Under a rubric without calibration the field is null and
+the rule passes.
+
+**The holdout is a convention.** The brief withholds the expected verdicts, but the case files sit
+in the checkout the assessor reads. Qualification shows an honest assessor can do the job; it does
+not stop a dishonest one. A portal that needs a real holdout keeps its cases outside the checkout
+and passes their directory as `cases`.
+
 ## 7. What the clean-room design changed
 
 | Its proposal | Here | Why |
@@ -209,6 +264,13 @@ show no progress until the last closed.
 | States *acknowledged* and *disputed* (§3.6) | Not adopted | An open finding with an owner is acknowledged by the owner's next change; disputes are new assessments by another assessor |
 | Ownership findings for unowned entities, remedy owners (§3.6) | Not adopted | Every entity resolves an owner, falling back to its kind's or the portal's |
 | Sync to a tracker, OSCAL export (§3.6) | Not adopted | `assess findings -o json` is the export |
+| Assessor identity of harness, model and config (§3.5) | Adopted, as `assessorId` | |
+| Qualification on a holdout by chance-corrected agreement, fail recall and test–retest stability (§3.5) | Adopted as `calibration` and `assess calibrate`, with AC1 for nominal verdicts | Seikika scores committed runs; it runs no assessor |
+| A holdout private from rubric authors (§3.5) | Not enforced | Cases sit in the checkout; the brief withholds expected verdicts, and a portal can keep its cases elsewhere |
+| Human-adjudicated labels, bars relative to human–human agreement (§3.5) | Not adopted | The rubric's author commits the expected verdicts; a fixed bar works before there are two labellers |
+| Unqualified assessors are advisory (§3.5) | Adopted | `assessorQualified`, `qualified-assessor` at silver |
+| Re-qualification when the rubric, harness or model changes (§3.5) | Adopted | A new id or rubric hash has no counted runs |
+| Rotation, spot audits, canary re-runs, cost per case (§3.5) | Not adopted | They need a scheduler that runs assessors; a portal's own CI can |
 
 ## 8. What is built
 
@@ -219,6 +281,7 @@ show no progress until the last closed.
 | Quotes (§3) | `quote_problems` in `crates/seikika-connect/src/assessment.rs`; `assess check`, `assess refresh`; `requireQuotes`; `quotes-hold` | its tests; `crates/seikika-cli/tests/assess.rs` |
 | Revisions (§4) | `revisioned`, `due_criteria`, `canonical` in `crates/seikika-connect/src/assessment.rs`; `assess impact` (`crates/seikika-cli/src/assess/impact.rs`); `rubric.revision`, `rubric.replaces`; route `rubric-wording` | their tests; `crates/seikika-cli/tests/assess.rs` |
 | Findings (§5) | `crates/seikika-connect/src/finding.rs`; `finding` records of `seikika-assessments`; `assess findings` (`crates/seikika-cli/src/assess/findings.rs`); `since` carried by `assess brief`; `Finding` and `meta-finding` in `packages/meta-scoring/fragments/findings.yaml`; route `assessment-findings` | their tests; `crates/seikika-cli/tests/assess.rs`; `packages/meta-scoring/tests`; `.seikika/tests/standards.test.yaml` |
+| Calibration (§6) | `crates/seikika-connect/src/calibration.rs`; `assessorId`, `assessorQualified` on Assessment; `assess calibrate` (`crates/seikika-cli/src/assess/calibrate.rs`); `qualified-assessor` in `packages/meta-scoring/fragments/assessments.yaml` | its tests; `crates/seikika-cli/tests/assess.rs`; `.seikika/tests/standards.test.yaml` |
 
 ## Sources
 
