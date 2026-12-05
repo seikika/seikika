@@ -33,7 +33,7 @@
     "astro": "7.4.14",
     "axe-core": "4.14.1",
     "playwright": "1.65.2",
-    "storybook": "10.6.9",
+    "storybook": "11.0.0",
     "typescript": "5.9.3",
     "vite": "8.4.1",
     "vue": "^3.5.0",
