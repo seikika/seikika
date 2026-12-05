@@ -676,7 +676,14 @@ kinds:
         type: boolean
         description: >-
           The connector validated the assessment against the current rubric and
-          matched its hash.
+          found no criterion due.
+      dueCriteria:
+        type: list
+        items: string
+        description: >-
+          Criteria to answer again under the current rubric: all of them when an
+          unrevisioned rubric changed; added, revised or unquoted ones when its
+          criteria carry revisions.
       assessorName:
         type: string
         description: The agent harness or person (assessor.name).
@@ -750,7 +757,8 @@ kinds:
         record.subjectHash, 'rubricHash': has(record.rubricHash) ?
         record.rubricHash : null, 'rubricValid': !has(record.rubricValid) ||
         record.rubricValid, 'rubricCurrent': has(record.rubricCurrent) &&
-        record.rubricCurrent, 'assessorName': has(record.assessor) &&
+        record.rubricCurrent, 'dueCriteria': has(record.dueCriteria) ?
+        record.dueCriteria : [], 'assessorName': has(record.assessor) &&
         has(record.assessor.name) ? record.assessor.name : null, 'assessorKind':
         has(record.assessor) && has(record.assessor.kind) ? record.assessor.kind
         : null, 'contributors': has(record.contributors) ? record.contributors :

@@ -41,3 +41,39 @@ records:
     basis: measured
     check: .seikika/tests/standards.test.yaml
     scope: [packages/meta-scoring/fragments/assessments.yaml]
+  - id: revisions-decide-what-is-due
+    name: due_criteria
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      In a rubric whose criteria carry revisions, rewording or renaming a
+      criterion keeps its verdicts and pins; only an added criterion or a
+      higher revision makes one due.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: revisions-end-to-end
+    name: assess impact
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      `assess check` keeps a reworded or renamed criterion's assessment fresh,
+      `assess impact` classes each edit and refuses a lower revision, and
+      `validate` refuses a rubric with revisions on some criteria only.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess.rs
+    - crates/seikika-cli/src/assess/impact.rs
+    - crates/seikika-model/src/validate.rs
+  - id: rewordings-keep-meaning
+    name: reworded-keeps-meaning
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      A criterion reworded at the same revision still asks what its recorded
+      verdicts answered.
+    basis: judged
+    route: rubric-wording
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/standards, packages/meta-scoring/fragments]

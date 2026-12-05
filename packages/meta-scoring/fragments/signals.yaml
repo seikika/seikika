@@ -78,6 +78,7 @@ kindExtensions:
           (inbound.reviewsPortal[0].subjectHash == entity.hash &&
           inbound.reviewsPortal[0].rubricValid &&
           (!has(inbound.reviewsPortal[0].rubricHash) ||
+          inbound.reviewsPortal[0].rubricCurrent ||
           (has(entity.meta.reviewRubricHash) &&
           inbound.reviewsPortal[0].rubricHash == entity.meta.reviewRubricHash)) ?
           'fresh' : 'stale')
@@ -119,6 +120,7 @@ kindExtensions:
           (inbound.reviewsScorecard[0].subjectHash == entity.hash &&
           inbound.reviewsScorecard[0].rubricValid &&
           (!has(inbound.reviewsScorecard[0].rubricHash) ||
+          inbound.reviewsScorecard[0].rubricCurrent ||
           (has(entity.meta.reviewRubricHash) &&
           inbound.reviewsScorecard[0].rubricHash == entity.meta.reviewRubricHash))
           ? 'fresh' : 'stale')
@@ -229,6 +231,7 @@ kindExtensions:
           (inbound.reviewsRubric[0].subjectHash == entity.hash &&
           inbound.reviewsRubric[0].rubricValid &&
           (!has(inbound.reviewsRubric[0].rubricHash) ||
+          inbound.reviewsRubric[0].rubricCurrent ||
           (has(entity.meta.reviewRubricHash) &&
           inbound.reviewsRubric[0].rubricHash == entity.meta.reviewRubricHash)) ?
           'fresh' : 'stale')

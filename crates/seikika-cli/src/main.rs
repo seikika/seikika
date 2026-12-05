@@ -386,6 +386,10 @@ enum AssessWhat {
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
+    /// What a rubric edit does to the assessments made with it: each criterion's change against a
+    /// base portal (added, removed, renamed, revised, reworded) and how many assessments become
+    /// due. Reworded criteria keep their verdicts; review that they still ask the same thing.
+    Impact(assess::Impact),
     /// Re-pin an existing assessment to the entity's current version after you re-read the
     /// sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds
     /// you to `contributors`. Edit the verdicts instead when one no longer holds.
@@ -1320,6 +1324,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
             &output,
         ),
         AssessWhat::Check(options) => assess::check(options),
+        AssessWhat::Impact(options) => assess::impact(&options),
         AssessWhat::Refresh {
             entity,
             by,

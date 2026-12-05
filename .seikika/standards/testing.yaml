@@ -175,6 +175,7 @@ rubrics:
     description: Read the declared contract, implementation, tests and workflow.
     criteria:
     - name: risk-coverage
+      revision: 1
       question: >-
         Do the tests protect the main case and the highest-risk edge or failure
         outcomes?
@@ -195,6 +196,7 @@ rubrics:
           secret files.
         reason: A plausible high-impact regression has no direct test.
     - name: meaningful-oracles
+      revision: 1
       question: >-
         Do the assertions distinguish correct outcomes from plausible wrong
         ones?
@@ -211,6 +213,7 @@ rubrics:
         case: A refusal is checked by searching one file for an address.
         reason: An unrelated commit to the branch still passes.
     - name: reliable-execution
+      revision: 1
       question: >-
         Will CI exercise these cases with controlled dependencies and visible
         failures?

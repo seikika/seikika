@@ -13,7 +13,24 @@ use std::{collections::BTreeSet, sync::OnceLock};
 
 /// Version of the rubric used to prepare an assessment. Documentation links can change without
 /// invalidating a verdict.
+///
+/// A [revisioned] rubric is versioned by what its verdicts answer: each criterion's first name,
+/// revision and evidence fields, with the rubric's kind, scope and subject. Rewording, renaming
+/// and reordering keep its hash.
 pub fn rubric_hash(r: &Rubric) -> String {
+    if revisioned(r) {
+        let mut criteria: Vec<_> = r
+            .criteria
+            .iter()
+            .map(|c| json!([identity(c), c.revision, c.evidence_fields]))
+            .collect();
+        criteria.sort_by_key(Value::to_string);
+        let key = json!(["rubric/v2", r.kind, r.scope_field, r.subject(), criteria]);
+        return Sha256::digest(key.to_string())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+    }
     let mut definition = r.clone();
     definition.links.clear();
     definition.lifecycle.clear();
@@ -47,24 +64,117 @@ pub fn criterion_input(
         let value = fields.get(name).filter(|value| !value.is_null())?;
         inputs.insert(name, value);
     }
-    let key = json!([
-        "criterion/v1",
-        r.name,
-        r.kind,
-        r.description,
-        r.scope_field,
-        entity,
-        c.name,
-        c.question,
-        c.guidance,
-        inputs
-    ]);
+    let key = match c.revision {
+        // A revisioned criterion is pinned by what it asks, not how it is worded.
+        Some(revision) => json!([
+            "criterion/v2",
+            r.name,
+            r.kind,
+            r.scope_field,
+            entity,
+            identity(c),
+            revision,
+            inputs
+        ]),
+        None => json!([
+            "criterion/v1",
+            r.name,
+            r.kind,
+            r.description,
+            r.scope_field,
+            entity,
+            c.name,
+            c.question,
+            c.guidance,
+            inputs
+        ]),
+    };
     Some(
         Sha256::digest(key.to_string())
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect(),
     )
+}
+
+/// Whether a rubric versions its criteria one by one: every criterion has a `revision`
+/// (D01M92BWVFY8EDK7BBMXPY80K1G). Its verdicts then record the revision they answered, rewording a
+/// criterion keeps them, a new revision makes only that criterion due, and a renamed criterion
+/// names what it `replaces`.
+pub fn revisioned(r: &Rubric) -> bool {
+    !r.criteria.is_empty() && r.criteria.iter().all(|c| c.revision.is_some())
+}
+
+/// The name a criterion was first given: the oldest name it replaces, else its own.
+fn identity(c: &seikika_model::manifest::Criterion) -> &str {
+    c.replaces.last().unwrap_or(&c.name)
+}
+
+/// The names a verdict for this criterion may carry: its own, then those it replaces.
+fn answered_by(c: &seikika_model::manifest::Criterion) -> impl Iterator<Item = &str> {
+    std::iter::once(c.name.as_str()).chain(c.replaces.iter().map(String::as_str))
+}
+
+/// The verdict that answers a criterion, under its name or a name it replaces.
+pub fn verdict_for<'a>(
+    c: &seikika_model::manifest::Criterion,
+    doc: &'a Value,
+) -> Option<&'a Value> {
+    let rows = doc["verdicts"].as_array()?;
+    answered_by(c).find_map(|name| rows.iter().find(|v| v["criterion"] == name))
+}
+
+/// The revision a verdict answered: the one it records, else the first.
+fn answered_revision(v: &Value) -> u64 {
+    v["revision"].as_u64().unwrap_or(1)
+}
+
+/// Criteria an assessment must answer again before its rubric is current for it.
+///
+/// For a [revisioned] rubric: a criterion with no verdict (one added since), a verdict of an
+/// older revision, or, when the rubric requires quotes, a verdict that quotes nothing. Otherwise
+/// every criterion when the assessment was made with another version of the rubric
+/// (`rubricHash`, or none recorded where the rubric requires one), else none.
+pub fn due_criteria(r: &Rubric, doc: &Value) -> Vec<String> {
+    if !revisioned(r) {
+        let older = doc["rubricHash"]
+            .as_str()
+            .map_or(r.require_rubric_hash, |pinned| pinned != rubric_hash(r));
+        return if older {
+            r.criteria.iter().map(|c| c.name.clone()).collect()
+        } else {
+            Vec::new()
+        };
+    }
+    r.criteria
+        .iter()
+        .filter(|c| {
+            verdict_for(c, doc).is_none_or(|v| {
+                answered_revision(v) < u64::from(c.revision.unwrap_or(1))
+                    || (r.require_quotes && v["quotes"].as_array().is_none_or(Vec::is_empty))
+            })
+        })
+        .map(|c| c.name.clone())
+        .collect()
+}
+
+/// The assessment with each verdict under a replaced name written under the current one, so
+/// records, findings and reviews name criteria as the rubric does now.
+pub fn canonical(r: &Rubric, doc: &Value) -> Value {
+    let mut doc = doc.clone();
+    for v in doc["verdicts"].as_array_mut().into_iter().flatten() {
+        let Some(name) = v["criterion"].as_str() else {
+            continue;
+        };
+        if let Some(c) = r
+            .criteria
+            .iter()
+            .find(|c| c.replaces.iter().any(|old| old == name))
+        {
+            v["criterion"] = json!(c.name);
+        }
+    }
+    doc
 }
 
 /// Problems with an assessment document against the schema and the portal's rubrics.
@@ -97,6 +207,9 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
     else {
         return vec![format!("unknown rubric {}", doc["rubric"])];
     };
+    if revisioned(r) {
+        return revisioned_problems(r, doc);
+    }
     let older = doc["rubricHash"]
         .as_str()
         .is_some_and(|pinned| pinned != rubric_hash(r));
@@ -129,6 +242,42 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
                 r.name
             )
         }));
+    }
+    out
+}
+
+/// A revisioned rubric's assessment is wrong only in what no rubric edit explains: two verdicts
+/// answering one criterion, or a verdict of a revision the criterion hasn't reached. A missing
+/// criterion is due and a verdict for a removed one is retired; neither is an error, so editing a
+/// rubric never invalidates the assessments made with it.
+fn revisioned_problems(r: &Rubric, doc: &Value) -> Vec<String> {
+    let rows = doc["verdicts"].as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    let mut named = BTreeSet::new();
+    for n in rows.iter().filter_map(|v| v["criterion"].as_str()) {
+        if !named.insert(n) {
+            out.push(format!("duplicate verdict for criterion {n}"));
+        }
+    }
+    for c in &r.criteria {
+        let answers: Vec<_> = answered_by(c).filter(|n| named.contains(n)).collect();
+        if answers.len() > 1 {
+            out.push(format!(
+                "{} has verdicts under {}; keep the one under {}",
+                c.name,
+                answers.join(" and "),
+                c.name
+            ));
+        }
+        let revision = u64::from(c.revision.unwrap_or(1));
+        if let Some(v) = verdict_for(c, doc).filter(|v| answered_revision(v) > revision) {
+            out.push(format!(
+                "{} answers revision {} of {}, which is at revision {revision}",
+                v["criterion"].as_str().unwrap_or_default(),
+                answered_revision(v),
+                c.name
+            ));
+        }
     }
     out
 }
@@ -751,6 +900,113 @@ mod tests {
                 .is_none()
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn revisioned_rubric(text: &str) -> Rubric {
+        serde_json::from_str(text).unwrap()
+    }
+
+    const REVISIONED: &str = r#"{"name": "r", "kind": "Thing", "criteria": [
+        {"name": "clear", "question": "Is it clear?", "revision": 1},
+        {"name": "pointed", "replaces": ["sharp"], "question": "Is it sharp?", "revision": 2}]}"#;
+
+    #[test]
+    fn a_revisioned_rubric_makes_only_changed_meaning_due() {
+        let r = revisioned_rubric(REVISIONED);
+        assert!(revisioned(&r));
+        let doc = |rows: Value| json!({"rubric": "r", "verdicts": rows});
+        // An old name answers its successor, and a verdict without a revision answered the first.
+        let answered = doc(json!([
+            {"criterion": "clear", "verdict": "pass"},
+            {"criterion": "sharp", "verdict": "fail", "revision": 2}
+        ]));
+        assert!(due_criteria(&r, &answered).is_empty());
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1", "portal": {"name": "p", "owner": "group:p", "seikika": "1"},
+            "kinds": [], "rubrics": [serde_json::to_value(&r).unwrap()]
+        }))
+        .expect("manifest");
+        assert!(rubric_problems(&m, &answered).is_empty());
+        assert_eq!(
+            canonical(&r, &answered)["verdicts"][1]["criterion"],
+            "pointed"
+        );
+
+        let older = doc(json!([
+            {"criterion": "clear", "verdict": "pass"},
+            {"criterion": "sharp", "verdict": "fail"},
+            {"criterion": "retired", "verdict": "pass"}
+        ]));
+        assert_eq!(due_criteria(&r, &older), ["pointed"]);
+        let missing = doc(json!([{"criterion": "clear", "verdict": "pass"}]));
+        assert_eq!(due_criteria(&r, &missing), ["pointed"]);
+
+        assert!(
+            rubric_problems(&m, &older).is_empty(),
+            "retired and due are not errors"
+        );
+        let both = doc(json!([
+            {"criterion": "pointed", "verdict": "pass", "revision": 2},
+            {"criterion": "sharp", "verdict": "pass", "revision": 2}
+        ]));
+        assert_eq!(
+            rubric_problems(&m, &both),
+            ["pointed has verdicts under pointed and sharp; keep the one under pointed"]
+        );
+        let ahead = doc(json!([{"criterion": "clear", "verdict": "pass", "revision": 2}]));
+        assert_eq!(
+            rubric_problems(&m, &ahead),
+            ["clear answers revision 2 of clear, which is at revision 1"]
+        );
+
+        let mut quoted = r.clone();
+        quoted.require_quotes = true;
+        assert_eq!(
+            due_criteria(&quoted, &answered),
+            ["clear", "pointed"],
+            "unquoted verdicts are due"
+        );
+    }
+
+    #[test]
+    fn rewording_or_renaming_a_revisioned_criterion_keeps_its_pins() {
+        let r = revisioned_rubric(REVISIONED);
+        let reworded =
+            revisioned_rubric(&REVISIONED.replace("Is it clear?", "Would a newcomer follow it?"));
+        let renamed = revisioned_rubric(&REVISIONED.replace(
+            r#""name": "clear","#,
+            r#""name": "plain", "replaces": ["clear"],"#,
+        ));
+        let revised = revisioned_rubric(
+            &REVISIONED.replace(r#"clear?", "revision": 1"#, r#"clear?", "revision": 2"#),
+        );
+        assert_eq!(rubric_hash(&r), rubric_hash(&reworded));
+        assert_eq!(rubric_hash(&r), rubric_hash(&renamed));
+        assert_ne!(rubric_hash(&r), rubric_hash(&revised));
+
+        let fields = json!({"hash": "abc"}).as_object().unwrap().clone();
+        let pin = |r: &Rubric, i: usize| criterion_input(r, &r.criteria[i], "thing:a", &fields);
+        assert_eq!(pin(&r, 0), pin(&reworded, 0));
+        assert_eq!(pin(&r, 0), pin(&renamed, 0));
+        assert_ne!(pin(&r, 0), pin(&revised, 0));
+
+        let plain = revisioned_rubric(
+            &REVISIONED
+                .replace(r#", "revision": 1"#, "")
+                .replace(r#", "revision": 2"#, ""),
+        );
+        assert!(!revisioned(&plain));
+        let plain_reworded = revisioned_rubric(
+            &REVISIONED
+                .replace(r#", "revision": 1"#, "")
+                .replace(r#", "revision": 2"#, "")
+                .replace("Is it clear?", "Plain?"),
+        );
+        assert_ne!(
+            rubric_hash(&plain),
+            rubric_hash(&plain_reworded),
+            "without revisions, any edit is a new version"
+        );
     }
 
     #[test]

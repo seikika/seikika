@@ -46,6 +46,7 @@
           "verdict": {"enum": ["pass", "fail", "unsure"]},
           "reason": {"type": "string", "minLength": 10, "description": "Why, citing what was read."},
           "suggestion": {"type": "string", "description": "For fail or unsure: the change that would make it pass."},
+          "revision": {"type": "integer", "minimum": 1, "description": "The criterion's revision this verdict answered, for a rubric whose criteria carry revisions; 1 when absent (D01M92BWVFY8EDK7BBMXPY80K1G)."},
           "quotes": {
             "type": "array",
             "description": "The text the verdict rests on, quoted from repository files. `seikika assess check` finds each quote in its file (whitespace runs count as one space), at `line` when given.",

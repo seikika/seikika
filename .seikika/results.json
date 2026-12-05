@@ -283,9 +283,6 @@
         ]
       },
       "crate:seikika-connect": {
-        "few-unwraps": [
-          "a75cfd43"
-        ],
         "no-huge-functions": [
           "39c55bc5"
         ],
@@ -1664,6 +1661,11 @@
       "skill:plugins/seikika-operator/skills/assess-check": {
         "has-evals": [
           "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/assess-impact": {
+        "states-boundaries": [
+          "a03f0f37"
         ]
       },
       "skill:plugins/seikika-operator/skills/assess-submit": {
@@ -4051,6 +4053,11 @@
       }
     },
     "operator-cli": {
+      "command:assess-impact": {
+        "exercised": [
+          "f680ad00"
+        ]
+      },
       "command:connector-records": {
         "exercised": [
           "9160eedd"
@@ -5145,7 +5152,6 @@
       },
       "crate:seikika-connect": {
         "failing": {
-          "few-unwraps": 1,
           "no-huge-functions": 1,
           "short-functions": 1
         },
@@ -7727,6 +7733,9 @@
       "doc:docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8253,6 +8262,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-entity/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-impact/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-refresh/SKILL.md": {
@@ -9493,6 +9505,12 @@
       },
       "skill:plugins/seikika-operator/skills/assess-entity": {
         "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/assess-impact": {
+        "failing": {
+          "states-boundaries": 1
+        },
+        "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/assess-refresh": {
         "level": "gold"
@@ -14360,6 +14378,12 @@
       "command:assess-check": {
         "level": "silver"
       },
+      "command:assess-impact": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
       "command:assess-refresh": {
         "level": "silver"
       },
@@ -14744,6 +14768,9 @@
         "level": "skipped"
       },
       "command:assess-check": {
+        "level": "skipped"
+      },
+      "command:assess-impact": {
         "level": "skipped"
       },
       "command:assess-refresh": {

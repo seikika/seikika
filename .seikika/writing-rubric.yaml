@@ -13,6 +13,7 @@ rubrics:
       url: https://seikika.com/maintainers/writing/
     criteria:
     - name: audience-fit
+      revision: 1
       question: >-
         Can the intended reader recognize the task and understand the language
         used?
@@ -32,6 +33,7 @@ rubrics:
         case: An operator guide relies on an internal crate name it never explains.
         reason: An unexplained prerequisite term impedes the task.
     - name: task-completion
+      revision: 1
       question: Can the reader follow the procedure and recognize success or failure?
       guidance: >-
         Trace the prerequisites, order, permissions and expected outcome from
@@ -50,6 +52,7 @@ rubrics:
           output makes the next command stop with a validation error.
         reason: An omitted step blocks completion.
     - name: example-accuracy
+      revision: 1
       question: >-
         Do the examples and availability claims agree with the relevant product
         version?
@@ -70,6 +73,7 @@ rubrics:
           another.
         reason: A literal claim is contradicted by the product.
     - name: accessibility
+      revision: 1
       question: >-
         Can readers navigate and use the relevant instructions in the rendered
         interface?

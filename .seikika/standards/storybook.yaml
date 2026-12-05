@@ -104,6 +104,7 @@ rubrics:
       context.
     criteria:
     - name: reader-navigation
+      revision: 1
       question: >-
         Can a designer find the relevant journey, state and interactive story
         without knowing fixture names?
@@ -122,6 +123,7 @@ rubrics:
           journey or state index.
         reason: A reader must guess which fixture shows the task.
     - name: task-and-state-coverage
+      revision: 1
       question: >-
         Do representative journeys show the meaningful states and transitions,
         including access and failure?
@@ -140,6 +142,7 @@ rubrics:
           only the populated view.
         reason: A label stands in for a missing state.
     - name: responsive-and-accessible
+      revision: 1
       question: >-
         Can the reviewer inspect relevant viewports, keyboard behavior and
         accessibility evidence?
@@ -158,6 +161,7 @@ rubrics:
           or keyboard check.
         reason: Automated results alone are not a verdict.
     - name: evidence-honesty
+      revision: 1
       question: >-
         Are fixture boundaries, simulated behavior and known gaps visible
         without implying user validation?

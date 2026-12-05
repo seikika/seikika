@@ -474,6 +474,7 @@ rubrics:
       .seikika/sdlc/stages/, its docs and checks, and try its commands.
     criteria:
     - name: executable-exit
+      revision: 1
       question: >-
         Would a check listed under `checks:` fail if the exit criterion were not
         met?
@@ -493,6 +494,7 @@ rubrics:
           that the record exists.
         reason: Only judgement enforces the exit.
     - name: agent-can-complete
+      revision: 1
       question: >-
         Could an agent complete the stage using only the listed commands,
         Seikika's CLI or MCP, and the docs?
@@ -511,6 +513,7 @@ rubrics:
           implementing agent.
         reason: A step needs a person the docs cannot supply.
     - name: reuses-artifacts
+      revision: 1
       question: >-
         Does the stage reuse released, pinned artifacts instead of rebuilding or
         reinstalling everything from source?
@@ -529,6 +532,7 @@ rubrics:
           Rust targets.
         reason: Built artifacts are recreated instead of reused.
     - name: decoupled-from-core
+      revision: 1
       question: >-
         Can someone outside this repository's maintainers carry out the stage
         (an operator or package author), or does it need a change to Seikika's
@@ -548,6 +552,7 @@ rubrics:
           through a portal YAML edit.
         reason: An operator outside the maintainers cannot complete the stage.
     - name: fast-feedback
+      revision: 1
       question: >-
         Does an agent learn whether its change passes the stage within minutes,
         from a check it can run locally, before CI or a reviewer?

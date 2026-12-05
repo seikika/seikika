@@ -216,7 +216,7 @@
                 "revision": {
                   "type": "integer",
                   "minimum": 1,
-                  "description": "The criterion's meaning, counted. When set, a verdict's fingerprint holds the revision instead of the question and guidance, so rewording keeps verdicts and only a new revision makes them due (D01M92BWVFY8EDK7BBMXPY80K1G). `seikika assess impact` lists rewordings for review."
+                  "description": "The criterion's meaning, counted. Set it on every criterion of a rubric or on none. Verdicts record the revision they answered, so rewording keeps them and only a new revision makes the criterion due (D01M92BWVFY8EDK7BBMXPY80K1G). `seikika assess impact` lists rewordings for review."
                 },
                 "replaces": {
                   "type": "array",

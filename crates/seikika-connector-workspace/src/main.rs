@@ -962,11 +962,11 @@ impl Workspace {
         out: &mut Out,
     ) -> Result<(String, Value), String> {
         use seikika_connect::assessment::{
-            external_id, record_in, rubric_hash, rubric_problems, schema_problems,
+            canonical, due_criteria, external_id, record_in, rubric_problems, schema_problems,
         };
 
         let text = std::fs::read_to_string(self.root.join(rel)).map_err(|e| e.to_string())?;
-        let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
+        let mut doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
         let mut metadata = None;
         if let Some(manifest) = manifest {
             let errors = schema_problems(&doc);
@@ -978,20 +978,28 @@ impl Workspace {
             if !valid {
                 out.log("warn", &format!("{rel}: {}", mismatches.join("; ")));
             }
-            let current = valid
-                && manifest
-                    .rubrics
-                    .iter()
-                    .find(|r| doc["rubric"] == r.name.as_str())
-                    .is_some_and(|r| doc["rubricHash"] == rubric_hash(r));
-            metadata = Some((valid, current));
+            // A rubric is current for an assessment when no criterion is due; a revisioned
+            // rubric's verdicts are named as the rubric names its criteria now.
+            let due = match manifest
+                .rubrics
+                .iter()
+                .find(|r| doc["rubric"] == r.name.as_str())
+            {
+                Some(r) => {
+                    doc = canonical(r, &doc);
+                    due_criteria(r, &doc)
+                }
+                None => Vec::new(),
+            };
+            metadata = Some((valid, valid && due.is_empty(), due));
         } else if !doc["entity"].is_string() || !doc["rubric"].is_string() {
             return Err("not an assessment (needs entity and rubric)".into());
         }
         let mut record = record_in(&doc, Some(rel), Some(&self.root));
-        if let Some((valid, current)) = metadata {
+        if let Some((valid, current, due)) = metadata {
             record["rubricValid"] = json!(valid);
             record["rubricCurrent"] = json!(current);
+            record["dueCriteria"] = json!(due);
         }
         Ok((external_id(&doc), record))
     }

@@ -170,6 +170,34 @@
       "usage": "seikika assess check [OPTIONS] [PORTAL]"
     },
     {
+      "name": "assess impact",
+      "about": "What a rubric edit does to the assessments made with it: each criterion's change against a base portal (added, removed, renamed, revised, reworded) and how many assessments become due. Reworded criteria keep their verdicts; review that they still ask the same thing",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "base",
+          "long": "base",
+          "positional": false
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess impact [OPTIONS] [PORTAL]"
+    },
+    {
       "name": "assess refresh",
       "about": "Re-pin an existing assessment to the entity's current version after you re-read the sources and every verdict still holds: updates subjectHash, rubricHash and `at`, and adds you to `contributors`. Edit the verdicts instead when one no longer holds",
       "mcpTool": null,

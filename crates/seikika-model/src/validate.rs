@@ -722,6 +722,48 @@ impl Checker {
                     );
                 }
             }
+            self.rubric_revisions(ri, r);
+        }
+    }
+
+    /// A rubric versions its criteria one by one only when every criterion has a revision, and
+    /// each earlier name answers one criterion (D01M92BWVFY8EDK7BBMXPY80K1G).
+    fn rubric_revisions(&mut self, ri: usize, r: &crate::manifest::Rubric) {
+        let with = r.criteria.iter().filter(|c| c.revision.is_some()).count();
+        if with != 0 && with != r.criteria.len() {
+            self.push(
+                "rubric.revision",
+                format!("/rubrics/{ri}/criteria"),
+                format!(
+                    "rubric {}: {with} of {} criteria have a revision; give every criterion one, \
+                     or none",
+                    r.name,
+                    r.criteria.len()
+                ),
+            );
+        }
+        let names: BTreeSet<&str> = r.criteria.iter().map(|c| c.name.as_str()).collect();
+        let mut replaced = BTreeSet::new();
+        for (ci, c) in r.criteria.iter().enumerate() {
+            for old in &c.replaces {
+                let problem = if names.contains(old.as_str()) {
+                    Some(format!("{old} is still a criterion"))
+                } else if !replaced.insert(old.as_str()) {
+                    Some(format!("{old} is replaced by more than one criterion"))
+                } else {
+                    None
+                };
+                if let Some(problem) = problem {
+                    self.push(
+                        "rubric.replaces",
+                        format!("/rubrics/{ri}/criteria/{ci}/replaces"),
+                        format!(
+                            "rubric {}: criterion {} replaces {old}, but {problem}",
+                            r.name, c.name
+                        ),
+                    );
+                }
+            }
         }
     }
 

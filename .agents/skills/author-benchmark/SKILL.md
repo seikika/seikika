@@ -56,7 +56,7 @@ Track `evidence`.
 
 ## Assessment
 
-Rubric `benchmark-claim-fit` (sha256:ad91cc825b4cb162b0b10813d87381a0ee72838d5a9b77a28448c560176f4e39). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
+Rubric `benchmark-claim-fit` (sha256:87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
 
 ```sh
 seikika assess brief 'proposal:reference' --portal '.seikika/author-benchmark/seikika.yaml' --rubric 'benchmark-claim-fit'

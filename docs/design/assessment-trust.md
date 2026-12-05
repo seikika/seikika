@@ -1,7 +1,7 @@
 # Assessment trust: guarded decisions, checkable verdicts, findings that close
 
-*Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0) and quotes
-(D01M92BWVDKYNJ0Z8V319RV4E96); the rest is being built on a
+*Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0), quotes
+(D01M92BWVDKYNJ0Z8V319RV4E96) and revisions (D01M92BWVFY8EDK7BBMXPY80K1G); the rest is being built on a
 long-running branch, and §8 records what is built. This document is about the box: how Seikika
 remembers agents' judgements, decides when they still hold, and reports what they found. The
 judging itself stays with the developer's own agent (D79). It is a maintainer SDLC design first,
@@ -23,7 +23,7 @@ judges can be trusted. This design closes the five problems in that order of ris
 |---|---|---|
 | A decision can regress unnoticed | Guards: what each decision forbids and the check or criterion that catches it | 2 |
 | A verdict can't be checked against what it read | Verdicts quote their evidence; `assess check` finds each quote in the cited file | 3 |
-| Editing a rubric orphans its verdicts | Criteria are fingerprinted one by one; a renamed criterion names what it replaces | 4 |
+| Editing a rubric orphans its verdicts | Criteria carry revisions; rewording keeps verdicts and a renamed criterion names what it replaces | 4 |
 | Findings have no owner and never close | Findings are records with an id and an owner, closed only by a fresh pass or a waiver that expires | 5 |
 | Nothing says how far to trust an assessor | Assessors are identified; rubrics carry calibration cases an assessor must agree with | 6 |
 | Skills and rules had no rubric | `skill-quality` and `rule-quality`, built with the above from their first commit | 6.3 |
@@ -110,6 +110,45 @@ have moved them, and staleness already reports it. The clean-room design's *drif
 there) would use quotes to tell a stale verdict whose evidence is untouched from one whose evidence
 moved; `refresh` is the first use of that idea, and §4's per-criterion pins carry it further.
 
+## 4. Criteria carry revisions
+
+A rubric whose criteria all carry a `revision` is versioned criterion by criterion
+(D01M92BWVFY8EDK7BBMXPY80K1G). A verdict records the revision it answered, so the rubric can be
+edited without discarding the judgement already made with it.
+
+```yaml
+criteria:
+  - name: reader-fit            # renamed from audience-fit: its verdicts carry over
+    replaces: [audience-fit]
+    revision: 2                 # raised: the question now asks about a second reader
+    question: Does the page serve the reader it names, and a newcomer to the topic?
+```
+
+| Edit | Verdicts | Class in `assess impact` |
+|---|---|---|
+| Reword the question or guidance, same revision | Kept; a reviewer checks the meaning held | `reworded` |
+| Rename, old name in `replaces` | Kept, and recorded under the new name | `renamed` |
+| Raise the revision | That criterion is due | `revised` |
+| Add a criterion | That criterion is due | `added` |
+| Remove a criterion | Its verdicts are retired, not errors | `removed` |
+| Any edit to a rubric without revisions | Every criterion is due | `rewritten` |
+| Lower a revision | Refused | `invalid` |
+
+A due criterion and a retired verdict are not errors, so no rubric edit invalidates an assessment;
+`assess check` reports it stale until its due criteria are answered. The rubric's hash covers only
+meaning (each criterion's first name, revision and evidence fields), and lifecycle pins use
+`criterion/v2` on the same terms. The workspace connector records `dueCriteria` on each Assessment,
+and `rubricCurrent` means none is due; meta-scoring's review states accept it.
+
+**Rewording is the judged part.** Whether a new wording still asks the same thing is a judgement,
+so it goes to a reviewer: the PR route `rubric-wording` runs `seikika assess impact .seikika
+--changed-since origin/main` and asks whether every `reworded` criterion kept its meaning. The rest
+is measured.
+
+**Adoption is free.** Verdicts without a revision answered the first, so adding `revision: 1` to
+every criterion makes nothing due. This repository's rubrics adopted it in the change that built it,
+except the release retrospective's lifecycle rubrics, whose per-criterion pins would all change.
+
 ## 7. What the clean-room design changed
 
 | Its proposal | Here | Why |
@@ -119,6 +158,8 @@ moved; `refresh` is the first use of that idea, and §4's per-criterion pins car
 | Seeded regressions as a success measure (M9) | Adopted, as tests | |
 | Evidence quotes verified verbatim at their span (§3.1, §3.2 step 5) | Adopted, verified in the file rather than at a span, whitespace squeezed; `line` only locates | A span check fails on every edit that shifts lines, and a repository changes under its assessments constantly; input digests are the subject hash Seikika already has |
 | A failed verification makes the judgement invalid | Adopted for current assessments | A stale one's quotes may have moved with the change that made it stale |
+| Stable criterion ids, semantic change classes, editorial changes keep verdicts (§3.4) | Adopted as `revision` and `replaces`, opt-in per rubric | Seikika already had names; a revision count says what a version number would without a second identifier |
+| Re-run the changed rubric on sample cases before merging (§3.4) | Replaced by `assess impact` plus a judged criterion | Seikika calls no model (D79); the reviewer's agent judges rewordings |
 
 ## 8. What is built
 
@@ -127,6 +168,7 @@ moved; `refresh` is the first use of that idea, and §4's per-criterion pins car
 | Guards and coverage (§2) | `.seikika/guards/`, `.seikika/standards/guards.yaml`, workspace connector `decision-guard` records | `.seikika/tests/standards.test.yaml` |
 | Reserved-kinds contract (§2.1) | `crates/seikika-model/src/reserved/contract.rs`, `reserved/released.json`, `reserved.deprecated` in `validate` | its seeded violations; `crates/seikika-model/tests/reserved.rs` |
 | Quotes (§3) | `quote_problems` in `crates/seikika-connect/src/assessment.rs`; `assess check`, `assess refresh`; `requireQuotes`; `quotes-hold` | its tests; `crates/seikika-cli/tests/assess.rs` |
+| Revisions (§4) | `revisioned`, `due_criteria`, `canonical` in `crates/seikika-connect/src/assessment.rs`; `assess impact` (`crates/seikika-cli/src/assess/impact.rs`); `rubric.revision`, `rubric.replaces`; route `rubric-wording` | their tests; `crates/seikika-cli/tests/assess.rs` |
 
 ## Sources
 

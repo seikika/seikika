@@ -65,7 +65,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 
 ## Assessment
 
-Rubric `writing-quality` (sha256:252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
+Rubric `writing-quality` (sha256:e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096). For an entity within its scope, request a brief and review the current artifact against the criteria below. Substitute your entity ID in the command.
 
 ```sh
 seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md' --portal '.seikika/writing/seikika.yaml' --rubric 'writing-quality'

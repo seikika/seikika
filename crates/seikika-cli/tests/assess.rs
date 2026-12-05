@@ -1408,3 +1408,134 @@ fn a_current_assessment_must_quote_what_is_there() {
     assert!(stdout(&refresh()).contains("verdicts unchanged"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_due() {
+    let revisioned = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+    );
+    let dir = portal_with("revisions", &revisioned);
+    let base = dir.join("base.yaml");
+    std::fs::write(&base, &revisioned).unwrap();
+    std::fs::write(
+        dir.join("assessments/thing-review/thing/a.yaml"),
+        ASSESSMENT,
+    )
+    .unwrap();
+    let p = dir.to_str().unwrap();
+    let edit = |manifest: &str| std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+    let check = || stdout(&seikika(&["assess", "check", p, "--fixtures"]));
+    let impact = || {
+        stdout(&seikika(&[
+            "assess",
+            "impact",
+            p,
+            "--base",
+            base.to_str().unwrap(),
+        ]))
+    };
+    assert!(check().contains("fresh `thing:a`"));
+
+    edit(&revisioned.replace("Is it useful?", "Would someone use it this month?"));
+    assert!(
+        check().contains("fresh `thing:a`"),
+        "rewording keeps verdicts"
+    );
+    let out = impact();
+    assert!(out.contains("`useful`: reworded: verdicts kept"), "{out}");
+    assert!(out.contains("0 assessment(s) due, 1 reworded"), "{out}");
+
+    edit(&revisioned.replace("name: useful,", "name: helpful, replaces: [useful],"));
+    assert!(
+        check().contains("fresh `thing:a`"),
+        "a renamed criterion answers to its old name"
+    );
+    assert!(impact().contains("`helpful` (was useful): renamed: verdicts kept"));
+
+    let raised = revisioned.replace("revision: 1}", "revision: 2}");
+    edit(&raised);
+    assert!(
+        check().contains("stale `thing:a`"),
+        "a new revision makes the criterion due"
+    );
+    let out = impact();
+    assert!(out.contains("`useful`: revised: verdicts due"), "{out}");
+    assert!(out.contains("1 assessment(s) due"), "{out}");
+
+    std::fs::write(&base, &raised).unwrap();
+    edit(&revisioned);
+    let lowered = seikika(&["assess", "impact", p, "--base", base.to_str().unwrap()]);
+    assert!(!lowered.status.success(), "a revision can't go down");
+
+    let mixed = revisioned.replace(
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+        "      - {name: useful, question: Is it useful?, revision: 1}\n      - {name: cheap, question: Is it cheap?}",
+    );
+    edit(&mixed);
+    let out = seikika(&["validate", p]);
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("rubric.revision"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn impact_reads_the_base_from_the_merge_base() {
+    let revisioned = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+    );
+    let repo = portal_with("impact-git", &revisioned);
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "base"]);
+    std::fs::write(
+        repo.join("seikika.yaml"),
+        revisioned.replace("revision: 1}", "revision: 2}"),
+    )
+    .unwrap();
+    let p = repo.to_str().unwrap();
+    let out = stdout(&seikika(&[
+        "assess",
+        "impact",
+        p,
+        "--changed-since",
+        "main",
+        "-o",
+        "json",
+    ]));
+    let report: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        report["rubrics"][0]["criteria"][0]["classes"],
+        serde_json::json!(["revised"])
+    );
+    let worktrees = Command::new("git")
+        .arg("-C")
+        .arg(&repo)
+        .args(["worktree", "list"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&worktrees.stdout).lines().count(),
+        1,
+        "the base worktree is removed"
+    );
+    std::fs::remove_dir_all(repo).unwrap();
+}

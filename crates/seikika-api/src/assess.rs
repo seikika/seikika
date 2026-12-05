@@ -107,6 +107,9 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
         .iter()
         .map(|c| {
             let mut row = json!({"name": c.name, "question": c.question, "guidance": c.guidance, "examples": c.examples});
+            if let Some(revision) = c.revision {
+                row["revision"] = json!(revision);
+            }
             if !r.lifecycle.is_empty() {
                 row["inputHash"] = json!(input_for(c));
                 row["evidenceFields"] = if c.evidence_fields.is_empty() {
@@ -151,8 +154,9 @@ fn verdict_rows(
         .iter()
         .map(|c| {
             let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
+            let revision = c.revision.map(|n| format!("    revision: {n}\n")).unwrap_or_default();
             format!(
-                "  - criterion: {}\n{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n{quotes}",
+                "  - criterion: {}\n{revision}{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n{quotes}",
                 c.name
             )
         })
