@@ -14,7 +14,7 @@
     "@astrojs/vue": "7.1.6",
     "@seikika/astro-report": "workspace:^",
     "@seikika/ui": "workspace:^",
-    "astro": "7.4.13",
+    "astro": "7.4.14",
     "vue": "^3.5.0"
   },
   "devDependencies": { "typescript": "5.9.3", "vue-tsc": "^3.0.0" }
