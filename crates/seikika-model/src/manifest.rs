@@ -503,6 +503,9 @@ pub struct Field {
     /// The owner of the extension that added this field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    /// Why the field is going and what replaces it (`reserved.deprecated`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecated: Option<String>,
 }
 
 /// Configuration for resolving an authoritative field value. CODEOWNERS teams (`@acme/payments`)

@@ -6,6 +6,7 @@
     "onboarding": ["python3", "scripts/assessment-probes.py", "onboarding"],
     "module-coupling": ["node", "scripts/check-coupling.test.mjs"],
     "report-states": ["pnpm", "storybook:probe", "--", "--contracts-only"],
+    "reserved-kinds": ["cargo", "test", "-q", "-p", "seikika-model", "reserved"],
     "sdk-docs": ["python3", "scripts/assessment-probes.py", "sdk"]
   },
   "routes": [
@@ -77,6 +78,19 @@
       "checks": ["report-states"],
       "criteria": {
         "reader-task": "Can a reader understand and act on the changed report state without inferring facts absent from the evidence?"
+      }
+    },
+    {
+      "id": "reserved-kinds",
+      "subject": "The reserved kinds' decisions (guards in .seikika/guards/reserved-kinds.yaml)",
+      "paths": ["crates/seikika-model/reserved/*", "crates/seikika-model/src/reserved.rs", "crates/seikika-model/src/reserved/*", "crates/seikika-cli/src/meta.rs", "crates/seikika-cli/src/model.rs", "crates/seikika-model/src/page.rs", "crates/seikika-derive/src/model_kinds.rs", "crates/seikika-meta-signals/*", "docs/design/reserved-kinds.md", "packages/meta-scoring/*", ".seikika/guards/reserved-kinds.yaml"],
+      "owner": "group:maintainers",
+      "risk": "high",
+      "checks": ["reserved-kinds"],
+      "criteria": {
+        "needed-by-core": "Does core code outside the model crate depend on the meaning of each reserved kind this change adds or keeps, rather than reserving a useful default (D01M91JBXQ58ZQ5ECCKPE4DJB9W)?",
+        "facts-not-opinions": "Do reserved kinds still carry facts only, with every threshold and judgement left to a package such as meta-scoring (D01M91JBZYCJTWTDF6KFTVT5YPK)?",
+        "pages-keep-questions": "Can an operator still arrange a reserved kind's page without rewording the questions Seikika ships, with shipped section ids unchanged (D01M91JBYV2Z4TGTJ6YQ1XVXJ61)?"
       }
     }
   ]

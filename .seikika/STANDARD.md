@@ -457,6 +457,38 @@ Scorecard `maintainer-example` over `Example` entities, owned by group:maintaine
 | `cites-the-design` | gold | measured | `entity.citesDesign` | An example that does not point at its design drifts from it unnoticed, and a reader cannot tell which of the two to believe. | Link the write-up at the design doc (`docs/design/<topic>.md`) or the decision (`docs/decisions/<id>.md`) it demonstrates, so the example is not a second source of truth. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Examples are published with the repository and copied verbatim, so a credential in one is exposed to every reader and can end up reused in their own setup. | Remove the credential in the evidence. An example is copied and read by agents. |
 
+## Decision guards
+
+Each guard names the decision it protects, what it forbids, and a check that exists and runs: a test CI runs, or a criterion the PR assessment policy asks.
+
+**Why:** A guard that names a missing file, a test no workflow runs or a criterion no route asks catches nothing, and the decision it claims to protect can regress unnoticed. Decisions were checked only for form until guards existed (docs/clean-room-assessments.md §3.7).
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-guard` over `DecisionGuard` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
+| `catches-something` | guarding | measured | `entity.caughtBy != ''` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or `basis: unguarded` with a `reason`. |
+| `resolves` | guarding | measured | `entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0` | Checks get renamed and routes get edited; a guard that names what is no longer there looks like protection and is none. | Point the guard at the decision file, a check CI runs and a route criterion that exist; rename or remove the guard with the check. |
+
+## Decisions with guards
+
+Each decision record has at least one guard in .seikika/guards/, or a guard saying why it can't have one.
+
+**Why:** A decision that nothing checks regresses silently when code drifts from it; reviewers remember the recent ones and forget the rest. New decisions must arrive guarded; older ones are covered as they are touched.
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-coverage` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+\\.md$')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `has-a-guard` | guarded | measured | `entity.guard.guards.size() > 0` | Guards are how a decision is kept, not just recorded; a decision with none is a promise no check holds anyone to. | Add a guard to .seikika/guards/: a test CI runs (measured), a PR assessment criterion (judged), or `basis: unguarded` with the reason. |
+
 ## Module coupling
 
 Keep modules acyclic, reusable, and reachable through declared public interfaces.

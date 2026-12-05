@@ -214,7 +214,7 @@ Differences from the decisions, found while building:
 | `Waiver` keeps a connector of its own | `Waiver` maps the core `seikika` connector's `waiver` records | A second describer would run `describe portal` twice for one record type |
 | `Scorecard.meta`, a core fact | Renamed `ratesModel` | `meta` is `meta-scoring`'s namespace |
 | No portal binds a core-fed kind | Any connector that sends `portal` records feeds `Portal` | Federation already worked this way for `federation.children`; a workspace that discovers child portals, or a remote inventory, does the same without a declaration |
-| Reserved kinds are scored like the portal's | `describe portal` leaves out reserved kinds, their core fields and the core connectors; it keeps the fields extensions add | The core's declarations are the same in every portal, so S4S and the two examples it describes counted them three times. Scoring `kinds.yaml` itself is a maintainer standard still to write |
+| Reserved kinds are scored like the portal's | `describe portal` leaves out reserved kinds, their core fields and the core connectors; it keeps the fields extensions add | The core's declarations are the same in every portal, so S4S and the two examples it describes counted them three times. `kinds.yaml` itself is held to the decisions by guards instead ([assessment-trust.md](assessment-trust.md) §2): `reserved::contract` checks the decided list, types and descriptions, and the released shape (`reserved/released.json`, `reserved.removed`, `reserved.retyped`), and `validate` warns about reads of deprecated fields (`reserved.deprecated`) |
 
 More differences, from step 4:
 
@@ -237,7 +237,7 @@ More differences, from step 3:
 | Decided | Built | Why |
 |---|---|---|
 | The tool reads a portal directory | It reads a directory or a manifest file, the portals in its `portal.describes`, and the directory's `results.json` unless `--results` names another | The core's describer took those paths from `reserved::inject`; a tool run by hand finds them itself |
-| The package runs the tool on its portal | Through a `portal` parameter, the portal's path from where Seikika runs (default `.`) | Packages substitute only `${param:…}`; no variable names the including portal's path. S4S sets `.seikika`; the organization example sets its two manifests |
+| The package runs the tool on its portal | Through a `portal` parameter, which defaults to `${seikika:portal}`, the including portal's path from where Seikika runs | A package names the portal that includes it with that token ([packages.md](packages.md)); set `portal` to describe another one |
 | Any connector that sends `portal` records feeds `Portal` (step 2) | Except one whose `portal` records the manifest maps itself | Otherwise the signals connector became a child-portal inventory: its records took the child map, which needs `key`, and it joined `Portal`'s `identityFrom` |
 | Installers fetch every first-party binary | `install-release.sh` and `actions/report/install.sh` skip `seikika-meta-signals` when a release has no archive for it; the published-binary check in `mise.yml` does not list it | Releases before this one don't have it |
 

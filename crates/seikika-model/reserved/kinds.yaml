@@ -170,20 +170,38 @@ kinds:
       identifies its source portal and the scorecard declared there.
     identityFrom: [connector:seikika]
     fields:
-      portal: {type: string}
-      name: {type: string}
-      kind: {type: string}
-      owner: {type: string}
-      levels: {type: list, items: string}
-      rulesPerLevel: {type: object}
-      rules: {type: integer}
-      tested: {type: boolean}
+      portal:
+        type: string
+        description: The portal that declares the scorecard.
+      name: {type: string, description: "The scorecard's name in that portal."}
+      kind: {type: string, description: The kind of entity it rates.}
+      owner:
+        type: string
+        description: Who owns the scorecard, as written (`group:…`).
+      levels:
+        type: list
+        items: string
+        description: Its levels, lowest first.
+      rulesPerLevel:
+        type: object
+        description: Rules at each level, keyed by level name.
+      rules: {type: integer, description: How many rules it has.}
+      tested:
+        type: boolean
+        description: Some portal test pins an outcome of one of its rules.
       ratesModel:
         type: boolean
         description: The scorecard rates one of the reserved model kinds.
-      fixtureLevels: {type: object}
-      liveEntities: {type: integer}
+      fixtureLevels:
+        type: object
+        description: >-
+          Fixture entities at each level the portal's tests reach, keyed by level
+          name.
+      liveEntities:
+        type: integer
+        description: Entities it rates in the portal's last report, when one was given.
       untestedRules:
+        description: Its rules that no portal test pins.
         type: list
         items: string
         computed: inbound.ruleOf.filter(r, !r.tested).map(r, r.name)
@@ -246,23 +264,39 @@ kinds:
       outcomes.
     identityFrom: [connector:seikika]
     fields:
-      portal: {type: string}
-      scorecard: {type: string}
-      name: {type: string}
-      level: {type: string}
-      fixWords: {type: integer}
-      hasEvidence: {type: boolean}
-      check: {type: object}
-      evidence: {type: object}
-      tested: {type: boolean}
+      portal: {type: string, description: The portal that declares the rule.}
+      scorecard: {type: string, description: The scorecard the rule belongs to.}
+      name: {type: string, description: "The rule's name in that scorecard."}
+      level: {type: string, description: The level the rule counts towards.}
+      fixWords: {type: integer, description: "Words in the rule's fix text."}
+      hasEvidence:
+        type: boolean
+        description: The rule declares an evidence expression.
+      check:
+        type: object
+        description: >-
+          Facts about the check expression: nodes, depth, loops, fields and
+          functions it reads, or a parse error.
+      evidence:
+        type: object
+        description: The same facts about its evidence expression, when it has one.
+      tested:
+        type: boolean
+        description: Some portal test pins an outcome of the rule.
       testedOutcomes:
         type: list
         items: string
         description: >-
           The outcomes the portal's expectations pin for this rule (pass, fail,
           unknown, skipped); comparing its evidence pins fail.
-      fixture: {type: object}
-      live: {type: object}
+      fixture:
+        type: object
+        description: Fixture entities that pass, fail and are unknown on the rule.
+      live:
+        type: object
+        description: >-
+          Entities that pass, fail and are unknown on the rule in the portal's
+          last report, when one was given.
       checkCel: {type: string, description: "The rule's check, as written."}
       evidenceCel:
         type: string

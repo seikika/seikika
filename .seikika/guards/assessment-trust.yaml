@@ -1,0 +1,13 @@
+# Guards for the assessment-trust decisions (docs/design/assessment-trust.md). See reserved-kinds.yaml
+# for the format.
+records:
+  - id: guards-resolve
+    name: maintainer-decision-guard
+    decision: D01M92BWVB63N28XT73VD7BR2V0
+    decisionDoc: docs/decisions/D01M92BWVB63N28XT73VD7BR2V0.md
+    statement: >-
+      Every guard names its decision and a check that exists and runs, and new
+      decisions arrive guarded.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards/guards.yaml, .seikika/guards]

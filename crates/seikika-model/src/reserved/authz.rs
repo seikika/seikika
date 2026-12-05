@@ -182,6 +182,20 @@ mod tests {
                 .unwrap()
                 .contains("startsWith('repository:')")
         );
+        // Interaction relations grant nothing until a model says so (D01M91JC11SHN4M9K4K4T60AV3Q).
+        for interaction in [
+            "collaboratesWith",
+            "consumes",
+            "facilitatedBy",
+            "dottedLineTo",
+            "reportsTo",
+        ] {
+            assert!(
+                got.iter()
+                    .all(|t| !t["emit"].as_str().unwrap().contains(interaction)),
+                "{interaction} emitted a tuple: {got:?}"
+            );
+        }
         std::fs::write(dir.join("model.fga"), "model\n  schema 1.1\ntype user\n").unwrap();
         assert!(tuples(&dir, doc.as_object().unwrap()).is_empty());
         std::fs::remove_dir_all(dir).ok();

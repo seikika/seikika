@@ -1982,3 +1982,52 @@ assert:
       'package-json:packages/demo/unsafe/package.json').rules['reported'] ==
       'fail' && score('maintainer-js-coverage',
       'package-json:packages/demo/unsafe/package.json').level == 'none'
+  - name: a measured guard that names its decision and a check CI runs is guarding
+    expect: >-
+      score('maintainer-decision-guard', 'decision-guard:measured').level ==
+      'guarding' && score('maintainer-decision-guard',
+      'decision-guard:measured').rules['names-the-breach'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['resolves'] == 'pass' &&
+      entity('decision-guard:measured').caughtBy == 'crates/x/src/contract.rs'
+      && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['has-a-guard']
+      == 'pass' && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'guarded'
+  - name: a judged guard whose criterion no route asks catches nothing
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').level == 'none' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').evidence['resolves'] ==
+      ['.seikika/assessment-pr.json never names needed-by-core']
+  - name: a guard with no statement, basis check or files fails every rule
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:empty').rules['names-the-breach'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['names-the-breach'] == ['no statement',
+      'no decision id'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['catches-something'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['catches-something'] == ['basis
+      measured without what it needs'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['resolves'] ==
+      ['docs/decisions/D01GONE.md is missing', 'crates/x/tests/gone.rs is not
+      run by CI']
+  - name: a decision no guard names is not guarded
+    expect: >-
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
+      == 'fail' && score('maintainer-decision-coverage',
+      'doc:docs/design/dashboards.md').level == 'skipped'

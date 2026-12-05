@@ -7,6 +7,7 @@
 //! portal kind that takes a reserved name as `reserved.redeclared`.
 
 mod authz;
+pub mod contract;
 
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};

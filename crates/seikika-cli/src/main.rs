@@ -1088,6 +1088,9 @@ fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
             for d in &report.errors {
                 println!("ERROR {d}");
             }
+            for d in &report.warnings {
+                println!("WARNING {d}");
+            }
             let included = if report.included.is_empty() {
                 String::new()
             } else {

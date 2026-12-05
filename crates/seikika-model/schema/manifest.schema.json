@@ -828,6 +828,11 @@
         "description": {
           "type": "string",
           "description": "What this means, for people and agents reading entities (shown by get and in the UI)."
+        },
+        "deprecated": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the field is going and what replaces it. Seikika marks a reserved kind's field deprecated for at least one minor release before removing it; `seikika validate` warns about every rule and computed field that still reads it (reserved.deprecated, D01M91JBYV2Z4TGTJ6YQ1XVXJ61)."
         }
       },
       "allOf": [
