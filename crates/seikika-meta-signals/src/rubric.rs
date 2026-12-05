@@ -157,7 +157,13 @@ mod tests {
     fn a_criterion_every_assessment_passes_is_listed_after_three() {
         let r = rubric();
         assert!(always_pass(&r, &[doc("pass"), doc("pass")]).is_empty());
-        assert_eq!(always_pass(&r, &[doc("pass"), doc("fail"), doc("pass")]), ["a"]);
-        assert_eq!(always_pass(&r, &[doc("pass"), doc("pass"), doc("pass")]), ["a", "b"]);
+        assert_eq!(
+            always_pass(&r, &[doc("pass"), doc("fail"), doc("pass")]),
+            ["a"]
+        );
+        assert_eq!(
+            always_pass(&r, &[doc("pass"), doc("pass"), doc("pass")]),
+            ["a", "b"]
+        );
     }
 }

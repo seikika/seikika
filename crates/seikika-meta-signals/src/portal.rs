@@ -48,7 +48,6 @@ const GATED: [&str; 8] = [
     "waivers (lapsed, needed, bounded, mitigated): meta-waiver",
 ];
 
-
 /// What the committed results say about this portal's nodes: per meta card, how many reached each
 /// level, and the nodes left at none (the first few, to cite). Cards on the root itself are left
 /// out, so the rollup never reads its own score.

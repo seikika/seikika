@@ -147,8 +147,17 @@ fn records(p: &Portal, results: Option<&Value>) -> Vec<Record> {
             data: json!({"portal": name, "name": sc.name, "reviewRubricHash": scorecard_hash}),
         })
         .collect();
-    let rubrics = rubric::records(&p.root, m, review_rubric_hash(m, "rubric-quality").as_deref());
-    let root = portal::record(m, &rubrics, results, review_rubric_hash(m, "portal-quality"));
+    let rubrics = rubric::records(
+        &p.root,
+        m,
+        review_rubric_hash(m, "rubric-quality").as_deref(),
+    );
+    let root = portal::record(
+        m,
+        &rubrics,
+        results,
+        review_rubric_hash(m, "portal-quality"),
+    );
     out.extend(rubrics);
     out.push(root);
     out

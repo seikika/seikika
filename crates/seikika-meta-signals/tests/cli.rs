@@ -13,7 +13,11 @@ fn run(args: &[&str]) -> (bool, Vec<Value>, String) {
         .lines()
         .map(|l| serde_json::from_str(l).expect("each line is JSON"))
         .collect();
-    (out.status.success(), records, String::from_utf8_lossy(&out.stderr).into())
+    (
+        out.status.success(),
+        records,
+        String::from_utf8_lossy(&out.stderr).into(),
+    )
 }
 
 fn data<'a>(records: &'a [Value], id: &str) -> &'a Value {
@@ -23,7 +27,10 @@ fn data<'a>(records: &'a [Value], id: &str) -> &'a Value {
 }
 
 fn portal() -> String {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/portal").display().to_string()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/portal")
+        .display()
+        .to_string()
 }
 
 #[test]
@@ -49,7 +56,10 @@ fn a_portal_gets_its_rubric_and_root_signals() {
     );
     // The portal keeps results.json, so the meta card's committed levels are read; another
     // portal's node is not counted.
-    assert_eq!(root["metaLevels"], serde_json::json!(["rubrics-ok: 1 none"]));
+    assert_eq!(
+        root["metaLevels"],
+        serde_json::json!(["rubrics-ok: 1 none"])
+    );
     assert_eq!(
         root["atNone"],
         serde_json::json!(["rubrics-ok · rubric:demo/example-quality"])

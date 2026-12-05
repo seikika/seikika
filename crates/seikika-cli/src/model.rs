@@ -618,12 +618,7 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
         out.push((
             "rubric".into(),
             format!("rubric:{portal}/{}", r.name),
-            rubric_record(
-                portal,
-                r,
-                &docs,
-                counts.get(&r.name).copied().unwrap_or(0),
-            ),
+            rubric_record(portal, r, &docs, counts.get(&r.name).copied().unwrap_or(0)),
         ));
     }
     for t in &m.tracks {

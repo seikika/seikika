@@ -27,9 +27,8 @@ fn args() -> Result<(PathBuf, Option<PathBuf>), String> {
 }
 
 fn main() -> ExitCode {
-    let run = args().and_then(|(portal, results)| {
-        seikika_meta_signals::describe(&portal, results.as_deref())
-    });
+    let run = args()
+        .and_then(|(portal, results)| seikika_meta_signals::describe(&portal, results.as_deref()));
     match run {
         // A reader that stops early, such as `head`, ends the output without an error.
         Ok(records) => {

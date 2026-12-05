@@ -297,7 +297,11 @@ fn expand_discovered(doc: &mut Value) {
         .into_iter()
         .flatten()
         .filter(|c| c["name"] != crate::reserved::CONNECTOR)
-        .filter(|c| !c["name"].as_str().is_some_and(|n| maps_portal_records(doc, n)))
+        .filter(|c| {
+            !c["name"]
+                .as_str()
+                .is_some_and(|n| maps_portal_records(doc, n))
+        })
         .filter(|c| {
             c["records"]
                 .as_array()
