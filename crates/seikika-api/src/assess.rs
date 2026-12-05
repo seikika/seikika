@@ -139,6 +139,32 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     }))
 }
 
+/// Carry the open findings of `previous`, the assessment the brief's will replace, into the brief:
+/// each criterion it failed or was unsure of gets `since:` in the template, the day the finding was
+/// first raised, so a re-assessment that still fails keeps it (D01M92BWVJ8GY2QDM4CWQ0H5RMR). The
+/// brief lists them as `openFindings`.
+pub fn carry_findings(m: &Manifest, b: &mut Value, previous: &Value) {
+    let previous = match m
+        .rubrics
+        .iter()
+        .find(|r| b["rubric"]["name"] == r.name.as_str())
+    {
+        Some(r) => seikika_connect::assessment::canonical(r, previous),
+        None => return,
+    };
+    let open = seikika_connect::finding::carried(&previous);
+    let mut template = b["template"].as_str().unwrap_or_default().to_owned();
+    for (criterion, since) in &open {
+        let row = format!("  - criterion: {criterion}\n");
+        template = template.replace(
+            &row,
+            &format!("{row}    since: \"{since}\"   # open since; drop it if this now passes\n"),
+        );
+    }
+    b["template"] = json!(template);
+    b["openFindings"] = json!(open);
+}
+
 /// The template's verdict rows, one per criterion, each with its pin when the rubric has one. A
 /// rubric that requires quotes gets a quote row to fill; otherwise the row is a commented hint.
 fn verdict_rows(
@@ -228,6 +254,7 @@ pub fn markdown(b: &Value) -> String {
             r["subject"].as_str().unwrap_or("hash")
         )
     };
+    open_findings(b, &mut s);
     let _ = writeln!(
         s,
         "## Write it down\n\nSave as `{}` in the portal directory (or push it with `seikika assess submit`). {freshness}\n\n```yaml\n{}```\n\nThen run `seikika assess check` to validate it.",
@@ -235,6 +262,24 @@ pub fn markdown(b: &Value) -> String {
         b["template"].as_str().unwrap_or("")
     );
     s
+}
+
+/// The brief's open findings, when the assessment it replaces left any: they keep their `since`.
+fn open_findings(b: &Value, s: &mut String) {
+    let Some(open) = b["openFindings"].as_object().filter(|o| !o.is_empty()) else {
+        return;
+    };
+    let names = open
+        .keys()
+        .map(|k| format!("`{k}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let _ = writeln!(
+        s,
+        "## Open findings\n\nThe assessment this one replaces left {names} open. The template \
+         keeps the day each was raised in `since`: keep it while the criterion still fails or \
+         is unsure, and drop it when it passes. Only a pass closes the finding.\n"
+    );
 }
 
 /// A criterion's calibration examples as brief lines: `Passes: <case> (<reason>)`.

@@ -77,3 +77,47 @@ records:
     route: rubric-wording
     policy: .seikika/assessment-pr.json
     scope: [.seikika/standards, packages/meta-scoring/fragments]
+  - id: findings-keep-their-id
+    name: finding_id
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      A finding's id names its criterion's first name, so rewording, renaming
+      and re-assessing keep it, and each named part is its own finding.
+    basis: measured
+    check: crates/seikika-connect/src/finding.rs
+    scope: [crates/seikika-connect/src/finding.rs]
+  - id: findings-close-by-a-fresh-pass
+    name: assess findings
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      `assess findings --changed-since` exits 1 when a finding closed because
+      its verdict was flipped in place or its assessment deleted, and the
+      brief carries each open finding's `since`.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess/findings.rs
+    - crates/seikika-connect/src/finding.rs
+  - id: passes-re-read-the-subject
+    name: closed-by-a-fresh-pass
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      A finding closed as passed closed because a new assessment re-read the
+      subject and found it fixed, not because the verdict was softened.
+    basis: judged
+    route: assessment-findings
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/assessments]
+  - id: findings-scored
+    name: meta-finding
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      meta-finding fails a finding whose criterion is due at bronze and one
+      that quotes nothing at silver, and a waiver on it needs an expiry.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/findings.yaml]

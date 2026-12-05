@@ -1734,3 +1734,18 @@ on that, each for its own reason.
 | `rust` (meta-source rehearsal, federation parity) | meta-scoring's `meta-signals` job ran `seikika-meta-signals` on its `portal` parameter, default `.`, but a runner job runs where Seikika runs: the repository root for `report .seikika`, the component directory (not its `.seikika`) under `--tree`. `meta_source.py` and the nested-monorepo tree report both found no manifest. The rehearsal's skipped lookup also still skipped `meta-catalog`, which the core `seikika` connector replaced | A package can write `${seikika:portal}`, the including portal's path as Seikika was given it, which the loader substitutes after the parameters; `portal` defaults to it, as the core describer's command does. The skip names `seikika`. `meta_source.py`, `federation-parity.mjs`, the nested-monorepo tree report, `federation.mjs` (browser checks included) and `verify:package meta-scoring` pass |
 | `rust` (security smoke) | The smoke expected one refused connector without Landlock; every portal now has the core's two as well | It expects all three refused (required) or unconfined (best-effort). `security-smoke.py` passes; the rest of the `rust` job's steps after it pass locally |
 | `rust` (rebellion smoke) | The workbench copies the CLI and the workspace connector into each trial project's `tools/`, and the copied CLI looks for connectors beside itself: the core describer's runner wasn't there. A local run passed only because `SEIKIKA_CONNECTORS_DIR` pointed at the build | Trial projects get the runner too, protected like the other inputs, and the hearing allows it. `smoke.py` passes with no `SEIKIKA_CONNECTORS_DIR`, and the workbench's 47 unit tests pass |
+
+### Assessment trust, step 4: findings (2026-12-05)
+
+Findings (D01M92BWVJ8GY2QDM4CWQ0H5RMR, [assessment-trust.md](design/assessment-trust.md) §5) were
+run against this repository's own assessments and the package's test portal.
+
+| Check | Result |
+|---|---|
+| `seikika assess findings .seikika --skip runner,github-actions` | 222 open findings in this repository's assessments: 91 `open`, 131 `stale` (their subjects changed since), none `due` or `orphaned`; every one resolves an owner |
+| The same with `--changed-since origin/main` | Exit 0, nothing closed: adopting revisions in step 3 kept every finding's id |
+| `crates/seikika-cli/tests/assess.rs` `a_finding_closes_only_by_a_fresh_pass` | In a git repository: a verdict flipped under the same `at` closes as `edited` and exits 1; a deleted assessment as `deleted`; a later passing assessment as `passed`; the brief writes `since` for the open finding |
+| A waiver on `meta-finding` in a copy of `packages/meta-scoring/tests` | With `expires: 2099-01-01` the rule reads `waived`; with `2026-01-01` it fails again, so a finding is never accepted for good |
+| `seikika test` on `.seikika` and `packages/meta-scoring/tests` | 218 and 9 passed |
+| `seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/operators/assessments.md'` | All six structural rules pass after the "Close a finding" section |
+| The ratchet | Caught two gaps before the commit: the `assess-findings` skill's description had no trigger word, and no fixture finding carried `part`; both fixed, no regressions |

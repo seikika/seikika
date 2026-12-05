@@ -989,6 +989,21 @@ Scorecard `meta-rubric` over `Rubric` entities, owned by group:maintainers. `sei
 | `judgement-only` | silver | measured | `entity.meta.deterministicCandidates.size() == 0` | An agent's verdict costs tokens every time the subject changes and can disagree with the next agent's; a rule costs nothing and always agrees. Candidates are found deterministically and judged by people, as GitHub Agentic Workflows' audit flags agentic steps a script could replace and SlopSift's rules propose what a model then grades. The signal is a phrase in the question, so a question that also asks about meaning, intent or adequacy is only a hint (meta-standards B8, D01M8Y571ZWW2ETYM027VJ8N5AX). [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md) | For each listed criterion in the rubric's `criteria:`, write the check as a rule on a scorecard for the same kind (adding the fact to the connector if the kind lacks it) and delete the criterion, or reword its question to ask only the judgement the check leaves open. If the signal is wrong, waive the rule for this rubric with a decision. |
 | `discriminates` | gold | measured | `entity.oneSided.size() == 0` | Representative fixtures show where a criterion draws its line, and assessment briefs show them to assessors. Counting real assessments instead made the rule regress when a team fixed its last failing subject, so a standard had to keep a known gap open to stay green (D01M8T3DM5SCP2P655X354E65MY). [Decision: a rubric shows each boundary with fixtures](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md), [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that side. |
 
+## Findings can be acted on
+
+Each open finding asks the current rubric's question and shows the evidence it rests on, so its owner can act on it or waive it.
+
+**Why:** A finding is work for its subject's owner. One whose criterion the rubric has since revised may no longer apply, and one that quotes nothing sends the owner to rediscover what the assessor read. Findings close only by a fresh pass (`seikika assess findings --changed-since`); a finding the owner accepts is waived on this scorecard with a decision and an expiry, like any other failure.
+
+See [Assessment trust, findings](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#5-findings-have-ids-owners-and-an-exit).
+
+Scorecard `meta-finding` over `Finding` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-question` | bronze | measured | `!entity.due` | A verdict on an earlier revision answered a different question; acting on it may fix what the rubric no longer asks. | Re-assess the subject (`seikika assess brief`) and answer the listed criterion under its current revision. |
+| `shows-evidence` | silver | measured | `entity.quotes > 0` | A quote is the part of a finding its owner can check in seconds; one without makes every owner repeat the assessor's reading (D01M92BWVDKYNJ0Z8V319RV4E96). | Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject. |
+
 ## The standards graph is sound
 
 Deterministic checks at the root of the standards graph: every family of nodes has a meta-standard, judgement is paid once per chain, and re-judging the whole portal stays within budget.

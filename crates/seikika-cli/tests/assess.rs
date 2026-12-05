@@ -1539,3 +1539,74 @@ fn impact_reads_the_base_from_the_merge_base() {
     );
     std::fs::remove_dir_all(repo).unwrap();
 }
+
+/// Findings keep their id across a re-assessment, carry `since` through the brief, and close only
+/// by a fresh pass: a verdict flipped in place, or a deleted assessment, fails `--changed-since`.
+#[test]
+fn a_finding_closes_only_by_a_fresh_pass() {
+    let repo = portal_with("findings-git", MANIFEST);
+    let file = repo.join("assessments/thing-review/thing/a.yaml");
+    let failing = ASSESSMENT.replace(
+        "verdict: pass, reason: It does what it says on the tin.}",
+        "verdict: fail, reason: It does not say what it is for., suggestion: Say what it is for.}",
+    );
+    std::fs::write(&file, &failing).unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "base"]);
+    let p = repo.to_str().unwrap();
+    let findings = |extra: &[&str]| {
+        let mut args = vec!["assess", "findings", p, "--fixtures", "-o", "json"];
+        args.extend(extra);
+        seikika(&args)
+    };
+    let open: Value = serde_json::from_str(&stdout(&findings(&[]))).unwrap();
+    assert_eq!(open["open"][0]["id"], "finding:thing-review/thing:a#useful");
+    assert_eq!(open["open"][0]["state"], "open");
+    assert_eq!(open["open"][0]["owner"], "group:maintainers");
+    // The brief carries the day the finding was raised.
+    let brief = stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        p,
+        "--fixtures",
+    ]));
+    assert!(brief.contains("since: \"2026-11-20\""), "{brief}");
+
+    // Flipped in place: the same `at`, so not a fresh pass.
+    std::fs::write(&file, ASSESSMENT).unwrap();
+    let edited = findings(&["--changed-since", "main"]);
+    assert_eq!(edited.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&edited.stdout).unwrap();
+    assert_eq!(report["closed"][0]["how"], "edited");
+
+    // Deleted while the subject remains.
+    std::fs::remove_file(&file).unwrap();
+    let deleted: Value =
+        serde_json::from_slice(&findings(&["--changed-since", "main"]).stdout).unwrap();
+    assert_eq!(deleted["closed"][0]["how"], "deleted");
+
+    // Re-assessed later and passed: closed.
+    std::fs::write(&file, ASSESSMENT.replace("2026-11-20", "2026-12-01")).unwrap();
+    let passed: Value =
+        serde_json::from_str(&stdout(&findings(&["--changed-since", "main"]))).unwrap();
+    assert_eq!(passed["closed"][0]["how"], "passed");
+    assert_eq!(passed["open"], serde_json::json!([]));
+    std::fs::remove_dir_all(repo).unwrap();
+}

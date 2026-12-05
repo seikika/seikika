@@ -4,10 +4,12 @@
 //! from the portal's `assessments/` directory through a connector, or pushed to a server
 //! (`submit`).
 
+mod findings;
 mod impact;
 mod queue;
 mod run;
 
+pub use findings::{Findings, findings};
 pub use impact::{Impact, impact};
 
 use seikika_api::assess;
@@ -114,7 +116,19 @@ pub fn brief(
     if body["kind"] == "Portal" {
         body["fields"]["rollUps"] = json!(crate::model::roll_ups(&root, &m, &d));
     }
-    match assess::brief(&m, &body, rubric) {
+    let brief = assess::brief(&m, &body, rubric).map(|mut b| {
+        let previous = assessment_files(&root, &m)
+            .into_iter()
+            .find_map(|(_, doc)| {
+                doc.ok()
+                    .filter(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"])
+            });
+        if let Some(previous) = previous {
+            assess::carry_findings(&m, &mut b, &previous);
+        }
+        b
+    });
+    match brief {
         Ok(b) if output == "json" => {
             println!("{}", seikika_derive::pyjson::pretty(&b));
             ExitCode::SUCCESS

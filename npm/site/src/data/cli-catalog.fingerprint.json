@@ -170,6 +170,39 @@
       "usage": "seikika assess check [OPTIONS] [PORTAL]"
     },
     {
+      "name": "assess findings",
+      "about": "The open findings of the portal's assessments (each fail or unsure verdict, with a stable id), who owns each and whether it awaits a fresh pass; with --changed-since, how each finding closed since the base, failing when one closed without a fresh pass",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess findings [OPTIONS] [PORTAL]"
+    },
+    {
       "name": "assess impact",
       "about": "What a rubric edit does to the assessments made with it: each criterion's change against a base portal (added, removed, renamed, revised, reworded) and how many assessments become due. Reworded criteria keep their verdicts; review that they still ask the same thing",
       "mcpTool": null,

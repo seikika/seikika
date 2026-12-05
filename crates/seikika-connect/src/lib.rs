@@ -13,6 +13,7 @@
 pub mod assessment;
 pub mod conformance;
 pub mod files;
+pub mod finding;
 #[cfg(feature = "github-app")]
 pub mod github_app;
 pub mod hub;

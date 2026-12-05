@@ -88,6 +88,29 @@ seikika assess impact PATH_TO_PORTAL --changed-since origin/main
 
 Read each criterion it reports as `reworded`. If the new wording asks something different, raise the revision. If it asks a new question, give it a new name. `--base DIR` compares with another copy of the portal instead. The command exits with 1 if a revision went down.
 
+## Close a finding
+
+Each `fail` or `unsure` verdict is a finding with its own id, `finding:RUBRIC/SUBJECT#CRITERION`. The id stays the same when you reword or rename the criterion, or assess the subject again. List the open findings and their owners:
+
+```sh
+seikika assess findings PATH_TO_PORTAL
+```
+
+| State | What to do |
+| --- | --- |
+| `open` | Fix the subject, then assess it again |
+| `stale` | The subject changed since the assessment. Assess it again to see whether the change fixed it |
+| `due` | The rubric changed the criterion. Answer it again |
+| `orphaned` | The subject is gone. Remove the assessment |
+
+Only a new assessment that passes the criterion closes a finding. When you get a brief for a subject with open findings, its template sets `since` on each one, the day the finding was first raised. Keep `since` while the criterion still fails, and remove it once the criterion passes. Before you push, run the check against your branch point:
+
+```sh
+seikika assess findings PATH_TO_PORTAL --changed-since origin/main
+```
+
+It exits with 1 if a finding closed because a verdict was changed to `pass` with the same `at` and `subjectHash`, or because an assessment was deleted while its subject remains. If you accept a finding for now, waive it on the `meta-finding` scorecard: set `entity` to the finding id, name the rule it fails, and give a decision, a reason and an `expires` day. The finding is scored again after that day.
+
 ## Adapt the writing recipe
 
 Operators adapting the recipe can set `rubric` to a rubric for the scorecard's entity kind. A rubric's optional `scopeField` names the boolean field that selects applicable subjects; `requireRubricHash` makes an unversioned legacy review stale. A focused portal can point `portal.assessmentDirectories` at its canonical assessment directory for each rubric. Those paths resolve from the portal directory.

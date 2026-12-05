@@ -106,7 +106,7 @@ pub fn revisioned(r: &Rubric) -> bool {
 }
 
 /// The name a criterion was first given: the oldest name it replaces, else its own.
-fn identity(c: &seikika_model::manifest::Criterion) -> &str {
+pub(crate) fn identity(c: &seikika_model::manifest::Criterion) -> &str {
     c.replaces.last().unwrap_or(&c.name)
 }
 
@@ -181,6 +181,7 @@ pub fn canonical(r: &Rubric, doc: &Value) -> Value {
 pub fn problems(m: &Manifest, doc: &Value) -> Vec<String> {
     let mut out = schema_problems(doc);
     out.extend(rubric_problems(m, doc));
+    out.extend(crate::finding::problems(doc));
     out
 }
 

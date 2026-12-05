@@ -1089,6 +1089,28 @@ assert:
       text'] && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['quotes-hold']
       == 'pass'
+  - name: >-
+      a finding on the current question that quotes its evidence reaches
+      silver
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').level ==
+      'silver' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').level ==
+      'bronze' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').rules['shows-evidence']
+      == 'fail'
+  - name: a verdict that names parts raises one finding per part
+    expect: >-
+      entity('finding:scorecard-quality/scorecard:seikika/maintainer-docs#covers-the-concern/links-resolve').part
+      == 'links-resolve'
+  - name: a finding whose criterion the rubric revised must be answered again
+    expect: >-
+      score('meta-finding',
+      'finding:sdlc-stage-quality/sdlc-stage:demo-partial/plan#agent-can-complete').rules['current-question']
+      == 'fail' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['current-question']
+      == 'pass'
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',

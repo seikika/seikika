@@ -7,6 +7,7 @@
     "module-coupling": ["node", "scripts/check-coupling.test.mjs"],
     "report-states": ["pnpm", "storybook:probe", "--", "--contracts-only"],
     "reserved-kinds": ["cargo", "test", "-q", "-p", "seikika-model", "reserved"],
+    "findings-closed": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "findings", ".seikika", "--skip", "runner,github-actions", "--changed-since", "origin/main"],
     "rubric-impact": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "impact", ".seikika", "--changed-since", "origin/main"],
     "sdk-docs": ["python3", "scripts/assessment-probes.py", "sdk"]
   },
@@ -103,6 +104,17 @@
       "checks": ["rubric-impact"],
       "criteria": {
         "reworded-keeps-meaning": "Does every criterion the rubric-impact check lists as reworded still ask what the verdicts recorded at its revision answered, with a raised revision or a new name wherever the meaning changed (D01M92BWVFY8EDK7BBMXPY80K1G)?"
+      }
+    },
+    {
+      "id": "assessment-findings",
+      "subject": "Findings closed by the change",
+      "paths": [".seikika/assessments/*"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["findings-closed"],
+      "criteria": {
+        "closed-by-a-fresh-pass": "Did every finding the findings-closed check lists as passed close because a new assessment re-read the subject and found the problem fixed, not because the verdict was softened (D01M92BWVJ8GY2QDM4CWQ0H5RMR)?"
       }
     }
   ]

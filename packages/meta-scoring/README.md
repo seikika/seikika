@@ -6,7 +6,7 @@ not part of Seikika: fork them under another namespace, replace them or leave th
 rate in every portal (`Portal`, `Scorecard`, `Rule`, `Kind`, `Field`, `PortalConnector`, `Rubric`,
 `Track`, `Campaign` and `Assessment`) and feeds them by describing the portal and reading its
 assessment files. This package adds the signals its rules read, in the `meta` namespace on those
-kinds (`entity.meta.reviewState`), and the `Waiver` kind. The package’s definitions are in scope
+kinds (`entity.meta.reviewState`), and the `Waiver` and `Finding` kinds. The package’s definitions are in scope
 too.
 
 From a repository with its manifest in `.seikika/seikika.yaml`, vendor the package and include it.
@@ -71,6 +71,11 @@ Two cards close the root's other questions ([root findings](../../docs/design/ro
 |---|---|---|
 | `meta-waiver` | `Waiver` | A waiver has not lapsed (expiry, pinned file), still covers a failure, ends within `waiverMaxDays` (180) of its decision, and a mitigated one's controls pass |
 | `meta-voice` (advisory) | `Portal` | A complete rebellion charter, no overdue case, and at least one answered case with no rule contested on more than `contestedRulePercent` (10) of its entities |
+
+Each fail or unsure verdict is also a `Finding` ([assessment trust](../../docs/design/assessment-trust.md#5-findings-have-ids-owners-and-an-exit)),
+whose id survives rewording and re-assessing and whose owner is the subject's. `meta-finding` fails
+one whose criterion the rubric has since revised (bronze) or that quotes nothing (silver); waive it
+there, with an expiry, to accept it for now. `seikika assess findings` lists them.
 
 `health-campaign/closes-when-met` flags an open campaign every entity in scope already meets.
 

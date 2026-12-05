@@ -213,7 +213,7 @@ fn markdown(report: &Value) -> String {
 }
 
 /// Loads a portal's manifest without collecting or deriving anything.
-fn manifest(path: &Path) -> Result<Manifest, String> {
+pub(super) fn manifest(path: &Path) -> Result<Manifest, String> {
     let src = seikika_model::load::load(path).map_err(|e| e.to_string())?;
     crate::portal::manifest_from(&src)
 }
@@ -235,9 +235,14 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
-/// The portal's manifest at the merge base of `since` and HEAD, read from a temporary worktree.
-/// A portal that didn't exist there has no rubrics.
-fn manifest_since(portal: &Path, since: &str) -> Result<Manifest, String> {
+/// Runs `read` on the portal as it was at the merge base of `since` and HEAD, checked out in a
+/// temporary worktree that is removed afterwards. `read` gets the portal's path there, which may
+/// not exist.
+pub(super) fn at_merge_base<T>(
+    portal: &Path,
+    since: &str,
+    read: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
     let dir = if portal.is_dir() {
         portal
     } else {
@@ -253,7 +258,11 @@ fn manifest_since(portal: &Path, since: &str) -> Result<Manifest, String> {
         .strip_prefix(&top)
         .map_err(|_| format!("{} is outside the repository", portal.display()))?
         .to_path_buf();
-    let tree = std::env::temp_dir().join(format!("seikika-impact-{}", std::process::id()));
+    let tree = std::env::temp_dir().join(format!(
+        "seikika-base-{}-{}",
+        std::process::id(),
+        seikika_exec::run::new_id("wt")
+    ));
     git(
         &top,
         &[
@@ -265,17 +274,29 @@ fn manifest_since(portal: &Path, since: &str) -> Result<Manifest, String> {
             &base,
         ],
     )?;
-    let path = tree.join(&rel);
-    let loaded = if path.exists() {
-        manifest(&path)
-    } else {
-        serde_norway::from_str("{apiVersion: seikika.com/v1alpha1}").map_err(|e| e.to_string())
-    };
+    let result = read(&tree.join(&rel));
     let _ = git(
         &top,
         &["worktree", "remove", "--force", &tree.to_string_lossy()],
     );
-    loaded
+    result
+}
+
+/// The portal's manifest at the merge base of `since` and HEAD. A portal that didn't exist there
+/// has no rubrics.
+fn manifest_since(portal: &Path, since: &str) -> Result<Manifest, String> {
+    at_merge_base(portal, since, |path| {
+        if path.exists() {
+            manifest(path)
+        } else {
+            empty()
+        }
+    })
+}
+
+/// A manifest with nothing in it, for a portal that doesn't exist yet.
+pub(super) fn empty() -> Result<Manifest, String> {
+    serde_norway::from_str("{apiVersion: seikika.com/v1alpha1}").map_err(|e| e.to_string())
 }
 
 /// Run `seikika assess impact`: exits 1 when a revision went down.

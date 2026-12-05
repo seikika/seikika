@@ -3695,6 +3695,11 @@
           "fa9cfa33"
         ]
       },
+      "rule:seikika/meta-finding/shows-evidence": {
+        "pins-both-outcomes": [
+          "123b7425"
+        ]
+      },
       "rule:seikika/meta-kind/described": {
         "pins-both-outcomes": [
           "fc9a5565"
@@ -4053,6 +4058,11 @@
       }
     },
     "operator-cli": {
+      "command:assess-findings": {
+        "exercised": [
+          "a3ea22c0"
+        ]
+      },
       "command:assess-impact": {
         "exercised": [
           "f680ad00"
@@ -7736,6 +7746,9 @@
       "doc:docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8262,6 +8275,9 @@
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-entity/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-findings/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-impact/SKILL.md": {
@@ -9506,6 +9522,9 @@
       "skill:plugins/seikika-operator/skills/assess-entity": {
         "level": "gold"
       },
+      "skill:plugins/seikika-operator/skills/assess-findings": {
+        "level": "gold"
+      },
       "skill:plugins/seikika-operator/skills/assess-impact": {
         "failing": {
           "states-boundaries": 1
@@ -10623,6 +10642,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Assessment.finding.open": {
+        "level": "gold"
+      },
       "field:seikika/Benchmark.adjudicator": {
         "level": "gold"
       },
@@ -11311,6 +11333,45 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Finding.assessor": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.at": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.criterion": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.due": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.part": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.path": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.quotes": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.reason": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.rubric": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.since": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.subject": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.suggestion": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.verdict": {
+        "level": "gold"
       },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
@@ -12637,6 +12698,9 @@
         },
         "level": "silver"
       },
+      "kind:seikika/Finding": {
+        "level": "gold"
+      },
       "kind:seikika/JsonSchema": {
         "failing": {
           "fields-described": 10
@@ -13510,6 +13574,15 @@
       "rule:seikika/meta-field/populated-in-fixtures": {
         "level": "gold"
       },
+      "rule:seikika/meta-finding/current-question": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-finding/shows-evidence": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
+      },
       "rule:seikika/meta-kind/described": {
         "failing": {
           "pins-both-outcomes": 1
@@ -14218,6 +14291,9 @@
       "scorecard:seikika/meta-field": {
         "level": "gold"
       },
+      "scorecard:seikika/meta-finding": {
+        "level": "gold"
+      },
       "scorecard:seikika/meta-kind": {
         "level": "gold"
       },
@@ -14377,6 +14453,12 @@
       },
       "command:assess-check": {
         "level": "silver"
+      },
+      "command:assess-findings": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
       },
       "command:assess-impact": {
         "failing": {
@@ -14768,6 +14850,9 @@
         "level": "skipped"
       },
       "command:assess-check": {
+        "level": "skipped"
+      },
+      "command:assess-findings": {
         "level": "skipped"
       },
       "command:assess-impact": {

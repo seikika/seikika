@@ -1,8 +1,8 @@
 # Assessment trust: guarded decisions, checkable verdicts, findings that close
 
 *Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0), quotes
-(D01M92BWVDKYNJ0Z8V319RV4E96) and revisions (D01M92BWVFY8EDK7BBMXPY80K1G); the rest is being built on a
-long-running branch, and §8 records what is built. This document is about the box: how Seikika
+(D01M92BWVDKYNJ0Z8V319RV4E96), revisions (D01M92BWVFY8EDK7BBMXPY80K1G) and findings
+(D01M92BWVJ8GY2QDM4CWQ0H5RMR); the rest is being built on a long-running branch, and §8 records what is built. This document is about the box: how Seikika
 remembers agents' judgements, decides when they still hold, and reports what they found. The
 judging itself stays with the developer's own agent (D79). It is a maintainer SDLC design first,
 proven on Seikika for Seikika, and its record shapes are the ones operators get. It adopts parts of
@@ -149,6 +149,49 @@ is measured.
 every criterion makes nothing due. This repository's rubrics adopted it in the change that built it,
 except the release retrospective's lifecycle rubrics, whose per-criterion pins would all change.
 
+## 5. Findings have ids, owners and an exit
+
+A **finding** is one fail or unsure verdict of the latest assessment of a subject against a rubric,
+or one part such a verdict names (D01M92BWVJ8GY2QDM4CWQ0H5RMR). The core's `seikika-assessments`
+connector sends a `finding` record for each, beside the assessment, and meta-scoring catalogs them
+as `Finding`. No kind is reserved for it: nothing in the core depends on what a finding means.
+
+| Question | Answer |
+|---|---|
+| What is its id? | `finding:<rubric>/<subject>#<criterion>`, with `/<part>` when the verdict names parts. The criterion is named by its first name, so rewording, renaming with `replaces` and re-assessing keep the id |
+| Who owns it? | The subject's owner, resolved as an entity page resolves it |
+| How old is it? | `since`, the day it was first raised. `assess brief` carries it into the template for each criterion the replaced assessment left open; it must not follow `at` or sit on a pass |
+| How does it close? | Only by a fresh pass, or because its subject or criterion is gone |
+| How is it accepted? | A waiver on `meta-finding`, entity the finding id. Waivers already need a decision and an expiry, and lapse at it |
+
+`seikika assess findings` lists the open findings with their owners and states, and, given
+`--changed-since`, how each finding of the merge base closed:
+
+| State or closure | Meaning | Allowed |
+|---|---|---|
+| `open` | The latest assessment fails the criterion and still holds | |
+| `stale` | The subject changed since; it may be fixed, and a fresh assessment will say | |
+| `due` | The rubric revised or added the criterion since | |
+| `orphaned` | The subject is gone from the portal | |
+| `passed` | A later assessment (a new `at`) passes the criterion or drops the part | Yes |
+| `retired`, `subject-removed` | The rubric dropped the criterion, or the portal the subject | Yes |
+| `edited` | The verdict turned to pass with the same `at` and `subjectHash` | No: exit 1 |
+| `deleted` | The assessment is gone while its subject and criterion remain | No: exit 1 |
+
+**The closure check is measured; whether the pass is honest is judged.** A new `at` proves a new
+assessment, not a new reading. The PR route `assessment-findings` runs the check on every change to
+`.seikika/assessments/` and asks whether each `passed` finding closed because a re-reading found the
+subject fixed.
+
+`meta-finding` scores findings, not subjects: `current-question` (bronze) fails a finding whose
+criterion is due, since acting on it may fix what the rubric no longer asks, and `shows-evidence`
+(silver) fails one that quotes nothing. It is advisory to the ratchet: findings come and go with judgement, and a rubric revision that makes some due is not an error.
+Assessments gain `finding.open`, the ids of the findings each raised.
+
+**The campaign stays on scorecards.** `close-review-findings` counts scorecards whose review passes.
+A closed finding leaves the catalog, so a campaign over findings would count only the open ones and
+show no progress until the last closed.
+
 ## 7. What the clean-room design changed
 
 | Its proposal | Here | Why |
@@ -160,6 +203,12 @@ except the release retrospective's lifecycle rubrics, whose per-criterion pins w
 | A failed verification makes the judgement invalid | Adopted for current assessments | A stale one's quotes may have moved with the change that made it stale |
 | Stable criterion ids, semantic change classes, editorial changes keep verdicts (§3.4) | Adopted as `revision` and `replaces`, opt-in per rubric | Seikika already had names; a revision count says what a version number would without a second identifier |
 | Re-run the changed rubric on sample cases before merging (§3.4) | Replaced by `assess impact` plus a judged criterion | Seikika calls no model (D79); the reviewer's agent judges rewordings |
+| Findings with ids that survive re-runs, owned by the entity's owner (§3.6) | Adopted; the id names the criterion's first name rather than a quote fingerprint | One verdict per criterion per subject already makes a finding unique; a fingerprint of moving text would change the id on edits the criterion doesn't care about |
+| Closure only by a fresh authoritative pass (§3.6) | Adopted as a check against the merge base, plus a judged criterion | Without a results store, history is git: an edited or deleted verdict is what a dishonest closure looks like in a diff |
+| Waivers as reviewed git files with an expiry (§3.6) | Adopted by reusing Seikika's waivers on `meta-finding` | Waivers already need a decision and an expiry, and lapse when a pinned file changes |
+| States *acknowledged* and *disputed* (§3.6) | Not adopted | An open finding with an owner is acknowledged by the owner's next change; disputes are new assessments by another assessor |
+| Ownership findings for unowned entities, remedy owners (§3.6) | Not adopted | Every entity resolves an owner, falling back to its kind's or the portal's |
+| Sync to a tracker, OSCAL export (§3.6) | Not adopted | `assess findings -o json` is the export |
 
 ## 8. What is built
 
@@ -169,6 +218,7 @@ except the release retrospective's lifecycle rubrics, whose per-criterion pins w
 | Reserved-kinds contract (§2.1) | `crates/seikika-model/src/reserved/contract.rs`, `reserved/released.json`, `reserved.deprecated` in `validate` | its seeded violations; `crates/seikika-model/tests/reserved.rs` |
 | Quotes (§3) | `quote_problems` in `crates/seikika-connect/src/assessment.rs`; `assess check`, `assess refresh`; `requireQuotes`; `quotes-hold` | its tests; `crates/seikika-cli/tests/assess.rs` |
 | Revisions (§4) | `revisioned`, `due_criteria`, `canonical` in `crates/seikika-connect/src/assessment.rs`; `assess impact` (`crates/seikika-cli/src/assess/impact.rs`); `rubric.revision`, `rubric.replaces`; route `rubric-wording` | their tests; `crates/seikika-cli/tests/assess.rs` |
+| Findings (§5) | `crates/seikika-connect/src/finding.rs`; `finding` records of `seikika-assessments`; `assess findings` (`crates/seikika-cli/src/assess/findings.rs`); `since` carried by `assess brief`; `Finding` and `meta-finding` in `packages/meta-scoring/fragments/findings.yaml`; route `assessment-findings` | their tests; `crates/seikika-cli/tests/assess.rs`; `packages/meta-scoring/tests`; `.seikika/tests/standards.test.yaml` |
 
 ## Sources
 
