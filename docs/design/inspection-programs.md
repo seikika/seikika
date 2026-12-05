@@ -133,6 +133,12 @@ cite, and the tool versions it names, would mark the assessment stale determinis
 subject hash does today. Only drift that no hash can see (a claim about the world outside the
 checkout) needs a scheduled look by a model.
 
+Most of this exists already. Verdicts quote their evidence, and `assess check` verifies each quote
+verbatim in the checkout
+([D01M92BWVDKYNJ0Z8V319RV4E96](../decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md)). So a cited line
+that changes already turns into a deterministic failure. A context hash would add only the changes
+to a cited file that leave its quotes intact, and tool versions.
+
 ### 3.2 Levels are qualifications, not models
 
 A **level** is what an assessor is certified to do for one rubric, earned the way calibration already
@@ -512,6 +518,31 @@ session. Checks in front of a verdict don't help. So §3.3–3.7 stay unbuilt fo
 case set has a ceiling, and it can't show where tiers differ. Whether that happens on
 repository-reading assessments is the question §6.2 must answer, with harder, held-out,
 owner-labelled cases. Step 4 doesn't depend on this result.
+
+**Round 2 (2026-12-05, labels pending).** Twenty real skills were read from the repository, by three
+tiers and two batch sizes, with every arm run twice
+([real/README.md](../../experiments/checklist-triage/real/README.md)). Before any label:
+
+- Batching pays. Five subjects per session cost 0.25–0.39× per subject of one, and twenty cut
+  uncached tokens about elevenfold, because every session first writes a base context of about 70k
+  tokens.
+- The mid tier answers like the frontier tier within run-to-run noise. The small tier differs beyond
+  it, and loses stability at twenty subjects per session (0.83, below the 0.85 bar).
+- Only small-tier sessions reached for session-management tools they had no use for (6 of 19).
+  An assessor's kit should hold only the tools its brief needs.
+
+**Step 4 (2026-12-05).** The `no-obvious-gap` cluster of §2.3 is on a retired criterion. On
+2026-12-03, `scorecard-quality` replaced its criteria. `covers-the-concern` now limits a gap to risks
+the scorecard's own sources name, which is the rubric-side fix the adjudication would have
+recommended. All 60 assessments predate the change, and they wait as stale. The live cluster is
+`rubric-quality`. `answerable` fails 6 of 8 rubrics and `stable-subject` fails 6 of 8. Seven of those
+assessments are by one assessor id, but each fail names a different defect with a quote. Two of the
+quotes were checked by hand and hold: a rubric whose description names no source, and a subject
+hash that drops a link's `#anchor` and so versions the whole file. The one assessment by another id
+shows the same pattern. So the cause is the subjects, not the assessor: rubric authors don't list
+every source their criteria read, and don't hash every input. Part of `stable-subject` could be
+pushed down to a deterministic check (§3.10). It would compare the files a rubric's guidance names
+with the paths its subject hash covers.
 
 ### 6.2 The benchmark, before levels produce verdicts of record
 

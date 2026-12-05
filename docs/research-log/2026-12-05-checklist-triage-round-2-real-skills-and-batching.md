@@ -13,3 +13,12 @@ date: 2026-12-05
   Accuracy waits for owner labels on 20 disagreements and 3 spot checks.
 - Metering: the harness's per-session token figure is the final context size, not tokens processed.
   Usage is now summed per API message from each transcript, and round 1's figures are corrected.
+- Repeat runs (registered in 764aca4): stability 0.89–0.91 at 5 subjects per session, 0.85 for the
+  frontier tier and 0.83 for the small tier at 20. Mid and frontier agree within that noise, and small
+  and frontier don't. The frontier tier's fail count moved from 13 to 21 between identical runs.
+- 6 of 19 small-tier sessions called a session-management tool with a placeholder id (denied), against
+  0 of 26 mid and frontier sessions.
+- §6.1 step 4: the `no-obvious-gap` cluster is on a criterion retired on 2026-12-03 (837048c). The
+  live `rubric-quality` cluster (`answerable` and `stable-subject`, 6 of 8 fail each) was read: each
+  fail names a distinct, quoted defect. Two were verified by hand (`.seikika/standards/storybook.yaml`
+  names no source; `crates/seikika-connector-workspace/src/data.rs` drops `#anchor` before hashing).
