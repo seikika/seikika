@@ -17,7 +17,7 @@ const shown = (e: LogEntry) => props.wire !== false || (e.kind !== 'line' && e.k
 </script>
 
 <template>
-  <ol ref="list" class="cx-log" :aria-label="label ?? 'Session log'" aria-live="polite">
+  <ol ref="list" class="cx-log" :aria-label="label ?? 'Session log'" aria-live="polite" tabindex="0">
     <li v-for="(e, i) in entries.filter(shown)" :key="i" :data-k="e.kind">
       <span class="t">{{ (e.t / 1000).toFixed(2) }} s</span>
       <span class="k">{{ e.kind.replace('_', ' ') }}</span>

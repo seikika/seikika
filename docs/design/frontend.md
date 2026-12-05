@@ -27,6 +27,27 @@ portal, Astro integration and offline report accept the same component module. T
 cover React, Svelte and Vue. [Authoring kit](../../examples/catalog-ui-extensions/README.md) ·
 [Design and primary sources](../../examples/catalog-ui-extensions/DESIGN.md)
 
+## Interactive docs pages
+
+The docs site hydrates Vue islands that run Seikika's engines in the reader's browser: the
+connector workbench, tour and fault lab, the federation playground, scenario pages and evolution
+simulator, and the CLI reference. They are tested on the built site, not in Storybook
+([D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)). The reasons:
+an island reads the site's generated data and WebAssembly, the report's Storybook may not import
+the site ([module coupling](./module-coupling.md)), and the built page is what readers get.
+
+| Rule | How it is checked |
+|---|---|
+| Every component a page hydrates with `client:` is named in a testing contract's `implementation` | `node npm/site/scripts/check-islands.mjs` in `pages.yml` |
+| The reader's main task works, with user-facing locators | `npm/report-ui/scripts/docs-simulators.mjs` against `npm/site/dist` in Chromium |
+| A result that the build or native code also computes is the same in the browser: conformance verdicts, tour claims, the replay hashes `sim.rs` pins, scenario tests | The same script, reading `npm/site/.generated` and `sim.rs` |
+| No script error; tab lists and radio groups use arrow keys with one Tab stop (`npm/site/src/lib/rove.ts`); scroll areas are focusable | The same script |
+| No horizontal overflow at 390 px; no serious or critical axe-core WCAG A/AA violation in the islands, light and dark | The same script |
+
+The checks do not establish usability with readers, screen reader output, other browsers or visual
+stability. A component that becomes reusable moves to `@seikika/ui`, where it gets stories and the
+Storybook probe.
+
 The sections below record the earlier self-service design. Framework recommendations there were
 superseded by [the Astro and Vue decision](../decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md).
 

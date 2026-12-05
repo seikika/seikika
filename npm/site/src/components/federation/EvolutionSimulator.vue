@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { simulator } from '../../lib/federation';
+import { rove } from '../../lib/rove';
 import ChangeStepper from './ChangeStepper.vue';
 import PeerNetwork from './PeerNetwork.vue';
 import '../../styles/federation.css';
@@ -28,6 +29,14 @@ const pick = ref<Record<Tab, string>>({
   peers: props.evolution.peers[0]?.name,
 });
 const preset = computed(() => presets.value.find((p: any) => p.name === pick.value[tab.value]) ?? presets.value[0]);
+function tabKey(e: KeyboardEvent) {
+  const k = rove(e, tabs.map((t) => t.id), tab.value);
+  if (k) tab.value = k;
+}
+function presetKey(e: KeyboardEvent) {
+  const k = rove(e, presets.value.map((p: any) => p.name as string), preset.value?.name);
+  if (k) pick.value[tab.value] = k;
+}
 
 // One clock for both runs (or the gossip rounds): step, play, scrub.
 const index = ref(0);
@@ -99,10 +108,12 @@ async function tryMove() {
 <template>
   <div class="fed not-content evo">
     <div class="fed-tabs" role="tablist" aria-label="What to simulate">
-      <button v-for="t in tabs" :key="t.id" role="tab" :aria-selected="tab === t.id" @click="tab = t.id">{{ t.label }}</button>
+      <button v-for="t in tabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :tabindex="tab === t.id ? 0 : -1"
+        @click="tab = t.id" @keydown="tabKey">{{ t.label }}</button>
     </div>
     <div class="evo-presets" role="radiogroup" aria-label="Example">
-      <button v-for="p in presets" :key="p.name" role="radio" :aria-checked="preset?.name === p.name" @click="pick[tab] = p.name">{{ p.title }}</button>
+      <button v-for="p in presets" :key="p.name" type="button" role="radio" :aria-checked="preset?.name === p.name"
+        :tabindex="preset?.name === p.name ? 0 : -1" @click="pick[tab] = p.name" @keydown="presetKey">{{ p.title }}</button>
     </div>
     <p v-if="preset" class="evo-story"><strong>{{ preset.scenario }}.</strong> {{ preset.story }}</p>
 

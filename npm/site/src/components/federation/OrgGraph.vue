@@ -60,7 +60,7 @@ const title = (p: Portal) => ({
 </script>
 
 <template>
-  <div class="fed-scroll">
+  <div class="fed-scroll" tabindex="0">
     <svg :viewBox="`-6 -6 ${layout.width + 12} ${layout.height + 12}`" :width="layout.width + 12" role="img"
       :aria-label="`Organization with ${portals.length} portals`" class="evo-graph">
       <path v-for="e in edges" :key="'e' + e.key" :d="e.d" :class="['evo-edge', { mirror: e.mirror }]" />

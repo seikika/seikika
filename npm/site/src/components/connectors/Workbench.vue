@@ -5,6 +5,7 @@ import { Live, conformance } from '../../lib/connectors/driver.mjs';
 import { workerSpawn } from '../../lib/connectors/worker.mjs';
 import type { Card, Check } from '../../lib/connectors/data';
 import EventLog, { type LogEntry } from './EventLog.vue';
+import { rove } from '../../lib/rove';
 import '../../styles/federation.css';
 import '../../styles/connectors.css';
 
@@ -19,7 +20,13 @@ const code = ref(card.value.code);
 const ids = ref(card.value.ids.join(', '));
 const timeout = ref(10);
 const priority = ref('interactive');
-const tab = ref<'log' | 'catalog' | 'commands' | 'kit'>('log');
+type Tab = 'log' | 'catalog' | 'commands' | 'kit';
+const TABS: Tab[] = ['log', 'catalog', 'commands', 'kit'];
+const tab = ref<Tab>('log');
+function tabKey(e: KeyboardEvent) {
+  const k = rove(e, TABS, tab.value);
+  if (k) tab.value = k;
+}
 const wire = ref(true);
 const log = ref<LogEntry[]>([]);
 const state = shallowRef<any>(null);
@@ -116,6 +123,12 @@ const tone = (status: string) => TONES[status] ?? 'info';
 const edited = computed(() => code.value !== card.value.code);
 const passed = computed(() => checks.value?.filter((c) => c.passed).length ?? 0);
 const commands = computed(() => [...(state.value?.commands ?? [])].reverse());
+function tabLabel(t: Tab) {
+  if (t === 'log') return 'Timeline';
+  if (t === 'catalog') return `Catalog (${state.value?.records?.length ?? 0})`;
+  if (t === 'commands') return `Commands (${state.value?.commands?.length ?? 0})`;
+  return `Conformance${checks.value ? ` (${passed.value}/${checks.value.length})` : ''}`;
+}
 onBeforeUnmount(stop);
 </script>
 
@@ -147,7 +160,7 @@ onBeforeUnmount(stop);
       <div class="fed-panel">
         <div class="fed-card" style="margin-bottom: .75rem">
           <div class="cx-row">
-            <label>Ids <input v-model="ids" size="34" :disabled="busy !== 'live'" /></label>
+            <label class="cx-ids">Ids <input v-model="ids" :disabled="busy !== 'live'" /></label>
             <label>Deadline <input v-model.number="timeout" type="number" min="1" max="120" style="width: 4.5rem" :disabled="busy !== 'live'" /> s</label>
             <label>Priority
               <select v-model="priority" :disabled="busy !== 'live'">
@@ -163,58 +176,58 @@ onBeforeUnmount(stop);
           </div>
         </div>
         <p v-if="error" class="fed-status" data-s="error">{{ error }}</p>
-        <div class="fed-tabs" role="tablist">
-          <button role="tab" :aria-selected="tab === 'log'" @click="tab = 'log'">Timeline</button>
-          <button role="tab" :aria-selected="tab === 'catalog'" @click="tab = 'catalog'">Catalog ({{ state?.records?.length ?? 0 }})</button>
-          <button role="tab" :aria-selected="tab === 'commands'" @click="tab = 'commands'">Commands ({{ state?.commands?.length ?? 0 }})</button>
-          <button role="tab" :aria-selected="tab === 'kit'" @click="tab = 'kit'">Conformance{{ checks ? ` (${passed}/${checks.length})` : '' }}</button>
+        <div class="fed-tabs" role="tablist" aria-label="Session views">
+          <button v-for="t in TABS" :key="t" type="button" role="tab" :id="`cx-tab-${t}`" aria-controls="cx-panel" :aria-selected="tab === t"
+            :tabindex="tab === t ? 0 : -1" @click="tab = t" @keydown="tabKey">{{ tabLabel(t) }}</button>
         </div>
-        <div v-if="tab === 'log'">
-          <label style="margin-bottom: .4rem"><input v-model="wire" type="checkbox" /> Show wire lines</label>
-          <EventLog :entries="log" :wire="wire" />
-        </div>
-        <table v-else-if="tab === 'catalog'">
-          <thead><tr><th>Kind</th><th>External id</th><th>Data</th></tr></thead>
-          <tbody>
-            <tr v-for="r in state?.records ?? []" :key="r.kind + r.externalId"><td>{{ r.kind }}</td><td><code>{{ r.externalId }}</code></td><td><code>{{ JSON.stringify(r.data) }}</code></td></tr>
-            <tr v-if="!state?.records?.length"><td colspan="3" class="fed-muted">The catalog is empty. Run the connector and resync.</td></tr>
-          </tbody>
-        </table>
-        <table v-else-if="tab === 'commands'">
-          <thead><tr><th>Id</th><th>Command</th><th>Status</th><th class="num">Deliveries</th><th>Errors</th></tr></thead>
-          <tbody>
-            <tr v-for="c in commands" :key="c.id">
-              <td><code>{{ c.id }}</code></td>
-              <td>{{ c.command }} {{ c.kind ?? c.kinds?.join(', ') }}<span v-if="c.joined" class="fed-muted"> (+{{ c.joined }} joined)</span></td>
-              <td><span class="fed-status" :data-s="tone(c.status)">{{ c.status }}</span></td>
-              <td class="num">{{ c.attempts }}</td>
-              <td><code v-for="(e, i) in c.errors" :key="i" style="display: block">{{ e.code }}: {{ e.message }}</code></td>
-            </tr>
-            <tr v-if="!commands.length"><td colspan="5" class="fed-muted">No commands yet.</td></tr>
-          </tbody>
-        </table>
-        <div v-else>
-          <p v-if="!checks && busy !== 'kit'" class="fed-muted">
-            The same checks <code>seikika connector test</code> runs, from the same Rust code. Press Run conformance.
-            Built with this card unedited, it {{ kit[key]?.every((c) => c.passed) ? 'passes all' : `fails ${kit[key]?.filter((c) => !c.passed).length} of` }} {{ kit[key]?.length }} checks.
-          </p>
-          <p v-if="busy === 'kit'" class="fed-muted">Running exchange {{ exchanges.length + 1 }}…</p>
-          <table v-if="checks">
-            <thead><tr><th>Result</th><th>Check</th><th>Detail</th></tr></thead>
+        <div id="cx-panel" role="tabpanel" :aria-labelledby="`cx-tab-${tab}`">
+          <div v-if="tab === 'log'">
+            <label style="margin-bottom: .4rem"><input v-model="wire" type="checkbox" /> Show wire lines</label>
+            <EventLog :entries="log" :wire="wire" />
+          </div>
+          <table v-else-if="tab === 'catalog'">
+            <thead><tr><th>Kind</th><th>External id</th><th>Data</th></tr></thead>
             <tbody>
-              <tr v-for="c in checks" :key="c.name">
-                <td><span class="fed-status" :data-s="c.passed ? 'pass' : 'fail'">{{ c.passed ? '✓ pass' : '✗ fail' }}</span></td>
-                <td>{{ c.name }}</td><td class="fed-muted">{{ c.detail }}</td>
-              </tr>
+              <tr v-for="r in state?.records ?? []" :key="r.kind + r.externalId"><td>{{ r.kind }}</td><td><code>{{ r.externalId }}</code></td><td><code>{{ JSON.stringify(r.data) }}</code></td></tr>
+              <tr v-if="!state?.records?.length"><td colspan="3" class="fed-muted">The catalog is empty. Run the connector and resync.</td></tr>
             </tbody>
           </table>
-          <details v-if="exchanges.length" style="margin-top: .75rem">
-            <summary>The exchanges ({{ exchanges.length }})</summary>
-            <div v-for="(x, i) in exchanges" :key="i" style="margin: .5rem 0">
-              <strong>{{ x.label }}</strong>
-              <EventLog :entries="[...x.sent.map((s) => ({ t: 0, kind: 'deliver', text: s })), ...x.got.map((m) => ({ t: 0, kind: 'line', text: JSON.stringify(m) }))]" />
-            </div>
-          </details>
+          <table v-else-if="tab === 'commands'">
+            <thead><tr><th>Id</th><th>Command</th><th>Status</th><th class="num">Deliveries</th><th>Errors</th></tr></thead>
+            <tbody>
+              <tr v-for="c in commands" :key="c.id">
+                <td><code>{{ c.id }}</code></td>
+                <td>{{ c.command }} {{ c.kind ?? c.kinds?.join(', ') }}<span v-if="c.joined" class="fed-muted"> (+{{ c.joined }} joined)</span></td>
+                <td><span class="fed-status" :data-s="tone(c.status)">{{ c.status }}</span></td>
+                <td class="num">{{ c.attempts }}</td>
+                <td><code v-for="(e, i) in c.errors" :key="i" style="display: block">{{ e.code }}: {{ e.message }}</code></td>
+              </tr>
+              <tr v-if="!commands.length"><td colspan="5" class="fed-muted">No commands yet.</td></tr>
+            </tbody>
+          </table>
+          <div v-else>
+            <p v-if="!checks && busy !== 'kit'" class="fed-muted">
+              The same checks <code>seikika connector test</code> runs, from the same Rust code. Press Run conformance.
+              Built with this card unedited, it {{ kit[key]?.every((c) => c.passed) ? 'passes all' : `fails ${kit[key]?.filter((c) => !c.passed).length} of` }} {{ kit[key]?.length }} checks.
+            </p>
+            <p v-if="busy === 'kit'" class="fed-muted">Running exchange {{ exchanges.length + 1 }}…</p>
+            <table v-if="checks">
+              <thead><tr><th>Result</th><th>Check</th><th>Detail</th></tr></thead>
+              <tbody>
+                <tr v-for="c in checks" :key="c.name">
+                  <td><span class="fed-status" :data-s="c.passed ? 'pass' : 'fail'">{{ c.passed ? '✓ pass' : '✗ fail' }}</span></td>
+                  <td>{{ c.name }}</td><td class="fed-muted">{{ c.detail }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <details v-if="exchanges.length" style="margin-top: .75rem">
+              <summary>The exchanges ({{ exchanges.length }})</summary>
+              <div v-for="(x, i) in exchanges" :key="i" style="margin: .5rem 0">
+                <strong>{{ x.label }}</strong>
+                <EventLog :entries="[...x.sent.map((s) => ({ t: 0, kind: 'deliver', text: s })), ...x.got.map((m) => ({ t: 0, kind: 'line', text: JSON.stringify(m) }))]" />
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </div>
