@@ -47,6 +47,7 @@ jobs:
       archives: ${{ steps.pending.outputs.archives }}
       packages: ${{ steps.pending.outputs.packages }}
       first_uploads: ${{ steps.pending.outputs.first_uploads }}
+      deferred: ${{ steps.pending.outputs.deferred }}
       version: ${{ steps.pending.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,6 +92,23 @@ jobs:
         id: pending
         if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
         run: node "$RUNNER_TEMP/crate-index.ts" plan
+      - name: Save checksums for owner uploads
+        if: >-
+          needs.gate.outputs.publish == 'true' &&
+          steps.pending.outputs.first_uploads != ''
+        env: {RELEASE_ARCHIVES: "${{ steps.pending.outputs.archives }}"}
+        run: >-
+          jq -er 'to_entries[] |
+          "\(.value.sha256)  \(.key)-\(.value.version).crate"' <<<
+          "$RELEASE_ARCHIVES" > "$RUNNER_TEMP/crate-release-checksums.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: >-
+          needs.gate.outputs.publish == 'true' &&
+          steps.pending.outputs.first_uploads != ''
+        with:
+          name: crate-release-checksums
+          path: "${{ runner.temp }}/crate-release-checksums.sha256"
+          if-no-files-found: error
 
   image-rehearsal:
     needs: gate
@@ -133,9 +151,14 @@ jobs:
 
       - name: Require first uploads before registry smoke and tagging
         if: needs.package.outputs.first_uploads != ''
-        env: {FIRST_UPLOADS: "${{ needs.package.outputs.first_uploads }}"}
+        env:
+          FIRST_UPLOADS: "${{ needs.package.outputs.first_uploads }}"
+          DEFERRED: "${{ needs.package.outputs.deferred }}"
         run: |
           echo "Owner first uploads required for $FIRST_UPLOADS. See docs/RELEASING.md."
+          if [[ -n "$DEFERRED" ]]; then
+            echo "Waiting for those uploads before publishing $DEFERRED."
+          fi
           exit 1
       - name: Record OIDC publication
         run: >-
@@ -152,6 +175,7 @@ jobs:
     uses: ./.github/workflows/crates-registry-smoke.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
       version: ${{ needs.package.outputs.version }}
+      source-sha: ${{ needs.gate.outputs.sha }}
 
   release-tag:
     needs: [gate, package, image-rehearsal, registry-smoke]
