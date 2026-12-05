@@ -1,0 +1,133 @@
+# Sketch, not run: see examples/github-fleet/README.md. A plain Actions worker that the gh-aw
+# orchestrator can dispatch (`dispatch-workflow` accepts `.yml` workflows). It runs no agent, so it
+# is not queued behind gh-aw's one-agent-job-per-engine group, and concurrent dispatches for
+# different repositories run in parallel.
+name: seikika-fleet-scan
+run-name: fleet ${{ inputs.target_repo }} (${{ inputs.correlation_id }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: Repository to scan (owner/repo)
+        required: true
+        type: string
+      correlation_id:
+        description: The orchestrator run that dispatched this worker
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: seikika-fleet-${{ inputs.target_repo }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan one repository
+    runs-on: ubuntu-latest
+    # The App's private key is an environment secret, so only this job can read it.
+    environment: seikika-fleet
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Split the target
+        id: target
+        env:
+          REPO: ${{ inputs.target_repo }}
+        run: |
+          case "$REPO" in
+            "${GITHUB_REPOSITORY_OWNER}"/*) ;;
+            *) echo "::error::$REPO is outside this organization"; exit 1 ;;
+          esac
+          # The result directory is the lowercased name, as githubOrg lowercases identities.
+          echo "name=${REPO#*/}" >> "$GITHUB_OUTPUT"
+          echo "dir=$(printf %s "${REPO#*/}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - name: Mint a read token for the target only
+        id: read
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FLEET_APP_ID }}
+          private-key: ${{ secrets.FLEET_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.target.outputs.name }}
+          permission-contents: read
+      - name: Check out the target
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.target_repo }}
+          token: ${{ steps.read.outputs.token }}
+          path: target
+          persist-credentials: false
+      - {name: Install the pinned tool, run: pipx install zizmor==1.32.0}
+      - name: Run zizmor and write the result
+        working-directory: target
+        env:
+          REPO: ${{ inputs.target_repo }}
+          OUT: ${{ runner.temp }}/results/${{ steps.target.outputs.dir }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -u
+          mkdir -p "$OUT"
+          commit=$(git rev-parse HEAD)
+          status=completed error=null
+          # zizmor exits non-zero when it reports findings; only a missing SARIF document is a failure.
+          zizmor --offline --format sarif . > "$OUT/zizmor.sarif" || true
+          if ! jq -e '.runs' "$OUT/zizmor.sarif" > /dev/null 2>&1; then
+            status=failed error='"zizmor produced no SARIF"'; rm -f "$OUT/zizmor.sarif"
+          fi
+          # Severity is zizmor's own `zizmor/severity` property, as Seikika's SARIF slot reads it.
+          summary=$([ "$status" = completed ] && jq -c '[.runs[].results[]] |
+            map(. + {open: ((.suppressions // []) | length == 0)}) |
+            {active: map(select(.open)) | length,
+             suppressed: map(select(.open | not)) | length,
+             high: map(select(.open and .properties["zizmor/severity"] == "High")) | length,
+             medium: map(select(.open and .properties["zizmor/severity"] == "Medium")) | length,
+             low: map(select(.open and .properties["zizmor/severity"] == "Low")) | length}' \
+            "$OUT/zizmor.sarif" || echo null)
+          jq -n --arg repo "$REPO" --arg commit "$commit" --arg status "$status" \
+            --argjson error "$error" --argjson summary "$summary" \
+            --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" \
+            --arg url "$RUN_URL" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            {schema: "seikika.com/fleet-result/v1", repository: $repo, commit: $commit,
+             tool: {name: "zizmor", version: "1.32.0", command: "zizmor --offline --format sarif ."},
+             run: {id: $run, attempt: $attempt, workflow: "seikika-fleet-scan", url: $url},
+             status: $status, finishedAt: $at}
+            + (if $status == "completed" then {summary: $summary, sarif: "zizmor.sarif"} else {error: $error} end)' \
+            > "$OUT/zizmor.json"
+      - name: Mint a write token for the fleet repository only
+        id: write
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FLEET_APP_ID }}
+          private-key: ${{ secrets.FLEET_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Commit the result to the results branch
+        env:
+          GH_TOKEN: ${{ steps.write.outputs.token }}
+          NAME: ${{ steps.target.outputs.dir }}
+          RESULTS: ${{ runner.temp }}/results
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch memory/seikika-fleet \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" branch
+          cd branch
+          git config user.name "seikika-fleet[bot]"
+          git config user.email "seikika-fleet@users.noreply.github.com"
+          # Each worker owns only its repository's directory, so a rebase never conflicts.
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$NAME" && cp -R "$RESULTS/$NAME" "$NAME"
+            git add -A "$NAME"
+            git diff --cached --quiet && exit 0
+            git commit --quiet -m "fleet: $NAME zizmor"
+            git push --quiet origin HEAD:memory/seikika-fleet && exit 0
+            sleep $((attempt * 3))
+            git fetch --quiet --depth 1 origin memory/seikika-fleet
+            git reset --quiet --hard FETCH_HEAD
+          done
+          echo "::error::could not push the result after 5 attempts"; exit 1

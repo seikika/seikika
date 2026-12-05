@@ -117,6 +117,10 @@ jobs:
         run: |
           target/debug/seikika validate examples/github-org-federation/public.yaml
           target/debug/seikika test examples/github-org-federation
+      - name: Fleet results standards (proposal, fixtures only)
+        run: |
+          target/debug/seikika validate examples/github-fleet
+          target/debug/seikika test examples/github-fleet
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec

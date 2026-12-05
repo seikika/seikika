@@ -1,0 +1,150 @@
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme-fleet
+  title: Acme fleet results
+  owner: group:platform
+  seikika: "0.2"
+
+connectors:
+  # The organization inventory: every repository and its default-branch commit, read through the
+  # GitHub API. `seikika test` replays fixtures/github-org.ndjson instead.
+  - name: github-org
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      githubOrg:
+        organization: acme
+        app:
+          appId: ${env:GITHUB_APP_ID}
+          privateKey: ${secret:github-app-private-key}
+    records: [federated-repo]
+    freshness: {federated-repo: 1h}
+  # The fleet's results branch, checked out beside the portal: one directory per repository, one
+  # file per tool, written by the fleet's workers. results-branch/ is a fixture of that checkout.
+  - name: fleet
+    package: builtin:git-files
+    runtime: in-image
+    config: {org: acme, root: results-branch, paths: [zizmor.json]}
+    records: [catalog-info]
+
+kinds:
+  - name: Repository
+    title: Repository
+    description: >-
+      A repository in the organization, with the latest fleet result for each
+      tool the fleet runs.
+    identityFrom: [connector:github-org]
+    fields:
+      name: {type: string, description: 'Repository slug: owner/name.'}
+      commit:
+        type: string
+        description: Default-branch commit in the organization inventory.
+      fleetRepository:
+        type: string
+        description: >-
+          Repository the result file names. It must match the directory it was
+          read from.
+      fleetCommit:
+        type: string
+        description: Commit the worker checked out and scanned.
+      fleetStatus:
+        type: string
+        description: 'Worker outcome: completed or failed.'
+      fleetError: {type: string, description: Why the worker failed.}
+      fleetRun:
+        type: string
+        description: URL of the worker run that wrote the result.
+      fleetActive:
+        type: integer
+        description: Unsuppressed findings in the result.
+      fleetHigh:
+        type: integer
+        description: Unsuppressed high-severity findings.
+    sources:
+      default: [connector:github-org]
+      fields:
+        fleetRepository: [connector:fleet]
+        fleetCommit: [connector:fleet]
+        fleetStatus: [connector:fleet]
+        fleetError: [connector:fleet]
+        fleetRun: [connector:fleet]
+        fleetActive: [connector:fleet]
+        fleetHigh: [connector:fleet]
+    map:
+    - from: github-org/federated-repo
+      id: "'repository:' + record.identity"
+      set: >-
+        {'name': record.name, 'commit': has(record.commit) ? record.commit :
+        null}
+      # The directory names the repository, not the file: a file that claims another repository
+      # still lands on the directory's repository, where a rule flags the mismatch.
+    - from: fleet/catalog-info
+      id: "'repository:acme/' + record.repo"
+      set: >-
+        {'fleetRepository': record.content.repository,
+         'fleetCommit': record.content.commit,
+         'fleetStatus': record.content.status,
+         'fleetError': has(record.content.error) ? record.content.error : null,
+         'fleetRun': record.content.run.url,
+         'fleetActive': has(record.content.summary) ? record.content.summary.active : null,
+         'fleetHigh': has(record.content.summary) ? record.content.summary.high : null}
+
+scorecards:
+  - name: fleet-zizmor
+    title: Workflow audit from the fleet
+    kind: Repository
+    owner: group:platform
+    description: >-
+      zizmor's audit of each repository's workflows, run by the fleet's
+      workers at the default-branch commit and read from the results branch.
+    rationale: >-
+      The fleet checks out every repository and runs the same pinned tool, so
+      no repository needs a Seikika file. A repository without a current
+      result is a gap in coverage, not a pass.
+    levels: [bronze, silver, gold]
+    rules:
+    - name: has-result
+      level: bronze
+      check: has(entity.fleetCommit)
+      evidence: "['No fleet result for ' + entity.name]"
+      fix: Add the repository to the orchestrator's next run.
+    - name: names-its-repository
+      level: bronze
+      check: has(entity.fleetRepository) && entity.fleetRepository == entity.name
+      evidence: "[has(entity.fleetRepository) ? entity.fleetRepository : 'none']"
+      fix: >-
+        Rerun the worker for this repository. A result whose file names another
+        repository is ignored.
+    - name: run-completed
+      level: bronze
+      check: has(entity.fleetStatus) && entity.fleetStatus == 'completed'
+      evidence: "[has(entity.fleetError) ? entity.fleetError : 'no completed run']"
+      fix: Read the worker run's log and rerun it once the cause is fixed.
+    - name: result-current
+      level: silver
+      check: >-
+        has(entity.fleetCommit) && has(entity.commit) && entity.fleetCommit ==
+        entity.commit
+      evidence: >-
+        [has(entity.fleetCommit) ? 'scanned ' + entity.fleetCommit : 'never
+        scanned']
+      fix: >-
+        The default branch moved since the last scan; the orchestrator picks it
+        up next run.
+    - name: no-high-findings
+      level: silver
+      check: has(entity.fleetHigh) && entity.fleetHigh == 0
+      evidence: >-
+        [has(entity.fleetHigh) ? string(entity.fleetHigh) + ' high' : 'no
+        counts']
+      fix: Fix the high-severity zizmor findings in the result's SARIF.
+    - name: no-findings
+      level: gold
+      check: has(entity.fleetActive) && entity.fleetActive == 0
+      evidence: >-
+        [has(entity.fleetActive) ? string(entity.fleetActive) + ' active' : 'no
+        counts']
+      fix: Fix or suppress, with a reason, each remaining zizmor finding.
+
+tests: [fleet.test.yaml]

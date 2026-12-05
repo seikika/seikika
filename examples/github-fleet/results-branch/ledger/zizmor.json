@@ -1,0 +1,19 @@
+{
+  "schema": "seikika.com/fleet-result/v1",
+  "repository": "acme/ledger",
+  "commit": "dddddddddddddddddddddddddddddddddddddddd",
+  "tool": {
+    "name": "zizmor",
+    "version": "1.32.0",
+    "command": "zizmor --offline --format sarif ."
+  },
+  "run": {
+    "id": 1004,
+    "attempt": 1,
+    "workflow": "seikika-fleet-worker",
+    "url": "https://github.com/acme/seikika-fleet/actions/runs/1004"
+  },
+  "status": "failed",
+  "finishedAt": "2026-12-03T10:00:00Z",
+  "error": "zizmor produced no SARIF"
+}
