@@ -60,11 +60,17 @@
     },
     "Assessment": {
       "fields": {
+        "assessorId": {
+          "type": "string"
+        },
         "assessorKind": {
           "type": "string"
         },
         "assessorName": {
           "type": "string"
+        },
+        "assessorQualified": {
+          "type": "boolean"
         },
         "at": {
           "type": "string"
@@ -74,6 +80,10 @@
           "type": "list"
         },
         "contributors": {
+          "items": "string",
+          "type": "list"
+        },
+        "dueCriteria": {
           "items": "string",
           "type": "list"
         },
@@ -120,11 +130,19 @@
           "items": "string",
           "type": "list"
         },
+        "unquoted": {
+          "items": "string",
+          "type": "list"
+        },
         "unsuggested": {
           "items": "string",
           "type": "list"
         },
         "unsure": {
+          "items": "string",
+          "type": "list"
+        },
+        "unverifiedQuotes": {
           "items": "string",
           "type": "list"
         },
@@ -745,5 +763,5 @@
       "relations": {}
     }
   },
-  "release": "main before v0.6.0 (the first release with reserved kinds)"
+  "release": "v0.6.0"
 }
