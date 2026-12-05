@@ -1,10 +1,15 @@
 import { inject, ref, shallowRef, watch, type InjectionKey } from "vue";
-import { portalClient, type ApiResult, type PortalApi } from "./api";
+import { portalClient, type ApiResult, type PortalApi } from "./api.ts";
 
 // Only explicitly constructed, reader-facing failures are surfaced by the request hook.
 export class PortalRequestError extends Error {
-  constructor(public title: string, public detail: string) {
+  title: string;
+  detail: string;
+
+  constructor(title: string, detail: string) {
     super(detail);
+    this.title = title;
+    this.detail = detail;
   }
 }
 

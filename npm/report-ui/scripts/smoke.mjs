@@ -10,7 +10,6 @@ import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs"
 import { checkConnectorGuides } from "./connector-guides.mjs";
 import { chromium } from "playwright";
 import { waitForCount } from "./browser-wait.mjs";
-import { checkPortalFederation } from "./portal-federation.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const seikika = process.env.SEIKIKA_BIN ?? join(root, "target/debug/seikika");
@@ -65,7 +64,6 @@ try {
   assert.match(await response.text(), /Owner: group:payments/);
 
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
-  await checkPortalFederation(browser, portalOrigin);
   const page = await browser.newPage();
   page.setDefaultTimeout(10_000);
   const errors = [];

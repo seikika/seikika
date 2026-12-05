@@ -645,6 +645,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The native lint coverage step above already enforces CSS and npm manifest findings.
       - run: pnpm check:ui
+      - name: Test report request state
+        run: node --test npm/ui/scripts/requests.test.mjs
       - run: pnpm check:coupling
       - run: node scripts/check-coupling.test.mjs
       - name: Find browser-test reads that can see the previous page
@@ -666,6 +668,8 @@ jobs:
       - run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
           chromium
+      - name: Check catalog focus and federation in Chromium
+        run: node npm/report-ui/scripts/portal-regression.mjs
       - run: pnpm storybook:build
       - name: Verify review map check
         run: >-
