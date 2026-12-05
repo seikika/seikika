@@ -1765,3 +1765,9 @@ What tokei brought: `term_size` (RUSTSEC-2020-0163) and, at build time through `
 `osv-scanner.toml` with reasons; and `thiserror` 1.0.69 through `table_formatter`, waived on
 `maintainer-dependency/one-version`. tokei 13.0.0 and 14.0.0 have the same unconditional
 dependencies, so an older release would not avoid them.
+
+Workers Builds (PR preview) failed on the first push (#376). `examples/cloudflare-containers/stage.sh`
+copies a fixed list of binaries beside `seikika` and then runs the S4S report, which now starts
+`seikika-connector-tokei`. Reproduced locally from a directory with only the listed binaries:
+`error: connector tokei: cannot start seikika-connector-tokei` (exit 2). With the connector staged
+the same command passes with no regressions. `scripts/self-portal.sh` builds it too.
