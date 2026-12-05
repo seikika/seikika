@@ -445,6 +445,10 @@ jobs:
           M5 acceptance (self-service actions in repos and through an org portal;
           no network, no Postgres)
         run: scripts/m5-acceptance.sh
+      - name: >-
+          Argo CD acceptance (the argocd connector's conformance and a verified
+          sync through seikika run, against the stand-in Argo CD; no network)
+        run: scripts/argocd-acceptance.sh
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga

@@ -322,6 +322,40 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'The web service’s code unit is mostly TypeScript: 57.1% of its 7 code lines across 2 files and 2 languages.',
     fixture: 'packages/languages/tests',
   },
+  argocd: {
+    name: 'Argo CD',
+    family: 'Delivery',
+    runtime: 'in-image',
+    headline: 'GitOps sync status and a verified sync',
+    purpose: 'Read each Argo CD application’s sync and health status, and sync one from the portal. Seikika previews the sync, waits while Argo CD runs it and checks that the application reports Synced at the revision the run produced.',
+    useCases: [
+      {
+        title: 'Find drift before a release',
+        decision: 'A platform engineer lists the applications whose live resources differ from git, or whose last sync failed or was terminated, and decides which to sync or investigate before the release goes out.',
+        evidence: 'examples/argocd/fixtures/argocd.ndjson',
+      },
+      {
+        title: 'Sync with a checked result',
+        decision: 'An application owner previews a sync, confirms the update and any prune it would make, and gets a run that succeeds only once Argo CD reports the application Synced at the new revision. A failed sync ends the run with Argo CD’s own message.',
+        evidence: 'crates/seikika-connector-argocd/tests/connector.rs',
+      },
+    ],
+    technology: [
+      ['Argo CD', 'https://argo-cd.readthedocs.io/en/stable/'],
+      ['Argo CD API', 'https://github.com/argoproj/argo-cd/blob/v3.2.0/assets/swagger.json'],
+    ],
+    flow: ['Argo CD Application', 'argocd-application', 'Delivery scorecard + sync action'],
+    capabilities: [
+      ['Self-service action', 'Preview a sync and its prune, run it, follow it as an argocd-sync record, and verify the application afterwards.'],
+      ['Scorecards', 'Score applications on sync status, health and the last operation’s outcome.'],
+    ],
+    kinds: ['argocd-application', 'argocd-sync'],
+    upstream: 'Argo CD REST API with an account token; tested against Argo CD 2.6.15',
+    sync: 'Full read of the applications the token can see, or refresh one application or tracked sync by ID.',
+    story: 'Sync an application that drifted',
+    caption: 'The guestbook application fails In sync and Last sync succeeded: its last sync was terminated and git has moved on. It stays Healthy.',
+    fixture: 'examples/argocd',
+  },
   grafana: {
     name: 'Grafana',
     family: 'Service operations',
