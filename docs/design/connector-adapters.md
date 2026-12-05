@@ -23,7 +23,7 @@ so keep it in Seikika.
 | Reading many record types from many APIs: auth, pagination, rate limits, schemas | **Singer taps and Airbyte sources, run unchanged** through two adapters | 655 MeltanoHub extractors and 589 active Airbyte sources exist; Seikika should not rewrite them |
 | Scoped refresh by id, completion at a snapshot, explicit deletes, delete protection | **Seikika's protocol and hub** | Neither ecosystem has fetch-by-id or a delete message (§2.3); both leave deletion to the destination |
 | Identity, ownership, relations between entities | **Seikika mappings, shipped as packages** | Neither protocol has relations or ownership; they are implicit in join streams such as `group_members` |
-| Sources where an action must verify its effect, or no tap or source exists | **First-party connectors** | Kubernetes, Argo CD and SonarQube have no Airbyte source or Singer tap, and deploy actions need verified reads |
+| Sources where actions run, or no tap or source exists | **First-party connectors** | The tool that reads a system also acts on it ([D01M93WWPNRQ4ZACJ7HX61CPY54](../decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)), and a Singer tap or Airbyte source only reads. Kubernetes, Argo CD and SonarQube have no Airbyte source or Singer tap, and deploy actions need verified reads |
 
 **Recommendations:**
 
@@ -39,9 +39,11 @@ so keep it in Seikika.
 3. **Adapters declare only what they can keep.** Every selected stream gets `resync`, but a resync
    deletes only where the source can prove a complete read (§2.4); elsewhere it only adds and
    updates. Streams with an incremental cursor get `since`. No stream gets `external_ids` by
-   default, so
-   `seikika plan` already warns when an action's verification needs a lookup the source cannot do
-   (connector-control §4).
+   default, and no adapter declares `actions`: actions and their verification `refresh` need a
+   connector that can act and look up by id
+   ([D01M93WWPNRQ4ZACJ7HX61CPY54](../decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)). Phase 1 makes
+   `seikika validate` refuse an `expect.refresh` whose connector declares no matching scope; today
+   it checks only that the connector and kind exist.
 4. **Build three first-party connectors next: Kubernetes, Argo CD and SonarQube.** They are covered
    by three or four of the four portals surveyed, have no ETL source, and run hermetically in CI
    (kind, an Argo CD install, the SonarQube community image). Cover PagerDuty, Opsgenie, incident.io,
@@ -243,7 +245,7 @@ This is the gap that matters for action verification. In the order they would be
 
 | Option | What it costs | When |
 |---|---|---|
-| **Not offered** | `seikika plan` warns when an action needs it | Default, from phase 1 |
+| **Not offered** | `seikika validate` refuses an action whose `expect.refresh` needs it (added in phase 1) | Default, from phase 1 |
 | **Filtered read** | `lookup: scan` on a stream: a full read of that stream, emitting only the requested ids, and `not_found` for the rest once the read is complete. Correct but slow, and refused above a declared row cap | Phase 2, if a mapping package needs it |
 | **Lookup overlay** | For an Airbyte manifest-only source, a per-stream request template (`GET /services/{id}`) using the manifest's own authenticator and base URL | Only after a spike shows the CDK can run one stream with an overridden path, and the benchmark shows the need |
 | **First-party connector** | A connector per system | When the benchmark shows the adapter path fails a task |
@@ -319,7 +321,8 @@ not usage: no install or download counts were available.
 **Build a first-party connector when one of these holds:**
 
 - no maintained tap or source exists;
-- an action must verify its effect there, so it needs `refresh {external_ids}` and `not_found`;
+- actions run there: under D01M93WWPNRQ4ZACJ7HX61CPY54 the connector that acts is the one that
+  reads, and an action's check is a `refresh` by ids or selector, with `not_found`;
 - the system pushes changes, so `open` beats polling.
 
 **Otherwise ship a mapping package** over an adapter: kinds, CEL mappings, fixtures and
@@ -384,7 +387,7 @@ fake; a Postgres "service registry" table. All hermetic, pinned and seeded.
 
 | Task | Measure | Unit |
 |---|---|---|
-| T1 Verify an action: sync an Argo CD app, archive a GitLab project | Time from the action until the read path shows the new state, with proof it came from a read after the action | Seconds (median and p95 over 20 runs) |
+| T1 Verify an action: sync an Argo CD app, archive a GitLab project | Time from the change until the read path shows the new state, with proof it came from a read after the change. In A the first-party connectors make the change as a `run`; B and C cannot act, so the same script makes it through the system's API, and the clock starts when that call returns | Seconds (median and p95 over 20 runs) |
 | T2 Deletes under faults: remove three projects and one app, then kill the source mid-run, then run it cleanly | Live entities lost and deleted entities still shown, after each run | Count |
 | T3 Answer: who owns X, is it deployed and healthy, who is on call | Correct answers, and agent tool calls | Count |
 | T4 Add a kind: users from PagerDuty | Agent tool calls and diff size, at equal correctness | Count, lines |
@@ -423,9 +426,9 @@ No time estimates (D25). Each phase ends in an exit check.
 | Phase | Work | Exit |
 |---|---|---|
 | **P0 Spike** | Run a manifest-only Airbyte source and an SDK tap (`tap-postgres`) without Docker; capture their output | Transcripts committed with provenance; the §2.4 rules confirmed or corrected against them; recorded in [research-log.md](../research-log.md). Not done here: running third-party code was refused in the session that wrote this plan |
-| **P1 Singer adapter** | Translator, process driver, L0–L3, L7; probes rewritten | Kit passes as a scan-only connector; `tap-postgres` L5 on 50,000 rows with a full resync deleting the removed rows and an incremental `since`; all L7 invariants hold |
+| **P1 Singer adapter** | Translator, process driver, L0–L3, L7; probes rewritten | Kit passes as a scan-only connector; `seikika validate` refuses an `expect.refresh` whose connector declares no matching scope; `tap-postgres` L5 on 50,000 rows with a full resync deleting the removed rows and an incremental `since`; all L7 invariants hold |
 | **P2 Airbyte adapter** | The same for Airbyte; `GLOBAL` state; `transient_error` retries | Kit passes; a manifest-only source L5 against the HTTP fixture; L6 GitLab differential with every difference explained |
-| **P3 Wave 1 connectors** | Kubernetes, Argo CD, SonarQube; OpenAPI files in git-files | Each passes the kit with `external_ids` lookups, runs in a hermetic CI job, and reaches `maintainer-connector` gold |
+| **P3 Wave 1 connectors** | Kubernetes, Argo CD, SonarQube; OpenAPI files in git-files | Each passes the kit with `external_ids` lookups, runs in a hermetic CI job, and reaches `maintainer-connector` gold. Argo CD also offers a sync action through `actions`, whose `expect.refresh` verifies it |
 | **P4 Mapping packages** | PagerDuty, Opsgenie, incident.io, then Jira, Sentry, Datadog | Each passes `pnpm --silent verify:package` on recorded fixtures |
 | **P5 Benchmark** | §6, registered and challenged first | Results published as written; friction triaged; entry in `.seikika/benchmarks/` |
 | **P6 Decide** | Apply the results | A wave-3 system moves to first-party only on a lost task; a loss to arm B narrows the claim in this doc and in connector-control §1 |
@@ -434,7 +437,7 @@ No time estimates (D25). Each phase ends in an exit check.
 
 | # | Decision | Recommended |
 |---|---|---|
-| 1 | Do Singer and Airbyte output become standard slots, run by builtin Rust adapters with operator-supplied runtimes? | Yes |
+| 1 | Do Singer and Airbyte output become standard slots, run by builtin Rust adapters with operator-supplied runtimes, which read and never declare `actions`? | Yes |
 | 2 | Do adapters offer `external_ids` refresh? | No by default; a filtered read per stream on request (§3.6) |
 | 3 | Does Seikika ship or host ELv2 sources? | Neither, pending legal review |
 | 4 | Which first-party connectors come next? | Kubernetes, Argo CD, SonarQube (§5.2), amending plan.md §4.6 |
