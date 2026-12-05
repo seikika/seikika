@@ -731,6 +731,14 @@
         ]
       }
     },
+    "meta-assessment": {
+      "assessment:crate-design/crate:seikika-connector-tokei": {
+        "cites-everything": [
+          "1ee55f38",
+          "4834f2fd"
+        ]
+      }
+    },
     "meta-campaign": {
       "campaign:seikika/ci-security-gold": {
         "has-milestone": [
@@ -3950,6 +3958,9 @@
       "connector:crates/seikika-connector-scim": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-tokei": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-workspace": {
         "level": "gold"
       }
@@ -4041,6 +4052,13 @@
         ]
       },
       "crate:seikika-connector-scim": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-tokei": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -4159,6 +4177,12 @@
         },
         "level": "bronze"
       },
+      "dependency:cargo:globset": {
+        "level": "gold"
+      },
+      "dependency:cargo:ignore": {
+        "level": "gold"
+      },
       "dependency:cargo:jsonschema": {
         "level": "gold"
       },
@@ -4229,6 +4253,12 @@
         "level": "gold"
       },
       "dependency:cargo:thiserror": {
+        "level": "gold",
+        "waived": [
+          "one-version"
+        ]
+      },
+      "dependency:cargo:tokei": {
         "level": "gold"
       },
       "dependency:cargo:tokio": {
@@ -5172,6 +5202,9 @@
       "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92F2SKX621PH8DS7DBGBWTM.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -5305,6 +5338,9 @@
         "level": "silver"
       },
       "doc:docs/design/knowledge-graphs.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/language-statistics.md": {
         "level": "silver"
       },
       "doc:docs/design/local-simulation.md": {
@@ -6313,6 +6349,9 @@
         },
         "level": "bronze"
       },
+      "standard-package:packages/languages/seikika-package.yaml": {
+        "level": "skipped"
+      },
       "standard-package:packages/local-code-review/seikika-package.yaml": {
         "level": "skipped"
       },
@@ -6392,6 +6431,9 @@
         "level": "skipped"
       },
       "crate:seikika-connector-scim": {
+        "level": "skipped"
+      },
+      "crate:seikika-connector-tokei": {
         "level": "skipped"
       },
       "crate:seikika-connector-workspace": {
@@ -6589,6 +6631,15 @@
       "site-page:npm/site/src/content/docs/connectors/scim/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/tokei/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/tokei/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/tokei/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/workspace/example.md": {
         "level": "gold"
       },
@@ -6701,6 +6752,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/infrastructure/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/languages.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/languages/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/languages/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/local-code-review.md": {
@@ -7291,6 +7351,12 @@
       "assessment:crate-design/crate:seikika-connector-scim": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-connector-tokei": {
+        "failing": {
+          "cites-everything": 2
+        },
+        "level": "silver"
+      },
       "assessment:crate-design/crate:seikika-connector-workspace": {
         "level": "gold"
       },
@@ -7783,6 +7849,9 @@
       "connector:seikika/surfaces": {
         "level": "gold"
       },
+      "connector:seikika/tokei": {
+        "level": "gold"
+      },
       "connector:seikika/workspace": {
         "level": "gold"
       }
@@ -8159,6 +8228,45 @@
         "level": "gold"
       },
       "field:seikika/Benchmark.unknownLayers": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.blanks": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.code": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.comments": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.files": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.group": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.languageCount": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.languages": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.lines": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.name": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.path": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.primary": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.primaryShare": {
+        "level": "gold"
+      },
+      "field:seikika/CodeUnit.s4s.measures": {
         "level": "gold"
       },
       "field:seikika/Command.about": {
@@ -8747,6 +8855,63 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Language.blanks": {
+        "level": "gold"
+      },
+      "field:seikika/Language.code": {
+        "level": "gold"
+      },
+      "field:seikika/Language.codeShare": {
+        "level": "gold"
+      },
+      "field:seikika/Language.commentRatio": {
+        "level": "gold"
+      },
+      "field:seikika/Language.comments": {
+        "level": "gold"
+      },
+      "field:seikika/Language.embeddedBlanks": {
+        "level": "gold"
+      },
+      "field:seikika/Language.embeddedCode": {
+        "level": "gold"
+      },
+      "field:seikika/Language.embeddedComments": {
+        "level": "gold"
+      },
+      "field:seikika/Language.embeddedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/Language.files": {
+        "level": "gold"
+      },
+      "field:seikika/Language.inaccurate": {
+        "level": "gold"
+      },
+      "field:seikika/Language.lines": {
+        "level": "gold"
+      },
+      "field:seikika/Language.literate": {
+        "level": "gold"
+      },
+      "field:seikika/Language.name": {
+        "level": "gold"
+      },
+      "field:seikika/Language.s4s.crates": {
+        "level": "gold"
+      },
+      "field:seikika/Language.s4s.npmPackages": {
+        "level": "gold"
+      },
+      "field:seikika/Language.s4s.plugins": {
+        "level": "gold"
+      },
+      "field:seikika/Language.s4s.standardPackages": {
+        "level": "gold"
+      },
+      "field:seikika/Language.unitCount": {
+        "level": "gold"
       },
       "field:seikika/Lockfile.active": {
         "level": "gold"
@@ -9968,6 +10133,9 @@
       "kind:seikika/Benchmark": {
         "level": "gold"
       },
+      "kind:seikika/CodeUnit": {
+        "level": "gold"
+      },
       "kind:seikika/Command": {
         "failing": {
           "fields-described": 9
@@ -10015,6 +10183,9 @@
           "fields-described": 10
         },
         "level": "silver"
+      },
+      "kind:seikika/Language": {
+        "level": "gold"
       },
       "kind:seikika/Lockfile": {
         "failing": {
@@ -11717,6 +11888,11 @@
         "level": "gold"
       },
       "track:seikika/vs-backstage": {
+        "level": "gold"
+      }
+    },
+    "meta-waiver": {
+      "waiver:seikika/maintainer-dependency/one-version/dependency:cargo:thiserror": {
         "level": "gold"
       }
     },
