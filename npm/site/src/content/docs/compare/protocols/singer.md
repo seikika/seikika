@@ -18,8 +18,16 @@ claim_sources:
 Singer is the simplest protocol on this list: a tap prints JSON lines and a target reads them. It wins on ease: a tap can be a shell script, and taps and targets compose with a pipe. Seikika is a two-way session, because a portal needs to ask for one object now, know when a scan is complete so it can delete, bound work with deadlines, and run actions. That costs connector authors more than a Singer tap does.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Singer or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Singer) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/singer.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Singer or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Singer) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/singer.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/singer/ against the primary sources it links, holding claims about Singer and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/singer.md and cites your evidence.
+```
 
 ## Versions compared
 

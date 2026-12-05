@@ -18,8 +18,16 @@ claim_sources:
 Backstage reads with entity providers and writes with Scaffolder actions. Both are TypeScript interfaces inside the Backstage backend, not a wire protocol. Backstage is stronger where a database helps. Scaffolder tasks are durable and resume from the last completed step, and ingestion is locked to one worker across a cluster. Seikika runs connectors as separate processes, local or remote. It quarantines one bad record instead of failing the batch, asks a connector for one object on demand, and binds an action's run to its preview.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Backstage or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Backstage) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/backstage.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Backstage or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Backstage) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/backstage.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/backstage/ against the primary sources it links, holding claims about Backstage and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/backstage.md and cites your evidence.
+```
 
 ## Versions compared
 

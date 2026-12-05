@@ -18,8 +18,16 @@ claim_sources:
 MCP connects an LLM application to tools and data, on demand, and it is now stateless: every request carries its own version and capabilities. It is ahead of Seikika on governance and SDKs, on standard OAuth for remote servers, and on long-running tasks that survive a client restart. Seikika is for keeping a catalog in step. Its scans end with a completion marker, it has priorities, deadlines and rate-limit backpressure, and its actions are previewed, bound and verified. MCP leaves confirmation to the host and its tool annotations are untrusted hints.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to MCP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20MCP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/mcp.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to MCP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20MCP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/mcp.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/mcp/ against the primary sources it links, holding claims about MCP and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/mcp.md and cites your evidence.
+```
 
 ## Versions compared
 

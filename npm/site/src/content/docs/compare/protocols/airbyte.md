@@ -18,8 +18,16 @@ claim_sources:
 The Airbyte protocol moves bulk data from a source to a destination, one container run per command. Seikika's connector protocol keeps a portal's catalog in step with a system and acts on it, in one long-running session. Airbyte is the stronger choice for loading a warehouse: its state is confirmed at both ends, its catalog of connectors is far larger, and its acceptance tests catch breaking changes per connector. Seikika adds what a catalog needs and a data pipeline does not: deletions from a completed scan, one object on demand, deadlines, and actions that are previewed, confirmed and verified.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Airbyte or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Airbyte) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/airbyte.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Airbyte or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Airbyte) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/airbyte.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/airbyte/ against the primary sources it links, holding claims about Airbyte and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/airbyte.md and cites your evidence.
+```
 
 ## Versions compared
 

@@ -25,6 +25,14 @@ The short version: what Seikika combines that the others do not is a language-ne
 We published these comparisons to be corrected. If a cell is wrong, out of date, or unfair to either side, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20overview) with a link to the protocol's own specification or source at a version. If you think Seikika's protocol should change instead, say so in the same issue. Missing a protocol you would compare with? Ask for it there too.
 :::
 
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/ against each protocol's page and the primary sources those pages link, holding claims about every protocol, Seikika included, to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/index.md and cites your evidence.
+```
+
 ## How to read the grid
 
 Cells are short; each protocol's page has the detail and the sources. "Not specified" means the pinned specification or source says nothing, not that no implementation does it. "Not applicable" means the protocol solves a different problem. Backstage, Port Ocean and Crossplane are frameworks rather than wire protocols; their pages compare the contract a connector author codes against.

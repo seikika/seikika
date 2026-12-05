@@ -18,8 +18,16 @@ claim_sources:
 LSP connects an editor to a long-running language server, so it does not do catalog sync and most catalog rows below do not apply. It is here as the best-known design for a host supervising a tool process. It is ahead of Seikika on that job. It has a machine-readable meta model, partial results and a response to every cancel. Its edits are bound to a document version and their failure handling is negotiated. It has also kept backward compatibility since 3.0. Seikika adds what records need and documents do not: deletion, cursors, priorities and deadlines.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to LSP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20LSP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/lsp.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to LSP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20LSP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/lsp.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/lsp/ against the primary sources it links, holding claims about LSP and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/lsp.md and cites your evidence.
+```
 
 ## Versions compared
 

@@ -1896,6 +1896,7 @@ and only read; nothing from them was run.
 | An independent review of the staged pages: at least 12 cells across 6 pages opened at their cited lines, and the grid compared with the detail pages | It found claims the cited lines did not support. All were fixed before commit: an unreleased version called shipped, Seikika's handling of unknown keys stated one-sided, the Ocean deletion guard overstated, the Crossplane timeout, MCP's subscription change, Ocean's counts and six citations |
 | `seikika skills check .seikika/writing-skill.json` on the nine pages, `compare/index.md` and `reference/connector-protocol.md` | All six rules pass on each |
 | `pnpm docs:build` | 3,574 pages built |
+| Playwright, the "Fact-check this page with your agent" prompt on `/compare/protocols/` and `/compare/protocols/mcp/` at 1280 and 390 px | The copy button copies the two-sentence prompt as one line, without the `text wrap` meta; the block wraps with no page overflow |
 | Playwright at 1280 and 390 px wide, `/compare/protocols/` and `/compare/protocols/mcp/` | No horizontal page overflow and no page errors |
 
 Counts with limits. The Terraform Registry and the OpenTofu registry website are blocked here, so

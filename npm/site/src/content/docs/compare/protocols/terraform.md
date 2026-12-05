@@ -18,8 +18,16 @@ claim_sources:
 The Terraform plugin protocol is gRPC between Terraform Core and a provider started as a child process for one plan or apply. Its writes are the strongest on this list. Core checks every apply against its plan for every resource and provider, schemas are typed and versioned with state migration, and the provider catalog is enormous. Seikika is a long-running session with a scheduler, cursors, deadlines and a remote transport. Its action previews bind a plan by digest, but its verification is a postcondition each action defines, not a check Core runs on every write.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Terraform or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Terraform) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/terraform.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Terraform or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Terraform) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/terraform.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/terraform/ against the primary sources it links, holding claims about Terraform and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/terraform.md and cites your evidence.
+```
 
 ## Versions compared
 

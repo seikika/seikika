@@ -18,8 +18,16 @@ claim_sources:
 Crossplane has no wire protocol. A provider implements a Go interface (`Observe`, `Create`, `Update`, `Delete`), and Kubernetes stores everything else. It is stronger at what a reconciler does: it keeps correcting drift, survives crashes through annotations, and sets write policy per object. Seikika is for a catalog. Its full scans discover objects nobody declared and delete what has gone. Its actions are one-off changes that are previewed, confirmed and verified, not continuous convergence.
 
 :::note[Tell us where this is wrong]
-This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Crossplane or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Crossplane) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/crossplane.md). Corrections that show Seikika should change are the most useful kind.
+This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Crossplane or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Crossplane) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/crossplane.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
 :::
+
+## Fact-check this page with your agent
+
+Copy this prompt into a coding agent that can read GitHub.
+
+```text wrap
+Fact-check https://seikika.com/compare/protocols/crossplane/ against the primary sources it links, holding claims about Crossplane and Seikika to the same standard. If anything is wrong or out of date, open a pull request to github.com/seikika/seikika that fixes npm/site/src/content/docs/compare/protocols/crossplane.md and cites your evidence.
+```
 
 ## Versions compared
 
