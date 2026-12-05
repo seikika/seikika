@@ -83,7 +83,7 @@ What a reviewer sees before a change, and how the result is checked.
 | [Crossplane](/compare/protocols/crossplane/) | No | No | Next observe | Polling |
 | [Terraform](/compare/protocols/terraform/) | Plan | Yes, checked by Core | Core compares to plan | Apply blocks; actions stream progress |
 | [MCP](/compare/protocols/mcp/) | Not in core | No | No | Tasks extension (beta) |
-| [LSP](/compare/protocols/lsp/) | Edit shown to user | Document version | `applied` result | Progress |
+| [LSP](/compare/protocols/lsp/) | Edit shown to user | Document version, if supported | `applied` result | Progress |
 
 ## Operating
 

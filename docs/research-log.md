@@ -1905,4 +1905,6 @@ count came from GitHub search, which cannot be pinned, so the page cites Upjet's
 The LSP implementor lists are self-reported. MCP's registry count lives only in the live registry
 and is not given. Airbyte's socket-mode speedup is Airbyte's own claim.
 
+A trial of the fact-check prompt: a fresh agent was given the LSP page's two-sentence prompt, with the local source in place of the undeployed URL and no permission to push. It checked about 90 claims and wrote a patch: LSP claims stated as rules that are recommendations (crash restart, process-ID exit, channels, versioned edits), a meta-model claim the spec does not make, three weak citations, and three Seikika cells (per-kind versus connector-wide cursors, the explicit wire-major selector and open `capabilities`, `partial` at best). Each was confirmed at its cited lines and applied; the Seikika fixes apply to all eight pages. The agent said the prompt was enough to act on, and noted it does not mention this repository's own page check or review trailer.
+
 Not run: the "Try both on the same input" evaluation on each page. Each one is labelled a proposal.
