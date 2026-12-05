@@ -64,6 +64,10 @@ track and **Resolve zizmor findings** campaign. The output includes an offline `
 `report.json`. Keep snapshots made with private repository access private. Refresh by running
 `report` again. The build and report run without a GitHub App registration or Postgres.
 
+The live portal's **GitHub Actions** view shows the same federated evidence by repository. It lists
+the repositories visible to the viewer, including those without any observed workflow files. Expand
+a row to open a workflow's audit evidence. Use **Runs** to see execution results in GitHub.
+
 To browse the same report from a running portal, start `target/debug/seikika serve
 examples/github-org-federation --listen 127.0.0.1:8080` and open
 [the live report](http://127.0.0.1:8080/report/). Local development identity can be selected with

@@ -19,6 +19,7 @@ export interface ApiResult {
   status: number;
   body: Json;
   snapshot: string | null;
+  etag?: string | null;
 }
 
 export type PortalApi = (path: string, init?: RequestInit) => Promise<ApiResult>;
@@ -31,6 +32,10 @@ export function portalClient(): PortalApi {
     if (init.body) headers.set("content-type", "application/json");
     const response = await fetch(path, { ...init, headers });
     const body = await response.json().catch(() => null);
-    return { status: response.status, body, snapshot: response.headers.get("x-seikika-snapshot") ?? body?.snapshot ?? null };
+    return {
+      status: response.status, body,
+      snapshot: response.headers.get("x-seikika-snapshot") ?? body?.snapshot ?? null,
+      etag: response.headers.get("etag"),
+    };
   };
 }
