@@ -1,6 +1,6 @@
 # The Default Meta-Standards: One Table, Shipped With Every Portal
 
-*Status: partly built, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX): §3's rows marked **Built** are in
+*Status: **changed by [reserved-kinds.md](./reserved-kinds.md)** (D01M91JBZYCJTWTDF6KFTVT5YPK): the kinds this package scored move into the core; the package keeps its scorecards, rubrics and signals under `meta.*`, and is recommended, not required. Before that: partly built, 2026-12-03 (D01M8XJEK8YFTC5R51AKQA6P33X, D01M8Y571ZWW2ETYM027VJ8N5AX): §3's rows marked **Built** are in
 `packages/meta-scoring` and run on this repository; rows marked **New** are proposed. About the box ([seikika-and-tools.md](./seikika-and-tools.md),
 D01M7ZRAJT47W11X5X3FEJ6QTX8): how the box judges the standards it carries. Layers: **package author**
 (the meta-standards are a package) and **operator** (every operator gets them on `seikika init`).

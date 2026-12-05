@@ -3,206 +3,6 @@
 # docs/design/standards-graph.md). Deterministic facts at the root come from the children's
 # records; judgement is asked once, of the whole graph, over that rollup.
 
-kinds:
-  - name: Portal
-    title: Described portal
-    description: >-
-      The root of one described portal's standards graph: how many nodes each
-      family has, which families a scorecard or rubric covers, and what
-      re-judging the portal costs.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string, description: The portal's name.}
-      name: {type: string, description: The portal's name.}
-      owner: {type: string, description: Who answers for the portal.}
-      nodes:
-        type: list
-        items: string
-        description: >-
-          Nodes per family as `family: count` (portal, track, campaign, scorecard,
-          rule, kind, field, connector, rubric, assessment).
-      unscoredFamilies:
-        type: list
-        items: string
-        description: Families with nodes and no scorecard over the kind they map into.
-      judgedFamilies:
-        type: list
-        items: string
-        description: Families whose kind a rubric judges.
-      rubrics:
-        type: list
-        items: string
-        description: >-
-          Each rubric, the kind it judges, its committed assessments, how many of
-          them have a fail or unsure verdict, and the verdicts a refresh costs.
-      judgedParents:
-        type: list
-        items: string
-        description: >-
-          For each kind a rubric judges, the kinds it points at through to-one
-          relations: where its rubric could move up to.
-      tracks:
-        type: list
-        items: string
-        description: >-
-          Each track with its scorecards, campaigns and the goal documents it
-          links.
-      nestedRubrics:
-        type: list
-        items: string
-        description: >-
-          Rubrics on a kind whose parent, through a to-one relation, is judged
-          too: one chain paid for twice.
-      refreshVerdicts:
-        type: integer
-        description: >-
-          Verdicts a full re-assessment of every rubric's committed subjects
-          costs: the sum of the rubrics' refreshVerdicts.
-      deterministicCandidates:
-        type: list
-        items: string
-        description: >-
-          Rubric criteria, as `rubric/criterion: signal`, that a rule or tool
-          could decide (meta-rubric judgement-only), waived or not.
-      waivers:
-        type: list
-        items: string
-        description: >-
-          Each waiver as `entity · scorecard/rule: reason (decision)`.
-      campaigns:
-        type: list
-        items: string
-        description: >-
-          Each campaign's status, track and dates, and, from the committed
-          results, how many entities are still short of its goal.
-      metaLevels:
-        type: list
-        items: string
-        description: >-
-          Per meta card, how many of the portal's nodes reached each level in the
-          committed results (`describe portal --results`), as `card: 12 gold, 3
-          none`.
-      atNone:
-        type: list
-        items: string
-        description: >-
-          The first of the portal's nodes left at none on a meta card, as `card ·
-          entity`, for an assessor to cite.
-      hash:
-        type: string
-        description: >-
-          Content hash of what the root's questions read that judging can't
-          change: kinds and their relations, which kind each scorecard and rubric
-          is on, rubrics' criteria names, tracks' goal links, campaigns' dates and
-          status, and the waivers. Rule text, fixtures, scores and assessments are
-          left out, so judging the portal never makes it due again.
-      reviewRubricHash:
-        type: string
-        description: The current portal-quality definition hash, when declared.
-      reviewState:
-        type: string
-        description: >-
-          missing, fresh, or stale: whether a portal-quality assessment matches
-          the current graph and rubric.
-        computed: >-
-          inbound.assessesPortal.size() == 0 ? 'missing' :
-          (inbound.assessesPortal[0].subjectHash == entity.hash &&
-          inbound.assessesPortal[0].rubricValid &&
-          (!has(inbound.assessesPortal[0].rubricHash) ||
-          (has(entity.reviewRubricHash) && inbound.assessesPortal[0].rubricHash ==
-          entity.reviewRubricHash)) ? 'fresh' : 'stale')
-      reviewFailing:
-        type: list
-        items: string
-        description: Criteria the latest portal-quality assessment failed.
-        computed: >-
-          inbound.assessesPortal.size() == 0 ? [] :
-          inbound.assessesPortal[0].failing
-      reviewUnsure:
-        type: list
-        items: string
-        description: Criteria the latest portal-quality assessment left unsure.
-        computed: >-
-          inbound.assessesPortal.size() == 0 ? [] :
-          inbound.assessesPortal[0].unsure
-      owners:
-        type: list
-        items: string
-        description: >-
-          Per family (scorecard, track, campaign), how many definitions the portal
-          owner owns, and every owner.
-      deferredToJudgement:
-        type: list
-        items: string
-        description: >-
-          Rationale sentences that say a question is not gated or takes judgement,
-          as `scorecard/rule: sentence`. A text search: candidates for the root's
-          assessor.
-      gatedBy:
-        type: list
-        items: string
-        description: The meta rule that already decides each root fact.
-      charter:
-        type: string
-        description: >-
-          The rebellion charter (rebellion-policy.json): adopted, empty, missing,
-          or invalid with the reason.
-      charterGaps:
-        type: list
-        items: string
-        description: >-
-          Assignments that name no steward or appeal owner, or set no time to
-          acknowledge or decide.
-      cases: {type: integer, description: Cases in the rebellion journal.}
-      answeredCases:
-        type: integer
-        description: Cases that have had at least one source disposition.
-      overdueCases:
-        type: list
-        items: string
-        description: >-
-          Open cases past their acknowledge or decide deadline. Reads the
-          clock.
-      contestedRules:
-        type: list
-        items: string
-        description: >-
-          Rules with waivers or upheld rejections, and the share of their
-          applicable entities in the committed results.
-      maxContestedPercent:
-        type: integer
-        description: The largest such share, in percent.
-      inReview:
-        type: boolean
-        description: >-
-          The operator reviews this portal (the package's reviewScope), so a
-          portal-quality assessment is due for it.
-        computed: ${param:reviewScope}
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/portal
-      id: "'portal:' + record.name"
-      set: >-
-        {'portal': record.portal, 'name': record.name, 'owner': record.owner, 'nodes': record.nodes,
-         'unscoredFamilies': record.unscoredFamilies, 'judgedFamilies': record.judgedFamilies,
-         'rubrics': record.rubrics, 'judgedParents': record.judgedParents,
-         'nestedRubrics': record.nestedRubrics, 'tracks': record.tracks,
-         'refreshVerdicts': record.refreshVerdicts,
-         'deterministicCandidates': record.deterministicCandidates, 'waivers': record.waivers,
-         'campaigns': record.campaigns, 'metaLevels': record.metaLevels,
-         'atNone': record.atNone, 'hash': record.hash,
-         'owners': has(record.owners) ? record.owners : [],
-         'deferredToJudgement': has(record.deferredToJudgement) ? record.deferredToJudgement : [],
-         'gatedBy': has(record.gatedBy) ? record.gatedBy : [],
-         'charter': has(record.charter) ? record.charter : 'missing',
-         'charterGaps': has(record.charterGaps) ? record.charterGaps : [],
-         'cases': has(record.cases) ? record.cases : 0,
-         'answeredCases': has(record.answeredCases) ? record.answeredCases : 0,
-         'overdueCases': has(record.overdueCases) ? record.overdueCases : [],
-         'contestedRules': has(record.contestedRules) ? record.contestedRules : [],
-         'maxContestedPercent': has(record.maxContestedPercent) ? record.maxContestedPercent : 0,
-         'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null}
-
 scorecards:
   - name: meta-portal
     title: The standards graph is sound
@@ -395,10 +195,11 @@ scorecards:
     rules:
     - name: no-open-findings
       level: bronze
-      check: entity.reviewFailing.size() == 0
+      check: entity.meta.reviewFailing.size() == 0
       evidence: >-
-        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
-        a stale assessment: re-assess to close it)') : entity.reviewFailing
+        entity.meta.reviewState == 'stale' ? entity.meta.reviewFailing.map(c, c
+        + ' (from a stale assessment: re-assess to close it)') :
+        entity.meta.reviewFailing
       fix: >-
         A portal-quality assessment failed the listed criteria: act on its
         suggestions in the portal's manifest, then re-assess with `seikika
@@ -408,10 +209,10 @@ scorecards:
         the report until it is fixed or disputed.
     - name: assessed
       level: silver
-      check: entity.reviewState == 'fresh'
+      check: entity.meta.reviewState == 'fresh'
       evidence: >-
-        [entity.reviewState == 'stale' ? 'the graph changed shape since it was
-        assessed' : 'not assessed against portal-quality']
+        [entity.meta.reviewState == 'stale' ? 'the graph changed shape since it
+        was assessed' : 'not assessed against portal-quality']
       fix: >-
         Run `seikika assess brief portal:<name> --portal <manifest>`, have your
         agent write the assessment file it names, then `seikika assess check
@@ -422,11 +223,12 @@ scorecards:
     - name: passes-review
       level: gold
       check: >-
-        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
-        entity.reviewUnsure.size() == 0
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size()
+        == 0 && entity.meta.reviewUnsure.size() == 0
       evidence: >-
-        entity.reviewState != 'fresh' ? ['no current assessment'] :
-        entity.reviewFailing + entity.reviewUnsure.map(c, c + ' (unsure)')
+        entity.meta.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.meta.reviewFailing + entity.meta.reviewUnsure.map(c, c + '
+        (unsure)')
       fix: >-
         Act on each failing or unsure criterion in the assessment under
         `assessments/portal-quality/`, then re-assess.
@@ -456,7 +258,7 @@ rubrics:
       finding. gatedBy names the meta rule that already decides each fact;
       cite its committed level instead of judging the fact again. Use owners,
       rollUps and deferredToJudgement as inputs, not findings.
-    scopeField: inReview
+    scopeField: meta.inReview
     links:
     - title: 'Decision: judgement at the root, checks at the leaves'
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md

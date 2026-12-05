@@ -2575,6 +2575,7 @@ kinds:
         computed: 'inbound.assesses.size() == 0 ? [] : inbound.assesses[0].failing'
     map: [{from: ws/crate, id: record.id, set: record}]
   - name: Assessment
+    reserved: true
     identityFrom: [connector:ws]
     sources: {default: [connector:ws]}
     fields:

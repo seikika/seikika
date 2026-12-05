@@ -1007,7 +1007,7 @@ assert:
   - name: an assessment file becomes an entity related to the scorecard it judges
     expect: >-
       entity('assessment:scorecard-quality/scorecard:seikika/meta-rule').verdict
-      == 'fail' && entity('scorecard:seikika/meta-rule').reviewFailing ==
+      == 'fail' && entity('scorecard:seikika/meta-rule').meta.reviewFailing ==
       ['covers-the-concern']
   - name: >-
       a fresh, clean, cited scorecard review is gold, and one with no
@@ -1033,9 +1033,9 @@ assert:
       'scorecard:demo/sprawling').level == 'skipped'
   - name: a stale scorecard assessment keeps its finding open
     expect: >-
-      entity('scorecard:seikika/maintainer-docs').reviewState == 'stale' &&
-      score('review-scorecard', 'scorecard:seikika/maintainer-docs').level ==
-      'none' && score('review-scorecard',
+      entity('scorecard:seikika/maintainer-docs').meta.reviewState == 'stale'
+      && score('review-scorecard', 'scorecard:seikika/maintainer-docs').level
+      == 'none' && score('review-scorecard',
       'scorecard:seikika/maintainer-docs').evidence['no-open-findings'] ==
       ['covers-the-concern (from a stale review: re-assess to close it)']
   - name: >-

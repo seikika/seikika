@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import time
 
+import yaml
+
 from agent_trial import prepare
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -217,6 +219,62 @@ def compare(case, prediction, observed):
     }
 
 
+# The kinds the core declares in every portal since D01M91JBXQ58ZQ5ECCKPE4DJB9W, and the core
+# connector that feeds each record. A portal from before then declared some of them itself, which
+# today's binary refuses (reserved.redeclared).
+RESERVED = {"Assessment": "seikika-assessments/assessment"}
+
+
+def current_contract(root):
+    """Rewrite a historical checkout's own declarations of reserved kinds as today's portals
+    write them (docs/design/reserved-kinds.md): drop the kind and the connector that fed it, and
+    keep its relations as an extension of the core's kind, so the rules that read them still do."""
+    for path in sorted((root / ".seikika").rglob("*.y*ml")):
+        doc = yaml.safe_load(path.read_text())
+        kinds = doc.get("kinds") if isinstance(doc, dict) else None
+        if not isinstance(kinds, list):
+            continue
+        dropped = [k for k in kinds if k.get("name") in RESERVED and "fields" in k]
+        if not dropped:
+            continue
+        doc["kinds"] = [k for k in kinds if k not in dropped]
+        feeders = {
+            s.removeprefix("connector:")
+            for k in dropped
+            for s in k.get("identityFrom", [])
+        }
+        doc["connectors"] = [
+            c for c in doc.get("connectors", []) if c.get("name") not in feeders
+        ]
+        for k in dropped:
+            if not k.get("relations"):
+                continue
+            doc.setdefault("kindExtensions", []).append(
+                {
+                    "kind": k["name"],
+                    "namespace": "replay",
+                    "owner": doc.get("portal", {}).get("owner", "group:maintainers"),
+                    "relations": k["relations"],
+                    "map": [
+                        {
+                            "from": RESERVED[k["name"]],
+                            "id": r["id"],
+                            "set": "{}",
+                            "relations": r["relations"],
+                        }
+                        for r in k.get("map", [])
+                        if r.get("relations")
+                    ],
+                }
+            )
+        path.write_text(yaml.safe_dump(doc, sort_keys=False))
+
+
+def checkout(root, rev):
+    git(root, "checkout", "--quiet", "--force", "--detach", rev)
+    current_contract(root)
+
+
 def historical(binary, temp):
     root = temp / "history"
     git(
@@ -232,9 +290,9 @@ def historical(binary, temp):
     rows = []
     for pr, merge, paths in MERGES:
         parent, merged = (git(root, "rev-parse", rev) for rev in (merge + "^1", merge))
-        git(root, "checkout", "--quiet", "--detach", parent)
+        checkout(root, parent)
         before = [pre(binary, root, p, portal) for p, portal in paths]
-        git(root, "checkout", "--quiet", "--detach", merged)
+        checkout(root, merged)
         for (path, portal), prediction in zip(paths, before, strict=True):
             if not git(root, "diff", "--name-only", parent, merged, "--", path):
                 raise ValueError(f"unchanged historical path: {path}")
@@ -324,7 +382,7 @@ def historical(binary, temp):
     merged = git(root, "rev-parse", "a41a4021")
     parent = git(root, "rev-parse", "a41a4021^1")
     work = temp / "published-consumer"
-    git(root, "checkout", "--quiet", "--detach", parent)
+    checkout(root, parent)
     shutil.copytree(root / "examples/standard-skill-consumer", work)
     run(binary, work, "vendor", str(root / "packages/file-size"), "--portal", ".")
     path = "src/generated.py"
@@ -334,7 +392,7 @@ def historical(binary, temp):
     flat = pre(binary, work, path, ".")
     portal = work / "seikika.yaml"
     portal.write_text(portal.read_text().replace(before_text, after_text))
-    git(root, "checkout", "--quiet", "--detach", merged)
+    checkout(root, merged)
     run(binary, work, "vendor", str(root / "packages/file-size"), "--portal", ".")
     actual = snapshot(binary, work, ".", path)
     for label, proposal in [

@@ -243,8 +243,27 @@ fn substitute(v: &mut Value, vals: &Map<String, Value>) -> Result<(), String> {
     }
 }
 
+/// The token a fragment or a parameter default writes for the including portal's path.
+pub const PORTAL: &str = "${seikika:portal}";
+
+/// Replace [`PORTAL`] in every string with `portal`.
+fn substitute_portal(v: &mut Value, portal: &str) {
+    match v {
+        Value::String(s) if s.contains(PORTAL) => *s = s.replace(PORTAL, portal),
+        Value::Array(a) => a.iter_mut().for_each(|x| substitute_portal(x, portal)),
+        Value::Object(o) => o.values_mut().for_each(|x| substitute_portal(x, portal)),
+        _ => {}
+    }
+}
+
 /// The package's fragments, parameters applied: `(label, document)` in fragment path order.
-pub fn fragments(dir: &Path, with: &Map<String, Value>) -> Result<Vec<(String, Value)>, String> {
+/// `portal` is the including portal's path as Seikika was given it, which [`PORTAL`] becomes, so
+/// a job a package declares can name the portal from wherever its connector runs.
+pub fn fragments(
+    dir: &Path,
+    with: &Map<String, Value>,
+    portal: &str,
+) -> Result<Vec<(String, Value)>, String> {
     let text = std::fs::read_to_string(dir.join("seikika-package.yaml")).map_err(|e| {
         format!(
             "{}: {e} (run `seikika install` for git packages)",
@@ -272,6 +291,7 @@ pub fn fragments(dir: &Path, with: &Map<String, Value>) -> Result<Vec<(String, V
             let t = std::fs::read_to_string(dir.join(&rel)).map_err(|e| format!("{rel}: {e}"))?;
             let mut doc: Value = serde_norway::from_str(&t).map_err(|e| format!("{rel}: {e}"))?;
             substitute(&mut doc, &vals).map_err(|e| format!("{rel}: {e}"))?;
+            substitute_portal(&mut doc, portal);
             out.push((
                 format!("{}:{rel}", meta["name"].as_str().unwrap_or("package")),
                 doc,
@@ -348,6 +368,26 @@ mod tests {
             doc,
             json!({"check": "entity.n <= 10", "n": 10, "l": ["x-y"]})
         );
+    }
+
+    #[test]
+    fn the_portal_token_becomes_the_including_portals_path() {
+        let params = json!({"portal": {"type": "string", "default": PORTAL}});
+        let p = params.as_object().unwrap();
+        let mut doc =
+            json!({"command": ["tool", "${param:portal}"], "note": "at ${seikika:portal}/x"});
+        substitute(&mut doc, &values(p, &Map::new()).unwrap()).unwrap();
+        substitute_portal(&mut doc, "repo/.seikika");
+        assert_eq!(
+            doc,
+            json!({"command": ["tool", "repo/.seikika"], "note": "at repo/.seikika/x"})
+        );
+        // An explicit value still wins.
+        let mut doc = json!({"command": ["tool", "${param:portal}"]});
+        let set = values(p, json!({"portal": "elsewhere"}).as_object().unwrap()).unwrap();
+        substitute(&mut doc, &set).unwrap();
+        substitute_portal(&mut doc, "repo/.seikika");
+        assert_eq!(doc["command"][1], "elsewhere");
     }
 
     #[test]

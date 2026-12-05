@@ -48,6 +48,11 @@
           "description": "Per-rubric directories for shared assessment files, relative to this portal. Omitted rubrics use assessments/<rubric>.",
           "propertyNames": {"$ref": "#/$defs/name"},
           "additionalProperties": {"type": "string", "minLength": 1, "pattern": "^(?!/|[A-Za-z]:|.*\\\\).+"}
+        },
+        "describes": {
+          "type": "array",
+          "description": "Other portals, relative to this one, that the core describes alongside it, so their standards are scored here too (docs/design/reserved-kinds.md).",
+          "items": {"type": "string", "minLength": 1}
         }
       }
     },
@@ -152,8 +157,9 @@
             "description": "Treat assessments without a rubric hash as stale."
           },
           "scopeField": {
-            "$ref": "#/$defs/fieldName",
-            "description": "When set, only entities whose boolean field is true are subjects of this rubric."
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*([.][a-z][A-Za-z0-9]*)?$",
+            "description": "When set, only entities whose boolean field is true are subjects of this rubric. A namespaced field is written `ns.field`."
           },
           "subject": {
             "$ref": "#/$defs/fieldName",
@@ -708,6 +714,10 @@
         "records"
       ],
       "properties": {
+        "reserved": {
+          "const": true,
+          "description": "Set by the core on the connectors that feed reserved kinds."
+        },
         "name": {
           "$ref": "#/$defs/name"
         },
@@ -797,9 +807,9 @@
             "type",
             "claim",
             "rules",
-            "path",
-            "teamField"
+            "path"
           ],
+          "description": "CODEOWNERS authority (D17). A team such as @acme/payments matches the reserved Group whose externalIds hold github:acme/payments or gitlab:acme/payments.",
           "properties": {
             "type": {
               "const": "codeowners"
@@ -812,10 +822,6 @@
             },
             "path": {
               "type": "string"
-            },
-            "teamField": {
-              "type": "string",
-              "pattern": "^[A-Z][A-Za-z0-9]*\\.[a-z][A-Za-z0-9]*$"
             }
           }
         },
@@ -898,7 +904,7 @@
     "kindExtension": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "namespace", "fields"],
+      "required": ["kind", "namespace"],
       "properties": {
         "kind": {"$ref": "#/$defs/kindName"},
         "namespace": {
@@ -912,6 +918,7 @@
           "propertyNames": {"$ref": "#/$defs/fieldName"},
           "additionalProperties": {"$ref": "#/$defs/field"}
         },
+        "relations": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["to"], "properties": {"to": {"$ref": "#/$defs/kindName"}, "many": {"type": "boolean"}, "unresolved": {"enum": ["report", "ignore"], "description": "Edges whose target is no entity are dropped; `report` (default) lists them as a derive diagnostic, `ignore` is for candidate relations (e.g. every code span that might name a tool)."}}}},
         "sources": {
           "type": "object",
           "additionalProperties": false,
@@ -948,7 +955,8 @@
                     "properties": {
                       "field": {"$ref": "#/$defs/fieldName"},
                       "label": {"type": "string"},
-                      "unit": {"type": "string"}
+                      "unit": {"type": "string"},
+                      "better": {"enum": ["lower", "higher"]}
                     }
                   }
                 ]
@@ -978,6 +986,10 @@
         "extensible": {
           "type": "boolean",
           "description": "false closes the kind to kindExtensions (default open)."
+        },
+        "reserved": {
+          "const": true,
+          "description": "Set by the core on the kinds it declares in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W). A portal can't declare a reserved kind."
         },
         "title": {
           "type": "string",
@@ -1085,7 +1097,8 @@
                     "properties": {
                       "field": {"$ref": "#/$defs/displayField"},
                       "label": {"type": "string", "description": "The words readers see; defaults to the field name split into words."},
-                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."}
+                      "unit": {"type": "string", "description": "Shown after a number, such as `%` or `lines`."},
+                      "better": {"enum": ["lower", "higher"], "description": "Which way the value improves. Entity pages tint the peers it beats. Left out, it is inferred from scorecard checks that compare the field with a number."}
                     }
                   }
                 ]

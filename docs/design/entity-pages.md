@@ -38,6 +38,11 @@ Federation adds no tier and no operator work. In the nine federated examples the
 between zero and three lines. The rest comes from the packages whose owners define each part
 (§8).
 
+The `guide` template reads as a report card among the entity's peers
+(D01M90WK6MM7DHQVM0M2JER7VBE): About beside Facts, each fact drawn against the rest of its kind
+with its better direction and thresholds; a report card of scorecards grouped by who checks them;
+and the kind's members, weakest first, beside the page.
+
 The prototype showed all four tiers on one engine. Tier 1's single `template:` line switches between the three
 earlier designs (A guide, B improve, C map). Tier 3 is a page in the operator's own theme, with two new visual
 blocks. Three of its five panels are still built-in blocks.
@@ -450,6 +455,14 @@ owner `group:design-system` stays visible, because visibility hides portals, not
 - Data: the S4S tree report at `e787671`. Use-site weights were measured with `grep` over `crates/seikika-api/src`.
 
 ## Appendix: deferred
+
+- **Personas** (an idea, not designed). A persona would swap the view model a page reads, or the
+  page spec that arranges it, for one cut to a kind of viewer. Seikika could ship a few, as it
+  ships templates. A scorecard's reader would see its results first. Its author would see how
+  well-made it is first, and an agent would get the whole view. Sections are already keyed by
+  question and blocks by name, so a persona can reorder, hide or add them without a second
+  engine. The idea came up while laying out pages for the kinds Seikika ships, where a kind's own
+  section comes first and how well-made it is comes last.
 
 - **Version skew** between sources (`namespaces[].missing`, `typeSkew`, `standings[].upgrade`, the
   breaking-change example). It affects more than the view model, so it gets its own design

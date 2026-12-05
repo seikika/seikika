@@ -100,6 +100,24 @@ kinds:
          'writingInputs': has(record.writingInputs) ? record.writingInputs : [],
          'writingMissingEvidence': has(record.writingMissingEvidence) ? record.writingMissingEvidence : []}
 
+# Assessments of a SitePage link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations:
+      assessesSitePage: {to: SitePage, many: false, unresolved: ignore}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesSitePage: >-
+          record.rubric == 'writing-quality' &&
+          record.entity.startsWith('site-page:') ? [record.entity] : []
+
 scorecards:
   # A page is part of the site when it is titled, described, linked, and reachable from the sidebar.
   - name: maintainer-site

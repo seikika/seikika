@@ -69,7 +69,7 @@ def verify(binary, root):
             "--portal",
             portal,
             "--skip",
-            "meta-catalog",
+            "seikika",
         )
     )
     assert all(not d["entities"] for d in skipped["standardSource"]["definitions"])

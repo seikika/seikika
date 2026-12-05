@@ -179,9 +179,7 @@ fn a_component_cannot_replace_a_discovered_portal() {
     root["federation"]["portals"] = json!("Portal");
     root["connectors"] =
         json!([{"name":"inventory","runtime":"remote","package":"inventory","records":["portal"]}]);
-    root["kinds"] = json!([{"name":"Portal","identityFrom":["connector:inventory"],"sources":{"default":["connector:inventory"]},
-        "fields":{"key":{"type":"string"},"report":{"type":"object"}},
-        "map":[{"from":"inventory/portal","id":"'portal:' + record.key","set":"record"}]}]);
+    // The core feeds the reserved Portal kind from the inventory's `portal` records.
     write(&path, &root);
     root.as_object_mut().unwrap().remove("federation");
     write(&dir.path().join("web.json"), &root);

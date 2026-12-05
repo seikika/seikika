@@ -1,4 +1,5 @@
 import { h, type VNodeChild } from "vue";
+import Distribution from "@seikika/ui/components/Distribution.vue";
 import BasisBadge from "../src/components/BasisBadge.vue";
 import GoalBar from "../src/components/GoalBar.vue";
 import KpiBar from "../src/components/KpiBar.vue";
@@ -40,4 +41,21 @@ export const CampaignBars = component(() => [
   h(KpiBar, { pct: 37, label: "37% of rules pass" }),
   h(KpiBar, { pct: 62, label: "62% pass, 20% only because no agent has assessed them yet", short: false, hollowPct: 20 }),
   h(KpiBar, { pct: 62, label: "Below target, 20% only because no agent has assessed them yet", short: true, hollowPct: 20 }),
+]);
+
+// One value among its peers: dots while each peer can be one, bars for few distinct values, a curve
+// for many. Tinted peers are the ones this value beats; dashed lines are scorecard thresholds.
+const spread = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
+const labelled = (label: string, chart: VNodeChild) => h("div", { style: "display:grid;gap:4px;font-size:13px" }, [chart, h("span", label)]);
+export const Distributions = component(() => [
+  row(
+    labelled("dots, lower is better, silver ≤ 30 not met", h(Distribution, { values: spread(21, i => (i * 7) % 60), value: 52, better: "lower", thresholds: [{ at: 30, level: "silver", met: false }] })),
+    labelled("dots, higher is better, silver ≥ 2 met", h(Distribution, { values: spread(21, i => (i * 3) % 14), value: 7, better: "higher", thresholds: [{ at: 2, level: "silver", met: true }] })),
+    labelled("dots, no direction", h(Distribution, { values: spread(21, i => i * i), value: 144 })),
+  ),
+  row(
+    labelled("bars: few distinct values", h(Distribution, { values: spread(40, i => i % 4), value: 2, better: "higher" })),
+    labelled("curve: many values", h(Distribution, { values: spread(120, i => Math.round(50 + 30 * Math.sin(i) + (i % 17))), value: 70, better: "higher", thresholds: [{ at: 60, level: "bronze", met: true }, { at: 90, level: "gold", met: false }] })),
+    labelled("curve, long tail on a log scale", h(Distribution, { values: spread(80, i => i < 70 ? i % 9 : 400 + i), value: 5, better: "lower" })),
+  ),
 ]);

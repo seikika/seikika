@@ -1,475 +1,5 @@
 # Scorecards for scorecards: the portal's own model (docs/design/scorecards-for-scorecards.md).
 
-kinds:
-  - name: Scorecard
-    description: >-
-      A set of rules that rates entities of one kind. Each entity here
-      identifies its source portal and the scorecard declared there.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string}
-      name: {type: string}
-      kind: {type: string}
-      owner: {type: string}
-      levels: {type: list, items: string}
-      rulesPerLevel: {type: object}
-      rules: {type: integer}
-      tested: {type: boolean}
-      meta: {type: boolean}
-      fixtureLevels: {type: object} # levels the portal's own fixtures reach
-      liveEntities: {type: integer} # information only (from the committed results)
-      untestedRules:
-        type: list
-        items: string
-        computed: inbound.ruleOf.filter(r, !r.tested).map(r, r.name)
-      hash:
-        type: string
-        description: >-
-          Content hash of the scorecard's definition: assessments of it go stale
-          when it changes.
-      described:
-        type: boolean
-        description: The scorecard has a non-blank `description:` saying what it is.
-      explained:
-        type: boolean
-        description: >-
-          The scorecard has a non-blank `rationale:` saying why the standard
-          exists.
-      links:
-        type: integer
-        description: URLs under the scorecard's `links:`.
-      fixtureRealLevels:
-        type: list
-        items: string
-        description: >-
-          The scorecard's own levels that some fixture entity reaches (none and
-          skipped don't count).
-        computed: entity.levels.filter(l, l in entity.fixtureLevels)
-      track:
-        type: string
-        description: The track the scorecard belongs to, if it names one.
-      title:
-        type: string
-        description: The heading people and agents see next to its name.
-      titleChars:
-        type: integer
-        description: Characters in the title, or in the name when it has no title.
-      maxRulesPerLevel:
-        type: integer
-        description: Rules at its most crowded level.
-      reviewRubricHash:
-        type: string
-        description: Version of the scorecard-quality rubric declared by the portal.
-      reviewState:
-        type: string
-        description: "scorecard-quality assessment: fresh, stale or missing."
-        computed: >-
-          inbound.assessesScorecard.size() == 0 ? 'missing' :
-          (inbound.assessesScorecard[0].subjectHash == entity.hash &&
-          inbound.assessesScorecard[0].rubricValid &&
-          (!has(inbound.assessesScorecard[0].rubricHash) ||
-          (has(entity.reviewRubricHash) && inbound.assessesScorecard[0].rubricHash
-          == entity.reviewRubricHash)) ? 'fresh' : 'stale')
-      reviewVerified:
-        type: boolean
-        description: >-
-          The assessment is complete on the current rubric: the connector matched
-          its rubric hash and it gives a reason for each criterion. Nothing
-          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
-        computed: >-
-          inbound.assessesScorecard.size() > 0 &&
-          inbound.assessesScorecard[0].rubricCurrent &&
-          inbound.assessesScorecard[0].reasons.size() > 0
-      reviewFailing:
-        type: list
-        items: string
-        description: Criteria the scorecard-quality assessment failed.
-        computed: >-
-          inbound.assessesScorecard.size() == 0 ? [] :
-          inbound.assessesScorecard[0].failing
-      reviewUnsure:
-        type: list
-        items: string
-        description: Criteria the assessor was unsure of.
-        computed: >-
-          inbound.assessesScorecard.size() == 0 ? [] :
-          inbound.assessesScorecard[0].unsure
-      reviewUncited:
-        type: list
-        items: string
-        description: >-
-          Criteria whose reasons in the current review cite nothing that resolves
-          in the repository: a review that can't be checked.
-        computed: >-
-          inbound.assessesScorecard.size() == 0 ? [] :
-          inbound.assessesScorecard[0].uncited
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/scorecard
-      id: "'scorecard:' + record.portal + '/' + record.name"
-      set: >-
-        {'portal': record.portal, 'name': record.name, 'kind': record.kind, 'owner': record.owner,
-         'levels': record.levels, 'rulesPerLevel': record.rulesPerLevel, 'rules': record.rules,
-         'tested': record.tested, 'meta': record.meta, 'fixtureLevels': record.fixtureLevels,
-         'described': has(record.described) ? record.described : false,
-         'explained': has(record.explained) ? record.explained : false,
-         'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null,
-         'links': has(record.links) ? record.links : 0,
-         'track': has(record.track) ? record.track : null, 'title': has(record.title) ? record.title : null,
-         'titleChars': has(record.titleChars) ? record.titleChars : 0,
-         'maxRulesPerLevel': has(record.maxRulesPerLevel) ? record.maxRulesPerLevel : 0,
-         'liveEntities': has(record.liveEntities) ? record.liveEntities : null, 'hash': record.hash}
-
-  - name: Rule
-    description: >-
-      A rule of one of those scorecards: what it is made of, its tests and its
-      outcomes.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string}
-      scorecard: {type: string}
-      name: {type: string}
-      level: {type: string}
-      fixWords: {type: integer}
-      hasEvidence: {type: boolean}
-      check: {type: object} # CEL: nodes, depth, loops (comprehension nesting), fields, functions
-      evidence: {type: object}
-      tested: {type: boolean} # a test expectation pins it (outcome compared with a literal, or evidence)
-      testedOutcomes:
-        type: list
-        items: string
-        description: >-
-          The outcomes the portal's expectations pin for this rule (pass, fail,
-          unknown, skipped); comparing its evidence pins fail.
-      fixture: {type: object} # {pass, fail, unknown} over the portal's fixtures
-      live: {type: object} # information only: {entities, pass, fail, unknown} on real data
-      checkCel: {type: string, description: "The rule's check, as written."}
-      evidenceCel:
-        type: string
-        description: The rule's evidence expression, as written.
-      fixText: {type: string, description: "The rule's fix text."}
-      explained:
-        type: boolean
-        description: The rule has a non-blank `rationale:` saying why it exists.
-      links: {type: integer, description: "URLs under the rule's `links:`."}
-      basis:
-        type: enum
-        values: [measured, judged]
-        description: >-
-          judged when the check reads an assessment, directly or through computed
-          fields, so an agent's verdict decides it; measured otherwise.
-      evidenceTracksCheck:
-        type: boolean
-        description: >-
-          The evidence names what failed on this entity: it reads an entity field
-          or loops over values. A fixed sentence counts only for a small yes/no
-          check (at most 8 CEL nodes, no loop, no list that must be empty), where
-          the sentence is the whole answer.
-        computed: >-
-          entity.hasEvidence && (entity.evidence.fields.size() > 0 ||
-          entity.evidence.loops > 0 || (entity.check.loops == 0 &&
-          entity.check.nodes <= 8 && !entity.checkCel.matches('size[(][)] *==
-          *0')))
-      fixNamesPlace:
-        type: boolean
-        description: >-
-          The fix tells an agent where to act: a path, a code span, a file name or
-          extension, LICENSE or CODEOWNERS, a seikika command, a field the check
-          reads, or an evidence that reads this entity's fields and so lists the
-          places.
-        computed: >-
-          entity.fixText.matches('`|[A-Za-z0-9_.-]+/[A-Za-z0-9_./<>*-]+|[A-Za-z0-9][.](md|rs|ya?ml|json|toml|sh|py)([^A-Za-z]|$)|LICENSE|CODEOWNERS|seikika
-          [a-z]') || entity.check.fields.exists(f, f.size() > 3 &&
-          entity.fixText.contains(f)) || (entity.hasEvidence &&
-          (entity.evidence.fields.size() > 0 || entity.evidence.loops > 0))
-      hash:
-        type: string
-        description: >-
-          Content hash of the rule's definition. Rules are judged as part of their
-          scorecard, whose hash covers this one (D01M8Y571ZWW2ETYM027VJ8N5AX).
-    relations: {ruleOf: {to: Scorecard, many: false}}
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/rule
-      id: "'rule:' + record.card + '/' + record.name"
-      set: >-
-        {'portal': record.portal, 'scorecard': record.scorecard, 'name': record.name, 'level': record.level,
-         'fixWords': record.fixWords, 'hasEvidence': record.hasEvidence, 'check': record.check,
-         'evidence': record.evidence, 'tested': record.tested, 'fixture': record.fixture,
-         'testedOutcomes': has(record.testedOutcomes) ? record.testedOutcomes : [],
-         'live': has(record.live) ? record.live : null, 'hash': record.hash,
-         'checkCel': record.definition.check, 'evidenceCel': record.definition.evidence, 'fixText': record.definition.fix,
-         'explained': has(record.explained) ? record.explained : false,
-         'links': has(record.links) ? record.links : 0,
-         'basis': has(record.basis) ? record.basis : 'measured'}
-      relations: {ruleOf: "['scorecard:' + record.card]"}
-
-  - name: Kind
-    description: >-
-      An entity kind declared in one of the portal manifests selected for
-      inspection. Its ID includes the source portal and the kind name.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string, description: Portal that declares it.}
-      name: {type: string, description: "The kind's name."}
-      described:
-        type: boolean
-        description: The manifest gives the kind a description.
-      fieldCount:
-        type: integer
-        description: Declared fields, computed ones included.
-      ownFields:
-        type: integer
-        description: >-
-          Declared fields that aren't computed: what a source fills and a reader
-          scans on the kind's page.
-      fieldsDescribed: {type: integer, description: Fields with a description.}
-      scorecards:
-        type: list
-        items: string
-        description: Scorecards on this kind.
-      relationsOut:
-        type: list
-        items: string
-        description: Relations it declares.
-      relationsIn:
-        type: list
-        items: string
-        description: Relations other kinds declare to it, as Kind.relation.
-      fixtureEntities: {type: integer, description: Entities of this kind the portal's fixtures produce.}
-      tested: {type: boolean, description: A passing assertion reads one of those fixture entities.}
-      hash: {type: string, description: Content hash of the kind's definition.}
-      undescribedFields:
-        type: list
-        items: string
-        description: Fields without a description.
-        computed: inbound.fieldOf.filter(f, !f.described).map(f, f.name)
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/kind
-      id: "'kind:' + record.portal + '/' + record.name"
-      set: >-
-        {'portal': record.portal, 'name': record.name, 'described': record.described,
-         'fieldCount': record.fields, 'fieldsDescribed': record.fieldsDescribed, 'scorecards': record.scorecards,
-         'ownFields': has(record.ownFields) ? record.ownFields : record.fields,
-         'relationsOut': record.relationsOut, 'relationsIn': record.relationsIn,
-         'fixtureEntities': record.fixtureEntities, 'tested': record.tested, 'hash': record.hash}
-
-  - name: Field
-    description: A field of a kind in one of the described portals.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string, description: Portal that declares it.}
-      kind: {type: string, description: The kind it belongs to.}
-      name: {type: string, description: "The field's name."}
-      fieldType:
-        type: string
-        description: Declared type (string, integer, boolean, list, object, …).
-      described:
-        type: boolean
-        description: The manifest gives the field a description.
-      computed: {type: boolean, description: A CEL expression computes it.}
-      opaque:
-        type: boolean
-        description: >-
-          An object, or a list of objects: no declared shape for validation, CEL
-          type checks or agents.
-      sources:
-        type: list
-        items: string
-        description: Sources allowed to set it, in precedence order.
-      readBy:
-        type: list
-        items: string
-        description: >-
-          Rules, evidence, computed fields and authorization that read it
-          (information: display fields are read by no CEL).
-      fixtureEntities:
-        type: integer
-        description: Fixture entities of its kind.
-      fixtureWithValue:
-        type: integer
-        description: Fixture entities with a value for it.
-      hash: {type: string, description: Content hash of the field's definition.}
-      computedNodes:
-        type: integer
-        description: >-
-          CEL nodes in the field's `computed:` expression (0 when it is not
-          computed).
-      computedLoops:
-        type: integer
-        description: Comprehension nesting in the field's `computed:` expression.
-    relations: {fieldOf: {to: Kind, many: false}}
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/field
-      id: "'field:' + record.portal + '/' + record.kind + '.' + record.name"
-      set: >-
-        {'portal': record.portal, 'kind': record.kind, 'name': record.name, 'fieldType': record.type,
-         'described': record.described, 'computed': record.computed, 'opaque': record.opaque,
-         'sources': record.sources, 'readBy': record.readBy, 'fixtureEntities': record.fixture.entities,
-         'fixtureWithValue': record.fixture.withValue, 'hash': record.hash,
-         'computedNodes': has(record.computedCel) && record.computedCel != null ? record.computedCel.nodes : 0,
-         'computedLoops': has(record.computedCel) && record.computedCel != null ? record.computedCel.loops : 0}
-      relations: {fieldOf: "['kind:' + record.portal + '/' + record.kind]"}
-
-  - name: PortalConnector
-    title: Declared connector
-    description: A connector one of the described portals declares.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string, description: Portal that declares it.}
-      name: {type: string, description: "The connector's name."}
-      runtime: {type: string, description: in-image or remote.}
-      package:
-        type: string
-        description: Package (builtin:<name> or an image).
-      records:
-        type: list
-        items: string
-        description: Record kinds it declares.
-      unmapped:
-        type: list
-        items: string
-        description: Declared record kinds no map rule reads.
-      withoutFreshness:
-        type: list
-        items: string
-        description: Record kinds with no freshness bound.
-      refreshable:
-        type: list
-        items: string
-        description: Record kinds it can refresh by id.
-      fixtureRecords:
-        type: integer
-        description: Messages in the portal's fixture file for it.
-      hash:
-        type: string
-        description: Content hash of the connector's declaration.
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/connector
-      id: "'connector:' + record.portal + '/' + record.name"
-      set: >-
-        {'portal': record.portal, 'name': record.name, 'runtime': record.runtime, 'package': record.package,
-         'records': record.records, 'unmapped': record.unmapped, 'withoutFreshness': record.withoutFreshness,
-         'refreshable': record.refreshable, 'fixtureRecords': record.fixtureRecords, 'hash': record.hash}
-
-  - name: Rubric
-    description: >-
-      A rubric one of the described portals declares, with how it has been
-      used.
-    identityFrom: [connector:meta-catalog]
-    fields:
-      portal: {type: string, description: Portal that declares it.}
-      name: {type: string, description: "The rubric's name."}
-      rubricKind: {type: string, description: The kind it assesses.}
-      subject:
-        type: string
-        description: The field assessments are versioned by.
-      described: {type: boolean, description: The rubric has a description.}
-      criteria: {type: list, items: string, description: Its criteria.}
-      unguided:
-        type: list
-        items: string
-        description: Criteria without guidance.
-      assessments:
-        type: integer
-        description: Assessments made with it (the portal's assessments/ files).
-      alwaysPass:
-        type: list
-        items: string
-        description: "With three or more assessments: criteria every one passed."
-      oneSided:
-        type: list
-        items: string
-        description: >-
-          Criteria without both a passing and a failing fixture example in the
-          rubric.
-      notOneQuestion:
-        type: list
-        items: string
-        description: >-
-          Criteria whose question isn't exactly one question: one question mark,
-          at the end.
-      refreshVerdicts:
-        type: integer
-        description: >-
-          Verdicts a full re-assessment costs: its committed assessments times its
-          criteria.
-      deterministicCandidates:
-        type: list
-        items: string
-        description: >-
-          Criteria whose question a rule or tool could decide (something present,
-          a count or limit, a pattern, a field the kind already has, a tool's
-          output), as `criterion: code ('phrase')`.
-      determinismHints:
-        type: list
-        items: string
-        description: >-
-          Criteria with such a signal that also ask for judgement (intent,
-          adequacy, whether two assessors agree): worth a look, not a finding.
-      hash: {type: string, description: Content hash of the rubric.}
-      reviewRubricHash:
-        type: string
-        description: Version of the rubric-quality rubric declared by the portal.
-      reviewState:
-        type: string
-        description: "rubric-quality assessment: fresh, stale or missing."
-        computed: >-
-          inbound.assessesRubric.size() == 0 ? 'missing' :
-          (inbound.assessesRubric[0].subjectHash == entity.hash &&
-          inbound.assessesRubric[0].rubricValid &&
-          (!has(inbound.assessesRubric[0].rubricHash) ||
-          (has(entity.reviewRubricHash) && inbound.assessesRubric[0].rubricHash ==
-          entity.reviewRubricHash)) ? 'fresh' : 'stale')
-      reviewVerified:
-        type: boolean
-        description: >-
-          The assessment is complete on the current rubric: the connector matched
-          its rubric hash and it gives a reason for each criterion.
-        computed: >-
-          inbound.assessesRubric.size() > 0 &&
-          inbound.assessesRubric[0].rubricCurrent &&
-          inbound.assessesRubric[0].reasons.size() > 0
-      reviewFailing:
-        type: list
-        items: string
-        description: Criteria the rubric-quality assessment failed.
-        computed: >-
-          inbound.assessesRubric.size() == 0 ? [] :
-          inbound.assessesRubric[0].failing
-      reviewUnsure:
-        type: list
-        items: string
-        description: Criteria the assessor was unsure of.
-        computed: >-
-          inbound.assessesRubric.size() == 0 ? [] :
-          inbound.assessesRubric[0].unsure
-      reviewUncited:
-        type: list
-        items: string
-        description: >-
-          Criteria whose reasons in the current assessment cite nothing that
-          resolves in the repository.
-        computed: >-
-          inbound.assessesRubric.size() == 0 ? [] :
-          inbound.assessesRubric[0].uncited
-    sources: {default: [connector:meta-catalog]}
-    map:
-    - from: meta-catalog/rubric
-      id: "'rubric:' + record.portal + '/' + record.name"
-      set: >-
-        {'portal': record.portal, 'name': record.name, 'rubricKind': record.kind, 'subject': record.subject,
-         'described': record.described, 'criteria': record.criteria, 'unguided': record.unguided,
-         'assessments': record.assessments, 'alwaysPass': record.alwaysPass, 'oneSided': has(record.oneSided) ? record.oneSided : record.criteria, 'hash': record.hash,
-         'notOneQuestion': has(record.notOneQuestion) ? record.notOneQuestion : [],
-         'refreshVerdicts': has(record.refreshVerdicts) ? record.refreshVerdicts : 0,
-         'deterministicCandidates': has(record.deterministicCandidates) ? record.deterministicCandidates : [],
-         'determinismHints': has(record.determinismHints) ? record.determinismHints : [],
-         'reviewRubricHash': has(record.reviewRubricHash) ? record.reviewRubricHash : null}
-
 scorecards:
   # The form cards evaluate declarations and fixture results, including their
   # own definitions. Live outcomes provide context for the reader.
@@ -617,7 +147,7 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7VWS4ZG0000000000000000.md
     - name: evidence-tracks-check
       level: gold
-      check: entity.evidenceTracksCheck
+      check: entity.meta.evidenceTracksCheck
       evidence: >-
         ['the evidence is a fixed sentence, but the check has ' +
         string(entity.check.nodes) + ' CEL nodes and ' +
@@ -651,7 +181,7 @@ scorecards:
         in either direction.
     - name: fix-names-a-place
       level: gold
-      check: entity.fixNamesPlace
+      check: entity.meta.fixNamesPlace
       evidence: >-
         ['the fix names no path, code span, file, command, checked field or
         listing evidence: ' + entity.fixText]
@@ -1102,10 +632,11 @@ scorecards:
     rules:
     - name: no-open-findings
       level: bronze
-      check: entity.reviewFailing.size() == 0
+      check: entity.meta.reviewFailing.size() == 0
       evidence: >-
-        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
-        a stale review: re-assess to close it)') : entity.reviewFailing
+        entity.meta.reviewState == 'stale' ? entity.meta.reviewFailing.map(c, c
+        + ' (from a stale review: re-assess to close it)') :
+        entity.meta.reviewFailing
       fix: >-
         A current scorecard-quality assessment failed the listed criteria: act
         on its suggestions in the assessment file, then re-assess. If the
@@ -1116,10 +647,10 @@ scorecards:
         finding at the top of the report until someone acts on it.
     - name: assessed
       level: silver
-      check: entity.reviewState == 'fresh'
+      check: entity.meta.reviewState == 'fresh'
       evidence: >-
-        [entity.reviewState == 'stale' ? 'the scorecard changed since it was
-        assessed' : 'not assessed against scorecard-quality']
+        [entity.meta.reviewState == 'stale' ? 'the scorecard changed since it
+        was assessed' : 'not assessed against scorecard-quality']
       fix: >-
         Run `seikika assess brief <scorecard id> --portal <manifest>`, have your
         agent write the assessment file it names, then `seikika assess check
@@ -1130,13 +661,15 @@ scorecards:
     - name: passes-review
       level: gold
       check: >-
-        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
-        entity.reviewUncited.size() == 0 && entity.reviewVerified
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size()
+        == 0 && entity.meta.reviewUncited.size() == 0 &&
+        entity.meta.reviewVerified
       evidence: >-
-        entity.reviewState != 'fresh' ? ['no current assessment'] :
-        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
-        that resolves') + (entity.reviewVerified ? [] : ['need a complete
-        assessment, with a reason for each criterion, on the current rubric'])
+        entity.meta.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.meta.reviewFailing + entity.meta.reviewUncited.map(c, c + ' cites
+        nothing that resolves') + (entity.meta.reviewVerified ? [] : ['need a
+        complete assessment, with a reason for each criterion, on the current
+        rubric'])
       fix: >-
         Act on each finding in the assessment file under `assessments/`. Add
         resolving citations for uncited reasons. If the assessment predates the
@@ -1148,10 +681,12 @@ scorecards:
         isn't known to be good.
     - name: no-doubts
       level: gold
-      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
+      check: >-
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() ==
+        0
       evidence: >-
-        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
-        assessment']
+        entity.meta.reviewState == 'fresh' ? entity.meta.reviewUnsure : ['no
+        current assessment']
       fix: >-
         Read the unsure criteria and suggestions in the scorecard's assessment
         under `assessments/`. Clarify the scorecard rationale or cite the
@@ -1195,10 +730,11 @@ scorecards:
     rules:
     - name: no-open-findings
       level: bronze
-      check: entity.reviewFailing.size() == 0
+      check: entity.meta.reviewFailing.size() == 0
       evidence: >-
-        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
-        a stale assessment: re-assess to close it)') : entity.reviewFailing
+        entity.meta.reviewState == 'stale' ? entity.meta.reviewFailing.map(c, c
+        + ' (from a stale assessment: re-assess to close it)') :
+        entity.meta.reviewFailing
       fix: >-
         A rubric-quality assessment failed the listed criteria: act on its
         suggestions in the rubric's YAML, then re-assess with `seikika assess
@@ -1208,9 +744,9 @@ scorecards:
         the finding heads the report until it is fixed or disputed.
     - name: assessed
       level: silver
-      check: entity.reviewState == 'fresh'
+      check: entity.meta.reviewState == 'fresh'
       evidence: >-
-        [entity.reviewState == 'stale' ? 'the rubric changed since it was
+        [entity.meta.reviewState == 'stale' ? 'the rubric changed since it was
         assessed' : 'not assessed against rubric-quality']
       fix: >-
         Run `seikika assess brief rubric:<portal>/<name> --portal <manifest>`,
@@ -1223,13 +759,15 @@ scorecards:
     - name: passes-review
       level: gold
       check: >-
-        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
-        entity.reviewUncited.size() == 0 && entity.reviewVerified
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size()
+        == 0 && entity.meta.reviewUncited.size() == 0 &&
+        entity.meta.reviewVerified
       evidence: >-
-        entity.reviewState != 'fresh' ? ['no current assessment'] :
-        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
-        that resolves') + (entity.reviewVerified ? [] : ['need a complete
-        assessment, with a reason for each criterion, on the current rubric'])
+        entity.meta.reviewState != 'fresh' ? ['no current assessment'] :
+        entity.meta.reviewFailing + entity.meta.reviewUncited.map(c, c + ' cites
+        nothing that resolves') + (entity.meta.reviewVerified ? [] : ['need a
+        complete assessment, with a reason for each criterion, on the current
+        rubric'])
       fix: >-
         Act on each finding in the rubric's YAML, add resolving citations for
         uncited reasons in the assessment under `assessments/rubric-quality/`,
@@ -1239,10 +777,12 @@ scorecards:
         reader can check.
     - name: no-doubts
       level: gold
-      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
+      check: >-
+        entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() ==
+        0
       evidence: >-
-        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
-        assessment']
+        entity.meta.reviewState == 'fresh' ? entity.meta.reviewUnsure : ['no
+        current assessment']
       fix: >-
         Read the unsure criteria in the assessment under
         `assessments/rubric-quality/`, add what the assessor was missing to the
@@ -1311,9 +851,9 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers
     - name: one-question
       level: silver
-      check: entity.notOneQuestion.size() == 0
+      check: entity.meta.notOneQuestion.size() == 0
       evidence: >-
-        entity.notOneQuestion.map(c, c + ' is not one question ending in a
+        entity.meta.notOneQuestion.map(c, c + ' is not one question ending in a
         question mark')
       fix: >-
         Rewrite each listed criterion's `question:` in the rubric's YAML as one
@@ -1371,10 +911,10 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
     - name: judgement-only
       level: silver
-      check: entity.deterministicCandidates.size() == 0
+      check: entity.meta.deterministicCandidates.size() == 0
       evidence: >-
-        entity.deterministicCandidates.map(c, c + ': a rule or tool could decide
-        this; make it one, or ask only what it leaves open')
+        entity.meta.deterministicCandidates.map(c, c + ': a rule or tool could
+        decide this; make it one, or ask only what it leaves open')
       fix: >-
         For each listed criterion in the rubric's `criteria:`, write the check
         as a rule on a scorecard for the same kind (adding the fact to the

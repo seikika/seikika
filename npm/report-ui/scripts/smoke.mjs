@@ -9,6 +9,7 @@ import { checkPublicGuides } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
 import { chromium } from "playwright";
+import { waitForCount } from "./browser-wait.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const seikika = process.env.SEIKIKA_BIN ?? join(root, "target/debug/seikika");
@@ -183,12 +184,14 @@ try {
   }
   await page.getByRole("main").getByRole("link", { name: "MCP tools", exact: true }).click();
   const toolIndex = page.getByRole("navigation", { name: "Built-in tools" });
+  await toolIndex.waitFor();
   const advertisedTools = execFileSync(seikika, ["describe"], { encoding: "utf8" }).trim().split("\n")
     .map(line => JSON.parse(line)).filter(record => record.kind === "mcp-tool").map(record => record.data.name).sort();
   assert.deepEqual((await toolIndex.getByRole("link").allTextContents()).sort(), advertisedTools);
   await toolIndex.getByRole("link", { name: "graph", exact: true }).click();
   const graph = page.getByRole("region", { name: "graph", exact: true });
   const direction = graph.getByRole("row").filter({ hasText: "direction" });
+  await direction.waitFor();
   assert.deepEqual(await direction.getByRole("cell").allTextContents().then(cells => cells.slice(0, 2)), ["No", "in, out, both"]);
   await graph.getByRole("link", { name: "seikika graph", exact: true }).click();
   await page.locator("#graph").getByRole("heading", { name: "seikika graph" }).waitFor();
@@ -237,7 +240,8 @@ try {
     const snapshot = JSON.parse(await readFile(process.env.SEIKIKA_ORG_REPORT_DATA, "utf8"));
     await page.getByRole("link", { name: "Meta scoring scorecard", exact: true }).click();
     await page.locator("#report-body").getByRole("heading", { name: /Scorecards are well-formed/ }).waitFor();
-    assert.equal(new URL(page.url()).hash, "#scorecard/meta-scorecard");
+    // A report whose reserved kinds use the model template opens the scorecard's entity page.
+    assert.match(new URL(page.url()).hash, /^#(scorecard\/meta-scorecard|entity\/scorecard%3A[^%]+%2Fmeta-scorecard)$/);
     const names = snapshot.catalog.Repository.map(id => snapshot.entityOverview[id].name.toLowerCase());
     const workflows = snapshot.catalog.Workflow;
     assert(workflows.length > 0, "The organization workflow inventory is populated.");
@@ -252,15 +256,19 @@ try {
     const more = page.getByRole("button", { name: /^Show all/ });
     await cards.first().waitFor();
     if (await more.isVisible()) await more.click();
-    assert(await cards.count() >= workflows.length);
+    await waitForCount(cards, count => count >= workflows.length);
+    const fromSource = workflows.filter(id => snapshot.entities[id].fields.repository === workflowSource).length;
     await page.getByRole("combobox", { name: /^(Source repository|Catalog source)$/ }).selectOption({ label: "Source repository · " + workflowSource });
+    // Wait for the filter before asking whether the shorter list still pages.
+    await waitForCount(cards, count => count <= fromSource);
     if (await more.isVisible()) await more.click();
-    assert.equal(await cards.count(), workflows.filter(id => snapshot.entities[id].fields.repository === workflowSource).length);
+    await waitForCount(cards, fromSource);
     await cards.first().getByRole("link").first().click();
     await page.getByRole("link", { name: /Resolve zizmor findings · Federation standard/ }).waitFor();
     await page.locator('a[href^="#track/"]').filter({ hasText: /Workflow security · Federation standard/ }).waitFor();
     await page.getByText("Repository hygiene inventory", { exact: true }).click();
     const table = page.getByRole("region", { name: "Organization scores" }).getByRole("table");
+    await waitForCount(table.getByRole("rowheader"), names.length);
     assert.deepEqual(await table.getByRole("rowheader").locator(":scope > a").allTextContents(), names);
     console.log(`The organization report renders ${names.length} public repositories.`);
     const example = table.getByRole("row").filter({ hasText: "seikika/example-malicious-repo" });
@@ -316,9 +324,13 @@ try {
   const story = id => docsOrigin + "storybook/iframe.html?viewMode=story&id=" + id;
   // The meta-standards track moved to the operators' own index (D01M8WNGJV4QYBRY621KEVSM8DA), so jump to a work track.
   await page.goto(story("pages-seikika-for-seikika--scorecards"));
-  await page.getByRole("button", { name: "CI and supply chain", exact: true }).click();
-  await page.waitForFunction(() => document.activeElement?.textContent?.includes("CI and supply chain") &&
-    document.activeElement.tagName === "H3");
+  // The jump names whichever track has the most scorecards at none in the fixture, so read its name.
+  const debtJump = page.locator(".sc-debt").getByRole("button");
+  await debtJump.waitFor();
+  const debtTrack = (await debtJump.textContent()).trim();
+  await debtJump.click();
+  await page.waitForFunction(name => document.activeElement?.textContent?.includes(name) &&
+    document.activeElement.tagName === "H3", debtTrack);
   await page.goto(story("pages-seikika-for-seikika--scorecard"));
   const filterJump = page.getByRole("button", { name: /Filter entities/ });
   await filterJump.waitFor();

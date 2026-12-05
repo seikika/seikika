@@ -113,7 +113,7 @@ def check_inputs(project, meta):
         if source is None or digest(source) != sha:
             raise ValueError(f"Changed hearing input: {name}")
     tools = project / "tools"
-    allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-workspace",
+    allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-workspace", "seikika-connector-runner",
                "commands.jsonl", "command-costs.jsonl", "skills"}
     if any(p.name not in allowed for p in tools.iterdir()) or (project / ".cargo").exists():
         raise ValueError("Unexpected executable or Cargo configuration")
@@ -164,7 +164,8 @@ def prepare(args):
     parent["federation"] = {"reportSources": {"team": {"title": "Package team", "path": "publications/team.json", "public": True}}}
     write(project / PARENT, parent)
     pins = {name: digest(project / name) for name in (
-        "tools/seikika-bin", "tools/seikika-connector-workspace", "tools/cargo", "tools/seikika",
+        "tools/seikika-bin", "tools/seikika-connector-workspace", "tools/seikika-connector-runner",
+        "tools/cargo", "tools/seikika",
         ".seikika/seikika.yaml", PARENT, "Cargo.toml", "TEAM.md")}
     definition = read(project / "publisher/seikika-package.yaml")
     definition.pop("version")

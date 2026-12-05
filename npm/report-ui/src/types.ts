@@ -216,7 +216,7 @@ export interface KindField {
 /** A kind's display hints: the summary field, the featured facts in order, and the grid's grouping. */
 export interface KindDisplayHints {
   summary?: string | null;
-  facts?: (string | { field: string; label?: string | null; unit?: string | null })[];
+  facts?: (string | { field: string; label?: string | null; unit?: string | null; better?: "lower" | "higher" | null })[];
   groupBy?: string | null;
   /** The page template (`guide` when unset). */
   template?: string | null;

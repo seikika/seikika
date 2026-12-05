@@ -13,7 +13,6 @@ apiVersion: seikika.com/v1alpha1
 portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
 connectors:
   - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}
-  - {name: assessments, package: builtin:git-files, runtime: remote, records: [assessment]}
 kinds:
   - name: Thing
     description: A thing worth judging.
@@ -27,18 +26,15 @@ kinds:
     sources: {default: [connector:things]}
     map:
       - {from: things/thing, id: "'thing:' + record.name", set: "{'title': record.name, 'hash': record.hash}"}
-  - name: Assessment
-    identityFrom: [connector:assessments]
-    fields:
-      subjectHash: {type: string}
-      verdict: {type: string}
+kindExtensions:
+  - kind: Assessment
+    namespace: demo
     relations:
       assesses: {to: Thing, many: false}
-    sources: {default: [connector:assessments]}
     map:
-      - from: assessments/assessment
+      - from: seikika-assessments/assessment
         id: "'assessment:' + record.rubric + '/' + record.entity"
-        set: "{'subjectHash': record.subjectHash, 'verdict': record.verdict}"
+        set: "{}"
         relations: {assesses: "[record.entity]"}
 scorecards:
   - name: reviewed
@@ -151,11 +147,16 @@ fn describe_brief_check_and_submit() {
             .iter()
             .any(|r| r["externalId"] == "field:demo/Thing.hash" && r["data"]["described"] == true)
     );
+    // The core's own connectors are not the portal's, so they aren't described.
     assert!(
         kinds
             .iter()
-            .any(|r| r["externalId"] == "connector:demo/assessments"
-                && r["data"]["withoutFreshness"] == serde_json::json!(["assessment"]))
+            .any(|r| r["externalId"] == "connector:demo/things")
+    );
+    assert!(
+        !kinds
+            .iter()
+            .any(|r| r["externalId"] == "connector:demo/seikika-assessments")
     );
 
     // The brief names the rubric, the subject hash and where to write the file.
@@ -296,7 +297,7 @@ fn reviews_stop_at_one_level() {
         )
     };
     std::fs::write(
-        dir.join("fixtures/assessments.ndjson"),
+        dir.join("fixtures/seikika-assessments.ndjson"),
         [
             record(first, "thing:a", "thing-review", "aaaaaaaaaaaa"),
             record(review, first, "assessment-review", "bbbbbbbbbbbb"),

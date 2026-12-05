@@ -428,7 +428,7 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-workspace
+          seikika-connector-workspace -p seikika-connector-runner
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: scripts/gitlab/harness.sh up
       - name: >-
@@ -660,6 +660,10 @@ jobs:
       - run: pnpm check:ui
       - run: pnpm check:coupling
       - run: node scripts/check-coupling.test.mjs
+      - name: Find browser-test reads that can see the previous page
+        run: >-
+          pnpm check:browser-waits && node --test
+          scripts/check-browser-waits.test.mjs
       - run: pnpm build
       - name: Embedded assets stay out of Git
         run: |
@@ -681,8 +685,20 @@ jobs:
           node --test npm/report-ui/scripts/review-map.test.mjs
           npm/report-ui/scripts/cascade-filter.test.mjs
           npm/report-ui/scripts/report-paths.test.mjs
+          npm/report-ui/scripts/model-routes.test.mjs
+          npm/report-ui/scripts/probe-failure.test.mjs
+          npm/report-ui/scripts/peers.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode
+        env:
+          SEIKIKA_PROBE_FAILURES: ${{ runner.temp }}/probe-failures
         run: pnpm storybook:probe
+      - name: Archive screenshots of failing story views
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-failures
+          path: ${{ runner.temp }}/probe-failures
+          if-no-files-found: ignore
       - name: Record assessment evidence for changed report states
         if: ${{ github.event_name == 'pull_request' }}
         env:

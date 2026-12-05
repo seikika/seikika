@@ -1,10 +1,11 @@
-//! Which kinds hold the portal's own model rather than the work (D01M8Y7GGW77FDT9PYVJ3GN129S).
+//! Which kinds hold the portal's own model rather than the work (D01M91JBXQ58ZQ5ECCKPE4DJB9W).
 //!
-//! A portal describes itself through records: `seikika describe portal` sends `portal`,
-//! `scorecard`, `rule`, `kind`, `field`, `connector`, `rubric`, `track` and `campaign` records, and
-//! `seikika assess` sends `assessment` records. A kind mapped from one of those holds that part of the model. This
-//! is the one place that decides it: meta-standards are the scorecards that rate a model kind, and
-//! reports mark both, so no reader has to guess from a kind's name.
+//! The core declares the reserved model kinds in every portal (`seikika_model::reserved`) and feeds
+//! them itself: `seikika describe portal` sends `portal`, `scorecard`, `rule`, `kind`, `field`,
+//! `connector`, `rubric`, `track` and `campaign` records, and the portal's assessment files send
+//! `assessment` records. A kind holds part of the model when it is one of those declarations, by
+//! name, so no reader has to guess from what feeds a kind. Meta-standards are the scorecards that
+//! rate a model kind, and reports mark both.
 
 use seikika_model::Manifest;
 use serde::Serialize;
@@ -29,18 +30,19 @@ pub enum ModelPart {
 }
 
 impl ModelPart {
-    /// The part a describer's record name carries, if any.
-    fn of_record(record: &str) -> Option<Self> {
-        Some(match record {
-            "portal" => Self::Portal,
-            "scorecard" => Self::Scorecard,
-            "rule" => Self::Rule,
-            "kind" => Self::Kind,
-            "field" => Self::Field,
-            "connector" => Self::Connector,
-            "rubric" => Self::Rubric,
-            "track" => Self::Track,
-            "campaign" => Self::Campaign,
+    /// The part a reserved kind holds, by its name.
+    fn of_kind(name: &str) -> Option<Self> {
+        Some(match name {
+            "Portal" => Self::Portal,
+            "Scorecard" => Self::Scorecard,
+            "Rule" => Self::Rule,
+            "Kind" => Self::Kind,
+            "Field" => Self::Field,
+            "PortalConnector" => Self::Connector,
+            "Rubric" => Self::Rubric,
+            "Track" => Self::Track,
+            "Campaign" => Self::Campaign,
+            "Assessment" => Self::Assessment,
             _ => return None,
         })
     }
@@ -62,37 +64,15 @@ impl ModelPart {
     }
 }
 
-/// Every part of the model each kind is fed, as `(kind, part)` pairs.
-///
-/// `assessment` records count from any connector. The describer's record names are common words
-/// (a `connector` record can be a connector crate), so they count only from a connector that also
-/// sends `scorecard` records: the one running `describe portal`.
+/// Each reserved model kind the manifest declares, with its part.
 fn fed_parts(m: &Manifest) -> impl Iterator<Item = (&str, ModelPart)> {
-    let describers: Vec<&str> = m
-        .kinds
+    m.kinds
         .iter()
-        .flat_map(|k| &k.map)
-        .filter(|r| r.from_parts().1 == "scorecard")
-        .map(|r| r.from_parts().0)
-        .collect();
-    m.kinds.iter().flat_map(move |k| {
-        let describers = describers.clone();
-        k.map.iter().filter_map(move |r| {
-            let (conn, rec) = r.from_parts();
-            let part = if rec == "assessment" {
-                Some(ModelPart::Assessment)
-            } else if describers.contains(&conn) {
-                ModelPart::of_record(rec)
-            } else {
-                None
-            };
-            part.map(|p| (k.name.as_str(), p))
-        })
-    })
+        .filter(|k| k.reserved)
+        .filter_map(|k| ModelPart::of_kind(&k.name).map(|p| (k.name.as_str(), p)))
 }
 
-/// Each kind that holds part of the portal's own model, with that part. A kind mapped from
-/// several parts takes the first in [`ModelPart`] order.
+/// Each kind that holds part of the portal's own model, with that part.
 pub fn model_kinds(m: &Manifest) -> BTreeMap<&str, ModelPart> {
     let mut out: BTreeMap<&str, ModelPart> = BTreeMap::new();
     for (kind, part) in fed_parts(m) {
@@ -103,8 +83,8 @@ pub fn model_kinds(m: &Manifest) -> BTreeMap<&str, ModelPart> {
     out
 }
 
-/// The kinds that hold each part of the model; a kind fed several parts is under each of them.
-/// The standards graph counts its nodes by part from this.
+/// The kinds that hold each part of the model. The standards graph counts its nodes by part from
+/// this.
 pub fn model_families(m: &Manifest) -> BTreeMap<ModelPart, BTreeSet<&str>> {
     let mut out: BTreeMap<ModelPart, BTreeSet<&str>> = BTreeMap::new();
     for (kind, part) in fed_parts(m) {
@@ -127,38 +107,30 @@ mod tests {
     }
 
     #[test]
-    fn describer_records_and_assessments_mark_model_kinds() {
+    fn reserved_declarations_mark_model_kinds() {
         let m = manifest(
             r"
 apiVersion: seikika.com/v1alpha1
 portal: {name: p, owner: group:a, seikika: '>=0.1'}
 kinds:
-  - {name: Standard, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: meta/scorecard, id: x, set: '{}'}]}
-  - {name: Program, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: meta/campaign, id: x, set: '{}'}]}
-  - {name: Judgement, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: assess/assessment, id: x, set: '{}'}]}
-  - {name: Crate, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: cargo/connector, id: x, set: '{}'}]}
-  - {name: Service, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: github/repo, id: x, set: '{}'}]}
-  - name: Review
-    identityFrom: [c]
-    sources: {default: [c]}
-    fields: {}
-    map: [{from: meta/scorecard, id: x, set: '{}'}, {from: assess/assessment, id: x, set: '{}'}]
+  - {name: Scorecard, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: PortalConnector, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Assessment, reserved: true, identityFrom: [c], sources: {default: [c]}, fields: {}}
+  - {name: Crate, identityFrom: [c], sources: {default: [c]}, fields: {}, map: [{from: meta/scorecard, id: x, set: '{}'}]}
+  - {name: Campaign, identityFrom: [c], sources: {default: [c]}, fields: {}}
 ",
         );
         let parts = model_kinds(&m);
-        assert_eq!(parts.get("Standard"), Some(&ModelPart::Scorecard));
-        assert_eq!(parts.get("Program"), Some(&ModelPart::Campaign));
-        assert_eq!(parts.get("Judgement"), Some(&ModelPart::Assessment));
-        // A `connector` record from a connector that sends no scorecards is ordinary work.
+        assert_eq!(parts.get("Scorecard"), Some(&ModelPart::Scorecard));
+        assert_eq!(parts.get("PortalConnector"), Some(&ModelPart::Connector));
+        assert_eq!(parts.get("Assessment"), Some(&ModelPart::Assessment));
+        // What feeds a kind doesn't make it part of the model, and neither does a reserved name
+        // on a kind the core didn't declare (validate reports that one).
         assert_eq!(parts.get("Crate"), None);
-        assert_eq!(parts.get("Service"), None);
-        // A kind fed by assessments and by the describer holds judgement first.
-        assert_eq!(parts.get("Review"), Some(&ModelPart::Assessment));
-        assert!(is_meta_kind(&parts, "Program"));
-        assert!(!is_meta_kind(&parts, "Service"));
-        // Families keep every part a kind is fed.
+        assert_eq!(parts.get("Campaign"), None);
+        assert!(is_meta_kind(&parts, "Scorecard"));
+        assert!(!is_meta_kind(&parts, "Crate"));
         let families = model_families(&m);
-        assert!(families[&ModelPart::Scorecard].contains("Review"));
-        assert!(families[&ModelPart::Assessment].contains("Review"));
+        assert!(families[&ModelPart::Assessment].contains("Assessment"));
     }
 }

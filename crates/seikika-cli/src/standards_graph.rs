@@ -98,59 +98,6 @@ fn shape(m: &Manifest) -> Value {
     })
 }
 
-/// What the committed results say about this portal's nodes: per meta card, how many reached each
-/// level, and the nodes left at none (the first few, to cite). Cards on the root itself are left
-/// out, so the rollup never reads its own score.
-fn committed_levels(
-    m: &Manifest,
-    results: &Value,
-    meta_cards: &BTreeSet<String>,
-) -> (Vec<String>, Vec<String>) {
-    const WEAKEST: usize = 12;
-    let portal = m.portal.name.as_str();
-    let root_kinds = family_kinds(m).remove("portal").unwrap_or_default();
-    // An id is this portal's when some part after a colon names it: `rule:<portal>/…`, and for an
-    // assessment, the entity it judges (`assessment:<rubric>/rubric:<portal>/…`).
-    let ours = |id: &str| {
-        id.split(':')
-            .skip(1)
-            .any(|part| part == portal || part.starts_with(&format!("{portal}/")))
-    };
-    let (mut levels, mut weakest) = (Vec::new(), Vec::new());
-    for sc in m
-        .scorecards
-        .iter()
-        .filter(|s| meta_cards.contains(&s.name) && !root_kinds.contains(&s.kind))
-    {
-        let rows = results["results"][&sc.name].as_object();
-        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-        for (id, row) in rows.into_iter().flatten().filter(|(id, _)| ours(id)) {
-            let level = row["level"].as_str().unwrap_or("unknown");
-            if level == "skipped" {
-                continue;
-            }
-            *counts.entry(level).or_default() += 1;
-            if level == "none" {
-                weakest.push(format!("{} · {id}", sc.name));
-            }
-        }
-        if counts.is_empty() {
-            continue;
-        }
-        let order = sc.levels.iter().rev().map(String::as_str).chain(["none"]);
-        let parts: Vec<String> = order
-            .filter_map(|l| counts.get(l).map(|n| format!("{n} {l}")))
-            .collect();
-        levels.push(format!("{}: {}", sc.name, parts.join(", ")));
-    }
-    let at_none = weakest.len();
-    weakest.truncate(WEAKEST);
-    if at_none > WEAKEST {
-        weakest.push(format!("… {} more", at_none - WEAKEST));
-    }
-    (levels, weakest)
-}
-
 /// Each track with its scorecards, campaigns and the goal documents it links.
 fn track_facts(m: &Manifest) -> Vec<String> {
     m.tracks
@@ -265,48 +212,6 @@ fn owner_facts(m: &Manifest) -> Vec<String> {
     ]
 }
 
-/// Rationale sentences that hand a question to judgement instead of a rule (`not gated`,
-/// `takes judgement`, `paired model runs`): where the standards say a check is still owed. A text
-/// search, so it lists candidates for the root's assessor rather than deciding anything.
-fn deferred_rationales(m: &Manifest) -> Vec<String> {
-    static WORDS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let words = WORDS.get_or_init(|| {
-        regex::Regex::new(
-            r"(?i)\b(not gated|ungated|takes judgement|only judgement|paired model runs)\b",
-        )
-        .expect("valid regex")
-    });
-    let mut out = Vec::new();
-    for sc in &m.scorecards {
-        let texts = std::iter::once((sc.name.clone(), sc.rationale.as_deref())).chain(
-            sc.rules
-                .iter()
-                .map(|r| (format!("{}/{}", sc.name, r.name), r.rationale.as_deref())),
-        );
-        for (at, text) in texts {
-            for sentence in text.unwrap_or_default().split(". ") {
-                if words.is_match(sentence) {
-                    out.push(format!("{at}: {}", sentence.trim().trim_end_matches('.')));
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The meta rule that already decides each root fact: the assessor cites it rather than judging
-/// the fact again (docs/design/root-findings.md §5).
-const GATED: [&str; 8] = [
-    "unscoredFamilies: meta-portal/scores-every-part",
-    "nestedRubrics: meta-portal/judges-each-chain-once",
-    "refreshVerdicts: meta-portal/within-budget",
-    "deterministicCandidates: meta-rubric/judgement-only",
-    "campaigns (track, end date, length, milestone): meta-campaign",
-    "campaigns (closed when past their end or met): health-campaign",
-    "tracks (goal, scorecards, open campaigns): meta-track",
-    "waivers (lapsed, needed, bounded, mitigated): meta-waiver",
-];
-
 /// Each rubric with what it costs and what it has found: committed assessments, those with a fail
 /// or unsure verdict, and the verdicts a refresh costs.
 fn rubric_facts(m: &Manifest, rubrics: &[&Value], tallies: &Tallies) -> Vec<String> {
@@ -377,7 +282,7 @@ pub(crate) fn tallies(local: &crate::portal::Local) -> Tallies {
 pub(crate) fn root(
     local: &crate::portal::Local,
     records: &[(String, String, Value)],
-    results: Option<(&Value, &BTreeSet<String>)>,
+    results: Option<&Value>,
 ) -> (String, String, Value) {
     let m = &local.manifest;
     (
@@ -388,12 +293,12 @@ pub(crate) fn root(
 }
 
 /// The root record for the portal `m`, summarising the child records already in `records`, the
-/// committed assessments' `tallies` and, when given, the committed results of the meta cards.
+/// committed assessments' `tallies` and, when given, the committed results.
 fn portal_record(
     m: &Manifest,
     records: &[(String, String, Value)],
     tallies: &Tallies,
-    results: Option<(&Value, &BTreeSet<String>)>,
+    results: Option<&Value>,
 ) -> Value {
     let mut counts: BTreeMap<&str, usize> = FAMILIES.iter().map(|f| (*f, 0)).collect();
     for (family, _, _) in records {
@@ -422,25 +327,10 @@ fn portal_record(
         .filter(|(family, _, _)| family == "rubric")
         .map(|(_, _, data)| data)
         .collect();
-    let candidates: Vec<String> = rubrics
-        .iter()
-        .flat_map(|r| {
-            let name = r["name"].as_str().unwrap_or_default().to_owned();
-            r["deterministicCandidates"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(move |c| format!("{name}/{c}"))
-        })
-        .collect();
     let verdicts: u64 = rubrics
         .iter()
         .filter_map(|r| r["refreshVerdicts"].as_u64())
         .sum();
-    let (levels, weakest) = results
-        .map(|(r, cards)| committed_levels(m, r, cards))
-        .unwrap_or_default();
     json!({
         "portal": m.portal.name, "name": m.portal.name, "owner": m.portal.owner,
         "nodes": FAMILIES.iter().map(|f| format!("{f}: {}", counts[f])).collect::<Vec<_>>(),
@@ -451,17 +341,10 @@ fn portal_record(
         "nestedRubrics": nested_rubrics(m),
         "tracks": track_facts(m),
         "refreshVerdicts": verdicts,
-        "deterministicCandidates": candidates,
         "waivers": m.waivers.iter().map(|w| format!("{} · {}/{}: {} ({})",
             w.entity, w.scorecard, w.rule, w.reason.trim(), w.decision)).collect::<Vec<_>>(),
-        "campaigns": campaign_facts(m, results.map(|(r, _)| r)),
+        "campaigns": campaign_facts(m, results),
         "owners": owner_facts(m),
-        "deferredToJudgement": deferred_rationales(m),
-        "gatedBy": GATED,
-        // From the committed results, when `describe portal --results` names them: information for
-        // the root's assessor, outside the hash.
-        "metaLevels": levels, "atNone": weakest,
-        "reviewRubricHash": crate::model::review_rubric_hash(m, "portal-quality"),
         "hash": crate::model::hash(&shape(m)),
     })
 }
@@ -496,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    fn root_lists_owner_shares_and_rationales_left_to_judgement() {
+    fn root_lists_owner_shares() {
         let m = manifest(json!({"scorecards": [
             {"name": "a", "kind": "Scorecard", "owner": "group:x", "levels": ["bronze"],
              "rationale": "Speed needs a live portal and is not gated. Form is.",
@@ -508,13 +391,6 @@ mod tests {
         assert_eq!(
             owner_facts(&m)[0],
             "scorecard: 1 of 2 owned by the portal owner group:x; owners [group:x 1, group:y 1]"
-        );
-        assert_eq!(
-            deferred_rationales(&m),
-            [
-                "a: Speed needs a live portal and is not gated",
-                "b/r: Whether it reads well takes judgement",
-            ]
         );
     }
 

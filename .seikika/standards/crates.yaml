@@ -13,7 +13,8 @@ kinds:
         - {field: linePercent, label: Line coverage, unit: "%"}
         - {field: testsPerKloc, label: Tests per 1k lines}
         - {field: maxComplexity, label: Highest complexity}
-        - unwraps
+        # The unwrap check is a ratio to code lines, so no threshold says which way is better.
+        - {field: unwraps, label: Unwraps, better: lower}
         - {field: docCoverage, label: Public API documented, unit: "%"}
         - {field: reviewState, label: Design review}
       questions:
@@ -204,6 +205,22 @@ kinds:
         {'tool': record.tool, 'linePercent': record.linePercent,
          'uncoveredLines': record.uncoveredLines,
          'uncoveredLineCount': record.uncoveredLineCount}
+
+# Assessments of a Crate link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations: {assessesCrate: {to: Crate, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesCrate: >-
+          record.entity.startsWith('crate:') ? [record.entity] : []
 
 scorecards:
   - name: maintainer-crate

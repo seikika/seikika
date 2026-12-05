@@ -18,6 +18,7 @@ pub mod messages;
 pub mod package;
 pub mod page;
 pub mod rebellion;
+pub mod reserved;
 pub mod schema;
 pub mod sources;
 pub mod validate;

@@ -867,26 +867,6 @@
           "0a51f2d6"
         ]
       },
-      "field:acme/Group.githubTeam": {
-        "described": [
-          "308c8115"
-        ]
-      },
-      "field:acme/Group.members": {
-        "described": [
-          "eb070352"
-        ]
-      },
-      "field:acme/Group.parent": {
-        "described": [
-          "18c20f9b"
-        ]
-      },
-      "field:acme/Group.title": {
-        "described": [
-          "ede64839"
-        ]
-      },
       "field:acme/Repository.admins": {
         "described": [
           "c5c18cc2"
@@ -941,16 +921,6 @@
       "field:acme/Repository.title": {
         "described": [
           "2d0d3296"
-        ]
-      },
-      "field:acme/User.displayName": {
-        "described": [
-          "70ec1e9a"
-        ]
-      },
-      "field:acme/User.email": {
-        "described": [
-          "4c796835"
         ]
       },
       "field:repo/Doc.brokenLinks": {
@@ -1718,145 +1688,6 @@
           "86267f62"
         ]
       },
-      "field:seikika/Rule.check": {
-        "described": [
-          "9fb3f182"
-        ],
-        "has-shape": [
-          "ff6ff040"
-        ]
-      },
-      "field:seikika/Rule.evidence": {
-        "described": [
-          "6f978e67"
-        ],
-        "has-shape": [
-          "f67e2dd9"
-        ]
-      },
-      "field:seikika/Rule.fixWords": {
-        "described": [
-          "55bbc184"
-        ]
-      },
-      "field:seikika/Rule.fixture": {
-        "described": [
-          "affce7e9"
-        ],
-        "has-shape": [
-          "2103488f"
-        ]
-      },
-      "field:seikika/Rule.hasEvidence": {
-        "described": [
-          "fd3f2e4d"
-        ]
-      },
-      "field:seikika/Rule.level": {
-        "described": [
-          "279c0e1c"
-        ]
-      },
-      "field:seikika/Rule.live": {
-        "described": [
-          "29d1ea16"
-        ],
-        "has-shape": [
-          "3e9a0f54"
-        ],
-        "populated-in-fixtures": [
-          "be039797"
-        ]
-      },
-      "field:seikika/Rule.name": {
-        "described": [
-          "4279f2ed"
-        ]
-      },
-      "field:seikika/Rule.portal": {
-        "described": [
-          "9edd8b36"
-        ]
-      },
-      "field:seikika/Rule.scorecard": {
-        "described": [
-          "928bee16"
-        ]
-      },
-      "field:seikika/Rule.tested": {
-        "described": [
-          "5d1eaa97"
-        ]
-      },
-      "field:seikika/Scorecard.fixtureLevels": {
-        "described": [
-          "f102bdc0"
-        ],
-        "has-shape": [
-          "e5c80122"
-        ]
-      },
-      "field:seikika/Scorecard.kind": {
-        "described": [
-          "bbf89712"
-        ]
-      },
-      "field:seikika/Scorecard.levels": {
-        "described": [
-          "cf0b94d9"
-        ]
-      },
-      "field:seikika/Scorecard.liveEntities": {
-        "described": [
-          "b6b07e73"
-        ],
-        "populated-in-fixtures": [
-          "573f0f35"
-        ]
-      },
-      "field:seikika/Scorecard.meta": {
-        "described": [
-          "510fbda3"
-        ]
-      },
-      "field:seikika/Scorecard.name": {
-        "described": [
-          "fd6d44c1"
-        ]
-      },
-      "field:seikika/Scorecard.owner": {
-        "described": [
-          "caccbb1b"
-        ]
-      },
-      "field:seikika/Scorecard.portal": {
-        "described": [
-          "f86d1f5a"
-        ]
-      },
-      "field:seikika/Scorecard.rules": {
-        "described": [
-          "90b5cf3f"
-        ]
-      },
-      "field:seikika/Scorecard.rulesPerLevel": {
-        "described": [
-          "8b54ce9a"
-        ],
-        "has-shape": [
-          "a878b578"
-        ]
-      },
-      "field:seikika/Scorecard.tested": {
-        "described": [
-          "aee4d07b"
-        ]
-      },
-      "field:seikika/Scorecard.untestedRules": {
-        "described": [
-          "463a9ee5"
-        ]
-      },
       "field:seikika/Skill.bodyLines": {
         "described": [
           "51b34b34"
@@ -2072,17 +1903,6 @@
           "4364e615"
         ]
       },
-      "kind:acme/Group": {
-        "described": [
-          "0bd2c5d9"
-        ],
-        "fields-described": [
-          "0fbedb23",
-          "37e24810",
-          "9865b509",
-          "eacdfcfd"
-        ]
-      },
       "kind:acme/Repository": {
         "described": [
           "eae4d832"
@@ -2098,15 +1918,6 @@
           "cc2064d8",
           "e15503a0",
           "ff779b4c"
-        ]
-      },
-      "kind:acme/User": {
-        "described": [
-          "593b221b"
-        ],
-        "fields-described": [
-          "8a8753c7",
-          "d0016656"
         ]
       },
       "kind:repo/Doc": {
@@ -2333,37 +2144,6 @@
         "fields-described": [
           "84874d36",
           "c3eb88cf"
-        ]
-      },
-      "kind:seikika/Rule": {
-        "fields-described": [
-          "07f017af",
-          "150c5d8b",
-          "49451132",
-          "8d39bde6",
-          "9a8aeeb1",
-          "9b99e7dd",
-          "a6f8190f",
-          "b3711c47",
-          "b5bd282e",
-          "b9962aec",
-          "c21f2024"
-        ]
-      },
-      "kind:seikika/Scorecard": {
-        "fields-described": [
-          "150c5d8b",
-          "7e428549",
-          "81fe4f58",
-          "8d39bde6",
-          "9ccfbbe0",
-          "a147b6ea",
-          "b9962aec",
-          "c030f9ec",
-          "d913e243",
-          "e8beae97",
-          "f5674cd4",
-          "fc50d1f2"
         ]
       },
       "kind:seikika/Skill": {
@@ -4316,6 +4096,13 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-meta-signals": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-model": {
         "failing": {
           "bounded-complexity": 1,
@@ -5385,10 +5172,25 @@
       "doc:docs/decisions/D01M8ZPNRGWN5AA8JPPFZ3Z3PHF.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M90YXPQ6PSWJBAHWRSE9ZFPJ.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/D01M9100RE1QDDNE6ADBP92W5PS.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JBZYCJTWTDF6KFTVT5YPK.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -5599,6 +5401,9 @@
         "level": "silver"
       },
       "doc:docs/design/report-ux.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/reserved-kinds.md": {
         "level": "silver"
       },
       "doc:docs/design/results-spec.md": {
@@ -6650,6 +6455,9 @@
         "level": "skipped"
       },
       "crate:seikika-expr": {
+        "level": "skipped"
+      },
+      "crate:seikika-meta-signals": {
         "level": "skipped"
       },
       "crate:seikika-model": {
@@ -8020,10 +7828,7 @@
       "connector:seikika/maintainer-shell": {
         "level": "gold"
       },
-      "connector:seikika/meta-assessments": {
-        "level": "gold"
-      },
-      "connector:seikika/meta-catalog": {
+      "connector:seikika/meta-signals": {
         "level": "gold"
       },
       "connector:seikika/module-coupling": {
@@ -8072,30 +7877,6 @@
         "level": "bronze"
       },
       "field:acme/GitHubAppInstallation.selection": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.githubTeam": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.members": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.parent": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/Group.title": {
         "failing": {
           "described": 1
         },
@@ -8158,18 +7939,6 @@
         "level": "bronze"
       },
       "field:acme/Repository.title": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/User.displayName": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:acme/User.email": {
         "failing": {
           "described": 1
         },
@@ -8341,69 +8110,6 @@
         },
         "level": "bronze"
       },
-      "field:seikika/Assessment.assessorKind": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.assessorName": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.at": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.cited": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.contributors": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.entity": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.failing": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.path": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.reasons": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.rubric": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.rubricCurrent": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.rubricHash": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.rubricValid": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.subjectHash": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.suggestions": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.summary": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.uncited": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.unsuggested": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.unsure": {
-        "level": "gold"
-      },
-      "field:seikika/Assessment.verdict": {
-        "level": "gold"
-      },
       "field:seikika/Benchmark.adjudicator": {
         "level": "gold"
       },
@@ -8516,60 +8222,6 @@
         "level": "gold"
       },
       "field:seikika/Benchmark.unknownLayers": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.days": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.daysPastEnd": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.declaredStatus": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.described": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.draft": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.end": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.inScope": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.includes": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.milestones": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.name": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.owner": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.portal": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.short": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.start": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.targetPercent": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.title": {
-        "level": "gold"
-      },
-      "field:seikika/Campaign.track": {
         "level": "gold"
       },
       "field:seikika/Command.about": {
@@ -9075,48 +8727,6 @@
         },
         "level": "bronze"
       },
-      "field:seikika/Field.computed": {
-        "level": "gold"
-      },
-      "field:seikika/Field.computedLoops": {
-        "level": "gold"
-      },
-      "field:seikika/Field.computedNodes": {
-        "level": "gold"
-      },
-      "field:seikika/Field.described": {
-        "level": "gold"
-      },
-      "field:seikika/Field.fieldType": {
-        "level": "gold"
-      },
-      "field:seikika/Field.fixtureEntities": {
-        "level": "gold"
-      },
-      "field:seikika/Field.fixtureWithValue": {
-        "level": "gold"
-      },
-      "field:seikika/Field.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Field.kind": {
-        "level": "gold"
-      },
-      "field:seikika/Field.name": {
-        "level": "gold"
-      },
-      "field:seikika/Field.opaque": {
-        "level": "gold"
-      },
-      "field:seikika/Field.portal": {
-        "level": "gold"
-      },
-      "field:seikika/Field.readBy": {
-        "level": "gold"
-      },
-      "field:seikika/Field.sources": {
-        "level": "gold"
-      },
       "field:seikika/File.extension": {
         "failing": {
           "described": 1
@@ -9200,45 +8810,6 @@
           "described": 1
         },
         "level": "bronze"
-      },
-      "field:seikika/Kind.described": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.fieldCount": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.fieldsDescribed": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.fixtureEntities": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.name": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.ownFields": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.portal": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.relationsIn": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.relationsOut": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.scorecards": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.tested": {
-        "level": "gold"
-      },
-      "field:seikika/Kind.undescribedFields": {
-        "level": "gold"
       },
       "field:seikika/Lockfile.active": {
         "level": "gold"
@@ -9579,130 +9150,34 @@
       "field:seikika/Plugin.secretHits": {
         "level": "gold"
       },
-      "field:seikika/Portal.answeredCases": {
+      "field:seikika/Portal.meta.atNone": {
         "level": "gold"
       },
-      "field:seikika/Portal.atNone": {
+      "field:seikika/Portal.meta.deferredToJudgement": {
         "level": "gold"
       },
-      "field:seikika/Portal.campaigns": {
+      "field:seikika/Portal.meta.deterministicCandidates": {
         "level": "gold"
       },
-      "field:seikika/Portal.cases": {
+      "field:seikika/Portal.meta.gatedBy": {
         "level": "gold"
       },
-      "field:seikika/Portal.charter": {
+      "field:seikika/Portal.meta.inReview": {
         "level": "gold"
       },
-      "field:seikika/Portal.charterGaps": {
+      "field:seikika/Portal.meta.metaLevels": {
         "level": "gold"
       },
-      "field:seikika/Portal.contestedRules": {
+      "field:seikika/Portal.meta.reviewFailing": {
         "level": "gold"
       },
-      "field:seikika/Portal.deferredToJudgement": {
+      "field:seikika/Portal.meta.reviewRubricHash": {
         "level": "gold"
       },
-      "field:seikika/Portal.deterministicCandidates": {
+      "field:seikika/Portal.meta.reviewState": {
         "level": "gold"
       },
-      "field:seikika/Portal.gatedBy": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.inReview": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.judgedFamilies": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.judgedParents": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.maxContestedPercent": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.metaLevels": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.name": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.nestedRubrics": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.nodes": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.overdueCases": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.owner": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.owners": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.portal": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.refreshVerdicts": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.reviewFailing": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.reviewRubricHash": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.reviewState": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.reviewUnsure": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.rubrics": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.tracks": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.unscoredFamilies": {
-        "level": "gold"
-      },
-      "field:seikika/Portal.waivers": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.fixtureRecords": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.hash": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.name": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.package": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.portal": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.records": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.refreshable": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.runtime": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.unmapped": {
-        "level": "gold"
-      },
-      "field:seikika/PortalConnector.withoutFreshness": {
+      "field:seikika/Portal.meta.reviewUnsure": {
         "level": "gold"
       },
       "field:seikika/Product.adopterFiles": {
@@ -9910,289 +9385,59 @@
       "field:seikika/Repository.workflowOwners": {
         "level": "gold"
       },
-      "field:seikika/Rubric.alwaysPass": {
+      "field:seikika/Rubric.meta.alwaysPass": {
         "level": "gold"
       },
-      "field:seikika/Rubric.assessments": {
+      "field:seikika/Rubric.meta.determinismHints": {
         "level": "gold"
       },
-      "field:seikika/Rubric.criteria": {
+      "field:seikika/Rubric.meta.deterministicCandidates": {
         "level": "gold"
       },
-      "field:seikika/Rubric.described": {
+      "field:seikika/Rubric.meta.notOneQuestion": {
         "level": "gold"
       },
-      "field:seikika/Rubric.determinismHints": {
+      "field:seikika/Rubric.meta.reviewFailing": {
         "level": "gold"
       },
-      "field:seikika/Rubric.deterministicCandidates": {
+      "field:seikika/Rubric.meta.reviewRubricHash": {
         "level": "gold"
       },
-      "field:seikika/Rubric.hash": {
+      "field:seikika/Rubric.meta.reviewState": {
         "level": "gold"
       },
-      "field:seikika/Rubric.name": {
+      "field:seikika/Rubric.meta.reviewUncited": {
         "level": "gold"
       },
-      "field:seikika/Rubric.notOneQuestion": {
+      "field:seikika/Rubric.meta.reviewUnsure": {
         "level": "gold"
       },
-      "field:seikika/Rubric.oneSided": {
+      "field:seikika/Rubric.meta.reviewVerified": {
         "level": "gold"
       },
-      "field:seikika/Rubric.portal": {
+      "field:seikika/Rule.meta.evidenceTracksCheck": {
         "level": "gold"
       },
-      "field:seikika/Rubric.refreshVerdicts": {
+      "field:seikika/Rule.meta.fixNamesPlace": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewFailing": {
+      "field:seikika/Scorecard.meta.reviewFailing": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewRubricHash": {
+      "field:seikika/Scorecard.meta.reviewRubricHash": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewState": {
+      "field:seikika/Scorecard.meta.reviewState": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewUncited": {
+      "field:seikika/Scorecard.meta.reviewUncited": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewUnsure": {
+      "field:seikika/Scorecard.meta.reviewUnsure": {
         "level": "gold"
       },
-      "field:seikika/Rubric.reviewVerified": {
+      "field:seikika/Scorecard.meta.reviewVerified": {
         "level": "gold"
-      },
-      "field:seikika/Rubric.rubricKind": {
-        "level": "gold"
-      },
-      "field:seikika/Rubric.subject": {
-        "level": "gold"
-      },
-      "field:seikika/Rubric.unguided": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.basis": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.check": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.checkCel": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.evidence": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.evidenceCel": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.evidenceTracksCheck": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.explained": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.fixNamesPlace": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.fixText": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.fixWords": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.fixture": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.hasEvidence": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.level": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.links": {
-        "level": "gold"
-      },
-      "field:seikika/Rule.live": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1,
-          "populated-in-fixtures": 1
-        },
-        "level": "none"
-      },
-      "field:seikika/Rule.name": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.portal": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.scorecard": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.tested": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Rule.testedOutcomes": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.described": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.explained": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.fixtureLevels": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.fixtureRealLevels": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.kind": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.levels": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.links": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.liveEntities": {
-        "failing": {
-          "described": 1,
-          "populated-in-fixtures": 1
-        },
-        "level": "none"
-      },
-      "field:seikika/Scorecard.maxRulesPerLevel": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.meta": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.name": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.owner": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.portal": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.reviewFailing": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.reviewRubricHash": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.reviewState": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.reviewUncited": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.reviewUnsure": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.reviewVerified": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.rules": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.rulesPerLevel": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.tested": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/Scorecard.title": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.titleChars": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.track": {
-        "level": "gold"
-      },
-      "field:seikika/Scorecard.untestedRules": {
-        "failing": {
-          "described": 1
-        },
-        "level": "bronze"
       },
       "field:seikika/SdkDocs.entryPoints": {
         "level": "gold"
@@ -10587,36 +9832,6 @@
       "field:seikika/TestingContract.title": {
         "level": "gold"
       },
-      "field:seikika/Track.campaigns": {
-        "level": "gold"
-      },
-      "field:seikika/Track.described": {
-        "level": "gold"
-      },
-      "field:seikika/Track.hash": {
-        "level": "gold"
-      },
-      "field:seikika/Track.links": {
-        "level": "gold"
-      },
-      "field:seikika/Track.name": {
-        "level": "gold"
-      },
-      "field:seikika/Track.openCampaigns": {
-        "level": "gold"
-      },
-      "field:seikika/Track.owner": {
-        "level": "gold"
-      },
-      "field:seikika/Track.portal": {
-        "level": "gold"
-      },
-      "field:seikika/Track.scorecards": {
-        "level": "gold"
-      },
-      "field:seikika/Track.title": {
-        "level": "gold"
-      },
       "field:seikika/Waiver.category": {
         "level": "gold"
       },
@@ -10780,24 +9995,10 @@
         },
         "level": "bronze"
       },
-      "kind:acme/Group": {
-        "failing": {
-          "described": 1,
-          "fields-described": 4
-        },
-        "level": "bronze"
-      },
       "kind:acme/Repository": {
         "failing": {
           "described": 1,
           "fields-described": 10
-        },
-        "level": "bronze"
-      },
-      "kind:acme/User": {
-        "failing": {
-          "described": 1,
-          "fields-described": 2
         },
         "level": "bronze"
       },
@@ -10827,13 +10028,7 @@
         },
         "level": "silver"
       },
-      "kind:seikika/Assessment": {
-        "level": "gold"
-      },
       "kind:seikika/Benchmark": {
-        "level": "gold"
-      },
-      "kind:seikika/Campaign": {
         "level": "gold"
       },
       "kind:seikika/Command": {
@@ -10872,9 +10067,6 @@
         },
         "level": "silver"
       },
-      "kind:seikika/Field": {
-        "level": "gold"
-      },
       "kind:seikika/File": {
         "failing": {
           "fields-described": 4
@@ -10886,9 +10078,6 @@
           "fields-described": 10
         },
         "level": "silver"
-      },
-      "kind:seikika/Kind": {
-        "level": "gold"
       },
       "kind:seikika/Lockfile": {
         "failing": {
@@ -10923,12 +10112,6 @@
       "kind:seikika/Plugin": {
         "level": "gold"
       },
-      "kind:seikika/Portal": {
-        "level": "gold"
-      },
-      "kind:seikika/PortalConnector": {
-        "level": "gold"
-      },
       "kind:seikika/Product": {
         "failing": {
           "fields-within-budget": 1
@@ -10943,21 +10126,6 @@
       },
       "kind:seikika/Repository": {
         "level": "gold"
-      },
-      "kind:seikika/Rubric": {
-        "level": "gold"
-      },
-      "kind:seikika/Rule": {
-        "failing": {
-          "fields-described": 11
-        },
-        "level": "silver"
-      },
-      "kind:seikika/Scorecard": {
-        "failing": {
-          "fields-described": 12
-        },
-        "level": "silver"
       },
       "kind:seikika/SdkDocs": {
         "level": "gold"
@@ -10987,9 +10155,6 @@
         "level": "gold"
       },
       "kind:seikika/TestingContract": {
-        "level": "gold"
-      },
-      "kind:seikika/Track": {
         "level": "gold"
       },
       "kind:seikika/Waiver": {

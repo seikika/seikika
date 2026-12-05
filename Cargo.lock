@@ -2768,6 +2768,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-meta-signals"
+version = "0.5.0"
+dependencies = [
+ "regex",
+ "seikika-connect",
+ "seikika-derive",
+ "seikika-model",
+ "serde_json",
+ "serde_norway",
+ "tempfile",
+]
+
+[[package]]
 name = "seikika-model"
 version = "0.5.0"
 dependencies = [

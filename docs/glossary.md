@@ -7,6 +7,7 @@ Shared vocabulary across the design documents. Keep entries short and link to th
 | **Portal** | One organisation's Seikika deployment, defined by a portal repo | [plan.md](./plan.md) §1 |
 | **Operator** | Someone (or an agent) who builds and runs a portal: platform engineers | [plan.md](./plan.md) §6 |
 | **Maintainer** | Someone (or an agent) who builds Seikika itself | [design/maintainer-sdlc.md](./design/maintainer-sdlc.md) |
+| **Reserved kind** | One of the thirteen kinds the Seikika core declares in every portal and whose shape it owns: Portal, Scorecard, Rule, Kind, Field, PortalConnector, Rubric, Track, Campaign, Assessment, Action, User and Group. Open to extension (namespaced fields, more sources, your own standards), closed to destructive change (D01M91JBXQ58ZQ5ECCKPE4DJB9W, D01M91JBYV2Z4TGTJ6YQ1XVXJ61) | [design/reserved-kinds.md](./design/reserved-kinds.md) |
 | **User** | Someone (or an agent, bot or app) who builds on a running portal's context and actions | [design/user-sdlc.md](./design/user-sdlc.md) |
 | **Report action** | `actions/report`: the GitHub Action that runs `seikika report` with a ratchet in one workflow step (D69) | [actions/report/README.md](../actions/report/README.md) |
 | **Meta scorecard** | A scorecard over Scorecard and Rule entities (`meta-rule`, `meta-scorecard`); it scores itself, so there is one meta level (D71). In the portal and the report the reader-facing word is **Meta-standard** | [design/scorecards-for-scorecards.md](./design/scorecards-for-scorecards.md), [design/report-ux.md](./design/report-ux.md) |
