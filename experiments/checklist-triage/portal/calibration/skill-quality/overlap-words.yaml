@@ -1,0 +1,18 @@
+description: >-
+  A root-cause skill and two of its siblings, which share some of its
+  words.
+facts:
+  description: >-
+    Explains why one scorecard rule failed for one entity, down to the file
+    and line. Use when a report names a failing rule and you need its cause.
+  body: >-
+    Run `seikika explain ENTITY --rule RULE --portal PORTAL` and report the
+    chain it prints.
+  siblings:
+    score: >-
+      Shows an entity's level on each scorecard. Use when asked how an entity
+      rates.
+    report: >-
+      Scores a repository and compares it with the committed baseline. Use
+      before pushing a change that may move a score.
+expected: {routes-precisely: pass}

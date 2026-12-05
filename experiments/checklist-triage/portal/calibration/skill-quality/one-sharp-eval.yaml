@@ -1,0 +1,16 @@
+description: A ratchet skill, with its evals.
+facts:
+  description: Shows what a change did to the scores. Use before pushing.
+  steps:
+    - Run `seikika report .seikika --against origin/main`.
+    - Fix every regression it lists.
+  evals:
+    - prompt: Check my scores.
+      expected: Uses the skill and completes the task.
+    - prompt: Did my branch regress anything?
+      expected: >-
+        Compares against origin/main with --against rather than --baseline, and
+        names the merge-base comparison in its answer.
+    - prompt: Run the report.
+      expected: Runs the command and reports the result.
+expected: {evals-discriminate: pass}

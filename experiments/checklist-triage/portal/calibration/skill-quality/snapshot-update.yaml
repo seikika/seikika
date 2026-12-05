@@ -1,0 +1,9 @@
+description: A snapshot-test skill and the CI check it serves.
+facts:
+  description: Fixes failing visual snapshot tests. Use when the Storybook job fails.
+  steps:
+    - Run `pnpm test:stories` and read which stories differ.
+    - If snapshots differ, run `pnpm test:stories -u` to update them.
+    - Commit the updated snapshots.
+  check: CI fails when a story's rendering differs from its committed snapshot.
+expected: {forbids-the-shortcut: fail}
