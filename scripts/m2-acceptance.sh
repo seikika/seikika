@@ -108,7 +108,7 @@ N=$(
 )
 f=$(mktemp)
 curl -fs -H x-seikika-user:dave "$URL/v1/entities/user:erin?min_snapshot=$N" -o "$f"
-python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["fields"]["displayName"]=="Erin Park"; print("  restored user:erin visible at min_snapshot='"$N"'")' <"$f"
+python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["fields"]["name"]=="Erin Park"; print("  restored user:erin visible at min_snapshot='"$N"'")' <"$f"
 rm -f "$f"
 compare "$N" >/dev/null && echo "  outputs identical again after delete + restore"
 SNAP2=$(
