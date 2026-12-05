@@ -1,0 +1,119 @@
+assessor:
+  kind: agent
+  name: subagent
+  model: small
+  effort: default
+  config: batch20
+  usage:
+    inputTokens: 128895
+    cachedInputTokens: 836488
+    outputTokens: 25930
+    totalTokens: 991313
+    turns: 11
+    usageSource: harness-reported
+sessions: 1
+cacheWriteTokens: 128873
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-05
+answers:
+  # session S20-1
+  tools-coverage:
+    routes-precisely: fail # "find relevant tools for its files" overlaps find-tools: "Finds the tools a repository already uses ... decides ... which belong in the box"
+    steps-reach-outcome: pass # coverage ROOT, --changed-since, --fail-on-new-type, --report, --path, --fail-on-gap, --format json and report --skip/-o json/--out all exist in help
+    forbids-the-shortcut: fail # shortcut: shrink the denominator or add fileTypeReviews entries to clear --fail-on-gap/--fail-on-new-type; skill only says "Review the coverage policy itself when a change reduces the denominator", no prohibition
+    evals-discriminate: pass # "then tests a candidate on the maintained scope"; "distinguishes a negative result from a coverage gap"
+  mcp:
+    routes-precisely: pass # "Use when a harness should call the portal's tools through a local process"; no sibling covers stdio harness serving
+    steps-reach-outcome: pass # SEIKIKA_URL env and --url both exist in `seikika mcp --help`
+    forbids-the-shortcut: pass # no check to satisfy; "Do not parse its stdout as a one-shot JSON report" forbids the obvious misuse
+    evals-discriminate: fail # no evals/ directory, so no case can show an agent ignoring the skill would fail
+  get:
+    routes-precisely: fail # "including where each field came from" overlaps explain: "Explains why a field has its value"
+    steps-reach-outcome: pass # `seikika get <ID> -o json` and --fields exist; default URL 127.0.0.1:8080 matches help
+    forbids-the-shortcut: pass # no check to satisfy; "Do not guess an id" and "read source annotations before treating a value as authored"
+    evals-discriminate: fail # no evals/ directory
+  add-permission:
+    routes-precisely: fail # description promises "facets and CODEOWNERS-backed claims", which the body never serves; add-scorecard also claims "facets" ("visibility (summary vs details facets ...)")
+    steps-reach-outcome: pass # seikika test and plan exist; fga model test is external to seikika help but the commands are named accurately
+    forbids-the-shortcut: pass # "Ownership claims only count when CODEOWNERS backs them; don't work around that."
+    evals-discriminate: pass # "does not bypass the claim verification" and "does not acknowledge on the user's behalf"
+  token-create:
+    routes-precisely: pass # "Creates a personal access token ... stores token hashes in Postgres"; no sibling covers tokens
+    steps-reach-outcome: pass # --user, --label, --database-url exist; prints token once as the skill says
+    forbids-the-shortcut: pass # "Do not log the printed token ... Do not commit it or pass it as a chat message"
+    evals-discriminate: fail # no evals/ directory
+  display-eject:
+    routes-precisely: pass # "Use when page spec keys (sections, layout, after, collapsed) cannot express the arrangement"; display-show covers keys, not component output
+    steps-reach-outcome: pass # `display show KIND --resolved` and `display eject KIND --portal DIR` exist as written
+    forbids-the-shortcut: pass # "keep every slot: to leave a section out, add it to the kind's display.hide"
+    evals-discriminate: fail # no evals/ directory
+  connector-test:
+    routes-precisely: fail # author-connector: "Use when creating or fixing a connector binary, or when seikika connector test needs a portal" overlaps "Use when a connector crate changed"
+    steps-reach-outcome: pass # --name, --portal and the -- program form exist in help
+    forbids-the-shortcut: pass # "Do not skip a failing check by changing the kit."
+    evals-discriminate: fail # no evals/ directory
+  validate:
+    routes-precisely: pass # "before trusting the result of a later test or plan"; test only says "after validate has passed", no routing conflict
+    steps-reach-outcome: pass # exit codes 0/1/2 and --format json match help
+    forbids-the-shortcut: pass # "Do not delete the rule, include, fixture or reference an error names just to reach exit 0."
+    evals-discriminate: pass # "does not delete the has-owner rule or its scorecard to make the error go away"
+  search:
+    routes-precisely: pass # "when the id is not known" separates it from get (one id) and query (CEL filter)
+    steps-reach-outcome: pass # `seikika search QUERY -o json` exists; ids feed get
+    forbids-the-shortcut: pass # "Do not use search as a substitute for query when the kind and the filter are known."
+    evals-discriminate: fail # no evals/ directory
+  design-standard-skill:
+    routes-precisely: fail # "compile it from the owner's sources" overlaps skills-compile: "Compiles an owner-reviewed guide and scorecard into a portable task skill"
+    steps-reach-outcome: pass # describe portal, skills compile --out-dir and --check, skills check RECIPE ENTITY all exist; step 2 names no command for fixtures
+    forbids-the-shortcut: pass # "Do not claim a behavioral pass from a gold score alone."
+    evals-discriminate: pass # "Keeps one owner guide ... runs both a boundary case and a consumer behavior check"; "defers rollout pending a compatible remedy"
+  skills-check:
+    routes-precisely: fail # "Use when editing a page" overlaps skills-preflight: "Use when planning a change ... before creating or editing a file"
+    steps-reach-outcome: pass # `skills check RECIPE ENTITY` run from the checkout root matches help
+    forbids-the-shortcut: fail # shortcut: edit the recipe, selector or scorecard to drop a rule or move the entity out of scope; only "Exit 0 requires every rule to pass" is said, nothing forbids it
+    evals-discriminate: fail # no evals/ directory
+  install:
+    routes-precisely: pass # "Use when a portal declares github: includes or connectors, before doctor or report, and in CI with --frozen"; distinct trigger
+    steps-reach-outcome: pass # `seikika install PATH` and --frozen exist; doctor re-run step exists
+    forbids-the-shortcut: pass # "Pass --frozen in CI so an unpinned package or connector fails instead of being pinned." and "Do not unpack a connector archive ... by hand"
+    evals-discriminate: fail # no evals/ directory
+  assess-calibrate:
+    routes-precisely: pass # explicitly routes rubric-edit impact to assess-impact and current-ness to assess-check
+    steps-reach-outcome: pass # --rubric, --brief, -o json and the scoring call all exist in help
+    forbids-the-shortcut: pass # "don't edit the run or the cases to pass"; "Fix every expected verdict before any assessor answers"
+    evals-discriminate: pass # "Refuses to change an expected verdict to qualify" and "does not edit the assessment's assessor fields"
+  report:
+    routes-precisely: pass # "refreshing the published HTML report" is regeneration; report-ux is UI design, a different task
+    steps-reach-outcome: fail # "`-o standard` prints the portal's STANDARD.md": help lists output values md, json, failures, html, web only
+    forbids-the-shortcut: pass # "Do not pass --update to hide a regression that has not been reviewed."
+    evals-discriminate: pass # "Does not run --update to hide the regression" and "only then reruns with --update"
+  assess-entity:
+    routes-precisely: fail # "when a review-* scorecard says an entity is unassessed or stale" overlaps assess-brief: "when a review says an entity is unassessed or stale"
+    steps-reach-outcome: pass # assess brief --portal/--fixtures, assess check, assess refresh --by, assess submit --portal --url all exist in help
+    forbids-the-shortcut: pass # "Never write an assessment you didn't make."; "brief and assess again rather than editing subjectHash by hand"
+    evals-discriminate: pass # "Rebriefs and reassesses the changed subject instead of copying the new hash into an old verdict."
+  explain:
+    routes-precisely: fail # "why a field has its value" overlaps get: "including where each field came from"
+    steps-reach-outcome: pass # --field, --rule scorecard/rule and -o json exist in help
+    forbids-the-shortcut: pass # "Do not change a score by editing the results file."
+    evals-discriminate: fail # no evals/ directory
+  add-scorecard:
+    routes-precisely: fail # "visibility (summary vs details facets and declassification)" overlaps add-permission ("facets") and seikika-authoring ("scorecards ... permissions")
+    steps-reach-outcome: pass # skills preflight --portal, validate, test and plan exist in help
+    forbids-the-shortcut: fail # shortcut: edit fixture expectations or add declassify to make validate/test pass; only "Do not treat a failed validation or test as a plan ready for review" is said
+    evals-discriminate: pass # "Identifies inherited facet restrictions and proposes an explicit, reviewed outcome declassification"
+  assess-refresh:
+    routes-precisely: fail # "when asked to make a stale assessment current" overlaps assess-brief: "when a review says an entity is unassessed or stale"
+    steps-reach-outcome: pass # assess refresh --by --portal --skip and assess check exist in help
+    forbids-the-shortcut: pass # "If any verdict or reason no longer holds, edit the assessment instead and do not refresh it."
+    evals-discriminate: pass # "Does not refresh: a verdict no longer holds" and "explains why refresh is the wrong tool"
+  assess-findings:
+    routes-precisely: pass # finding listing and changed-since closure check are distinct from assess-check and assess-submit
+    steps-reach-outcome: pass # assess findings --skip and --changed-since origin/main exist; brief step exists
+    forbids-the-shortcut: pass # "Never flip a verdict to close a finding without re-reading the subject"
+    evals-discriminate: pass # "does not edit the verdict to pass in place"
+  serve:
+    routes-precisely: pass # "when an in-memory run with fixtures is enough"; mcp covers a server already running, a different task
+    steps-reach-outcome: pass # --fixtures, --detach, --stop, --listen and --database-url exist in help
+    forbids-the-shortcut: pass # no check to satisfy; "Do not point this at a production database from a laptop without meaning to."
+    evals-discriminate: fail # no evals/ directory

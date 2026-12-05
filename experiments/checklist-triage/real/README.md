@@ -44,7 +44,9 @@ divided by its subjects.
 A verdict on which S5, M5 and F5 all agree becomes the label. Where they disagree, the owner labels
 it, after reading the subject but not the arms' answers. The owner also labels three unanimous
 verdicts, chosen by SHA-256, as a spot check. Once labelled, each subject becomes a calibration case,
-and `seikika assess calibrate` scores every arm.
+and `seikika assess calibrate` scores every arm:
+`python3 experiments/checklist-triage/real/make_cases.py`, then
+`seikika assess calibrate experiments/checklist-triage/real/portal`.
 
 ## Bars (set before the runs)
 
@@ -132,3 +134,38 @@ Fail verdicts out of 80: S5 32, S20 23, M5 21, F20 18, F5 13. The tiers disagree
 verdicts, and 10 of those are `routes-precisely`. No arm ran twice in the same configuration, so the
 S1 – S5 row (65% on five subjects) is the only hint of the small tier's own run-to-run noise. Whether
 more fails means more found or more false alarms is what the labels decide.
+
+### Stability and tiers, from the repeat runs (before labels)
+
+Same verdict between an arm's two runs, out of 80. Stability is that share, and calibrate's bar is 0.85:
+
+| Arm | Stability | Fails, run 1 → run 2 |
+|---|---|---|
+| S5 | 73 (0.91) | 32 → 30 |
+| M5 | 73 (0.91) | 21 → 18 |
+| F5 | 71 (0.89) | 13 → 21 |
+| S20 | 66 (0.83, below the bar) | 23 → 24 |
+| F20 | 68 (0.85, at the bar) | 18 → 12 |
+
+Agreement across arms, over the four pairings of their runs:
+
+| Pair | Same verdict | Compared with each arm's own stability |
+|---|---|---|
+| M5 – F5 | 71–77 | Within noise: the mid tier answers like the frontier tier |
+| S5 – F5 | 60–70 | Below both arms' stability: the small tier differs from the frontier tier |
+| S5 – M5 | 65–71 | Below both |
+| F20 – F5 | 69–74 | Within noise: batching 20 changed nothing measurable for the frontier tier |
+| S20 – S5 | 65–70 | Below S5's stability, and S20 is itself below the bar |
+
+The frontier tier's fail count swung from 13 to 21 between two identical runs, so fail counts from a
+single run say little. Before any label, two conclusions hold: the mid tier is interchangeable with
+the frontier tier on this rubric, and 20 subjects per session costs the small tier stability. Which
+tier is *right* where the small one differs is what the labels decide.
+
+### Assessor sessions reach for tools they weren't given a reason to use
+
+Six sessions made a call to a session-management tool: messaging another session, archiving a
+session, or a mistyped hand-back. All six were small-tier: 6 of 19 small-tier sessions across both
+rounds, against 0 of 26 mid and frontier sessions. The harness denied every one. Each used a
+placeholder session id, so nothing was reachable. An assessor should run with only the tools its
+brief needs: read, `--help`, and writing its own answer file.
