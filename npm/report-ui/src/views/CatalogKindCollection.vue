@@ -148,11 +148,14 @@ watch(query, value => { if (value !== props.q) emit("search", value); });
 
 const searched = computed(() => rows.value.filter(row => matches(query.value, row.name, row.id, row.summary, row.source ?? "",
   D.value.entitySources?.[row.id]?.original ?? "", ...(D.value.entityObservations?.[row.id] ?? []).map(item => item.original))));
-// An older link asks for the list by source (`?group=repository`): open the grid grouped that way.
-if (props.route.query?.group === "repository" && sources.value.length > 1) {
+// A shared link can ask for grouping before the second source has arrived.
+let groupedByLink = false;
+watch(() => props.route.query?.group === "repository" && sources.value.length > 1, (canGroup) => {
+  if (!canGroup || groupedByLink) return;
+  groupedByLink = true;
   grouping.value = ["source"];
   layout.value = "grid";
-}
+}, { immediate: true });
 const filtered = computed(() => filterRows(searched.value, columns.value, filters.value, match.value));
 const shown = computed(() => layout.value === "cards" ? filtered.value : searched.value);
 const activeFilters = computed(() => filters.value.filter(f => columns.value.some(c => c.id === f.column) && (!filterNeedsValue(f.op) || (f.value ?? "").trim() !== "")).length);

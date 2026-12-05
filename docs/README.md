@@ -19,6 +19,7 @@ or the [open questions](questions.md). For build and review instructions, see [A
 - [docs/principal-review.md](principal-review.md) — principal-engineer review: security, consistency, scope holes and proposed ADRs
 - [docs/adversarial-critique.md](adversarial-critique.md) — adversarial critique: should Seikika be built at all? Hypotheses, alternatives, kill criteria
 - [docs/graphify-red-team.md](graphify-red-team.md) — red team of the Graphify verdict by a session without the designer's context: CAFE(S), adopters, doc claims, methodology holes; triaged in [docs/graphify-red-team-response.md](graphify-red-team-response.md)
+- [docs/clean-room-assessments.md](clean-room-assessments.md) — an agentic assessment system designed by a session without Seikika's code: research, forces, design, rivals and success measures; adopted in [design/assessment-trust.md](design/assessment-trust.md)
 - [docs/technology-critique.md](technology-critique.md) — technology-only critique: sprawl, replaceability by generic components, the Backstage compatibility claim, a minimal architecture
 - [docs/design/dx-benchmarks.md](design/dx-benchmarks.md) — DX Benchmarks: how we benchmark agents' developer experience with Seikika against the alternatives on open source, the prior art, and the catalog
 - [experiments/](../experiments/) — small reproducible experiments cited by the docs, and the DX Benchmarks' harnesses

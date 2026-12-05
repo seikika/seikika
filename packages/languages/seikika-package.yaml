@@ -1,0 +1,58 @@
+# A Seikika package (D89): the Language and CodeUnit kinds, counted by tokei through the
+# builtin:tokei connector (crates/seikika-connector-tokei).
+apiVersion: seikika.com/package/v0
+name: languages
+version: 0.5.0
+description: >-
+  Language entities with real line counts from tokei, and optional code
+  units that break the counts down by directory, for any repository
+  layout.
+parameters:
+  owner:
+    type: string
+    default: group:maintainers
+    description: Who owns the meaning of the Language and CodeUnit kinds.
+  root:
+    type: string
+    default: .
+    description: >-
+      The directory tokei counts, relative to where Seikika runs. Point it at
+      a checkout, or at one project inside a monorepo.
+  exclude:
+    type: array
+    default: []
+    description: >-
+      .gitignore-style patterns relative to root that are never counted, on
+      top of .gitignore, .ignore and .tokeignore, e.g. ["vendor",
+      "**/fixtures"].
+  units:
+    type: array
+    default: []
+    description: >-
+      Directories to break the counts down by, as {group, globs} entries, e.g.
+      [{group: service, globs: ["services/*"]}]. Each matching directory with
+      counted files becomes a CodeUnit. `*` matches within one path segment,
+      `**` across segments, and `.` is root itself.
+  types:
+    type: array
+    default: null
+    description: >-
+      tokei language names to count, e.g. ["Rust", "TypeScript"]. Leave unset
+      to count every language tokei recognises.
+  hidden:
+    type: boolean
+    default: false
+    description: Count hidden files and directories, as tokei's --hidden.
+  noIgnore:
+    type: boolean
+    default: false
+    description: >-
+      Count files that .gitignore, .ignore or .tokeignore would skip, as
+      tokei's --no-ignore.
+  treatDocStringsAsComments:
+    type: boolean
+    default: false
+    description: >-
+      Count documentation strings, such as Python docstrings, as comments
+      instead of code, as tokei's treat_doc_strings_as_comments setting.
+fragments: [fragments/*.yaml]

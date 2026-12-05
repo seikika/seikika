@@ -196,6 +196,10 @@ static LAST_CHANGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 /// Per checkout root: each path's last commit date, from one `git log` over the history (instead
 /// of one process per file, which took 36 s on PostHog's 22,000 files).
 type Dates = std::sync::Arc<BTreeMap<String, String>>;
+/// Records as `(external id, record)`.
+type Records = Vec<(String, Value)>;
+/// Assessment records and the finding records they raise.
+type AssessmentRecords = (Records, Records);
 static LAST_CHANGES: std::sync::OnceLock<std::sync::Mutex<BTreeMap<PathBuf, Dates>>> =
     std::sync::OnceLock::new();
 
@@ -892,13 +896,23 @@ impl Workspace {
         kinds: &[&str],
         out: &mut Out,
     ) -> Result<(), String> {
-        if !kinds.contains(&"assessment") || self.assessments.is_empty() {
+        let wanted = |k: &str| kinds.contains(&k);
+        if !(wanted("assessment") || wanted("finding")) || self.assessments.is_empty() {
             return Ok(());
         }
-        for (id, data) in self.assessment_records(paths, out)? {
-            out.record("assessment", &id, data);
+        let (records, findings) = self.assessment_records(paths, out)?;
+        if wanted("assessment") {
+            for (id, data) in records {
+                out.record("assessment", &id, data);
+            }
+            out.snapshot_complete("assessment");
         }
-        out.snapshot_complete("assessment");
+        if wanted("finding") {
+            for (id, data) in findings {
+                out.record("finding", &id, data);
+            }
+            out.snapshot_complete("finding");
+        }
         Ok(())
     }
 
@@ -906,7 +920,7 @@ impl Workspace {
         &self,
         paths: &[String],
         out: &mut Out,
-    ) -> Result<Vec<(String, Value)>, String> {
+    ) -> Result<AssessmentRecords, String> {
         let manifest = self
             .assessment_manifest
             .as_ref()
@@ -923,10 +937,36 @@ impl Workspace {
                 }
             })
             .transpose()?;
+        // Which assessors each calibrated rubric qualifies, from its cases and runs.
+        let portal_dir = self.assessment_manifest.as_ref().map(|p| {
+            let p = self.root.join(p);
+            if p.is_dir() {
+                p
+            } else {
+                p.parent().map(Path::to_path_buf).unwrap_or(p)
+            }
+        });
+        let parse = |t: &str| serde_norway::from_str::<Value>(t).map_err(|e| e.to_string());
+        let qualified: BTreeMap<String, BTreeSet<String>> = manifest
+            .iter()
+            .zip(&portal_dir)
+            .flat_map(|(m, dir)| {
+                m.rubrics.iter().filter_map(|r| {
+                    let ids = seikika_connect::calibration::qualified(dir, r, &parse)?;
+                    Some((r.name.clone(), ids))
+                })
+            })
+            .collect();
         let mut records = std::collections::BTreeMap::<String, Value>::new();
+        let mut findings = std::collections::BTreeMap::<String, Value>::new();
         for rel in paths.iter().filter(|p| Self::matches(&self.assessments, p)) {
             match self.assessment(rel, manifest.as_ref(), out) {
-                Ok((id, data)) => {
+                Ok((id, mut data, raised)) => {
+                    findings.extend(raised);
+                    if let Some(ids) = data["rubric"].as_str().and_then(|r| qualified.get(r)) {
+                        let who = data["assessorId"].as_str().unwrap_or_default();
+                        data["assessorQualified"] = json!(ids.contains(who));
+                    }
                     if let Some(previous) = records.get_mut(&id) {
                         out.log("warn", &format!("{rel}: duplicate {id}"));
                         previous["rubricCurrent"] = json!(false);
@@ -951,49 +991,61 @@ impl Workspace {
         }
         let mut records: Vec<_> = records.into_iter().collect();
         seikika_connect::assessment::link_reviews(&mut records);
-        Ok(records)
+        Ok((records, findings.into_iter().collect()))
     }
 
-    /// One assessment file as `(external id, record)`.
+    /// One assessment file as `(external id, record, findings)`.
     fn assessment(
         &self,
         rel: &str,
         manifest: Option<&seikika_model::Manifest>,
         out: &mut Out,
-    ) -> Result<(String, Value), String> {
+    ) -> Result<(String, Value, Records), String> {
         use seikika_connect::assessment::{
-            external_id, record_in, rubric_hash, rubric_problems, schema_problems,
+            canonical, due_criteria, external_id, record_in, rubric_problems, schema_problems,
         };
 
         let text = std::fs::read_to_string(self.root.join(rel)).map_err(|e| e.to_string())?;
-        let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
+        let mut doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
         let mut metadata = None;
+        let mut rubric = None;
         if let Some(manifest) = manifest {
             let errors = schema_problems(&doc);
             if !errors.is_empty() {
                 return Err(errors.join("; "));
             }
-            let mismatches = rubric_problems(manifest, &doc);
+            let mut mismatches = rubric_problems(manifest, &doc);
+            mismatches.extend(seikika_connect::finding::problems(&doc));
             let valid = mismatches.is_empty();
             if !valid {
                 out.log("warn", &format!("{rel}: {}", mismatches.join("; ")));
             }
-            let current = valid
-                && manifest
-                    .rubrics
-                    .iter()
-                    .find(|r| doc["rubric"] == r.name.as_str())
-                    .is_some_and(|r| doc["rubricHash"] == rubric_hash(r));
-            metadata = Some((valid, current));
+            // A rubric is current for an assessment when no criterion is due; a revisioned
+            // rubric's verdicts are named as the rubric names its criteria now.
+            rubric = manifest
+                .rubrics
+                .iter()
+                .find(|r| doc["rubric"] == r.name.as_str());
+            let due = match rubric {
+                Some(r) => {
+                    doc = canonical(r, &doc);
+                    due_criteria(r, &doc)
+                }
+                None => Vec::new(),
+            };
+            metadata = Some((valid, valid && due.is_empty(), due));
         } else if !doc["entity"].is_string() || !doc["rubric"].is_string() {
             return Err("not an assessment (needs entity and rubric)".into());
         }
         let mut record = record_in(&doc, Some(rel), Some(&self.root));
-        if let Some((valid, current)) = metadata {
+        let due = metadata.as_ref().map(|m| m.2.clone()).unwrap_or_default();
+        let raised = seikika_connect::finding::findings(rubric, &doc, &due, Some(rel));
+        if let Some((valid, current, due)) = metadata {
             record["rubricValid"] = json!(valid);
             record["rubricCurrent"] = json!(current);
+            record["dueCriteria"] = json!(due);
         }
-        Ok((external_id(&doc), record))
+        Ok((external_id(&doc), record, raised))
     }
 
     fn emit_betterer(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
@@ -1333,20 +1385,23 @@ impl Workspace {
                 out.not_found(kind, id);
                 continue;
             }
-            if id.starts_with("assessment:") {
+            if id.starts_with("assessment:") || id.starts_with("finding:") {
                 assessments.insert(id);
             } else {
                 self.refresh_id(id, &mut crates, out);
             }
         }
         if !assessments.is_empty() {
-            for (id, data) in self.assessment_records(&self.walk(), out)? {
+            let (records, findings) = self.assessment_records(&self.walk(), out)?;
+            let found = records.into_iter().map(|r| ("assessment", r));
+            for (kind, (id, data)) in found.chain(findings.into_iter().map(|f| ("finding", f))) {
                 if assessments.remove(id.as_str()) {
-                    out.record("assessment", &id, data);
+                    out.record(kind, &id, data);
                 }
             }
             for id in assessments {
-                out.not_found("assessment", id);
+                let kind = id.split(':').next().unwrap_or("assessment");
+                out.not_found(kind, id);
             }
         }
         if !crates.is_empty() {
@@ -1682,6 +1737,7 @@ impl Source for Workspace {
             ("example", !self.examples.is_empty()),
             ("site-page", !self.pages.is_empty()),
             ("assessment", !self.assessments.is_empty()),
+            ("finding", !self.assessments.is_empty()),
             ("js-workspace", self.js_workspace),
             ("expo-app", !self.expo_apps.is_empty()),
             ("storybook", !self.storybooks.is_empty()),

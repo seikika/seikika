@@ -19,6 +19,7 @@ from the repository root.
 | [seikika-connector-gitlab](seikika-connector-gitlab/README.md) | Reads projects and group membership from GitLab.com or a self-managed GitLab instance. |
 | [seikika-connector-runner](seikika-connector-runner/README.md) | Runs configured local tools and feeds their results into Seikika. |
 | [seikika-connector-scim](seikika-connector-scim/README.md) | Receives user and group changes from an identity provider over System for Cross-domain Identity Management (SCIM) 2.0 and sends them to Seikika. |
+| [seikika-connector-tokei](seikika-connector-tokei/README.md) | Counts lines of code, comments and blanks per language with the tokei library. |
 | [seikika-connector-workspace](seikika-connector-workspace/README.md) | Reads a local checkout and reports facts such as Rust workspace members, Markdown links, and GitHub Actions workflows. |
 | [seikika-derive](seikika-derive/README.md) | Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. |
 | [seikika-exec](seikika-exec/README.md) | Runs Seikika self-service actions. |

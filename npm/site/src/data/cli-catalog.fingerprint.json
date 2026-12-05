@@ -72,6 +72,34 @@
       "usage": "seikika assess brief [OPTIONS] <ENTITY>"
     },
     {
+      "name": "assess calibrate",
+      "about": "Whether an assessor can be trusted on a rubric: with --brief, the rubric's calibration cases without their expected verdicts; otherwise each assessor's runs scored for agreement (Gwet's AC1), fail recall and stability against the rubric's bars",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "rubric",
+          "long": "rubric",
+          "positional": false
+        },
+        {
+          "name": "brief",
+          "long": "brief",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess calibrate [OPTIONS] [PORTAL]"
+    },
+    {
       "name": "assess check",
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,
@@ -168,6 +196,67 @@
         }
       ],
       "usage": "seikika assess check [OPTIONS] [PORTAL]"
+    },
+    {
+      "name": "assess findings",
+      "about": "The open findings of the portal's assessments (each fail or unsure verdict, with a stable id), who owns each and whether it awaits a fresh pass; with --changed-since, how each finding closed since the base, failing when one closed without a fresh pass",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "fixtures",
+          "long": "fixtures",
+          "positional": false
+        },
+        {
+          "name": "skip",
+          "long": "skip",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess findings [OPTIONS] [PORTAL]"
+    },
+    {
+      "name": "assess impact",
+      "about": "What a rubric edit does to the assessments made with it: each criterion's change against a base portal (added, removed, renamed, revised, reworded) and how many assessments become due. Reworded criteria keep their verdicts; review that they still ask the same thing",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "portal",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "base",
+          "long": "base",
+          "positional": false
+        },
+        {
+          "name": "changed_since",
+          "long": "changed-since",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika assess impact [OPTIONS] [PORTAL]"
     },
     {
       "name": "assess refresh",

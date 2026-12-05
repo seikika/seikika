@@ -104,6 +104,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'A timely, candid review can pass even when publication failed.',
     links: [['Assessment guide', '/operators/assessments/']],
   },
+  languages: {
+    group: 'Code health', icon: 'magnifier',
+    uses: [
+      ['Scope a toolchain change', 'A platform engineer opens a Language page to see which code units contain it, and which are mostly written in it, before planning a compiler or linter upgrade.'],
+      ['Route a directory to its standards', 'An operator reads each code unit’s primary language and share to decide which standards package or reviewer group should own it.'],
+    ],
+    inputs: 'The tokei connector over a checkout, with optional directory globs as units',
+    output: 'Language entities with line counts, and CodeUnit entities related to their languages',
+    boundary: 'Line counts measure size, not quality or ownership. Relate units to your own kinds with a kind extension.',
+    links: [['tokei', 'https://github.com/XAMPPRocky/tokei'], ['Tokei connector', '/connectors/tokei/']],
+  },
   'local-code-review': {
     group: 'Delivery and review', icon: 'approve-check-circle',
     uses: [

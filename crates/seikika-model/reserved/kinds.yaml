@@ -170,20 +170,38 @@ kinds:
       identifies its source portal and the scorecard declared there.
     identityFrom: [connector:seikika]
     fields:
-      portal: {type: string}
-      name: {type: string}
-      kind: {type: string}
-      owner: {type: string}
-      levels: {type: list, items: string}
-      rulesPerLevel: {type: object}
-      rules: {type: integer}
-      tested: {type: boolean}
+      portal:
+        type: string
+        description: The portal that declares the scorecard.
+      name: {type: string, description: "The scorecard's name in that portal."}
+      kind: {type: string, description: The kind of entity it rates.}
+      owner:
+        type: string
+        description: Who owns the scorecard, as written (`group:…`).
+      levels:
+        type: list
+        items: string
+        description: Its levels, lowest first.
+      rulesPerLevel:
+        type: object
+        description: Rules at each level, keyed by level name.
+      rules: {type: integer, description: How many rules it has.}
+      tested:
+        type: boolean
+        description: Some portal test pins an outcome of one of its rules.
       ratesModel:
         type: boolean
         description: The scorecard rates one of the reserved model kinds.
-      fixtureLevels: {type: object}
-      liveEntities: {type: integer}
+      fixtureLevels:
+        type: object
+        description: >-
+          Fixture entities at each level the portal's tests reach, keyed by level
+          name.
+      liveEntities:
+        type: integer
+        description: Entities it rates in the portal's last report, when one was given.
       untestedRules:
+        description: Its rules that no portal test pins.
         type: list
         items: string
         computed: inbound.ruleOf.filter(r, !r.tested).map(r, r.name)
@@ -246,23 +264,39 @@ kinds:
       outcomes.
     identityFrom: [connector:seikika]
     fields:
-      portal: {type: string}
-      scorecard: {type: string}
-      name: {type: string}
-      level: {type: string}
-      fixWords: {type: integer}
-      hasEvidence: {type: boolean}
-      check: {type: object}
-      evidence: {type: object}
-      tested: {type: boolean}
+      portal: {type: string, description: The portal that declares the rule.}
+      scorecard: {type: string, description: The scorecard the rule belongs to.}
+      name: {type: string, description: "The rule's name in that scorecard."}
+      level: {type: string, description: The level the rule counts towards.}
+      fixWords: {type: integer, description: "Words in the rule's fix text."}
+      hasEvidence:
+        type: boolean
+        description: The rule declares an evidence expression.
+      check:
+        type: object
+        description: >-
+          Facts about the check expression: nodes, depth, loops, fields and
+          functions it reads, or a parse error.
+      evidence:
+        type: object
+        description: The same facts about its evidence expression, when it has one.
+      tested:
+        type: boolean
+        description: Some portal test pins an outcome of the rule.
       testedOutcomes:
         type: list
         items: string
         description: >-
           The outcomes the portal's expectations pin for this rule (pass, fail,
           unknown, skipped); comparing its evidence pins fail.
-      fixture: {type: object}
-      live: {type: object}
+      fixture:
+        type: object
+        description: Fixture entities that pass, fail and are unknown on the rule.
+      live:
+        type: object
+        description: >-
+          Entities that pass, fail and are unknown on the rule in the portal's
+          last report, when one was given.
       checkCel: {type: string, description: "The rule's check, as written."}
       evidenceCel:
         type: string
@@ -642,7 +676,14 @@ kinds:
         type: boolean
         description: >-
           The connector validated the assessment against the current rubric and
-          matched its hash.
+          found no criterion due.
+      dueCriteria:
+        type: list
+        items: string
+        description: >-
+          Criteria to answer again under the current rubric: all of them when an
+          unrevisioned rubric changed; added, revised or unquoted ones when its
+          criteria carry revisions.
       assessorName:
         type: string
         description: The agent harness or person (assessor.name).
@@ -651,6 +692,16 @@ kinds:
         items: string
         description: Other declared authors of the assessment's verdicts.
       assessorKind: {type: string, description: agent or person.}
+      assessorId:
+        type: string
+        description: >-
+          Who made it, as calibration identifies an assessor: name, then /model,
+          @version and #config when recorded.
+      assessorQualified:
+        type: boolean
+        description: >-
+          The assessor met the rubric's calibration bars on its current version;
+          null when the rubric has no calibration.
       at: {type: string, description: When it was assessed.}
       verdict:
         type: string
@@ -691,6 +742,16 @@ kinds:
         type: list
         items: string
         description: The repository files its reasons cite (paths that exist).
+      unquoted:
+        type: list
+        items: string
+        description: Criteria whose verdict quotes no evidence.
+      unverifiedQuotes:
+        type: list
+        items: string
+        description: >-
+          Quotes not found where they say they are, one line each (criterion:
+          problem); empty when read without the checkout.
     relations:
       assessesRubric: {to: Rubric, many: false, unresolved: ignore}
       assessesScorecard: {to: Scorecard, many: false, unresolved: ignore}
@@ -706,11 +767,15 @@ kinds:
         record.subjectHash, 'rubricHash': has(record.rubricHash) ?
         record.rubricHash : null, 'rubricValid': !has(record.rubricValid) ||
         record.rubricValid, 'rubricCurrent': has(record.rubricCurrent) &&
-        record.rubricCurrent, 'assessorName': has(record.assessor) &&
+        record.rubricCurrent, 'dueCriteria': has(record.dueCriteria) ?
+        record.dueCriteria : [], 'assessorName': has(record.assessor) &&
         has(record.assessor.name) ? record.assessor.name : null, 'assessorKind':
         has(record.assessor) && has(record.assessor.kind) ? record.assessor.kind
-        : null, 'contributors': has(record.contributors) ? record.contributors :
-        [], 'at': has(record.at) ? string(record.at) : null, 'verdict':
+        : null, 'assessorId': has(record.assessorId) ? record.assessorId : null,
+        'assessorQualified': has(record.assessorQualified) ?
+        record.assessorQualified : null, 'contributors':
+        has(record.contributors) ? record.contributors : [], 'at':
+        has(record.at) ? string(record.at) : null, 'verdict':
         has(record.verdict) ? record.verdict : null, 'failing':
         has(record.failing) ? record.failing : [], 'unsure': has(record.unsure)
         ? record.unsure : [], 'reasons': has(record.verdicts) ?
@@ -721,7 +786,10 @@ kinds:
         has(record.path) ? record.path : null, 'unsuggested':
         has(record.unsuggested) ? record.unsuggested : [], 'uncited':
         has(record.uncited) ? record.uncited : [], 'hash': has(record.hash) ?
-        record.hash : null, 'cited': has(record.cited) ? record.cited : []}
+        record.hash : null, 'cited': has(record.cited) ? record.cited : [],
+        'unquoted': has(record.unquoted) ? record.unquoted : [],
+        'unverifiedQuotes': has(record.unverifiedQuotes) ?
+        record.unverifiedQuotes : []}
       relations:
         assessesRubric: "record.entity.startsWith('rubric:') ? [record.entity] : []"
         assessesScorecard: "record.entity.startsWith('scorecard:') ? [record.entity] : []"

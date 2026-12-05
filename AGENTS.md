@@ -222,7 +222,7 @@ docs put their current v1 design first and keep deferred material in a labelled 
 | Connectors & actions runtime | Control channel (stdio / long-poll) with scoped refresh and completion; action run lifecycle with preview tokens and postcondition verification; in-image and GitHub Actions executors | connector-control, action-runs |
 | Expressions | CEL conformance (Q10); fixture-based output validation against JSON Schemas | extensibility |
 | Config | Canonical manifest, `include`, `seikika validate`; the `@seikika/manifest` builder from the prototype in `experiments/typescript-builder` | typescript-builder, v1-spec §5 |
-| Frontend | Minimal UI pages and view endpoints; UI extension contract; shared Vue kit (`@seikika/ui`, Storybook 10); one non-React bundle through the same contract | minimal-ui, frontend |
+| Frontend | Minimal UI pages and view endpoints; UI extension contract; shared Vue kit (`@seikika/ui`, Storybook 11); one non-React bundle through the same contract | minimal-ui, frontend |
 | Verification | Differential tests (Rust vs SQL, OpenFGA vs SQL); property catalogue | verification |
 | DX Benchmarks | Pre-registered agent A/Bs on open-source forks against the strongest alternative; a shared harness; blinded adjudication; the catalog in `.seikika/benchmarks/` | dx-benchmarks, repo-value |
 | Backstage parity audit | D47: Phase 1 features vs Backstage 1.57 + plugins | technology-critique §4 |

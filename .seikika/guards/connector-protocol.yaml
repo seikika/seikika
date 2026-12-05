@@ -1,0 +1,66 @@
+# Guards for the connector protocol and action-run decisions. See reserved-kinds.yaml for the
+# format.
+records:
+  - id: connector-rules-without-io
+    name: connector-sandbox-data
+    decision: D01M92P2NP204DRQPD2PE2CYG6E
+    decisionDoc: docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md
+    statement: >-
+      The connector control rules live in seikika-connect-core without I/O, so
+      the server and the browser sandbox run the same code; the core builds
+      for wasm32 and both kits report the failures cards.json lists.
+    basis: measured
+    check: npm/site/scripts/connector-sandbox-data.mjs
+    scope: [crates/seikika-connect-core, crates/seikika-connect-wasm]
+  - id: connector-delivery-holds
+    name: a_lost_session_redelivers_its_work_and_gives_up_after_three_deliveries
+    decision: D01M92P2NP204DRQPD2PE2CYG6E
+    decisionDoc: docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md
+    statement: >-
+      Delivery is at least once and bounded, concurrency and rate limits hold
+      work back, and coalescing joins only queued work.
+    basis: measured
+    check: crates/seikika-connect-core/src/hub.rs
+    scope: [crates/seikika-connect-core/src/hub.rs]
+  - id: interrupted-runs-fail-effect-unknown
+    name: abandoned run was not recovered
+    decision: D01M938EYJJEDCA61SXAB3YS1F7
+    decisionDoc: docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md
+    statement: >-
+      A run that a restart or a dead owner cut off is failed with its effect
+      unknown and never replayed; there is no durable step engine in core.
+    basis: measured
+    check: scripts/action-durability-acceptance.py
+    scope: [crates/seikika-api/src/actions.rs, crates/seikika-api/src/actions]
+  - id: released-hosts-accept-sdk-messages
+    name: without_a_welcome_a_released_host_accepts_every_message
+    decision: D01M939Q54YMW25S35NCQ97VXP5
+    decisionDoc: docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md
+    statement: >-
+      Before the portal's welcome, an SDK writes only what the v0.5.0 schema
+      accepts, so a new connector still runs against a released host.
+    basis: measured
+    check: crates/seikika-connect/src/sdk.rs
+    scope: [crates/seikika-connect/src/sdk.rs, extensions/connectors]
+  - id: features-only-after-welcome
+    name: a_connector_from_a_later_release_registers_and_learns_what_it_may_use
+    decision: D01M939Q54YMW25S35NCQ97VXP5
+    decisionDoc: docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md
+    statement: >-
+      The portal lists its features in welcome and ignores what it does not
+      know; messages from v0.5.0 still validate against the current schema.
+    basis: measured
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+    scope: [crates/seikika-model/schema/connector-messages.schema.json]
+  - id: numbered-batches-apply-once
+    name: numbered_batches_apply_once_and_in_order
+    decision: D01M939Q54YMW25S35NCQ97VXP5
+    decisionDoc: docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md
+    statement: >-
+      A numbered HTTP batch applies once and in order: a duplicate is answered
+      without applying, a gap is refused with the number expected.
+    basis: measured
+    check: crates/seikika-connect-core/src/hub.rs
+    scope:
+      - crates/seikika-connect-core/src/hub.rs
+      - crates/seikika-api/src/routes.rs

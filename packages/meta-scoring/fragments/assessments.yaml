@@ -7,7 +7,8 @@ scorecards:
     kind: Assessment
     description: >-
       What every assessment must contain to be worth reading: a named
-      assessor, suggestions for findings and citations that resolve in the
+      assessor, suggestions for findings, quotes that hold, an assessor the
+      rubric's calibration qualifies, and citations that resolve in the
       repository (D80).
     rationale: >-
       Agents act on assessments and review cards read them, so a malformed one
@@ -53,6 +54,33 @@ scorecards:
         An unnamed assessment can't be weighed or challenged, and a reader
         comparing two assessments of one entity needs to know whether they came
         from the same assessor.
+    - name: quotes-hold
+      level: bronze
+      check: entity.unverifiedQuotes.size() == 0
+      evidence: entity.unverifiedQuotes
+      fix: >-
+        Correct each listed quote so it copies the text from the file and line
+        it names, or drop the quote and say what the verdict rests on; if the
+        file changed since, reassess the criterion.
+      rationale: >-
+        A quote is the one part of a verdict a reader can check mechanically;
+        one that isn't where it says misstates the evidence, which is worse than
+        citing none (D01M92BWVDKYNJ0Z8V319RV4E96).
+    - name: qualified-assessor
+      level: silver
+      check: "!has(entity.assessorQualified) || entity.assessorQualified != false"
+      evidence: >-
+        [entity.assessorId + ' has not met the calibration bars of ' +
+        entity.rubric]
+      fix: >-
+        Run `seikika assess calibrate --rubric <rubric> --brief`, answer the
+        cases as the assessor that made this assessment, commit the run, and
+        reassess with an assessor that qualifies if this one doesn't.
+      rationale: >-
+        A rubric with calibration cases says how far to trust an assessor on it;
+        a verdict from one that misses the known fails is a guess with a
+        citation (D01M92BWVM0DGQ2WAM3F7CZGK53). Rubrics without calibration
+        trust every assessor equally, so this passes.
     - name: cites-for-findings
       level: silver
       check: >-
@@ -64,7 +92,8 @@ scorecards:
         what each listed fail or unsure reason rests on, in a form a reader can
         open: a repository path (`crates/x/src/lib.rs:40`), a file name only one
         file has, a decision or question id that exists (D71, Q10), or a full
-        URL. A section sign or a bare number alone isn't checkable.
+        URL, or quote it under the verdict (`quotes`). A section sign or a bare
+        number alone isn't checkable.
       rationale: >-
         A finding that cites nothing a reader can open can be neither verified
         nor disputed; on the first run, 6 of 9 assessments fell below silver
@@ -76,7 +105,7 @@ scorecards:
       fix: >-
         Cite a source in every listed reason, passes included, in the same forms
         as cites-for-findings (a path, a unique file name, an existing decision
-        or question id, a URL), so a reviewer can check the verdict.
+        or question id, a URL, or a quote), so a reviewer can check the verdict.
       rationale: >-
         A pass is a claim too; without a citation a reviewer can't tell a
         checked pass from a guess, and a wrong pass hides a problem the

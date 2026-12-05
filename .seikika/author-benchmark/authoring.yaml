@@ -103,6 +103,7 @@ rubrics:
       native observation and counterexample, or record unsure.
     criteria:
     - name: claim-task-alignment
+      revision: 1
       question: Does the task exercise the behavior and population named by the claim?
       guidance: >-
         Trace the proposed intervention through the artifact to the observed
@@ -125,6 +126,7 @@ rubrics:
           The report can stay unchanged while orders break, so the observation
           cannot move with the outcome.
     - name: grader-validity
+      revision: 1
       question: >-
         Would the grader catch a task-relevant defect and reject a plausible
         shortcut?
@@ -146,6 +148,7 @@ rubrics:
           drops an item.
         reason: A task-relevant defect passes the grader.
     - name: fairness-and-replay
+      revision: 1
       question: >-
         Could an independent reviewer reproduce the decision without advantaging
         either arm?

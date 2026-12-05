@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-tokei
+rubric: crate-design
+subjectHash: 73ec01654358
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor: {kind: agent, name: claude-code}
+at: 2026-12-05
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      The crate docs in crates/seikika-connector-tokei/src/main.rs and its
+      README describe one stdio connector that counts lines per language with
+      the tokei library and emits language and code-unit records, the
+      connector-binary role docs/v1-spec.md §4 gives seikika-connector-*.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      It is a binary target with no public items and no dependent crates (the
+      brief lists none); portals reach it only through the connector protocol
+      via seikika_connect::sdk::Source and run_stdio.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      tokei, globset and ignore are private to src/main.rs; the records
+      documented in the crate docs carry only Seikika-shaped JSON (counts,
+      ids, unit paths), so another counter could replace tokei without
+      changing the languages package or any crate.
+  - criterion: tests-match-risk
+    verdict: pass
+    reason: >-
+      The risky paths are configuration parsing, exclusion, unit attribution,
+      embedded-language counts and the refresh/resync protocol. src/tests.rs
+      covers invalid configuration (rejects_invalid_configuration), excludes
+      and embedded blocks (counts_each_language_and_skips_excluded_paths),
+      unit breakdown (breaks_counts_down_by_unit), type filters and unknown
+      ids; .github/workflows/ci.yml runs `seikika connector test --name tokei`
+      for the protocol, and packages/languages/tests checks the mapped kinds.
+summary: >-
+  A single-purpose connector binary that keeps tokei behind the connector
+  protocol, with direct tests for its configuration and counting paths and
+  conformance tests for its protocol.

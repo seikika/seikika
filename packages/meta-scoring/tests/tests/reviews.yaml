@@ -31,3 +31,23 @@ assert:
       == 'stale' && score('review-rubric',
       'rubric:meta-package-test/stale-rubric-version').rules['assessed'] ==
       'fail'
+  - name: >-
+      A finding on the current question that quotes its evidence reaches
+      silver
+    expect: >-
+      score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#levels-are-a-ladder').level
+      == 'silver'
+  - name: >-
+      A finding whose criterion the rubric revised must be answered again and
+      quoted
+    expect: >-
+      score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#actionable').rules['current-question']
+      == 'fail' && score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#actionable').rules['shows-evidence']
+      == 'fail'
+  - name: A finding links the assessment that raised it
+    expect: >-
+      entity('assessment:scorecard-quality/scorecard:meta-package-test/open-finding').finding.open
+      .size() == 2

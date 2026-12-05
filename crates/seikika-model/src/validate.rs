@@ -22,6 +22,9 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     };
     let (manifest, mut errors) = validate_source(&src);
     if let Some(m) = &manifest {
+        let mut warnings = deprecated_reads(m, &src.manifest_file);
+        src.relocate(&mut warnings);
+        report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
         src.relocate(&mut file_errors);
         errors.extend(file_errors);
@@ -31,6 +34,67 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     errors.extend(fixture_errors);
     report.errors = errors;
     Ok(report)
+}
+
+/// Rules and computed fields that read a reserved kind's deprecated field
+/// (`reserved.deprecated`, D01M91JBYV2Z4TGTJ6YQ1XVXJ61): they still work, and break when a major
+/// release removes the field. `file` labels the diagnostics.
+pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for (ki, k) in m.kinds.iter().enumerate().filter(|(_, k)| k.reserved) {
+        let gone: Vec<(&String, &String)> = k
+            .fields
+            .iter()
+            .filter_map(|(f, d)| d.deprecated.as_ref().map(|why| (f, why)))
+            .collect();
+        let mut check = |cel: &str, path: String| {
+            for (f, why) in &gone {
+                let read = format!("entity.{f}");
+                let reads = cel.match_indices(&read).any(|(i, _)| {
+                    let before = cel[..i].chars().next_back();
+                    let after = cel[i + read.len()..].chars().next();
+                    !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+                        && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                });
+                if reads {
+                    out.push(Diagnostic {
+                        code: "reserved.deprecated",
+                        file: file.to_owned(),
+                        path: path.clone(),
+                        message: format!(
+                            "reads {}.{f}, which is deprecated: {why}. A major release removes it",
+                            k.name
+                        ),
+                    });
+                }
+            }
+        };
+        if gone.is_empty() {
+            continue;
+        }
+        for (si, sc) in m.scorecards.iter().enumerate() {
+            if sc.kind != k.name {
+                continue;
+            }
+            for (ri, r) in sc.rules.iter().enumerate() {
+                let exprs = [
+                    Some(&r.check),
+                    r.evidence.as_ref(),
+                    r.measure.as_ref(),
+                    r.value.as_ref(),
+                ];
+                for cel in exprs.into_iter().flatten() {
+                    check(cel, format!("/scorecards/{si}/rules/{ri}"));
+                }
+            }
+        }
+        for (f, d) in &k.fields {
+            if let Some(cel) = &d.computed {
+                check(cel, format!("/kinds/{ki}/fields/{f}"));
+            }
+        }
+    }
+    out
 }
 
 /// [`validate_manifest`] on a loaded source, with each diagnostic pointing at the file (and the
@@ -655,6 +719,48 @@ impl Checker {
                         "rubric.duplicate",
                         format!("/rubrics/{ri}/criteria/{ci}/name"),
                         format!("rubric {}: criterion {} is repeated", r.name, c.name),
+                    );
+                }
+            }
+            self.rubric_revisions(ri, r);
+        }
+    }
+
+    /// A rubric versions its criteria one by one only when every criterion has a revision, and
+    /// each earlier name answers one criterion (D01M92BWVFY8EDK7BBMXPY80K1G).
+    fn rubric_revisions(&mut self, ri: usize, r: &crate::manifest::Rubric) {
+        let with = r.criteria.iter().filter(|c| c.revision.is_some()).count();
+        if with != 0 && with != r.criteria.len() {
+            self.push(
+                "rubric.revision",
+                format!("/rubrics/{ri}/criteria"),
+                format!(
+                    "rubric {}: {with} of {} criteria have a revision; give every criterion one, \
+                     or none",
+                    r.name,
+                    r.criteria.len()
+                ),
+            );
+        }
+        let names: BTreeSet<&str> = r.criteria.iter().map(|c| c.name.as_str()).collect();
+        let mut replaced = BTreeSet::new();
+        for (ci, c) in r.criteria.iter().enumerate() {
+            for old in &c.replaces {
+                let problem = if names.contains(old.as_str()) {
+                    Some(format!("{old} is still a criterion"))
+                } else if !replaced.insert(old.as_str()) {
+                    Some(format!("{old} is replaced by more than one criterion"))
+                } else {
+                    None
+                };
+                if let Some(problem) = problem {
+                    self.push(
+                        "rubric.replaces",
+                        format!("/rubrics/{ri}/criteria/{ci}/replaces"),
+                        format!(
+                            "rubric {}: criterion {} replaces {old}, but {problem}",
+                            r.name, c.name
+                        ),
                     );
                 }
             }

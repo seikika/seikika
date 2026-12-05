@@ -67,3 +67,49 @@ fn only_the_core_marks_a_kind_reserved() {
     let codes: Vec<_> = report.errors.iter().map(|d| d.code).collect();
     assert_eq!(codes, ["reserved.unknown"], "{report:#?}");
 }
+
+#[test]
+fn reading_a_deprecated_reserved_field_warns_without_failing() {
+    let dir = portal(
+        "deprecated",
+        "scorecards:\n  - name: rubric-hygiene\n    kind: Rubric\n    owner: group:a\n    levels: [ok]\n    rules:\n      - {name: hashed, level: ok, check: \"entity.hash != ''\", evidence: \"[entity.name, entity.subject]\"}\n",
+    );
+    let src = seikika_model::load::load(&dir).unwrap();
+    let (m, errors) = seikika_model::validate_source(&src);
+    assert!(errors.is_empty(), "{errors:#?}");
+    let mut m = m.unwrap();
+    assert!(seikika_model::validate::deprecated_reads(&m, "seikika.yaml").is_empty());
+    let rubric = m
+        .kinds
+        .iter_mut()
+        .find(|k| k.reserved && k.name == "Rubric")
+        .unwrap();
+    rubric.fields.get_mut("hash").unwrap().deprecated = Some("use version".into());
+    rubric.fields.get_mut("name").unwrap().deprecated = Some("use title".into());
+    let warnings = seikika_model::validate::deprecated_reads(&m, "seikika.yaml");
+    let found: Vec<_> = warnings
+        .iter()
+        .map(|w| {
+            (
+                w.code,
+                w.path.as_str(),
+                w.message.split(',').next().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (
+                "reserved.deprecated",
+                "/scorecards/0/rules/0",
+                "reads Rubric.hash"
+            ),
+            (
+                "reserved.deprecated",
+                "/scorecards/0/rules/0",
+                "reads Rubric.name"
+            ),
+        ]
+    );
+}

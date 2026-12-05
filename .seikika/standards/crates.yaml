@@ -537,6 +537,7 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#4-architecture-and-crates
     criteria:
     - name: one-responsibility
+      revision: 1
       question: >-
         Does the crate do one thing, stated in its crate docs, that matches its
         role in docs/v1-spec.md §4?
@@ -555,6 +556,7 @@ rubrics:
           offline lifecycle planning.
         reason: A second, unrelated job that its crate docs do not state.
     - name: small-contract
+      revision: 1
       question: >-
         Do other crates use it through a small, documented public API rather
         than its internals?
@@ -573,6 +575,7 @@ rubrics:
           and report internals.
         reason: It depends on internals outside the documented interface.
     - name: replaceable-defaults
+      revision: 1
       question: >-
         If it wraps a default (cel-rust, OpenFGA, Postgres, React), could that
         default be swapped behind a Seikika-owned contract (charter goal 3)?
@@ -592,6 +595,7 @@ rubrics:
           store type directly.
         reason: Replacing the default would change the callers.
     - name: tests-match-risk
+      revision: 1
       question: >-
         Are its riskiest paths (parsing, authorization, persistence, protocol
         handling) tested, not only the easy ones?

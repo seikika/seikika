@@ -36,12 +36,10 @@ const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCata
 const catalogHome = computed(() => side.value === "meta" ? "catalog?role=meta" : "catalog");
 
 const q = ref("");
-// A new address or new data draws the page afresh, as a new page: the name filter from the address,
-// the first page of rows, every group folded and nothing focused.
-const generation = ref(0);
-watch(() => [props.route, props.data, props.catalogIds], () => {
-  q.value = props.route.query?.q || "";
-  generation.value++;
+const collectionKey = computed(() => JSON.stringify([selected.value, props.route.query?.scope, props.route.query?.group]));
+// Keep the collection mounted while its snapshot and matching rows are refreshed.
+watch([collectionKey, () => props.route.query?.q], ([, query]) => {
+  q.value = query ?? "";
 }, { immediate: true });
 
 function search(value: string) {
@@ -78,9 +76,9 @@ const kind = computed(() => {
 </script>
 
 <template>
-  <section v-if="!kindTotal" :key="'e' + generation"><div class="empty">Catalog is empty in this report.</div></section>
-  <CatalogKinds v-else-if="!selected" :key="'k' + generation" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
-  <div v-else :key="'s' + generation">
+  <section v-if="!kindTotal"><div class="empty">Catalog is empty in this report.</div></section>
+  <CatalogKinds v-else-if="!selected" :key="side ?? 'all'" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
+  <div v-else :key="collectionKey">
     <section class="kchips-wrap">
       <div class="head"><h2>{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</h2><span class="sub">{{ fmt(side ? sideEntities : summary.entityCount) + " entities in " + sideKinds + " kinds · " }}<a :href="hrefTo(catalogHome)">all kinds, with descriptions</a></span></div>
       <div v-for="g in groups" :key="g.name" class="kchips">

@@ -1,0 +1,13 @@
+description: A ratchet skill, with the help of the command it runs.
+facts:
+  description: >-
+    Shows what a change did to a repository's scores. Use before pushing, to
+    see regressions against the main branch.
+  steps:
+    - Run `seikika report .seikika --since origin/main`.
+    - Fix every regression it lists, then run it again.
+  help: >-
+    seikika report [PORTAL]: --baseline FILE compares against a committed
+    results file; --against REF compares against another git ref; --update
+    records improvements; --skip CONNECTORS. There is no --since option.
+expected: {steps-reach-outcome: fail}

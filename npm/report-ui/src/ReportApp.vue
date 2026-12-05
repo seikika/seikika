@@ -369,13 +369,17 @@ function onScroll() {
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(rememberScroll, 200);
 }
-function syncHash() {
-  exploring.value = false;
-  clearTimeout(scrollTimer);
-  hideTip();
+function syncHash(navigating = true) {
+  if (navigating) {
+    exploring.value = false;
+    clearTimeout(scrollTimer);
+    hideTip();
+  }
   const current = currentRoute();
   const canonical = canonicalDetailHash(data.value, current);
   if (canonical !== current) replaceRoute(canonical);
+  // An in-place search may have already replaced the URL without navigating.
+  if (!navigating && lastHash !== undefined && lastHash === hash.value) lastHash = canonical;
   hash.value = canonical;
 }
 function go(path: string) {
@@ -484,7 +488,7 @@ function escapeTip(event: KeyboardEvent) {
   if (event.key === "Escape") hideTip();
 }
 
-watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(); }, { flush: "sync" });
+watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(false); }, { flush: "sync" });
 watch(route, () => {
   if (actionsMode.value || extra.value) void ready();
 }, { flush: "post" });
@@ -495,7 +499,7 @@ watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], (
 onMounted(() => {
   if (props.initialRoute !== undefined) replaceRoute(props.initialRoute);
   syncHash();
-  stopRoutes = onRouteChange(syncHash);
+  stopRoutes = onRouteChange(() => syncHash());
   window.addEventListener("click", rememberScroll, true);
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
@@ -579,7 +583,7 @@ onUnmounted(() => {
           <a v-for="origin in origins" :key="origin.key" :href="origin.href">{{ origin.path }}</a>
         </p>
         <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
-        <slot name="tools" :route="route" />
+        <slot name="tools" :route="route" :data="data" />
         <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || reportSources.length <= 3">
           <summary>Report sources ({{ reportSources.length }})</summary>
           <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">

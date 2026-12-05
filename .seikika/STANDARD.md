@@ -457,6 +457,38 @@ Scorecard `maintainer-example` over `Example` entities, owned by group:maintaine
 | `cites-the-design` | gold | measured | `entity.citesDesign` | An example that does not point at its design drifts from it unnoticed, and a reader cannot tell which of the two to believe. | Link the write-up at the design doc (`docs/design/<topic>.md`) or the decision (`docs/decisions/<id>.md`) it demonstrates, so the example is not a second source of truth. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Examples are published with the repository and copied verbatim, so a credential in one is exposed to every reader and can end up reused in their own setup. | Remove the credential in the evidence. An example is copied and read by agents. |
 
+## Decision guards
+
+Each guard names the decision it protects, what it forbids, and a check that exists and runs: a test CI runs, or a criterion the PR assessment policy asks.
+
+**Why:** A guard that names a missing file, a test no workflow runs or a criterion no route asks catches nothing, and the decision it claims to protect can regress unnoticed. Decisions were checked only for form until guards existed (docs/clean-room-assessments.md §3.7).
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-guard` over `DecisionGuard` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
+| `catches-something` | guarding | measured | `entity.caughtBy != ''` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or `basis: unguarded` with a `reason`. |
+| `resolves` | guarding | measured | `entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0` | Checks get renamed and routes get edited; a guard that names what is no longer there looks like protection and is none. | Point the guard at the decision file, a check CI runs and a route criterion that exist; rename or remove the guard with the check. |
+
+## Decisions with guards
+
+Each decision record has at least one guard in .seikika/guards/, or a guard saying why it can't have one.
+
+**Why:** A decision that nothing checks regresses silently when code drifts from it; reviewers remember the recent ones and forget the rest. New decisions must arrive guarded; older ones are covered as they are touched.
+
+See [Assessment trust](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md).
+
+Scorecard `maintainer-decision-coverage` over `Doc` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('/D[0-9A-Z]+\\.md$')`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `has-a-guard` | guarded | measured | `entity.guard.guards.size() > 0` | Guards are how a decision is kept, not just recorded; a decision with none is a promise no check holds anyone to. | Add a guard to .seikika/guards/: a test CI runs (measured), a PR assessment criterion (judged), or `basis: unguarded` with the reason. |
+
 ## Module coupling
 
 Keep modules acyclic, reusable, and reachable through declared public interfaces.
@@ -721,6 +753,21 @@ Scorecard `maintainer-skill` over `Skill` entities, owned by group:maintainers. 
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | A skill is published with its plugin and pasted into model prompts, so a credential in it reaches every install and every transcript. It sits at bronze so such a skill cannot pass the ratchet. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Refer to a secret by name instead of pasting it into the skill. |
 | `one-level-deep` | gold | measured | `entity.linkDepth <= 1 && entity.supportFiles <= 3` | Agents read deeply nested references only in part, so detail two hops away is easily missed. SkillsBench found focused skills with at most three modules beat larger bundles. [Anthropic skill best practices](https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/best-practices) | Keep references one hop from SKILL.md and the skill to at most three supporting files. Focused skills outperform large bundles. |
 
+## Skill review
+
+An agent's cited review of each skill against skill-quality, by an assessor its calibration cases qualified.
+
+**Why:** maintainer-skill checks what a skill's files say; it cannot tell whether the description routes to the right tasks, the steps reach their outcome or the evals would catch an agent that ignored the skill. A review reads the skill as an agent would, and the calibration cases show which reviewers can be trusted to (D01M92BWVM0DGQ2WAM3F7CZGK53).
+
+See [Assessment trust, rubrics for skills](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#63-a-rubric-for-skills-none-for-rules).
+
+Scorecard `review-skill` over `Skill` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | A review of an earlier version judged files an agent no longer loads. | Brief the skill (`seikika assess brief skill:DIR --portal .seikika --rubric skill-quality`), read it as an agent would, and write the review with a quote for each verdict. |
+| `no-gaps` | silver | judged | `entity.reviewGaps.size() == 0` | Each gap is a task an agent will misroute, a step it cannot complete, a shortcut it may take or an eval that cannot tell. | Fix the skill where the review fails or is unsure, then re-assess it; never edit a verdict to pass. |
+
 ## First-party standards packages
 
 Every first-party standards package has a published operator guide.
@@ -783,7 +830,7 @@ Scorecard `review-testing` over `TestingContract` entities, owned by group:maint
 
 ## Assessments are well-formed
 
-What every assessment must contain to be worth reading: a named assessor, suggestions for findings and citations that resolve in the repository (D80).
+What every assessment must contain to be worth reading: a named assessor, suggestions for findings, quotes that hold, an assessor the rubric's calibration qualifies, and citations that resolve in the repository (D80).
 
 **Why:** Agents act on assessments and review cards read them, so a malformed one misleads twice: a finding without a suggestion can't be acted on, and a reason without a citation can't be checked. Bronze is the ratcheted floor every new assessment must meet; silver and gold ask for citations, first on findings, then on every verdict.
 
@@ -795,8 +842,10 @@ Scorecard `meta-assessment` over `Assessment` entities, owned by group:maintaine
 |---|---|---|---|---|---|
 | `suggests-fixes` | bronze | measured | `entity.unsuggested.size() == 0` | A fail or unsure verdict with no suggested change leaves the reader to rediscover the fix, so the finding tends to go unacted. | Add a `suggestion:` to each listed fail or unsure verdict: the change that would make it pass. |
 | `assessor-named` | bronze | measured | `has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]\|\\p{L}\|\\p{N}') && !entity.assessorName.matches('(?i)^\\s*(tbd\|unknown\|anonymous\|n/a\|placeholder)\\s*$')` | An unnamed assessment can't be weighed or challenged, and a reader comparing two assessments of one entity needs to know whether they came from the same assessor. | Set `assessor.name` to the agent harness or person who made the assessment. |
-| `cites-for-findings` | silver | measured | `entity.uncited.filter(c, c in entity.failing \|\| c in entity.unsure).size() == 0` | A finding that cites nothing a reader can open can be neither verified nor disputed; on the first run, 6 of 9 assessments fell below silver because their reasons named a behaviour without a path or a number. | In the assessment file under the portal's `assessments/` directory, cite what each listed fail or unsure reason rests on, in a form a reader can open: a repository path (`crates/x/src/lib.rs:40`), a file name only one file has, a decision or question id that exists (D71, Q10), or a full URL. A section sign or a bare number alone isn't checkable. |
-| `cites-everything` | gold | measured | `entity.uncited.size() == 0` | A pass is a claim too; without a citation a reviewer can't tell a checked pass from a guess, and a wrong pass hides a problem the assessment was meant to find. | Cite a source in every listed reason, passes included, in the same forms as cites-for-findings (a path, a unique file name, an existing decision or question id, a URL), so a reviewer can check the verdict. |
+| `quotes-hold` | bronze | measured | `entity.unverifiedQuotes.size() == 0` | A quote is the one part of a verdict a reader can check mechanically; one that isn't where it says misstates the evidence, which is worse than citing none (D01M92BWVDKYNJ0Z8V319RV4E96). | Correct each listed quote so it copies the text from the file and line it names, or drop the quote and say what the verdict rests on; if the file changed since, reassess the criterion. |
+| `qualified-assessor` | silver | measured | `!has(entity.assessorQualified) \|\| entity.assessorQualified != false` | A rubric with calibration cases says how far to trust an assessor on it; a verdict from one that misses the known fails is a guess with a citation (D01M92BWVM0DGQ2WAM3F7CZGK53). Rubrics without calibration trust every assessor equally, so this passes. | Run `seikika assess calibrate --rubric <rubric> --brief`, answer the cases as the assessor that made this assessment, commit the run, and reassess with an assessor that qualifies if this one doesn't. |
+| `cites-for-findings` | silver | measured | `entity.uncited.filter(c, c in entity.failing \|\| c in entity.unsure).size() == 0` | A finding that cites nothing a reader can open can be neither verified nor disputed; on the first run, 6 of 9 assessments fell below silver because their reasons named a behaviour without a path or a number. | In the assessment file under the portal's `assessments/` directory, cite what each listed fail or unsure reason rests on, in a form a reader can open: a repository path (`crates/x/src/lib.rs:40`), a file name only one file has, a decision or question id that exists (D71, Q10), or a full URL, or quote it under the verdict (`quotes`). A section sign or a bare number alone isn't checkable. |
+| `cites-everything` | gold | measured | `entity.uncited.size() == 0` | A pass is a claim too; without a citation a reviewer can't tell a checked pass from a guess, and a wrong pass hides a problem the assessment was meant to find. | Cite a source in every listed reason, passes included, in the same forms as cites-for-findings (a path, a unique file name, an existing decision or question id, a URL, or a quote), so a reviewer can check the verdict. |
 
 ## Rules are well-formed
 
@@ -955,6 +1004,21 @@ Scorecard `meta-rubric` over `Rubric` entities, owned by group:maintainers. `sei
 | `within-budget` | silver | measured | `entity.refreshVerdicts <= 400` | Rubrics are the only standards that spend tokens, and a rubric over hundreds of subjects spends them again whenever its own text changes. Measured on this repository, the rubric that reviewed assessments cost 1,540 verdicts per refresh, more than any rubric it reviewed. The budget is chosen and is the package's `verdictBudget` parameter (meta-standards B7, D01M8XJEK8YFTC5R51AKQA6P33X). [Default meta-standards](https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md), [Decision: a rubric for rubrics, not for assessments](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md) | Judge fewer, coarser subjects: point the rubric's `kind:` at the parent that covers them (a kind rather than its fields, a rubric rather than its assessments), narrow the review card's `appliesTo`, or raise the package's `verdictBudget` with a reason. |
 | `judgement-only` | silver | measured | `entity.meta.deterministicCandidates.size() == 0` | An agent's verdict costs tokens every time the subject changes and can disagree with the next agent's; a rule costs nothing and always agrees. Candidates are found deterministically and judged by people, as GitHub Agentic Workflows' audit flags agentic steps a script could replace and SlopSift's rules propose what a model then grades. The signal is a phrase in the question, so a question that also asks about meaning, intent or adequacy is only a hint (meta-standards B8, D01M8Y571ZWW2ETYM027VJ8N5AX). [Standards graphs](https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md) | For each listed criterion in the rubric's `criteria:`, write the check as a rule on a scorecard for the same kind (adding the fact to the connector if the kind lacks it) and delete the criterion, or reword its question to ask only the judgement the check leaves open. If the signal is wrong, waive the rule for this rubric with a decision. |
 | `discriminates` | gold | measured | `entity.oneSided.size() == 0` | Representative fixtures show where a criterion draws its line, and assessment briefs show them to assessors. Counting real assessments instead made the rule regress when a team fixed its last failing subject, so a standard had to keep a known gap open to stay green (D01M8T3DM5SCP2P655X354E65MY). [Decision: a rubric shows each boundary with fixtures](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md), [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md#2-the-numbers) | Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that side. |
+
+## Findings can be acted on
+
+Each open finding asks the current rubric's question and shows the evidence it rests on, so its owner can act on it or waive it.
+
+**Why:** A finding is work for its subject's owner. One whose criterion the rubric has since revised may no longer apply, and one that quotes nothing sends the owner to rediscover what the assessor read. Findings close only by a fresh pass (`seikika assess findings --changed-since`); a finding the owner accepts is waived on this scorecard with a decision and an expiry, like any other failure.
+
+See [Assessment trust, findings](https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#5-findings-have-ids-owners-and-an-exit).
+
+Scorecard `meta-finding` over `Finding` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-question` | bronze | measured | `!entity.due` | A verdict on an earlier revision answered a different question; acting on it may fix what the rubric no longer asks. | Re-assess the subject (`seikika assess brief`) and answer the listed criterion under its current revision. |
+| `shows-evidence` | silver | measured | `entity.quotes > 0` | A quote is the part of a finding its owner can check in seconds; one without makes every owner repeat the assessor's reading (D01M92BWVDKYNJ0Z8V319RV4E96). | Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject. |
 
 ## The standards graph is sound
 
@@ -1214,6 +1278,8 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `portal`: `".seikika"`
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `track`: `"standards"`
+- `../packages/languages`
+  - `units`: `[{"globs":["crates/*"],"group":"crate"},{"globs":["npm/*","sites/*","scripts/github-emulate","scripts/playwright-ci","scripts/release","extensions/connectors/node","examples/catalog-ui-extensions","examples/cloudflare-containers"],"group":"npm-package"},{"globs":["packages/*"],"group":"standard-package"},{"globs":["plugins/*"],"group":"plugin"},{"globs":["."],"group":"repository"}]`
 - `../packages/github-actions`
   - `githubOrg`: `"seikika"`
   - `githubRepo`: `"seikika"`

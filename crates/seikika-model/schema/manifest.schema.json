@@ -156,6 +156,22 @@
             "type": "boolean",
             "description": "Treat assessments without a rubric hash as stale."
           },
+          "requireQuotes": {
+            "type": "boolean",
+            "description": "Every verdict must quote the text it rests on (`quotes`), and `seikika assess check` finds each quote in the file it cites (D01M92BWVDKYNJ0Z8V319RV4E96)."
+          },
+          "calibration": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Held-out cases an assessor answers before its verdicts on this rubric count as qualified, and the bars it must meet (`seikika assess calibrate`, D01M92BWVM0DGQ2WAM3F7CZGK53).",
+            "required": ["cases"],
+            "properties": {
+              "cases": {"type": "string", "description": "Directory of calibration cases, relative to the portal."},
+              "minAgreement": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest chance-corrected agreement (Gwet's AC1) with the expected verdicts. Default 0.6."},
+              "minFailRecall": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest share of expected fails the assessor also fails. Default 0.7."},
+              "minStability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Lowest agreement of an assessor with itself across repeated runs, when it has more than one. Default 0.85."}
+            }
+          },
           "scopeField": {
             "type": "string",
             "pattern": "^[a-z][A-Za-z0-9]*([.][a-z][A-Za-z0-9]*)?$",
@@ -196,6 +212,17 @@
                 },
                 "guidance": {
                   "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The criterion's meaning, counted. Set it on every criterion of a rubric or on none. Verdicts record the revision they answered, so rewording keeps them and only a new revision makes the criterion due (D01M92BWVFY8EDK7BBMXPY80K1G). `seikika assess impact` lists rewordings for review."
+                },
+                "replaces": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {"$ref": "#/$defs/name"},
+                  "description": "Earlier names of this criterion, newest first. Verdicts recorded under them answer this one; a criterion that means something new gets a new name and no `replaces`."
                 },
                 "examples": {
                   "type": "array",
@@ -828,6 +855,11 @@
         "description": {
           "type": "string",
           "description": "What this means, for people and agents reading entities (shown by get and in the UI)."
+        },
+        "deprecated": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the field is going and what replaces it. Seikika marks a reserved kind's field deprecated for at least one minor release before removing it; `seikika validate` warns about every rule and computed field that still reads it (reserved.deprecated, D01M91JBYV2Z4TGTJ6YQ1XVXJ61)."
         }
       },
       "allOf": [

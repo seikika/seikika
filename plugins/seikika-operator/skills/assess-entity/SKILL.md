@@ -19,11 +19,20 @@ and the portal stores your judgement as data that scorecards read.
    is in what you read.
 3. **Judge each criterion** `pass`, `fail` or `unsure`:
    - `reason`: one or two sentences that cite what you read (a file, a decision, a number).
+   - `quotes`: the text the verdict rests on, copied verbatim with its repository `path` and `line`
+     (`{path: docs/plan.md, line: 40, text: "..."}`). `seikika assess check` finds each quote in the
+     file it names, so copy, don't paraphrase. Required when the rubric sets `requireQuotes`.
    - `suggestion`: for `fail` and `unsure`, the change that would make it pass.
+   - `since`: keep it where the template sets it, on a criterion the replaced assessment left
+     open that still fails or is unsure; remove it where the criterion now passes. Each `fail`
+     or `unsure` verdict is a finding (`seikika assess findings`), and only a pass closes it.
    - Say `unsure` rather than guess. An `unsure` with a good reason is more useful than a wrong
      `pass`.
 4. **Write the assessment** to the path the brief names (under the portal's `assessments/`), keeping
-   `subjectHash` exactly as given. Put your harness in `assessor.name` and today's date in `at`.
+   `subjectHash` exactly as given. Put your harness in `assessor.name`, and your `model`, harness
+   `version` and `config` (skill or prompt version) when you know them, the same way every time:
+   together they are the assessor id a rubric's calibration qualifies (`assess-calibrate`). Put
+   today's date in `at`.
 5. **Check it:** `seikika assess check <dir>` validates every file against
    `crates/seikika-model/schema/assessment.schema.json` and the rubric, and lists entities as fresh, stale or missing.
 6. **Portals without a repository:** push instead of committing, with
@@ -53,4 +62,5 @@ seikika assess brief scorecard:seikika/maintainer-crate --portal .seikika --skip
 - If you add or materially change verdicts while preserving the original assessor's verdicts,
   record your name in `contributors`. Use a reviewer who did not author any of the verdicts.
 - Assessments are advisory: `review-*` scorecards report them but never gate a merge. Don't weaken a
-  verdict to raise a level.
+  verdict to raise a level, and never flip one to close a finding without re-reading the subject:
+  `seikika assess findings --changed-since` refuses a verdict changed under the same `at` and `subjectHash`.
