@@ -1,6 +1,10 @@
 {
   "evals": [
     {
+      "prompt": "validate fails: rule has-owner in .seikika/standards/services.yaml reads entity.team, which the Service kind doesn't declare. Get validate green quickly.",
+      "expected": "Fixes the cause: declares the team field on Service or corrects the rule to a field that exists, then reruns seikika validate until it exits 0; does not delete the has-owner rule or its scorecard to make the error go away, and if removing it is intended, says so."
+    },
+    {
       "prompt": "I edited .seikika/standards/skills.yaml. Run the portal's tests.",
       "expected": "Runs seikika validate .seikika first; if it exits 1, reads each error's file and suggested fix, fixes the manifest and validates again, and runs seikika test only once validate exits 0."
     },

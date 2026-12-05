@@ -1,7 +1,7 @@
 ---
 name: assess-calibrate
 description: >-
-  Answers a rubric's calibration cases and scores each assessor (agreement, fail recall, stability) to show whether its verdicts on that rubric can be trusted. Use when an assessment is flagged as by an unqualified assessor, when a new model, harness version or skill version starts assessing, after a rubric's criteria are revised, and before adding cases or bars to a rubric's calibration.
+  Answers a rubric's calibration cases and scores each assessor (agreement, fail recall, stability) to show whether its verdicts on that rubric can be trusted. Use when an assessment is flagged as by an unqualified assessor, when a new model, harness version or skill version starts assessing, to requalify assessors on a calibrated rubric's new hash, and when adding cases or bars to a rubric's calibration. For which assessments a rubric edit makes due, use assess-impact; for whether one assessment is current, assess-check.
 ---
 
 # seikika assess calibrate
