@@ -55,7 +55,7 @@ jobs:
         with: {sha: "${{ needs.gate.outputs.sha }}"}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
         if: inputs.resume_run == ''
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: inputs.resume_run != ''
         with: {node-version: 24, package-manager-cache: false}
       - name: Restore the original verified embedded assets
@@ -167,7 +167,7 @@ jobs:
         with: {persist-credentials: false, fetch-depth: 0}
       - uses: ./.github/actions/crate-release-source # zizmor: ignore[self-repository] actionlint rejects $/
         with: {sha: "${{ needs.gate.outputs.sha }}"}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24, package-manager-cache: false}
       - name: Match the published crate checksums before tagging
         env: {RELEASE_ARCHIVES: "${{ needs.package.outputs.archives }}"}
