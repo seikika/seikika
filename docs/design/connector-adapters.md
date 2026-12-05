@@ -1,6 +1,9 @@
 # Connector Adapters and Portal Connectors: Airbyte, Singer and First-Party Sources
 
-*Status: proposal, 2026-12-05. Nothing here is decided or built. This doc plans two adapters that
+*Status: partly decided and partly built, 2026-12-05. D01M944WKK8VSJEPRFPPDH137R7 takes §9
+decisions 1, 3 and 6, and the Argo CD part of 4. The Singer adapter (phase P1, without its L5 run
+on a published tap) and the Argo CD connector (the Argo CD part of P3) are built; §8.1 lists where
+they differ from this plan. The rest is a proposal. This doc plans two adapters that
 run unmodified Singer taps and Airbyte sources as Seikika connectors, a first set of first-party
 connectors chosen from what four developer portals cover, the tests that would show the adapters
 work, and a benchmark for whether Seikika is a better provider of portal data than a general data
@@ -432,6 +435,30 @@ No time estimates (D25). Each phase ends in an exit check.
 | **P4 Mapping packages** | PagerDuty, Opsgenie, incident.io, then Jira, Sentry, Datadog | Each passes `pnpm --silent verify:package` on recorded fixtures |
 | **P5 Benchmark** | §6, registered and challenged first | Results published as written; friction triaged; entry in `.seikika/benchmarks/` |
 | **P6 Decide** | Apply the results | A wave-3 system moves to first-party only on a lost task; a loss to arm B narrows the claim in this doc and in connector-control §1 |
+
+### 8.1 Progress
+
+| Phase | Built | Not yet |
+|---|---|---|
+| P0 | Nothing: installing a published tap (MeltanoLabs `tap-csv`) was refused again by the session's permission policy | Transcripts captured from a published tap and an Airbyte source |
+| P1 | `crates/seikika-connector-singer`: translator, process driver, 22 golden transcripts (L0), property tests (L1), the conformance kit against a replay tap (L3), fault injection with a shell tap (L7). `scripts/singer-acceptance.sh` reads `examples/singer` live and compares with its fixture. `seikika validate` refuses a refresh by a scope the connector does not declare (`xref.refresh-scope`) | The probe rewrite (§2.4); L5 with `tap-postgres`; target mode (§3.5) |
+| P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research-log.md](../research-log.md)) | Kubernetes, SonarQube |
+
+The Singer adapter differs from §3 where the plan left a choice open or was silent:
+
+| Point | What the adapter does | Why |
+|---|---|---|
+| A record set aside (no `SCHEMA` yet, or a key missing) | Blocks the stream's `snapshot_complete` as well as its cursor | A snapshot that omits a record it could not place would delete that record |
+| A line that names no stream | Drops every cursor of the run | The adapter cannot tell which stream's bookmark it affects |
+| `BATCH` | An error | Reading batch files needs storage access the adapter does not have |
+| A tap that rewrites its config file | Fails the run | §3.3 leaves rotating credentials out |
+| `since` | Registered only for a stream with a replication key | Without one there is no bookmark to resume from |
+| External IDs | String key values are quoted (canonical JSON) | An integer `1` and a string `"1"` stay distinct |
+| Integer keys beyond 64 bits | Set aside like a missing key | `serde_json` reads them as floats, so two could share an ID |
+| `ACTIVATE_VERSION` without a version | Keeps the snapshot open | It cannot show that every record carried the read's version |
+| Mapped record data | Not redacted | Records are the tap's output; only the tap's stderr and the adapter's own errors and logs carry config values |
+| Tap stderr | Passed to the adapter's stderr, not sent as `log` messages | It is unstructured; the host already collects a connector's stderr |
+| `maintainer-connector` silver | `reports-missing-ids` exempts a connector that declares no `external_ids` refresh | A scan-only adapter is never asked for an ID it could miss |
 
 ## 9. Decisions to take
 

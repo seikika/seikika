@@ -1,0 +1,3 @@
+{"streams": [{"tap_stream_id": "services", "stream": "services", "key_properties": ["id"],
+  "schema": {"type": "object", "properties": {"id": {"type": ["string", "null"]}, "name": {"type": ["string", "null"]}, "owner": {"type": ["string", "null"]}, "tier": {"type": ["string", "null"]}, "oncall": {"type": ["string", "null"]}, "runbook": {"type": ["string", "null"]}}},
+  "metadata": [{"breadcrumb": [], "metadata": {"inclusion": "available", "table-key-properties": ["id"], "forced-replication-method": "FULL_TABLE"}}]}]}

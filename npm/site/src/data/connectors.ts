@@ -391,4 +391,38 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'The same fixture observation shows 12.5 s of lag, a missing metric and a measured zero. The dashboard link opens the longer investigation.',
     fixture: 'examples/service-catalog',
   },
+  singer: {
+    name: 'Singer',
+    family: 'Data pipelines',
+    runtime: 'in-image',
+    headline: 'Records from any Singer tap',
+    purpose: 'Run an unmodified Singer tap and turn each stream it reads into records of a kind you name. The adapter only reads, and it keeps Seikika’s guarantees whatever the tap prints: a snapshot closes only after a clean, complete read, and a record it cannot place is reported instead of dropped.',
+    useCases: [
+      {
+        title: 'Score an inventory a team already keeps',
+        decision: 'A platform engineer reads the service list a team keeps as a CSV file through a CSV tap and scores it, to decide which services need an owner, a rotation or a runbook before the file is replaced.',
+        evidence: 'examples/singer/fixtures/inventory.ndjson',
+      },
+      {
+        title: 'Trust a deletion only from a complete read',
+        decision: 'An operator decides whether a record that disappeared was removed upstream or missed by a tap that failed. The adapter closes a snapshot only when the tap exited cleanly and every record carried the read’s version, so a partial read never removes anything.',
+        evidence: 'crates/seikika-connector-singer/tests/faults.rs',
+      },
+    ],
+    technology: [
+      ['Singer specification', 'https://github.com/singer-io/getting-started'],
+      ['Meltano Singer SDK', 'https://github.com/meltano/sdk'],
+    ],
+    flow: ['Singer tap stream', 'kind named in config', 'Catalog entities + scorecards'],
+    capabilities: [
+      ['Standard slot', 'Use one of the hundreds of existing Singer taps, with its own config file, without writing a connector.'],
+      ['Safe resyncs', 'Close a snapshot only after a clean, complete read, and keep a stream’s bookmark as its cursor only from a clean exit.'],
+    ],
+    kinds: ['service (one kind per mapped stream, named in config)'],
+    upstream: 'Any Singer tap run as a subprocess; tested with a replay tap and fault-injection taps, not yet with a published tap',
+    sync: 'Full read of the mapped streams, or an incremental read from each stream’s bookmark where the catalog allows it. No refresh by ID.',
+    story: 'Score a service inventory kept in a spreadsheet',
+    caption: 'The Mailer service has no owner, rotation or runbook in the inventory file, so it fails all three Operable rules.',
+    fixture: 'examples/singer',
+  },
 };

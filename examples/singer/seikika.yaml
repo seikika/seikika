@@ -1,0 +1,77 @@
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: singer-example
+  title: Service inventory from a Singer tap
+  owner: group:platform
+  seikika: "0.1"
+
+# The singer adapter runs a Singer tap and maps its streams to record kinds. Here the tap reads
+# a service inventory a team keeps as a CSV file. SINGER_TAP is the tap's executable: MeltanoLabs
+# tap-csv, or tap/replay-tap.sh, which prints what a CSV tap sends for tap/services.csv.
+connectors:
+  - name: inventory
+    package: builtin:singer
+    runtime: in-image
+    config:
+      name: inventory
+      source: {command: ["${env:SINGER_TAP}"]}
+      sourceConfig:
+        files: [{entity: services, path: "${env:SERVICES_CSV}", keys: [id]}]
+      streams: {services: {kind: service}}
+    records: [service]
+    freshness: {service: 1d}
+
+kinds:
+  - name: Service
+    identityFrom: [connector:inventory]
+    fields:
+      title: {type: string}
+      owner:
+        type: string
+        description: The owning team, as the inventory names it; empty if none.
+      tier: {type: string}
+      oncall: {type: string}
+      runbook: {type: string}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/service
+      id: "'service:' + record.id"
+      set: >-
+        {'title': record.name, 'owner': record.owner, 'tier': record.tier,
+         'oncall': record.oncall, 'runbook': record.runbook}
+
+scorecards:
+  - name: operable
+    title: Operable
+    kind: Service
+    owner: group:platform
+    rationale: >-
+      A service nobody owns, or that has no on-call rotation or runbook, waits
+      for someone to find out who should answer when it fails. Bronze is an
+      owner; silver adds a rotation and a runbook.
+    levels: [bronze, silver]
+    rules:
+    - name: has-owner
+      level: bronze
+      check: entity.owner != ''
+      fix: >-
+        Fill in the owner column for this service in the inventory file; the
+        next read picks it up.
+      rationale: >-
+        Without an owner, a finding about the service reaches no team.
+    - name: has-oncall
+      level: silver
+      check: entity.oncall != ''
+      fix: >-
+        Name the on-call rotation in the oncall column.
+      rationale: >-
+        An incident needs a rotation to page, not a team to look up.
+    - name: has-runbook
+      level: silver
+      check: entity.runbook != ''
+      fix: >-
+        Link the service's runbook in the runbook column.
+      rationale: >-
+        The responder needs the steps the owners wrote down, at the time of the
+        page.

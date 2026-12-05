@@ -1,0 +1,4 @@
+{"type":"SCHEMA","stream":"products","schema":{},"key_properties":["id"]}
+{"type":"ACTIVATE_VERSION","stream":"products","version":1}
+{"type":"RECORD","stream":"products","record":{"id":1,"sku":"AB-1"},"version":1}
+{"type":"RECORD","stream":"products","record":{"id":2},"version":1}

@@ -3120,6 +3120,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-singer"
+version = "0.6.0"
+dependencies = [
+ "rustix",
+ "seikika-connect",
+ "seikika-connect-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-tokei"
 version = "0.6.0"
 dependencies = [
