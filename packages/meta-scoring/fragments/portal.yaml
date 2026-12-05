@@ -266,6 +266,7 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
     criteria:
     - name: serves-the-goals
+      revision: 1
       question: >-
         Do the scorecards, taken together, measure what the portal's owners say
         the portal is for?
@@ -288,6 +289,7 @@ rubrics:
           reach its owner, and no scorecard in any track looks at dissent.
         reason: A stated goal is measured nowhere.
     - name: judges-what-needs-it
+      revision: 1
       question: >-
         Does every concern that only judgement can settle get judged somewhere
         in its chain, by a rubric on the node or on a parent?
@@ -310,6 +312,7 @@ rubrics:
           reader, and no rubric judges pages or the site.
         reason: A concern the portal says needs judgement is judged nowhere.
     - name: judges-at-the-root
+      revision: 1
       question: >-
         Is each rubric on the highest kind where its findings still name the
         part to fix?
@@ -337,6 +340,7 @@ rubrics:
           One assessment of the parent would give the same verdicts and could name
           the child that differs.
     - name: worth-its-cost
+      revision: 1
       question: >-
         Do the most costly rubrics produce findings that the portal acts on?
       guidance: >-
@@ -358,6 +362,7 @@ rubrics:
           have findings, and no campaign or commit touches them.
         reason: It costs a lot and nothing it finds is acted on.
     - name: honest-exceptions
+      revision: 1
       question: >-
         Do the waivers and open campaigns each say how they end, rather than
         work around the standards?

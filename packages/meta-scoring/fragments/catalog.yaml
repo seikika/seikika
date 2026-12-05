@@ -982,6 +982,7 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     criteria:
     - name: needs-judgement
+      revision: 1
       question: >-
         Does every criterion ask something only judgement can settle, which no
         rule, scanner or other criterion on the same kind already settles?
@@ -1005,6 +1006,7 @@ rubrics:
           explains-fix already checks on every rule.
         reason: A deterministic rule already decides it.
     - name: answerable
+      revision: 1
       question: >-
         Would two assessors who read only the sources the rubric names reach the
         same verdict on each criterion?
@@ -1029,6 +1031,7 @@ rubrics:
           another.
         reason: Two independent checks share one verdict, so assessors split.
     - name: covers-the-risks
+      revision: 1
       question: >-
         Do the criteria cover the main ways this kind of subject goes wrong, as
         its design doc, decisions or review findings describe them?
@@ -1048,6 +1051,7 @@ rubrics:
           design's main risk, stale availability claims, has no criterion.
         reason: A named risk goes unasked.
     - name: fails-when-it-should
+      revision: 1
       question: >-
         Where real assessments passed a criterion every time, is that because
         the subjects meet it rather than because the criterion is too soft to
@@ -1071,6 +1075,7 @@ rubrics:
           execution for a test that returns early when its binary is missing.
         reason: A subject that should fail passed.
     - name: right-grain
+      revision: 1
       question: >-
         Does the rubric judge the coarsest subject that still gives each verdict
         one place to act?
@@ -1092,6 +1097,7 @@ rubrics:
           the verdicts for each subject the portal judges.
         reason: Judging the rubric that wrote them covers them once.
     - name: stable-subject
+      revision: 1
       question: >-
         Does an assessment under this rubric go stale exactly when something its
         criteria read has changed?
@@ -1125,6 +1131,7 @@ rubrics:
       checks read. Name the rule in every finding about one.
     criteria:
     - name: one-concern
+      revision: 1
       question: >-
         Does it measure one concern for one audience (one SDLC layer), so its
         level means one thing?
@@ -1143,6 +1150,7 @@ rubrics:
           security consequence.
         reason: It mixes basic CI correctness with security.
     - name: rules-measure-intent
+      revision: 1
       question: >-
         Does passing each rule mean what its name and fix say it means, rather
         than a proxy that can drift from it?
@@ -1163,6 +1171,7 @@ rubrics:
           fails as if it asked for more.
         reason: An entity can fail the rule while meeting its intent.
     - name: hard-to-game
+      revision: 1
       question: Is the cheapest way to pass each rule to do the right thing?
       guidance: >-
         Fail and name the rule when an empty doc comment, a renamed item, a
@@ -1180,6 +1189,7 @@ rubrics:
           permission snapshot is incomplete.
         reason: A trivial edit passes without meeting the intent.
     - name: fixes-lead-to-pass
+      revision: 1
       question: >-
         Would following a failing rule's fix, with its evidence, make that rule
         pass?
@@ -1200,6 +1210,7 @@ rubrics:
           needs the permission snapshot updated, which the fix doesn't mention.
         reason: Following the fix leaves the rule failing.
     - name: levels-justified
+      revision: 1
       question: >-
         Is each rule's level, and any number in its check, justified by a source
         the scorecard links or its rationale states?
@@ -1220,6 +1231,7 @@ rubrics:
           says where 30 comes from.
         reason: The number has no source.
     - name: covers-the-concern
+      revision: 1
       question: >-
         Does it check every risk that its own description, rationale or linked
         design names for its concern?

@@ -19,6 +19,12 @@ if [[ -z $(git status --porcelain) ]]; then
 fi
 if ! git diff --quiet -- Cargo.toml; then
   cargo update --workspace
+  # The reserved kinds this release ships can't be removed or retyped by the next one
+  # (reserved.removed, reserved.retyped, D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
+  if [[ -d crates/seikika-model ]]; then
+    version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model write_released -- --ignored
+  fi
 fi
 
 gh auth setup-git

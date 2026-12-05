@@ -281,17 +281,6 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
 /// Valid assessments, each with whether it answers the current version of its rubric. Omit
 /// ambiguous subjects entirely when more than one file claims the same rubric and entity.
 pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
-    let hashes: BTreeMap<_, _> = local
-        .manifest
-        .rubrics
-        .iter()
-        .map(|r| {
-            (
-                r.name.as_str(),
-                (seikika_api::assess::rubric_hash(r), r.require_rubric_hash),
-            )
-        })
-        .collect();
     let mut subjects = BTreeMap::new();
     for doc in crate::assess::assessment_files(&local.root, &local.manifest)
         .into_iter()
@@ -299,13 +288,16 @@ pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
     {
         let valid = seikika_api::assess::problems(&local.manifest, &doc).is_empty();
         let key = seikika_connect::assessment::external_id(&doc);
-        let current = hashes
-            .get(doc["rubric"].as_str().unwrap_or_default())
-            .is_some_and(|(expected, required)| {
-                doc["rubricHash"]
-                    .as_str()
-                    .map_or(!required, |hash| expected == hash)
-            });
+        let rubric = local
+            .manifest
+            .rubrics
+            .iter()
+            .find(|r| doc["rubric"] == r.name.as_str());
+        let doc = rubric.map_or(doc.clone(), |r| {
+            seikika_connect::assessment::canonical(r, &doc)
+        });
+        let current =
+            rubric.is_some_and(|r| seikika_connect::assessment::due_criteria(r, &doc).is_empty());
         subjects
             .entry(key)
             .and_modify(|value| *value = None)

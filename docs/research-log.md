@@ -1735,6 +1735,59 @@ on that, each for its own reason.
 | `rust` (security smoke) | The smoke expected one refused connector without Landlock; every portal now has the core's two as well | It expects all three refused (required) or unconfined (best-effort). `security-smoke.py` passes; the rest of the `rust` job's steps after it pass locally |
 | `rust` (rebellion smoke) | The workbench copies the CLI and the workspace connector into each trial project's `tools/`, and the copied CLI looks for connectors beside itself: the core describer's runner wasn't there. A local run passed only because `SEIKIKA_CONNECTORS_DIR` pointed at the build | Trial projects get the runner too, protected like the other inputs, and the hearing allows it. `smoke.py` passes with no `SEIKIKA_CONNECTORS_DIR`, and the workbench's 47 unit tests pass |
 
+### Assessment trust, step 4: findings (2026-12-05)
+
+Findings (D01M92BWVJ8GY2QDM4CWQ0H5RMR, [assessment-trust.md](design/assessment-trust.md) §5) were
+run against this repository's own assessments and the package's test portal.
+
+| Check | Result |
+|---|---|
+| `seikika assess findings .seikika --skip runner,github-actions` | 222 open findings in this repository's assessments: 91 `open`, 131 `stale` (their subjects changed since), none `due` or `orphaned`; every one resolves an owner |
+| The same with `--changed-since origin/main` | Exit 0, nothing closed: adopting revisions in step 3 kept every finding's id |
+| `crates/seikika-cli/tests/assess.rs` `a_finding_closes_only_by_a_fresh_pass` | In a git repository: a verdict flipped under the same `at` closes as `edited` and exits 1; a deleted assessment as `deleted`; a later passing assessment as `passed`; the brief writes `since` for the open finding |
+| A waiver on `meta-finding` in a copy of `packages/meta-scoring/tests` | With `expires: 2099-01-01` the rule reads `waived`; with `2026-01-01` it fails again, so a finding is never accepted for good |
+| `seikika test` on `.seikika` and `packages/meta-scoring/tests` | 218 and 9 passed |
+| `seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/operators/assessments.md'` | All six structural rules pass after the "Close a finding" section |
+| The ratchet | Caught two gaps before the commit: the `assess-findings` skill's description had no trigger word, and no fixture finding carried `part`; both fixed, no regressions |
+
+### Assessment trust, step 5: assessors and calibration (2026-12-05)
+
+Calibration (D01M92BWVM0DGQ2WAM3F7CZGK53, [assessment-trust.md](design/assessment-trust.md) §6)
+was run on a disposable portal and on this repository's fixtures.
+
+| Check | Result |
+|---|---|
+| `seikika assess calibrate PORTAL --rubric thing-review --brief` on a copy of the CLI test's portal, with two cases (one expecting `fail`) | The brief lists both cases, the criterion, the rubric hash and a run template, and never the word `expected` |
+| `seikika assess calibrate PORTAL` after two runs by `careful` (both right) and one by `generous` (passes everything) | `careful`: agreement 1.0, fail recall 1.0, stability 1.0, qualified. `generous`: agreement 0.385, fail recall 0.0, stability shown as "one run", not qualified. A run on an old rubric hash is listed as set aside, after the table |
+| `crates/seikika-cli/tests/assess.rs` `an_assessor_qualifies_on_the_calibration_cases` | The same, then `assess check -o json` reports the assessment by `generous` with `assessorId` `generous` and `qualified: false` |
+| `calibration.rs` unit tests (4) | Assessor ids; AC1 is 1.0 for perfect agreement and below 0.6 for an always-pass assessor; an assessor that repeats itself and finds the fails qualifies, a flaky one (fail recall 0.5) does not, and runs on another hash are set aside; a set with no expected fail or an unknown criterion reports both problems, a second case under a taken name is refused rather than merged, and a set with no cases says so. The OCR review of this step found the last two gaps |
+| `seikika test .seikika` | 219 passed. The first run of the new test failed: `qualified-assessor` read `unknown`, not `pass`, under a rubric without calibration, because `assessorQualified` is null there. The check now treats a missing value as a pass |
+| `seikika skills check '.seikika/writing-skill.json' 'site-page:npm/site/src/content/docs/operators/assessments.md'` | All six structural rules pass after the "Check whether an assessor can be trusted" section, whose sample output is the run above |
+
+Not verified: whether real agents qualify on a real rubric. Step 6 adds the first calibrated rubric
+in this repository.
+
+### Assessment trust, step 6: a rubric for skills (2026-12-05)
+
+`skill-quality` (D01M92J9CE7BXAQVSM820PZ8EY6, [assessment-trust.md](design/assessment-trust.md)
+§6.3) was calibrated before any skill was reviewed with it.
+
+| Check | Result |
+|---|---|
+| Nine cases in `.seikika/calibration/skill-quality/`, written before any run, with a pass and a fail for each criterion (five expected fails) | `seikika assess calibrate .seikika` reports no set problems |
+| Two runs by fresh agents that were given only the calibration brief and told not to open the case files, as `claude-code#skill-quality-reviewer` | Agreement 1.0, fail recall 1.0, stability 1.0: qualified |
+| What that measures | Less than it looks. Perfect agreement on nine short cases says the cases are easy, not that the assessor is good: they don't separate a careful reviewer from a lenient one. Borderline cases (a trigger that overlaps a sibling on one task; a step that works only from one directory) are the next addition. That the agents did not read the case files rests on their instructions, which is the convention §6.2 names |
+| `crates/seikika-connector-workspace` `reads_a_focused_skill` | The new skill `hash` is 12 hex digits and changes when only `evals/evals.json` changes |
+| `seikika test .seikika` | 220 passed, including `review-skill` on the fixtures: a gap-free current review at silver, one with a gap at bronze, an unreviewed skill `missing` |
+| `python3 scripts/test-assessment-pr.py` | 8 tests pass with the `calibration` check and route |
+| The same agents then reviewed four operator skills, with quotes | `assess-findings` passes all four criteria. `report` and `validate` fail `evals-discriminate`: neither has an `evals/evals.json`. `assess-calibrate`, written in step 5, fails `routes-precisely`: its description promises help "before adding cases or bars to a rubric's calibration", which its body never gives. The findings stay open for their owner; this change does not fix the skills it reviewed, so the reviews stay current |
+| `seikika assess check .seikika --skip runner,github-actions` | Exit 0; the four reviews are fresh, quote what they cite, and carry `assessorId` `claude-code#skill-quality-reviewer` with `qualified: true`. The other 59 skills are `missing` |
+| The disk filled during the build (the linker died with a bus error) | Clearing `target/debug/incremental` freed 19 GB; nothing in the working tree was truncated |
+| `meta-assessment` on the four reviews | `report`'s review stopped at bronze: `cites-everything` and `cites-for-findings` listed two verdicts that quoted `SKILL.md` verbatim but whose reasons named no file, because `uncited` looked only at the reason. A verdict with quotes now counts as cited (unit test `a_quoted_verdict_is_cited_even_when_its_reason_names_no_file`); the review reaches gold |
+| `scripts/check-generated.sh` after the commit | Failed on YAML formatting: it checks tracked files only, and the agents' four reviews and two runs were untracked when it passed before the commit. `yamark format` needed two passes on them to settle. A follow-up commit formats them; `assess check` and `assess calibrate` give the same results after it |
+| `cargo test --workspace --no-fail-fast` | 784 passed, 1 failed: `confine::tests::a_confined_connector_cannot_read_a_sibling`, which needs a non-root user and fails in this root container on `main` too |
+| `seikika validate examples/reference-portal`, `scripts/validate-parity.py`, the reference portal's `validate.py` and `reference.py --check` | 0 errors; 50 checks, 0 mismatches; 0 errors; 0 assertions failed. `fga` is not installed here, so `fga model test` did not run (nothing in `authz/` changed) |
+
 ## Languages from tokei (2026-12-05)
 
 `seikika-connector-tokei` links the tokei 15.0.0 library without its `cli` feature; the

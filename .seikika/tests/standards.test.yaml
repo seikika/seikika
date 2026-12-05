@@ -1079,6 +1079,64 @@ assert:
       == 'pass' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['suggests-fixes']
       == 'pass'
+  - name: a quote not found where it says it is fails bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').level == 'none' &&
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').evidence['quotes-hold']
+      == ['measures-intent: .seikika/seikika.yaml does not contain the quoted
+      text'] && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['quotes-hold']
+      == 'pass'
+  - name: >-
+      a finding on the current question that quotes its evidence reaches
+      silver
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').level ==
+      'silver' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').level ==
+      'bronze' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').rules['shows-evidence']
+      == 'fail'
+  - name: a verdict that names parts raises one finding per part
+    expect: >-
+      entity('finding:scorecard-quality/scorecard:seikika/maintainer-docs#covers-the-concern/links-resolve').part
+      == 'links-resolve'
+  - name: a finding whose criterion the rubric revised must be answered again
+    expect: >-
+      score('meta-finding',
+      'finding:sdlc-stage-quality/sdlc-stage:demo-partial/plan#agent-can-complete').rules['current-question']
+      == 'fail' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['current-question']
+      == 'pass'
+  - name: an assessor the rubric's calibration did not qualify stops at bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').rules['qualified-assessor']
+      == 'fail' && score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').level ==
+      'bronze' && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['qualified-assessor']
+      == 'pass'
+  - name: >-
+      a skill's current review passes bronze, a gap stops it there, and an
+      unreviewed skill is missing
+    expect: >-
+      score('review-skill', 'skill:plugins/demo/focused').level == 'silver' &&
+      score('review-skill',
+      'skill:plugins/demo/focused').rules['current-review'] == 'pass' &&
+      score('review-skill', 'skill:plugins/demo/focused').rules['no-gaps'] ==
+      'pass' && score('review-skill',
+      'skill:plugins/demo/partial').rules['no-gaps'] == 'fail' &&
+      score('review-skill',
+      'skill:plugins/demo/unsafe').rules['current-review'] == 'fail' &&
+      score('review-skill', 'skill:plugins/demo/partial').level == 'bronze' &&
+      score('review-skill', 'skill:plugins/demo/partial').evidence['no-gaps']
+      == ['evals-discriminate'] && score('review-skill',
+      'skill:plugins/demo/unsafe').evidence['current-review'] ==
+      ['skill-quality review: missing']
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',
@@ -1982,6 +2040,55 @@ assert:
       'package-json:packages/demo/unsafe/package.json').rules['reported'] ==
       'fail' && score('maintainer-js-coverage',
       'package-json:packages/demo/unsafe/package.json').level == 'none'
+  - name: a measured guard that names its decision and a check CI runs is guarding
+    expect: >-
+      score('maintainer-decision-guard', 'decision-guard:measured').level ==
+      'guarding' && score('maintainer-decision-guard',
+      'decision-guard:measured').rules['names-the-breach'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['resolves'] == 'pass' &&
+      entity('decision-guard:measured').caughtBy == 'crates/x/src/contract.rs'
+      && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['has-a-guard']
+      == 'pass' && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'guarded'
+  - name: a judged guard whose criterion no route asks catches nothing
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').level == 'none' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').evidence['resolves'] ==
+      ['.seikika/assessment-pr.json never names needed-by-core']
+  - name: a guard with no statement, basis check or files fails every rule
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:empty').rules['names-the-breach'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['names-the-breach'] == ['no statement',
+      'no decision id'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['catches-something'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['catches-something'] == ['basis
+      measured without what it needs'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['resolves'] ==
+      ['docs/decisions/D01GONE.md is missing', 'crates/x/tests/gone.rs is not
+      run by CI']
+  - name: a decision no guard names is not guarded
+    expect: >-
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
+      == 'fail' && score('maintainer-decision-coverage',
+      'doc:docs/design/dashboards.md').level == 'skipped'
   # Languages: the package's kinds over tokei's records, and our extensions that connect them to
   # this portal's code kinds (standards/languages.yaml).
   - name: tokei's counts become a Language with its share of our code

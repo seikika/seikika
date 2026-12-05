@@ -1,0 +1,126 @@
+# Findings: each fail or unsure verdict of an assessment, with a stable id
+# (docs/design/assessment-trust.md §5, D01M92BWVJ8GY2QDM4CWQ0H5RMR). The core's
+# seikika-assessments connector sends the records; this package catalogs them.
+
+kinds:
+  - name: Finding
+    title: Finding
+    description: >-
+      One fail or unsure verdict of the latest assessment of a subject against
+      a rubric. Its id survives rewording, renaming and re-assessing; only a
+      fresh assessment that passes the criterion closes it, and its owner is
+      the subject's (`seikika assess findings`).
+    identityFrom: [connector:seikika-assessments]
+    display:
+      summary: reason
+      facts: [subject, criterion, verdict, since]
+      groupBy: rubric
+    fields:
+      subject: {type: string, description: The entity the finding is about.}
+      rubric: {type: string, description: The rubric whose criterion it fails.}
+      criterion:
+        type: string
+        description: The criterion, as the rubric names it now.
+      part:
+        type: string
+        description: >-
+          The part of the subject the verdict names (such as a scorecard's rule),
+          when it names parts.
+      verdict: {type: string, description: fail or unsure.}
+      reason: {type: string, description: "The assessor's reason."}
+      suggestion:
+        type: string
+        description: The change the assessor proposes to make it pass.
+      quotes:
+        type: integer
+        description: How many quotes of evidence the verdict carries.
+      since:
+        type: string
+        description: >-
+          When it was first raised; carried while re-assessments still fail the
+          criterion.
+      at: {type: string, description: When the latest assessment was made.}
+      assessor: {type: string, description: Who made the latest assessment.}
+      due:
+        type: boolean
+        description: >-
+          The rubric revised or added the criterion since: answer it again.
+      path: {type: string, description: The assessment file.}
+    relations: {raisedIn: {to: Assessment, many: false, unresolved: ignore}}
+    sources: {default: [connector:seikika-assessments]}
+    map:
+    - from: seikika-assessments/finding
+      id: "'finding:' + record.rubric + '/' + record.subject + '#' + record.key"
+      set: >-
+        {'subject': record.subject, 'rubric': record.rubric, 'criterion':
+        record.criterion, 'part': has(record.part) ? record.part : null,
+        'verdict': record.verdict, 'reason': has(record.reason) ? record.reason
+        : null, 'suggestion': has(record.suggestion) ? record.suggestion : null,
+        'quotes': has(record.quotes) ? record.quotes : 0, 'since':
+        has(record.since) ? string(record.since) : null, 'at': has(record.at) ?
+        string(record.at) : null, 'assessor': has(record.assessor) ?
+        record.assessor : null, 'due': has(record.due) && record.due, 'path':
+        has(record.path) ? record.path : null}
+      relations: {raisedIn: "[record.assessment]"}
+
+kindExtensions:
+  - kind: Assessment
+    namespace: finding
+    owner: ${param:owner}
+    description: The findings an assessment raised that are still open.
+    fields:
+      open:
+        type: list
+        items: string
+        description: Ids of the findings it raised, one per fail or unsure verdict or part.
+        computed: inbound.raisedIn.map(f, f.id)
+
+scorecards:
+  - name: meta-finding
+    title: Findings can be acted on
+    kind: Finding
+    description: >-
+      Each open finding asks the current rubric's question and shows the
+      evidence it rests on, so its owner can act on it or waive it.
+    rationale: >-
+      A finding is work for its subject's owner. One whose criterion the
+      rubric has since revised may no longer apply, and one that quotes
+      nothing sends the owner to rediscover what the assessor read. Findings
+      close only by a fresh pass (`seikika assess findings --changed-since`);
+      a finding the owner accepts is waived on this scorecard with a decision
+      and an expiry, like any other failure.
+    links:
+    - title: Assessment trust, findings
+      url: https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#5-findings-have-ids-owners-and-an-exit
+    owner: ${param:owner}
+    track: ${param:track}
+    levels: [bronze, silver]
+    # Advisory: findings come and go with judgement, and a rubric revision makes some due, which
+    # is not an error (D01M92BWVFY8EDK7BBMXPY80K1G), so the ratchet doesn't hold them.
+    ratchet: {advisory: true}
+    rules:
+    - name: current-question
+      level: bronze
+      check: '!entity.due'
+      evidence: >-
+        ['the rubric revised or added ' + entity.criterion + ' since; answer it
+        again in ' + entity.path]
+      fix: >-
+        Re-assess the subject (`seikika assess brief`) and answer the listed
+        criterion under its current revision.
+      rationale: >-
+        A verdict on an earlier revision answered a different question; acting
+        on it may fix what the rubric no longer asks.
+    - name: shows-evidence
+      level: silver
+      check: entity.quotes > 0
+      evidence: "['quote what ' + entity.criterion + ' rests on in ' + entity.path]"
+      fix: >-
+        Under the verdict, quote the text the finding rests on with its
+        repository path, so the owner can find it without re-reading the
+        subject.
+      rationale: >-
+        A quote is the part of a finding its owner can check in seconds; one
+        without makes every owner repeat the assessor's reading
+        (D01M92BWVDKYNJ0Z8V319RV4E96).
+    facets: {summary: public, details: public}

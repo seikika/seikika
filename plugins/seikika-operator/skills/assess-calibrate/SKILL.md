@@ -1,0 +1,33 @@
+---
+name: assess-calibrate
+description: >-
+  Answers a rubric's calibration cases and scores each assessor (agreement, fail recall, stability) to show whether its verdicts on that rubric can be trusted. Use when an assessment is flagged as by an unqualified assessor, when a new model, harness version or skill version starts assessing, after a rubric's criteria are revised, and before adding cases or bars to a rubric's calibration.
+---
+
+# seikika assess calibrate
+
+1. Print the calibration brief for the rubric. It shows each case's description and facts, the
+   criteria, the rubric hash and a run template, but never the expected verdicts. Do not open the
+   case files before answering: the score only means something if you answer blind.
+2. Answer every case and criterion as you would a real subject (`pass`, `fail` or `unsure`, with a
+   reason when it helps), and write the run to the `runs/` directory the brief names. Fill in
+   `assessor` exactly as your assessments do: `name`, `model`, `version` and `config`. A different
+   value is a different assessor.
+3. Score the runs. Repeat step 2 at least once more, in a fresh context, so stability is measured.
+4. If you don't qualify, don't edit the run or the cases to pass. Report the measures; read the
+   cases you missed only after scoring, and raise a disagreement with a case as a change to it,
+   reviewed like any rubric change.
+
+```
+seikika assess calibrate .seikika --rubric skill-quality --brief
+seikika assess calibrate .seikika --rubric skill-quality
+seikika assess calibrate .seikika -o json
+```
+
+An assessor's id is `name/model@version#config`. It qualifies on a rubric when its runs on the
+current rubric hash meet every bar: agreement (Gwet's AC1 with the expected verdicts, default 0.6),
+fail recall (default 0.7) and, with two or more runs, stability (default 0.85). Runs on an older hash
+or with a case unanswered are set aside. The command exits 1 when the case set is broken (no
+cases, two cases with one name, an unknown criterion or verdict, a case expecting nothing, no case expecting a fail, a run without
+`assessor.name`). Qualification is advisory: `seikika assess check` names an unqualified assessor
+and `meta-assessment` stops its assessments at bronze, but its verdicts still count.

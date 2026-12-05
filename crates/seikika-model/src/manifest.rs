@@ -503,6 +503,9 @@ pub struct Field {
     /// The owner of the extension that added this field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    /// Why the field is going and what replaces it (`reserved.deprecated`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecated: Option<String>,
 }
 
 /// Configuration for resolving an authoritative field value. CODEOWNERS teams (`@acme/payments`)
@@ -743,6 +746,16 @@ pub struct Rubric {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub require_rubric_hash: bool,
+    /// Every verdict must quote the text it rests on (D01M92BWVDKYNJ0Z8V319RV4E96).
+    #[serde(
+        rename = "requireQuotes",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub require_quotes: bool,
+    /// Held-out cases that qualify an assessor for this rubric (D01M92BWVM0DGQ2WAM3F7CZGK53).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibration: Option<Calibration>,
     /// Lifecycle moments at which an agent must inspect these judgments.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub lifecycle: BTreeMap<String, String>,
@@ -750,6 +763,45 @@ pub struct Rubric {
     /// Documentation and examples that explain how to apply the rubric.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<Link>,
+}
+
+/// Where a rubric's calibration cases live and the bars an assessor must meet on them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Calibration {
+    /// Directory of calibration cases, relative to the portal.
+    pub cases: String,
+    /// Lowest chance-corrected agreement (Gwet's AC1) with the expected verdicts.
+    #[serde(
+        rename = "minAgreement",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_agreement: Option<f64>,
+    /// Lowest share of expected fails the assessor also fails.
+    #[serde(
+        rename = "minFailRecall",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_fail_recall: Option<f64>,
+    /// Lowest agreement of an assessor with itself across repeated runs.
+    #[serde(
+        rename = "minStability",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_stability: Option<f64>,
+}
+
+impl Calibration {
+    /// The agreement, fail-recall and stability bars, with their defaults.
+    pub fn bars(&self) -> (f64, f64, f64) {
+        (
+            self.min_agreement.unwrap_or(0.6),
+            self.min_fail_recall.unwrap_or(0.7),
+            self.min_stability.unwrap_or(0.85),
+        )
+    }
 }
 
 impl Rubric {
@@ -772,6 +824,12 @@ pub struct Criterion {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub evidence_fields: Vec<String>,
+    /// The criterion's meaning, counted: rewording keeps verdicts, a new revision makes them due.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<u32>,
+    /// Earlier names of this criterion, newest first; verdicts under them answer this one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<String>,
     /// Representative cases with the verdict each should get. A passing and a failing example
     /// show assessors where the criterion draws its line; they are calibration fixtures, not
     /// assessments, so they don't change the rubric's hash.

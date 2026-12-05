@@ -283,9 +283,6 @@
         ]
       },
       "crate:seikika-connect": {
-        "few-unwraps": [
-          "a75cfd43"
-        ],
         "no-huge-functions": [
           "39c55bc5"
         ],
@@ -324,6 +321,1163 @@
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      }
+    },
+    "maintainer-decision-coverage": {
+      "doc:docs/decisions/D01M7TCJ31R0000000000000000.md": {
+        "has-a-guard": [
+          "6e8804aa"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31S0000000000000000.md": {
+        "has-a-guard": [
+          "e07db0c9"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31T0000000000000000.md": {
+        "has-a-guard": [
+          "a15cd278"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31V0000000000000000.md": {
+        "has-a-guard": [
+          "374fe39e"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31W0000000000000000.md": {
+        "has-a-guard": [
+          "7e03d2ed"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31X0000000000000000.md": {
+        "has-a-guard": [
+          "7a265d9c"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31Y0000000000000000.md": {
+        "has-a-guard": [
+          "3573369b"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ31Z0000000000000000.md": {
+        "has-a-guard": [
+          "3995cde2"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3200000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3210000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3220000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3230000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3240000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3250000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3260000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3270000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3280000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ3290000000000000000.md": {
+        "has-a-guard": [
+          "7c6bb1e3"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32A0000000000000000.md": {
+        "has-a-guard": [
+          "4a53f453"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32B0000000000000000.md": {
+        "has-a-guard": [
+          "2c3a779a"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32C0000000000000000.md": {
+        "has-a-guard": [
+          "0a53f779"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32D0000000000000000.md": {
+        "has-a-guard": [
+          "bc4af568"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32E0000000000000000.md": {
+        "has-a-guard": [
+          "be16ebd7"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32F0000000000000000.md": {
+        "has-a-guard": [
+          "a301944e"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32G0000000000000000.md": {
+        "has-a-guard": [
+          "e27e1edd"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32H0000000000000000.md": {
+        "has-a-guard": [
+          "a5d7a98c"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32J0000000000000000.md": {
+        "has-a-guard": [
+          "636c1492"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32K0000000000000000.md": {
+        "has-a-guard": [
+          "d28ebf71"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32M0000000000000000.md": {
+        "has-a-guard": [
+          "99fe3c4f"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32N0000000000000000.md": {
+        "has-a-guard": [
+          "c909f826"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32P0000000000000000.md": {
+        "has-a-guard": [
+          "b1916a64"
+        ]
+      },
+      "doc:docs/decisions/D01M7TCJ32Q0000000000000000.md": {
+        "has-a-guard": [
+          "598be623"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VG0000000000000000.md": {
+        "has-a-guard": [
+          "45c11273"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VH0000000000000000.md": {
+        "has-a-guard": [
+          "673e8c46"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VJ0000000000000000.md": {
+        "has-a-guard": [
+          "93da4aa0"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VK0000000000000000.md": {
+        "has-a-guard": [
+          "38313d6f"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VM0000000000000000.md": {
+        "has-a-guard": [
+          "5d1ca111"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VN0000000000000000.md": {
+        "has-a-guard": [
+          "a144c7ac"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VP0000000000000000.md": {
+        "has-a-guard": [
+          "d582e4be"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VQ0000000000000000.md": {
+        "has-a-guard": [
+          "06174b8d"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VR0000000000000000.md": {
+        "has-a-guard": [
+          "9f445998"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VS0000000000000000.md": {
+        "has-a-guard": [
+          "573eee87"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VT0000000000000000.md": {
+        "has-a-guard": [
+          "0f356eca"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VV0000000000000000.md": {
+        "has-a-guard": [
+          "39a67604"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VW0000000000000000.md": {
+        "has-a-guard": [
+          "e19f5ec3"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VX0000000000000000.md": {
+        "has-a-guard": [
+          "b1b9e716"
+        ]
+      },
+      "doc:docs/decisions/D01M7V8P2VY0000000000000000.md": {
+        "has-a-guard": [
+          "2c1faf65"
+        ]
+      },
+      "doc:docs/decisions/D01M7V9MT880000000000000000.md": {
+        "has-a-guard": [
+          "bade9670"
+        ]
+      },
+      "doc:docs/decisions/D01M7V9MT890000000000000000.md": {
+        "has-a-guard": [
+          "bade9670"
+        ]
+      },
+      "doc:docs/decisions/D01M7VC4MY80000000000000000.md": {
+        "has-a-guard": [
+          "9d56a8e8"
+        ]
+      },
+      "doc:docs/decisions/D01M7VC4MY90000000000000000.md": {
+        "has-a-guard": [
+          "9d56a8e8"
+        ]
+      },
+      "doc:docs/decisions/D01M7VC4MYA0000000000000000.md": {
+        "has-a-guard": [
+          "f20741af"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WG0000000000000000.md": {
+        "has-a-guard": [
+          "0b0f9f8b"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WH0000000000000000.md": {
+        "has-a-guard": [
+          "fd66580e"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WJ0000000000000000.md": {
+        "has-a-guard": [
+          "16ae2628"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WK0000000000000000.md": {
+        "has-a-guard": [
+          "1af61897"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WM0000000000000000.md": {
+        "has-a-guard": [
+          "67319139"
+        ]
+      },
+      "doc:docs/decisions/D01M7VDD2WN0000000000000000.md": {
+        "has-a-guard": [
+          "b2eb47d4"
+        ]
+      },
+      "doc:docs/decisions/D01M7VJ4TBG0000000000000000.md": {
+        "has-a-guard": [
+          "67589712"
+        ]
+      },
+      "doc:docs/decisions/D01M7VJ4TBH0000000000000000.md": {
+        "has-a-guard": [
+          "c2036e57"
+        ]
+      },
+      "doc:docs/decisions/D01M7VQJXMR0000000000000000.md": {
+        "has-a-guard": [
+          "90976da2"
+        ]
+      },
+      "doc:docs/decisions/D01M7VQJXMS0000000000000000.md": {
+        "has-a-guard": [
+          "c74b43c1"
+        ]
+      },
+      "doc:docs/decisions/D01M7VRXEZ80000000000000000.md": {
+        "has-a-guard": [
+          "25c625c1"
+        ]
+      },
+      "doc:docs/decisions/D01M7VTP0HG0000000000000000.md": {
+        "has-a-guard": [
+          "c281c4d8"
+        ]
+      },
+      "doc:docs/decisions/D01M7VTP0HH0000000000000000.md": {
+        "has-a-guard": [
+          "8ef29a61"
+        ]
+      },
+      "doc:docs/decisions/D01M7VWS4ZG0000000000000000.md": {
+        "has-a-guard": [
+          "e2b441b4"
+        ]
+      },
+      "doc:docs/decisions/D01M7VWS4ZH0000000000000000.md": {
+        "has-a-guard": [
+          "4b5bb4d5"
+        ]
+      },
+      "doc:docs/decisions/D01M7VWS4ZJ0000000000000000.md": {
+        "has-a-guard": [
+          "b34b2a6f"
+        ]
+      },
+      "doc:docs/decisions/D01M7VXK0480000000000000000.md": {
+        "has-a-guard": [
+          "ba0642f5"
+        ]
+      },
+      "doc:docs/decisions/D01M7VZ2DPR0000000000000000.md": {
+        "has-a-guard": [
+          "90937177"
+        ]
+      },
+      "doc:docs/decisions/D01M7W0J8YR0000000000000000.md": {
+        "has-a-guard": [
+          "06a16e70"
+        ]
+      },
+      "doc:docs/decisions/D01M7W3PWP00000000000000000.md": {
+        "has-a-guard": [
+          "a8e7b68b"
+        ]
+      },
+      "doc:docs/decisions/D01M7W4FRJR0000000000000000.md": {
+        "has-a-guard": [
+          "6ca11b9c"
+        ]
+      },
+      "doc:docs/decisions/D01M7W4P0S00000000000000000.md": {
+        "has-a-guard": [
+          "4196f10e"
+        ]
+      },
+      "doc:docs/decisions/D01M7W4Y2K00000000000000000.md": {
+        "has-a-guard": [
+          "a9947995"
+        ]
+      },
+      "doc:docs/decisions/D01M7W56B7R0000000000000000.md": {
+        "has-a-guard": [
+          "7e4f7f5b"
+        ]
+      },
+      "doc:docs/decisions/D01M7W5BEAG0000000000000000.md": {
+        "has-a-guard": [
+          "565f8b89"
+        ]
+      },
+      "doc:docs/decisions/D01M7W5G0T00000000000000000.md": {
+        "has-a-guard": [
+          "df93971a"
+        ]
+      },
+      "doc:docs/decisions/D01M7WHQA9G0000000000000000.md": {
+        "has-a-guard": [
+          "2c67d989"
+        ]
+      },
+      "doc:docs/decisions/D01M7WJVW700000000000000000.md": {
+        "has-a-guard": [
+          "5876c248"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS00000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS10000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS20000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS30000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS40000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WMSMS50000000000000000.md": {
+        "has-a-guard": [
+          "58b8eebf"
+        ]
+      },
+      "doc:docs/decisions/D01M7WQBZHG0000000000000000.md": {
+        "has-a-guard": [
+          "c2bc03a7"
+        ]
+      },
+      "doc:docs/decisions/D01M7WVNEYR0000000000000000.md": {
+        "has-a-guard": [
+          "5b9544f5"
+        ]
+      },
+      "doc:docs/decisions/D01M7WVNEYS0000000000000000.md": {
+        "has-a-guard": [
+          "4d51bd66"
+        ]
+      },
+      "doc:docs/decisions/D01M7WVNEYT0000000000000000.md": {
+        "has-a-guard": [
+          "34f2a10b"
+        ]
+      },
+      "doc:docs/decisions/D01M7X0RYD00000000000000000.md": {
+        "has-a-guard": [
+          "44bd0576"
+        ]
+      },
+      "doc:docs/decisions/D01M7X0RYD10000000000000000.md": {
+        "has-a-guard": [
+          "44bd0576"
+        ]
+      },
+      "doc:docs/decisions/D01M7X0RYD20000000000000000.md": {
+        "has-a-guard": [
+          "44bd0576"
+        ]
+      },
+      "doc:docs/decisions/D01M7X1Y5T00000000000000000.md": {
+        "has-a-guard": [
+          "2ffec47d"
+        ]
+      },
+      "doc:docs/decisions/D01M7XEHJ0G0000000000000000.md": {
+        "has-a-guard": [
+          "12c38cd5"
+        ]
+      },
+      "doc:docs/decisions/D01M7XJA1FG0000000000000000.md": {
+        "has-a-guard": [
+          "ddaffed3"
+        ]
+      },
+      "doc:docs/decisions/D01M7XJYYDR0000000000000000.md": {
+        "has-a-guard": [
+          "8f05d29c"
+        ]
+      },
+      "doc:docs/decisions/D01M7XJYYDS0000000000000000.md": {
+        "has-a-guard": [
+          "4a52ab9b"
+        ]
+      },
+      "doc:docs/decisions/D01M7XKEXQH4HG5371629M50E2G.md": {
+        "has-a-guard": [
+          "4da2d592"
+        ]
+      },
+      "doc:docs/decisions/D01M7XY1QYKW2D0HMSG50R0XTQH.md": {
+        "has-a-guard": [
+          "d7be1cd5"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y0PQVZQXK8JKPM5584AF3F.md": {
+        "has-a-guard": [
+          "71aa3040"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y11G0YZT23W26Z9D3XW68Y.md": {
+        "has-a-guard": [
+          "761e9e3e"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y46VDDBK2SW6H96ZSG89MP.md": {
+        "has-a-guard": [
+          "2eecaad1"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md": {
+        "has-a-guard": [
+          "4ad5850c"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y5VWKW5TDS0VQWZFPRQ27N.md": {
+        "has-a-guard": [
+          "f07c6117"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md": {
+        "has-a-guard": [
+          "b81b885e"
+        ]
+      },
+      "doc:docs/decisions/D01M7Y6X38AERPBT0YH1AG5TBRD.md": {
+        "has-a-guard": [
+          "108948c0"
+        ]
+      },
+      "doc:docs/decisions/D01M7YAHMGFZ8YH561KPF9CYY9T.md": {
+        "has-a-guard": [
+          "bf683592"
+        ]
+      },
+      "doc:docs/decisions/D01M7YAXH89ZJQ7Q4HP77NMHBX8.md": {
+        "has-a-guard": [
+          "d376147f"
+        ]
+      },
+      "doc:docs/decisions/D01M7YE8W0Y9EZ5Z1ZF3HFPD767.md": {
+        "has-a-guard": [
+          "863203a5"
+        ]
+      },
+      "doc:docs/decisions/D01M7YNZFP68W0DR24PEA6T3FVM.md": {
+        "has-a-guard": [
+          "59b590a9"
+        ]
+      },
+      "doc:docs/decisions/D01M7Z2ZZ97VZQNTDT4QQHM3HQD.md": {
+        "has-a-guard": [
+          "158cfe2a"
+        ]
+      },
+      "doc:docs/decisions/D01M7ZD07SE4ADHZP2QKA3XG67E.md": {
+        "has-a-guard": [
+          "6ee8b97c"
+        ]
+      },
+      "doc:docs/decisions/D01M7ZRAJT47W11X5X3FEJ6QTX8.md": {
+        "has-a-guard": [
+          "653a59af"
+        ]
+      },
+      "doc:docs/decisions/D01M7ZZYZ1SXSTHDZQK8A1CZMMN.md": {
+        "has-a-guard": [
+          "199e9557"
+        ]
+      },
+      "doc:docs/decisions/D01M800DHD0Z1RTPH7CM46GZS3B.md": {
+        "has-a-guard": [
+          "baf4ac5a"
+        ]
+      },
+      "doc:docs/decisions/D01M801A9QNVCSBBJATYV721TCS.md": {
+        "has-a-guard": [
+          "e026879f"
+        ]
+      },
+      "doc:docs/decisions/D01M80Y0XEK069GD08VCCNF0WB8.md": {
+        "has-a-guard": [
+          "d293cdd5"
+        ]
+      },
+      "doc:docs/decisions/D01M8174KFJCBKKG37B9SS8P9RF.md": {
+        "has-a-guard": [
+          "e858bfd4"
+        ]
+      },
+      "doc:docs/decisions/D01M81ADN8C10EA1Z1VNRY3A5JZ.md": {
+        "has-a-guard": [
+          "3801eda7"
+        ]
+      },
+      "doc:docs/decisions/D01M82E93XAPNE0WFXEPJZ59WG4.md": {
+        "has-a-guard": [
+          "8c067de6"
+        ]
+      },
+      "doc:docs/decisions/D01M82X2K0DYWTCA23MQJ4CKR0Z.md": {
+        "has-a-guard": [
+          "ff7f37c3"
+        ]
+      },
+      "doc:docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md": {
+        "has-a-guard": [
+          "f600632c"
+        ]
+      },
+      "doc:docs/decisions/D01M833YAH8MT4VY2W4K1PYAEHB.md": {
+        "has-a-guard": [
+          "595aa425"
+        ]
+      },
+      "doc:docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md": {
+        "has-a-guard": [
+          "150538b0"
+        ]
+      },
+      "doc:docs/decisions/D01M83G9F4EEGN1GTP14HEYB8B6.md": {
+        "has-a-guard": [
+          "812f327e"
+        ]
+      },
+      "doc:docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md": {
+        "has-a-guard": [
+          "7f5b334e"
+        ]
+      },
+      "doc:docs/decisions/D01M83H3HBH2SC205MX3ANRZYWN.md": {
+        "has-a-guard": [
+          "1d6fd001"
+        ]
+      },
+      "doc:docs/decisions/D01M83NX8BXH45GQA7WMN4ACEH9.md": {
+        "has-a-guard": [
+          "ed3652ac"
+        ]
+      },
+      "doc:docs/decisions/D01M83RDWQ5EVKY5SFHDWAD5HFH.md": {
+        "has-a-guard": [
+          "77f9b4d6"
+        ]
+      },
+      "doc:docs/decisions/D01M83RDWR52WVNER0MV5T84NSX.md": {
+        "has-a-guard": [
+          "781eb2ee"
+        ]
+      },
+      "doc:docs/decisions/D01M841J2SN4V3AVZZ5D91YAR51.md": {
+        "has-a-guard": [
+          "2e6a2b55"
+        ]
+      },
+      "doc:docs/decisions/D01M84CCDH1ZWF9726SVDDM1JDX.md": {
+        "has-a-guard": [
+          "2800cce1"
+        ]
+      },
+      "doc:docs/decisions/D01M84EPMMR9740K4N25G7A6FAY.md": {
+        "has-a-guard": [
+          "245cc1a2"
+        ]
+      },
+      "doc:docs/decisions/D01M84X4JDHXS98K89KN4AB0RCD.md": {
+        "has-a-guard": [
+          "6f33573f"
+        ]
+      },
+      "doc:docs/decisions/D01M84ZW6K2V9CV2SD644DE5M0S.md": {
+        "has-a-guard": [
+          "5623cadb"
+        ]
+      },
+      "doc:docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md": {
+        "has-a-guard": [
+          "4a579313"
+        ]
+      },
+      "doc:docs/decisions/D01M857ZB468ZM2YS6GNSEG6YB9.md": {
+        "has-a-guard": [
+          "1857a918"
+        ]
+      },
+      "doc:docs/decisions/D01M85G2YXV2VRTZWQJ33MHXCKN.md": {
+        "has-a-guard": [
+          "7e6997e9"
+        ]
+      },
+      "doc:docs/decisions/D01M85G2ZXXPQRXWKQF7TWV2RTP.md": {
+        "has-a-guard": [
+          "8bd03e88"
+        ]
+      },
+      "doc:docs/decisions/D01M85MK7FCRXH2TRMRKXTNA5GT.md": {
+        "has-a-guard": [
+          "ff8bbd63"
+        ]
+      },
+      "doc:docs/decisions/D01M868BY0KJNEYE9WBFZYEYFYH.md": {
+        "has-a-guard": [
+          "533d55dd"
+        ]
+      },
+      "doc:docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md": {
+        "has-a-guard": [
+          "d40fb194"
+        ]
+      },
+      "doc:docs/decisions/D01M86J769VGE6K5FJJQ76EP4AA.md": {
+        "has-a-guard": [
+          "fb8b65b1"
+        ]
+      },
+      "doc:docs/decisions/D01M86WAVQQXYF9DFHCP3G035MA.md": {
+        "has-a-guard": [
+          "5b77dbef"
+        ]
+      },
+      "doc:docs/decisions/D01M8727W7FEED6VVRY6MB3JFR3.md": {
+        "has-a-guard": [
+          "63187617"
+        ]
+      },
+      "doc:docs/decisions/D01M87579Y5AZWR1Z29S802VP2K.md": {
+        "has-a-guard": [
+          "894a089f"
+        ]
+      },
+      "doc:docs/decisions/D01M87AXG095Q0Z0DGGTKYYAM7Y.md": {
+        "has-a-guard": [
+          "e19249bc"
+        ]
+      },
+      "doc:docs/decisions/D01M87FMCVSQCQJMGDSN2MCTH5W.md": {
+        "has-a-guard": [
+          "4332eb67"
+        ]
+      },
+      "doc:docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md": {
+        "has-a-guard": [
+          "1f7059e6"
+        ]
+      },
+      "doc:docs/decisions/D01M87QHJWYKGNH0182XQ5NKHMB.md": {
+        "has-a-guard": [
+          "d7685e79"
+        ]
+      },
+      "doc:docs/decisions/D01M87T16JRH53YV6VVWM8PH169.md": {
+        "has-a-guard": [
+          "23df27e7"
+        ]
+      },
+      "doc:docs/decisions/D01M87WF2QZVPTD8CGDZKY133CD.md": {
+        "has-a-guard": [
+          "b116aa47"
+        ]
+      },
+      "doc:docs/decisions/D01M880QMWD7Z7FTGKJT99AHWBX.md": {
+        "has-a-guard": [
+          "bb3e8431"
+        ]
+      },
+      "doc:docs/decisions/D01M885GT32STM506V32XKPP37G.md": {
+        "has-a-guard": [
+          "4ce16318"
+        ]
+      },
+      "doc:docs/decisions/D01M885TA0R4HCZTVDSG9F0PHDQ.md": {
+        "has-a-guard": [
+          "1ab90c8e"
+        ]
+      },
+      "doc:docs/decisions/D01M88668MR8K559A1NYSNQQTX0.md": {
+        "has-a-guard": [
+          "b109c95e"
+        ]
+      },
+      "doc:docs/decisions/D01M89TFPMD83YZWRJ2DKHCHS63.md": {
+        "has-a-guard": [
+          "73e1a0d2"
+        ]
+      },
+      "doc:docs/decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md": {
+        "has-a-guard": [
+          "c917eff2"
+        ]
+      },
+      "doc:docs/decisions/D01M8B8PPJ47YR81JZ3ZYHCFHCZ.md": {
+        "has-a-guard": [
+          "3ee93777"
+        ]
+      },
+      "doc:docs/decisions/D01M8BBPE4KN9NF9E9K3F9ZEE4Q.md": {
+        "has-a-guard": [
+          "62d2d16b"
+        ]
+      },
+      "doc:docs/decisions/D01M8BEC7ZX7TFBTSC47W1XQVV4.md": {
+        "has-a-guard": [
+          "5391877a"
+        ]
+      },
+      "doc:docs/decisions/D01M8BGQBN0PZ6PE5389FT1W400.md": {
+        "has-a-guard": [
+          "f618ec20"
+        ]
+      },
+      "doc:docs/decisions/D01M8BGV74Y3HZ8FGVER94F2JXG.md": {
+        "has-a-guard": [
+          "03aff465"
+        ]
+      },
+      "doc:docs/decisions/D01M8BJDPAP97XH4AQSQCN1C0X2.md": {
+        "has-a-guard": [
+          "8052b77b"
+        ]
+      },
+      "doc:docs/decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md": {
+        "has-a-guard": [
+          "89366b4d"
+        ]
+      },
+      "doc:docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md": {
+        "has-a-guard": [
+          "645a0328"
+        ]
+      },
+      "doc:docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md": {
+        "has-a-guard": [
+          "7f873ecb"
+        ]
+      },
+      "doc:docs/decisions/D01M8D9AK7Q9B18B10FC38WB2BQ.md": {
+        "has-a-guard": [
+          "0e7c303e"
+        ]
+      },
+      "doc:docs/decisions/D01M8DDGT9KEVE4PSJ3WV7C44NE.md": {
+        "has-a-guard": [
+          "9b59631a"
+        ]
+      },
+      "doc:docs/decisions/D01M8DGVXNG05GF6W3996FEFT6C.md": {
+        "has-a-guard": [
+          "f1406d0f"
+        ]
+      },
+      "doc:docs/decisions/D01M8DJJTZ4JPBHYDS7VN9TV21J.md": {
+        "has-a-guard": [
+          "5a029867"
+        ]
+      },
+      "doc:docs/decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md": {
+        "has-a-guard": [
+          "5c37c503"
+        ]
+      },
+      "doc:docs/decisions/D01M8FRFDEKE0F5XHG7ZSNEJ9S8.md": {
+        "has-a-guard": [
+          "3fd3f8d9"
+        ]
+      },
+      "doc:docs/decisions/D01M8FXW9XRMTM2EPQZEZ49HH9F.md": {
+        "has-a-guard": [
+          "dcf0757b"
+        ]
+      },
+      "doc:docs/decisions/D01M8G3N60EYX74TAZMR7M28H97.md": {
+        "has-a-guard": [
+          "1f07341f"
+        ]
+      },
+      "doc:docs/decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md": {
+        "has-a-guard": [
+          "4c873a56"
+        ]
+      },
+      "doc:docs/decisions/D01M8HR6WJPKBYJPZDXC25AMW2N.md": {
+        "has-a-guard": [
+          "04d538ef"
+        ]
+      },
+      "doc:docs/decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md": {
+        "has-a-guard": [
+          "b4318a43"
+        ]
+      },
+      "doc:docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md": {
+        "has-a-guard": [
+          "f94b1fdf"
+        ]
+      },
+      "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
+        "has-a-guard": [
+          "4b8690f1"
+        ]
+      },
+      "doc:docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md": {
+        "has-a-guard": [
+          "9e690584"
+        ]
+      },
+      "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
+        "has-a-guard": [
+          "ece1fa84"
+        ]
+      },
+      "doc:docs/decisions/D01M8MR8YV1EDA3ZQFYR28EC796.md": {
+        "has-a-guard": [
+          "8bcea734"
+        ]
+      },
+      "doc:docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md": {
+        "has-a-guard": [
+          "c7c296d1"
+        ]
+      },
+      "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
+        "has-a-guard": [
+          "e3ccd374"
+        ]
+      },
+      "doc:docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md": {
+        "has-a-guard": [
+          "d2e17449"
+        ]
+      },
+      "doc:docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md": {
+        "has-a-guard": [
+          "6b82bbfd"
+        ]
+      },
+      "doc:docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md": {
+        "has-a-guard": [
+          "015e1255"
+        ]
+      },
+      "doc:docs/decisions/D01M8QJB0B60JJ9T3XHFSC08ZAN.md": {
+        "has-a-guard": [
+          "6b2ad772"
+        ]
+      },
+      "doc:docs/decisions/D01M8S22B2H4HNQX22FK7KG62T4.md": {
+        "has-a-guard": [
+          "5c1bbee7"
+        ]
+      },
+      "doc:docs/decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md": {
+        "has-a-guard": [
+          "37aa17cc"
+        ]
+      },
+      "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
+        "has-a-guard": [
+          "cf7ccbe7"
+        ]
+      },
+      "doc:docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md": {
+        "has-a-guard": [
+          "6e5232ef"
+        ]
+      },
+      "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
+        "has-a-guard": [
+          "d82e6181"
+        ]
+      },
+      "doc:docs/decisions/D01M8T5AEMQYHB9YY2TMV9PYG49.md": {
+        "has-a-guard": [
+          "47a5d9a8"
+        ]
+      },
+      "doc:docs/decisions/D01M8T5JVWYE01JCDHEEK56YB71.md": {
+        "has-a-guard": [
+          "35f02cd3"
+        ]
+      },
+      "doc:docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md": {
+        "has-a-guard": [
+          "b9f15d14"
+        ]
+      },
+      "doc:docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md": {
+        "has-a-guard": [
+          "787fe429"
+        ]
+      },
+      "doc:docs/decisions/D01M8TKEN9QQQ2K44P9369Z47GJ.md": {
+        "has-a-guard": [
+          "73c3ac09"
+        ]
+      },
+      "doc:docs/decisions/D01M8TRQXY3Z6QWG3SY26BZPKKE.md": {
+        "has-a-guard": [
+          "5e84239f"
+        ]
+      },
+      "doc:docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md": {
+        "has-a-guard": [
+          "44f393cb"
+        ]
+      },
+      "doc:docs/decisions/D01M8TTFW0T8VQJPAX7NJAGEJG2.md": {
+        "has-a-guard": [
+          "f87bff5a"
+        ]
+      },
+      "doc:docs/decisions/D01M8VJY642P77N0NA8YQFRPZVC.md": {
+        "has-a-guard": [
+          "93056634"
+        ]
+      },
+      "doc:docs/decisions/D01M8VRYSQN2FXT38V61ZXJZSGP.md": {
+        "has-a-guard": [
+          "1ebe9071"
+        ]
+      },
+      "doc:docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md": {
+        "has-a-guard": [
+          "dae93500"
+        ]
+      },
+      "doc:docs/decisions/D01M8VWHQNYQF2KWY07D1WS0X6V.md": {
+        "has-a-guard": [
+          "0e113605"
+        ]
+      },
+      "doc:docs/decisions/D01M8VXR527GE5PTS62ASQ6D4G9.md": {
+        "has-a-guard": [
+          "b0a30480"
+        ]
+      },
+      "doc:docs/decisions/D01M8W1HS7H5R80QYAAWY2MXASE.md": {
+        "has-a-guard": [
+          "b6dea08a"
+        ]
+      },
+      "doc:docs/decisions/D01M8W5WJYXSDWY5AP0FW580JQ3.md": {
+        "has-a-guard": [
+          "39eaf5cb"
+        ]
+      },
+      "doc:docs/decisions/D01M8WMM84JYSMHZQ63SSXBKJ2D.md": {
+        "has-a-guard": [
+          "89a68d12"
+        ]
+      },
+      "doc:docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md": {
+        "has-a-guard": [
+          "a13c299c"
+        ]
+      },
+      "doc:docs/decisions/D01M8WNGJV4QYBRY621KEVSM8DA.md": {
+        "has-a-guard": [
+          "c2a37536"
+        ]
+      },
+      "doc:docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md": {
+        "has-a-guard": [
+          "dce79179"
+        ]
+      },
+      "doc:docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md": {
+        "has-a-guard": [
+          "d699862a"
+        ]
+      },
+      "doc:docs/decisions/D01M8X0H9P09W6332VHGZZ5RQXN.md": {
+        "has-a-guard": [
+          "298b29a9"
+        ]
+      },
+      "doc:docs/decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md": {
+        "has-a-guard": [
+          "093c6bef"
+        ]
+      },
+      "doc:docs/decisions/D01M8X97VNP9RWQ2N9CD8XBG9RP.md": {
+        "has-a-guard": [
+          "d376c84b"
+        ]
+      },
+      "doc:docs/decisions/D01M8XGKQQY4MWEVQRZFPW3BR0E.md": {
+        "has-a-guard": [
+          "7192666b"
+        ]
+      },
+      "doc:docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md": {
+        "has-a-guard": [
+          "3b02e13b"
+        ]
+      },
+      "doc:docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md": {
+        "has-a-guard": [
+          "5ee369d8"
+        ]
+      },
+      "doc:docs/decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md": {
+        "has-a-guard": [
+          "9a691e29"
+        ]
+      },
+      "doc:docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md": {
+        "has-a-guard": [
+          "9036c0b3"
+        ]
+      },
+      "doc:docs/decisions/D01M8Y6R88YM6RZX1SENZPMASMH.md": {
+        "has-a-guard": [
+          "bb45db9e"
+        ]
+      },
+      "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
+        "has-a-guard": [
+          "712cd07b"
+        ]
+      },
+      "doc:docs/decisions/D01M8YT5VTWYKZC6QMYJVC8XTW3.md": {
+        "has-a-guard": [
+          "a3e7238d"
+        ]
+      },
+      "doc:docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md": {
+        "has-a-guard": [
+          "c049a41b"
+        ]
+      },
+      "doc:docs/decisions/D01M8Z270N9Z9DDGHZ40NDTXJJ7.md": {
+        "has-a-guard": [
+          "432143f3"
+        ]
+      },
+      "doc:docs/decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md": {
+        "has-a-guard": [
+          "efdf9597"
+        ]
+      },
+      "doc:docs/decisions/D01M8ZPNRGWN5AA8JPPFZ3Z3PHF.md": {
+        "has-a-guard": [
+          "6e74bc51"
+        ]
+      },
+      "doc:docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md": {
+        "has-a-guard": [
+          "362c58c7"
         ]
       }
     },
@@ -507,6 +1661,11 @@
       "skill:plugins/seikika-operator/skills/assess-check": {
         "has-evals": [
           "6997dad5"
+        ]
+      },
+      "skill:plugins/seikika-operator/skills/assess-impact": {
+        "states-boundaries": [
+          "a03f0f37"
         ]
       },
       "skill:plugins/seikika-operator/skills/assess-submit": {
@@ -2544,6 +3703,11 @@
           "fa9cfa33"
         ]
       },
+      "rule:seikika/meta-finding/shows-evidence": {
+        "pins-both-outcomes": [
+          "123b7425"
+        ]
+      },
       "rule:seikika/meta-kind/described": {
         "pins-both-outcomes": [
           "fc9a5565"
@@ -3999,7 +5163,6 @@
       },
       "crate:seikika-connect": {
         "failing": {
-          "few-unwraps": 1,
           "no-huge-functions": 1,
           "short-functions": 1
         },
@@ -4155,6 +5318,1395 @@
         ]
       }
     },
+    "maintainer-decision-coverage": {
+      "doc:docs/decisions/D01M7TCJ31R0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31S0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31T0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31V0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31W0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31X0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31Y0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ31Z0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3200000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3210000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3220000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3230000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3240000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3250000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3260000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3270000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3280000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ3290000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32A0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32B0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32C0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32D0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32E0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32F0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32G0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32H0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32J0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32K0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32M0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32N0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32P0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7TCJ32Q0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VH0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VJ0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VK0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VM0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VN0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VP0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VQ0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VS0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VT0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VV0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VW0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VX0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V8P2VY0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V9MT880000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7V9MT890000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VC4MY80000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VC4MY90000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VC4MYA0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WH0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WJ0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WK0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WM0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VDD2WN0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VJ4TBG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VJ4TBH0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VQJXMR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VQJXMS0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VRXEZ80000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VTP0HG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VTP0HH0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VWS4ZG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VWS4ZH0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VWS4ZJ0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VXK0480000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7VZ2DPR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W0J8YR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W3PWP00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W4FRJR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W4P0S00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W4Y2K00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W56B7R0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W5BEAG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7W5G0T00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WHQA9G0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WJVW700000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS10000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS20000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS30000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS40000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WMSMS50000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WQBZHG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WVNEYR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WVNEYS0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7WVNEYT0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7X0RYD00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7X0RYD10000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7X0RYD20000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7X1Y5T00000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XEHJ0G0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XJA1FG0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XJYYDR0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XJYYDS0000000000000000.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XKEXQH4HG5371629M50E2G.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7XY1QYKW2D0HMSG50R0XTQH.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y0PQVZQXK8JKPM5584AF3F.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y11G0YZT23W26Z9D3XW68Y.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y46VDDBK2SW6H96ZSG89MP.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y5VWKW5TDS0VQWZFPRQ27N.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Y6X38AERPBT0YH1AG5TBRD.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7YAHMGFZ8YH561KPF9CYY9T.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7YAXH89ZJQ7Q4HP77NMHBX8.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7YE8W0Y9EZ5Z1ZF3HFPD767.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7YNZFP68W0DR24PEA6T3FVM.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7Z2ZZ97VZQNTDT4QQHM3HQD.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7ZD07SE4ADHZP2QKA3XG67E.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7ZRAJT47W11X5X3FEJ6QTX8.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M7ZZYZ1SXSTHDZQK8A1CZMMN.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M800DHD0Z1RTPH7CM46GZS3B.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M801A9QNVCSBBJATYV721TCS.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M80Y0XEK069GD08VCCNF0WB8.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8174KFJCBKKG37B9SS8P9RF.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M81ADN8C10EA1Z1VNRY3A5JZ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M82E93XAPNE0WFXEPJZ59WG4.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M82X2K0DYWTCA23MQJ4CKR0Z.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M833YAH8MT4VY2W4K1PYAEHB.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83G9F4EEGN1GTP14HEYB8B6.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83H3HBH2SC205MX3ANRZYWN.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83NX8BXH45GQA7WMN4ACEH9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83RDWQ5EVKY5SFHDWAD5HFH.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M83RDWR52WVNER0MV5T84NSX.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M841J2SN4V3AVZZ5D91YAR51.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M84CCDH1ZWF9726SVDDM1JDX.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M84EPMMR9740K4N25G7A6FAY.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M84X4JDHXS98K89KN4AB0RCD.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M84ZW6K2V9CV2SD644DE5M0S.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M857ZB468ZM2YS6GNSEG6YB9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M85G2YXV2VRTZWQJ33MHXCKN.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M85G2ZXXPQRXWKQF7TWV2RTP.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M85MK7FCRXH2TRMRKXTNA5GT.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M868BY0KJNEYE9WBFZYEYFYH.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M86J769VGE6K5FJJQ76EP4AA.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M86WAVQQXYF9DFHCP3G035MA.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8727W7FEED6VVRY6MB3JFR3.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87579Y5AZWR1Z29S802VP2K.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87AXG095Q0Z0DGGTKYYAM7Y.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87FMCVSQCQJMGDSN2MCTH5W.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87QHJWYKGNH0182XQ5NKHMB.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87T16JRH53YV6VVWM8PH169.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M87WF2QZVPTD8CGDZKY133CD.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M880QMWD7Z7FTGKJT99AHWBX.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M885GT32STM506V32XKPP37G.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M885TA0R4HCZTVDSG9F0PHDQ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M88668MR8K559A1NYSNQQTX0.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M89TFPMD83YZWRJ2DKHCHS63.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8B8PPJ47YR81JZ3ZYHCFHCZ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8BBPE4KN9NF9E9K3F9ZEE4Q.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8BEC7ZX7TFBTSC47W1XQVV4.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8BGQBN0PZ6PE5389FT1W400.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8BGV74Y3HZ8FGVER94F2JXG.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8BJDPAP97XH4AQSQCN1C0X2.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8D9AK7Q9B18B10FC38WB2BQ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8DDGT9KEVE4PSJ3WV7C44NE.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8DGVXNG05GF6W3996FEFT6C.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8DJJTZ4JPBHYDS7VN9TV21J.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8FRFDEKE0F5XHG7ZSNEJ9S8.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8FXW9XRMTM2EPQZEZ49HH9F.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8G3N60EYX74TAZMR7M28H97.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8HR6WJPKBYJPZDXC25AMW2N.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8MR8YV1EDA3ZQFYR28EC796.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8QJB0B60JJ9T3XHFSC08ZAN.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8S22B2H4HNQX22FK7KG62T4.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T5AEMQYHB9YY2TMV9PYG49.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T5JVWYE01JCDHEEK56YB71.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8TKEN9QQQ2K44P9369Z47GJ.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8TRQXY3Z6QWG3SY26BZPKKE.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8TTFW0T8VQJPAX7NJAGEJG2.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8VJY642P77N0NA8YQFRPZVC.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8VRYSQN2FXT38V61ZXJZSGP.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8VWHQNYQF2KWY07D1WS0X6V.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8VXR527GE5PTS62ASQ6D4G9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8W1HS7H5R80QYAAWY2MXASE.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8W5WJYXSDWY5AP0FW580JQ3.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8WMM84JYSMHZQ63SSXBKJ2D.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8WNGJV4QYBRY621KEVSM8DA.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8X0H9P09W6332VHGZZ5RQXN.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8X97VNP9RWQ2N9CD8XBG9RP.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8XGKQQY4MWEVQRZFPW3BR0E.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8Y6R88YM6RZX1SENZPMASMH.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8YT5VTWYKZC6QMYJVC8XTW3.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8Z270N9Z9DDGHZ40NDTXJJ7.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M8ZPNRGWN5AA8JPPFZ3Z3PHF.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      },
+      "doc:docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md": {
+        "failing": {
+          "has-a-guard": 1
+        },
+        "level": "none"
+      }
+    },
+    "maintainer-decision-guard": {},
     "maintainer-dependency": {
       "dependency:cargo:async-trait": {
         "level": "gold"
@@ -4495,6 +7047,9 @@
         "level": "silver"
       },
       "doc:docs/authorization.md": {
+        "level": "silver"
+      },
+      "doc:docs/clean-room-assessments.md": {
         "level": "silver"
       },
       "doc:docs/decisions/D01M7TCJ31R0000000000000000.md": {
@@ -5202,7 +7757,25 @@
       "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92BWVB63N28XT73VD7BR2V0.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/D01M92F2SKX621PH8DS7DBGBWTM.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -5218,6 +7791,9 @@
         "level": "silver"
       },
       "doc:docs/design/agents-md-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/assessment-trust.md": {
         "level": "silver"
       },
       "doc:docs/design/backstage-comparison.md": {
@@ -5727,10 +8303,19 @@
       "doc:plugins/seikika-operator/skills/assess-brief/SKILL.md": {
         "level": "silver"
       },
+      "doc:plugins/seikika-operator/skills/assess-calibrate/SKILL.md": {
+        "level": "silver"
+      },
       "doc:plugins/seikika-operator/skills/assess-check/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-entity/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-findings/SKILL.md": {
+        "level": "silver"
+      },
+      "doc:plugins/seikika-operator/skills/assess-impact/SKILL.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-operator/skills/assess-refresh/SKILL.md": {
@@ -6987,6 +9572,9 @@
         },
         "level": "silver"
       },
+      "skill:plugins/seikika-operator/skills/assess-calibrate": {
+        "level": "gold"
+      },
       "skill:plugins/seikika-operator/skills/assess-check": {
         "failing": {
           "has-evals": 1
@@ -6995,6 +9583,15 @@
       },
       "skill:plugins/seikika-operator/skills/assess-entity": {
         "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/assess-findings": {
+        "level": "gold"
+      },
+      "skill:plugins/seikika-operator/skills/assess-impact": {
+        "failing": {
+          "states-boundaries": 1
+        },
+        "level": "silver"
       },
       "skill:plugins/seikika-operator/skills/assess-refresh": {
         "level": "gold"
@@ -7669,6 +10266,18 @@
       "assessment:sdlc-stage-quality/sdlc-stage:user/test": {
         "level": "gold"
       },
+      "assessment:skill-quality/skill:plugins/seikika-operator/skills/assess-calibrate": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:plugins/seikika-operator/skills/assess-findings": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:plugins/seikika-operator/skills/report": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:plugins/seikika-operator/skills/validate": {
+        "level": "gold"
+      },
       "assessment:storybook-review-quality/storybook-review:portal": {
         "level": "gold"
       },
@@ -8115,6 +10724,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Assessment.finding.open": {
+        "level": "gold"
       },
       "field:seikika/Benchmark.adjudicator": {
         "level": "gold"
@@ -8618,6 +11230,51 @@
         },
         "level": "bronze"
       },
+      "field:seikika/DecisionGuard.basis": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.caughtBy": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.check": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.decision": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.decisionDoc": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.hash": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.missingPaths": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.name": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.notInCi": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.notNaming": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.policy": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.reason": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.route": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.scope": {
+        "level": "gold"
+      },
+      "field:seikika/DecisionGuard.statement": {
+        "level": "gold"
+      },
       "field:seikika/Dependency.ecosystem": {
         "failing": {
           "described": 1
@@ -8690,6 +11347,9 @@
           "has-shape": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Doc.guard.guards": {
+        "level": "gold"
       },
       "field:seikika/Doc.hasSources": {
         "failing": {
@@ -8795,6 +11455,45 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Finding.assessor": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.at": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.criterion": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.due": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.part": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.path": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.quotes": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.reason": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.rubric": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.since": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.subject": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.suggestion": {
+        "level": "gold"
+      },
+      "field:seikika/Finding.verdict": {
+        "level": "gold"
       },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
@@ -9766,6 +12465,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Skill.hash": {
+        "level": "gold"
+      },
       "field:seikika/Skill.hiddenChars": {
         "failing": {
           "described": 1
@@ -9819,6 +12521,12 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Skill.reviewGaps": {
+        "level": "gold"
+      },
+      "field:seikika/Skill.reviewState": {
+        "level": "gold"
       },
       "field:seikika/Skill.secretHits": {
         "failing": {
@@ -10154,6 +12862,9 @@
         },
         "level": "silver"
       },
+      "kind:seikika/DecisionGuard": {
+        "level": "gold"
+      },
       "kind:seikika/Dependency": {
         "failing": {
           "fields-described": 9
@@ -10177,6 +12888,9 @@
           "fields-described": 4
         },
         "level": "silver"
+      },
+      "kind:seikika/Finding": {
+        "level": "gold"
       },
       "kind:seikika/JsonSchema": {
         "failing": {
@@ -10308,6 +13022,9 @@
         "level": "gold"
       },
       "rubric:seikika/sdlc-stage-quality": {
+        "level": "gold"
+      },
+      "rubric:seikika/skill-quality": {
         "level": "gold"
       },
       "rubric:seikika/storybook-review-quality": {
@@ -10661,6 +13378,18 @@
       "rule:seikika/maintainer-crate/tests-scale-with-code": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-decision-coverage/has-a-guard": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-decision-guard/catches-something": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-decision-guard/names-the-breach": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-decision-guard/resolves": {
+        "level": "gold"
+      },
       "rule:seikika/maintainer-dependency/from-a-registry": {
         "level": "gold"
       },
@@ -10994,6 +13723,12 @@
       "rule:seikika/meta-assessment/cites-for-findings": {
         "level": "gold"
       },
+      "rule:seikika/meta-assessment/qualified-assessor": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-assessment/quotes-hold": {
+        "level": "gold"
+      },
       "rule:seikika/meta-assessment/suggests-fixes": {
         "level": "gold"
       },
@@ -11038,6 +13773,15 @@
       },
       "rule:seikika/meta-field/populated-in-fixtures": {
         "level": "gold"
+      },
+      "rule:seikika/meta-finding/current-question": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-finding/shows-evidence": {
+        "failing": {
+          "pins-both-outcomes": 1
+        },
+        "level": "silver"
       },
       "rule:seikika/meta-kind/described": {
         "failing": {
@@ -11307,6 +14051,12 @@
         "level": "silver"
       },
       "rule:seikika/review-sdlc-stage/passes-review": {
+        "level": "gold"
+      },
+      "rule:seikika/review-skill/current-review": {
+        "level": "gold"
+      },
+      "rule:seikika/review-skill/no-gaps": {
         "level": "gold"
       },
       "rule:seikika/review-testing/current-review": {
@@ -11630,6 +14380,12 @@
         },
         "level": "bronze"
       },
+      "scorecard:seikika/maintainer-decision-coverage": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-decision-guard": {
+        "level": "gold"
+      },
       "scorecard:seikika/maintainer-dependency": {
         "failing": {
           "fixtures-reach-every-level": 1
@@ -11741,6 +14497,9 @@
       "scorecard:seikika/meta-field": {
         "level": "gold"
       },
+      "scorecard:seikika/meta-finding": {
+        "level": "gold"
+      },
       "scorecard:seikika/meta-kind": {
         "level": "gold"
       },
@@ -11794,6 +14553,9 @@
         "level": "gold"
       },
       "scorecard:seikika/review-sdlc-stage": {
+        "level": "gold"
+      },
+      "scorecard:seikika/review-skill": {
         "level": "gold"
       },
       "scorecard:seikika/review-testing": {
@@ -11903,7 +14665,16 @@
       "command:assess-brief": {
         "level": "silver"
       },
+      "command:assess-calibrate": {
+        "level": "silver"
+      },
       "command:assess-check": {
+        "level": "silver"
+      },
+      "command:assess-findings": {
+        "level": "silver"
+      },
+      "command:assess-impact": {
         "level": "silver"
       },
       "command:assess-refresh": {
@@ -12289,7 +15060,16 @@
       "command:assess-brief": {
         "level": "skipped"
       },
+      "command:assess-calibrate": {
+        "level": "skipped"
+      },
       "command:assess-check": {
+        "level": "skipped"
+      },
+      "command:assess-findings": {
+        "level": "skipped"
+      },
+      "command:assess-impact": {
         "level": "skipped"
       },
       "command:assess-refresh": {

@@ -13,10 +13,29 @@ use std::{collections::BTreeSet, sync::OnceLock};
 
 /// Version of the rubric used to prepare an assessment. Documentation links can change without
 /// invalidating a verdict.
+///
+/// A [revisioned] rubric is versioned by what its verdicts answer: each criterion's first name,
+/// revision and evidence fields, with the rubric's kind, scope and subject. Rewording, renaming
+/// and reordering keep its hash.
 pub fn rubric_hash(r: &Rubric) -> String {
+    if revisioned(r) {
+        let mut criteria: Vec<_> = r
+            .criteria
+            .iter()
+            .map(|c| json!([identity(c), c.revision, c.evidence_fields]))
+            .collect();
+        criteria.sort_by_key(Value::to_string);
+        let key = json!(["rubric/v2", r.kind, r.scope_field, r.subject(), criteria]);
+        return Sha256::digest(key.to_string())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+    }
     let mut definition = r.clone();
     definition.links.clear();
     definition.lifecycle.clear();
+    // Calibration cases qualify assessors; they don't change what a verdict answers.
+    definition.calibration = None;
     // Examples calibrate assessors; adding one doesn't change what a verdict answers.
     for criterion in &mut definition.criteria {
         criterion.examples.clear();
@@ -45,18 +64,31 @@ pub fn criterion_input(
         let value = fields.get(name).filter(|value| !value.is_null())?;
         inputs.insert(name, value);
     }
-    let key = json!([
-        "criterion/v1",
-        r.name,
-        r.kind,
-        r.description,
-        r.scope_field,
-        entity,
-        c.name,
-        c.question,
-        c.guidance,
-        inputs
-    ]);
+    let key = match c.revision {
+        // A revisioned criterion is pinned by what it asks, not how it is worded.
+        Some(revision) => json!([
+            "criterion/v2",
+            r.name,
+            r.kind,
+            r.scope_field,
+            entity,
+            identity(c),
+            revision,
+            inputs
+        ]),
+        None => json!([
+            "criterion/v1",
+            r.name,
+            r.kind,
+            r.description,
+            r.scope_field,
+            entity,
+            c.name,
+            c.question,
+            c.guidance,
+            inputs
+        ]),
+    };
     Some(
         Sha256::digest(key.to_string())
             .iter()
@@ -65,10 +97,91 @@ pub fn criterion_input(
     )
 }
 
+/// Whether a rubric versions its criteria one by one: every criterion has a `revision`
+/// (D01M92BWVFY8EDK7BBMXPY80K1G). Its verdicts then record the revision they answered, rewording a
+/// criterion keeps them, a new revision makes only that criterion due, and a renamed criterion
+/// names what it `replaces`.
+pub fn revisioned(r: &Rubric) -> bool {
+    !r.criteria.is_empty() && r.criteria.iter().all(|c| c.revision.is_some())
+}
+
+/// The name a criterion was first given: the oldest name it replaces, else its own.
+pub(crate) fn identity(c: &seikika_model::manifest::Criterion) -> &str {
+    c.replaces.last().unwrap_or(&c.name)
+}
+
+/// The names a verdict for this criterion may carry: its own, then those it replaces.
+fn answered_by(c: &seikika_model::manifest::Criterion) -> impl Iterator<Item = &str> {
+    std::iter::once(c.name.as_str()).chain(c.replaces.iter().map(String::as_str))
+}
+
+/// The verdict that answers a criterion, under its name or a name it replaces.
+pub fn verdict_for<'a>(
+    c: &seikika_model::manifest::Criterion,
+    doc: &'a Value,
+) -> Option<&'a Value> {
+    let rows = doc["verdicts"].as_array()?;
+    answered_by(c).find_map(|name| rows.iter().find(|v| v["criterion"] == name))
+}
+
+/// The revision a verdict answered: the one it records, else the first.
+fn answered_revision(v: &Value) -> u64 {
+    v["revision"].as_u64().unwrap_or(1)
+}
+
+/// Criteria an assessment must answer again before its rubric is current for it.
+///
+/// For a [revisioned] rubric: a criterion with no verdict (one added since), a verdict of an
+/// older revision, or, when the rubric requires quotes, a verdict that quotes nothing. Otherwise
+/// every criterion when the assessment was made with another version of the rubric
+/// (`rubricHash`, or none recorded where the rubric requires one), else none.
+pub fn due_criteria(r: &Rubric, doc: &Value) -> Vec<String> {
+    if !revisioned(r) {
+        let older = doc["rubricHash"]
+            .as_str()
+            .map_or(r.require_rubric_hash, |pinned| pinned != rubric_hash(r));
+        return if older {
+            r.criteria.iter().map(|c| c.name.clone()).collect()
+        } else {
+            Vec::new()
+        };
+    }
+    r.criteria
+        .iter()
+        .filter(|c| {
+            verdict_for(c, doc).is_none_or(|v| {
+                answered_revision(v) < u64::from(c.revision.unwrap_or(1))
+                    || (r.require_quotes && v["quotes"].as_array().is_none_or(Vec::is_empty))
+            })
+        })
+        .map(|c| c.name.clone())
+        .collect()
+}
+
+/// The assessment with each verdict under a replaced name written under the current one, so
+/// records, findings and reviews name criteria as the rubric does now.
+pub fn canonical(r: &Rubric, doc: &Value) -> Value {
+    let mut doc = doc.clone();
+    for v in doc["verdicts"].as_array_mut().into_iter().flatten() {
+        let Some(name) = v["criterion"].as_str() else {
+            continue;
+        };
+        if let Some(c) = r
+            .criteria
+            .iter()
+            .find(|c| c.replaces.iter().any(|old| old == name))
+        {
+            v["criterion"] = json!(c.name);
+        }
+    }
+    doc
+}
+
 /// Problems with an assessment document against the schema and the portal's rubrics.
 pub fn problems(m: &Manifest, doc: &Value) -> Vec<String> {
     let mut out = schema_problems(doc);
     out.extend(rubric_problems(m, doc));
+    out.extend(crate::finding::problems(doc));
     out
 }
 
@@ -95,6 +208,9 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
     else {
         return vec![format!("unknown rubric {}", doc["rubric"])];
     };
+    if revisioned(r) {
+        return revisioned_problems(r, doc);
+    }
     let older = doc["rubricHash"]
         .as_str()
         .is_some_and(|pinned| pinned != rubric_hash(r));
@@ -120,7 +236,62 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
             out.push(format!("no verdict for criterion {}", c.name));
         }
     }
+    if r.require_quotes {
+        out.extend(unquoted(doc).into_iter().map(|n| {
+            format!(
+                "{n} quotes no evidence; rubric {} requires each verdict to quote what it rests on",
+                r.name
+            )
+        }));
+    }
     out
+}
+
+/// A revisioned rubric's assessment is wrong only in what no rubric edit explains: two verdicts
+/// answering one criterion, or a verdict of a revision the criterion hasn't reached. A missing
+/// criterion is due and a verdict for a removed one is retired; neither is an error, so editing a
+/// rubric never invalidates the assessments made with it.
+fn revisioned_problems(r: &Rubric, doc: &Value) -> Vec<String> {
+    let rows = doc["verdicts"].as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    let mut named = BTreeSet::new();
+    for n in rows.iter().filter_map(|v| v["criterion"].as_str()) {
+        if !named.insert(n) {
+            out.push(format!("duplicate verdict for criterion {n}"));
+        }
+    }
+    for c in &r.criteria {
+        let answers: Vec<_> = answered_by(c).filter(|n| named.contains(n)).collect();
+        if answers.len() > 1 {
+            out.push(format!(
+                "{} has verdicts under {}; keep the one under {}",
+                c.name,
+                answers.join(" and "),
+                c.name
+            ));
+        }
+        let revision = u64::from(c.revision.unwrap_or(1));
+        if let Some(v) = verdict_for(c, doc).filter(|v| answered_revision(v) > revision) {
+            out.push(format!(
+                "{} answers revision {} of {}, which is at revision {revision}",
+                v["criterion"].as_str().unwrap_or_default(),
+                answered_revision(v),
+                c.name
+            ));
+        }
+    }
+    out
+}
+
+/// Criteria whose verdict quotes nothing.
+fn unquoted(doc: &Value) -> Vec<String> {
+    doc["verdicts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|v| v["quotes"].as_array().is_none_or(Vec::is_empty))
+        .filter_map(|v| v["criterion"].as_str().map(str::to_owned))
+        .collect()
 }
 
 /// Something a reader can check. Without a repository (`root` is `None`, e.g. `assess submit`
@@ -293,6 +464,54 @@ fn known_id(root: &std::path::Path, id: &str) -> bool {
     word(&read("docs/questions.md"))
 }
 
+/// Shortest quote, whitespace squeezed, that can locate evidence: a word or two matches anywhere.
+const MIN_QUOTE: usize = 8;
+
+/// Whitespace runs squeezed to one space, ends trimmed.
+fn squeeze(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Why one quote doesn't hold in the checkout, or `None` when it does: the file exists under the
+/// root and the text occurs in it verbatim, a run of whitespace counting as one space. `line` says
+/// where the text was when the verdict was written; it locates the quote for a reader and isn't
+/// checked, so an edit that shifts lines doesn't falsify a verdict, and one that removes the text
+/// does.
+fn quote_problem(quote: &Value, root: &std::path::Path) -> Option<String> {
+    let path = quote["path"].as_str().unwrap_or_default();
+    let text = squeeze(quote["text"].as_str().unwrap_or_default());
+    if text.chars().count() < MIN_QUOTE {
+        return Some(format!(
+            "the quote from {path} is shorter than {MIN_QUOTE} characters, too short to locate evidence"
+        ));
+    }
+    let Some(file) = relative_citation(path).map(|p| root.join(p)) else {
+        return Some(format!("{path} is not a path inside the repository"));
+    };
+    let Ok(body) = std::fs::read_to_string(&file) else {
+        return Some(format!("{path} is not a readable text file"));
+    };
+    (!squeeze(&body).contains(&text)).then(|| format!("{path} does not contain the quoted text"))
+}
+
+/// Quotes that don't hold in the checkout under `root`, as `criterion: problem` lines.
+///
+/// A verdict quotes the text it rests on (D01M92BWVDKYNJ0Z8V319RV4E96), so a reader, or
+/// `seikika assess check`, can find each quote where it says it is. Matching is verbatim except
+/// for whitespace; a quote that is missing, too short or on another line than it says doesn't hold.
+pub fn quote_problems(doc: &Value, root: &std::path::Path) -> Vec<String> {
+    let mut out = Vec::new();
+    for v in doc["verdicts"].as_array().into_iter().flatten() {
+        let criterion = v["criterion"].as_str().unwrap_or("?");
+        for q in v["quotes"].as_array().into_iter().flatten() {
+            if let Some(problem) = quote_problem(q, root) {
+                out.push(format!("{criterion}: {problem}"));
+            }
+        }
+    }
+    out
+}
+
 /// The top-level keys `seikika assess refresh` rewrites without changing a judgment.
 const BOOKKEEPING: [&str; 4] = ["subjectHash", "rubricHash", "at", "contributors"];
 
@@ -341,8 +560,10 @@ pub fn record(doc: &Value, path: Option<&str>) -> Value {
 
 /// Builds assessment record data and checks local citations against `root` when supplied.
 ///
-/// With a checkout root, the `cited` field lists resolved file paths for review grounding. With
-/// `None`, citation checks use the same shape rules as [`record`].
+/// With a checkout root, the `cited` field lists resolved file paths for review grounding and
+/// `unverifiedQuotes` lists the quotes that don't hold ([`quote_problems`]). With `None`, citation
+/// checks use the same shape rules as [`record`] and quotes are not read. `unquoted` lists the
+/// criteria whose verdict quotes nothing either way.
 pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>) -> Value {
     let by = |v: &str| -> Vec<String> {
         doc["verdicts"]
@@ -365,7 +586,11 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
     let unsuggested = names(&|v| {
         v["verdict"] != "pass" && v["suggestion"].as_str().is_none_or(|s| s.trim().is_empty())
     });
-    let uncited = names(&|v| !cites(v["reason"].as_str().unwrap_or_default(), root));
+    // A verdict that quotes its evidence cites it, path and text; `quotes-hold` checks the quote.
+    let uncited = names(&|v| {
+        v["quotes"].as_array().is_none_or(Vec::is_empty)
+            && !cites(v["reason"].as_str().unwrap_or_default(), root)
+    });
     let verdict = if !failing.is_empty() {
         "fail"
     } else if !unsure.is_empty() {
@@ -393,6 +618,7 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
                 ""
             });
     }
+    data["assessorId"] = json!(crate::calibration::assessor_id(&doc["assessor"]));
     if let Some(p) = path {
         data["path"] = json!(p);
     }
@@ -410,7 +636,9 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
         cited.sort();
         cited.dedup();
         data["cited"] = json!(cited);
+        data["unverifiedQuotes"] = json!(quote_problems(doc, root));
     }
+    data["unquoted"] = json!(unquoted(doc));
     data
 }
 
@@ -618,6 +846,176 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_holds_while_its_text_is_in_the_file() {
+        let root = std::env::temp_dir().join(format!("seikika-quotes-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("docs")).unwrap();
+        std::fs::write(
+            root.join("docs/plan.md"),
+            "# Plan\n\nEvery verdict quotes\n   the text it rests on.\nNothing else.\n",
+        )
+        .unwrap();
+        let doc =
+            |quotes: Value| json!({"verdicts": [{"criterion": "grounded", "quotes": quotes}]});
+        let holds = [
+            json!({"path": "docs/plan.md", "text": "Every verdict quotes the text it rests on."}),
+            json!({"path": "docs/plan.md", "line": 4, "text": "quotes the text it rests"}),
+            // Lines shift with unrelated edits; the line locates, the text verifies.
+            json!({"path": "./docs/plan.md", "line": 9, "text": "Every verdict quotes"}),
+        ];
+        for q in holds {
+            assert!(
+                quote_problems(&doc(json!([q.clone()])), &root).is_empty(),
+                "{q}"
+            );
+        }
+        let fails = [
+            (
+                json!({"path": "docs/plan.md", "text": "Every verdict cites"}),
+                "does not contain",
+            ),
+            (
+                json!({"path": "docs/gone.md", "text": "Every verdict quotes"}),
+                "not a readable",
+            ),
+            (
+                json!({"path": "../plan.md", "text": "Every verdict quotes"}),
+                "not a path inside",
+            ),
+            (
+                json!({"path": "/etc/hostname", "text": "Every verdict quotes"}),
+                "not a path inside",
+            ),
+            (
+                json!({"path": "docs/plan.md", "text": " Plan "}),
+                "too short",
+            ),
+        ];
+        for (q, why) in fails {
+            let found = quote_problems(&doc(json!([q.clone()])), &root);
+            assert!(
+                found.len() == 1 && found[0].starts_with("grounded: ") && found[0].contains(why),
+                "{q}: {found:?}"
+            );
+        }
+        let r = record_in(&doc(json!([])), None, Some(&root));
+        assert_eq!(r["unquoted"], json!(["grounded"]));
+        assert_eq!(r["unverifiedQuotes"], json!([]));
+        assert!(
+            record(&doc(json!([])), None)
+                .get("unverifiedQuotes")
+                .is_none()
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn revisioned_rubric(text: &str) -> Rubric {
+        serde_json::from_str(text).unwrap()
+    }
+
+    const REVISIONED: &str = r#"{"name": "r", "kind": "Thing", "criteria": [
+        {"name": "clear", "question": "Is it clear?", "revision": 1},
+        {"name": "pointed", "replaces": ["sharp"], "question": "Is it sharp?", "revision": 2}]}"#;
+
+    #[test]
+    fn a_revisioned_rubric_makes_only_changed_meaning_due() {
+        let r = revisioned_rubric(REVISIONED);
+        assert!(revisioned(&r));
+        let doc = |rows: Value| json!({"rubric": "r", "verdicts": rows});
+        // An old name answers its successor, and a verdict without a revision answered the first.
+        let answered = doc(json!([
+            {"criterion": "clear", "verdict": "pass"},
+            {"criterion": "sharp", "verdict": "fail", "revision": 2}
+        ]));
+        assert!(due_criteria(&r, &answered).is_empty());
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1", "portal": {"name": "p", "owner": "group:p", "seikika": "1"},
+            "kinds": [], "rubrics": [serde_json::to_value(&r).unwrap()]
+        }))
+        .expect("manifest");
+        assert!(rubric_problems(&m, &answered).is_empty());
+        assert_eq!(
+            canonical(&r, &answered)["verdicts"][1]["criterion"],
+            "pointed"
+        );
+
+        let older = doc(json!([
+            {"criterion": "clear", "verdict": "pass"},
+            {"criterion": "sharp", "verdict": "fail"},
+            {"criterion": "retired", "verdict": "pass"}
+        ]));
+        assert_eq!(due_criteria(&r, &older), ["pointed"]);
+        let missing = doc(json!([{"criterion": "clear", "verdict": "pass"}]));
+        assert_eq!(due_criteria(&r, &missing), ["pointed"]);
+
+        assert!(
+            rubric_problems(&m, &older).is_empty(),
+            "retired and due are not errors"
+        );
+        let both = doc(json!([
+            {"criterion": "pointed", "verdict": "pass", "revision": 2},
+            {"criterion": "sharp", "verdict": "pass", "revision": 2}
+        ]));
+        assert_eq!(
+            rubric_problems(&m, &both),
+            ["pointed has verdicts under pointed and sharp; keep the one under pointed"]
+        );
+        let ahead = doc(json!([{"criterion": "clear", "verdict": "pass", "revision": 2}]));
+        assert_eq!(
+            rubric_problems(&m, &ahead),
+            ["clear answers revision 2 of clear, which is at revision 1"]
+        );
+
+        let mut quoted = r.clone();
+        quoted.require_quotes = true;
+        assert_eq!(
+            due_criteria(&quoted, &answered),
+            ["clear", "pointed"],
+            "unquoted verdicts are due"
+        );
+    }
+
+    #[test]
+    fn rewording_or_renaming_a_revisioned_criterion_keeps_its_pins() {
+        let r = revisioned_rubric(REVISIONED);
+        let reworded =
+            revisioned_rubric(&REVISIONED.replace("Is it clear?", "Would a newcomer follow it?"));
+        let renamed = revisioned_rubric(&REVISIONED.replace(
+            r#""name": "clear","#,
+            r#""name": "plain", "replaces": ["clear"],"#,
+        ));
+        let revised = revisioned_rubric(
+            &REVISIONED.replace(r#"clear?", "revision": 1"#, r#"clear?", "revision": 2"#),
+        );
+        assert_eq!(rubric_hash(&r), rubric_hash(&reworded));
+        assert_eq!(rubric_hash(&r), rubric_hash(&renamed));
+        assert_ne!(rubric_hash(&r), rubric_hash(&revised));
+
+        let fields = json!({"hash": "abc"}).as_object().unwrap().clone();
+        let pin = |r: &Rubric, i: usize| criterion_input(r, &r.criteria[i], "thing:a", &fields);
+        assert_eq!(pin(&r, 0), pin(&reworded, 0));
+        assert_eq!(pin(&r, 0), pin(&renamed, 0));
+        assert_ne!(pin(&r, 0), pin(&revised, 0));
+
+        let plain = revisioned_rubric(
+            &REVISIONED
+                .replace(r#", "revision": 1"#, "")
+                .replace(r#", "revision": 2"#, ""),
+        );
+        assert!(!revisioned(&plain));
+        let plain_reworded = revisioned_rubric(
+            &REVISIONED
+                .replace(r#", "revision": 1"#, "")
+                .replace(r#", "revision": 2"#, "")
+                .replace("Is it clear?", "Plain?"),
+        );
+        assert_ne!(
+            rubric_hash(&plain),
+            rubric_hash(&plain_reworded),
+            "without revisions, any edit is a new version"
+        );
+    }
+
+    #[test]
     fn with_the_repository_a_citation_must_resolve() {
         let root = std::env::temp_dir().join(format!("seikika-cites-{}", std::process::id()));
         std::fs::create_dir_all(root.join("docs/decisions")).unwrap();
@@ -728,5 +1126,19 @@ mod tests {
                 if conflict { "" } else { "pass" }
             );
         }
+    }
+    #[test]
+    fn a_quoted_verdict_is_cited_even_when_its_reason_names_no_file() {
+        let doc = json!({
+            "entity": "thing:a", "rubric": "r", "subjectHash": "h", "at": "2026-12-05",
+            "assessor": {"kind": "agent", "name": "a"},
+            "verdicts": [
+                {"criterion": "quoted", "verdict": "pass", "reason": "It says so.",
+                 "quotes": [{"path": "README.md", "line": 1, "text": "It says so"}]},
+                {"criterion": "bare", "verdict": "pass", "reason": "It says so."},
+                {"criterion": "named", "verdict": "pass", "reason": "README.md says so."}
+            ]
+        });
+        assert_eq!(record_in(&doc, None, None)["uncited"], json!(["bare"]));
     }
 }

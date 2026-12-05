@@ -1,0 +1,16 @@
+description: >-
+  A findings skill and two of its siblings. A skill that lists open
+  assessment findings, beside two siblings with other jobs.
+facts:
+  description: >-
+    Lists the open findings of a portal's assessments with their owners and
+    states. Use when picking up findings to fix, and before pushing a change
+    to assessment files, to check none closed without a fresh assessment.
+  siblings:
+    validate: >-
+      Checks a portal manifest against its schema. Use after editing
+      seikika.yaml or an included file.
+    report: >-
+      Scores a repository and compares it with the committed baseline. Use
+      before pushing a change that may move a score.
+expected: {routes-precisely: pass}

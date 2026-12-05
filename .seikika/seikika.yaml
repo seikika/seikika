@@ -111,6 +111,7 @@ kindGroups:
       kinds, fields, connectors, rubrics, and the agents' assessments.
     kinds:
     - Scorecard
+    - DecisionGuard
     - Rule
     - Kind
     - Field
@@ -258,6 +259,12 @@ connectors:
           globs: [.seikika/storybook/*.yaml]
           paths: [guide, map, checker, stories]
           hashPaths: [guide, map, checker, stories]
+        # What each decision forbids and what catches a breach (docs/design/assessment-trust.md §2)
+        - kind: decision-guard
+          globs: [.seikika/guards/*.yaml]
+          paths: [decisionDoc, check, policy, scope]
+          ci: [check]
+          naming: [policy]
         # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
         - {kind: product, globs: [.seikika/comparisons/*.yaml]}
     records:
@@ -284,6 +291,7 @@ connectors:
     - product
     - testing-contract
     - storybook-review
+    - decision-guard
     refresh:
       crate: [external_ids]
       doc: [external_ids]
@@ -308,6 +316,7 @@ connectors:
       product: [external_ids]
       testing-contract: [external_ids]
       storybook-review: [external_ids]
+      decision-guard: [external_ids]
     freshness:
       crate: 5m
       doc: 5m
@@ -332,6 +341,7 @@ connectors:
       product: 5m
       testing-contract: 5m
       storybook-review: 5m
+      decision-guard: 5m
   - name: runner
     package: builtin:runner # executes things; slow, so it's refreshed per entity
     runtime: in-image

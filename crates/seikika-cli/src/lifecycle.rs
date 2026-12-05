@@ -69,9 +69,7 @@ fn obligation<'a>(
     record: Option<&Value>,
     enforcement: &'a str,
 ) -> Obligation<'a> {
-    let saved = record
-        .and_then(|doc| doc["verdicts"].as_array())
-        .and_then(|rows| rows.iter().find(|row| row["criterion"] == c.name));
+    let saved = record.and_then(|doc| seikika_connect::assessment::verdict_for(c, doc));
     let current = assess::criterion_input(r, c, id, fields);
     let raw = saved.and_then(|row| row["verdict"].as_str());
     let (state, reason) = match (current, saved) {

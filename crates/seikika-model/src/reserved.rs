@@ -7,6 +7,7 @@
 //! portal kind that takes a reserved name as `reserved.redeclared`.
 
 mod authz;
+pub mod contract;
 
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
@@ -30,6 +31,10 @@ pub const RECORDS: [&str; 11] = [
     "campaign",
     "waiver",
 ];
+
+/// The records [`ASSESSMENTS`] sends. `finding` has no reserved kind: one per fail or unsure
+/// verdict, which a package may catalog (D01M92BWVJ8GY2QDM4CWQ0H5RMR).
+pub const ASSESSMENT_RECORDS: [&str; 2] = ["assessment", "finding"];
 
 const KINDS: &str = include_str!("../reserved/kinds.yaml");
 
@@ -163,9 +168,9 @@ fn core_connectors(command: Vec<String>, assessments: Vec<String>, portal: &Path
             "name": ASSESSMENTS, "package": "builtin:workspace", "runtime": "in-image", "reserved": true,
             "config": {"root": ".", "crates": false, "lastChange": false,
                        "assessments": assessments, "assessmentManifest": text(portal)},
-            "records": ["assessment"],
-            "refresh": {"assessment": ["external_ids"]},
-            "freshness": {"assessment": "5m"},
+            "records": ASSESSMENT_RECORDS,
+            "refresh": {"assessment": ["external_ids"], "finding": ["external_ids"]},
+            "freshness": {"assessment": "5m", "finding": "5m"},
         }),
     ]
 }
