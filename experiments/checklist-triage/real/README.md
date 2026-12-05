@@ -119,6 +119,24 @@ that has nothing to do with the subjects. Batching 20 cuts the uncached cost per
 The small tier isn't cheaper in tokens. It took about twice the turns of the frontier tier at batch
 5, and wrote about seven times its output at batch 5 and three times at batch 20. Any saving comes from its per-token price.
 
+**Cost per subject at list prices.** Each API message of every session (both runs) is priced at its
+tier's list rates on 2026-12-05: input, cache writes, cache reads and output each at their own rate,
+and the small tier's higher rate for prompts over 100k tokens. The figures are relative to F5, and
+hold within 0.02 whether cache writes are priced at the 5-minute or the 1-hour rate.
+
+| Arm | Cost per subject, relative to F5 |
+|---|---|
+| F5 | 1.00 |
+| M5 | 0.53 |
+| F20 | 0.37 |
+| S1 | 0.16 |
+| S5 | 0.08 |
+| S20 | 0.05 |
+
+Batching moves cost about as much as the tier does. The frontier tier at 20 subjects per session
+costs less per subject than the mid tier at 5, and its stability met the bar, at 0.85 exactly. Prices change; the token
+table above is the durable record.
+
 ### Agreement between arms (before labels)
 
 | Pair | Same verdict |

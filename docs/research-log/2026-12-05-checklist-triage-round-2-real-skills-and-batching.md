@@ -16,6 +16,9 @@ date: 2026-12-05
 - Repeat runs (registered in 764aca4): stability 0.89–0.91 at 5 subjects per session, 0.85 for the
   frontier tier and 0.83 for the small tier at 20. Mid and frontier agree within that noise, and small
   and frontier don't. The frontier tier's fail count moved from 13 to 21 between identical runs.
+- Priced per API message at each tier's list rates on 2026-12-05, cost per subject relative to the
+  frontier tier at 5 is: mid at 5 0.53, frontier at 20 0.37, small at 1, 5 and 20 0.16, 0.08 and 0.05.
+  Batch size moves cost about as much as tier does.
 - 6 of 19 small-tier sessions called a session-management tool with a placeholder id (denied), against
   0 of 26 mid and frontier sessions.
 - §6.1 step 4: the `no-obvious-gap` cluster is on a criterion retired on 2026-12-03 (837048c). The
