@@ -139,6 +139,8 @@ expose `on_resync(kind)` but no scoped refresh.
   1) delivered and unfinished, and while the declared rate limit is spent (`remaining` 0 before
   `resets_at`, from `register` or a later `complete`) it delivers only interactive commands.
 - **Deadlines:** a command past its deadline becomes `timed_out`, and its requesters see that state.
+  A connector that stops at the deadline itself completes `cancelled` with code `deadline_exceeded`,
+  which Seikika also records as `timed_out`.
   If it was delivered, the connector gets `cancel`; a supervised process that still owes the result
   five seconds later is restarted. Nothing waits forever.
 - **Validation:** an invalid result of a known command is quarantined (dropped, reported on the
@@ -181,13 +183,19 @@ serve. Every command is audited with its requester.
 - The connector conformance kit (`seikika connector test`, `seikika_connect_core::conformance::Kit`)
   checks registration, resync, scoped refresh, `not_found` vs. missing, idempotence, a redelivered
   id, a command past its deadline, cancel of a running command, and survival of an unknown cancel
-  and a malformed command line. The browser sandbox runs the same kit against JavaScript
-  connectors in a Web Worker.
+  and a malformed command line. The docs site's connector workbench runs the same kit, compiled to
+  WebAssembly (`crates/seikika-connect-wasm`), against JavaScript connectors in a Web Worker. Nine
+  cards in `extensions/connectors/sandbox` must fail exactly the checks `cards.json` lists, both
+  through `seikika connector test` and through the browser engine; CI runs both.
 - `seikika_connect_core::sim` runs Seikika's rules and a hand-rolled sync against one seeded,
   faulty upstream (latency tails, crashes, malformed records, 503s, empty pages, stalls, herds) and
   asserts six invariants: no catalog collapse, no malformed id stored, every request ends, none
   waits 15 s, no delivered work lost to a crash, never more in flight than declared. Crash between
-  `ack` and `complete` is one of its faults.
+  `ack` and `complete` is one of its faults. Seed 1 of each profile replays to a hash pinned in
+  `sim.rs`, natively and in the browser engine (the fault lab), so both run the same rules.
+- The site's protocol tour plays eight chapters (delivery, quarantine, redelivery, held deletes,
+  deadlines, containment, conformance, faults at scale) at build time and fails the build when a
+  chapter's claim stops holding.
 - A simulated connector in `seikika dev` and preview environments answers commands from fixtures, so
   refresh and action-verification flows run in tests without real SaaS calls.
 

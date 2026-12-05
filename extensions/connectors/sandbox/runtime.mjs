@@ -1,0 +1,169 @@
+// The connector runtime the sandbox cards run on: a small JavaScript SDK for protocol v1, with no
+// I/O of its own. The browser runs it in a Web Worker (one Worker is one connector process); Node
+// runs it over stdio through stdio.mjs, so `seikika connector test` checks the same cards.
+//
+// A card is a script that calls `connector({...})` once. It sees these names:
+//   connector(spec)  register; spec has name, version, capabilities, resync(kind, out), refresh(kind, ids, out)
+//   upstream         a fake vendor API: list(), get(id), with knobs latency, fail and empty
+//   log(level, msg)  a log message (stdout carries only protocol messages)
+//   crash(reason)    end the process, as a panic would
+//   sleep(ms), rand()   timers, and a seeded random number in [0, 1)
+//   SESSION          how many times this connector has been started before (0 on the first run)
+//   SERVICES, BUNDLED_PEOPLE   the sample data upstream serves
+//   fetch            the platform's fetch, or one that always rejects when started `offline`
+//
+// Handlers get `out`: record(kind, id, data, observedAt?), notFound(kind, id), delete(kind, id),
+// snapshotComplete(kind), state(kind, cursor), error(code, message, id?), raw(message) to send a
+// line as written, `command` and an AbortSignal `signal`.
+//
+// Like the Rust SDK, the runtime acknowledges a command on arrival, runs one at a time, completes
+// a command whose deadline has passed without running it, and on `cancel` or at the deadline
+// completes `cancelled` and drops whatever the handler sends afterwards. Deadlines are whole
+// seconds on the wire, so like the SDK it stops at the end of the deadline's second.
+
+/** The services the fake upstream serves. */
+export const SERVICES = [
+  ['payments-api', 'payments', 1], ['checkout-web', 'payments', 2], ['ledger', 'payments', 1],
+  ['search', 'growth', 2], ['auth', 'platform', 1], ['notifications', 'platform', 3],
+  ['billing', 'payments', 2], ['inventory', 'growth', 3],
+].map(([name, owner, tier]) => ({ id: `service:${name}`, data: { name, owner: `group:${owner}`, tier } }));
+
+/** A synthetic sample of people, for cards that read a public API when the network is closed. */
+export const BUNDLED_PEOPLE = [
+  ['Ada', 'Okafor', 'Engineering', 'Staff engineer'], ['Ben', 'Lindqvist', 'Engineering', 'SRE'],
+  ['Chen', 'Wu', 'Product', 'Product manager'], ['Dana', 'Ruiz', 'Support', 'Support lead'],
+  ['Eli', 'Novak', 'Engineering', 'Platform engineer'], ['Fay', 'Haddad', 'Finance', 'Analyst'],
+].map(([firstName, lastName, department, title], i) => ({
+  id: i + 1, firstName, lastName, email: `${firstName.toLowerCase()}@example.com`, company: { department, title },
+}));
+
+/**
+ * Start one connector process.
+ *
+ * @param {object} o
+ * @param {string} o.code      the card's source
+ * @param {(line: string) => void} o.send   write one stdout line
+ * @param {(reason: string) => void} o.exit  the process ended (crash)
+ * @param {number} [o.session] restarts so far
+ * @param {number} [o.seed]    seed for rand()
+ * @returns {{ deliver(line: string): void }} write one stdin line
+ */
+export function start({ code, send, exit, session = 0, seed = 1, offline = false }) {
+  let state = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let dead = false;
+  const emit = (m) => { if (!dead) send(typeof m === 'string' ? m : JSON.stringify(m)); };
+  const log = (level, message) => emit({ type: 'log', level, message: String(message) });
+  const crash = (reason) => {
+    if (!dead) { dead = true; exit(String(reason)); }
+    throw new Error(`crashed: ${reason}`);
+  };
+  const upstream = {
+    latency: [5, 25], fail: 0, empty: false,
+    async wait() {
+      const l = this.latency;
+      await sleep(typeof l === 'function' ? l() : l[0] + rand() * (l[1] - l[0]));
+      if (rand() < this.fail) throw new Error('upstream 503 Service Unavailable');
+    },
+    async list() { await this.wait(); return this.empty ? [] : SERVICES.map((s) => ({ ...s, data: { ...s.data } })); },
+    async get(id) { await this.wait(); const s = SERVICES.find((x) => x.id === id); return s ? { ...s, data: { ...s.data } } : null; },
+  };
+
+  let spec = null;
+  const queue = [];
+  let running = null;
+  function connector(s) {
+    if (spec) throw new Error('connector() may be called once');
+    spec = s;
+    emit({ type: 'register', protocol: 'v1', connector: s.name, version: s.version, instance: `${s.name}-${session}`, capabilities: s.capabilities });
+  }
+
+  const complete = (id, status, counts, errors) =>
+    emit({ type: 'complete', command_id: id, status, ...(counts ? { counts } : {}), ...(errors?.length ? { errors } : {}) });
+
+  async function run(cmd) {
+    const id = cmd.command_id;
+    if (cmd.deadline && Date.parse(cmd.deadline) + 999 < Date.now()) {
+      complete(id, 'cancelled', null, [{ code: 'deadline_exceeded', message: "the command's deadline passed before it started" }]);
+      return;
+    }
+    const counts = { records: 0, not_found: 0 };
+    const errors = [];
+    const control = new AbortController();
+    let open = true;
+    const say = (m) => { if (open) emit(m); };
+    const out = {
+      command: cmd, signal: control.signal,
+      record(kind, externalId, data, observedAt) {
+        if (!open) return;
+        counts.records++;
+        say({ type: 'record', kind, externalId, data, observed_at: observedAt || new Date().toISOString(), command_id: id });
+      },
+      notFound(kind, externalId) { if (open) { counts.not_found++; say({ type: 'not_found', kind, externalId, command_id: id }); } },
+      delete(kind, externalId) { say({ type: 'delete', kind, externalId, command_id: id }); },
+      snapshotComplete(kind) { say({ type: 'snapshot_complete', kind, command_id: id }); },
+      state(kind, cursor) { say({ type: 'state', kind, cursor, command_id: id }); },
+      error(code, message, externalId) { errors.push(externalId ? { code, message, externalId } : { code, message }); },
+      raw(m) { say(m); },
+    };
+    let stop;
+    const stopped = new Promise((r) => { stop = r; });
+    // Timers hold at most 2^31 - 1 ms (about 24 days); a later deadline needs no timer.
+    const left = cmd.deadline ? Date.parse(cmd.deadline) + 999 - Date.now() : Infinity;
+    const timer = left < 2 ** 31 ? setTimeout(() => stop('deadline_exceeded'), Math.max(0, left)) : null;
+    running = { id, stop };
+    const work = (async () => {
+      if (cmd.command === 'resync') { for (const k of cmd.kinds || []) await spec.resync(k, out); }
+      else await spec.refresh(cmd.kind, cmd.external_ids || [], out);
+    })();
+    try {
+      const why = await Promise.race([work.then(() => null), stopped]);
+      if (why) {
+        open = false;
+        control.abort(why);
+        work.catch(() => {});
+        complete(id, 'cancelled', counts, [why === 'deadline_exceeded'
+          ? { code: 'deadline_exceeded', message: 'the command passed its deadline' }
+          : { code: 'cancelled', message: 'cancelled by Seikika' }]);
+      } else {
+        complete(id, errors.length ? 'partial' : 'succeeded', counts, errors);
+      }
+    } catch (e) {
+      if (dead) return;
+      complete(id, 'failed', counts, [...errors, { code: 'source', message: String((e && e.message) || e) }]);
+    } finally {
+      open = false;
+      if (timer) clearTimeout(timer);
+      running = null;
+    }
+  }
+
+  async function pump() {
+    while (!running && queue.length && !dead) await run(queue.shift());
+  }
+
+  const cardFetch = offline ? () => Promise.reject(new Error('offline')) : globalThis.fetch;
+  new Function('connector', 'upstream', 'log', 'crash', 'sleep', 'rand', 'SESSION', 'SERVICES', 'BUNDLED_PEOPLE', 'fetch', code)(
+    connector, upstream, log, crash, sleep, rand, session, SERVICES, BUNDLED_PEOPLE, cardFetch);
+  if (!spec) crash('the card never called connector()');
+
+  return {
+    deliver(line) {
+      let c;
+      try { c = JSON.parse(line); } catch { log('warn', `skipped a command line that is not JSON: ${String(line).slice(0, 80)}`); return; }
+      if (!c || c.type !== 'command') return;
+      if (c.command === 'cancel') {
+        if (running && running.id === c.target) running.stop('cancelled');
+        else {
+          const i = queue.findIndex((q) => q.command_id === c.target);
+          if (i >= 0) complete(queue.splice(i, 1)[0].command_id, 'cancelled');
+        }
+        return;
+      }
+      emit({ type: 'ack', command_id: c.command_id });
+      queue.push(c);
+      pump();
+    },
+  };
+}

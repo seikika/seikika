@@ -247,6 +247,14 @@ jobs:
           target/debug/seikika connector test --name workspace --portal .seikika -- target/debug/seikika-connector-workspace
           target/debug/seikika connector test --name surfaces --portal .seikika -- target/debug/seikika-connector-runner
           target/debug/seikika connector test --name ci-lint --portal .seikika -- target/debug/seikika-connector-runner
+      # The docs site's connector sandbox runs these cards in the browser on
+      # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
+      # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
+      - name: Connector sandbox cards agree natively and in the browser engine
+        run: |
+          rustup target add wasm32-unknown-unknown
+          node extensions/connectors/sandbox/check-native.mjs target/debug/seikika
+          node npm/site/scripts/connector-sandbox-data.mjs
       # The Pages workflow generates the report snapshot. The ratchet verdict below is the gate.
       - name: Seikika for Seikika — ratchet against .seikika/results.json
         uses: ./actions/report # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/

@@ -18,7 +18,8 @@
 //!    that is not acknowledged within [`ACK_TIMEOUT_MS`], or whose connector registers as a new
 //!    instance. Delivery is at least once; connectors handle a repeated id idempotently.
 //! 4. **Deadlines.** Past its deadline a command is `timed_out`, and if it was delivered the
-//!    connector gets a `cancel`. A `cancelled` reply does not overwrite `timed_out`; a late
+//!    connector gets a `cancel`. A `cancelled` reply does not overwrite `timed_out`, and one
+//!    with code `deadline_exceeded` is `timed_out` even if it arrives first; a late
 //!    result can still make it `succeeded`, `partial` or `failed`.
 
 use crate::check::Quarantined;
@@ -155,6 +156,14 @@ impl Command {
         let reported = match frame["status"].as_str() {
             Some("succeeded") => Status::Succeeded,
             Some("partial") => Status::Partial,
+            // A connector that stopped at the deadline itself timed out, whoever noticed first.
+            Some("cancelled")
+                if frame["errors"]
+                    .as_array()
+                    .is_some_and(|e| e.iter().any(|e| e["code"] == "deadline_exceeded")) =>
+            {
+                Status::TimedOut
+            }
             Some("cancelled") => Status::Cancelled,
             _ => Status::Failed,
         };
@@ -1524,6 +1533,17 @@ mod tests {
         hub.on_messages("github", &[done], 3, T + 200_000);
         assert_eq!(hub.get(&id, T + 200_000).unwrap().status, Status::Failed);
         assert_eq!(hub.last_read("github", "repository"), None);
+    }
+
+    #[test]
+    fn a_connector_that_stops_at_its_deadline_timed_out() {
+        let mut hub = HubCore::new();
+        let id = hub.enqueue(req(&["a"], "interactive"), T);
+        hub.dispatch("github", T);
+        let done = json!({"type":"complete","command_id":id,"status":"cancelled",
+            "errors":[{"code":"deadline_exceeded","message":"the command passed its deadline"}]});
+        hub.on_messages("github", &[done], 1, T + 1_000);
+        assert_eq!(hub.get(&id, T + 1_000).unwrap().status, Status::TimedOut);
     }
 
     #[test]

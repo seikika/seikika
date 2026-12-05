@@ -282,15 +282,30 @@
           "a2a1dd02"
         ]
       },
-      "crate:seikika-connect": {
-        "few-unwraps": [
-          "a75cfd43"
-        ],
-        "no-huge-functions": [
-          "39c55bc5"
-        ],
+      "crate:seikika-connect-core": {
         "short-functions": [
-          "39c55bc5"
+          "0347fe9b",
+          "3a6477d8",
+          "7cf74957",
+          "7d3c4aad",
+          "eb4e8154"
+        ],
+        "simple-functions": [
+          "0c2da889",
+          "6fbae592",
+          "a1cb4048",
+          "b74a7b63",
+          "f3b87b86",
+          "fbee7c2f"
+        ]
+      },
+      "crate:seikika-connect-wasm": {
+        "short-functions": [
+          "1c9d0839",
+          "adae036e"
+        ],
+        "simple-functions": [
+          "01146f49"
         ]
       },
       "crate:seikika-derive": {
@@ -3987,12 +4002,29 @@
         ]
       },
       "crate:seikika-connect": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connect-core": {
         "failing": {
-          "few-unwraps": 1,
-          "no-huge-functions": 1,
-          "short-functions": 1
+          "short-functions": 5,
+          "simple-functions": 6
         },
-        "level": "bronze",
+        "level": "silver",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connect-wasm": {
+        "failing": {
+          "short-functions": 2,
+          "simple-functions": 1
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4166,6 +4198,9 @@
         "level": "gold"
       },
       "dependency:cargo:landlock": {
+        "level": "gold"
+      },
+      "dependency:cargo:libm": {
         "level": "gold"
       },
       "dependency:cargo:mimalloc": {
@@ -5170,6 +5205,9 @@
         "level": "skipped"
       },
       "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
+        "level": "skipped"
+      },
+      "doc:docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md": {
         "level": "skipped"
       },
       "doc:docs/decisions/README.md": {
@@ -6371,6 +6409,12 @@
         "level": "skipped"
       },
       "crate:seikika-connect": {
+        "level": "skipped"
+      },
+      "crate:seikika-connect-core": {
+        "level": "skipped"
+      },
+      "crate:seikika-connect-wasm": {
         "level": "skipped"
       },
       "crate:seikika-connector-cloudflare": {

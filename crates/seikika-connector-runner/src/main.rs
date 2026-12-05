@@ -512,7 +512,7 @@ impl Runner {
         if !run.ok {
             if job.optional && run.stderr.starts_with("cannot run ") {
                 out.log(
-                    "warning",
+                    "warn",
                     &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
                 );
                 return Ok(());
@@ -545,7 +545,7 @@ impl Runner {
         let Some(code) = run.exit_code else {
             if job.optional && run.stderr.starts_with("cannot run ") {
                 out.log(
-                    "warning",
+                    "warn",
                     &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
                 );
                 return Ok(());

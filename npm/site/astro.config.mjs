@@ -67,7 +67,15 @@ export default defineConfig({
             'authors/npm', 'operators/manifest', 'reference/contracts',
           ],
         },
-        { label: 'Connectors', items: [{ autogenerate: { directory: 'connectors', collapsed: true } }] },
+        {
+          label: 'Connectors',
+          items: [
+            { label: 'Workbench', link: '/connectors/sandbox/' },
+            { label: 'Protocol tour', link: '/connectors/sandbox/tour/' },
+            { label: 'Fault lab', link: '/connectors/sandbox/fault-lab/' },
+            { autogenerate: { directory: 'connectors', collapsed: true } },
+          ],
+        },
         { label: 'Packages', items: [{ autogenerate: { directory: 'packages', collapsed: true } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Compare', items: [{ autogenerate: { directory: 'compare' } }] },

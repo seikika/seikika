@@ -7,7 +7,8 @@
     ".css": "Maintainers run pnpm lint:files through pnpm check in CI for standalone Git-inventory stylesheets. Embedded styles need separate dialect review.",
     ".go": "The connector SDK and catalog fixture use the cross-language protocol tests in extensions/connectors/tests/check.py. The Go job enforces gofmt, go vet and go test. Experimental modules are outside the maintained tooling review.",
     "go.mod": "SDK CI runs go test ./... and go vet ./... alongside the SDK protocol harness. A successful build alone leaves test coverage open.",
-    "package.json": "maintainer-package checks maintained manifests. pnpm lint:files enforces the dedicated npm-package-json-lint checks. Three experiment scaffolds are excluded."
+    "package.json": "maintainer-package checks maintained manifests. pnpm lint:files enforces the dedicated npm-package-json-lint checks. Three experiment scaffolds are excluded.",
+    ".js": "The connector sandbox cards (extensions/connectors/sandbox/cards) are protocol fixtures, several deliberately faulty. CI runs each through seikika connector test and the browser engine's kit and requires exactly the failures cards.json lists. Node parses them at run time; no linter runs, because their faults are the point."
   },
   "assignments": [
     {

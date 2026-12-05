@@ -28,6 +28,8 @@ seikika-exec = { path = "crates/seikika-exec", version = "=0.5.0" }
 cel = "0.16"
 clap = { version = "4.6", features = ["derive", "env"] }
 jsonschema = { version = "0.64", default-features = false }
+# The browser engines (seikika-org-wasm, seikika-connect-wasm) implement its custom backend.
+getrandom = "0.4"
 rayon = "1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }

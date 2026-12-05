@@ -1252,11 +1252,27 @@ mod tests {
 
     #[test]
     fn a_run_replays_exactly() {
-        let p = &profiles()[1].2;
-        assert_eq!(
-            simulate(p, 7, Arm::Seikika).hash,
-            simulate(p, 7, Arm::Seikika).hash
-        );
+        let (_, _, p) = profiles().swap_remove(1);
+        let first = simulate(&p, 7, Arm::Seikika);
+        let again = simulate(&p, 7, Arm::Seikika);
+        assert_eq!(first.hash, again.hash);
+    }
+
+    /// Seed 1 of every profile replays to these hashes natively, and in the browser engine:
+    /// npm/site/scripts/connector-sandbox-data.mjs reads this table and checks the WASM build.
+    const PINNED: [(&str, &str); 4] = [
+        ("calm", "104bdd341cb92e35"),
+        ("bad", "bb75e71d708085a0"),
+        ("herd", "11f0cc2310f90454"),
+        ("hostile", "a17d1bca177f02b3"),
+    ];
+
+    #[test]
+    fn seed_one_replays_to_the_pinned_hashes() {
+        for (key, want) in PINNED {
+            let p = profiles().into_iter().find(|(k, ..)| *k == key).unwrap().2;
+            assert_eq!(simulate(&p, 1, Arm::Seikika).hash, want, "{key}");
+        }
     }
 
     #[test]
