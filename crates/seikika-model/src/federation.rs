@@ -273,16 +273,31 @@ const CHILD_SET: &str = "{'name': has(record.name) ? record.name : record.key, '
     'report': has(record.report) ? record.report : null, \
     'reportError': has(record.reportError) ? record.reportError : null}";
 
+/// Whether a kind or kind extension in `doc` maps `connector`'s `portal` records itself.
+fn maps_portal_records(doc: &Value, connector: &str) -> bool {
+    let from = format!("{connector}/portal");
+    ["kinds", "kindExtensions"]
+        .iter()
+        .filter_map(|key| doc[*key].as_array())
+        .flatten()
+        .filter_map(|k| k["map"].as_array())
+        .flatten()
+        .any(|rule| rule["from"] == from.as_str())
+}
+
 /// Feed `Portal` from each connector that sends `portal` records: the workspace that
 /// `federation.children` declares, one the author wrote, or a remote inventory. `Portal` is
 /// reserved, so these feeds are the core's, not a binding (docs/design/reserved-kinds.md). A child
-/// is identified by where it was found, not by the name it gives itself.
+/// is identified by where it was found, not by the name it gives itself. A connector whose
+/// `portal` records the manifest maps itself, such as a package's signals about the portal, adds
+/// to entities it does not discover, so it is left to its own map.
 fn expand_discovered(doc: &mut Value) {
     let discovering: Vec<String> = doc["connectors"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|c| c["name"] != crate::reserved::CONNECTOR)
+        .filter(|c| !c["name"].as_str().is_some_and(|n| maps_portal_records(doc, n)))
         .filter(|c| {
             c["records"]
                 .as_array()
@@ -348,6 +363,24 @@ mod tests {
         expand(Path::new("/org"), &mut doc);
         assert_eq!(doc["kinds"].as_array().unwrap().len(), 1);
         assert_eq!(doc["federation"]["runners"]["local"]["portals"], json!([]));
+    }
+
+    #[test]
+    fn portal_records_a_package_maps_itself_discover_nothing() {
+        let mut doc = json!({"portal": {"name": "org", "owner": "group:p"},
+            "kinds": [{"name": "Portal", "map": []}],
+            "connectors": [{"name": "inventory", "records": ["portal"]},
+                           {"name": "meta-signals", "records": ["portal"]}],
+            "kindExtensions": [{"kind": "Portal", "namespace": "meta",
+                                "map": [{"from": "meta-signals/portal"}]}]});
+        expand(Path::new("/org"), &mut doc);
+        let froms: Vec<_> = doc["kinds"][0]["map"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["from"].clone())
+            .collect();
+        assert_eq!(froms, [json!("inventory/portal")]);
     }
 
     #[test]

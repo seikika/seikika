@@ -90,4 +90,11 @@ parameters:
       Most of a rule's applicable entities that may be waived or have an
       upheld rejection (meta-voice rules-heard). Google Tricorder's bar for
       analyzers.
+  portal:
+    type: string
+    default: .
+    description: >-
+      The portal's path from the directory Seikika runs in, which
+      seikika-meta-signals describes. It reads the portal's results.json when
+      the portal keeps one.
 fragments: [fragments/*.yaml]

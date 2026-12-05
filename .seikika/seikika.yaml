@@ -404,7 +404,10 @@ include:
   - standards/*.yaml
   - writing-rubric.yaml
   - package: ../packages/meta-scoring
-    with: {track: standards, reviewScope: "entity.portal == 'seikika'"}
+    with:
+      track: standards
+      reviewScope: entity.portal == 'seikika'
+      portal: .seikika
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).

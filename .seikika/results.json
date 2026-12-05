@@ -4081,6 +4081,13 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-meta-signals": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-model": {
         "failing": {
           "bounded-complexity": 1,
@@ -6399,6 +6406,9 @@
       "crate:seikika-expr": {
         "level": "skipped"
       },
+      "crate:seikika-meta-signals": {
+        "level": "skipped"
+      },
       "crate:seikika-model": {
         "level": "skipped"
       },
@@ -7753,6 +7763,9 @@
         "level": "gold"
       },
       "connector:seikika/maintainer-shell": {
+        "level": "gold"
+      },
+      "connector:seikika/meta-signals": {
         "level": "gold"
       },
       "connector:seikika/module-coupling": {

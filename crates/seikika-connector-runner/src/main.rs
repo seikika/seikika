@@ -314,11 +314,14 @@ impl Runner {
 
     async fn run_in(&self, argv: &[String], dir: &std::path::Path) -> Run {
         let start = Instant::now();
-        // Source builds and release bundles put the CLI next to this connector.
-        let bundled = (argv[0] == "seikika")
+        // Source builds and release bundles put the CLI and the first-party tools (`seikika-*`,
+        // such as `seikika-meta-signals`) next to this connector.
+        let first_party = argv[0] == "seikika"
+            || (argv[0].starts_with("seikika-") && !argv[0].contains(['/', '\\']));
+        let bundled = first_party
             .then(std::env::current_exe)
             .and_then(Result::ok)
-            .map(|path| path.with_file_name(format!("seikika{}", std::env::consts::EXE_SUFFIX)))
+            .map(|path| path.with_file_name(format!("{}{}", argv[0], std::env::consts::EXE_SUFFIX)))
             .filter(|path| path.is_file());
         let program = bundled
             .as_deref()

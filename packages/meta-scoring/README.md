@@ -20,10 +20,14 @@ include:
   - package: packages/meta-scoring
     with:
       owner: group:platform
+      portal: .seikika
 ```
 
 Run the CLI from the repository root with `seikika` and its runner and Workspace connectors
-available.
+available, and the package's own tool, [`seikika-meta-signals`](../../crates/seikika-meta-signals/README.md),
+next to the runner (release archives and `cargo build` put it there). The package's `meta-signals`
+connector runs that tool on the portal at `portal`, its path from where Seikika runs (default `.`;
+`.seikika` above), and maps its signals into the `meta` namespace.
 
 ```sh
 seikika validate .seikika

@@ -1211,6 +1211,7 @@ Scorecard `maintainer-advisories` over `Lockfile` entities, owned by group:maint
 Change a standard by changing these parameters in the portal's `seikika.yaml`.
 
 - `../packages/meta-scoring`
+  - `portal`: `".seikika"`
   - `reviewScope`: `"entity.portal == 'seikika'"`
   - `track`: `"standards"`
 - `../packages/github-actions`

@@ -1,7 +1,27 @@
 # The signals meta-scoring's standards read (D01M91JBZYCJTWTDF6KFTVT5YPK): its opinions' inputs, in
 # the `meta` namespace on the reserved kinds the core declares (D01M91JBXQ58ZQ5ECCKPE4DJB9W). A fork of
-# this package can take another namespace. Until `seikika-meta-signals` ships, the heuristics still
-# come from the core describer's records.
+# this package can take another namespace. Signals CEL can express are computed fields; the text
+# heuristics and the committed levels come from `seikika-meta-signals`, a tool that prints the same
+# records when run by hand (crates/seikika-meta-signals).
+
+connectors:
+  - name: meta-signals
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: meta-signals
+      root: .
+      jobs:
+        - name: meta-signals
+          command: [seikika-meta-signals, "${param:portal}"]
+          parse: ndjson
+          kinds: [portal, scorecard, rubric]
+    records: [portal, scorecard, rubric]
+    refresh:
+      portal: [external_ids]
+      scorecard: [external_ids]
+      rubric: [external_ids]
+    freshness: {portal: 5m, scorecard: 5m, rubric: 5m}
 
 kindExtensions:
   - kind: Portal
@@ -18,8 +38,8 @@ kindExtensions:
         items: string
         description: >-
           Per meta card, how many of the portal's nodes reached each level in the
-          committed results (`describe portal --results`), as `card: 12 gold, 3
-          none`.
+          committed results (`seikika-meta-signals --results`), as `card: 12 gold,
+          3 none`.
       atNone:
         type: list
         items: string
@@ -74,7 +94,7 @@ kindExtensions:
         description: Criteria the latest portal-quality assessment left unsure.
         computed: 'inbound.reviewsPortal.size() == 0 ? [] : inbound.reviewsPortal[0].unsure'
     map:
-    - from: seikika/portal
+    - from: meta-signals/portal
       id: "'portal:' + record.name"
       set: >-
         {'deterministicCandidates': record.deterministicCandidates,
@@ -136,7 +156,7 @@ kindExtensions:
           inbound.reviewsScorecard.size() == 0 ? [] :
           inbound.reviewsScorecard[0].uncited
     map:
-    - from: seikika/scorecard
+    - from: meta-signals/scorecard
       id: "'scorecard:' + record.portal + '/' + record.name"
       set: >-
         {'reviewRubricHash': has(record.reviewRubricHash) ?
@@ -243,7 +263,7 @@ kindExtensions:
           inbound.reviewsRubric.size() == 0 ? [] :
           inbound.reviewsRubric[0].uncited
     map:
-    - from: seikika/rubric
+    - from: meta-signals/rubric
       id: "'rubric:' + record.portal + '/' + record.name"
       set: >-
         {'alwaysPass': record.alwaysPass, 'notOneQuestion':

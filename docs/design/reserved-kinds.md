@@ -180,7 +180,7 @@ portal's oracle and S4S's ratchet) and is pushed to the long-running branch.
 
 ## 7. What is built
 
-Steps 1, 2, 4, 5 and 6 are built; step 3 is half built (the split, not the tool). The arrangement
+All six steps are built. The arrangement
 key of step 6 is the existing tier 2 `page` key: an operator's entry names a section of `model` by
 id, as it did on `guide`.
 
@@ -200,7 +200,11 @@ id, as it did on `guide`.
 | The `model` template and own questions | `crates/seikika-model/pages/model.yaml`; `page::default_template`, `page::own_question` | A reserved kind with no `display.template` resolves to `model`; the report writes the resolved page for every reserved kind |
 | The `own` block | `npm/report-ui/src/entity-page/blocks/OwnBlock.vue`, `entity-page/own/own.ts` | Scorecards, rules, tracks, campaigns, rubrics and assessments show their dedicated view's body under the page's heading; `Kind`, `Field`, `Portal`, `PortalConnector`, `Action`, `Group` and `User` are drawn from the report |
 | One address per model entity | `lib/routes.ts` `onModelPage` | Where the report gives a kind the `model` page, `#scorecard/x`, `#rule/…`, `#track/…`, `#campaign/…`, `#rubric/…` and `#assessment/…` redirect to `#entity/<id>`. A report without it keeps the dedicated views. `#compare/…` and `#action/…` stay: one compares snapshots, the other previews and runs |
-| `meta-scoring` as opinions | `packages/meta-scoring/fragments/signals.yaml` | 28 signal fields under `meta.*`; its own `reviewsScorecard`, `reviewsRubric` and `reviewsPortal` relations on `Assessment` keep its review fields to its own rubrics. Parameters `root`, `describeCommand`, `manifest`, `assessments` and the four relation pairs are gone |
+| `meta-scoring` as opinions | `packages/meta-scoring/fragments/signals.yaml` | 28 signal fields under `meta.*`; its own `reviewsScorecard`, `reviewsRubric` and `reviewsPortal` relations on `Assessment` keep its review fields to its own rubrics. Parameters `root`, `describeCommand`, `manifest`, `assessments` and the four relation pairs are gone; `portal` is new |
+| `seikika-meta-signals` | `crates/seikika-meta-signals` | The tool: `seikika-meta-signals PORTAL [--results FILE]` prints `scorecard`, `rubric` and `portal` records with the text heuristics, the criteria every assessment passes, the meta rule that gates each fact and the meta cards' committed levels. The code moved out of `seikika describe portal`, which no longer reports them. Released, installed and staged in the image beside the runner |
+| The `meta-signals` connector | `signals.yaml` | `builtin:runner` runs the tool on the package's `portal` parameter; the three signal maps read it instead of the core's `seikika` connector |
+| First-party tools beside the runner | `seikika-connector-runner` | A job whose program is `seikika` or a bare `seikika-*` name runs the binary next to the runner when there is one, as `seikika` already did |
+| Discovery leaves mapped `portal` records alone | `federation.rs` `expand_discovered` | A connector whose `portal` records a kind or extension already maps is not treated as a child-portal inventory |
 
 Differences from the decisions, found while building:
 
@@ -227,6 +231,18 @@ More differences, from steps 5 and 6:
 | `Action` declared like the model kinds | Declared, but not a `ModelPart` | Actions have their own list page and run route; nothing scores them as part of the model yet |
 | Every reserved kind's page lists its own content | `Kind`, `Field` and `Portal` of a portal S4S `describes` say their entities are in that portal's report | The describer lists another portal's model, not its catalog, so a roster or value count here would be empty or wrong |
 | The old dedicated routes redirect | All but `#compare/…` and `#action/…` | Comparison and running are views of their own, not the entity |
+
+More differences, from step 3:
+
+| Decided | Built | Why |
+|---|---|---|
+| The tool reads a portal directory | It reads a directory or a manifest file, the portals in its `portal.describes`, and the directory's `results.json` unless `--results` names another | The core's describer took those paths from `reserved::inject`; a tool run by hand finds them itself |
+| The package runs the tool on its portal | Through a `portal` parameter, the portal's path from where Seikika runs (default `.`) | Packages substitute only `${param:…}`; no variable names the including portal's path. S4S sets `.seikika`; the organization example sets its two manifests |
+| Any connector that sends `portal` records feeds `Portal` (step 2) | Except one whose `portal` records the manifest maps itself | Otherwise the signals connector became a child-portal inventory: its records took the child map, which needs `key`, and it joined `Portal`'s `identityFrom` |
+| Installers fetch every first-party binary | `install-release.sh` and `actions/report/install.sh` skip `seikika-meta-signals` when a release has no archive for it; the published-binary check in `mise.yml` does not list it | Releases before this one don't have it |
+
+S4S after step 3: no ratchet regression. All 1185 `meta.*` values on 410 entities equal the report
+from before the split; the new crate and `connector:seikika/meta-signals` enter at gold.
 
 S4S after step 2: no ratchet regression. 187 core fields, 10 kinds and 2 connectors are no longer
 S4S's entities; the 28 signal fields are new under `meta.*`, at gold. After step 4, the reference

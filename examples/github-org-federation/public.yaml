@@ -6,7 +6,10 @@ include:
   - meta.yaml
   - public-connector.yaml
   - self-publication.yaml
-  - {package: ../../packages/meta-scoring, with: {track: portal-quality}}
+  - package: ../../packages/meta-scoring
+    with:
+      track: portal-quality
+      portal: examples/github-org-federation/public.yaml
 
 portal:
   name: seikika-organization

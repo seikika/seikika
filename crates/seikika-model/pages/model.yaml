@@ -1,7 +1,9 @@
 # The page every reserved kind uses (docs/design/reserved-kinds.md §5): the guide's questions, with
 # the kind's own section first and how well-made it is last. Seikika words `own`'s question for
 # each kind; section ids are part of the contract, so an operator's arrangement survives changes.
-description: The guide's questions for the portal's own model, with the kind's own section first.
+description: >-
+  The guide's questions for the portal's own model, with the kind's own
+  section first.
 sections:
   - id: what
     question: What is it?

@@ -126,7 +126,6 @@ fn scorecard_record(
     tested: bool,
     meta: bool,
     fixture_levels: BTreeMap<String, u64>,
-    review_rubric_hash: Option<&str>,
 ) -> Value {
     json!({
         "portal": portal, "name": sc.name, "kind": sc.kind, "owner": sc.owner,
@@ -135,7 +134,6 @@ fn scorecard_record(
         "described": crate::model::filled(&sc.description),
         "explained": crate::model::filled(&sc.rationale),
         "links": sc.links.len(), "fixtureLevels": fixture_levels,
-        "reviewRubricHash": review_rubric_hash,
         "track": sc.track, "title": sc.title,
         // What a column header or chip has to fit (docs/design/meta-standards.md S5, S6).
         "titleChars": sc.title.as_deref().unwrap_or(&sc.name).chars().count(),
@@ -182,7 +180,6 @@ fn describe_portal(
         .as_ref()
         .map(|v| live_outcomes(v, &meta_cards));
     let judged = crate::judged::judged_rules(m);
-    let scorecard_rubric_hash = crate::model::review_rubric_hash(m, "scorecard-quality");
     let mut out = Vec::new();
     for sc in &m.scorecards {
         let card_id = format!("{portal}/{}", sc.name);
@@ -196,7 +193,6 @@ fn describe_portal(
             tested_cards.contains(&sc.name),
             meta_cards.contains(&sc.name),
             fixture_levels.get(&sc.name).cloned().unwrap_or_default(),
-            scorecard_rubric_hash.as_deref(),
         );
         if let Some(n) = live_entities {
             data["liveEntities"] = json!(n);
@@ -228,7 +224,7 @@ fn describe_portal(
         }
     }
     out.extend(crate::model::records(&local, &coverage.entities));
-    finish(&local, &mut out, committed_results.as_ref(), &meta_cards);
+    finish(&local, &mut out, committed_results.as_ref());
     Ok(out)
 }
 
@@ -238,12 +234,11 @@ fn finish(
     local: &crate::portal::Local,
     out: &mut Vec<(String, String, Value)>,
     committed: Option<&Value>,
-    meta_cards: &BTreeSet<String>,
 ) {
     campaign_progress(out, committed);
     let today = seikika_derive::utc_ymd_today();
     out.extend(crate::waivers::records(local, committed, &today));
-    let mut root = crate::standards_graph::root(local, out, committed.map(|v| (v, meta_cards)));
+    let mut root = crate::standards_graph::root(local, out, committed);
     // Outside the hash: the journal changes with every hearing, and the voice card reads the clock.
     if let Some(data) = root.2.as_object_mut() {
         data.extend(crate::voice::facts(local, committed, crate::voice::now()));

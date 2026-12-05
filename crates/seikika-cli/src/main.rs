@@ -9,7 +9,6 @@ mod connector_snapshot;
 mod coverage;
 #[cfg(unix)]
 mod detach;
-mod determinism;
 mod display;
 mod find;
 mod init;

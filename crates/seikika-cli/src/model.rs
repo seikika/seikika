@@ -317,22 +317,6 @@ pub(crate) fn committed(local: &Local) -> BTreeMap<String, usize> {
         .collect()
 }
 
-/// The definition hash of the rubric named `name`, when the manifest declares it: the hash a
-/// review card compares each assessment's `rubricHash` against.
-pub(crate) fn review_rubric_hash(m: &Manifest, name: &str) -> Option<String> {
-    m.rubrics
-        .iter()
-        .find(|rubric| rubric.name == name)
-        .map(seikika_api::assess::rubric_hash)
-}
-
-/// A criterion is one answerable question: exactly one question mark, at the end, so an assessor
-/// gives one verdict to one ask (docs/design/meta-standards.md B3).
-fn one_question(question: &str) -> bool {
-    let q = question.trim();
-    q.ends_with('?') && q.matches('?').count() == 1
-}
-
 /// How often the children of one parent got the same verdict, for a rubric whose kind has a to-one
 /// relation: `(parent kind, percent of (parent, criterion) pairs where every assessed child
 /// agrees)`. Only parents with two or more assessed children count, and only the rubric's current
@@ -419,29 +403,11 @@ fn rubric_record(
     r: &seikika_model::manifest::Rubric,
     docs: &[Value],
     committed: usize,
-    kind_fields: &[String],
-    review_rubric_hash: Option<&str>,
 ) -> Value {
-    let (deterministic, hints) = crate::determinism::candidates(&r.criteria, kind_fields);
     let used: Vec<&Value> = docs
         .iter()
         .filter(|d| d["rubric"] == r.name.as_str())
         .collect();
-    let verdicts_for = |c: &str| -> Vec<&Value> {
-        used.iter()
-            .flat_map(|d| d["verdicts"].as_array().into_iter().flatten())
-            .filter(|v| v["criterion"] == c)
-            .collect()
-    };
-    let always_pass: Vec<&String> = if used.len() >= 3 {
-        r.criteria
-            .iter()
-            .map(|c| &c.name)
-            .filter(|c| verdicts_for(c).iter().all(|v| v["verdict"] == "pass"))
-            .collect()
-    } else {
-        vec![]
-    };
     // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
     // score: a standard whose subjects all pass is a success, not a weaker rubric. An example
     // counts when its case describes a subject and its reason says why it lands on that side, so
@@ -464,17 +430,11 @@ fn rubric_record(
         "criteria": r.criteria.iter().map(|c| &c.name).collect::<Vec<_>>(),
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
         // Every committed assessment is a use and a future re-assessment; only those on the current
-        // rubric say how its criteria behave (alwaysPass), so the two counts differ after an edit.
-        "assessments": committed, "currentAssessments": used.len(), "alwaysPass": always_pass, "oneSided": one_sided, "hash": hash(r),
-        "notOneQuestion": r.criteria.iter().filter(|c| !one_question(&c.question)).map(|c| &c.name).collect::<Vec<_>>(),
+        // rubric say how its criteria behave, so the two counts differ after an edit.
+        "assessments": committed, "currentAssessments": used.len(), "oneSided": one_sided, "hash": hash(r),
         // What re-assessing every subject it has judged costs, in verdicts: the measured scope
         // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
         "refreshVerdicts": committed * r.criteria.len(),
-        "reviewRubricHash": review_rubric_hash,
-        // Criteria a rule or tool could decide instead of an agent, and signals a judgement word
-        // demoted to a hint (D01M8Y571ZWW2ETYM027VJ8N5AX).
-        "deterministicCandidates": deterministic,
-        "determinismHints": hints,
     })
 }
 
@@ -654,9 +614,6 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
     let mut out = kind_records(portal, &ctx, tested_entities);
     let docs = assessments(local);
     let counts = committed(local);
-    // Rubrics are judged by the rubric for rubrics, which judges itself too: its assessment is
-    // keyed to its definition, so writing one never makes another one due.
-    let review_hash = review_rubric_hash(m, "rubric-quality");
     for r in &m.rubrics {
         out.push((
             "rubric".into(),
@@ -666,12 +623,6 @@ pub fn records(local: &Local, tested_entities: &BTreeSet<String>) -> Vec<(String
                 r,
                 &docs,
                 counts.get(&r.name).copied().unwrap_or(0),
-                &m.kinds
-                    .iter()
-                    .find(|k| k.name == r.kind)
-                    .map(|k| k.fields.keys().cloned().collect::<Vec<_>>())
-                    .unwrap_or_default(),
-                review_hash.as_deref(),
             ),
         ));
     }
@@ -794,16 +745,6 @@ rubrics:
     }
 
     #[test]
-    fn a_criterion_is_one_question() {
-        assert!(super::one_question("Does the rule measure its intent?"));
-        assert!(!super::one_question("Is it cited? Is it fair?"));
-        assert!(!super::one_question(
-            "Describe how well it measures its intent."
-        ));
-        assert!(super::one_question("  Is it cited?  "));
-    }
-
-    #[test]
     fn day_numbers_count_days() {
         assert_eq!(super::day_number("1970-01-01"), Some(0));
         assert_eq!(
@@ -839,8 +780,8 @@ rubrics:
             "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
         });
         let own = seikika_api::assess::rubric_hash(&rubric);
-        let before = super::rubric_record("seikika", &rubric, &[], 0, &[], Some(&own));
-        let after = super::rubric_record("seikika", &rubric, &[assessment], 1, &[], Some(&own));
+        let before = super::rubric_record("seikika", &rubric, &[], 0);
+        let after = super::rubric_record("seikika", &rubric, &[assessment], 1);
         assert_eq!(before["hash"], after["hash"]);
         assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
         assert_eq!(
