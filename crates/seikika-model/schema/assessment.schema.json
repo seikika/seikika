@@ -20,6 +20,8 @@
         "kind": {"enum": ["agent", "person"]},
         "name": {"type": "string", "description": "The agent harness or the person, e.g. claude-code."},
         "model": {"type": "string"},
+        "version": {"type": "string", "description": "The harness version, e.g. 2.1.3. With name and model it identifies the assessor that calibration qualifies."},
+        "config": {"type": "string", "description": "What else changes the assessor's behaviour: a skill or prompt version, or a digest of its configuration."},
         "onBehalfOf": {"type": "string", "description": "Who asked for the assessment, e.g. user:alice."}
       }
     },
@@ -43,7 +45,27 @@
           "criterion": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
           "verdict": {"enum": ["pass", "fail", "unsure"]},
           "reason": {"type": "string", "minLength": 10, "description": "Why, citing what was read."},
-          "suggestion": {"type": "string", "description": "For fail or unsure: the change that would make it pass."}
+          "suggestion": {"type": "string", "description": "For fail or unsure: the change that would make it pass."},
+          "quotes": {
+            "type": "array",
+            "description": "The text the verdict rests on, quoted from repository files. `seikika assess check` finds each quote in its file (whitespace runs count as one space), at `line` when given.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "text"],
+              "properties": {
+                "path": {"type": "string", "pattern": "^[^/]", "description": "The file, relative to the repository root."},
+                "line": {"type": "integer", "minimum": 1, "description": "The line the quote starts on."},
+                "text": {"type": "string", "pattern": "\\S", "description": "The words, as they appear in the file."}
+              }
+            }
+          },
+          "parts": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1},
+            "description": "The parts of the subject a fail or unsure verdict is about, such as the names of a scorecard's rules. Each becomes its own finding."
+          }
         }
       }
     },

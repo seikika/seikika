@@ -101,17 +101,7 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
             .then(|| criterion_input(r, c, id, fields))
             .flatten()
     };
-    let verdicts: String = r
-        .criteria
-        .iter()
-        .map(|c| {
-            let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
-            format!(
-                "  - criterion: {}\n{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n",
-                c.name
-            )
-        })
-        .collect();
+    let verdicts = verdict_rows(r, &input_for);
     let criteria: Vec<_> = r
         .criteria
         .iter()
@@ -137,13 +127,36 @@ pub fn brief(m: &Manifest, entity: &Value, rubric_name: Option<&str>) -> Result<
     Ok(json!({
         "entity": id, "kind": kind,
         "rubric": {"name": r.name, "description": r.description, "subject": r.subject(), "links": r.links,
-                   "criteria": criteria},
+                   "criteria": criteria, "requireQuotes": r.require_quotes},
         "subjectHash": hash,
         "rubricHash": rubric_hash,
         "file": assessment_path(m, &r.name, id),
         "template": template,
         "facts": entity["fields"],
     }))
+}
+
+/// The template's verdict rows, one per criterion, each with its pin when the rubric has one. A
+/// rubric that requires quotes gets a quote row to fill; otherwise the row is a commented hint.
+fn verdict_rows(
+    r: &seikika_model::manifest::Rubric,
+    input_for: &dyn Fn(&seikika_model::manifest::Criterion) -> Option<String>,
+) -> String {
+    let quotes = if r.require_quotes {
+        "    quotes:\n      - {path: \"\", line: 1, text: \"\"}   # copied verbatim from the file\n"
+    } else {
+        "    # quotes: [{path: \"\", line: 1, text: \"\"}]   # optional: text copied verbatim\n"
+    };
+    r.criteria
+        .iter()
+        .map(|c| {
+            let pin = input_for(c).map(|hash| format!("    inputHash: {hash}\n")).unwrap_or_default();
+            format!(
+                "  - criterion: {}\n{pin}    verdict: pass   # pass | fail | unsure\n    reason: \"\"\n{quotes}",
+                c.name
+            )
+        })
+        .collect()
 }
 
 /// The brief as instructions an agent can follow.
@@ -167,10 +180,17 @@ pub fn markdown(b: &Value) -> String {
     } else {
         "Answer each question"
     };
+    let quotes = if r["requireQuotes"] == true {
+        "This rubric requires quotes: under each verdict, copy"
+    } else {
+        "Where you can, under each verdict, copy"
+    };
     let _ = writeln!(
         s,
         "{instruction} from the facts below and the sources they point to. Say `unsure` rather \
-         than guess, give a reason that cites what you read, and a suggestion for anything that fails.\n\n## Criteria\n"
+         than guess, give a reason that cites what you read, and a suggestion for anything that fails. \
+         {quotes} the text it rests on into `quotes` with its repository path and line: \
+         `seikika assess check` looks for each quote there.\n\n## Criteria\n"
     );
     for c in r["criteria"].as_array().into_iter().flatten() {
         let _ = writeln!(

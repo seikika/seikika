@@ -815,7 +815,7 @@ Scorecard `review-testing` over `TestingContract` entities, owned by group:maint
 
 ## Assessments are well-formed
 
-What every assessment must contain to be worth reading: a named assessor, suggestions for findings and citations that resolve in the repository (D80).
+What every assessment must contain to be worth reading: a named assessor, suggestions for findings, quotes that hold and citations that resolve in the repository (D80).
 
 **Why:** Agents act on assessments and review cards read them, so a malformed one misleads twice: a finding without a suggestion can't be acted on, and a reason without a citation can't be checked. Bronze is the ratcheted floor every new assessment must meet; silver and gold ask for citations, first on findings, then on every verdict.
 
@@ -827,6 +827,7 @@ Scorecard `meta-assessment` over `Assessment` entities, owned by group:maintaine
 |---|---|---|---|---|---|
 | `suggests-fixes` | bronze | measured | `entity.unsuggested.size() == 0` | A fail or unsure verdict with no suggested change leaves the reader to rediscover the fix, so the finding tends to go unacted. | Add a `suggestion:` to each listed fail or unsure verdict: the change that would make it pass. |
 | `assessor-named` | bronze | measured | `has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]\|\\p{L}\|\\p{N}') && !entity.assessorName.matches('(?i)^\\s*(tbd\|unknown\|anonymous\|n/a\|placeholder)\\s*$')` | An unnamed assessment can't be weighed or challenged, and a reader comparing two assessments of one entity needs to know whether they came from the same assessor. | Set `assessor.name` to the agent harness or person who made the assessment. |
+| `quotes-hold` | bronze | measured | `entity.unverifiedQuotes.size() == 0` | A quote is the one part of a verdict a reader can check mechanically; one that isn't where it says misstates the evidence, which is worse than citing none (D01M92BWVDKYNJ0Z8V319RV4E96). | Correct each listed quote so it copies the text from the file and line it names, or drop the quote and say what the verdict rests on; if the file changed since, reassess the criterion. |
 | `cites-for-findings` | silver | measured | `entity.uncited.filter(c, c in entity.failing \|\| c in entity.unsure).size() == 0` | A finding that cites nothing a reader can open can be neither verified nor disputed; on the first run, 6 of 9 assessments fell below silver because their reasons named a behaviour without a path or a number. | In the assessment file under the portal's `assessments/` directory, cite what each listed fail or unsure reason rests on, in a form a reader can open: a repository path (`crates/x/src/lib.rs:40`), a file name only one file has, a decision or question id that exists (D71, Q10), or a full URL. A section sign or a bare number alone isn't checkable. |
 | `cites-everything` | gold | measured | `entity.uncited.size() == 0` | A pass is a claim too; without a citation a reviewer can't tell a checked pass from a guess, and a wrong pass hides a problem the assessment was meant to find. | Cite a source in every listed reason, passes included, in the same forms as cites-for-findings (a path, a unique file name, an existing decision or question id, a URL), so a reviewer can check the verdict. |
 

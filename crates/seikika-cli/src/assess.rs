@@ -160,10 +160,14 @@ fn read_file(path: &Path) -> Result<Value, String> {
     serde_norway::from_str::<Value>(&text).map_err(|e| e.to_string())
 }
 
+/// A valid assessment file and the subject it judges. With a checkout `root`, a current
+/// assessment's quotes must hold there (D01M92BWVDKYNJ0Z8V319RV4E96); a stale one's may have moved
+/// with the change that made it stale, so staleness reports it instead.
 fn checked_file(
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     doc: Result<Value, String>,
+    root: Option<&Path>,
 ) -> Result<(AssessmentKey, Value), Vec<String>> {
     let doc = doc.map_err(|e| vec![e])?;
     let problems = assess::problems(m, &doc);
@@ -179,6 +183,18 @@ fn checked_file(
     let rubric = assess::rubric(m, &subject.kind, Some(name)).map_err(|e| vec![e])?;
     if !assess::applies(rubric, &subject.fields) {
         return Err(vec![format!("rubric {name} does not apply to {id}")]);
+    }
+    let (subject_changed, rubric_changed) = version_changes(
+        subject.fields.get(rubric.subject()),
+        &assess::rubric_hash(rubric),
+        rubric.require_rubric_hash,
+        &doc,
+    );
+    if let Some(root) = root.filter(|_| !subject_changed && !rubric_changed) {
+        let unverified = seikika_connect::assessment::quote_problems(&doc, root);
+        if !unverified.is_empty() {
+            return Err(unverified);
+        }
     }
     Ok(((name.to_owned(), id.to_owned()), doc))
 }
@@ -336,6 +352,19 @@ struct LocalAssessments {
     digest: Option<String>,
 }
 
+/// The checkout a portal lives in, which quotes' paths are relative to: the nearest directory at
+/// or above the portal with a `.git`, else the portal itself.
+fn checkout_root(portal: &Path) -> PathBuf {
+    let portal = portal
+        .canonicalize()
+        .unwrap_or_else(|_| portal.to_path_buf());
+    portal
+        .ancestors()
+        .find(|dir| dir.join(".git").exists())
+        .unwrap_or(&portal)
+        .to_path_buf()
+}
+
 fn local_assessments(
     root: &Path,
     m: &seikika_model::Manifest,
@@ -344,10 +373,11 @@ fn local_assessments(
 ) -> LocalAssessments {
     let files = assessment_files(root, m);
     let digest = record_run.then(|| run::json_digest(&files));
+    let checkout = checkout_root(root);
     let mut by_key = BTreeMap::new();
     let mut invalid = BTreeMap::new();
     for (path, doc) in files {
-        match checked_file(m, d, doc) {
+        match checked_file(m, d, doc, Some(&checkout)) {
             Ok((key, doc)) => match by_key.entry(key) {
                 std::collections::btree_map::Entry::Vacant(entry) => {
                     entry.insert(AssessmentFile { path, doc });
@@ -631,7 +661,12 @@ pub fn refresh(o: &Refresh) -> ExitCode {
         Ok(doc) => doc,
         Err(e) => return fail(format!("{}: {e}", path.display())),
     };
-    let problems = seikika_api::assess::problems(&m, &doc);
+    let mut problems = seikika_api::assess::problems(&m, &doc);
+    // A re-pin claims every verdict still holds; a quote that moved says one may not.
+    problems.extend(seikika_connect::assessment::quote_problems(
+        &doc,
+        &checkout_root(&root),
+    ));
     if !problems.is_empty() {
         return fail(format!("{}: {}", path.display(), problems.join("; ")));
     }

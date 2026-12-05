@@ -19,6 +19,9 @@ and the portal stores your judgement as data that scorecards read.
    is in what you read.
 3. **Judge each criterion** `pass`, `fail` or `unsure`:
    - `reason`: one or two sentences that cite what you read (a file, a decision, a number).
+   - `quotes`: the text the verdict rests on, copied verbatim with its repository `path` and `line`
+     (`{path: docs/plan.md, line: 40, text: "..."}`). `seikika assess check` finds each quote in the
+     file it names, so copy, don't paraphrase. Required when the rubric sets `requireQuotes`.
    - `suggestion`: for `fail` and `unsure`, the change that would make it pass.
    - Say `unsure` rather than guess. An `unsure` with a good reason is more useful than a wrong
      `pass`.

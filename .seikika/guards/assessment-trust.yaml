@@ -11,3 +11,33 @@ records:
     basis: measured
     check: .seikika/tests/standards.test.yaml
     scope: [.seikika/standards/guards.yaml, .seikika/guards]
+  - id: quotes-checked-verbatim
+    name: quote_problems
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      A quote holds only while its text occurs verbatim, whitespace aside, in
+      the checkout file it names.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: current-assessments-quote-truly
+    name: assess check quotes
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      `seikika assess check` refuses a current assessment whose quotes don't
+      hold, or that quotes nothing under a rubric with requireQuotes.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope: [crates/seikika-cli/src/assess.rs]
+  - id: quotes-hold-scored
+    name: quotes-hold
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      meta-assessment's bronze floor fails any assessment carrying a quote
+      that isn't where it says.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/assessments.yaml]

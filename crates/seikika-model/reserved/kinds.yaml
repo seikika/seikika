@@ -725,6 +725,16 @@ kinds:
         type: list
         items: string
         description: The repository files its reasons cite (paths that exist).
+      unquoted:
+        type: list
+        items: string
+        description: Criteria whose verdict quotes no evidence.
+      unverifiedQuotes:
+        type: list
+        items: string
+        description: >-
+          Quotes not found where they say they are, one line each (criterion:
+          problem); empty when read without the checkout.
     relations:
       assessesRubric: {to: Rubric, many: false, unresolved: ignore}
       assessesScorecard: {to: Scorecard, many: false, unresolved: ignore}
@@ -755,7 +765,10 @@ kinds:
         has(record.path) ? record.path : null, 'unsuggested':
         has(record.unsuggested) ? record.unsuggested : [], 'uncited':
         has(record.uncited) ? record.uncited : [], 'hash': has(record.hash) ?
-        record.hash : null, 'cited': has(record.cited) ? record.cited : []}
+        record.hash : null, 'cited': has(record.cited) ? record.cited : [],
+        'unquoted': has(record.unquoted) ? record.unquoted : [],
+        'unverifiedQuotes': has(record.unverifiedQuotes) ?
+        record.unverifiedQuotes : []}
       relations:
         assessesRubric: "record.entity.startsWith('rubric:') ? [record.entity] : []"
         assessesScorecard: "record.entity.startsWith('scorecard:') ? [record.entity] : []"

@@ -1320,3 +1320,91 @@ fn refresh_repins_a_stale_assessment_and_records_who_checked_it() {
     assert!(stdout(&refresh("tester")).contains("already current"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_current_assessment_must_quote_what_is_there() {
+    let dir = portal_with(
+        "quotes",
+        &MANIFEST.replace(
+            "  - name: thing-review\n    kind: Thing\n",
+            "  - name: thing-review\n    kind: Thing\n    requireQuotes: true\n",
+        ),
+    );
+    std::fs::write(
+        dir.join("notes.md"),
+        "# Notes\n\nThe thing is\n  useful to everyone.\n",
+    )
+    .unwrap();
+    let file = dir.join("assessments/thing-review/thing/a.yaml");
+    let p = dir.to_str().unwrap();
+    let check = || seikika(&["assess", "check", p, "--fixtures"]);
+    let quoted = |quote: &str| {
+        ASSESSMENT.replace(
+            "reason: It does what it says on the tin.}",
+            &format!("reason: notes.md says so, quotes: [{quote}]}}"),
+        )
+    };
+
+    std::fs::write(&file, ASSESSMENT).unwrap();
+    let out = check();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("useful quotes no evidence"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 4, text: 'The thing is useful'}"),
+    )
+    .unwrap();
+    assert!(stdout(&check()).contains("fresh `thing:a`"));
+
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 3, text: 'The thing is useless'}"),
+    )
+    .unwrap();
+    let out = check();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stdout)
+            .contains("useful: notes.md does not contain the quoted text"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+
+    // Once the subject changes the assessment is stale, and staleness, not a quote, reports it.
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 3, text: 'The thing is useless'}")
+            .replace("0123456789ab", "ffffffffffff"),
+    )
+    .unwrap();
+    assert!(stdout(&check()).contains("stale `thing:a`"));
+    // Re-pinning it unchanged is refused while a quote doesn't hold.
+    let refresh = || {
+        seikika(&[
+            "assess",
+            "refresh",
+            "thing:a",
+            "--portal",
+            p,
+            "--fixtures",
+            "--by",
+            "tester",
+        ])
+    };
+    let out = refresh();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("notes.md does not contain"));
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 1, text: 'The thing is useful'}")
+            .replace("0123456789ab", "ffffffffffff"),
+    )
+    .unwrap();
+    assert!(stdout(&refresh()).contains("verdicts unchanged"));
+    std::fs::remove_dir_all(dir).unwrap();
+}

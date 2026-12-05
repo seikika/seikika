@@ -17,6 +17,8 @@ pub fn rubric_hash(r: &Rubric) -> String {
     let mut definition = r.clone();
     definition.links.clear();
     definition.lifecycle.clear();
+    // Calibration cases qualify assessors; they don't change what a verdict answers.
+    definition.calibration = None;
     // Examples calibrate assessors; adding one doesn't change what a verdict answers.
     for criterion in &mut definition.criteria {
         criterion.examples.clear();
@@ -120,7 +122,26 @@ pub fn rubric_problems(m: &Manifest, doc: &Value) -> Vec<String> {
             out.push(format!("no verdict for criterion {}", c.name));
         }
     }
+    if r.require_quotes {
+        out.extend(unquoted(doc).into_iter().map(|n| {
+            format!(
+                "{n} quotes no evidence; rubric {} requires each verdict to quote what it rests on",
+                r.name
+            )
+        }));
+    }
     out
+}
+
+/// Criteria whose verdict quotes nothing.
+fn unquoted(doc: &Value) -> Vec<String> {
+    doc["verdicts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|v| v["quotes"].as_array().is_none_or(Vec::is_empty))
+        .filter_map(|v| v["criterion"].as_str().map(str::to_owned))
+        .collect()
 }
 
 /// Something a reader can check. Without a repository (`root` is `None`, e.g. `assess submit`
@@ -293,6 +314,54 @@ fn known_id(root: &std::path::Path, id: &str) -> bool {
     word(&read("docs/questions.md"))
 }
 
+/// Shortest quote, whitespace squeezed, that can locate evidence: a word or two matches anywhere.
+const MIN_QUOTE: usize = 8;
+
+/// Whitespace runs squeezed to one space, ends trimmed.
+fn squeeze(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Why one quote doesn't hold in the checkout, or `None` when it does: the file exists under the
+/// root and the text occurs in it verbatim, a run of whitespace counting as one space. `line` says
+/// where the text was when the verdict was written; it locates the quote for a reader and isn't
+/// checked, so an edit that shifts lines doesn't falsify a verdict, and one that removes the text
+/// does.
+fn quote_problem(quote: &Value, root: &std::path::Path) -> Option<String> {
+    let path = quote["path"].as_str().unwrap_or_default();
+    let text = squeeze(quote["text"].as_str().unwrap_or_default());
+    if text.chars().count() < MIN_QUOTE {
+        return Some(format!(
+            "the quote from {path} is shorter than {MIN_QUOTE} characters, too short to locate evidence"
+        ));
+    }
+    let Some(file) = relative_citation(path).map(|p| root.join(p)) else {
+        return Some(format!("{path} is not a path inside the repository"));
+    };
+    let Ok(body) = std::fs::read_to_string(&file) else {
+        return Some(format!("{path} is not a readable text file"));
+    };
+    (!squeeze(&body).contains(&text)).then(|| format!("{path} does not contain the quoted text"))
+}
+
+/// Quotes that don't hold in the checkout under `root`, as `criterion: problem` lines.
+///
+/// A verdict quotes the text it rests on (D01M92BWVDKYNJ0Z8V319RV4E96), so a reader, or
+/// `seikika assess check`, can find each quote where it says it is. Matching is verbatim except
+/// for whitespace; a quote that is missing, too short or on another line than it says doesn't hold.
+pub fn quote_problems(doc: &Value, root: &std::path::Path) -> Vec<String> {
+    let mut out = Vec::new();
+    for v in doc["verdicts"].as_array().into_iter().flatten() {
+        let criterion = v["criterion"].as_str().unwrap_or("?");
+        for q in v["quotes"].as_array().into_iter().flatten() {
+            if let Some(problem) = quote_problem(q, root) {
+                out.push(format!("{criterion}: {problem}"));
+            }
+        }
+    }
+    out
+}
+
 /// The top-level keys `seikika assess refresh` rewrites without changing a judgment.
 const BOOKKEEPING: [&str; 4] = ["subjectHash", "rubricHash", "at", "contributors"];
 
@@ -341,8 +410,10 @@ pub fn record(doc: &Value, path: Option<&str>) -> Value {
 
 /// Builds assessment record data and checks local citations against `root` when supplied.
 ///
-/// With a checkout root, the `cited` field lists resolved file paths for review grounding. With
-/// `None`, citation checks use the same shape rules as [`record`].
+/// With a checkout root, the `cited` field lists resolved file paths for review grounding and
+/// `unverifiedQuotes` lists the quotes that don't hold ([`quote_problems`]). With `None`, citation
+/// checks use the same shape rules as [`record`] and quotes are not read. `unquoted` lists the
+/// criteria whose verdict quotes nothing either way.
 pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>) -> Value {
     let by = |v: &str| -> Vec<String> {
         doc["verdicts"]
@@ -410,7 +481,9 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
         cited.sort();
         cited.dedup();
         data["cited"] = json!(cited);
+        data["unverifiedQuotes"] = json!(quote_problems(doc, root));
     }
+    data["unquoted"] = json!(unquoted(doc));
     data
 }
 
@@ -615,6 +688,69 @@ mod tests {
         ] {
             assert!(!cites(no, None), "{no}");
         }
+    }
+
+    #[test]
+    fn a_quote_holds_while_its_text_is_in_the_file() {
+        let root = std::env::temp_dir().join(format!("seikika-quotes-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("docs")).unwrap();
+        std::fs::write(
+            root.join("docs/plan.md"),
+            "# Plan\n\nEvery verdict quotes\n   the text it rests on.\nNothing else.\n",
+        )
+        .unwrap();
+        let doc =
+            |quotes: Value| json!({"verdicts": [{"criterion": "grounded", "quotes": quotes}]});
+        let holds = [
+            json!({"path": "docs/plan.md", "text": "Every verdict quotes the text it rests on."}),
+            json!({"path": "docs/plan.md", "line": 4, "text": "quotes the text it rests"}),
+            // Lines shift with unrelated edits; the line locates, the text verifies.
+            json!({"path": "./docs/plan.md", "line": 9, "text": "Every verdict quotes"}),
+        ];
+        for q in holds {
+            assert!(
+                quote_problems(&doc(json!([q.clone()])), &root).is_empty(),
+                "{q}"
+            );
+        }
+        let fails = [
+            (
+                json!({"path": "docs/plan.md", "text": "Every verdict cites"}),
+                "does not contain",
+            ),
+            (
+                json!({"path": "docs/gone.md", "text": "Every verdict quotes"}),
+                "not a readable",
+            ),
+            (
+                json!({"path": "../plan.md", "text": "Every verdict quotes"}),
+                "not a path inside",
+            ),
+            (
+                json!({"path": "/etc/hostname", "text": "Every verdict quotes"}),
+                "not a path inside",
+            ),
+            (
+                json!({"path": "docs/plan.md", "text": " Plan "}),
+                "too short",
+            ),
+        ];
+        for (q, why) in fails {
+            let found = quote_problems(&doc(json!([q.clone()])), &root);
+            assert!(
+                found.len() == 1 && found[0].starts_with("grounded: ") && found[0].contains(why),
+                "{q}: {found:?}"
+            );
+        }
+        let r = record_in(&doc(json!([])), None, Some(&root));
+        assert_eq!(r["unquoted"], json!(["grounded"]));
+        assert_eq!(r["unverifiedQuotes"], json!([]));
+        assert!(
+            record(&doc(json!([])), None)
+                .get("unverifiedQuotes")
+                .is_none()
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

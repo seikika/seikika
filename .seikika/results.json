@@ -7724,6 +7724,9 @@
       "doc:docs/decisions/D01M92BWVB63N28XT73VD7BR2V0.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -13439,6 +13442,9 @@
         "level": "gold"
       },
       "rule:seikika/meta-assessment/cites-for-findings": {
+        "level": "gold"
+      },
+      "rule:seikika/meta-assessment/quotes-hold": {
         "level": "gold"
       },
       "rule:seikika/meta-assessment/suggests-fixes": {

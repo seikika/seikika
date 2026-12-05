@@ -1,6 +1,7 @@
 # Assessment trust: guarded decisions, checkable verdicts, findings that close
 
-*Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0); the rest is being built on a
+*Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0) and quotes
+(D01M92BWVDKYNJ0Z8V319RV4E96); the rest is being built on a
 long-running branch, and §8 records what is built. This document is about the box: how Seikika
 remembers agents' judgements, decides when they still hold, and reports what they found. The
 judging itself stays with the developer's own agent (D79). It is a maintainer SDLC design first,
@@ -80,6 +81,35 @@ same field removed after its release deprecated it, which passes), a retyped fie
 relation, a scorecard in the core, an undescribed field. Each must be caught, and a described new
 field must not be. This is the clean-room design's measure M9, seeded regressions, made executable.
 
+## 3. Verdicts quote their evidence
+
+A **quote** is text a verdict rests on, copied from a repository file, with the line it starts on
+or spans (D01M92BWVDKYNJ0Z8V319RV4E96). Citations prove a file exists; a quote proves the verdict
+read it, and a reader, or a check, can find one without opening every file.
+
+```yaml
+verdicts:
+  - criterion: names-the-breach
+    verdict: pass
+    reason: The guard states the forbidden change in one sentence (.seikika/guards/reserved-kinds.yaml).
+    quotes:
+      - {path: .seikika/guards/reserved-kinds.yaml, line: 12, text: "The core reserves exactly the thirteen kinds"}
+```
+
+| Question | Answer |
+|---|---|
+| When does a quote hold? | The file is inside the checkout, the text occurs in it verbatim with whitespace runs counted as one space, and the text is at least 8 characters. `line` locates it for a reader and isn't checked: unrelated edits shift lines, and only an edit that removes the text may falsify the verdict |
+| Where are paths from? | The checkout: the nearest directory with `.git` at or above the portal |
+| Who checks? | `seikika assess check` refuses a current assessment whose quotes don't hold. `seikika assess refresh` refuses to re-pin a stale one whose quotes moved, since a re-pin claims every verdict still holds. The workspace connector records `unverifiedQuotes` and `unquoted` |
+| Are they required? | Per rubric, `requireQuotes: true`. Turning it on changes the rubric's version, so assessments go stale rather than invalid |
+| How are they scored? | `meta-assessment` `quotes-hold`, at bronze, the ratcheted floor |
+| What stays judgement? | Whether the quoted text supports the verdict. Seikika calls no model (D79) |
+
+A stale assessment is not held to its quotes in `assess check`: the change that made it stale may
+have moved them, and staleness already reports it. The clean-room design's *drifted* state (§3.3
+there) would use quotes to tell a stale verdict whose evidence is untouched from one whose evidence
+moved; `refresh` is the first use of that idea, and §4's per-criterion pins carry it further.
+
 ## 7. What the clean-room design changed
 
 | Its proposal | Here | Why |
@@ -87,6 +117,16 @@ field must not be. This is the clean-room design's measure M9, seeded regression
 | ADR guards in the decision's front matter, deterministic first, scoped judged guards, coverage rule (§3.7) | Adopted, with guards in `.seikika/guards/` | Decision files are never edited |
 | Promotion of stable judged guards to deterministic checks | Adopted as guidance | Needs verdict history per guard before it can be automated |
 | Seeded regressions as a success measure (M9) | Adopted, as tests | |
+| Evidence quotes verified verbatim at their span (§3.1, §3.2 step 5) | Adopted, verified in the file rather than at a span, whitespace squeezed; `line` only locates | A span check fails on every edit that shifts lines, and a repository changes under its assessments constantly; input digests are the subject hash Seikika already has |
+| A failed verification makes the judgement invalid | Adopted for current assessments | A stale one's quotes may have moved with the change that made it stale |
+
+## 8. What is built
+
+| Part | Where | Checked by |
+|---|---|---|
+| Guards and coverage (§2) | `.seikika/guards/`, `.seikika/standards/guards.yaml`, workspace connector `decision-guard` records | `.seikika/tests/standards.test.yaml` |
+| Reserved-kinds contract (§2.1) | `crates/seikika-model/src/reserved/contract.rs`, `reserved/released.json`, `reserved.deprecated` in `validate` | its seeded violations; `crates/seikika-model/tests/reserved.rs` |
+| Quotes (§3) | `quote_problems` in `crates/seikika-connect/src/assessment.rs`; `assess check`, `assess refresh`; `requireQuotes`; `quotes-hold` | its tests; `crates/seikika-cli/tests/assess.rs` |
 
 ## Sources
 

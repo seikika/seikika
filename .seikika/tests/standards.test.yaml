@@ -1079,6 +1079,16 @@ assert:
       == 'pass' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['suggests-fixes']
       == 'pass'
+  - name: a quote not found where it says it is fails bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').level == 'none' &&
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').evidence['quotes-hold']
+      == ['measures-intent: .seikika/seikika.yaml does not contain the quoted
+      text'] && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['quotes-hold']
+      == 'pass'
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',

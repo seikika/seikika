@@ -7,8 +7,8 @@ scorecards:
     kind: Assessment
     description: >-
       What every assessment must contain to be worth reading: a named
-      assessor, suggestions for findings and citations that resolve in the
-      repository (D80).
+      assessor, suggestions for findings, quotes that hold and citations that
+      resolve in the repository (D80).
     rationale: >-
       Agents act on assessments and review cards read them, so a malformed one
       misleads twice: a finding without a suggestion can't be acted on, and a
@@ -53,6 +53,18 @@ scorecards:
         An unnamed assessment can't be weighed or challenged, and a reader
         comparing two assessments of one entity needs to know whether they came
         from the same assessor.
+    - name: quotes-hold
+      level: bronze
+      check: entity.unverifiedQuotes.size() == 0
+      evidence: entity.unverifiedQuotes
+      fix: >-
+        Correct each listed quote so it copies the text from the file and line
+        it names, or drop the quote and say what the verdict rests on; if the
+        file changed since, reassess the criterion.
+      rationale: >-
+        A quote is the one part of a verdict a reader can check mechanically;
+        one that isn't where it says misstates the evidence, which is worse than
+        citing none (D01M92BWVDKYNJ0Z8V319RV4E96).
     - name: cites-for-findings
       level: silver
       check: >-
