@@ -57,7 +57,7 @@ For every field, status, supported scope, and deadline rule, use the schema and 
 
 ## Actions
 
-Actions on the connector protocol are in the source on `main` after v0.5.0 and are not in a release yet. In v0.5.0 and earlier, actions use a separate executor protocol, which `main` removes. A connector that reads a system can also change it, so one process holds the credentials, the concurrency limit and the rate-limit budget. [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)
+Actions on the connector protocol are in the source on `main` after v0.6.0 and are not in a release yet. In v0.6.0 and earlier, actions use a separate executor protocol, which `main` removes. A connector that reads a system can also change it, so one process holds the credentials, the concurrency limit and the rate-limit budget. [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md)
 
 List each action in `register`. `preview: true` says the connector can describe a change before making it; `cancel: true` says it can stop a run. The portal's action names the connector with `executor: {type: connector, connector: example}`.
 
