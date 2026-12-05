@@ -16,11 +16,11 @@
     "check:cli-docs": "node scripts/check-cli-docs.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "@seikika/ui": "workspace:^",
     "@seikika/astro-report": "workspace:^",
-    "astro": "^7.4.13",
-    "sharp": "^0.35.5",
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6",
     "vue": "^3.5.0"
   },
   "devDependencies": {
