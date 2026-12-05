@@ -38,7 +38,7 @@ and assess the evidence for high-consequence behaviors.
 
 Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
 
-The required UI job tests report refresh state with `node --test npm/ui/scripts/requests.test.mjs`.
+The required UI job tests report refresh state with `node --test npm/report-ui/scripts/portal-requests.test.mjs`.
 Run `node npm/report-ui/scripts/portal-regression.mjs` after building the embedded UI and installing
 Playwright Chromium to verify catalog focus, animation, and federation with local fixtures.
 The browser clock triggers refreshes without waiting for the live poll interval.

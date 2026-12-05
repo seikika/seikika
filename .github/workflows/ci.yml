@@ -646,7 +646,7 @@ jobs:
       # The native lint coverage step above already enforces CSS and npm manifest findings.
       - run: pnpm check:ui
       - name: Test report request state
-        run: node --test npm/ui/scripts/requests.test.mjs
+        run: node --test npm/report-ui/scripts/portal-requests.test.mjs
       - run: pnpm check:coupling
       - run: node scripts/check-coupling.test.mjs
       - name: Find browser-test reads that can see the previous page

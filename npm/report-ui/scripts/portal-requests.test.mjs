@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
 import { effectScope, nextTick, ref } from "vue";
-import { usePortalRequest } from "../src/requests.ts";
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
+after(() => vite.close());
+const { usePortalRequest } = await vite.ssrLoadModule("/npm/ui/src/requests.ts");
 
 const publicReport = { status: 200, body: { viewerMethod: "guest" }, snapshot: "1.public", etag: '"public"' };
 const privateReport = { status: 200, body: { viewer: "fixture-user" }, snapshot: "1.private", etag: '"private"' };
