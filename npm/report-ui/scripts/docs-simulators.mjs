@@ -139,12 +139,29 @@ await check("workbench is operable from the keyboard", "connector-sandbox/", asy
   await page.keyboard.press("Enter");
   await page.waitForURL(/\?card=liar$/);
   await page.getByRole("button", { name: new RegExp(`^${liar.title}`), pressed: true }).waitFor();
+  // The source is a CodeMirror editor once it loads: a textbox that shows the card's code, unedited.
   const source = page.getByRole("textbox", { name: "Connector source" });
-  assert.equal(await source.inputValue(), liar.code);
-  await source.fill(liar.code + "\n// edited\n");
-  await page.getByRole("button", { name: "Reset code" }).click();
-  assert.equal(await source.inputValue(), liar.code);
-  await waitForCount(page.getByRole("button", { name: "Reset code" }), 0);
+  await page.locator(".cm-editor").waitFor();
+  assert((await source.textContent()).includes(liar.code.split("\n")[0]), "the editor shows the card's code");
+  const reset = page.getByRole("button", { name: "Reset code" });
+  await waitForCount(reset, 0);
+  // Tab indents and stays in the editor; Escape, then Tab, moves on to Run (WCAG 2.1.2).
+  await source.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Tab");
+  assert(await source.evaluate(e => e.contains(document.activeElement)), "Tab stays in the editor");
+  await reset.waitFor(); // the Tab indented the last line, so the code is edited
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  assert(await page.getByRole("button", { name: "Run", exact: true }).evaluate(b => b === document.activeElement), "Escape, then Tab, leaves");
+  // A syntax error is marked in the text before anything runs.
+  await source.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nconst = 1;");
+  await page.locator(".cm-lint-marker-error").first().waitFor();
+  await reset.click();
+  await waitForCount(reset, 0);
+  await waitForCount(page.locator(".cm-lint-marker-error"), 0);
   // The session views are tabs: arrows move between them, and only the selected one is a Tab stop.
   await page.getByRole("tab", { name: "Timeline" }).focus();
   await page.keyboard.press("ArrowLeft");
@@ -200,19 +217,25 @@ await check("playground evaluates each scenario", "federation/playground/", asyn
   const banner = page.getByRole("status").filter({ hasText: "Evaluated in" });
   await banner.waitFor();
   const select = page.getByRole("combobox", { name: "Load a scenario" });
+  const reset = page.getByRole("button", { name: "Reset" });
   for (const s of [federation.scenarios[0], federation.scenarios.find(x => x.name === "holacracy")]) {
     await select.selectOption(s.name);
     const n = s.result.assertions.length;
     await page.getByRole("tab", { name: `Tests (${n}/${n})` }).waitFor();
-    assert.equal(await page.locator("#fed-yaml").inputValue(), s.yaml);
+    // Reset is disabled while the editor holds the scenario as published.
+    assert(await reset.isDisabled());
   }
-  const reset = page.getByRole("button", { name: "Reset" });
-  assert(await reset.isDisabled());
-  await page.locator("#fed-yaml").fill("portals: [}");
+  const editor = page.getByRole("textbox", { name: /^Scenario YAML/ });
+  await page.locator(".cm-editor").waitFor();
+  await editor.fill("portals: [}");
   await page.locator(".fed-banner[data-s=error]").waitFor();
+  // The engine's parse error is marked where it is, with its message.
+  await page.locator(".cm-lint-marker-error").hover();
+  await page.locator(".cm-tooltip-lint").getByText(/at line 1 column \d+/).waitFor();
   await reset.click();
   await banner.waitFor();
   assert(await reset.isDisabled());
+  await waitForCount(page.locator(".cm-lint-marker-error"), 0);
 });
 
 await check("scenario page hydrates its views", "federation/acquisition/", async page => {

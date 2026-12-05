@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { engine, pack, squadCount, unpack, withSquads, type Result } from '../../lib/federation';
 import ScenarioView from './ScenarioView.vue';
+import CodeEditor from '../CodeEditor.vue';
+import type { Problem } from '../../lib/editor';
 import '../../styles/federation.css';
 
 /** Edit an organization scenario and watch Seikika validate, compose and test it in the browser. */
@@ -10,6 +12,8 @@ const evaluate = engine(props.wasm);
 const name = ref(props.scenarios[0]?.name ?? '');
 const yaml = ref(props.scenarios[0]?.yaml ?? '');
 const result = ref<Result>(props.initial);
+// The YAML the shown result was evaluated from, so its problems are marked only on that text.
+const evaluated = ref(yaml.value);
 const status = ref<'loading' | 'ready' | 'running' | 'error'>('loading');
 const message = ref('Loading the engine…');
 const ms = ref(0);
@@ -24,9 +28,11 @@ async function go() {
   status.value = 'running';
   const t = performance.now();
   try {
-    const r = await evaluate(yaml.value);
+    const text = yaml.value;
+    const r = await evaluate(text);
     if (mine !== run) return;
     result.value = r;
+    evaluated.value = text;
     ms.value = Math.round(performance.now() - t);
     status.value = 'ready';
     message.value = '';
@@ -64,18 +70,11 @@ async function share() {
   try { await navigator.clipboard.writeText(url); shared.value = 'Link copied'; } catch { shared.value = 'Link in the address bar'; }
 }
 
-// Tab indents; after Escape, the next Tab leaves the editor as usual (WCAG 2.1.2).
-let released = false;
-function key(e: KeyboardEvent) {
-  if (e.key === 'Escape') { released = true; return; }
-  if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) { released = false; return; }
-  if (released) { released = false; return; }
-  e.preventDefault();
-  const el = e.target as HTMLTextAreaElement;
-  const [s, end] = [el.selectionStart, el.selectionEnd];
-  el.setRangeText('  ', s, end, 'end');
-  yaml.value = el.value;
-}
+// The engine reports scenario problems "at line L column C"; mark them where they are.
+const problems = computed<Problem[]>(() => evaluated.value !== yaml.value ? [] : (result.value.issues ?? []).flatMap((i) => {
+  const at = i.message.match(/ at line (\d+) column (\d+)$/);
+  return at ? [{ line: Number(at[1]), column: Number(at[2]), message: i.message, severity: i.severity }] : [];
+}));
 
 onMounted(async () => {
   const hash = decodeURIComponent(location.hash.slice(1));
@@ -109,11 +108,11 @@ onMounted(async () => {
         </label>
         <span v-if="shared" class="fed-muted" role="status">{{ shared }}</span>
       </div>
-      <label for="fed-yaml" class="fed-muted">
+      <p id="fed-yaml-label" class="fed-muted">
         Scenario YAML: teams, packages, portals, records and assertions. Edits re-run as you type.
-      </label>
-      <textarea id="fed-yaml" v-model="yaml" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"
-        @keydown="key" />
+      </p>
+      <CodeEditor id="fed-yaml" v-model="yaml" language="yaml" labelledby="fed-yaml-label" :problems="problems"
+        height="min(72vh, 52rem)" />
       <div class="fed-banner" :data-s="status === 'error' ? 'error' : ''" role="status" aria-live="polite">
         <template v-if="status === 'loading'">{{ message }}</template>
         <template v-else-if="status === 'error'">{{ message }}</template>
