@@ -28,16 +28,18 @@ so keep it in Seikika.
 **Recommendations:**
 
 1. **Build both adapters on one sans-IO translator.** Start with Singer, then Airbyte. The Singer
-   protocol is smaller, its SDK is Apache-2.0, and its gold taps (`tap-postgres`, `tap-github`,
-   `tap-jira`) can mark full-table snapshots. Airbyte comes second for breadth: on-call, incident,
+   protocol is smaller, its SDK is Apache-2.0, and its gold SDK taps (`tap-postgres`,
+   `tap-github`) can mark full-table snapshots. Airbyte comes second for breadth: on-call, incident,
    error-tracking and identity sources that Singer covers poorly or only through Airbyte wrappers
    (§2.2).
 2. **Keep Python out of the default image** ([D45](../decisions/D01M7V8P2VW0000000000000000.md)).
    The adapters are Rust connectors. The operator supplies the tap's runtime: a virtualenv, a
    derived image of their own, or a remote adapter beside Docker. Seikika does not ship ELv2
    connectors (§7).
-3. **Adapters declare only what they can keep.** Every selected stream gets `resync`. Streams with
-   an incremental cursor get `since`. No stream gets `external_ids` by default, so
+3. **Adapters declare only what they can keep.** Every selected stream gets `resync`, but a resync
+   deletes only where the source can prove a complete read (§2.4); elsewhere it only adds and
+   updates. Streams with an incremental cursor get `since`. No stream gets `external_ids` by
+   default, so
    `seikika plan` already warns when an action's verification needs a lookup the source cannot do
    (connector-control §4).
 4. **Build three first-party connectors next: Kubernetes, Argo CD and SonarQube.** They are covered
@@ -53,8 +55,9 @@ so keep it in Seikika.
    tasks (verified refresh after an action, deletes under faults, owner and on-call answers). A
    loss is published and narrows the claim (§6).
 7. **Fix the probes first.** The Singer and Airbyte probes treat `ACTIVATE_VERSION` as the end of
-   a snapshot and drop the per-stream cursors in Airbyte `GLOBAL` state. The sources say otherwise
-   (§2.4).
+   a snapshot and drop the per-stream cursors in Airbyte `GLOBAL` state. The sources say otherwise.
+   An SDK tap stopped by SIGTERM also writes state and exits 0, so an exit code cannot prove a
+   complete read (§2.4).
 
 **The claim this plan tests:** for portal data, Seikika is a better neutral provider than a general
 data pipeline. "Neutral" means vendor-neutral: any portal could consume the same connectors, and
@@ -85,9 +88,9 @@ the extraction is the community's, not ours. "Better" is defined by §6's measur
 | | Singer (MeltanoHub) | Airbyte |
 |---|---|---|
 | Size | 655 extractors, 1,076 variants | 615 sources, 589 not archived |
-| Quality signal | gold 146, silver 363, bronze 263, unknown 304 | certified 71, community 517 |
+| Quality signal | Variants: gold 146, silver 363, bronze 263, unknown 304 | certified 71, community 517, one unlabelled |
 | Runs without Docker | SDK and classic taps, via pip | 513 manifest-only (via `source-declarative-manifest`, MIT CDK) and 54 PyPI-published Python sources; 22 Java sources need a JVM or Docker |
-| License | SDK Apache-2.0; taps vary | CDK and protocol MIT; **600 of 615 sources ELv2**, 9 MIT (all minor) |
+| License | SDK Apache-2.0; taps vary | CDK and protocol MIT; **606 of 615 sources ELv2**, 9 MIT (all minor) |
 | Caveat | 244 variants are `tap-airbyte-wrapper` running an Airbyte Docker image | 53 manifest-only sources, including github, gitlab and jira, ship `components.py`, which runs only with `AIRBYTE_ENABLE_UNSAFE_CODE=true` |
 
 For the systems a portal needs (§5), Singer adds no coverage Airbyte lacks. Its value is a smaller,
@@ -105,14 +108,16 @@ permissively licensed protocol with gold-quality taps for the systems it does co
 
 ### 2.4 Corrections to the existing probes
 
-The probes in `crates/seikika-connect-core/tests/probes/` hand-translate source messages. Three
-of their assumptions do not match the sources:
+The probes in `crates/seikika-connect-core/tests/probes/` hand-translate source messages. Their
+assumptions, and two the probes do not reach, do not match the sources:
 
 | Probe says | Source says | Adapter rule |
 |---|---|---|
-| `ACTIVATE_VERSION` ends a full-table sync (`singer.rs`) | SDK taps send it **first**, and only when configured (`singer_sdk/streams/core.py`) | A Singer stream's snapshot is done when the tap sent `ACTIVATE_VERSION v` for it, every record of that stream carried version `v`, and the tap exited 0 |
-| `STREAM_STATUS COMPLETE` closes the snapshot (`airbyte.rs`) | An incremental stream also ends `COMPLETE` | Only a stream configured `full_refresh` and read with no input state closes a snapshot on `COMPLETE` |
-| `GLOBAL` state is the connector's cursor (`airbyte.rs`) | `GLOBAL` also carries required `stream_states[]` | `shared_state` becomes `connector_state`; each `stream_states[i]` becomes that kind's cursor; the whole message is kept as one checkpoint |
+| `ACTIVATE_VERSION` ends a full-table sync (`singer.rs`) | SDK taps send it **first**, once per partition, and only when `emit_activate_version_messages` is set (`singer_sdk/streams/core.py`) | The adapter sets that flag. A Singer stream's snapshot is done only when the tap sent `ACTIVATE_VERSION v` for every partition of it, every record of that stream carried version `v`, the adapter sent the tap no signal, and the tap exited 0. A tap without the `activate-version` capability never closes a snapshot |
+| A killed source fails | SDK taps catch SIGTERM, write state and `sys.exit(0)` (`singer_sdk/tap_base.py`, `plugin_base.py`) | A run the adapter signalled, for cancel or a deadline, ends `cancelled` whatever its exit code, closes no snapshot and keeps no cursor |
+| `STREAM_STATUS COMPLETE` closes the snapshot (`airbyte.rs`) | An incremental stream also ends `COMPLETE` | A stream closes a snapshot only when it was configured `full_refresh`, read with no input state, ended `COMPLETE`, no `TRACE ERROR` was sent, the adapter sent no signal and the source exited 0 |
+| `GLOBAL` state is the connector's cursor (`airbyte.rs`) | `GLOBAL` also carries required `stream_states[]`, and `shared_state` is one position (a CDC log offset) for all streams | `shared_state` becomes `connector_state`; each `stream_states[i]` becomes that kind's cursor; the whole message is kept as one checkpoint. A source that sends `GLOBAL` is always read with every configured stream selected, so a read of some kinds never moves the shared position past the others' changes |
+| — | A Singer `STATE` is one blob, and a run that selects some streams writes a blob with only theirs | The adapter merges Singer state per stream into the kept `connector_state`, never replacing other streams' bookmarks |
 
 Phase 1 rewrites both probes to feed **real** Singer and Airbyte message text through the
 translator, keeping their assertions where they still hold.
@@ -165,37 +170,47 @@ secret backend and given only to the source process.
 
 | Seikika | Singer | Airbyte |
 |---|---|---|
-| `register.capabilities` | `--discover`: `resync` for each selected stream; `since` where `replication-method` is INCREMENTAL | `discover`: `resync` for each selected stream; `since` where `incremental` is supported |
-| `resync {kinds}` | Run with those streams selected, FULL_TABLE where offered, no state | `read`, those streams `full_refresh` / `overwrite`, no state |
-| `refresh {since}` | Run with `--state` set to the kept cursor | `read`, `incremental`, with the kept state |
+| `register.capabilities` | `--discover`: `resync` for each selected stream; `since` where `valid-replication-keys` is non-empty and `forced-replication-method` is not FULL_TABLE (`replication-method` is not discoverable; the adapter sets it in the catalog it passes) | `discover`: `resync` for each selected stream; `since` where `incremental` is supported |
+| `resync {kinds}` | Run with those streams selected, `replication-method: FULL_TABLE` where not forced otherwise, no state for them | `read`, those streams `full_refresh` / `overwrite`, no state (all streams for a `GLOBAL` source, §2.4) |
+| `refresh {since}` | Run with `--state` set to the kept, merged state and `replication-method: INCREMENTAL` with the configured `replication-key` | `read`, `incremental` with its `cursor_field` and a `destination_sync_mode` (both required in a configured catalog), with the kept state |
 | `refresh {external_ids}` | Not offered (§3.6) | Not offered (§3.6) |
 | `cancel`, deadline | SIGTERM to the process group, SIGKILL after 5 s | The same |
 | `record` | `RECORD`; `externalId` from `key_properties`; `observed_at` from `time_extracted`, else the read time | `RECORD`; `externalId` from the primary key; `observed_at` from `emitted_at` |
 | snapshot done | §2.4 rule | §2.4 rule |
 | `delete` | A record whose `_sdc_deleted_at` is set | A record whose `_ab_cdc_deleted_at` is set |
-| `state` | `STATE.value` → `connector_state` | `STREAM` → kind cursor; `GLOBAL` → both (§2.4); `LEGACY` → `connector_state` |
+| `state` | `STATE.value`, merged per stream into `connector_state` (§2.4) | `STREAM` → kind cursor; `GLOBAL` → both (§2.4); `LEGACY` → `connector_state` |
 | `progress` | Not available | `TRACE ESTIMATE`, when a source sends it |
-| `complete` | Exit 0 → `succeeded` (or `partial` if records were quarantined); otherwise `failed` | No `TRACE ERROR` and exit 0 → `succeeded`; `transient_error` → `failed`, retryable; others → `failed` |
+| `complete` | Signalled by the adapter → `cancelled`; else exit 0 → `succeeded` (`partial` if records were quarantined); else `failed` | Signalled → `cancelled`; else no `TRACE ERROR` and exit 0 → `succeeded`; `transient_error` → `failed`, retryable; others → `failed` |
 | log | stderr lines, level `info` | `LOG` messages; stderr as `warn` |
 | Credential write-back | Refused (below) | `CONTROL CONNECTOR_CONFIG`: refused (below) |
-| `BATCH` | Read jsonl from local `file://` URLs only; parquet and remote URLs refused | `file_reference` refused |
+| `BATCH` | Read jsonl from local `file://` URLs only; parquet and remote URLs refused. Batch files carry no `version`, so a stream read by `BATCH` closes no snapshot | `file_reference` refused |
 
 **External ids** are `<connector>:<stream>/<k1>/<k2>…`, each key value in canonical JSON with `/`
 and `%` percent-encoded. A record whose key is missing or null is quarantined (connector-control
 §5), not dropped silently.
 
 **State is a checkpoint.** Both protocols mean "everything before this message is done". The
-adapter forwards state in stdout order, tagged with the command. The hub already keeps a cursor
-only when its command succeeds, fully or partly, so a killed tap never advances a cursor.
+adapter forwards state in stdout order, tagged with the command. The hub keeps a cursor when its
+command succeeds fully or partly (connector-control §4), so the adapter adds two rules of its own:
+
+- After the first quarantined record of a stream, it forwards no more state for that stream. A
+  `partial` run must not move a cursor past a record it dropped, or that record would not come back
+  until a resync.
+- A run it signalled forwards no state at all, even though an SDK tap writes state on SIGTERM.
 
 **Incremental streams never delete.** A kind fed only by incremental reads only grows, apart from
 CDC deletes. Operators who need deletes schedule a resync through `freshness`.
 
 **Credentials.** [D01M93GXHGQVMN7Q3B32YEERTHZ](../decisions/D01M93GXHGQVMN7Q3B32YEERTHZ.md) keeps
-credentials out of the protocol and puts rotation in a token store that is not built yet. Until it
-is, a `CONTROL CONNECTOR_CONFIG` message, or a Singer tap that rewrites its config, fails the
-command with `credential_rotation_unsupported`. Airbyte's own platform logs a failed save and
-carries on; the adapter does not, because the next run would fail authentication without saying why.
+credentials out of the protocol and already answers this case: an adapter saves Airbyte's
+`CONNECTOR_CONFIG` through the token store, which is built when a connector first needs it. The
+adapters are that first need for any source with a rotating credential. So either the token store
+ships with the Airbyte adapter, or a new decision amends D01M93GXHGQVMN7Q3B32YEERTHZ to let the
+adapter refuse such sources for now (§9). Refusing must happen at registration, from the source's
+spec (`advanced_auth`, a refresh-token field), not on the first `CONTROL` message. By then a
+single-use refresh token is already spent and the temp config deleted, so the account would have
+to be authorized again. A Singer tap that rewrites its config is treated the same way. Airbyte's
+own platform logs a failed save and carries on; the adapter does not.
 
 ### 3.4 Runtime and packaging
 
@@ -216,8 +231,10 @@ version and, for manifests, by SHA-256 in `seikika.lock`.
 
 `tap-x --config c.json | seikika-connector-singer --target --push https://portal` reads a tap's
 output from a pipe and sends it with `open` (connector-control §4), so a Meltano pipeline can add
-Seikika as a loader without changing its tap. Opened work is never redelivered, so a broken pipe
-fails that command; the next run sends everything again. An Airbyte destination equivalent needs a
+Seikika as a loader without changing its tap. Meltano saves the last `STATE` a target writes to
+stdout, so the target writes the last state it received only after its opened command completes
+`succeeded`, and writes nothing otherwise. Opened work is never redelivered, so a broken pipe
+fails that command and leaves Meltano's bookmark where it was; the next run reads from there again. An Airbyte destination equivalent needs a
 destination image and the Airbyte platform. It is out of scope.
 
 ### 3.6 Scoped refresh by id
@@ -245,18 +262,21 @@ and they lose no fact a real tap or source reports.
 | **L2 Probes, made real** | The hub's intended semantics hold for real message text | Rewritten `tests/probes/singer.rs` and `airbyte.rs` | Every PR |
 | **L3 Conformance kit** | The adapter passes `seikika connector test` as a scan-only connector | A replay source: a test binary that prints a committed transcript and honours `--state`, `--catalog` and signals | Every PR |
 | **L4 Recorded real output** | Real taps' and sources' output, as they print it, goes through | Transcripts captured from pinned versions against hermetic upstreams, committed with tool, version, command and SHA-256 | Every PR (replay); re-recorded when a pin moves |
-| **L5 Live and hermetic** | The adapters work with the real processes | `tap-postgres` (gold, SDK) against Postgres 16 (the image already pinned in `extensions/connectors/tests/postgres.py`); a manifest-only Airbyte source against the connector-ab HTTP fixture; Airbyte `source-gitlab` and `tap-gitlab` against the GitLab CE harness (`scripts/gitlab/harness.sh`) | Nightly and on a label |
-| **L6 Differential** | The adapter path loses no fact the first-party path has | GitLab through each adapter and through the first-party `gitlab` connector on one GitLab CE seed; after mapping, shared fields must match byte for byte, and every difference is listed | With L5 |
-| **L7 Faults** | No guarantee breaks under a misbehaving source | The replay source injects: kill mid-stream, a truncated line, a missing `COMPLETE`, state before its records, a transient `TRACE`, exit 0 without a marker, an 8 MiB record, a stderr flood, a hang past the deadline | Every PR |
+| **L5 Live and hermetic** | The adapters work with the real processes | `tap-postgres` (gold, SDK) against Postgres 16 (the image already pinned in `extensions/connectors/tests/postgres.py`); a manifest-only Airbyte source against the connector-ab HTTP fixture; Airbyte `source-gitlab` (which ships `components.py`, so this job sets `allowCustomCode: true`) and `tap-gitlab` against the GitLab CE harness (`scripts/gitlab/harness.sh`) | Nightly and on a label |
+| **L6 Differential** | The adapter path loses no fact the first-party path has | GitLab through each adapter and through the first-party `gitlab` connector on one GitLab CE seed; after mapping, shared fields must match byte for byte, and every difference is listed. Deletes are compared for Airbyte only: the default `tap-gitlab` lacks `activate-version`, so the Singer path is expected to keep deleted projects, and the test asserts that it does | With L5 |
+| **L7 Faults** | No guarantee breaks under a misbehaving source | The replay source injects: SIGKILL mid-stream; SIGTERM, then state, then exit 0 (what SDK taps do); a truncated line, including one after another stream's `COMPLETE`; a missing `COMPLETE`; state before its records; a transient `TRACE`; exit 0 without a marker; a null key followed by state; an 8 MiB record; a stderr flood; a hang past the deadline | Every PR |
 | **L8 Drift** | A new CDK, SDK or source release does not change the output | L4 and L5 against the latest releases | Scheduled |
 
 **L7's invariants** are the six of `seikika_connect_core::sim`, plus four for adapters:
 
 1. No `delete` and no reconciliation unless the stream's snapshot is done by §2.4's rule.
-2. No cursor is kept from a run that did not succeed.
+2. No cursor is kept from a run the adapter signalled or that failed, and no stream's cursor moves
+   past a record of that stream that was quarantined.
 3. No source process outlives its command by more than 5 s.
-4. No secret from `sourceConfig` appears in stdout, logs, quarantine or a transcript (the same
-   probe as `compat.rs`'s credential check).
+4. No secret appears in stdout, logs, quarantine, problem responses or a transcript. A new probe
+   puts canary values in `sourceConfig`, in a `CONTROL CONNECTOR_CONFIG` and in a rewritten Singer
+   config, and searches every output for them. (`compat.rs` checks message field names, not values,
+   so it does not cover this.)
 
 The sandbox cards (`extensions/connectors/sandbox`) gain one Singer and one Airbyte card if the
 translators compile to WebAssembly with `seikika-connect-wasm`. This is optional; it is not a gate.
@@ -278,18 +298,18 @@ not usage: no install or download counts were available.
 | System | Portals (of 4) | Airbyte source | Singer tap (default variant) | Hermetic in CI | Seikika today |
 |---|---|---|---|---|---|
 | GitHub, GitLab | 4 | Certified (ELv2, `components.py`) | gold / silver | GitLab CE yes; GitHub no | **Shipped** |
-| AWS | 4 | CloudTrail only | — | Partly (LocalStack's repo is archived) | — |
+| AWS | 4 | No inventory source (CloudTrail, S3, DynamoDB and SQS read data, not resources) | — | Partly (LocalStack's repo is archived) | — |
 | PagerDuty | 4 | Community | silver, maintenance unknown | No (SaaS) | — |
 | Opsgenie, incident.io | 4 | Community; certified | none | No | — |
 | Datadog, Sentry | 4 | Community; certified | silver | Sentry self-hosted is heavy | — |
-| SonarQube | 4 | **None** (sonar-cloud only) | Airbyte wrapper | **Yes** (community image) | — |
+| SonarQube | 4 | **None** (sonar-cloud only) | Only `tap-sonar-cloud`, an Airbyte wrapper | **Yes** (community image) | — |
 | Snyk | 4 | **None** | none | No | — |
 | Kubernetes | 3–4 | **None** | none | **Yes** (kind) | — |
 | Jira | 3 | Certified (`components.py`) | silver, SDK | No (Data Center needs a licence) | — |
 | Argo CD | 3 | **None** | none | **Yes** (in kind) | — |
 | Jenkins | 3 | **None** | none | Yes | — |
 | OpenAPI files | 3 | — | — | Yes | Partly, via git-files |
-| Okta, Entra | 2; 1 | Community | Airbyte wrapper | No | SCIM receives pushes |
+| Okta, Entra | 2; 1 | Community | Okta: Airbyte wrapper; Entra: none | No | SCIM receives pushes |
 | Grafana | 2 | Community | — | Yes | **Shipped** |
 | Cloudflare | 0 | — | — | No | **Shipped** |
 | Postgres | 0 | Certified (Java) | gold, SDK | Yes | — |
@@ -318,7 +338,8 @@ not usage: no install or download counts were available.
 
 This re-cuts the first-party list in [plan.md](../plan.md) §4.6. Of its sixteen entries, only
 Kubernetes, Argo CD and SonarQube are first-party in wave 1. PagerDuty, Opsgenie, Datadog, Jira,
-Linear and Okta/Entra become mapping packages first.
+Linear and Okta/Entra become mapping packages first. This plan does not decide Bitbucket,
+Prometheus, Google, the Backstage import or the SBOM scanner; they stay as plan.md lists them.
 
 ### 5.3 Postgres
 
@@ -355,7 +376,7 @@ layer outright.
 
 | | A: Seikika | B: General data (the claim's rival) | C: Port Ocean (strongest portal rival) |
 |---|---|---|---|
-| Extraction | Kubernetes and Argo CD first-party; GitLab, PagerDuty fixture and Postgres registry through the adapters | The same taps and sources through Meltano and Airbyte into Postgres, on a schedule | Ocean's kubernetes exporter, argocd, gitlab and pagerduty integrations |
+| Extraction | Kubernetes and Argo CD first-party; GitLab, PagerDuty fixture and Postgres registry through the adapters | The same taps and sources through Meltano and Airbyte into Postgres, on a schedule | Ocean's argocd, gitlab and pagerduty integrations, and Port's Kubernetes exporter (a separate repository, not read for this plan) |
 | Read path | Seikika API and MCP | SQL, plus whatever the agent builds | Ocean's mapped entities |
 
 **World:** kind with Argo CD and three apps; GitLab CE from the harness; a recorded PagerDuty API
@@ -385,11 +406,11 @@ cost in general (connector-ab measured that, and Seikika did not win).
 
 | Risk | Mitigation |
 |---|---|
-| **ELv2.** 600 of 615 Airbyte sources, PyAirbyte and every portal-relevant source are ELv2, which forbids offering the software to third parties as a hosted or managed service | Seikika never bundles or redistributes ELv2 sources; operators install them. A hosted Seikika that runs them needs legal review first [inference, not legal advice] |
+| **ELv2.** 606 of 615 Airbyte sources, PyAirbyte and every portal-relevant source are ELv2, which forbids offering the software to third parties as a hosted or managed service | Seikika never bundles or redistributes ELv2 sources; operators install them. A hosted Seikika that runs them needs legal review first [inference, not legal advice] |
 | **Custom code.** github, gitlab and jira manifests ship `components.py` | `allowCustomCode` defaults to false and is named in `seikika plan` output when set |
 | **Python cost.** Startup and memory per run | Measured in L5; freshness stays at minutes, not seconds; Kubernetes and Argo CD, which need seconds, are first-party |
-| **Drift.** Airbyte released protocol 0.19.0 and the CDK moves fast | Pins, L4 transcripts and L8 |
-| **Uneven tap quality.** MeltanoHub lists 304 extractors of unknown quality | Mapping packages name a pinned variant, gold or certified where one exists |
+| **Drift.** The protocol moves slowly (0.19.0 dates from 2025-10-10), but the CDK, the SDK and individual sources change often | Pins, L4 transcripts and L8 |
+| **Uneven tap quality.** MeltanoHub lists 304 variants of unknown quality | Mapping packages name a pinned variant, gold or certified where one exists |
 | **Rate limits.** ETL sources read everything | Prefer `since`; resyncs follow `freshness`; `TRACE STREAM_STATUS` `RATE_LIMITED` becomes a hold, like a spent `rate_limit` |
 | **Sprawl.** Two connectors, a shared module and packages | No new language in the image; a new maintained language in tests is recorded in `.seikika/coverage.json` |
 
@@ -419,7 +440,7 @@ No time estimates (D25). Each phase ends in an exit check.
 | 4 | Which first-party connectors come next? | Kubernetes, Argo CD, SonarQube (§5.2), amending plan.md §4.6 |
 | 5 | Is the declarative HTTP connector replaced by Airbyte manifests? | Yes, if P2 confirms it (§5.4) |
 | 6 | Is a first-party Postgres connector built? | No (§5.3) |
-| 7 | Does the adapter fail on credential write-back until the token store exists? | Yes (§3.3) |
+| 7 | Does the token store ship with the Airbyte adapter, or does a new decision amend D01M93GXHGQVMN7Q3B32YEERTHZ so the adapter refuses rotating-credential sources at registration? | Amend: refuse at registration until a mapping package needs such a source (§3.3) |
 
 Each becomes a file in `docs/decisions/` when taken, minted with `python3 scripts/decision-id.py`.
 
@@ -443,8 +464,10 @@ Read from repository clones on 2026-12-05. No code from them was run.
 - singer-io/singer-python @ `f9c3c1870d13eb32684896f20373846606b33a31`: `singer/messages.py`
   (`ACTIVATE_VERSION`, experimental).
 - meltano/sdk @ `9928aeff20e9db7b0953bbce79c554432c59384c`: `singer_sdk/streams/core.py`
-  (`ACTIVATE_VERSION` sent before records, opt-in), `helpers/capabilities.py`, `helpers/_batch.py`,
-  `sql/sink.py`, `pyproject.toml` (Apache-2.0).
+  (`ACTIVATE_VERSION` sent before records, per partition, opt-in), `tap_base.py` and
+  `plugin_base.py` (state written and exit 0 on SIGTERM), `target_base.py` (state written after
+  draining), `helpers/capabilities.py`, `helpers/_batch.py`, `sql/sink.py`, `pyproject.toml`
+  (Apache-2.0).
 - meltano/hub @ `6f59eda0593c5331c454f10b5767970f89b6733e`: `_data/meltano/extractors/` (counts,
   quality, default variants, Airbyte wrappers).
 - port-labs/ocean @ `a7cf416331fc2efecb1ad66cfc54cc213ae93051`: `integrations/*/.port/spec.json`.
