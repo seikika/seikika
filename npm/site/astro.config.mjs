@@ -78,7 +78,16 @@ export default defineConfig({
         },
         { label: 'Packages', items: [{ autogenerate: { directory: 'packages', collapsed: true } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
-        { label: 'Compare', items: [{ autogenerate: { directory: 'compare' } }] },
+        {
+          label: 'Compare',
+          // Listed by hand so the protocols group gets a label and follows the pages; add new compare pages here.
+          items: [
+            'compare', 'compare/backstage', 'compare/port', 'compare/cortex', 'compare/opslevel',
+            'compare/betterer', 'compare/openssf-scorecard', 'compare/dx-fabric',
+            'compare/linters-and-formatters', 'compare/acknowledgments',
+            { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },
+          ],
+        },
         { label: 'Demo', items: [{ autogenerate: { directory: 'demo' } }] },
       ],
     }),

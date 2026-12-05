@@ -9171,6 +9171,33 @@
       "site-page:npm/site/src/content/docs/compare/port.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/compare/protocols/airbyte.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/backstage.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/crossplane.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/lsp.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/mcp.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/port-ocean.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/singer.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/protocols/terraform.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/concepts/capabilities.md": {
         "level": "gold"
       },
