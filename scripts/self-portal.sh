@@ -17,7 +17,7 @@ PORTAL=.seikika
 
 build() {
   pnpm build
-  cargo build -q -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner
+  cargo build -q -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner -p seikika-meta-signals
 }
 
 # The connector's config from the manifest, as JSON.

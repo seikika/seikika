@@ -3,7 +3,7 @@
 //! Templates are written in the same YAML operators write and ship with Seikika. The report
 //! carries them as `pageTemplates`, so every reader lays out the page the same way.
 
-use crate::manifest::Kind;
+use crate::manifest::{Kind, KindDisplay};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -12,6 +12,7 @@ const TEMPLATES: &[(&str, &str)] = &[
     ("guide", include_str!("../pages/guide.yaml")),
     ("improve", include_str!("../pages/improve.yaml")),
     ("map", include_str!("../pages/map.yaml")),
+    ("model", include_str!("../pages/model.yaml")),
 ];
 
 /// The blocks the built-in pages use. A page spec may name only these, or an extension block
@@ -33,10 +34,43 @@ pub const BLOCKS: &[&str] = &[
     "facet",
     "sources",
     "findings",
+    "own",
 ];
 
 /// The template every kind uses until its display chooses another.
 pub const DEFAULT_TEMPLATE: &str = "guide";
+
+/// The template the reserved kinds use until their display chooses another.
+pub const MODEL_TEMPLATE: &str = "model";
+
+/// The template `kind` uses when its display names none: `model` for a reserved kind, else `guide`.
+pub fn default_template(kind: &Kind) -> &'static str {
+    if kind.reserved {
+        MODEL_TEMPLATE
+    } else {
+        DEFAULT_TEMPLATE
+    }
+}
+
+/// The question each reserved kind's own section answers (docs/design/reserved-kinds.md §5).
+pub fn own_question(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "Portal" => "What does it hold?",
+        "Scorecard" => "How do the entities it rates do?",
+        "Rule" => "Which entities fail it?",
+        "Kind" => "What's in it?",
+        "Field" => "What values does it take?",
+        "PortalConnector" => "What does it bring in?",
+        "Rubric" => "What does it ask, and how do assessments go?",
+        "Track" => "What does it hold?",
+        "Campaign" => "How far along is it?",
+        "Assessment" => "What did it find?",
+        "Action" => "What does it do, and to what?",
+        "User" => "What do they belong to and own?",
+        "Group" => "What does it own, and how is it doing?",
+        _ => return None,
+    })
+}
 
 /// Every template, parsed.
 pub fn templates() -> Map<String, Value> {
@@ -271,18 +305,8 @@ pub struct Resolved {
 /// template falls back to the default (`seikika validate` rejects it).
 pub fn resolve(kind: &Kind) -> Resolved {
     let display = kind.display.clone().unwrap_or_default();
-    let mut templates = templates();
-    let chosen = display
-        .template
-        .clone()
-        .filter(|t| templates.contains_key(t))
-        .unwrap_or_else(|| DEFAULT_TEMPLATE.to_owned());
     let page = display.page.clone().unwrap_or(Value::Null);
-    let chosen = page["extends"]
-        .as_str()
-        .filter(|t| templates.contains_key(*t))
-        .map_or(chosen, str::to_owned);
-    let spec = templates.remove(&chosen).unwrap_or(Value::Null);
+    let (chosen, spec) = template_for(kind, &display, &page);
     let mut set_by = BTreeMap::new();
     if page["extends"].is_string() {
         set_by.insert("/template".to_owned(), "page/extends".to_owned());
@@ -312,38 +336,72 @@ pub fn resolve(kind: &Kind) -> Resolved {
             section["question"] = json!(q);
             set_by.insert(format!("{at}/question"), format!("questions/{id}"));
         }
-        for (bi, block) in section["blocks"]
-            .as_array_mut()
-            .into_iter()
-            .flatten()
-            .enumerate()
-        {
-            let Some((name, params)) = block.as_object_mut().and_then(|b| b.iter_mut().next())
-            else {
-                continue;
-            };
-            let set = match name.as_str() {
-                "about" => display.about.as_ref().map(|a| ("about", json!(a))),
-                "relations" if !display.relations.is_empty() => {
-                    Some(("relations", json!({"labels": display.relations})))
-                }
-                _ => None,
-            };
-            if let Some((key, value)) = set {
-                if let (Some(p), Some(v)) = (params.as_object_mut(), value.as_object()) {
-                    for (k, v) in v {
-                        p.entry(k.clone()).or_insert_with(|| v.clone());
-                    }
-                }
-                set_by.insert(format!("{at}/blocks/{bi}/{name}"), key.to_owned());
-            }
-        }
+        apply_block_keys(&mut section, &display, &at, &mut set_by);
         sections.push(section);
     }
     Resolved {
         page: json!({"template": chosen, "sections": sections}),
         set_by,
         hidden,
+    }
+}
+
+/// The template a kind's page starts from, by name and spec: `page.extends`, else `template`, else
+/// the default; an unknown name falls back. The `own` section asks the kind's own question.
+fn template_for(kind: &Kind, display: &KindDisplay, page: &Value) -> (String, Value) {
+    let mut templates = templates();
+    let chosen = display
+        .template
+        .clone()
+        .filter(|t| templates.contains_key(t))
+        .unwrap_or_else(|| default_template(kind).to_owned());
+    let chosen = page["extends"]
+        .as_str()
+        .filter(|t| templates.contains_key(*t))
+        .map_or(chosen, str::to_owned);
+    let mut spec = templates.remove(&chosen).unwrap_or(Value::Null);
+    if let Some(q) = own_question(&kind.name) {
+        for section in spec["sections"].as_array_mut().into_iter().flatten() {
+            if section["id"] == "own" {
+                section["question"] = json!(q);
+            }
+        }
+    }
+    (chosen, spec)
+}
+
+/// Give the section's `about` and `relations` blocks the parameters the display keys set, and
+/// record which key set each, under the section's pointer `at`.
+fn apply_block_keys(
+    section: &mut Value,
+    display: &KindDisplay,
+    at: &str,
+    set_by: &mut BTreeMap<String, String>,
+) {
+    for (bi, block) in section["blocks"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Some((name, params)) = block.as_object_mut().and_then(|b| b.iter_mut().next()) else {
+            continue;
+        };
+        let set = match name.as_str() {
+            "about" => display.about.as_ref().map(|a| ("about", json!(a))),
+            "relations" if !display.relations.is_empty() => {
+                Some(("relations", json!({"labels": display.relations})))
+            }
+            _ => None,
+        };
+        if let Some((key, value)) = set {
+            if let (Some(p), Some(v)) = (params.as_object_mut(), value.as_object()) {
+                for (k, v) in v {
+                    p.entry(k.clone()).or_insert_with(|| v.clone());
+                }
+            }
+            set_by.insert(format!("{at}/blocks/{bi}/{name}"), key.to_owned());
+        }
     }
 }
 

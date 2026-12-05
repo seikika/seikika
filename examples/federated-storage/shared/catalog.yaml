@@ -5,9 +5,9 @@ connectors:
   - {name: idp, package: builtin:scim, runtime: remote, records: [group]}
 
 kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
   - name: Group
     identityFrom: [connector:idp]
-    fields: {title: {type: string}, members: {type: list, items: string}}
     sources: {default: [connector:idp]}
     map:
     - from: idp/group

@@ -30,7 +30,8 @@ use serde_json::{Map, Value};
 /// A conflict found while folding extensions; validate reports it as an error.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Conflict {
-    /// `extension.kind`, `extension.closed`, `extension.namespace` or `extension.field`.
+    /// `extension.kind`, `extension.closed`, `extension.namespace`, `extension.field` or
+    /// `extension.relation`.
     pub code: &'static str,
     /// JSON pointer into the merged manifest.
     pub path: String,
@@ -38,8 +39,9 @@ pub struct Conflict {
     pub message: String,
 }
 
-/// Names an extension may not take as its namespace: `entity.id` is the entity's own key.
-pub const RESERVED: &[&str] = &["id"];
+/// Names an extension may not take as its namespace: `entity.id` is the entity's own key, and
+/// `seikika` is kept for the core (D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
+pub const RESERVED: &[&str] = &["id", "seikika"];
 
 /// Separator between an extension's namespace and its field names in the folded kind.
 pub const SEPARATOR: char = '.';
@@ -105,6 +107,7 @@ pub fn fold(doc: &mut Value) -> Vec<Conflict> {
         claimed.push((ki, ns.to_owned(), ext.owner.clone(), index));
         let kind = &mut doc["kinds"][ki];
         let added = add_fields(kind, &ext, &mut conflicts);
+        add_relations(kind, &ext, &mut conflicts);
         let labels = add_rules(kind, &ext);
         check_sources(&ext, &labels, &mut conflicts);
         add_sources(kind, &ext, &added, labels);
@@ -227,6 +230,37 @@ fn add_fields(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) -> Vec
         added.push((name, folded));
     }
     added
+}
+
+/// Add the extension's relations to the kind. A relation keeps its name, so it may not shadow one
+/// the kind or another extension already declares.
+fn add_relations(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) {
+    let Some(relations) = ext.value.get("relations").and_then(Value::as_object) else {
+        return;
+    };
+    let Some(kind_relations) = kind.as_object_mut().and_then(|k| {
+        k.entry("relations")
+            .or_insert_with(|| Value::Object(Map::new()))
+            .as_object_mut()
+    }) else {
+        return;
+    };
+    for (name, spec) in relations {
+        if kind_relations.contains_key(name) {
+            conflicts.push(ext.conflict(
+                "extension.relation",
+                &format!("relations/{name}"),
+                format!(
+                    "{}.{name} is already a relation of {}; {} must name its relation differently",
+                    ext.kind,
+                    ext.kind,
+                    owner_label(ext.owner.as_deref())
+                ),
+            ));
+            continue;
+        }
+        kind_relations.insert(name.clone(), spec.clone());
+    }
 }
 
 /// Append the extension's map rules, tagged with its namespace so derive prefixes what they set.

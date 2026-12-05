@@ -414,7 +414,7 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-workspace
+          seikika-connector-workspace -p seikika-connector-runner
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: scripts/gitlab/harness.sh up
       - name: >-
@@ -671,6 +671,7 @@ jobs:
           node --test npm/report-ui/scripts/review-map.test.mjs
           npm/report-ui/scripts/cascade-filter.test.mjs
           npm/report-ui/scripts/report-paths.test.mjs
+          npm/report-ui/scripts/model-routes.test.mjs
           npm/report-ui/scripts/probe-failure.test.mjs
           npm/report-ui/scripts/peers.test.mjs
       - name: Probe every story at desktop and mobile widths in light and dark mode

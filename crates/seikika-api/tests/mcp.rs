@@ -598,7 +598,7 @@ async fn refresh_entity_over_tools_call() {
     );
 
     // What changed: the entity's fields, over the snapshot range the refresh covered.
-    assert_eq!(v["changes"]["fields"], json!(["displayName"]), "{v}");
+    assert_eq!(v["changes"]["fields"], json!(["name"]), "{v}");
     assert_eq!(v["changes"]["to"], json!(snapshot));
     assert!(
         v["changes"]["entities"]
@@ -607,7 +607,7 @@ async fn refresh_entity_over_tools_call() {
             .contains(&json!("user:dave"))
     );
     assert!(
-        text.starts_with("`user:dave`: changed displayName (snapshot "),
+        text.starts_with("`user:dave`: changed name (snapshot "),
         "{text}"
     );
 
@@ -617,7 +617,7 @@ async fn refresh_entity_over_tools_call() {
         json!({"name": "get", "arguments": {"id": "user:dave"}}),
     )
     .await;
-    assert_eq!(v["fields"]["displayName"], "Dave Kim-Park");
+    assert_eq!(v["fields"]["name"], "Dave Kim-Park");
 }
 
 #[tokio::test]

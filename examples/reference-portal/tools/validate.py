@@ -33,6 +33,12 @@ def check(validator, doc, where):
         errors.append(f"{where}: {'/'.join(map(str, e.absolute_path))}: {e.message}")
 
 manifest = load_yaml(os.path.join(ROOT, "seikika.yaml"))
+# Loading fills each binding, a reserved kind's entry without fields, with the core's fields
+# (docs/design/reserved-kinds.md §2.2).
+_core = {k["name"]: k for k in load_yaml(os.path.join(SCHEMAS, "..", "reserved", "kinds.yaml"))["kinds"]}
+for _k in manifest.get("kinds", []):
+    if "fields" not in _k and _k.get("name") in _core:
+        _k["fields"] = _core[_k["name"]]["fields"]
 check(schema("manifest.schema.json"), manifest, "seikika.yaml")
 
 conn = schema("connector-messages.schema.json")

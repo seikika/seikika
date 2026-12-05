@@ -101,11 +101,24 @@ curl -fs -X PUT -H x-seikika-user:dave -H content-type:application/json --data '
 sleep 1.5
 curl -fs -H x-seikika-user:dave "$URL/v1/ops/derived" >"$WORK/derived.json"
 python3 - "$WORK/derived.json" "$PORTAL" <<'PY'
-import json, sys
+import difflib, json, sys
 d = json.load(open(sys.argv[1])); bad = 0
+# Served with real connectors, the core's own connectors also describe the portal (its kinds,
+# fields, actions; docs/design/reserved-kinds.md). The oracle derives from fixtures without them,
+# so leave out the entities only they report; everything else must match byte for byte.
+core = {"connector:seikika", "connector:seikika-assessments"}
+def own(e):
+    sources = set(e["provenance"].values())
+    return bool(sources & core) and sources <= core | {"computed"}
+entities = json.loads(d["files"]["expected/entities.json"])
+d["files"]["expected/entities.json"] = json.dumps([e for e in entities if not own(e)], indent=2, ensure_ascii=False) + "\n"
 for rel, text in sorted(d["files"].items()):
-    same = open(f"{sys.argv[2]}/{rel}").read() == text; bad += not same
+    want = open(f"{sys.argv[2]}/{rel}").read()
+    same = want == text; bad += not same
     print(f"  {'identical' if same else 'DIFFERENT'} {rel}")
+    if not same:
+        diff = difflib.unified_diff(want.splitlines(), text.splitlines(), "expected", "served", lineterm="")
+        print("\n".join(list(diff)[:60]))
 sys.exit(1 if bad else 0)
 PY
 

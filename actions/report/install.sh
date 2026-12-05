@@ -39,9 +39,18 @@ download() {
     curl -fsSL --retry 3 "${auth[@]}" -o "$work/$file.sha256" "$base/$file.sha256"
   fi
 }
-for app in seikika-cli seikika-connector-workspace seikika-connector-runner; do
+for app in seikika-cli seikika-connector-workspace seikika-connector-runner seikika-meta-signals; do
   file="$app-$target.$ext"
-  download "$file"
+  # Releases before seikika-meta-signals shipped have no archive for it; the meta-scoring
+  # package is then the only thing that misses it.
+  if [ "$app" = seikika-meta-signals ]; then
+    download "$file" 2>/dev/null || {
+      echo "seikika: $tag has no $app; skipped" >&2
+      continue
+    }
+  else
+    download "$file"
+  fi
   want=$(cut -d' ' -f1 "$work/$file.sha256")
   got=$(sha256sum "$work/$file" | cut -d' ' -f1)
   [ "$want" = "$got" ] || {

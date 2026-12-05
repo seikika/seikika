@@ -6,7 +6,7 @@ kinds:
     description: >-
       One accepted failure in one of the described portals: the rule and
       entity it covers, the decision behind it, and the exit that ends it.
-    identityFrom: [connector:meta-catalog]
+    identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
       entity: {type: string, description: The entity whose failure it accepts.}
@@ -46,9 +46,9 @@ kinds:
           The waived rule's committed outcome on the entity: `waived` while it
           still fails, `pass` once it no longer does; null without results.
       hash: {type: string, description: Content hash of the waiver.}
-    sources: {default: [connector:meta-catalog]}
+    sources: {default: [connector:seikika]}
     map:
-    - from: meta-catalog/waiver
+    - from: seikika/waiver
       id: >-
         'waiver:' + record.portal + '/' + record.scorecard + '/' + record.rule +
         '/' + record.entity

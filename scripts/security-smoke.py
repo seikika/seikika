@@ -80,8 +80,11 @@ def wait_ready(server, port, expected):
 
 def check_port_mode(command, env, directory, mode, token):
     port = free_port()
-    expected = {"confinement": mode, "refused": int(mode == "required"),
-                "unconfined": int(mode == "best-effort")}
+    # git-files and the two connectors the core adds to every portal (reserved kinds): without
+    # Landlock, required confinement refuses all three and best-effort runs all three unconfined.
+    connectors = 3
+    expected = {"confinement": mode, "refused": connectors * (mode == "required"),
+                "unconfined": connectors * (mode == "best-effort")}
     with (directory / f"{mode}.log").open("w+") as log:
         server = subprocess.Popen(
             command, env={**env, "PORT": str(port), "SEIKIKA_CONNECTOR_CONFINEMENT": mode},

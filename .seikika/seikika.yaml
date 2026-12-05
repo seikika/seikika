@@ -9,6 +9,9 @@ portal:
   title: Seikika for Seikika
   owner: group:maintainers
   seikika: "0.1"
+  # The core describes these with the portal, so their definitions are scored here too
+  # (docs/design/reserved-kinds.md).
+  describes: [../examples/repo-portal-starter, ../examples/reference-portal]
 
 # Proposal calibration uses its own evidence collector and rules.
 federation:
@@ -403,33 +406,8 @@ include:
   - package: ../packages/meta-scoring
     with:
       track: standards
-      describeCommand:
-        - seikika
-        - describe
-        - portal
-        - .seikika
-        - examples/repo-portal-starter
-        - examples/reference-portal
-        - --results
-        - .seikika=.seikika/results.json
-      manifest: .seikika
-      assessments: [.seikika/assessments/**/*.y*ml]
       reviewScope: entity.portal == 'seikika'
-      sdlcStageRelation: {to: SdlcStage, many: false, unresolved: ignore}
-      sdlcStageMapping: "record.entity.startsWith('sdlc-stage:') ? [record.entity] : []"
-      crateRelation: {to: Crate, many: false, unresolved: ignore}
-      crateMapping: "record.entity.startsWith('crate:') ? [record.entity] : []"
-      sitePageRelation: {to: SitePage, many: false, unresolved: ignore}
-      sitePageMapping: >-
-        record.rubric == 'writing-quality' &&
-        record.entity.startsWith('site-page:') ? [record.entity] : []
-      testingContractRelation:
-        to: TestingContract
-        many: false
-        unresolved: ignore
-      testingContractMapping: >-
-        record.rubric == 'testing-contract-quality' &&
-        record.entity.startsWith('testing-contract:') ? [record.entity] : []
+      portal: .seikika
   # Time-bound focus over those scorecards (docs/design/campaigns.md).
   - campaigns.yaml
   # Accepted failures. Each one cites a decision (docs/design/waivers.md).

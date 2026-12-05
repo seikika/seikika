@@ -73,6 +73,27 @@ kinds:
          'ci': record.ci, 'missingPaths': record.missingPaths,
          'notInCi': record.notInCi, 'hash': record.hash}
 
+# Assessments of a TestingContract link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations:
+      assessesTestingContract:
+        to: TestingContract
+        many: false
+        unresolved: ignore
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesTestingContract: >-
+          record.rubric == 'testing-contract-quality' &&
+          record.entity.startsWith('testing-contract:') ? [record.entity] : []
+
 scorecards:
   - name: maintainer-testing
     title: Correctness testing evidence

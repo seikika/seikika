@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: meta-scoring
-version: 0.5.0
+version: 0.6.0
 description: >-
   Score a portal's catalog definitions, rule fixtures and assessment
   evidence.
@@ -13,68 +13,12 @@ parameters:
     type: string
     default: null
     description: Existing portal track for the scorecards, if desired.
-  root:
-    type: string
-    default: .
-    description: Repository path relative to the report working directory.
-  describeCommand:
-    type: array
-    default: [seikika, describe, portal, .seikika]
-    description: >-
-      Argument vector that describes the local portal and any explicitly
-      selected examples, from root.
-  manifest:
-    type: string
-    default: .seikika
-    description: >-
-      Portal manifest path relative to root, used to validate assessment
-      rubrics.
-  assessments:
-    type: array
-    default: [.seikika/assessments/**/*.y*ml]
-    description: Assessment paths relative to root.
   reviewScope:
     type: string
     default: "true"
     description: >-
       CEL predicate selecting the rule, scorecard and rubric entities the
       operator is responsible for reviewing.
-  sdlcStageRelation:
-    type: object
-    default: null
-    description: Optional relation from an assessment to the operator's SDLC stage kind.
-  sdlcStageMapping:
-    type: string
-    default: null
-    description: CEL mapping for sdlcStageRelation, when configured.
-  crateRelation:
-    type: object
-    default: null
-    description: Optional relation from an assessment to the operator's Rust crate kind.
-  crateMapping:
-    type: string
-    default: null
-    description: CEL mapping for crateRelation, when configured.
-  sitePageRelation:
-    type: object
-    default: null
-    description: Optional relation from a writing assessment to a catalog page.
-  sitePageMapping:
-    type: string
-    default: null
-    description: >-
-      CEL mapping for sitePageRelation, restricted to the selected writing
-      rubric.
-  testingContractRelation:
-    type: object
-    default: null
-    description: >-
-      Optional relation from an assessment to the operator's testing contract
-      kind.
-  testingContractMapping:
-    type: string
-    default: null
-    description: CEL mapping for testingContractRelation, when configured.
   fieldBudget:
     type: integer
     default: 30
@@ -146,4 +90,11 @@ parameters:
       Most of a rule's applicable entities that may be waived or have an
       upheld rejection (meta-voice rules-heard). Google Tricorder's bar for
       analyzers.
+  portal:
+    type: string
+    default: ${seikika:portal}
+    description: >-
+      The portal seikika-meta-signals describes, as a path from the directory
+      Seikika runs in. The default is the including portal, as Seikika was
+      given it. It reads the portal's results.json when the portal keeps one.
 fragments: [fragments/*.yaml]

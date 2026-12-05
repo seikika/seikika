@@ -353,7 +353,7 @@ async fn facets_actions_and_revocation() {
     // Contact facet (User.email) is owner-only: hidden from erin for other users, but admins see it.
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "erin").await;
     assert_eq!(r["fields"]["email"]["redacted"], true);
-    assert_eq!(r["fields"]["displayName"], "Alice Ng");
+    assert_eq!(r["fields"]["name"], "Alice Ng");
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "dave").await;
     assert_eq!(r["fields"]["email"], "alice@acme.example");
 

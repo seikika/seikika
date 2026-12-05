@@ -1641,3 +1641,95 @@ A child's entity page in the acquisition scenario's rendered report shows:
 - `catalog-extensions.mjs`.
 - The report-ui `smoke.mjs` entity checks, with OpenFGA; its later package-guide step needs a fresh site build.
 
+
+## Reserved kinds (2026-12-04)
+
+Eight rounds of page mocks for the kinds Seikika ships led to
+[reserved-kinds.md](./design/reserved-kinds.md) and four decisions (D01M91JBXQ58ZQ5ECCKPE4DJB9W,
+D01M91JBYV2Z4TGTJ6YQ1XVXJ61, D01M91JBZYCJTWTDF6KFTVT5YPK, D01M91JC11SHN4M9K4K4T60AV3Q).
+What was checked by hand before deciding:
+
+| Question | Method | Finding |
+|---|---|---|
+| Can a portal extend a package's kind today? | Read `crates/seikika-model/src/extend.rs` and `validate.rs` | Yes, through namespaced `kindExtensions`; redeclaring is `xref.duplicate`, and nothing protects model kinds |
+| Can an operator set display on a package's kind? | Read `manifest.rs` (`PortalDisplay`, `KindExtension.display`) | No: only `focus` and namespace order, and an extension's own facts |
+| Which of `meta-scoring`'s 202 fields are opinions? | Classified every field of its 11 kinds by description | 28: review state over its own rubrics, text heuristics, and facts naming its own cards; 13 of them are computed in Rust by `describe portal` |
+| Which portals declare a reserved name? | `grep` over every manifest | `Group`/`User` in five examples and `seikika init`'s catalog; `Portal` in federated-actions/org; `Assessment` in `.seikika/writing` |
+| What org structures must `Group` hold? | Read the sixteen `examples/enterprise-federation/orgs` scenarios and `seikika-org`'s `Team` | a reporting parent, a type, and six interaction modes (collaboration, x-as-a-service, facilitating, dotted-line, reports-to, member) |
+| Are actions entities? | Read `seikika-api/src/report.rs` and `report-ui/src/lib/meta-catalog.ts` | No: the report lists them and the UI invents `action:<portal>/<name>` ids |
+
+The Team, User and Action pages were mocked on the reference portal's fixture snapshot
+(`seikika report examples/reference-portal --fixtures -o web`), with its real groups, members,
+ownership claims, levels and FGA relations.
+
+### Building steps 1 and 2 (2026-12-04)
+
+Checks run on the long-running branch after the core began declaring and feeding the model kinds:
+
+| Check | Result |
+|---|---|
+| `cargo test --workspace` | All pass except `confine::tests::a_confined_connector_cannot_read_a_sibling`, which fails the same way on the unchanged base in this cloud container |
+| `cargo clippy --all-targets -- -D warnings` | Clean |
+| `seikika validate` on every manifest in the repository | 0 errors, apart from three files named `seikika.yaml` that are not manifests (an assessment and two comparison records), unchanged |
+| Reference portal: `seikika validate`, `tools/validate.py`, `tools/reference.py --check`, `crates/seikika-derive/tests/reference.rs` | Pass; byte-for-byte outputs unchanged |
+| `scripts/validate-parity.py` | 47 checks, 0 mismatches |
+| `seikika test` on `.seikika`, `packages/meta-scoring/tests`, the nested-monorepo runtime and the GitHub organization portal | 210, 6, 2 and 22 passed |
+| S4S report against `.seikika/results.json` | No regression after `describe portal` left out the core's own declarations (first run: 402, 379 of them the reserved kinds' fields counted again in the two described examples) |
+
+### Building step 4: Group and User (2026-12-04)
+
+| Check | Result |
+|---|---|
+| Reference portal, `tools/reference.py --check` and `crates/seikika-derive/tests/reference.rs` | Pass. `authz/tuples.expected.json` is unchanged: the core's membership and ownership derivations reproduce the three hand-written emits exactly. `expected/entities.json` changes only by `githubTeam` → `externalIds` and `displayName` → `name`, regenerated after review |
+| `seikika test examples/reference-portal` with `SEIKIKA_OPENFGA_BIN` | 23 assertions pass; `authz/model.fga.yaml`: tests 3/3, checks 16/16, list_objects 3/3 with no hand-written membership emits |
+| `cargo test -p seikika-authz --test fga` | 6 passed |
+| `scripts/validate-parity.py` | 50 checks, 0 mismatches, with three new cases (`reserved.bound` twice, `reserved.redeclared`) |
+| `seikika validate` on the migrated portals | 0 errors: reference-portal, acme-live, federated-actions/gitlab-org, nested-monorepo, the six federated-storage portals, experiments/backstage-compare |
+| `experiments/typescript-builder`: `npm run check` | Builder output equals the reference manifest (601 canonical lines), with the new `bind()` |
+| `cargo test --workspace`, clippy | All pass except the same environmental `confine` test; clippy clean |
+| S4S report against `.seikika/results.json` | No regression after splitting two functions that `short-functions` caught |
+
+### Building steps 5 and 6: Action and the reserved-kind pages (2026-12-05)
+
+| Check | Result |
+|---|---|
+| `seikika serve examples/reference-portal --fixtures`, then `seikika get action:acme/install-approved-app --as user:dave` | Returns the entity from `connector:seikika`, with `actsOn` → `kind:acme/Repository` |
+| S4S `seikika report -o web`, opened in Chromium | Scorecard, Rule, Kind, Field, Portal, PortalConnector, Track, Campaign, Rubric and Action pages draw an `own` section through the page engine; `#scorecard/maintainer-crate` rewrites to `#entity/scorecard%3Aseikika%2Fmaintainer-crate`; no console errors |
+| Reference portal `seikika report --fixtures -o web` | `group:payments` lists what it owns (Payments API, bronze), its subgroup and its member; `user:alice` lists her group and what it owns |
+| `npm/report-ui/scripts/model-routes.test.mjs` | 2 passed: model pages are the one address; actions and older reports keep their routes |
+| `vue-tsc --noEmit`, `node --test` in `npm/report-ui`, `pnpm check:coupling` | Pass |
+| `cargo test --workspace --no-fail-fast`, clippy | All pass except the environmental `confine` test; `federation-pages.json` regenerated, adding only `pageTemplates.model`; clippy clean |
+| `scripts/validate-parity.py`, reference portal `validate.py` and `reference.py --check` | 50 checks, 0 mismatches; pass |
+| S4S report against `.seikika/results.json` | No regression after splitting `page::resolve` and `model::records`, which `short-functions` and `simple-functions` caught |
+| Storybook fixtures | Not regenerated: they predate the `model` page, so the stories and the probe still exercise the dedicated views, as an older report does |
+
+### Building step 3: seikika-meta-signals (2026-12-05)
+
+| Check | Result |
+|---|---|
+| The tool against the old describer on `.seikika` and the two portals it describes | 293 signal values compared, 0 differences, no record missing |
+| S4S `seikika report -o web` before and after the split | All 1185 `meta.*` values on 410 entities equal |
+| S4S report against `.seikika/results.json` | No regression; `crate:seikika-meta-signals` and `connector:seikika/meta-signals` new at gold. The first run regressed 51 entities until S4S's fixtures moved the signals into `fixtures/meta-signals.ndjson`, and warned on every `portal` record until federation discovery left self-mapped `portal` records alone |
+| `seikika report examples/github-org-federation/public.yaml --skip github-org -o web` (the pages path, without the GitHub API) | The organization's portal and rubrics carry their `meta.*` signals from the tool |
+| `cargo test -p seikika-meta-signals` | Unit tests and three CLI tests that run the binary on a fixture portal |
+| `seikika validate` and `seikika test` on `.seikika`, `packages/meta-scoring/tests` and the organization example | 0 errors; 210, 6 and 22 passed |
+| `pnpm --silent verify:package meta-scoring` | Five stages pass, with `PLAYWRIGHT_CHROMIUM_EXECUTABLE` set to the container's Chromium |
+| `cargo test --workspace --no-fail-fast`, clippy, `validate-parity.py`, `check:coupling`, `bats tests/shell` | All pass except the environmental `confine` test; clippy clean; 50 checks, 0 mismatches; 0 coupling findings |
+
+### PR #361's CI: what the reserved kinds broke elsewhere (2026-12-05)
+
+The reserved kinds add expressions, a connector and snapshots to every portal. Several checks failed
+on that, each for its own reason.
+
+| Check | Cause | Fix, and the result after it |
+|---|---|---|
+| `scale-gate` | Serial instructions +4.26%: Callgrind showed CEL parsing doubled (`parse_with_source_info` 62M → 118M) because `Pipeline::new` compiled every declared expression, the reserved kinds' maps included, on each recompute | Compile each expression on first use. Serial 744,555,314 (−0.97% against the baseline), parallel +1.32%: within tolerance |
+| Pages `build` (smoke) | `seikika report --tree` loads each portal by its absolute path, so the core assessments connector got absolute globs, and the workspace connector matches globs against repo-relative paths: S4S published 0 assessments, 129 without `--tree` | The workspace connector makes an absolute glob under its root relative. The tree report has the same 129 assessments; a unit test covers it |
+| `rust` (pre-edit replay) | The replay runs today's binary on pre-reserved-kind commits, whose `.seikika/writing` declares `Assessment` | The replay rewrites a historical checkout's reserved-kind declarations as today's portals write them (the relation becomes an extension). Passes against full history |
+| `acceptance` (M5) | The org portal publishes again whenever a child changes; an action request spanning a publication gets `snapshot-not-ready` (503 with Retry-After) having done nothing | The script's REST helpers retry that answer. `scripts/m5-acceptance.sh` passes |
+| `acceptance` (M2, M4) | M2 read `User.displayName`, which the reserved User kind calls `name`. M4 serves with real connectors, so the core describer also reports the portal's own kinds, fields and actions, which the fixture-derived oracle never had | M2 reads `name`. M4 leaves out the entities only the core connectors report, compares the rest byte for byte, and prints the diff when a file differs. M2, M3 and M4 pass against PostgreSQL 16; the service-catalog script needs Docker, which this session lacks, so only its `validate` and `test` steps ran (pass) |
+| Pages `build` (`federation.mjs`) | Three causes. The served report was read at readiness, before the core describer's first snapshot. The synthesized `federation` connector's hash covered its clones directory, which differs between `report` and `serve`. The model-page redirect sent `#campaign/@alpha/zizmor`, a child's campaign, to an entity page the parent doesn't draw | The test waits for the served catalog to settle (about a second). The connector hash leaves the clones directory out. A child portal's entities keep their dedicated views, with a route test. `federation.mjs` passes, including the browser checks |
+| `gitlab-acceptance`, Workers Builds | Every served portal now runs `seikika-connector-runner`, and S4S's report runs `seikika-meta-signals`: neither was built or staged there | Build the runner in the GitLab job; stage `seikika-meta-signals` for Cloudflare. The Workers Builds log is on the Cloudflare dashboard, which this session can't read, so that cause is inferred from `stage.sh` |
+| `rust` (meta-source rehearsal, federation parity) | meta-scoring's `meta-signals` job ran `seikika-meta-signals` on its `portal` parameter, default `.`, but a runner job runs where Seikika runs: the repository root for `report .seikika`, the component directory (not its `.seikika`) under `--tree`. `meta_source.py` and the nested-monorepo tree report both found no manifest. The rehearsal's skipped lookup also still skipped `meta-catalog`, which the core `seikika` connector replaced | A package can write `${seikika:portal}`, the including portal's path as Seikika was given it, which the loader substitutes after the parameters; `portal` defaults to it, as the core describer's command does. The skip names `seikika`. `meta_source.py`, `federation-parity.mjs`, the nested-monorepo tree report, `federation.mjs` (browser checks included) and `verify:package meta-scoring` pass |
+| `rust` (security smoke) | The smoke expected one refused connector without Landlock; every portal now has the core's two as well | It expects all three refused (required) or unconfined (best-effort). `security-smoke.py` passes; the rest of the `rust` job's steps after it pass locally |
+| `rust` (rebellion smoke) | The workbench copies the CLI and the workspace connector into each trial project's `tools/`, and the copied CLI looks for connectors beside itself: the core describer's runner wasn't there. A local run passed only because `SEIKIKA_CONNECTORS_DIR` pointed at the build | Trial projects get the runner too, protected like the other inputs, and the hearing allows it. `smoke.py` passes with no `SEIKIKA_CONNECTORS_DIR`, and the workbench's 47 unit tests pass |

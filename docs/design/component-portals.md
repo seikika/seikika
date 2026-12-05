@@ -39,7 +39,7 @@ Results move upward with their local entity, scorecard, campaign and rule identi
 
 Short publications retain nested `children` arrays. To keep a deep tree readable by the existing bounded JSON decoder, a publisher switches to a shallow `sourceTree` table beyond 24 inline edges or when incorporating a table. Each entry carries the usual child envelope and a `parent` index. Zero denotes the publisher, and the first entry has index one. A publisher rebases indices at the next hop. This is a wire encoding threshold. Every source remains addressable in the viewer, alias resolver and decision summary. The existing per-artifact byte limit still applies.
 
-A team can adopt the [meta-scoring package](../../packages/meta-scoring/README.md) in its own component. The default describe command reads that component's `.seikika` manifest and tests from its working directory. Rule-quality and review findings then travel with their originating component. The monorepo fixture uses this in the Rust runtime and gives the web team independent policy. For a manifest outside `.seikika`, configure the package's `manifest`, `describeCommand` and assessment globs explicitly.
+A team can adopt the [meta-scoring package](../../packages/meta-scoring/README.md) in its own component. Seikika describes the component's own portal and reads its assessments ([reserved kinds](./reserved-kinds.md)), so rule-quality and review findings travel with their originating component. The monorepo fixture uses this in the Rust runtime and gives the web team independent policy. To describe other portals with it, list them in `portal.describes`.
 
 ## GitLab group, project and component boundaries
 

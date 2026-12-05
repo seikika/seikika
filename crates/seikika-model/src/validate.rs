@@ -239,7 +239,7 @@ impl Checker {
         let name = d
             .template
             .as_deref()
-            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+            .unwrap_or(crate::page::default_template(k));
         let Some(spec) = templates.get(name) else {
             let known: Vec<&str> = templates.keys().map(String::as_str).collect();
             self.push(
@@ -345,7 +345,7 @@ impl Checker {
         let template = page["extends"]
             .as_str()
             .or(k.display.as_ref().and_then(|d| d.template.as_deref()))
-            .unwrap_or(crate::page::DEFAULT_TEMPLATE);
+            .unwrap_or(crate::page::default_template(k));
         let mut ids = templates
             .get(template)
             .map(crate::page::section_ids)
@@ -719,7 +719,13 @@ impl Checker {
             .collect();
         let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
         for (i, k) in m.kinds.iter().enumerate() {
-            kinds.entry(k.name.as_str()).or_insert(i); // first definition wins; duplicates are reported
+            // The first definition wins, except that the core's declaration of a reserved kind
+            // wins over a portal's redeclaration; duplicates are reported.
+            if k.reserved {
+                kinds.insert(k.name.as_str(), i);
+            } else {
+                kinds.entry(k.name.as_str()).or_insert(i);
+            }
         }
         let declared =
             |conn: &str, rec: &str| connectors.get(conn).is_some_and(|r| r.contains(rec));
@@ -862,21 +868,6 @@ impl Checker {
                                 ),
                             );
                         }
-                    }
-                    let ok = a.team_field.split_once('.').is_some_and(|(kn, fld)| {
-                        kinds
-                            .get(kn)
-                            .is_some_and(|&i| m.kinds[i].fields.contains_key(fld))
-                    });
-                    if !ok {
-                        self.push(
-                            "xref.authority",
-                            format!("/kinds/{ki}/fields/{fname}/authority/teamField"),
-                            format!(
-                                "kind {}: authority teamField {} is not a declared Kind.field",
-                                k.name, a.team_field
-                            ),
-                        );
                     }
                 }
             }
@@ -1167,8 +1158,44 @@ impl Checker {
     /// Two kinds with one name: the same word claimed twice (docs/design/enterprise-federation.md
     /// §2). Name both owners and the two ways out, since only they can say which they meant.
     fn kind_collisions(&mut self, m: &Manifest) {
+        self.reserved_bindings(m);
         let mut first: BTreeMap<&str, &crate::manifest::Kind> = BTreeMap::new();
         for (i, k) in m.kinds.iter().enumerate() {
+            // Reserved kinds (D01M91JBYV2Z4TGTJ6YQ1XVXJ61): the core declares them at load, so a
+            // portal's own entry with the name is a redeclaration, not a second owner.
+            if k.reserved && !crate::reserved::is_reserved(&k.name) {
+                self.push(
+                    "reserved.unknown",
+                    format!("/kinds/{i}/reserved"),
+                    format!(
+                        "{} is not a reserved kind; only Seikika marks a kind reserved. Remove \
+                         `reserved: true`",
+                        k.name
+                    ),
+                );
+            }
+            if !k.reserved && crate::reserved::is_reserved(&k.name) {
+                let bind = if crate::reserved::BINDABLE.contains(&k.name.as_str()) {
+                    "Remove its `fields` to bind your connectors to it, and map onto the core's \
+                     fields"
+                } else {
+                    "Remove this declaration"
+                };
+                self.push(
+                    "reserved.redeclared",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is a reserved kind: Seikika declares it in every portal and owns its \
+                         shape. {bind}; add fields with kindExtensions under a namespace of your \
+                         own (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+                continue;
+            }
+            if k.reserved {
+                continue; // reserved_bindings reports a reserved name declared twice
+            }
             let Some(prior) = first.get(k.name.as_str()) else {
                 first.insert(&k.name, k);
                 continue;
@@ -1186,6 +1213,78 @@ impl Checker {
                     who(&k.owner)
                 ),
             );
+        }
+    }
+
+    /// A reserved name marked reserved more than once: the core filled in a binding (an entry
+    /// with no `fields`) or the portal wrote `reserved: true`. Binding a core-fed kind, or
+    /// binding `Group` or `User` twice, is `reserved.bound`; fields of the portal's own are
+    /// `reserved.redeclared`.
+    fn reserved_bindings(&mut self, m: &Manifest) {
+        let core_fields = |name: &str| {
+            crate::reserved::declarations()
+                .iter()
+                .find(|d| d["name"] == name)
+                .and_then(|d| {
+                    serde_json::from_value::<BTreeMap<String, crate::manifest::Field>>(
+                        d["fields"].clone(),
+                    )
+                    .ok()
+                })
+                .and_then(|f| serde_json::to_value(f).ok())
+        };
+        let marked: Vec<(usize, &crate::manifest::Kind)> = m
+            .kinds
+            .iter()
+            .enumerate()
+            .filter(|(_, k)| k.reserved && crate::reserved::is_reserved(&k.name))
+            .collect();
+        for (n, (i, k)) in marked.iter().enumerate() {
+            let same = |(_, o): &&(usize, &crate::manifest::Kind)| o.name == k.name;
+            let bindable = crate::reserved::BINDABLE.contains(&k.name.as_str());
+            // The core's own declaration comes last; a second binding of Group or User comes after
+            // the first.
+            let flagged = if bindable {
+                marked[..n].iter().any(|o| same(&o))
+            } else {
+                marked[n + 1..].iter().any(|o| same(&o))
+            };
+            if !flagged {
+                continue;
+            }
+            if serde_json::to_value(&k.fields).ok() != core_fields(&k.name) {
+                self.push(
+                    "reserved.redeclared",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is a reserved kind: Seikika declares it and owns its shape. Remove \
+                         `reserved: true` and this declaration; add fields with kindExtensions \
+                         under a namespace of your own (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+            } else if bindable {
+                self.push(
+                    "reserved.bound",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is bound twice. Bind it once, listing every connector in its \
+                         identityFrom, sources and map",
+                        k.name
+                    ),
+                );
+            } else {
+                self.push(
+                    "reserved.bound",
+                    format!("/kinds/{i}"),
+                    format!(
+                        "{} is fed by the Seikika core, so a portal can't bind connectors to it; \
+                         only Group and User take bindings. Remove this entry, or feed extra \
+                         fields with a kindExtensions map (docs/design/reserved-kinds.md)",
+                        k.name
+                    ),
+                );
+            }
         }
     }
 
