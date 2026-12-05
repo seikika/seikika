@@ -301,8 +301,12 @@ actions:
   from the manifest. `via` is `api`, `mcp` or `parent:<portal>/<run>`, set by the surface, never
   by the caller. A served portal writes every run change and spent token through to Postgres
   (`seikika.runs`, `seikika.spent_tokens`) or, without one, to `<state>/served/<portal>/runs`,
-  and reads them back at start. A run whose executor a restart cut off fails with that said;
-  waiting runs are re-checked every 10 seconds.
+  and reads them back at start. Several instances can share one database: a run and its spent
+  token are committed in one transaction, so a token admits one run, and each transition takes a
+  Postgres advisory-lock lease on the run, so one owner writes it. A non-detached run whose
+  executor a restart or a dead owner cut off is failed with its effect unknown by the next lease
+  holder, never replayed; waiting runs are re-checked every 10 seconds. Durable step execution is
+  out of core ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)): long, multi-step or retrying work belongs to a detached executor.
 
 ### 6.4 Interfaces
 
@@ -369,12 +373,12 @@ network and no Postgres.
 | 9 | An org portal that lists four children by git URL: the minimal repo's `seikika test` cases (approval, refusals, a rejected push) pass in a scratch copy and leave its origin unchanged; the children's actions are offered with no connector, kind or key declared; a request to a child that hasn't pinned the kept key is refused with the line to pin; once pinned and pushed, the minimal repo's action previews, waits for bob (the requester and carol refused), lands with its trailers and is recorded; a push the origin rejects fails with the origin's message | S5, S6, S7 (T5, T6, T8) |
 | 10 | The same org portal with no server: its checkout prints the kept key, records a request (exit 3, naming `--approve`), refuses the requester and carol, signs bob's approval with the kept key so the child lands and verifies it, refuses a second approval of the finished run, and a rejected run lands nothing | S5, S6 (T4, T5, T6) |
 | GitLab | `scripts/gitlab-acceptance.sh`, against GitLab CE in Docker: the same lifecycle on GitLab-hosted children and a bare repository in one org ([forges.md](./forges.md) §3, §6) | F1–F5, F7, F8 (T1, T5, T8) |
+| Instances | `scripts/action-durability-acceptance.py`, run by `scripts/m2-acceptance.sh` against Postgres 16: two servers on one database admit a token once, settle concurrent approvals once, and fail an interrupted run with its effect unknown without replaying it | — (properties P10–P12 of v1-spec §11) |
 
 ### 7.2 Deferred, with the reason
 
 | Item | Why not now |
 |---|---|
-| Runs shared by several server instances (D39) | Runs are written through and survive a restart, but one instance owns them: a second instance on the same database does not see them live, and an executor cut off by a restart is failed, not resumed. Durable steps are the durable-runtime track |
 | A `seikika run` GitHub Action for `runner: github-workflow` children | The dispatch is built and tested against a fake API; the composite action that receives it is next |
 | A federated github-workflow run's verification | The parent sees the workflow's conclusion; the child's own verification needs the child's run record as a workflow artifact. On GitLab it is collected ([forges.md](./forges.md) §4.4); GitHub artifacts are zip archives |
 | Fan-out in one command | A fleet change is one run per child (a loop); `--all` waits for a use beyond scripts |

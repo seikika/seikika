@@ -99,8 +99,9 @@ per owning repo when the owners differ. Grouping is configurable.
   schema and the UI. They are re-validated at execution.
 - **Executor identity `user`:** the executor acts with the requesting user's own token in the
   external system, so that system enforces its own rules too. Refresh tokens (e.g. GitHub Apps
-  `offline_access`) are kept in the secrets vault and refreshed inside durable workflow steps, which
-  survives long approval waits.
+  `offline_access`) are kept in the secrets vault and refreshed by the executor when it runs, so a
+  long approval wait (run state in `seikika.runs`) does not expire the grant. Seikika does not hold
+  durable workflow steps (D01M938EYJJEDCA61SXAB3YS1F7).
 - Worked example: [examples/approved-github-apps.md](../examples/approved-github-apps.md).
 
 ## 6. Phasing

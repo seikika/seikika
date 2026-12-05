@@ -183,10 +183,10 @@ export default function InstallApprovedApp({ entity }: { entity?: string }) {
 | Entity-dependent options (`enumFrom`) | Planned ([action-entities.md](./action-entities.md) §5b) | **Add rich option metadata in code:** `label`, `description`, `icon`, `badges`, `group`, `searchOn`, `disabledWhen: { expr, reason }`, all computed in the recompute pipeline, so options stay current |
 | **Option-search API** | **New** | `GET /v1/actions/{id}/options/{field}?entity=…&q=…&cursor=…` returns ranked, permission-shaped options with disabled reasons. The same data is exposed to agents via an MCP `action_options` tool, so agents and humans see identical labels and reasons |
 | Dry-run | Planned (§4.3 of plan) | **Add a latency SLO** (p95 ≤ 150 ms) and caching by `(inputs hash, snapshot id)`, so live preview is viable |
-| Run timeline | Planned (SSE, durable workflows) | Step events map to timeline states |
+| Run timeline | Planned (SSE over run records; durable workflows are out of core, D01M938EYJJEDCA61SXAB3YS1F7) | Step events map to timeline states |
 | Read context | Composite view endpoints (D56) | View and action UIs use the typed client generated from the portal's OpenAPI |
 
-**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, durable
+**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, recorded
 runs with SSE, composite view endpoints, operator-only code-defined UI and no per-portal native
 codegen all already exist in the design. The additions are the option-search API with rich option
 metadata, a dry-run latency SLO, the `ui` field on actions, and committing to React (§4).

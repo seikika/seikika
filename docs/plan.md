@@ -42,14 +42,15 @@ with them, they win, and [decisions.md](./decisions/README.md) records the chang
     and Backstage, whose configuration lifecycles lack that maturity;
   - **user SDLC:** building apps on a portal's context and actions, against stable contracts with
     reproducible reads ([user-sdlc.md](./design/user-sdlc.md)).
-- **G3. Replaceable components.** Astro and Vue, DBOS, OpenFGA's packaging, the derived-state engine and the
+- **G3. Replaceable components.** Astro and Vue, OpenFGA's packaging, the derived-state engine and the
   monitoring vendors are good defaults, not lock-ins. Each sits behind a Seikika-owned contract (a Rust
   trait, a protocol or a UI mount contract) with conformance tests, so it can be replaced when better
   technology arrives.
 
 The v1 architecture is the **minimal architecture** from [technology-critique.md](./technology-critique.md)
 §8, amended by these goals (D36–D47): one Rust binary, Postgres, OpenFGA inside the same container,
-derived state by full recompute, durable workflows in-process.
+derived state by full recompute, and action runs recorded in Postgres while executors carry long work
+(durable workflows are out of core, [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)).
 
 ### Goals
 1. Agents can **author** a portal: they write the config, test it, preview its effects and upgrade it,
@@ -102,7 +103,7 @@ derived state by full recompute, durable workflows in-process.
 | **Config (in git, immutable per deploy)** | **State (in Postgres, changes at runtime)** |
 |---|---|
 | Kinds and schemas, relation types, **per-field source of truth** | **Inputs (written once):** raw connector records, native field values with revisions |
-| Connector declarations and mappings | Connector cursors, sync status (durable workflow state) |
+| Connector declarations and mappings | Connector cursors and sync status (held in memory by the connector hub; a restart re-derives them, D01M938EYJJEDCA61SXAB3YS1F7) |
 | Scorecards, rules, levels, initiatives, waivers | **Derived views (never written as source data):** entities, relations, authz tuples, rule outcomes; plus an archive of their deltas for history |
 | Actions, executors, approval rules, automations | Action runs, approvals given, logs |
 | Authorization model (OpenFGA DSL), derivation rules, roles | Sessions, tokens, audit log |
@@ -169,7 +170,7 @@ flowchart LR
     ING[Ingest<br/>OpenAPI endpoint + stdio connectors]
     DER[Derived state — full recompute<br/>map → merge by sources → CODEOWNERS →<br/>rules → levels → aggregates → tuples<br/>immutable snapshot, swapped atomically]
     FGA[OpenFGA, unmodified<br/>reads tuple view<br/>Authorizer contract]
-    WF[Durable workflows — DBOS model<br/>in-process, Durable contract]
+    WF[Action runs<br/>recorded in Postgres under a lease]
     EXE[In-image executors<br/>child processes over stdio]
     AZ[AuthN/Z<br/>IAP / OIDC / PAT,<br/>facet shaping]
     API[REST + OpenAPI]
@@ -210,7 +211,6 @@ OpenFGA component), no required runtime service besides Postgres, ≤ 3 author-f
 |---|---|---|
 | `DerivedState` | Full recompute in Rust | DBSP incremental circuit; Postgres materialised views (measured equal, §7.1 of the critique) |
 | `Authorizer` | OpenFGA inside the container (packaging: Q11) | External OpenFGA; another Zanzibar engine passing the `.fga.yaml` corpus |
-| `Durable` | DBOS-model workflows on Postgres (Q4) | DBOS Rust SDK; Temporal/Restate for modular deployments |
 | UI extension contract | Astro + Vue + `@seikika/ui` + Storybook | Any framework that builds a static ES module / Web Component bundle |
 | Executor protocol (stdio / HTTP) | In-image child processes; GitHub Actions | Any executor speaking the protocol |
 | Telemetry sinks | OTel/Prometheus → Grafana; PostHog | Any OTLP or HTTP sink |
@@ -222,7 +222,8 @@ OpenFGA component), no required runtime service besides Postgres, ≤ 3 author-f
 `seikika-graphql`, `seikika-sim`, `seikika-gen`, tantivy in `seikika-search`, the language hosts in
 `seikika-config` and every SDK except TypeScript are **deferred**; `seikika-tcp` shrinks to the ingest
 API and the stdio executor/connector transport; `seikika-fga` becomes the OpenFGA packaging (Q11).
-`seikika-durable` is planned and enters the workspace with its implementation (D01M8BGQBN0PZ6PE5389FT1W400).
+There is no `seikika-durable` crate: durable workflows are out of core Seikika (D01M938EYJJEDCA61SXAB3YS1F7, superseding
+the crate provision of D01M8BGQBN0PZ6PE5389FT1W400).
 The crates that exist are listed in [v1-spec.md §4](./v1-spec.md#4-architecture-and-crates).*
 
 | Crate | Responsibility | Key dependencies |
@@ -236,11 +237,10 @@ The crates that exist are listed in [v1-spec.md §4](./v1-spec.md#4-architecture
 | `seikika-store` | Input tables (raw records, native values, audit), migrations, `MemStore` with modelled isolation | sqlx |
 | `seikika-changelog` | Commit-ordered change log via Postgres logical decoding; log positions as consistency tokens | sqlx / pgwire replication |
 | `seikika-ivm` | **The incremental circuit**: compiles the manifest to a DBSP circuit (mapping, merge by `sources`, relations, recursive closures, tuples, rule outcomes, levels, rollups, facet labels, search documents); epochs; checkpoints; history-delta archive | **dbsp** (MIT) |
-| `seikika-durable` | Durable execution (DBOS model): workflows and steps checkpointed in Postgres, queues, scheduled workflows; behind a `Durable` trait | **dbos** Rust SDK (or a schema-compatible minimal runtime) |
-| `seikika-ingest` | Connector runtime (process protocol, push API), sync workflows, cursor and snapshot bookkeeping, deletion safety valves | tokio |
+| `seikika-ingest` | Connector runtime (process protocol, push API), sync scheduling, cursor and snapshot bookkeeping, deletion safety valves | tokio |
 | `seikika-graph` | Query layer over the circuit's indexed views: neighbours, paths, impact, ownership | — |
 | `seikika-score` | Scorecard definitions → circuit operators; explain; waivers; initiatives | seikika-ivm, seikika-expr |
-| `seikika-actions` | Action registry, executors, run workflows, approvals, idempotency, automations, templates | seikika-durable, minijinja |
+| `seikika-actions` | Action registry, executors, run records and leases, approvals, idempotency, automations, templates | seikika-store, minijinja |
 | `seikika-knowledge` | Docs/schema ingest, Markdown render, chunking, embeddings, context packs | comrak, pulldown-cmark |
 | `seikika-search` | Unified index, hybrid ranking (BM25 + vectors with RRF), permission filtering | tantivy, pgvector / usearch |
 | `seikika-authz` | Identity-aware-proxy JWT verification, OIDC, PATs, MCP OAuth 2.1; facet shaping with information-flow labels; CODEOWNERS authority; result caches per log position; explain; AuthZEN endpoint; audit | openidconnect, jsonwebtoken |
@@ -277,7 +277,9 @@ The crates that exist are listed in [v1-spec.md §4](./v1-spec.md#4-architecture
 A single binary runs as `seikika serve --role all|api|worker`; `all` is the default (G1).
 - **Every instance recomputes the same snapshot** from Postgres, so state at a given snapshot id is
   identical everywhere.
-- **Any instance can execute durable workflows**; a split worker role is optional.
+- **Any instance can admit and reconcile action runs** under a per-run lease; a split worker role is
+  optional. Connector control runs on one instance, so a portal that runs connectors runs as one
+  instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
 - **Dependencies:** Postgres only. There is no Redis, Kafka, Elasticsearch or required object storage.
 
 ---
@@ -420,11 +422,13 @@ campaign("tier1-oncall", track = "reliability",
   - `pull_request`: apply a patch and open a PR
   - `wasm`: sandboxed; host-granted HTTP only *(deferred, D41)*
   - `in-image`: a child process in the portal image over stdio *(v1 default for rich actions, D40)*
-- **Runs are durable workflows** (DBOS model, [incremental-computation.md](./design/incremental-computation.md) §4).
-  - States: `pending → awaiting_approval → running → succeeded | failed | cancelled`.
-  - Each step is checkpointed in Postgres; approval waits and timeouts are durable.
-  - Idempotency keys, logs streamed over SSE, and callbacks for external executors (signed run
-    tokens).
+- **Runs are durable records, not durable workflows** ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md); states in
+  [action-runs.md](./design/action-runs.md) §2).
+  - Each run and its spent token are committed before dispatch, and every transition is written to
+    Postgres under a per-run lease. Approval waits are run state, re-checked when each approval arrives.
+  - An interrupted dispatch fails with its effect unknown and is never replayed. Long, multi-step or
+    retrying work belongs to the executor, which receives an idempotency key.
+  - Logs streamed over SSE, and callbacks for external executors (signed run tokens).
 - **Dry-run is mandatory to declare.** An action declares `dry_run = "native" | "validate_only"`. Agents
   always see what a run *would* do before doing it: the rendered template diff, the target workflow and
   inputs, and the approval path.
@@ -542,7 +546,7 @@ Full rationale (Backstage, Port, Salesforce, Shopify Functions) is in
 | Predicates and field mappings | **Typed CEL** (with object construction for mappings, the Kubernetes MutatingAdmissionPolicy precedent) | In-engine; non-Turing-complete; cost-bounded | CEL |
 | Complex logic: rules, transforms, computed props | **WASM functions** (Shopify Functions model: deterministic, fuel-limited) | wasmtime sandbox, no I/O | TypeScript (Javy/StarlingMonkey), Rust, Go |
 | Connectors: I/O, vendor SDKs, long-running | **Seikika Connector Protocol (TCP)**, an open HTTP+JSON spec | Separate process, container or service; least-privilege secrets | Any language. SDKs: TS, Python, Go, Rust |
-| Side-effecting actions | **Executors**: CI systems, Argo, k8s Job, PR, *or a TCP `act` capability*; durable steps optionally via DBOS SDKs | Out of process | Any |
+| Side-effecting actions | **Executors**: CI systems, Argo, k8s Job, PR, *or a TCP `act` capability*; durable steps, where needed, inside the executor (e.g. Temporal) | Out of process | Any |
 | Operator UI | Declarative views and Vue components on `@seikika/ui` (operators only) | Browser; same-origin bundle built by `seikika build`; strict CSP; server enforces everything | Vue/TypeScript |
 
 #### Seikika Connector Protocol (TCP)
@@ -629,7 +633,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 |---|---|---|
 | **Reserved kinds** | The core declares thirteen kinds in every portal and owns their shape: the portal's own model (Portal, Scorecard, Rule, Kind, Field, PortalConnector, Rubric, Track, Campaign, Assessment) and the ownership and access primitives (Action, User, Group). They are open to extension and closed to destructive change; meta-standards such as `meta-scoring` are a recommended, forkable package of opinions about them (D01M91JBXQ58ZQ5ECCKPE4DJB9W, D01M91JBYV2Z4TGTJ6YQ1XVXJ61, D01M91JBZYCJTWTDF6KFTVT5YPK, D01M91JC11SHN4M9K4K4T60AV3Q) | [reserved-kinds.md](./design/reserved-kinds.md) |
 | **Meta catalog** | The portal's kinds, connectors, scorecards, rules, actions, views, authz modules and packages are owned catalog entities, with a dependency graph and default scorecards (ownership, connector health, scorecard quality, …). The portal scores itself, including the scorecards that score scorecards | [meta-catalog.md](./design/meta-catalog.md) |
-| **Incremental computation** | *v1: full recompute from a Postgres snapshot (D37); the design below is the deferred DBSP path.* One commit-ordered change log feeds one **DBSP** circuit (MIT, Rust, VLDB'23 best paper) that maintains every derived value incrementally, including recursive graph closures. **DBOS-model** durable workflows (Postgres) run every side effect. No dual writes, no batch recompute; log positions are consistency tokens; epochs for upgrades | [incremental-computation.md](./design/incremental-computation.md) |
+| **Incremental computation** | *v1: full recompute from a Postgres snapshot (D37); the design below is the deferred DBSP path.* One commit-ordered change log feeds one **DBSP** circuit (MIT, Rust, VLDB'23 best paper) that maintains every derived value incrementally, including recursive graph closures. Side effects run in executors; durable workflows are out of core (D01M938EYJJEDCA61SXAB3YS1F7). No dual writes, no batch recompute; log positions are consistency tokens; epochs for upgrades | [incremental-computation.md](./design/incremental-computation.md) |
 | **Extensibility & languages** | *v1:* YAML manifest or TS builder, CEL, OpenFGA DSL, any-language connectors and executors, any-framework UI bundles (D41, D53–D58). Research on extension models and the deferred WASM/Python paths in the appendix | [extensibility.md](./design/extensibility.md) |
 | **Dashboards** | No user-authored dashboards in Seikika: Claude Artifacts / Cursor Canvas + Seikika MCP analysis tools. Operator-only UI views in code. History archive for trends | [dashboards.md](./design/dashboards.md) |
 | **Identity resolution** | External ids, declared matchers, structural inference, unmatched/ambiguous/conflict states, PR-based link proposals, aliases for renames, merges and splits | [identity-resolution.md](./design/identity-resolution.md) |
@@ -657,7 +661,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Repo portals** | Seikika without a server: `seikika report` in CI, rule evidence, ratchet baselines (Betterer-style), one-file HTML publishing (D66); the hosted page's Overview / Catalog / Campaigns / Scorecards / Compare explorer (D01M7XY1QYKW2D0HMSG50R0XTQH), redesigned and judged by a blind design audit (D01M85MK7FCRXH2TRMRKXTNA5GT), built from `report-ui` modules with Storybook stories over two reference portals, probed in CI and audited by a panel until a plateau (D01M87PSM9YQGGW3YQ5X4XCJP63), with tracks, kind groups, a rationale and links on every standard, and measured vs agent-judged results marked apart (D01M868BY0KJNEYE9WBFZYEYFYH); a home that leads with the inventory of kinds and their first members, provisionally (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); entity pages that read as a report card among the entity's peers, with each fact's spread, better direction and thresholds (D01M90WK6MM7DHQVM0M2JER7VBE); standards and meta-standards carry different words and icons so a medal on a rule is not read as a medal on the work (D01M8VJY642P77N0NA8YQFRPZVC); a waiver that cites a decision (D01M7Y5VWNAWB8K1DNMY31KQPQ0); missing connector data as `unknown` (D01M7Y5VWKW5TDS0VQWZFPRQ27N); a bundled report action and starter portal (D69), plus independent setup, ratchet, and static portal build actions (D01M8DGVXNG05GF6W3996FEFT6C) | [repo-portals.md](./design/repo-portals.md), [report-ux.md](./design/report-ux.md), [design-audit.md](./design/design-audit.md), [ratchets.md](./design/ratchets.md), [waivers.md](./design/waivers.md), [repo-value.md](./design/repo-value.md) (the current focus) |
 | **Standard rebellion** | Source-qualified declarations, independent governance and scoped local gate authority. The simulation uses real package, operator and user workflows (D01M8HE3BTB45Z4K0F0MH2SG20Q). | [Playbook and research](./design/standard-rebellion.md) · [Agent simulation](../experiments/rebellion-ab/README.md) |
 | **Federation** | Standards down as versioned packages, results up as source-qualified report publications with catalog aliases, graduation team → org → company with stages and waivers (D68, D01M8FRFDEKE0F5XHG7ZSNEJ9S8). Checkout components publish nested reports from independent standards ([component portals](./design/component-portals.md), D01M8M71YXE5TZSS5Y1KP5JX5YB). Actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H). One kind, many owners: `kindExtensions` add namespaced fields, and `federation.terms` declare where catalogs meet whether a word is shared or distinct, with collisions, clashes, skew and breaking changes reported by `validate --tree`; sixteen organization scenarios test it in memory, through the CLI and in the browser playground (D01M8W1HS7H5R80QYAAWY2MXASE). Each layer keeps its own storage (memory, Postgres, a store adapter, or a committed report); parents read publications by path, git, url or command, on their own refresh, with child-ceiling ∩ parent-audience visibility, staleness and rewind checks (D01M8WVY9E7G9NKSNS232FAKY7T). Under load, a child whose store is down answers 503 at once, a parent remembers what it accepted across restarts, read tokens are scoped to `report:read` and expire, an unchanged report is a 304 that builds nothing, and summaries are opt-in (D01M8X0H9P09W6332VHGZZ5RQXN). A threat model treats what a child publishes as untrusted input: a child can't set the cost of the parent's reads, write the parent's own words about it, or receive the server's credentials, and one approval starts one run (D01M8XKPHC4GD3K6545AZ74WSGT). Reorganizations change by protocol (joint, then commit), standards roll out (expand, migrate, contract, with each owner accepting their own falling levels), and portals can federate as peers without a root; prototypes and an evolution simulator check every state with the real pipeline (D01M8Y6R88YM6RZX1SENZPMASMH) | [Federation](./design/federation.md) · [Enterprise federation](./design/enterprise-federation.md) · [Federation evolution](./design/federation-evolution.md) · [Federated storage](./design/federated-storage.md) · [Threat model](./design/federation-threat-model.md) · [Inventory](./design/federation-inventory.md) · [Relational exploration](./design/relational-exploration.md) |
-| **Federated self-service actions** | An action is declared where its effect is owned (a repo, or a package it includes); a parent offers children's actions as data and dispatches runs down through runners it allows; approvals cross portals as Ed25519-signed grants a child pins, and a parent holds them served or from its checkout (D01M86WAVQQXYF9DFHCP3G035MA), for one operator, a trial or CI, and resolves group approvers from its own model either way (D01M8727W7FEED6VVRY6MB3JFR3); done means observed. Twelve user stories from a market survey; built in `seikika run` and `seikika serve`; measured by the actions-ab DX benchmark (D01M86BY3YQX3SA1W99QXF1QA1H) | [federated-actions.md](./design/federated-actions.md), [self-service-review.md](./self-service-review.md) |
+| **Federated self-service actions** | An action is declared where its effect is owned (a repo, or a package it includes); a parent offers children's actions as data and dispatches runs down through runners it allows; approvals cross portals as Ed25519-signed grants a child pins, and a parent holds them served or from its checkout (D01M86WAVQQXYF9DFHCP3G035MA), for one operator, a trial or CI, and resolves group approvers from its own model either way (D01M8727W7FEED6VVRY6MB3JFR3); done means observed. Runs are durable records under a lease, not durable workflows: long work belongs to the executor (D01M938EYJJEDCA61SXAB3YS1F7). Twelve user stories from a market survey; built in `seikika run` and `seikika serve`; measured by the actions-ab DX benchmark (D01M86BY3YQX3SA1W99QXF1QA1H) | [federated-actions.md](./design/federated-actions.md), [self-service-review.md](./self-service-review.md) |
 | **Forges** | A forge offers up to six capabilities (read, write, propose, dispatch, track, collect); GitHub (github.com, Enterprise Server) and GitLab (gitlab.com, self-managed) are drivers behind one contract, plain git is the floor, and a capability a forge lacks falls back. A parent declares `forges:` by URL, a child says only `runner: {type: ci}`, and the parent dispatches to the project it cloned. CI hosts are declared apart (`ci:`: GitHub Actions, GitLab CI, or any CI behind an executor-protocol bridge), and a forge's entry picks the one its projects build on, defaulting to the forge's own (D01M87T16JRH53YV6VVWM8PH169). Tested against a real GitLab CE with `scripts/gitlab-acceptance.sh`; measured by the actions-gitlab DX benchmark (D01M87AXG095Q0Z0DGGTKYYAM7Y) | [forges.md](./design/forges.md) |
 | **Packages** | Shareable standards as data packages (fragments, fixtures, tests, rubrics, skills, typed parameters); git-first with an OCI mirror, pinned by digest (D89); S4S split with `include`; `oss-package` scorecard for what we publish; shareability signals; fleet rollout with `actions/report` and gh-aw | [packages.md](./design/packages.md) · [Marketplace publishing standard](./design/package-field-guides.md) |
 | **Package author SDLC** | The fourth SDLC layer (D87); binary distribution for Seikika (`dist`, installers, image), connectors outside core (executable, WASM, remote), upstream tools via mise/aqua (D90); SDLC stages catalogued and scored in S4S | [package-author-sdlc.md](./design/package-author-sdlc.md) |
@@ -754,7 +758,7 @@ replaceable.
 |---|---|---|---|---|
 | **Portal behaviour** | Portal authors | Portal program (build time) | Kinds, scorecards, actions, connectors, policies, *which* telemetry sinks exist | All behaviour is here, reviewed in PRs |
 | **Environment binding** | Operators | Env vars / Helm values / Terraform (deploy time) | DB URL, replicas, OTLP endpoint, PostHog host and key, log level, sink on/off | Can only **bind or disable** what the program declared, never add behaviour. The same image runs in staging and prod. |
-| **State** | The system | Postgres (inputs, derived tables, workflows, audit); object storage optional | Raw records, native values, runs, audit, cursors | Backed up, never hand-edited |
+| **State** | The system | Postgres (inputs, derived tables, runs, audit); object storage optional | Raw records, native values, runs, audit (connector cursors are held in memory) | Backed up, never hand-edited |
 
 `seikika admin config` prints the effective configuration, with secrets redacted and the source of
 each value (program, env or default). "Why is it doing that?" is answerable in one command.
@@ -768,11 +772,17 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
   a Helm chart, Terraform modules for ECS and Fly. Anything that runs one container works.
   - **One image contains everything:** the server, OpenFGA (Q11), the default UI and the operator's UI
     bundles, and the operator's in-image executors (D40).
-  - **Cloud Run settings:** background recompute and durable workflows need **instance-based billing**
-    (formerly "CPU always allocated") and **≥ 1 minimum instance**. Autoscaling can still stop an
-    instance, so pending workflows are recovered from Postgres by another instance (Q13).
-  - **Reference sizes:** *small*: 1 instance + Postgres; *medium*: 2–3 instances; *large*: more
-    instances plus a read replica, optionally a split worker role (e.g. Cloud Run worker pools).
+  - **Cloud Run settings:** background recompute, connector control and the run reconcile loop need
+    **instance-based billing** (formerly "CPU always allocated") and **≥ 1 minimum instance**.
+    Autoscaling can still stop an instance: its action runs are reconciled by the next lease holder,
+    and an interrupted non-detached dispatch fails with its effect unknown rather than being replayed
+    (Q13, D01M938EYJJEDCA61SXAB3YS1F7).
+  - **Instances:** connector control is held in memory by one instance's connector hub, so a portal
+    that runs connectors runs as **one instance** (min = max = 1) until a decision says otherwise.
+    A portal fed only by `POST /v1/ingest` can run several instances, because snapshot publication and
+    action runs are fenced by Postgres advisory locks.
+  - **Reference sizes:** *small*: 1 instance + Postgres. Larger sizes (more instances, a read replica, a
+    split worker role) wait for multi-instance connector control.
 - **Dependencies:**
   - **Postgres ≥ 15** for production (pgvector optional).
   - **In-memory store** for `seikika dev` (SQLite mode cut, D44).
@@ -780,7 +790,8 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
     are no longer needed (D37).
   - No other required services.
 - **Scale-out:** every instance recomputes its in-memory snapshot from Postgres (about 3 s and ~0.6 GB at
-  100k entities). Readiness waits for the first snapshot. Any instance can run durable workflows.
+  100k entities). Readiness waits for the first snapshot. Any instance can admit and reconcile action
+  runs; connector control stays on one instance (above).
 - **Config changes:** a new image recomputes derived state under the new manifest before it takes
   traffic; rollback = the previous image.
 - **Database migrations:** expand/contract only, so rolling deploys are always safe across N → N+1.
@@ -989,7 +1000,8 @@ real organisation.
 
 - **ADRs** (recorded in `docs/adr/`): manifest + JSON Schema + TS builder; CEL for predicates and
   mappings; derived state by full recompute behind `DerivedState`; OpenFGA in the container behind
-  `Authorizer`; DBOS-model workflows behind `Durable`; the UI extension contract; in-image executors;
+  `Authorizer`; run records under a lease, with long work in executors (D01M938EYJJEDCA61SXAB3YS1F7, which replaced
+  DBOS-model workflows behind `Durable`); the UI extension contract; in-image executors;
   information flow and declassification; CODEOWNERS authority; proxy/OIDC authentication + revocation
   SLO; the sprawl budget; licence (recommend **Apache-2.0**).
 - **Spikes, each with numbers:**
@@ -998,8 +1010,9 @@ real organisation.
     and a diff.
   - **OpenFGA packaging (Q11):** co-process vs c-archive in one Cloud Run container: cold start,
     memory, crash recovery, Check latency over the tuple view, conditions and wildcards.
-  - **Durable (Q4):** DBOS Rust SDK vs a minimal runtime behind `Durable`; crash between steps;
-    recovery of another instance's workflows after scale-in (Q13).
+  - ~~**Durable (Q4):** DBOS Rust SDK vs a minimal runtime behind `Durable`~~. Closed by [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md):
+    durable workflows are out of core. A crash between run steps is checked by
+    `scripts/action-durability-acceptance.py` instead (no replay, effect unknown).
   - **Deployment (G1):** one image on Cloud Run + Cloud SQL with an operator UI bundle and an in-image
     executor; instance-based billing; rollback by image.
   - **UI extension contract:** one Vue bundle and one bundle from a second framework mounted through the same
@@ -1011,8 +1024,8 @@ real organisation.
   test`, `seikika plan`, preview deploys, and the dev-loop benchmark with SLOs on every PR.
 - **Verification foundations:** differential tests (Rust vs SQL, OpenFGA vs SQL) and property tests,
   with the full recompute as the reference model (D44).
-- **Exit:** go/no-go on full recompute at scale, OpenFGA packaging, the durable runtime and the
-  single-container deployment, with measurements.
+- **Exit:** go/no-go on full recompute at scale, OpenFGA packaging and the single-container
+  deployment, with measurements.
 
 ### Phase 1 — Ownership and standards for agents (first release, `v0.1`)
 - **Ingest:**
@@ -1064,7 +1077,8 @@ real organisation.
   Cursor Canvas.
 - User plugin: one skill per promoted action; `build-dashboard`; publishing pipeline; plugin diff in
   `plan`.
-- **Remote plan** (durable workflow, two recomputes over one snapshot) with full output on the PR;
+- **Remote plan** (two recomputes over one snapshot, run server-side; a plan cut off by a restart is
+  retried, not resumed) with full output on the PR;
   gates (deletion, authz loss, operator access, notification volume, declassifications).
 - **Meta scorecards:** `scorecard-quality`, `connector-health`, `kind-quality`; `RuleResult` virtual
   kind; routing of `unknown` outcomes to connector owners.
@@ -1134,7 +1148,7 @@ D37).
 | Non-engineers can't edit config | UI and MCP "propose change" opens PRs; agents do the editing; `plan` makes review easy |
 | *(Deferred with D41)* Per-language SDK maintenance (Pulumi's biggest ongoing cost) | Generate SDKs from one schema; thin hand-written runtimes; TS, Python and YAML first; typed CEL makes the logic language-independent |
 | DBSP API churn or memory at large scale (deferred, D37) | Pin and wrap in `seikika-ivm`; contribute upstream; spill-to-storage; checkpoints; differential dataflow (MIT) as the fallback engine |
-| DBOS Rust SDK not production-ready when needed | Behind a `Durable` trait; minimal schema-compatible runtime as fallback; Temporal/Restate remain options |
+| An executor's effect is unknown after a restart or a dead owner | The run fails with its effect unknown and is never replayed; long work goes to detached executors that receive an idempotency key (D01M938EYJJEDCA61SXAB3YS1F7) |
 | Go runtime embedded in a Rust process (signals, GC, determinism) | Narrow batched C ABI; CI stress tests; `GOMAXPROCS=1` under simulation; `wasip1` build as a deterministic fallback |
 | Internal-only portals unreachable from GitHub (webhooks, hosted runners) | Outbound-only relay or self-hosted runners (Phase 2) |
 | Non-deterministic config programs | Build-time only; no network by default; double-evaluation check in CI; the manifest is the reviewed artifact |
@@ -1169,7 +1183,7 @@ The full, chronological log is in [decisions.md](./decisions/README.md). This se
 
 **Decided (2026-11-20):** charter goals G1 simple deployment, G2 agent SDLC (in three layers since D63, four since D87), G3 replaceable components;
 the minimal architecture as the v1 baseline: full recompute, OpenFGA inside the container, in-process
-DBOS-model workflows, UI extension contract with Astro and Vue as the maintained stack, in-image executors, manifest + TS
+DBOS-model workflows (superseded on 2026-12-05, below), UI extension contract with Astro and Vue as the maintained stack, in-image executors, manifest + TS
 builder, GraphQL deferred, sprawl budget (D33–D47). These supersede the 2026-11-19 lines above where they
 conflict (DBSP, embedded c-archive, Python SDK, GraphQL).
 
@@ -1183,11 +1197,16 @@ sets the purpose for work at both the repository and portal levels. G1–G3 cont
 
 **Decided (2026-12-02):** a standard and a meta-standard use different words, icons, and sentences on the portal and the report. The marks use the existing tokens. Medal color stays the level (D01M8VJY642P77N0NA8YQFRPZVC).
 
-**Still open:** see [questions.md](./questions.md) for the current list (Q3–Q8, Q10–Q13). Items 1 and 4
-below are updated there (Q2 resolved by D42; Q4 is now behind the `Durable` contract).
+**Decided (2026-12-05):** durable workflows are out of core Seikika. Seikika durably records runs,
+fences them with leases and verifies them; executors carry long, multi-step or retrying work. An
+interrupted dispatch fails with its effect unknown and is never replayed. Connector commands stay in
+memory, and a portal that runs connectors runs as one instance. This supersedes the DBOS lines above
+(D22, D39) and closes Q4 ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)).
+
+**Still open:** see [questions.md](./questions.md) for the current list (Q3, Q5–Q8, Q10–Q13). Items 1 and 4
+below are updated there (Q2 resolved by D42; Q4 closed by D01M938EYJJEDCA61SXAB3YS1F7).
 1. **TCP governance:** publish it as a separate spec repo under a neutral name from day one
    (recommended), or keep it inside Seikika until it stabilises?
 2. **Licence:** resolved by D88: MIT.
 3. **Scope of first-release connectors:** GitHub-first, or GitHub and GitLab together?
-4. **Durable runtime:** adopt the DBOS Rust SDK as-is once production-ready, or own a minimal
-   schema-compatible runtime (decided after the Phase 0 spike)?
+4. **Durable runtime:** closed by D01M938EYJJEDCA61SXAB3YS1F7: neither. Durable workflows are out of core.

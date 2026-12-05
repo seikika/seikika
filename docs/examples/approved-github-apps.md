@@ -154,7 +154,7 @@ read 2026-11-20) [P]:
 | Action inputs whose options depend on the target entity | `enumFrom` (CEL) on an input, computed per entity in the recompute pipeline and shown in the preview, MCP `action_options` and the UI |
 | Executors need catalog data the target entity doesn't hold (the app's installation) | Action `context` lookups (`{kind, where}`), resolved at the preview snapshot and passed as `related` |
 | A run must not be "done" until the change is visible | `expect` postcondition + scoped refresh ([action-runs.md](../design/action-runs.md), D49) |
-| Acting as the user across long approval waits | Executor identity `user` with refresh tokens (`offline_access`) stored in the secrets vault, refreshed inside durable workflow steps |
+| Acting as the user across long approval waits | Executor identity `user` with refresh tokens (`offline_access`) stored in the secrets vault and refreshed by the executor at dispatch; the wait itself is run state, not a durable workflow (D01M938EYJJEDCA61SXAB3YS1F7) |
 | Pinning and diffing an external permission set | `policies.approvedApps.<app>.permissions` in the manifest + the `app-approval` scorecard comparing them to `GitHubApp.permissions` |
 | GitHub API version pinning | Connector config `apiVersion: "2026-03-10"`; `plan` warns on version changes |
 

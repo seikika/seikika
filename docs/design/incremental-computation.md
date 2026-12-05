@@ -1,12 +1,16 @@
-# Incremental Computation and Durable Execution
+# Incremental Computation and Side Effects
 
-*Status: v1 design updated 2026-11-20 (D37, D39). Implementation detail: [v1-spec.md](../v1-spec.md) §6 and §8.1. **Implemented (M1–M2):** the full recompute behind `DerivedState`, byte-identical to the reference model, at 7.3–8.4 s for the 100k-entity scale run (budget 10 s); cross-instance durable workflows are still planned for M5. The crate enters the workspace with its implementation (D01M8BGQBN0PZ6PE5389FT1W400).*
+*Status: v1 design updated 2026-11-20 (D37) and 2026-12-05 ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md), which supersedes D22 and D39). This doc is about the box: how Seikika computes and records state. Implementation detail: [v1-spec.md](../v1-spec.md) §6 and §8.1. **Implemented (M1–M2):** the full recompute behind `DerivedState`, byte-identical to the reference model, at 7.3–8.4 s for the 100k-entity scale run (budget 10 s). **Implemented (M5):** run records under a per-run lease. Durable workflows are out of core Seikika, and there is no `seikika-durable` crate.*
 
 ## v1 design
 
-**Derived state is recomputed in full from a consistent snapshot whenever inputs change.** Side effects
-run as durable workflows on Postgres. Both sit behind Seikika-owned contracts (`DerivedState`,
-`Durable`) so an incremental engine or a different workflow runtime can replace them (G3).
+**Derived state is recomputed in full from a consistent snapshot whenever inputs change.** It sits
+behind the Seikika-owned `DerivedState` contract, so an incremental engine can replace it (G3).
+**Side effects run in executors; Seikika durably records them but does not durably execute them**
+([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)). A run and its spent token are committed before dispatch, a Postgres advisory-lock lease fences
+each run's owner, and an interrupted dispatch fails with its effect unknown instead of being
+replayed. Long, multi-step or retrying work belongs to the executor (CI, an `http` service, or an
+engine such as Temporal behind it), which receives an idempotency key.
 
 | Concern | v1 | Evidence |
 |---|---|---|
@@ -14,7 +18,7 @@ run as durable workflows on Postgres. Both sit behind Seikika-owned contracts (`
 | Consistency token | Snapshot id `<input version>.<manifest hash>`; reads accept `min_snapshot` | [v1-spec.md](../v1-spec.md) §6.1 |
 | No duplicate writes | Inputs written once; derived tuples published as deltas to one table that OpenFGA reads through a view | critique §7.2 |
 | Multiple instances | Each recomputes the same snapshot; one advisory-lock holder publishes snapshots and tuple deltas | v1-spec §8 |
-| Durable execution | DBOS-model tables (column subset of DBOS's schema), step replay, idempotency keys, signals, cross-instance recovery | [experiments/durable-schema](../../experiments/durable-schema/README.md), v1-spec §8.1 |
+| Side effects | Run records in `seikika.runs` and `seikika.spent_tokens`; a per-run lease; approval waits as run state, re-checked when each approval arrives; detached executors polled with `status`; no automatic replay | [scripts/action-durability-acceptance.py](../../scripts/action-durability-acceptance.py), v1-spec §8.1 |
 | No batch or nightly jobs | Recompute is event-driven; freshness policies trigger connector refreshes, not recomputes | D21, [connector-control.md](./connector-control.md) |
 
 **When the deferred incremental design comes back:** a real portal's full recompute exceeds 30 s on the
@@ -26,7 +30,9 @@ engine) implements `DerivedState`, and the reference model in
 
 ## Appendix: deferred incremental design (DBSP)
 
-*The original design, kept for when its trigger is met. Where it conflicts with the v1 design above, v1 wins.*
+*The original design, kept for when its trigger is met. Where it conflicts with the v1 design above, v1 wins.
+Its durable-execution half (the right column of §1, §4, the workflow rows of §3 and the workflow check in
+§6) is **rejected** by [D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md), and is kept only as the options analysis behind that decision.*
 
 
 *Status: research + decision. Research date 2026-11-19. Supersedes the hand-rolled incremental
@@ -129,7 +135,13 @@ must not use either for the other's job.**
 facet label. Operators propagate the *join* of input labels, and only explicit `declassify` operators,
 declared in code and listed by `plan`, lower a label.
 
-### 4. Durable execution: options
+### 4. Durable execution: options (rejected)
+
+> **Rejected ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)).** This analysis chose the DBOS model for D39. The model was never built: what
+> ships records runs under a lease and leaves durable execution to executors. A durable step engine
+> in core would be a second runtime in the box, for a job executors already do. The options below
+> remain a fair survey for anyone building an executor on one of them. The Postgres schema
+> experiment is archived at [experiments/durable-schema](../../experiments/durable-schema/README.md).
 
 | Candidate | Model | Rust support (Nov 2026) | Infrastructure | Verdict |
 |---|---|---|---|---|
@@ -178,7 +190,7 @@ back through the log.
   snapshot and comparing. It's cheap, and runs continuously in simulation.
 - **Replica determinism:** two replicas at the same LSN must produce byte-identical view checksums.
   This is checked in simulation and audited in production.
-- **Workflow exactly-once:** simulation injects crashes between every pair of steps, and the history
+- ~~**Workflow exactly-once:**~~ *(rejected with §4)* simulation injects crashes between every pair of steps, and the history
   checker verifies there are no duplicate effects (S4).
 
 ## Sources

@@ -179,6 +179,12 @@ compensation on failure, and resumability.
   step-level status mirrored into runs.
 - Decide this before Phase 3.
 
+**Status (2026-12-05):** decided by [D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md): the explicit
+stance, not a step engine in core. Seikika records runs, fences them with leases and verifies them;
+a multi-step flow runs in an executor that owns its durability (CI, or Temporal, Argo or Restate
+behind the executor contract), and its progress and result reach the run through the executor
+protocol. Approvals stay at the portal, before dispatch.
+
 ### B6. Third-party knowledge has its own permissions 🔴
 The "context lake" pitch requires Confluence, Notion, Google Docs and Slack, each with its *own* ACLs.
 Our ReBAC design derives permissions from the *catalog* only. Ingest Confluence without its ACLs and
@@ -322,4 +328,5 @@ Fold these into the plan as follows:
 | B3 Pending state, B4 action-created entities, TTL, day-2 | **Designed:** [design/action-entities.md](./design/action-entities.md); data with no system of record → [design/source-of-truth.md](./design/source-of-truth.md) |
 | C1 Plan data leak, C2 lock-out | **Designed:** [design/sdlc.md](./design/sdlc.md) (remote plan, gates, verify/rollback, break-glass) |
 | B8 Portal ownership at scale | **Designed:** [design/meta-catalog.md](./design/meta-catalog.md) |
-| A4, A5, A6, B5–B7, C3–C5, D | Open |
+| B5 Multi-step workflows | **Decided:** executors own multi-step durability; no step engine in core (D01M938EYJJEDCA61SXAB3YS1F7) |
+| A4, A5, A6, B6, B7, C3–C5, D | Open |
