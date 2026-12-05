@@ -1716,3 +1716,15 @@ Checks run on the long-running branch after the core began declaring and feeding
 | `pnpm --silent verify:package meta-scoring` | Five stages pass, with `PLAYWRIGHT_CHROMIUM_EXECUTABLE` set to the container's Chromium |
 | `cargo test --workspace --no-fail-fast`, clippy, `validate-parity.py`, `check:coupling`, `bats tests/shell` | All pass except the environmental `confine` test; clippy clean; 50 checks, 0 mismatches; 0 coupling findings |
 
+### PR #361's CI: what the reserved kinds broke elsewhere (2026-12-05)
+
+The reserved kinds add expressions, a connector and snapshots to every portal. Five checks failed
+on that, each for its own reason.
+
+| Check | Cause | Fix, and the result after it |
+|---|---|---|
+| `scale-gate` | Serial instructions +4.26%: Callgrind showed CEL parsing doubled (`parse_with_source_info` 62M → 118M) because `Pipeline::new` compiled every declared expression, the reserved kinds' maps included, on each recompute | Compile each expression on first use. Serial 744,555,314 (−0.97% against the baseline), parallel +1.32%: within tolerance |
+| Pages `build` (smoke) | `seikika report --tree` loads each portal by its absolute path, so the core assessments connector got absolute globs, and the workspace connector matches globs against repo-relative paths: S4S published 0 assessments, 129 without `--tree` | The workspace connector makes an absolute glob under its root relative. The tree report has the same 129 assessments; a unit test covers it |
+| `rust` (pre-edit replay) | The replay runs today's binary on pre-reserved-kind commits, whose `.seikika/writing` declares `Assessment` | The replay rewrites a historical checkout's reserved-kind declarations as today's portals write them (the relation becomes an extension). Passes against full history |
+| `acceptance` (M5) | The org portal publishes again whenever a child changes; an action request spanning a publication gets `snapshot-not-ready` (503 with Retry-After) having done nothing | The script's REST helpers retry that answer. `scripts/m5-acceptance.sh` passes |
+| `gitlab-acceptance`, Workers Builds | Every served portal now runs `seikika-connector-runner`, and S4S's report runs `seikika-meta-signals`: neither was built or staged there | Build the runner in the GitLab job; stage `seikika-meta-signals` for Cloudflare. The Workers Builds log is on the Cloudflare dashboard, which this session can't read, so that cause is inferred from `stage.sh` |

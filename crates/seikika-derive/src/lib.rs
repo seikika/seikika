@@ -18,6 +18,7 @@ use seikika_store::InputSnapshot;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Derived state, recomputed from inputs (D37).
@@ -198,7 +199,9 @@ impl Derived {
 /// Compiled expressions for one manifest.
 struct Pipeline<'m> {
     m: &'m Manifest,
-    exprs: HashMap<String, Result<Expr, String>>,
+    /// Each expression the manifest declares, compiled on first use: a rule whose source sent no
+    /// records, like most of the reserved kinds' in a portal that doesn't feed them, costs nothing.
+    exprs: HashMap<String, OnceLock<Result<Expr, String>>>,
     policy: ExprValue,
 }
 
@@ -240,14 +243,18 @@ impl<'m> Pipeline<'m> {
         sources.extend(enum_from.iter().map(String::as_str));
         let exprs = sources
             .into_iter()
-            .map(|s| (s.to_owned(), Expr::compile(s)))
+            .map(|s| (s.to_owned(), OnceLock::new()))
             .collect();
         let policy = ExprValue::from_json(&Value::Object(m.policies.clone()));
         Pipeline { m, exprs, policy }
     }
 
     fn expr(&self, src: &str) -> Result<&Expr, String> {
-        match self.exprs.get(src) {
+        match self
+            .exprs
+            .get(src)
+            .map(|c| c.get_or_init(|| Expr::compile(src)))
+        {
             Some(Ok(e)) => Ok(e),
             Some(Err(e)) => Err(e.clone()),
             None => Err(format!("expression not compiled: {src}")),
