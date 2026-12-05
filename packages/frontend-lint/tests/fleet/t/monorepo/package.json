@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "devDependencies": {
+    "eslint": "^10.1.0",
+    "@acme/eslint-config": "^3.0.0"
+  },
+  "scripts": {
+    "lint": "eslint ."
+  }
+}

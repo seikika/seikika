@@ -2,7 +2,6 @@
 """Grade a platform-team answer about the front-end lint fleet against the frozen truth table.
 
   python3 grade.py ANSWERS.json            # the final stdout line is the JSON verdict
-  python3 grade.py --write-truth           # rebuild truth.json from the example's fixtures
 
 An answer lists every front-end package (project path within the group, directory) with four
 facts, and the projects that could not be read. Accuracy is correct facts over four per unit in
@@ -10,16 +9,17 @@ the union of the truth and the answer, so a missing or an invented unit costs al
 accepted at accuracy >= 0.9, with every package's meetsSilver right (the decision the platform team
 acts on) and the unreadable projects named exactly. The first version had only the first condition
 and accepted the config-only shortcut at exactly 0.9 (controls/config-only.json).
+
+truth.json is frozen. It describes the fleet, not what either arm's tools can see: it was generated
+at eea38d0 from a reading that also ran the pinned toolchain on projects whose CI publishes no
+report, and the adjudicator checks it against the example's files before the first run.
 """
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-EXAMPLE = ROOT / "examples/frontend-lint-fleet"
 FACTS = ["configured", "ciBlocking", "errors", "meetsSilver"]
 THRESHOLD = 0.9
 
@@ -27,54 +27,6 @@ THRESHOLD = 0.9
 def group_path(project: str) -> str:
     """Drop the group's own name: `acme/web/checkout` and `lintfleet-x/web/checkout` are the same."""
     return project.split("/", 1)[1] if "/" in project else project
-
-
-def write_truth() -> None:
-    records = [
-        json.loads(line)
-        for line in (EXAMPLE / "fixtures/frontend-lint.ndjson").read_text().splitlines()
-    ]
-    report = subprocess.run(
-        [
-            str(ROOT / "target/debug/seikika"),
-            "report",
-            str(EXAMPLE),
-            "--fixtures",
-            "-o",
-            "json",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    levels = json.loads(report.stdout)["scores"]["frontend-lint"]
-    units = []
-    for r in records:
-        d = r["data"]
-        if r["kind"] != "lint-unit" or not d["frontend"]:
-            continue
-        units.append(
-            {
-                "project": d["project"],
-                "path": d["path"],
-                "configured": d["configured"],
-                "ciBlocking": bool(d["ciLints"] and d["ciBlocking"]),
-                "errors": d["errors"] if d["measuredBy"] != "none" else None,
-                "meetsSilver": levels[r["externalId"]]["level"] in ("silver", "gold"),
-            }
-        )
-    unread = sorted(
-        r["data"]["path"]
-        for r in records
-        if r["kind"] == "lint-project" and r["data"]["status"] != "mirrored"
-    )
-    truth = {
-        "source": "examples/frontend-lint-fleet fixtures, levels from seikika report --fixtures",
-        "units": sorted(units, key=lambda u: (u["project"], u["path"])),
-        "unread": unread,
-    }
-    (HERE / "truth.json").write_text(json.dumps(truth, indent=2) + "\n")
-    print(f"truth.json: {len(units)} units, {len(unread)} unread projects")
 
 
 def same(given, want) -> bool:
@@ -126,9 +78,7 @@ def grade(answer_path: str) -> dict:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--write-truth"]:
-        write_truth()
-    elif len(sys.argv) == 2:
+    if len(sys.argv) == 2:
         print(json.dumps(grade(sys.argv[1])))
     else:
         sys.exit(__doc__)

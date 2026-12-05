@@ -1,10 +1,4 @@
 {
   "id": 2,
-  "path": "t/unconfigured",
-  "defaultBranch": "main",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "webUrl": "https://gitlab.example.com/t/unconfigured",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": []
+  "status": "read"
 }

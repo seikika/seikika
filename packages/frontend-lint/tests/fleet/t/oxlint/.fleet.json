@@ -1,17 +1,19 @@
 {
   "id": 5,
-  "path": "t/oxlint",
-  "defaultBranch": "main",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "webUrl": "https://gitlab.example.com/t/oxlint",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "oxlint",
-      "file": ".fleet/artifacts/oxlint/oxlint-report.json",
-      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "base": ""
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "oxlint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "gl-code-quality.json",
+          "oxlint-config.json"
+        ]
+      }
+    ]
+  }
 }

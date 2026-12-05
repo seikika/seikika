@@ -1,10 +1,4 @@
 {
   "id": 212,
-  "path": "acme/tools/release-bot",
-  "defaultBranch": "main",
-  "revision": "7e97aae148368ad521a850abcbd643fe3aec81d6",
-  "webUrl": "https://gitlab.acme.example/acme/tools/release-bot",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": []
+  "status": "read"
 }

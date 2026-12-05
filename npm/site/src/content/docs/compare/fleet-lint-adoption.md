@@ -5,7 +5,7 @@ sidebar:
   order: 10
 relationship: complement
 peer: Fleet lint reporting
-last_verified: 2026-12-04
+last_verified: 2026-12-05
 claim_sources:
   - https://eslint.org/blog/2025/04/introducing-bulk-suppressions/
   - https://docs.sonarsource.com/sonarqube-server/2025.3/analyzing-source-code/importing-external-issues/external-analyzer-reports
@@ -30,9 +30,9 @@ script-and-agent route.
 | Question | Script and agent | GitLab Code Quality | SonarQube | Sourcegraph Code Insights | Catalog scorecards | Seikika `frontend-lint` |
 |---|---|---|---|---|---|---|
 | Which repositories have an ESLint config? | Yes, as written that day | No | No | Yes, with history | Yes, with a file check | Yes, per `package.json` directory |
-| Does CI fail when ESLint fails? | If the script reads CI files | No | Quality gate, not the lint job | Search for `allow_failure` | Custom check | Yes (GitLab, Jenkins, GitHub) |
-| How many errors are there now? | Only if the script reruns ESLint or fetches artifacts | Per pipeline, per project | Yes, imported ESLint JSON | No | Only data you push | Yes: CI artifact, central scan or local run |
-| Does each package use the org's rules? | If the script parses configs | No | No | Search for the import | Custom check | Yes, with a policy for Oxlint and Biome |
+| Does CI fail when ESLint fails? | If the script reads CI files | No | Quality gate, not the lint job | Search for `allow_failure` | Custom check | Yes on GitLab, from the job's `allow_failure`; unknown elsewhere |
+| How many errors are there now? | Only if the script reruns ESLint or fetches artifacts | Per pipeline, per project | Yes, imported ESLint JSON | No | Only data you push | Yes: the report CI kept, or a local run |
+| Does each package use the org's rules? | If the script parses configs | No | No | Search for the import | Custom check | Yes, from the linter's `--print-config`, with a policy for Oxlint and Biome |
 | Are unreadable projects counted? | Usually dropped silently | n/a | Not analyzed | Not indexed | Depends on the integration | Yes, as unknown |
 | Can a team rerun the same score locally? | No | In its pipeline | With a local scanner | No | No | Yes, same ids and levels |
 | Does a regression fail a merge request? | No | Shows new issues in the merge request | Quality gate | No | Varies by product | Ratchet on any rule |
@@ -59,24 +59,24 @@ which searches code across a group, is a Premium and Ultimate feature. So the sc
 - **Catalog scorecards (Backstage Tech Insights, Cortex, OpsLevel, Port, DX).** From their
   documentation, not tested here: they score catalog entities, usually a service or repository,
   with file and API checks, and measured lint results arrive through data you push. If your
-  catalog is already in one of them, push lint-inventory's NDJSON into it instead of adopting a
-  second portal.
+  catalog is already in one of them, push the linter reports your CI keeps into it instead of
+  adopting a second portal.
 
 ## Where Seikika does not fill the gap
 
 These limits come from building the example:
 
-- **No built-in fleet mirror.** The GitLab connector lists projects but cannot read their files or
-  artifacts. The example uses a separate script, `mirror.py`.
-- **No central scan farm.** Seikika does not run ESLint for projects that publish no report. The
-  example's "central" results come from a pinned toolchain the platform team runs itself.
+- **No central scan farm.** Seikika does not run ESLint for projects whose CI keeps no report.
+  Their packages are unmeasured, and `measured` fails.
+- **GitLab only, for fleets.** Whether CI blocks comes from GitLab's jobs API. A project on Jenkins
+  is listed and its setup is read, but blocking is unknown. CI path filters are not evaluated: the
+  latest default-branch pipeline is read as it is.
+- **Rules from one file per package.** The shared rules are read from `--print-config` for one
+  file in each package, so a rule turned on only for other files is missed.
 - **No rollout of fixes.** Sourcegraph Batch Changes or Renovate-style merge requests can apply the
   shared config to many repositories. Seikika shows what to change and gives an agent the
   [skill](https://github.com/seikika/seikika/blob/main/packages/frontend-lint/skills/raise-lint-level/SKILL.md),
   one repository at a time.
-- **Static config reading.** lint-inventory reads imports and quoted rule levels, not the config
-  ESLint computes for each file.
-- **Unpublished tool.** lint-inventory is not on npm yet.
 
 For bulk suppressions, use ESLint's own feature, `eslint-suppressions.json`, added in ESLint 9.24. It covers
 most of what [Betterer](/compare/betterer/) did for ESLint. Seikika counts suppressions as debt

@@ -7,7 +7,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/checkout/src/address.jsx",
@@ -79,7 +80,8 @@
     "warningCount": 0,
     "fixableErrorCount": 1,
     "fixableWarningCount": 0,
-    "source": "import { request } from '@acme/legacy-http';\nimport { Field } from '@acme/ui/dist/form';\n\nexport function Address({ onSave }) {\n  const unused = 1;\n  return <Field onBlur={(value) => request('PUT', '/address', value).then(onSave)} />;\n}\n"
+    "source": "import { request } from '@acme/legacy-http';\nimport { Field } from '@acme/ui/dist/form';\n\nexport function Address({ onSave }) {\n  const unused = 1;\n  return <Field onBlur={(value) => request('PUT', '/address', value).then(onSave)} />;\n}\n",
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/checkout/src/payment.jsx",
@@ -135,7 +137,8 @@
     "warningCount": 1,
     "fixableErrorCount": 1,
     "fixableWarningCount": 0,
-    "source": "import { request } from '@acme/legacy-http';\nimport { Spinner } from '@acme/ui/src/spinner/Spinner';\n\nexport function PayButton({ order, busy }) {\n  if (busy) return <Spinner />;\n  return <button onClick={() => request('POST', '/pay', order)}>Pay</button>;\n}\n"
+    "source": "import { request } from '@acme/legacy-http';\nimport { Spinner } from '@acme/ui/src/spinner/Spinner';\n\nexport function PayButton({ order, busy }) {\n  if (busy) return <Spinner />;\n  return <button onClick={() => request('POST', '/pay', order)}>Pay</button>;\n}\n",
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/checkout/src/totals.js",
@@ -163,6 +166,7 @@
     "warningCount": 0,
     "fixableErrorCount": 0,
     "fixableWarningCount": 0,
-    "source": "import { request } from '@acme/legacy-http';\n\nexport const totals = (cart) => request('GET', `/totals/${cart}`);\n"
+    "source": "import { request } from '@acme/legacy-http';\n\nexport const totals = (cart) => request('GET', `/totals/${cart}`);\n",
+    "usedDeprecatedRules": []
   }
 ]

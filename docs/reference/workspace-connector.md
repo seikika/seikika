@@ -36,6 +36,7 @@ walked.
 | `files` | `[]` | Globs: one `file` record per match |
 | `docs` | `[]` | Globs: one `doc` record per Markdown match |
 | `counts` | `{}` | `{name: regex}`: on `file` and `doc` records, matches per regex (`counts.<name>`); on `file` records, the line of each match (`matchLines.<name>`) |
+| `units` | `[]` | File names that mark a package, such as `package.json`. `file` and `package-json` records gain `unit` (the deepest such directory holding the file, `.` for the root) and `unitAndBelow` (that unit and the units nested in it; a top-level dot-directory such as `.husky/` counts as the root) |
 | `captures` | `{}` | `{name: regex}`: each regex's first group, unique and sorted (`captures.<name>`) |
 | `crates` | `true` | One `crate` record per Cargo workspace member (runs `cargo metadata`; set `false` outside Rust) |
 | `repo` | `false` | One `repo` record for the checkout: README, LICENSE, `.github` files, CODEOWNERS rules |
@@ -68,7 +69,7 @@ The external id is `<kind>:<path>` for per-file records.
 
 | Record | Fields |
 |---|---|
-| `file` | `path`, `extension`, `lines`, `counts`, `matchLines`, `captures`, `lastChange` |
+| `file` | `path`, `extension`, `lines`, `counts`, `matchLines`, `captures`, `lastChange`; `unit` and `unitAndBelow` with `units` |
 | `doc` | `path`, `title`, `words`, `links`, `brokenLinks`, `codeSpans`, `hasStatus`, `hasSources`, `missingDecisions`, `counts`, `captures`, `lastChange` |
 | `repo` | README, LICENSE, CODEOWNERS and `.github` facts ([repo-portals.md](../design/repo-portals.md)) |
 | `federated-repo` | GitHub slug, provider ID and visibility, default branch and commit, child manifest presence, README, LICENSE and CODEOWNERS facts, and any acquisition error. With `reports`, includes `report` or `reportError`. The external ID is `federated-repo:<owner>/<name>`. [Organization federation example](../../examples/github-org-federation/README.md) |

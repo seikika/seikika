@@ -144,6 +144,7 @@ connectors:
         # Fixture repositories of a fake organization, scored by their own portals (frontend-lint-fleet.md G7)
         - examples/frontend-lint-fleet/fleet/**
         - packages/frontend-lint/tests/fleet/**
+        - packages/frontend-lint/tests/local/repo/**
       docs:
         - "*.md"
         - docs/**/*.md

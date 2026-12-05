@@ -291,9 +291,6 @@
         ]
       },
       "crate:seikika-connect": {
-        "few-unwraps": [
-          "a75cfd43"
-        ],
         "no-huge-functions": [
           "39c55bc5"
         ],
@@ -4003,7 +4000,6 @@
       },
       "crate:seikika-connect": {
         "failing": {
-          "few-unwraps": 1,
           "no-huge-functions": 1,
           "short-functions": 1
         },
@@ -5193,6 +5189,9 @@
       "doc:docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M92HY0RPCR5Q727VFXCT775B.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -6214,9 +6213,6 @@
       "package-json:npm/design/package.json": {
         "level": "skipped"
       },
-      "package-json:npm/lint-inventory/package.json": {
-        "level": "skipped"
-      },
       "package-json:npm/report-ui/package.json": {
         "level": "silver"
       },
@@ -6306,9 +6302,6 @@
         "level": "gold"
       },
       "package-json:npm/design/package.json": {
-        "level": "gold"
-      },
-      "package-json:npm/lint-inventory/package.json": {
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {

@@ -2672,9 +2672,11 @@ dependencies = [
 name = "seikika-connector-gitlab"
 version = "0.5.0"
 dependencies = [
+ "regex",
  "reqwest",
  "seikika-connect",
  "serde_json",
+ "serde_norway",
  "tokio",
 ]
 

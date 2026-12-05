@@ -1,17 +1,25 @@
 {
   "id": 201,
-  "path": "acme/web/storefront",
-  "defaultBranch": "main",
-  "revision": "f5244df54c681f15ad05f6fd60f1a9ed2026abcc",
-  "webUrl": "https://gitlab.acme.example/acme/web/storefront",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "eslint",
-      "file": ".fleet/artifacts/eslint/eslint-report.json",
-      "revision": "f5244df54c681f15ad05f6fd60f1a9ed2026abcc",
-      "base": ""
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "eslint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "eslint-report.json",
+          "eslint-config.json"
+        ]
+      },
+      {
+        "name": "build",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": []
+      }
+    ]
+  }
 }

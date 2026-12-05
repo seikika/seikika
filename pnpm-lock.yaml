@@ -17,8 +17,6 @@ importers:
 
   npm/design: {}
 
-  npm/lint-inventory: {}
-
   npm/report-ui:
     dependencies:
       '@astrojs/vue':

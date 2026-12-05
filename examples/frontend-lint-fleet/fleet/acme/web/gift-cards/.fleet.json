@@ -1,10 +1,4 @@
 {
   "id": 213,
-  "path": "acme/web/gift-cards",
-  "defaultBranch": "main",
-  "revision": null,
-  "webUrl": "https://gitlab.acme.example/acme/web/gift-cards",
-  "status": "empty",
-  "error": "The repository has no commits.",
-  "artifacts": []
+  "status": "empty"
 }

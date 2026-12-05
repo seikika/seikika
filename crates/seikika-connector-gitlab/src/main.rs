@@ -16,8 +16,17 @@
 //! - `project` `gitlab:project/<id>`: numeric id, path (with its namespace), name, default_branch, archived,
 //!   web_url, namespace (the owning group's full path).
 //!
+//! - `repository: {...}` reads each project's default branch and latest pipeline through the API
+//!   (no clone): `file`, `package-json`, `ci-job`, `lint` and `lint-config` records, and `repositoryStatus`, `revision`, `units` and `pipeline` on `project`
+//!   ([`repository`]). Keys: `units` (marker file names, such as `package.json`), `packages`,
+//!   `files` and `read` (globs over the tree), `counts` (`{name: regex}` over files matching
+//!   `read`) and `artifacts` (`[{path, parse: eslint | codequality | sarif | print-config}]`;
+//!   `{unit}` in a path stands for each package directory).
+//!
 //! Endpoints: `GET /groups/:id`, `/groups/:id/descendant_groups`, `/groups/:id/members`,
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
+
+mod repository;
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
@@ -32,6 +41,7 @@ struct GitLab {
     token: Option<String>,
     min_access: u64,
     ci_lint: bool,
+    repository: Option<repository::Config>,
 }
 
 /// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
@@ -78,6 +88,9 @@ impl GitLab {
             group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
             token,
             ci_lint,
+            repository: repository::Config::from_value(
+                cfg.get("repository").unwrap_or(&Value::Null),
+            )?,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -120,6 +133,30 @@ impl GitLab {
         }
     }
 
+    /// GET a file's bytes as text (a repository file or a job artifact); `Ok(None)` on 404.
+    /// Larger than `max` bytes is an error rather than a truncated read.
+    async fn raw(&self, path: &str, max: usize) -> Result<Option<String>, String> {
+        let mut req = self.http.get(format!("{}{path}", self.api));
+        if let Some(t) = &self.token {
+            req = req.header("PRIVATE-TOKEN", t);
+        }
+        let resp = req.send().await.map_err(|e| format!("GET {path}: {e}"))?;
+        match resp.status().as_u16() {
+            404 => Ok(None),
+            s if (200..300).contains(&s) => {
+                if resp.content_length().is_some_and(|n| n as usize > max) {
+                    return Err(format!("GET {path}: larger than {max} bytes"));
+                }
+                let bytes = resp.bytes().await.map_err(|e| format!("GET {path}: {e}"))?;
+                if bytes.len() > max {
+                    return Err(format!("GET {path}: larger than {max} bytes"));
+                }
+                Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
+            }
+            s => Err(format!("GET {path}: HTTP {s}")),
+        }
+    }
+
     /// GET every page of a list endpoint (`per_page=100`).
     async fn list(&self, path: &str) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
@@ -144,17 +181,27 @@ impl GitLab {
     // Keep a project in the denominator even when its branch or lint result cannot be read.
     async fn project_record(&self, project: &Value) -> Value {
         let mut data = project_data(project);
+        if let Some(cfg) = &self.repository {
+            for (k, v) in self.read_repository(project, cfg).await.project {
+                data[k] = v;
+            }
+        }
         if self.ci_lint {
-            let mut revision = None;
-            let result = self.lint(project, &mut revision).await;
-            let (valid, diagnostics) = match result {
-                Ok((valid, messages)) => (Some(valid), messages),
-                Err(error) => (None, vec![error]),
-            };
-            data["ciLint"] =
-                json!({"revision": revision, "valid": valid, "diagnostics": diagnostics});
+            data["ciLint"] = self.ci_lint_data(project).await;
         }
         data
+    }
+
+    /// The `ciLint` field: GitLab's verdict on the default branch's CI configuration, or why it
+    /// could not be read.
+    async fn ci_lint_data(&self, project: &Value) -> Value {
+        let mut revision = None;
+        let result = self.lint(project, &mut revision).await;
+        let (valid, diagnostics) = match result {
+            Ok((valid, messages)) => (Some(valid), messages),
+            Err(error) => (None, vec![error]),
+        };
+        json!({"revision": revision, "valid": valid, "diagnostics": diagnostics})
     }
 
     async fn lint(
@@ -239,6 +286,70 @@ impl GitLab {
         }
         while !pending.is_empty() {
             emit_next_project(&mut pending, out).await?;
+        }
+        Ok(())
+    }
+
+    /// One pass over the group's active projects for `project` and the repository kinds, so a
+    /// resync of several kinds reads each project once.
+    async fn emit_repositories(&self, kinds: &[String], out: &mut Out) -> Result<(), String> {
+        let Some(cfg) = self.repository.clone() else {
+            return Ok(());
+        };
+        if kinds.is_empty() {
+            return Ok(()); // nothing asked for: read no repository
+        }
+        let top = encode(&self.group);
+        let projects = self
+            .list(&format!(
+                "/groups/{top}/projects?include_subgroups=true&archived=false&with_shared=false&order_by=id&sort=asc"
+            ))
+            .await?;
+        let wanted = |k: &str| kinds.iter().any(|x| x == k);
+        // `ciLint` belongs on the project record, as a scoped refresh gives it.
+        let ci_lint = self.ci_lint && wanted("project");
+        let mut pending = JoinSet::new();
+        let mut done = Vec::new();
+        for project in projects.into_iter().filter(|p| self.owns_active_project(p)) {
+            let (source, cfg) = (self.clone(), cfg.clone());
+            pending.spawn(async move {
+                let mut read = source.read_repository(&project, &cfg).await;
+                if ci_lint {
+                    let lint = source.ci_lint_data(&project).await;
+                    read.project.insert("ciLint".into(), lint);
+                }
+                (project, read)
+            });
+            if pending.len() == 4
+                && let Some(r) = pending.join_next().await
+            {
+                done.push(r.map_err(|e| format!("project read interrupted: {e}"))?);
+            }
+        }
+        while let Some(r) = pending.join_next().await {
+            done.push(r.map_err(|e| format!("project read interrupted: {e}"))?);
+        }
+        done.sort_by_key(|(p, _)| p["id"].as_u64());
+        for (project, read) in done {
+            if wanted("project") {
+                let mut data = project_data(&project);
+                for (k, v) in read.project {
+                    data[k] = v;
+                }
+                out.record(
+                    "project",
+                    &format!("gitlab:project/{}", project["id"]),
+                    data,
+                );
+            }
+            for (kind, id, data) in read.records {
+                if wanted(&kind) {
+                    out.record(&kind, &id, data);
+                }
+            }
+        }
+        for k in kinds {
+            out.snapshot_complete(k);
         }
         Ok(())
     }
@@ -348,23 +459,33 @@ impl Source for GitLab {
     }
 
     fn capabilities(&self) -> Value {
+        let mut resync = vec!["group", "project"];
+        if self.repository.is_some() {
+            resync.extend(repository::KINDS);
+        }
         json!({"refresh": {"group": ["external_ids"], "project": ["external_ids"]},
-               "resync": ["group", "project"], "max_concurrency": 1})
+               "resync": resync, "max_concurrency": 1})
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
         match cmd["command"].as_str() {
             Some("resync") => {
-                for kind in cmd["kinds"]
+                let kinds: Vec<String> = cmd["kinds"]
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .filter_map(Value::as_str)
-                {
+                    .filter_map(|k| k.as_str().map(str::to_owned))
+                    .collect();
+                let (together, alone): (Vec<String>, Vec<String>) =
+                    kinds.into_iter().partition(|k| {
+                        self.repository.is_some()
+                            && (k == "project" || repository::KINDS.contains(&k.as_str()))
+                    });
+                for kind in &alone {
                     self.emit(kind, None, out).await?;
                     out.snapshot_complete(kind);
                 }
-                Ok(())
+                self.emit_repositories(&together, out).await
             }
             Some("refresh") => {
                 let kind = cmd["kind"].as_str().ok_or("refresh needs kind")?;

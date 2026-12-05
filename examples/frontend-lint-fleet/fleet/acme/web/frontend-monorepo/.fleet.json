@@ -1,17 +1,18 @@
 {
   "id": 210,
-  "path": "acme/web/frontend-monorepo",
-  "defaultBranch": "main",
-  "revision": "87d26d5b0ebf5a59e0cee8bd3910b7079714172c",
-  "webUrl": "https://gitlab.acme.example/acme/web/frontend-monorepo",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "lint-web",
-      "file": ".fleet/artifacts/lint-web/eslint-report.json",
-      "revision": "d5bc67a0ea576ea1bb3789ab4fa73a4c0de40731",
-      "base": "apps/web"
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": false,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "lint-web",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "eslint-report.json"
+        ]
+      }
+    ]
+  }
 }

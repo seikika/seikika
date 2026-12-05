@@ -1,3 +1,0 @@
-oxlint:
-  script:
-    - npx oxlint --format=json > oxlint-report.json

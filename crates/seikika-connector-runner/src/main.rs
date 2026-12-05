@@ -4,7 +4,15 @@
 //! only that crate's jobs (docs/design/seikika-for-seikika.md §3).
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG`: `{"name"?: "runner", "root"?: ".", "jobs": [job]}` where a job is
-//! `{"name", "command": [argv], "per"?: "crate" | "once", "parse": "cargo-test" | "clippy" | "ndjson" | "tally" | "sarif" | "zizmor" | "actionlint" | "semgrep" | "scorecard"}`, and `"tracked": true` to run in an export of the git-tracked files.
+//! `{"name", "command": [argv], "per"?: "crate" | "unit" | "once", "parse": "cargo-test" | "clippy" | "ndjson" | "tally" | "sarif" | "eslint" | "codequality" | "print-config" | "zizmor" | "actionlint" | "semgrep" | "scorecard"}`, and `"tracked": true` to run in an export of the git-tracked files.
+//! `units: [marker file names]` (such as `package.json`) makes a lint job report per package
+//! instead of per file: one `<name>:<unit>` record per unit (the deepest directory holding a marker
+//! that contains a file) with its files' counts summed, its top rules and worst files
+//! (`seikika_connect::lint::roll_up`); an issue-only format (`sarif`, `codequality`) with no
+//! `files` cannot list clean files, so every unit gets a row (`listsCleanFiles: false`). `eslint` reads ESLint's built-in
+//! `-f json`, which lists every linted file; `codequality` reads GitLab Code Quality (Biome's
+//! `--reporter=gitlab`, Oxlint's `-f gitlab`); `print-config` runs `per: unit`, `{unit}` in the
+//! command replaced by each unit directory, and reads `--print-config`'s rules on and off.
 //! In `per: crate` jobs, `{crate}` in the command is replaced by each workspace member's name and
 //! the job emits one record of kind `<name>` with external id `<name>:<crate>`. `ndjson` jobs print
 //! connector `record` messages themselves (e.g. `seikika describe`); they are passed through, and
@@ -52,13 +60,106 @@ struct Job {
     /// Run in an export of the git-tracked files (with their uncommitted edits), as a fresh CI
     /// checkout would be, for tools that walk the whole directory (Scorecard's `--local`).
     tracked: bool,
+    /// File names that mark a package (such as `package.json`): lint records gain `unit`, the
+    /// deepest such directory holding the file, and `per: unit` jobs run once per such directory.
+    units: Vec<String>,
 }
 
 impl Job {
+    /// One entry of `jobs`, checked: a known parser, and the fields that parser needs.
+    fn from_value(j: &Value) -> Result<Job, String> {
+        let name = j["name"]
+            .as_str()
+            .ok_or("every job needs a `name`")?
+            .to_owned();
+        let command = strings(&j["command"]);
+        if !j["command"].is_array() {
+            return Err(format!("job {name}: `command` must be a list"));
+        }
+        if command.is_empty() {
+            return Err(format!("job {name}: empty command"));
+        }
+        let parse = j["parse"].as_str().unwrap_or("ndjson").to_owned();
+        let s = |k: &str| j[k].as_str().map(str::to_owned);
+        let units = strings(&j["units"]);
+        check_job(&name, &parse, j, &units)?;
+        let files = j["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|g| seikika_connect::files::glob(g.as_str().unwrap_or("")))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Job {
+            per_crate: j["per"] == "crate",
+            files,
+            optional: j["optional"].as_bool().unwrap_or(false),
+            output: s("output"),
+            tracked: j["tracked"].as_bool().unwrap_or(false),
+            units,
+            file: s("file"),
+            key: s("key"),
+            kinds: strings(&j["kinds"]),
+            name,
+            command,
+            parse,
+        })
+    }
+
     /// Jobs whose record ids carry the job name (`<job>:<…>`), as opposed to `ndjson` jobs.
     fn prefixed(&self) -> bool {
         self.per_crate || self.parse != "ndjson"
     }
+
+    fn is_lint(&self) -> bool {
+        matches!(
+            self.parse.as_str(),
+            "sarif" | "zizmor" | "actionlint" | "semgrep" | "eslint" | "codequality"
+        )
+    }
+}
+
+/// The strings in a JSON list; anything else gives none.
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| a.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The parsers a job may name, and the settings each one requires.
+fn check_job(name: &str, parse: &str, j: &Value, units: &[String]) -> Result<(), String> {
+    const PARSERS: [&str; 13] = [
+        "cargo-test",
+        "clippy",
+        "ndjson",
+        "tally",
+        "sarif",
+        "zizmor",
+        "actionlint",
+        "semgrep",
+        "scorecard",
+        "exit",
+        "eslint",
+        "codequality",
+        "print-config",
+    ];
+    if !PARSERS.contains(&parse) {
+        return Err(format!("job {name}: unknown parser {parse}"));
+    }
+    if parse == "exit" && j["per"] == "crate" {
+        return Err(format!("job {name}: exit parser requires a single command"));
+    }
+    if parse == "tally" && (!j["file"].is_string() || !j["key"].is_string()) {
+        return Err(format!("job {name}: tally needs `file` and `key`"));
+    }
+    let per_unit = j["per"] == "unit";
+    if (parse == "print-config") != per_unit || (per_unit && units.is_empty()) {
+        return Err(format!(
+            "job {name}: `parse: print-config` runs `per: unit`, which needs `units`"
+        ));
+    }
+    Ok(())
 }
 
 struct Runner {
@@ -237,70 +338,16 @@ impl Runner {
             &std::env::var("SEIKIKA_CONNECTOR_CONFIG").unwrap_or_else(|_| "{}".into()),
         )
         .map_err(|e| format!("SEIKIKA_CONNECTOR_CONFIG: {e}"))?;
-        let mut jobs = Vec::new();
-        for j in cfg["jobs"].as_array().into_iter().flatten() {
-            let name = j["name"]
-                .as_str()
-                .ok_or("every job needs a `name`")?
-                .to_owned();
-            let command: Vec<String> = j["command"]
-                .as_array()
-                .ok_or(format!("job {name}: `command` must be a list"))?
-                .iter()
-                .filter_map(|a| a.as_str().map(str::to_owned))
-                .collect();
-            if command.is_empty() {
-                return Err(format!("job {name}: empty command"));
-            }
-            let parse = j["parse"].as_str().unwrap_or("ndjson").to_owned();
-            if !matches!(
-                parse.as_str(),
-                "cargo-test"
-                    | "clippy"
-                    | "ndjson"
-                    | "tally"
-                    | "sarif"
-                    | "zizmor"
-                    | "actionlint"
-                    | "semgrep"
-                    | "scorecard"
-                    | "exit"
-            ) {
-                return Err(format!("job {name}: unknown parser {parse}"));
-            }
-            if parse == "exit" && j["per"] == "crate" {
-                return Err(format!("job {name}: exit parser requires a single command"));
-            }
-            let kinds = j["kinds"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|k| k.as_str().map(str::to_owned))
-                .collect();
-            let s = |k: &str| j[k].as_str().map(str::to_owned);
-            if parse == "tally" && (s("file").is_none() || s("key").is_none()) {
-                return Err(format!("job {name}: tally needs `file` and `key`"));
-            }
-            let files = j["files"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|g| seikika_connect::files::glob(g.as_str().unwrap_or("")))
-                .collect::<Result<Vec<_>, _>>()?;
-            jobs.push(Job {
-                per_crate: j["per"] == "crate",
-                files,
-                optional: j["optional"].as_bool().unwrap_or(false),
-                output: s("output"),
-                tracked: j["tracked"].as_bool().unwrap_or(false),
-                file: s("file"),
-                key: s("key"),
-                name,
-                command,
-                parse,
-                kinds,
-            });
-        }
+        Self::from_config(&cfg)
+    }
+
+    fn from_config(cfg: &Value) -> Result<Self, String> {
+        let jobs = cfg["jobs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(Job::from_value)
+            .collect::<Result<_, _>>()?;
         Ok(Runner {
             name: cfg["name"].as_str().unwrap_or("runner").to_owned(),
             root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
@@ -388,31 +435,52 @@ impl Runner {
     }
 
     /// Run a linter over the repository and emit one record per covered file (`<job>:<path>`),
-    /// clean files included. A missing optional program emits nothing (its rules become unknown).
+    /// clean files included, or one per package with `units`. A missing optional program emits
+    /// nothing (its rules become unknown).
     async fn run_lint(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
         let files = seikika_connect::files::matching(&self.root, &job.files);
         let Some(argv) = with_files(&job.command, &files) else {
             return Ok(()); // `{files}` and nothing to lint: no records, nothing failed
         };
         let run = self.run(&argv).await;
-        if run.stderr.starts_with("cannot run ") {
-            if job.optional {
-                out.log(
-                    "warn",
-                    &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
-                );
-                return Ok(());
-            }
-            return Err(format!("job {}: {}", job.name, run.stderr));
+        if let Some(skipped) = missing_program(job, &run, out) {
+            return skipped;
         }
-        // A tool that writes its report to a file (`output`) is read from there, else stdout.
+        let by_file = self.lint_findings(job, &run)?;
+        let lists_clean_files =
+            matches!(job.parse.as_str(), "eslint" | "semgrep") || !files.is_empty();
+        let records = file_records(job, files, by_file);
+        // With `units`, one record per package instead of one per file.
+        if let Some(units) = self.unit_dirs(job) {
+            let whole = shell_words(&argv);
+            for (unit, mut rec) in
+                seikika_connect::lint::roll_up(&records, &units, lists_clean_files, ".")
+            {
+                rec["report"] = json!(job.name);
+                rec["via"] = json!(job.parse);
+                rec["command"] = json!(whole);
+                out.record(&job.name, &format!("{}:{unit}", job.name), rec);
+            }
+            return Ok(());
+        }
+        for (path, rec) in records {
+            out.record(&job.name, &format!("{}:{path}", job.name), rec);
+        }
+        Ok(())
+    }
+
+    /// A lint run's findings by file, from the file the tool wrote (`output`) or its stdout.
+    fn lint_findings(&self, job: &Job, run: &Run) -> Result<seikika_connect::lint::ByFile, String> {
         let text = match &job.output {
             Some(f) => std::fs::read_to_string(self.root.join(f))
                 .map_err(|e| format!("job {}: {f}: {e}", job.name))?,
             None => run.stdout.clone(),
         };
-        let parsed = match job.parse.as_str() {
+        let locate = |p: &str| self.locate(p);
+        match job.parse.as_str() {
             "sarif" => lint::sarif(&text, &self.root),
+            "eslint" => seikika_connect::lint::eslint_json(&text, locate),
+            "codequality" => seikika_connect::lint::code_quality(&text, locate),
             "zizmor" => lint::zizmor(&text),
             "semgrep" => lint::semgrep(&text, &self.root),
             _ => lint::actionlint(&text),
@@ -423,30 +491,59 @@ impl Runner {
                 job.name,
                 tail(&run.stderr, 500).trim()
             )
-        })?;
-        let mut by_file = parsed;
-        // Take-it-out: each record names the command that gives its file's findings with the tool
-        // alone (`{files}` as that one file; a whole-tree run as it was run).
-        let command = |path: &str| {
-            shell_words(&with_files(&job.command, &[path.to_owned()]).unwrap_or_default())
-        };
-        for path in files {
-            let findings = by_file.remove(&path).unwrap_or_default();
-            out.record(
-                &job.name,
-                &format!("{}:{path}", job.name),
-                lint::record(&path, &command(&path), &job.parse, findings),
-            );
-        }
-        for (path, findings) in by_file {
-            // Findings in a file outside `files` (e.g. an action used by a workflow): still report.
-            if !path.is_empty() {
-                out.record(
-                    &job.name,
-                    &format!("{}:{path}", job.name),
-                    lint::record(&path, &command(&path), &job.parse, findings),
-                );
+        })
+    }
+
+    /// A path a tool printed (absolute, or relative to the root), relative to the root; `None`
+    /// outside it.
+    fn locate(&self, path: &str) -> Option<String> {
+        let rel = seikika_connect::sarif::sarif_path(path, &self.root);
+        (!rel.is_empty() && !rel.starts_with('/') && !rel.starts_with("../")).then_some(rel)
+    }
+
+    /// The job's unit directories (`units` markers found under the root), if it declares any.
+    fn unit_dirs(&self, job: &Job) -> Option<std::collections::BTreeSet<String>> {
+        (!job.units.is_empty()).then(|| {
+            let paths = seikika_connect::files::walk(&self.root);
+            seikika_connect::lint::unit_dirs(paths.iter().map(String::as_str), &job.units)
+        })
+    }
+
+    /// ESLint's `--print-config`, once per unit (`{unit}` in the command): the rules the unit's
+    /// configuration turns on and off, as ESLint computes them (`<job>:<unit>`).
+    async fn run_print_config(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
+        for unit in self.unit_dirs(job).unwrap_or_default() {
+            // The root's `{unit}/x` is `x`, as the GitLab connector names artifacts.
+            let argv: Vec<String> = job
+                .command
+                .iter()
+                .map(|a| {
+                    if a.contains("{unit}") {
+                        a.replace("{unit}", &unit)
+                            .trim_start_matches("./")
+                            .to_owned()
+                    } else {
+                        a.clone()
+                    }
+                })
+                .collect();
+            let run = self.run(&argv).await;
+            if let Some(skipped) = missing_program(job, &run, out) {
+                return skipped;
             }
+            let mut data = if run.ok {
+                match seikika_connect::lint::print_config(&run.stdout) {
+                    Ok(Some(rules)) => rules,
+                    Ok(None) => json!({"error": "no configuration matches the file"}),
+                    Err(e) => json!({"error": e}),
+                }
+            } else {
+                json!({"error": tail(&run.stderr, 500).trim()})
+            };
+            data["unit"] = json!(unit);
+            data["report"] = json!(job.name);
+            data["command"] = json!(shell_words(&argv));
+            out.record(&job.name, &format!("{}:{unit}", job.name), data);
         }
         Ok(())
     }
@@ -512,7 +609,7 @@ impl Runner {
         if !run.ok {
             if job.optional && run.stderr.starts_with("cannot run ") {
                 out.log(
-                    "warning",
+                    "warn",
                     &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
                 );
                 return Ok(());
@@ -545,7 +642,7 @@ impl Runner {
         let Some(code) = run.exit_code else {
             if job.optional && run.stderr.starts_with("cannot run ") {
                 out.log(
-                    "warning",
+                    "warn",
                     &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
                 );
                 return Ok(());
@@ -602,7 +699,8 @@ impl Runner {
             "tally" => self.run_tally(job, out).await,
             "exit" => self.run_exit(job, out).await,
             "scorecard" => self.run_scorecard(job, out).await,
-            "sarif" | "zizmor" | "actionlint" | "semgrep" => self.run_lint(job, out).await,
+            "print-config" => self.run_print_config(job, out).await,
+            _ if job.is_lint() => self.run_lint(job, out).await,
             _ => self.run_ndjson(job, out).await,
         }
     }
@@ -809,6 +907,49 @@ fn export_tracked(root: &std::path::Path) -> Result<TempTree, String> {
     Ok(dir)
 }
 
+/// One lint record per file: every file in `files` (clean ones included), then any other file
+/// the tool reported, such as an action a workflow uses or each file ESLint walked.
+fn file_records(
+    job: &Job,
+    files: Vec<String>,
+    mut by_file: seikika_connect::lint::ByFile,
+) -> BTreeMap<String, Value> {
+    // Take-it-out: each record names the command that gives its file's findings with the tool
+    // alone (`{files}` as that one file; a whole-tree run as it was run).
+    let record = |path: &str, findings| {
+        let command =
+            shell_words(&with_files(&job.command, &[path.to_owned()]).unwrap_or_default());
+        lint::record(path, &command, &job.parse, findings)
+    };
+    let mut records = BTreeMap::new();
+    for path in files {
+        let findings = by_file.remove(&path).unwrap_or_default();
+        records.insert(path.clone(), record(&path, findings));
+    }
+    for (path, findings) in by_file {
+        if !path.is_empty() {
+            records.insert(path.clone(), record(&path, findings));
+        }
+    }
+    records
+}
+
+/// When the job's program could not be started: `Ok` after a warning for an optional job, an
+/// error otherwise. `None` when it ran.
+fn missing_program(job: &Job, run: &Run, out: &mut Sink<'_>) -> Option<Result<(), String>> {
+    if !run.stderr.starts_with("cannot run ") {
+        return None;
+    }
+    if job.optional {
+        out.log(
+            "warn",
+            &format!("job {}: {}; skipped (optional)", job.name, run.stderr),
+        );
+        return Some(Ok(()));
+    }
+    Some(Err(format!("job {}: {}", job.name, run.stderr)))
+}
+
 /// An argv as one shell command line: words that need it are single-quoted.
 fn shell_words(argv: &[String]) -> String {
     argv.iter()
@@ -870,6 +1011,117 @@ mod tests {
             stderr: String::new(),
             millis: 5,
         }
+    }
+
+    #[test]
+    fn print_config_jobs_run_per_unit_and_lint_jobs_take_units() {
+        let job = |j: Value| Runner::from_config(&json!({"jobs": [j]}));
+        let ok = job(
+            json!({"name": "c", "command": ["eslint", "--print-config", "{unit}/index.js"],
+                            "parse": "print-config", "per": "unit", "units": ["package.json"]}),
+        )
+        .unwrap();
+        assert_eq!(ok.jobs[0].units, ["package.json"]);
+        for bad in [
+            json!({"name": "c", "command": ["eslint"], "parse": "print-config"}),
+            json!({"name": "c", "command": ["eslint"], "parse": "print-config", "per": "unit"}),
+            json!({"name": "c", "command": ["eslint"], "parse": "eslint", "per": "unit", "units": ["package.json"]}),
+        ] {
+            assert!(job(bad).is_err());
+        }
+        let lint = job(
+            json!({"name": "e", "command": ["eslint", "-f", "json", "."], "parse": "eslint",
+                              "units": ["package.json"]}),
+        )
+        .unwrap();
+        assert!(lint.jobs[0].is_lint() && lint.jobs[0].prefixed());
+    }
+
+    /// A missing optional program is skipped with a log line whose level the connector message
+    /// schema allows (`debug`, `info`, `warn`, `error`): the CLI rejects any other, and a
+    /// `warning` once failed every report on a machine without OpenSSF Scorecard.
+    #[tokio::test]
+    async fn a_missing_optional_program_logs_a_warning_the_protocol_accepts() {
+        let runner = Runner::from_config(&json!({"jobs": [
+            {"name": "card", "command": ["seikika-no-such-program"], "parse": "scorecard", "optional": true},
+            {"name": "check", "command": ["seikika-no-such-program"], "parse": "exit", "optional": true},
+            {"name": "lint", "command": ["seikika-no-such-program"], "parse": "eslint", "optional": true}]}))
+        .unwrap();
+        for job in &runner.jobs {
+            let mut out = Out::for_test();
+            let mut sink = Sink::new(&mut out, None, None);
+            runner.run_job(job, &mut sink).await.unwrap();
+            let levels: Vec<&Value> = out.messages().iter().map(|m| &m["level"]).collect();
+            assert_eq!(
+                levels,
+                [&json!("warn")],
+                "{}: {:?}",
+                job.name,
+                out.messages()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_eslint_job_with_units_reports_each_package_it_linted() {
+        let dir = std::env::temp_dir().join(format!("runner-eslint-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("apps/web/src")).unwrap();
+        for f in [
+            "package.json",
+            "apps/web/package.json",
+            "apps/web/src/a.js",
+            "lib.js",
+        ] {
+            std::fs::write(dir.join(f), "{}").unwrap();
+        }
+        let report = json!([
+            {"filePath": dir.join("apps/web/src/a.js"), "messages": [{"ruleId": "no-undef", "severity": 2, "line": 1, "message": "x"}]},
+            {"filePath": dir.join("lib.js"), "messages": []},
+            {"filePath": "/elsewhere/x.js", "messages": []}
+        ]);
+        std::fs::write(dir.join("report.json"), report.to_string()).unwrap();
+        let runner = Runner::from_config(&json!({"root": dir, "jobs": [
+            {"name": "eslint", "command": ["true"], "parse": "eslint", "output": "report.json", "units": ["package.json"]}]}))
+        .unwrap();
+        let mut out = Out::for_test();
+        let mut sink = Sink::new(&mut out, None, None);
+        runner.run_lint(&runner.jobs[0], &mut sink).await.unwrap();
+        let records: Vec<Value> = out
+            .messages()
+            .iter()
+            .filter(|m| m["type"] == "record")
+            .cloned()
+            .collect();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let by_id: BTreeMap<&str, &Value> = records
+            .iter()
+            .map(|m| (m["externalId"].as_str().unwrap(), &m["data"]))
+            .collect();
+        assert_eq!(
+            by_id.keys().copied().collect::<Vec<_>>(),
+            ["eslint:.", "eslint:apps/web"]
+        );
+        let web = by_id["eslint:apps/web"];
+        assert_eq!(
+            (web["files"].as_u64(), web["activeCounts"]["error"].as_u64()),
+            (Some(1), Some(1))
+        );
+        assert_eq!(
+            (
+                web["report"].as_str(),
+                web["via"].as_str(),
+                web["command"].as_str()
+            ),
+            (Some("eslint"), Some("eslint"), Some("true"))
+        );
+        assert_eq!(web["rules"], json!(["no-undef: 1"]));
+        assert_eq!(
+            (
+                by_id["eslint:."]["files"].as_u64(),
+                by_id["eslint:."]["active"].as_u64()
+            ),
+            (Some(1), Some(0))
+        );
     }
 
     #[test]

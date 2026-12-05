@@ -2,10 +2,10 @@
   "name": "acme-lint-toolchain",
   "version": "0.0.0",
   "private": true,
-  "description": "The linters the example fleet's CI jobs and central scan run, pinned; regen-evidence.mjs installs this lockfile with npm ci.",
+  "description": "The linters the example fleet's CI jobs and the team loop run, pinned; regen-evidence.mts installs this lockfile with npm ci.",
   "type": "module",
   "engines": { "node": ">=22" },
-  "scripts": { "check": "node ../regen-evidence.mjs --check" },
+  "scripts": { "check": "node ../regen-evidence.mts --check" },
   "dependencies": {
     "@biomejs/biome": "2.6.10",
     "@eslint/js": "10.0.1",

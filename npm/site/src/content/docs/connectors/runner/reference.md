@@ -19,7 +19,8 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 | `jobs[].command` | Required nonempty argv | Each item is one argument. A whole `{files}` argument expands to matching paths. Use `{crate}` for per-crate jobs. |
 | `jobs[].parse` | `ndjson` | Choose a parser from the table below. |
 | `jobs[].kinds` | `[]` | Declare kinds that an NDJSON command emits, also listing them in manifest `records`. |
-| `jobs[].per` | `once` | Use `crate` to run per Cargo workspace member. The exit parser requires a single command. |
+| `jobs[].per` | `once` | Use `crate` to run per Cargo workspace member, or `unit` to run a `print-config` job once per `units` directory, with `{unit}` replaced by its path. The exit parser requires a single command. |
+| `jobs[].units` | `[]` | Marker file names, such as `package.json`. A lint job then reports one record per package directory, rolling its files' findings up to the deepest package above them. |
 | `jobs[].files` | `[]` | File globs for lint coverage and `{files}` expansion. An empty expansion skips that command. |
 | `jobs[].output` | Read stdout | Relative file path for lint tools that write a report to disk. |
 | `jobs[].optional` | `false` | Skip a missing executable. Dependent checks may have unknown evidence. |
@@ -35,6 +36,9 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 | `exit` | Single check with exit code and bounded failure evidence. |
 | `sarif` | SARIF 2.1.0 results by file, with rule IDs, lines, severity and suppressions. |
 | `zizmor`, `actionlint`, `semgrep` | Each tool’s native JSON format, per file. |
+| `eslint` | ESLint's built-in `--format json`, per file, clean files included. |
+| `codequality` | GitLab Code Quality JSON, such as Biome's `--reporter=gitlab` or Oxlint's `--format=gitlab`. |
+| `print-config` | ESLint's or Oxlint's `--print-config`: the rules on and off, per package. Needs `per: unit`. |
 | `cargo-test`, `clippy` | Per-crate test totals or compiler diagnostics. |
 | `tally` | Group the command’s output file by a key and count calls and errors. |
 | `scorecard` | OpenSSF Scorecard JSON with check, score, reason, details and documentation. |

@@ -5,20 +5,68 @@
 #   seikika report .seikika                       # from the repository root
 #   seikika report .seikika --baseline .seikika/results.json --update
 #
-# Pin the package to a released revision. tools/team-loop.mjs vendors it from this checkout.
+# No new tool: the workspace connector reads package.json and the setup files, and the runner
+# runs the team's own ESLint (its JSON report and --print-config). Whether CI blocks is GitLab's
+# answer, so it is unknown here and scored in the organization's report.
+#
+# Pin the package to a released revision. tools/team-loop.mts vendors it from this checkout.
 apiVersion: seikika.com/v1alpha1
 portal:
   name: checkout-lint
   title: Checkout front-end lint
   owner: group:web-checkout
   seikika: "0.2"
+connectors:
+  - name: lint-files
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      crates: false
+      lastChange: false
+      repo: true
+      units: [package.json]
+      packages: ["**/package.json"]
+      files:
+        - "**/eslint.config.*"
+        - "**/.eslintrc*"
+        - "**/.oxlintrc.json"
+        - "**/biome.json"
+        - "**/eslint-suppressions.json"
+        - .husky/pre-commit
+        - "**/lefthook.yml"
+        - "**/AGENTS.md"
+        - "**/CLAUDE.md"
+      counts:
+        lint: >-
+          eslint|oxlint|biome (check|lint|ci)|lint-staged|(npm|pnpm|yarn) (run
+          )?lint
+        suppressions: '"count"'
+    records: [repo, package-json, file]
+  - name: lint
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      # The team's installed ESLint. `--no` never downloads one; `--` keeps npm from reading
+      # ESLint's flags (--print-config) as its own.
+      jobs:
+        - name: eslint
+          command: [npx, --no, --, eslint, ., --format, json]
+          parse: eslint
+          units: [package.json]
+        - name: print-config
+          command: [npx, --no, --, eslint, --print-config, "{unit}/index.js"]
+          parse: print-config
+          per: unit
+          units: [package.json]
+    records: [eslint, print-config]
 include:
   - package: github:seikika/seikika/packages/frontend-lint@main
     with:
       owner: group:frontend-platform
-      # In a repository the inventory also runs the installed ESLint (--run), so the result is
-      # measured on the working copy, before CI publishes one.
-      command: [lint-inventory, scan, ., --run]
+      # The id the organization's report gives this project, so both reports name the same packages.
+      project: acme/web/checkout
       orgConfig: "@acme/eslint-config"
       orgPlugin: "@acme/eslint-plugin"
       orgRules: ["@acme/no-deep-imports", "@acme/no-legacy-http"]

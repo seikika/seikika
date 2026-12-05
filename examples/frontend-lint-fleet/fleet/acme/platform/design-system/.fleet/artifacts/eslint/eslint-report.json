@@ -7,7 +7,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/platform/design-system/packages/icons/src/index.jsx",
@@ -50,7 +51,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/platform/design-system/packages/tokens/src/index.jsx",
@@ -60,7 +62,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/platform/design-system/packages/ui/src/index.jsx",
@@ -70,6 +73,7 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   }
 ]

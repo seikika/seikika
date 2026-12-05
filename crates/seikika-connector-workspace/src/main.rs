@@ -57,7 +57,10 @@
 //! sorted, with runs of whitespace replaced by `-`) and `counts` (matches per configured regex),
 //! so a portal can relate files to the
 //! commands and tools they mention without the connector knowing about them. `file` records also
-//! carry `matchLines` (for each `counts` regex, the line of every match).
+//! carry `matchLines` (for each `counts` regex, the line of every match). With `units` (marker
+//! file names such as `package.json`), `file` and `package-json` records also carry `unit`, the
+//! deepest directory holding a marker that contains the file, and `unitAndBelow`, that unit and
+//! the units nested in it, so a root config or hook can relate to every package it governs.
 //!
 //! `exclude` globs remove paths from every walk; `"lastChange": false` leaves `lastChange` null
 //! and skips the history walk. The full reference is docs/reference/workspace-connector.md.
@@ -69,7 +72,8 @@
 //! "agentDocs"?: [glob], "plugins"?: [glob], "packages"?: [glob], "standardPackages"?: [glob],
 //! "schemas"?: [glob],
 //! "examples"?: [glob], "pages"?: [glob], "assessments"?: [glob], "jsWorkspace"?: false,
-//! "expoApps"?: [glob], "storybooks"?: [glob], "portals"?: [glob], "git"?: [{key, url, branch}]}`.
+//! "expoApps"?: [glob], "storybooks"?: [glob], "portals"?: [glob], "git"?: [{key, url, branch}],
+//! "units"?: [file name]}`.
 
 mod agentsmd;
 mod betterer;
@@ -153,6 +157,10 @@ struct Workspace {
     repo: bool,
     /// Emit one `js-workspace` record for the checkout root (opt-in: `"jsWorkspace": true`).
     js_workspace: bool,
+    /// File names that mark a package (`units`, such as `package.json`): `file` and
+    /// `package-json` records gain `unit`, the deepest such directory holding the file, and
+    /// `unitAndBelow`, that unit and the units nested in it.
+    units: Vec<String>,
     /// Declared records (`data`): YAML or JSON files read into a configured record kind.
     data: Vec<data::Source>,
 }
@@ -611,6 +619,12 @@ impl Workspace {
             crates: cfg["crates"].as_bool().unwrap_or(true),
             repo: cfg["repo"].as_bool().unwrap_or(false),
             js_workspace: cfg["jsWorkspace"].as_bool().unwrap_or(false),
+            units: cfg["units"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|u| u.as_str().map(str::to_owned))
+                .collect(),
             data: data::sources(&cfg)?,
         })
     }
@@ -700,6 +714,24 @@ impl Workspace {
             })
             .collect();
         Value::Object(out)
+    }
+
+    /// The unit directories among `paths`, when `units` is configured.
+    fn unit_set(&self, paths: &[String]) -> Option<BTreeSet<String>> {
+        (!self.units.is_empty()).then(|| {
+            seikika_connect::lint::unit_dirs(paths.iter().map(String::as_str), &self.units)
+        })
+    }
+
+    /// Add `unit` and `unitAndBelow` to a record of the file at `rel`, when `units` is configured.
+    fn with_unit(rec: Option<Value>, rel: &str, units: Option<&BTreeSet<String>>) -> Option<Value> {
+        rec.map(|mut r| {
+            if let Some(units) = units {
+                r["unit"] = json!(seikika_connect::lint::unit_of(rel, units));
+                r["unitAndBelow"] = json!(seikika_connect::lint::unit_and_below(rel, units));
+            }
+            r
+        })
     }
 
     fn file_record(&self, rel: &str) -> Option<Value> {
@@ -867,6 +899,7 @@ impl Workspace {
     }
 
     fn emit_docs_and_files(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
+        let units = self.unit_set(paths);
         for (kind, set) in [("doc", &self.docs), ("file", &self.files)] {
             if !kinds.contains(&kind) {
                 continue;
@@ -875,7 +908,7 @@ impl Workspace {
                 let rec = if kind == "doc" {
                     self.doc_record(rel)
                 } else {
-                    self.file_record(rel)
+                    Self::with_unit(self.file_record(rel), rel, units.as_ref())
                 };
                 if let Some(r) = rec {
                     out.record(kind, &format!("{kind}:{rel}"), r);
@@ -1150,12 +1183,15 @@ impl Workspace {
             if patterns.is_empty() || !kinds.contains(&kind) {
                 continue;
             }
+            let units = self.unit_set(paths);
             for rel in paths.iter().filter(|p| Self::matches(patterns, p)) {
-                out.record(
-                    kind,
-                    &format!("{kind}:{rel}"),
-                    self.package_record(kind, rel),
-                );
+                let rec = Some(self.package_record(kind, rel));
+                let rec = if kind == "package-json" {
+                    Self::with_unit(rec, rel, units.as_ref())
+                } else {
+                    rec
+                };
+                out.record(kind, &format!("{kind}:{rel}"), rec.unwrap_or_default());
             }
             out.snapshot_complete(kind);
         }
@@ -1428,7 +1464,8 @@ impl Workspace {
         let rec = if kind == "doc" {
             self.doc_record(rel)
         } else {
-            self.file_record(rel)
+            let units = self.unit_set(&self.walk());
+            Self::with_unit(self.file_record(rel), rel, units.as_ref())
         };
         match rec {
             Some(r) => out.record(kind, id, r),
@@ -1536,7 +1573,12 @@ impl Workspace {
             &self.standard_packages
         };
         if Self::matches(patterns, rel) && self.root.join(rel).is_file() {
-            out.record(kind, id, self.package_record(kind, rel));
+            let mut rec = Some(self.package_record(kind, rel));
+            if kind == "package-json" {
+                let units = self.unit_set(&self.walk());
+                rec = Self::with_unit(rec, rel, units.as_ref());
+            }
+            out.record(kind, id, rec.unwrap_or_default());
         } else {
             out.not_found(kind, id);
         }

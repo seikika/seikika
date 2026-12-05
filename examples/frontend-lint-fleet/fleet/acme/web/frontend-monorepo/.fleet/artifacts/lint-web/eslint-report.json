@@ -7,7 +7,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/frontend-monorepo/apps/web/src/page.jsx",
@@ -29,6 +30,7 @@
     "warningCount": 1,
     "fixableErrorCount": 0,
     "fixableWarningCount": 0,
-    "source": "import { Button } from '@acme/ui';\n\nexport default function Home() {\n  return <main><Button>Shop now</Button><button type=\"submit\">Subscribe</button></main>;\n}\n"
+    "source": "import { Button } from '@acme/ui';\n\nexport default function Home() {\n  return <main><Button>Shop now</Button><button type=\"submit\">Subscribe</button></main>;\n}\n",
+    "usedDeprecatedRules": []
   }
 ]

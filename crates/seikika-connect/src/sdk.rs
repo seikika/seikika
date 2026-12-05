@@ -115,6 +115,26 @@ impl Out {
         }
     }
 
+    /// Creates an empty buffer outside a transport, so a test can call a [`Source`] directly.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use seikika_connect::sdk::Out;
+    ///
+    /// let mut out = Out::for_test();
+    /// out.record("example", "example:alpha", serde_json::json!({"name": "alpha"}));
+    /// assert_eq!(out.messages()[0]["externalId"], "example:alpha");
+    /// ```
+    pub fn for_test() -> Self {
+        Out::new(None)
+    }
+
+    /// Returns the messages buffered so far, in the order the transport would send them.
+    pub fn messages(&self) -> &[Value] {
+        &self.lines
+    }
+
     /// Reports the current data for a record and increments the completion's record count.
     ///
     /// Use a connector-declared record kind and a stable external ID such as `example:alpha`.
