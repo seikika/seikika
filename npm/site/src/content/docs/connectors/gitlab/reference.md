@@ -18,6 +18,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. These
 | `token` | `GITLAB_TOKEN`, if set | Supply a secret reference to a token with `read_api` and visibility of the group. |
 | `minAccess` | `30` (Developer) | Minimum numeric access level for a direct member to appear in the group’s members list. |
 | `ciLint` | `false` | Requires an explicit `url` or `apiUrl` and an authenticated token. Enable it to check each active, group-owned project's CI configuration at its default branch commit, including projects in subgroups. |
+| `repository` | Unset | Read each project's default branch and its latest finished pipeline through the API, with no clone. Keys: `units` (marker file names, such as `package.json`), `packages`, `files` and `read` (globs over the tree), `counts` (`{name: regex}` over the files matching `read`) and `artifacts` (`[{path, parse}]`, `parse` one of `eslint`, `codequality`, `sarif`, `print-config`; `{unit}` in a path stands for each package directory). |
 
 ## Connect a group
 
@@ -55,6 +56,18 @@ Look for a `group` record with an ID such as `gitlab:group/acme`. Check the `mem
 | `project` | Numeric ID, full project path, namespace, name, default branch, archive status and web URL |
 
 The members list includes active direct members at Developer access or higher by default. The access map also preserves the numeric levels of active direct members below the threshold. Set `config.minAccess` to a different GitLab numeric access level if your portal needs it. To represent inherited membership, map the parent relationship in your portal. The connector can resync both kinds and refresh by external ID. [GitLab group member API](https://docs.gitlab.com/api/group_members/) · [Group mapping in a working portal](https://github.com/seikika/seikika/blob/main/examples/federated-actions/gitlab-org/seikika.yaml)
+
+With `repository` set, each `project` record also has `repositoryStatus` (`read`, `empty`, or `error` with `repositoryError` when the token cannot read it), `revision`, `units` and `pipeline` (its id, commit, status, and whether it ran on the current commit). Declare the kinds you use among these:
+
+| Record kind | Data it contains |
+|---|---|
+| `package-json` | Each `packages` match: name, `requirements` (`name@range`), `unit`, `unitAndBelow` |
+| `file` | Each `files` match: `unit`, `unitAndBelow`, and `counts` for files matching `read` |
+| `ci-job` | Each job of the latest pipeline: status, `allowFailure`, stage, commit, `current` |
+| `lint` | Each linter report a job kept, rolled up per package: errors and warnings, top rules, worst files, `allowFailure`, `current`, and the `curl` command that fetches the artifact |
+| `lint-config` | Each printed configuration a job kept: `rulesOn`, `rulesOff`, per package |
+
+A report's paths are read first in the artifact's own directory, as a job that ran there prints them, then as the repository file they end with. A report that cannot be read, or with findings in files the commit does not hold, gives each package it covers a `lint` record with `error` instead of counts, so no package passes on a result it did not get. A `[skip ci]` commit's pipeline is listed by GitLab as finished, but runs no job; the connector reads the pipeline before it. [Pipelines API](https://docs.gitlab.com/api/pipelines/) · [Jobs API](https://docs.gitlab.com/api/jobs/) · [Front-end lint package](/packages/frontend-lint/)
 
 With `ciLint` enabled, each project also has `ciLint.revision`, a nullable Boolean `ciLint.valid` and a `ciLint.diagnostics` list. A branch or lint read failure leaves the verdict null. Use the recorded diagnostic to distinguish missing access and API failures from an invalid configuration. [Operator examples](/examples/) · [CI Lint API](https://docs.gitlab.com/api/lint/)
 

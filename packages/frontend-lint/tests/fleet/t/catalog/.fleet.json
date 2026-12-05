@@ -1,10 +1,4 @@
 {
   "id": 9,
-  "path": "t/catalog",
-  "defaultBranch": "main",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "webUrl": "https://gitlab.example.com/t/catalog",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": []
+  "status": "read"
 }

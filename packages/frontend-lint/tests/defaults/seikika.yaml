@@ -4,13 +4,50 @@ portal:
   title: "Front-end lint standard package tests: default parameters"
   owner: group:frontend-platform
   seikika: "0.1"
+connectors:
+  - name: gitlab
+    package: builtin:gitlab
+    runtime: in-image
+    config:
+      group: t
+      url: https://gitlab.example.com
+      token: ${env:GITLAB_TOKEN}
+      repository:
+        units: [package.json]
+        packages: ["**/package.json"]
+        files:
+          - "**/eslint.config.*"
+          - "**/.eslintrc*"
+          - "**/.oxlintrc.json"
+          - "**/biome.json"
+          - "**/eslint-suppressions.json"
+          - .husky/pre-commit
+          - "**/lefthook.yml"
+          - "**/AGENTS.md"
+          - "**/CLAUDE.md"
+        read:
+          - "**/eslint-suppressions.json"
+          - .husky/pre-commit
+          - "**/lefthook.yml"
+          - "**/AGENTS.md"
+          - "**/CLAUDE.md"
+        counts:
+          lint: >-
+            eslint|oxlint|biome (check|lint|ci)|lint-staged|(npm|pnpm|yarn) (run
+            )?lint
+          suppressions: '"count"'
+        artifacts:
+          - {path: eslint-report.json, parse: eslint}
+          - {path: gl-code-quality.json, parse: codequality}
+          - {path: "{unit}/eslint-config.json", parse: print-config}
+          - {path: oxlint-config.json, parse: print-config}
+    records: [project, file, package-json, ci-job, lint, lint-config]
 include:
   - package: ../..
     with:
-      command:
-        - node
-        - npm/lint-inventory/bin/lint-inventory.mjs
-        - scan
-        - packages/frontend-lint/tests/fleet
-        - --fleet
+      source: gitlab
+      projectRecord: project
+      results: gitlab
+      resultRecord: lint
+      configRecord: lint-config
 tests: [standards.test.yaml]

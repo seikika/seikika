@@ -1,7 +1,7 @@
 {
   "format": "seikika-coverage-policy/v1",
   "portal": "seikika",
-  "fileTypeReviewExclude": ["experiments/**", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**"],
+  "fileTypeReviewExclude": ["experiments/**", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**", "packages/frontend-lint/tests/local/repo/**"],
   "fileTypeReviews": {
     ".py": "Maintainers run Ruff through maintainer-python for non-experiment Python. The coverage policy declares that scope and the score report supplies per-file outcomes.",
     ".css": "Maintainers run pnpm lint:files through pnpm check in CI for standalone Git-inventory stylesheets. Embedded styles need separate dialect review.",
@@ -16,7 +16,7 @@
     {
       "scorecard": "maintainer-package",
       "files": ["**/package.json"],
-      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**"],
+      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json", "examples/frontend-lint-fleet/fleet/**", "packages/frontend-lint/tests/fleet/**", "packages/frontend-lint/tests/local/repo/**"],
       "prefix": "package-json:"
     },
     {

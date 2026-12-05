@@ -84,7 +84,7 @@ export default defineConfig({
           items: [
             'compare', 'compare/backstage', 'compare/port', 'compare/cortex', 'compare/opslevel',
             'compare/betterer', 'compare/openssf-scorecard', 'compare/dx-fabric',
-            'compare/linters-and-formatters', 'compare/acknowledgments',
+            'compare/linters-and-formatters', 'compare/fleet-lint-adoption', 'compare/acknowledgments',
             { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },
           ],
         },

@@ -1,17 +1,19 @@
 {
   "id": 6,
-  "path": "t/rules-off",
-  "defaultBranch": "main",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "webUrl": "https://gitlab.example.com/t/rules-off",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "lint",
-      "file": ".fleet/artifacts/lint/eslint-report.json",
-      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "base": ""
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": false,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "lint",
+        "status": "failed",
+        "allowFailure": true,
+        "artifacts": [
+          "eslint-report.json",
+          "eslint-config.json"
+        ]
+      }
+    ]
+  }
 }

@@ -12,8 +12,5 @@
   },
   "scripts": {
     "lint": "eslint ."
-  },
-  "lint-staged": {
-    "*.jsx": "eslint --fix"
   }
 }

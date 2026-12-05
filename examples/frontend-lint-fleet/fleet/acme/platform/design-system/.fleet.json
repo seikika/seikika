@@ -1,17 +1,22 @@
 {
   "id": 203,
-  "path": "acme/platform/design-system",
-  "defaultBranch": "main",
-  "revision": "3103896710658e7171d221ce2f80a495daeb0d65",
-  "webUrl": "https://gitlab.acme.example/acme/platform/design-system",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "eslint",
-      "file": ".fleet/artifacts/eslint/eslint-report.json",
-      "revision": "3103896710658e7171d221ce2f80a495daeb0d65",
-      "base": ""
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "eslint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "eslint-report.json",
+          "eslint-config.json",
+          "packages/icons/eslint-config.json",
+          "packages/tokens/eslint-config.json",
+          "packages/ui/eslint-config.json"
+        ]
+      }
+    ]
+  }
 }

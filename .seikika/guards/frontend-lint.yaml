@@ -1,0 +1,54 @@
+# Guards for the front-end lint fleet's decisions. See reserved-kinds.yaml for the format.
+records:
+  - id: frontend-lint-facts-from-their-owners
+    name: committed_gitlab_fixtures_are_this_connectors_output
+    decision: D01M92HY0RPCR5Q727VFXCT775B
+    decisionDoc: docs/decisions/D01M92HY0RPCR5Q727VFXCT775B.md
+    statement: >-
+      The frontend-lint package's fleet facts are the gitlab connector's own
+      records of GitLab's API and the artifacts jobs kept; no separate
+      inventory tool writes them, so the committed fixtures must be exactly
+      what the connector reads from a GitLab that serves the fleet.
+    basis: measured
+    check: crates/seikika-connector-gitlab/tests/fleet_fixtures.rs
+    scope:
+    - crates/seikika-connector-gitlab/src/repository.rs
+    - packages/frontend-lint/tests/fixtures/gitlab.ndjson
+    - examples/frontend-lint-fleet/fixtures/gitlab.ndjson
+  - id: frontend-lint-checkout-facts-from-their-owners
+    name: team-loop
+    decision: D01M92HY0RPCR5Q727VFXCT775B
+    decisionDoc: docs/decisions/D01M92HY0RPCR5Q727VFXCT775B.md
+    statement: >-
+      In a checkout the package is scored from the workspace connector and
+      ESLint's own JSON and --print-config through the runner; the committed
+      local fixtures must match a rerun of the pinned linters.
+    basis: measured
+    check: examples/frontend-lint-fleet/tools/team-loop.mts
+    scope:
+    - examples/frontend-lint-fleet/tools/regen-evidence.mts
+    - packages/frontend-lint/tests/local/fixtures
+  - id: waiver-cites-a-decision-record-path
+    name: decision_file_resolves_ids_and_paths
+    decision: D01M90YXPQ6PSWJBAHWRSE9ZFPJ
+    decisionDoc: docs/decisions/D01M90YXPQ6PSWJBAHWRSE9ZFPJ.md
+    statement: >-
+      A waiver's decision is a Seikika decision id or a portal-relative path
+      to a decision record ending in .md; an id resolves under docs/decisions.
+    basis: measured
+    check: crates/seikika-model/src/manifest.rs
+    scope:
+      - crates/seikika-model/src/manifest.rs
+      - crates/seikika-model/src/validate.rs
+  - id: fixture-repositories-keep-their-yaml-style
+    name: yamark-fixture-exclusions
+    decision: D01M9100RE1QDDNE6ADBP92W5PS
+    decisionDoc: docs/decisions/D01M9100RE1QDDNE6ADBP92W5PS.md
+    statement: >-
+      The yamark check skips only the fixture repositories under
+      examples/frontend-lint-fleet/fleet/ and
+      packages/frontend-lint/tests/fleet/; every other tracked YAML file is
+      still checked.
+    basis: measured
+    check: .github/workflows/ci.yml
+    scope: [.github/workflows/ci.yml, scripts/check-generated.sh]

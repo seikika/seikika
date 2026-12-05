@@ -1,10 +1,4 @@
 {
   "id": 215,
-  "path": "acme/data/ml-notebooks",
-  "defaultBranch": "main",
-  "revision": null,
-  "webUrl": "https://gitlab.acme.example/acme/data/ml-notebooks",
-  "status": "error",
-  "error": "GET /projects/215/repository/branches/main: 403 Forbidden",
-  "artifacts": []
+  "status": "forbidden"
 }

@@ -1,7 +1,8 @@
 # A Seikika package (D89): JavaScript lint adoption, scored the same way in one repository and
-# across a fleet. ESLint (or Oxlint, or Biome) does the linting; lint-inventory reads how each
-# package.json directory is set up and what the linter last reported; this package decides what
-# that means. See packages/frontend-lint/README.md.
+# across a fleet. ESLint (or Oxlint, or Biome) does the linting and prints its own report and
+# configuration; connectors the portal already runs read them (the workspace and runner in a
+# checkout, the gitlab connector across a group); this package decides what they mean. See
+# packages/frontend-lint/README.md.
 apiVersion: seikika.com/package/v0
 name: frontend-lint
 version: 0.1.0
@@ -14,7 +15,7 @@ parameters:
   name:
     type: string
     default: frontend-lint
-    description: Names this standard's connector, scorecards and campaigns.
+    description: Names this standard's scorecards, track and campaigns.
   kind:
     type: string
     default: LintUnit
@@ -35,19 +36,47 @@ parameters:
     type: string
     default: group:frontend-platform
     description: Who owns the standard.
-  root:
+  source:
+    type: string
+    default: lint-files
+    description: >-
+      The connector that reads package.json files (`package-json` records),
+      setup files (`file`) and the project (projectRecord). In a checkout, a
+      workspace connector with `units`, `packages`, `files` and `counts` (see
+      the README); across a GitLab group, the gitlab connector with
+      `repository`.
+  projectRecord:
+    type: string
+    default: repo
+    description: >-
+      The source's record kind for a project: `repo` from the workspace
+      connector (`repo: true`), `project` from the gitlab connector.
+  results:
+    type: string
+    default: lint
+    description: >-
+      The connector whose records hold linter reports rolled up to packages
+      and the linter's printed configuration: a runner with `units` in a
+      checkout, or the gitlab connector reading CI artifacts.
+  resultRecord:
+    type: string
+    default: eslint
+    description: >-
+      The results connector's record kind for reports: the runner job's name
+      (`eslint`), or `lint` from the gitlab connector.
+  configRecord:
+    type: string
+    default: print-config
+    description: >-
+      The results connector's record kind for `--print-config` output: the
+      runner job's name (`print-config`), or `lint-config` from the gitlab
+      connector.
+  project:
     type: string
     default: .
-    description: Where the inventory runs, relative to where `seikika report` runs.
-  command:
-    type: array
-    default: [lint-inventory, scan, ., --run]
     description: >-
-      The inventory command (argv). In a repository, `lint-inventory scan .
-      --run` runs the installed ESLint too. Over a fleet mirror,
-      `lint-inventory scan <mirror> --fleet` reads the published CI results
-      instead. The inventory takes no policy: the parameters below are applied
-      by the scorecard.
+      The project's name in ids and titles when the source names none (a
+      checkout). GitLab records carry their project's path.
   orgConfig:
     type: string
     default: ""
@@ -73,10 +102,26 @@ parameters:
       as linted, but the organization's rules need ESLint or Oxlint's ESLint
       plugin support, so Biome stops at silver without a waiver.
       any-compatible: any of the three reaches every level.
-  minEslintMajor:
-    type: integer
-    default: 10
+  supportedEslint:
+    type: string
+    default: ^eslint@[~^>=v]*(1[0-9]|[2-9][0-9])([.]|$)
     description: >-
-      The oldest ESLint major the organization supports. ESLint 9 introduced
-      flat config and reached end of life on 2026-08-06; 10 removed eslintrc.
+      A regex over `eslint@<range>`: the ranges the organization supports. The
+      default accepts ESLint 10 and later; ESLint 9 introduced flat config and
+      reached end of life on 2026-08-06, and 10 removed eslintrc. A range that
+      is not semver (`catalog:`, `workspace:*`) is unknown, not failing.
+  frontendDeps:
+    type: string
+    default: ^(react|react-dom|preact|vue|svelte|solid-js|lit|@angular/core|next|nuxt|@sveltejs/kit|astro|@remix-run/react|vite|webpack|@vitejs/plugin-react)@
+    description: >-
+      A regex over `name@range`: a package with a matching dependency is
+      front-end, and in scope.
+  hookFiles:
+    type: string
+    default: (^|/)([.]husky/pre-commit|[.]?lefthook[.]ya?ml|[.]pre-commit-config[.]yaml|[.]simple-git-hooks[.]json)$
+    description: A regex over file paths that are pre-commit hooks.
+  agentDocs:
+    type: string
+    default: (^|/)(AGENTS[.]md|CLAUDE[.]md|[.]github/copilot-instructions[.]md)$
+    description: A regex over file paths that are agent instruction files.
 fragments: [fragments/*.yaml]

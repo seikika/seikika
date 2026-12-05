@@ -36,12 +36,7 @@ fn ranges(pkg: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
     let mut all = Vec::new();
     let mut wild = Vec::new();
     let mut git = Vec::new();
-    for section in [
-        "dependencies",
-        "devDependencies",
-        "optionalDependencies",
-        "peerDependencies",
-    ] {
+    for section in seikika_connect::npm::DEPENDENCY_SECTIONS {
         let Some(obj) = pkg[section].as_object() else {
             continue;
         };
@@ -58,6 +53,7 @@ fn ranges(pkg: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
         }
     }
     all.sort();
+    debug_assert_eq!(all, seikika_connect::npm::requirements(pkg));
     wild.sort();
     git.sort();
     (all, wild, git)

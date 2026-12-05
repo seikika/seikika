@@ -1,17 +1,19 @@
 {
   "id": 1,
-  "path": "t/gold",
-  "defaultBranch": "main",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "webUrl": "https://gitlab.example.com/t/gold",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": [
-    {
-      "job": "eslint",
-      "file": ".fleet/artifacts/eslint/eslint-report.json",
-      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "base": ""
-    }
-  ]
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "eslint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": [
+          "eslint-report.json",
+          "eslint-config.json"
+        ]
+      }
+    ]
+  }
 }

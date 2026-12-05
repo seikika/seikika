@@ -1,1 +1,12 @@
-{"src/a.jsx":{"no-unused-vars":{"count":2}}}
+{
+  "src/a.jsx": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/b.jsx": {
+    "eqeqeq": {
+      "count": 1
+    }
+  }
+}

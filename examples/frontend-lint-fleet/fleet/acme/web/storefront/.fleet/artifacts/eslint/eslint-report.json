@@ -7,7 +7,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/storefront/src/api.ts",
@@ -17,7 +18,8 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   },
   {
     "filePath": "/builds/acme/web/storefront/src/components/AddToCart.tsx",
@@ -27,6 +29,7 @@
     "fatalErrorCount": 0,
     "warningCount": 0,
     "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
   }
 ]

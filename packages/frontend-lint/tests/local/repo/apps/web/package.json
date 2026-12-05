@@ -1,0 +1,5 @@
+{
+  "name": "@checkout/web",
+  "private": true,
+  "dependencies": { "react": "^19.2.0", "@checkout/ui": "workspace:*" }
+}

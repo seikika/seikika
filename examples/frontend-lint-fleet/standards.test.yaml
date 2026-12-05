@@ -1,52 +1,68 @@
 name: Acme front-end lint adoption across the group
 assert:
   # Inventory: unreadable projects stay in the denominator.
-  - name: An empty repository is unknown, not absent
+  - name: A project the reading token cannot open is unknown, not absent
     expect: >-
-      score('frontend-lint-inventory', 'project:213').rules['inventoried'] ==
-      'unknown'
-  - name: A project the credential cannot read is unknown
+      score('frontend-lint-inventory',
+      'project:acme/data/ml-notebooks').rules['inventoried'] == 'unknown'
+  - name: An empty repository is read, with nothing to lint
     expect: >-
-      score('frontend-lint-inventory', 'project:215').rules['inventoried'] ==
-      'unknown'
+      score('frontend-lint-inventory', 'project:acme/web/gift-cards').level ==
+      'read'
   - name: A Node tool with no browser dependency is out of scope
     expect: >-
       score('frontend-lint', 'unit:acme/tools/release-bot:.').level ==
       'skipped'
 
   # Gold: the golden path (shared CI component, shared config, hook, agent docs).
-  - name: The storefront reaches gold from its CI artifact
+  - name: >-
+      The storefront reaches gold from GitLab's job verdict and the report and
+      configuration its job kept
     expect: score('frontend-lint', 'unit:acme/web/storefront:.').level == 'gold'
-  - name: Each design-system package is covered by the root config and CI
+  - name: >-
+      Each design-system package is covered by the root config, the root's CI
+      report and its own printed configuration
     expect: >-
       score('frontend-lint',
       'unit:acme/platform/design-system:packages/ui').level == 'gold' &&
       score('frontend-lint',
-      'unit:acme/platform/design-system:packages/icons').level == 'gold'
+      'unit:acme/platform/design-system:packages/icons').level == 'gold' &&
+      score('frontend-lint', 'unit:acme/platform/design-system:.').level ==
+      'skipped'
 
   # Engines: Oxlint can carry the org rules, Biome needs a waiver.
-  - name: Oxlint running the org plugin through jsPlugins meets org-rules
+  - name: >-
+      Oxlint running the org plugin through jsPlugins meets org-rules, by its
+      own --print-config
     expect: >-
       score('frontend-lint',
-      'unit:acme/labs/edge-widgets:.').rules['org-rules'] == 'pass'
+      'unit:acme/labs/edge-widgets:.').rules['org-rules'] == 'pass' &&
+      score('frontend-lint', 'unit:acme/labs/edge-widgets:.').level ==
+      'silver'
   - name: Biome cannot load the org plugin, so org-rules is waived by ADR 0007
     expect: >-
       score('frontend-lint',
       'unit:acme/mobile/companion-web:.').rules['org-rules'] == 'waived'
-  - name: Biome's own CI report counts as a measured result
+  - name: Biome's own Code Quality report counts as a measured result
     expect: >-
       score('frontend-lint',
-      'unit:acme/mobile/companion-web:.').rules['measured-clean'] == 'fail'
+      'unit:acme/mobile/companion-web:.').rules['measured-clean'] == 'fail' &&
+      score('frontend-lint',
+      'unit:acme/mobile/companion-web:.').measures['measured-clean'] == 2.0
 
   # Partial and failed adoption.
-  - name: CI that may fail does not count as enforcement
+  - name: A job GitLab allows to fail does not count as enforcement
     expect: >-
-      score('frontend-lint', 'unit:acme/web/checkout:.').rules['blocks-ci'] ==
-      'fail'
-  - name: Bulk suppressions are debt the campaign pays down
+      score('frontend-lint', 'unit:acme/web/checkout:.').evidence['blocks-ci']
+      == ['lint/eslint-report.json (allowed to fail)']
+  - name: >-
+      Bulk suppressions are debt the campaign pays down; a CI job that keeps
+      no printed configuration leaves the org rules unknown
     expect: >-
       score('frontend-lint',
-      'unit:acme/web/checkout:.').rules['suppressions-paid-down'] == 'fail'
+      'unit:acme/web/checkout:.').measures['suppressions-paid-down'] == 3.0 &&
+      score('frontend-lint', 'unit:acme/web/checkout:.').rules['org-rules'] ==
+      'unknown'
   - name: Installed but never configured is no adoption
     expect: >-
       score('frontend-lint',
@@ -54,24 +70,21 @@ assert:
       score('frontend-lint', 'unit:acme/marketing/landing:.').level == 'none'
   - name: >-
       A front end buried in a Python service is found, on an unsupported
-      eslintrc setup
+      eslintrc setup that nothing measures
     expect: >-
       score('frontend-lint',
       'unit:acme/data/analytics:services/reporting/web/dashboard').rules['supported-version']
+      == 'fail' && score('frontend-lint',
+      'unit:acme/data/analytics:services/reporting/web/dashboard').rules['measured']
       == 'fail'
-  - name: The central scan cannot run an eslintrc config, so the result is unknown
-    expect: >-
-      score('frontend-lint',
-      'unit:acme/data/analytics:services/reporting/web/dashboard').rules['measured-clean']
-      == 'unknown'
   - name: >-
-      Jenkins CI counts as declared enforcement; the central scan supplies the
-      result
+      CI on Jenkins is outside GitLab's answer: blocking is unknown and the
+      package is unmeasured
     expect: >-
       score('frontend-lint',
-      'unit:acme/internal/admin-console:.').rules['blocks-ci'] == 'pass' &&
+      'unit:acme/internal/admin-console:.').rules['blocks-ci'] == 'unknown' &&
       score('frontend-lint',
-      'unit:acme/internal/admin-console:.').rules['measured-clean'] == 'pass'
+      'unit:acme/internal/admin-console:.').rules['measured'] == 'fail'
 
   # Monorepo with partial adoption.
   - name: The monorepo's CI lints apps/web only, from an older commit
@@ -79,7 +92,9 @@ assert:
       score('frontend-lint',
       'unit:acme/web/frontend-monorepo:apps/web').rules['measured-current'] ==
       'fail' && score('frontend-lint',
-      'unit:acme/web/frontend-monorepo:packages/shared').rules['blocks-ci'] ==
+      'unit:acme/web/frontend-monorepo:apps/web').rules['blocks-ci'] == 'pass'
+      && score('frontend-lint',
+      'unit:acme/web/frontend-monorepo:packages/shared').rules['measured'] ==
       'fail'
   - name: Packages with no linter at all are none
     expect: >-
@@ -88,7 +103,7 @@ assert:
       'none'
 
   # The campaigns count front-end packages only.
-  - name: Six of fifteen front-end packages are at silver or better
+  - name: Five of fifteen front-end packages are at silver or better
     expect: >-
       campaign('frontend-lint-adoption').inScope == 15 &&
-      campaign('frontend-lint-adoption').meeting == 6
+      campaign('frontend-lint-adoption').meeting == 5

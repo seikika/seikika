@@ -12,10 +12,12 @@ Use this skill in a repository that includes the `frontend-lint` package in `.se
 the checkout locally with the same standard the platform team's fleet report uses. The entity
 ids are the same, so the levels match once your change reaches the default branch.
 
-1. **Score the checkout.** Run the command below from the repository root. `lint-inventory scan .
-   --run` runs the installed linter, so install dependencies first. For each `unit:` (a
-   package.json directory) in scope, note the level and the failing rules. Treat an `unknown`
-   rule as missing data: no result was read. It is not a pass.
+1. **Score the checkout.** Run the command below from the repository root. The portal's runner
+   connector runs the installed ESLint (its JSON report and `--print-config`), so install
+   dependencies first. For each `unit:` (a package.json directory) in scope, note the level and
+   the failing rules. Treat an `unknown` rule as missing data: no result was read. It is not a
+   pass. `blocks-ci` is always unknown in a checkout, because only GitLab knows whether its job
+   may fail; the fleet report scores it.
 
    ```sh
    seikika report .seikika -o json | jq '.scores["frontend-lint"]'
@@ -30,14 +32,14 @@ ids are the same, so the levels match once your change reaches the default branc
    | `supported-version` | `npx @eslint/migrate-config .eslintrc.json`, then upgrade ESLint. |
    | `measured-clean` | `eslint --fix .`, then fix what remains by hand. Bulk-suppress only with the owner's agreement: `eslint --suppress-rule <rule>`. |
    | `blocks-ci` | Include the shared lint job; remove `allow_failure` once the errors are gone. |
-   | `measured` | Use the shared lint job, which publishes `eslint-report.json`. |
+   | `measured` | Use the shared lint job, which keeps `eslint-report.json` as an artifact. |
    | `guarded-before-commit` | husky and lint-staged (`eslint --fix` on staged files), or lefthook. |
    | `agents-know-the-command` | Name the lint command in `AGENTS.md`. |
-   | `org-rules` | Spread the org config. Do not turn its rules off. If the linter cannot load them (Biome), ask the platform team for a waiver. |
+   | `org-rules` | Spread the org config. Do not turn its rules off. The shared job keeps `--print-config` so CI can read them. If the linter cannot load them (Biome), ask the platform team for a waiver. |
    | `suppressions-paid-down` | Fix suppressed violations, then `eslint --prune-suppressions`. |
 
 3. **Do not game a rule.** Never add `eslint-disable` comments, turn an org rule off, or loosen
-   a level's rule to pass. Inline suppressions are counted (`inlineSuppressed`). A `measured-clean`
+   a level's rule to pass. A `measured-clean`
    that passes because a rule was disabled is a regression the reviewers will see.
 
 4. **Re-score after each change** with the command from step 1. Confirm the rule you targeted

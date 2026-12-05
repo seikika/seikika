@@ -1,10 +1,16 @@
 {
   "id": 204,
-  "path": "acme/platform/eslint-config",
-  "defaultBranch": "main",
-  "revision": "7bbded380a4c76d56b6b28d4406785f30671c5cb",
-  "webUrl": "https://gitlab.acme.example/acme/platform/eslint-config",
-  "status": "mirrored",
-  "error": null,
-  "artifacts": []
+  "status": "read",
+  "pipeline": {
+    "current": true,
+    "status": "success",
+    "jobs": [
+      {
+        "name": "lint",
+        "status": "success",
+        "allowFailure": false,
+        "artifacts": []
+      }
+    ]
+  }
 }

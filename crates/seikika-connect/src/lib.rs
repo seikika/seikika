@@ -18,6 +18,8 @@ pub mod finding;
 #[cfg(feature = "github-app")]
 pub mod github_app;
 pub mod hub;
+pub mod lint;
+pub mod npm;
 pub mod page_review;
 pub mod sarif;
 pub mod sdk;
