@@ -7,6 +7,7 @@
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 use regex::Regex;
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -57,6 +58,7 @@ pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
         "secretHits": secrets,
         "linkDepth": link_depth(root, rel),
         "supportFiles": support_files(&files, rel),
+        "hash": content_hash(&files),
     })
 }
 
@@ -377,6 +379,22 @@ const BINARY: [&str; 12] = [
     "png", "jpg", "jpeg", "gif", "webp", "ico", "pdf", "woff", "woff2", "ttf", "zip", "gz",
 ];
 
+/// A digest of the skill's text files, path and content, so a review goes stale when any file an
+/// agent loads with the skill changes. Twelve hex digits, as the data connector's hashes.
+fn content_hash(files: &[(String, String)]) -> String {
+    let mut h = Sha256::new();
+    for (rel, text) in files {
+        h.update(rel.as_bytes());
+        h.update([0]);
+        h.update(Sha256::digest(text.as_bytes()));
+    }
+    h.finalize()
+        .iter()
+        .take(6)
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 fn files_under(root: &Path, dir: &str) -> (Vec<(String, String)>, i64) {
     let (mut out, mut unreadable) = (Vec::new(), 0);
     for path in walk_files(&root.join(dir)) {
@@ -625,6 +643,17 @@ mod tests {
         assert_eq!(rec["supportFiles"], 2);
         assert_eq!(rec["hiddenChars"], 0);
         assert!(rec["estimatedTokens"].as_i64().unwrap() < 5000);
+
+        // The hash covers every text file the skill loads: editing an eval changes it.
+        let hash = rec["hash"].as_str().unwrap().to_owned();
+        assert_eq!(hash.len(), 12);
+        std::fs::write(
+            tmp.0.join("plugins/demo/skills/focused/evals/evals.json"),
+            r#"{"evals":[{"prompt":"a"}]}"#,
+        )
+        .unwrap();
+        let again = analyse(&tmp.0, "plugins/demo/skills/focused/SKILL.md");
+        assert_ne!(again["hash"], json!(hash));
     }
 
     #[test]

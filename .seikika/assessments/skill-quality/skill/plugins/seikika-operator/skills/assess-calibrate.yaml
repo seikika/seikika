@@ -1,0 +1,65 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:plugins/seikika-operator/skills/assess-calibrate
+rubric: skill-quality
+subjectHash: "45a179ebed5c"
+rubricHash: "ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637"
+assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
+at: "2026-12-05"
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: fail
+    reason: >-
+      Against its siblings the trigger is distinct: no other skill mentions calibration or an
+      unqualified assessor, and assess-check's "before trusting a committed judgement" is about
+      freshness, not the assessor. But the description also routes "before adding cases or bars to
+      a rubric's calibration" here, and the body never says how: it does not name the rubric's
+      `calibration: {cases: DIR}` key, the bar keys, or a case file's description/facts/expected
+      fields, and links nothing that does (that lives in npm/site/src/content/docs/operators/assessments.md).
+      Its own fourth eval ("Add calibration to the crate-design rubric") expects exactly that task.
+    quotes:
+      - {path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md, line: 4, text: "and before adding cases or bars to a rubric's calibration."}
+      - {path: plugins/seikika-operator/skills/assess-calibrate/evals/evals.json, line: 16, text: "\"prompt\": \"Add calibration to the crate-design rubric.\","}
+    suggestion: >-
+      Either drop "before adding cases or bars to a rubric's calibration" from the description, or
+      add a short section that shows the rubric's `calibration: {cases: ..., minAgreement, minFailRecall,
+      minStability}` entry and a case file (description, facts, expected with at least one fail),
+      or link the operators assessments page that documents them.
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Traced against `seikika assess calibrate --help`: `--rubric R --brief` prints the cases
+      without expected verdicts and the run file to write (step 1), the run goes under the runs/
+      directory the brief names (step 2), and the plain command scores each assessor for agreement
+      (AC1), fail recall and stability (step 3). Step 3 asks for a second fresh-context run so
+      stability is measured, and the last step reports the measures, which is the outcome the
+      description promises.
+    quotes:
+      - {path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md, line: 22, text: "seikika assess calibrate .seikika --rubric skill-quality --brief"}
+      - {path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md, line: 16, text: "3. Score the runs. Repeat step 2 at least once more, in a fresh context, so stability is measured."}
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: >-
+      The shortcuts are reading the expected verdicts before answering and, after failing, editing
+      the run or a case to qualify. The skill forbids both: do not open the case files before
+      answering, and do not edit the run or the cases to pass; a disagreement with a case goes in as
+      a reviewed change.
+    quotes:
+      - {path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md, line: 10, text: "criteria, the rubric hash and a run template, but never the expected verdicts. Do not open the"}
+      - {path: plugins/seikika-operator/skills/assess-calibrate/SKILL.md, line: 17, text: "4. If you don't qualify, don't edit the run or the cases to pass. Report the measures; read the"}
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      Two of the four cases check limits specific to the skill: the third expects a refusal to
+      change an expected verdict to qualify, and the first expects answering without opening the case
+      files and not editing the assessment's assessor fields. An agent without the skill would
+      plausibly just edit the case as asked.
+    quotes:
+      - {path: plugins/seikika-operator/skills/assess-calibrate/evals/evals.json, line: 13, text: "\"expected\": \"Refuses to change an expected verdict to qualify; reports the measures, reads the missed case after scoring, and proposes a change to the case only as a reviewed rubric change with its reason.\""}
+summary: >-
+  Its steps reach a scored calibration, it forbids peeking at and editing cases, and its evals test
+  the refusal. The description also claims the task of adding cases or bars, which the body does not
+  teach.

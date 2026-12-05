@@ -109,6 +109,14 @@ skill, `pass` without it, tokens, tool calls) that never gates alone (D71). The 
 the hook for that job. Tier 2 deduplication, across a catalog large enough to have overlaps, is the
 same kind of follow-on. Four skills do not need it.
 
+**Judged on top: `skill-quality` and `review-skill`** (D01M92J9CE7BXAQVSM820PZ8EY6,
+[assessment-trust.md](./assessment-trust.md) §6.3). Each gold rule above checks that a skill has
+something: a trigger word, a boundary word, eval cases. The rubric asks whether it is the right
+thing. Does the trigger set the skill apart from its siblings? Do the steps run as written? Does
+the boundary rule out the shortcut the skill's own check leaves open? Would the evals fail an agent
+that ignored the skill? Reviews quote what they rest on and come from an assessor qualified on the
+rubric's calibration cases. `review-skill` is advisory.
+
 ## 5. This repository
 
 Measured with `seikika report .seikika --skip runner,github-actions` after the connector change.

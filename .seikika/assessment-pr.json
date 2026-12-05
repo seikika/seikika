@@ -9,6 +9,7 @@
     "reserved-kinds": ["cargo", "test", "-q", "-p", "seikika-model", "reserved"],
     "findings-closed": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "findings", ".seikika", "--skip", "runner,github-actions", "--changed-since", "origin/main"],
     "rubric-impact": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "impact", ".seikika", "--changed-since", "origin/main"],
+    "calibration": ["cargo", "run", "-q", "-p", "seikika-cli", "--", "assess", "calibrate", ".seikika"],
     "sdk-docs": ["python3", "scripts/assessment-probes.py", "sdk"]
   },
   "routes": [
@@ -115,6 +116,18 @@
       "checks": ["findings-closed"],
       "criteria": {
         "closed-by-a-fresh-pass": "Did every finding the findings-closed check lists as passed close because a new assessment re-read the subject and found the problem fixed, not because the verdict was softened (D01M92BWVJ8GY2QDM4CWQ0H5RMR)?"
+      }
+    },
+    {
+      "id": "calibration",
+      "subject": "Calibration cases and the runs that qualify assessors (D01M92BWVM0DGQ2WAM3F7CZGK53)",
+      "paths": [".seikika/calibration/*"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": ["calibration"],
+      "criteria": {
+        "labels-not-tuned": "Does every changed expected verdict follow from the case and the criterion as written, rather than from an assessor's answers it would make qualify?",
+        "runs-answered-blind": "Was every added run written from the calibration brief alone, by an assessor that had not read the case files?"
       }
     }
   ]

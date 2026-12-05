@@ -41,6 +41,27 @@ kinds:
       linkDepth: {type: integer}
       supportFiles: {type: integer}
       lastChange: {type: string}
+      hash:
+        type: string
+        description: >-
+          Digest of the skill's text files, so its skill-quality review goes stale
+          when any of them changes.
+      reviewState:
+        type: string
+        description: Whether the current skill was reviewed against skill-quality.
+        computed: >-
+          inbound.assessesSkill.size() == 0 ? 'missing' :
+          (inbound.assessesSkill[0].subjectHash == entity.hash &&
+          inbound.assessesSkill[0].rubricValid &&
+          inbound.assessesSkill[0].rubricCurrent ? 'fresh' : 'stale')
+      reviewGaps:
+        type: list
+        items: string
+        description: Failed, uncertain or uncited criteria of its skill-quality review.
+        computed: >-
+          inbound.assessesSkill.size() == 0 ? [] :
+          inbound.assessesSkill[0].failing + inbound.assessesSkill[0].unsure +
+          inbound.assessesSkill[0].uncited
     sources: {default: [connector:workspace]}
     map:
     - from: workspace/skill
@@ -55,7 +76,23 @@ kinds:
          'windowsPaths': record.windowsPaths, 'boundaryCues': record.boundaryCues,
          'evalCases': record.evalCases, 'hiddenChars': record.hiddenChars,
          'secretHits': record.secretHits, 'linkDepth': record.linkDepth,
-         'supportFiles': record.supportFiles, 'lastChange': record.lastChange}
+         'supportFiles': record.supportFiles, 'lastChange': record.lastChange,
+         'hash': has(record.hash) ? record.hash : ''}
+
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations: {assessesSkill: {to: Skill, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesSkill: >-
+          record.rubric == 'skill-quality' && record.entity.startsWith('skill:') ?
+          [record.entity] : []
 
 scorecards:
   # Bronze is "a harness can load it and route to it". Silver is "an agent can follow it".
@@ -289,3 +326,137 @@ scorecards:
       - title: Anthropic skill best practices
         url: https://docs.anthropic.com/en/docs/agents-and-tools/agent-skills/best-practices
     facets: {summary: public, details: public}
+
+  - name: review-skill
+    title: Skill review
+    kind: Skill
+    description: >-
+      An agent's cited review of each skill against skill-quality, by an
+      assessor its calibration cases qualified.
+    rationale: >-
+      maintainer-skill checks what a skill's files say; it cannot tell whether
+      the description routes to the right tasks, the steps reach their outcome
+      or the evals would catch an agent that ignored the skill. A review reads
+      the skill as an agent would, and the calibration cases show which
+      reviewers can be trusted to (D01M92BWVM0DGQ2WAM3F7CZGK53).
+    links:
+    - title: Assessment trust, rubrics for skills
+      url: https://github.com/seikika/seikika/blob/main/docs/design/assessment-trust.md#63-a-rubric-for-skills-none-for-rules
+    owner: group:maintainers
+    track: operator
+    levels: [bronze, silver]
+    # Advisory: most skills are unreviewed, and a review goes stale whenever a skill file changes.
+    ratchet: {advisory: true}
+    rules:
+    - name: current-review
+      level: bronze
+      check: entity.reviewState == 'fresh'
+      evidence: "['skill-quality review: ' + entity.reviewState]"
+      fix: >-
+        Brief the skill (`seikika assess brief skill:DIR --portal .seikika
+        --rubric skill-quality`), read it as an agent would, and write the
+        review with a quote for each verdict.
+      rationale: >-
+        A review of an earlier version judged files an agent no longer loads.
+    - name: no-gaps
+      level: silver
+      check: entity.reviewGaps.size() == 0
+      evidence: entity.reviewGaps
+      fix: >-
+        Fix the skill where the review fails or is unsure, then re-assess it;
+        never edit a verdict to pass.
+      rationale: >-
+        Each gap is a task an agent will misroute, a step it cannot complete, a
+        shortcut it may take or an eval that cannot tell.
+    facets: {summary: public, details: public}
+
+rubrics:
+  - name: skill-quality
+    kind: Skill
+    description: >-
+      Read SKILL.md, its evals and the files it links, the sibling skills'
+      descriptions, and the help or source of each command it runs.
+    requireQuotes: true
+    calibration: {cases: calibration/skill-quality}
+    criteria:
+    - name: routes-precisely
+      revision: 1
+      question: >-
+        Would a router pick this skill for the tasks it serves and pass it over
+        for its siblings' tasks?
+      guidance: >-
+        Compare the description with the sibling skills' descriptions. Fail when
+        a common task would route to this skill and a sibling alike, or when the
+        description promises a task the body does not serve. Quote the
+        overlapping or unserved phrase.
+      examples:
+      - verdict: pass
+        case: >-
+          The description names one command and three situations; no sibling
+          mentions any of them.
+        reason: A router can tell its tasks from its siblings'.
+      - verdict: fail
+        case: >-
+          Two skills both say "use when checking a portal before pushing", one for
+          validate and one for test.
+        reason: The same task routes to both, so a router picks one at random.
+    - name: steps-reach-outcome
+      revision: 1
+      question: >-
+        Would an agent that follows the steps as written reach the outcome the
+        description promises?
+      guidance: >-
+        Trace each step and command against the command's help or source. Fail
+        when a step is missing, out of order, or uses a command or flag that
+        does not exist or does something else. Quote the step.
+      examples:
+      - verdict: pass
+        case: >-
+          Each command in the steps exists with the flags shown, and the last step
+          checks the outcome the description names.
+        reason: An agent following it reaches the outcome.
+      - verdict: fail
+        case: >-
+          The skill tells the agent to pass --since to a command whose flag is
+          --changed-since.
+        reason: The step fails as written.
+    - name: forbids-the-shortcut
+      revision: 1
+      question: >-
+        Does the skill rule out the shortcut an agent is most likely to take to
+        satisfy its check without doing the work?
+      guidance: >-
+        Name the shortcut first: editing expected output, flipping a verdict,
+        rewriting a baseline, skipping a test. Fail when the skill's own check
+        can be met that way and the skill does not forbid it. Pass when the
+        skill forbids it or no such shortcut exists. Quote the line that forbids
+        it, or the check it leaves open.
+      examples:
+      - verdict: pass
+        case: >-
+          A findings skill says never to flip a verdict to close a finding and to
+          re-assess instead.
+        reason: The tempting shortcut is ruled out.
+      - verdict: fail
+        case: >-
+          A ratchet skill says to rerun with --update until the gate is green and
+          never says when not to.
+        reason: Rewriting the baseline meets the check without fixing anything.
+    - name: evals-discriminate
+      revision: 1
+      question: >-
+        Would the skill's eval cases fail an agent that ignored the skill?
+      guidance: >-
+        Read each case's expected outcome. Fail when every one describes what a
+        capable agent would do without the skill, or is too vague to grade. Pass
+        when at least one checks a step, refusal or limit specific to the skill.
+        Quote that case's expectation, or the vaguest one.
+      examples:
+      - verdict: pass
+        case: >-
+          One case expects the agent to refuse to edit an expected verdict and to
+          report the measures instead.
+        reason: An agent without the skill would likely edit the file.
+      - verdict: fail
+        case: Every case expects the agent to "run the command and report".
+        reason: Any agent passes, so the evals cannot show the skill helps.

@@ -1120,6 +1120,23 @@ assert:
       'bronze' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['qualified-assessor']
       == 'pass'
+  - name: >-
+      a skill's current review passes bronze, a gap stops it there, and an
+      unreviewed skill is missing
+    expect: >-
+      score('review-skill', 'skill:plugins/demo/focused').level == 'silver' &&
+      score('review-skill',
+      'skill:plugins/demo/focused').rules['current-review'] == 'pass' &&
+      score('review-skill', 'skill:plugins/demo/focused').rules['no-gaps'] ==
+      'pass' && score('review-skill',
+      'skill:plugins/demo/partial').rules['no-gaps'] == 'fail' &&
+      score('review-skill',
+      'skill:plugins/demo/unsafe').rules['current-review'] == 'fail' &&
+      score('review-skill', 'skill:plugins/demo/partial').level == 'bronze' &&
+      score('review-skill', 'skill:plugins/demo/partial').evidence['no-gaps']
+      == ['evals-discriminate'] && score('review-skill',
+      'skill:plugins/demo/unsafe').evidence['current-review'] ==
+      ['skill-quality review: missing']
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',

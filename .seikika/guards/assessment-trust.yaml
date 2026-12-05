@@ -157,3 +157,36 @@ records:
     basis: measured
     check: .seikika/tests/standards.test.yaml
     scope: [packages/meta-scoring/fragments/assessments.yaml]
+  - id: skill-reviews-stale-with-any-file
+    name: content_hash
+    decision: D01M92J9CE7BXAQVSM820PZ8EY6
+    decisionDoc: docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md
+    statement: >-
+      A skill's hash covers every text file in its directory, so editing its
+      evals or a linked reference stales its skill-quality review.
+    basis: measured
+    check: crates/seikika-connector-workspace/src/skills.rs
+    scope: [crates/seikika-connector-workspace/src/skills.rs]
+  - id: skill-reviews-scored
+    name: review-skill
+    decision: D01M92J9CE7BXAQVSM820PZ8EY6
+    decisionDoc: docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md
+    statement: >-
+      review-skill passes a skill with a current gap-free review at silver,
+      stops one with a gap at bronze, and reports an unreviewed one as
+      missing.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards/skills.yaml]
+  - id: calibration-labels-not-tuned
+    name: labels-not-tuned
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      Expected verdicts follow from the case and criterion, not from the
+      answers that would make an assessor qualify, and runs are answered from
+      the brief alone.
+    basis: judged
+    route: calibration
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/calibration]

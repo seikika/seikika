@@ -586,7 +586,11 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
     let unsuggested = names(&|v| {
         v["verdict"] != "pass" && v["suggestion"].as_str().is_none_or(|s| s.trim().is_empty())
     });
-    let uncited = names(&|v| !cites(v["reason"].as_str().unwrap_or_default(), root));
+    // A verdict that quotes its evidence cites it, path and text; `quotes-hold` checks the quote.
+    let uncited = names(&|v| {
+        v["quotes"].as_array().is_none_or(Vec::is_empty)
+            && !cites(v["reason"].as_str().unwrap_or_default(), root)
+    });
     let verdict = if !failing.is_empty() {
         "fail"
     } else if !unsure.is_empty() {
@@ -1122,5 +1126,19 @@ mod tests {
                 if conflict { "" } else { "pass" }
             );
         }
+    }
+    #[test]
+    fn a_quoted_verdict_is_cited_even_when_its_reason_names_no_file() {
+        let doc = json!({
+            "entity": "thing:a", "rubric": "r", "subjectHash": "h", "at": "2026-12-05",
+            "assessor": {"kind": "agent", "name": "a"},
+            "verdicts": [
+                {"criterion": "quoted", "verdict": "pass", "reason": "It says so.",
+                 "quotes": [{"path": "README.md", "line": 1, "text": "It says so"}]},
+                {"criterion": "bare", "verdict": "pass", "reason": "It says so."},
+                {"criterion": "named", "verdict": "pass", "reason": "README.md says so."}
+            ]
+        });
+        assert_eq!(record_in(&doc, None, None)["uncited"], json!(["bare"]));
     }
 }

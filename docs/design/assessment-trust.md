@@ -2,7 +2,8 @@
 
 *Status: decided for guards (D01M92BWVB63N28XT73VD7BR2V0), quotes
 (D01M92BWVDKYNJ0Z8V319RV4E96), revisions (D01M92BWVFY8EDK7BBMXPY80K1G), findings
-(D01M92BWVJ8GY2QDM4CWQ0H5RMR) and calibration (D01M92BWVM0DGQ2WAM3F7CZGK53); the rest is being built on a long-running branch, and §8 records what is built. This document is about the box: how Seikika
+(D01M92BWVJ8GY2QDM4CWQ0H5RMR), calibration (D01M92BWVM0DGQ2WAM3F7CZGK53) and the skill rubric
+(D01M92J9CE7BXAQVSM820PZ8EY6), and built; §8 records where. This document is about the box: how Seikika
 remembers agents' judgements, decides when they still hold, and reports what they found. The
 judging itself stays with the developer's own agent (D79). It is a maintainer SDLC design first,
 proven on Seikika for Seikika, and its record shapes are the ones operators get. It adopts parts of
@@ -26,7 +27,7 @@ judges can be trusted. This design closes the five problems in that order of ris
 | Editing a rubric orphans its verdicts | Criteria carry revisions; rewording keeps verdicts and a renamed criterion names what it replaces | 4 |
 | Findings have no owner and never close | Findings are records with an id and an owner, closed only by a fresh pass or a waiver that expires | 5 |
 | Nothing says how far to trust an assessor | Assessors are identified; rubrics carry calibration cases an assessor must agree with | 6 |
-| Skills and rules had no rubric | `skill-quality` and `rule-quality`, built with the above from their first commit | 6.3 |
+| Skills and rules had no rubric | `skill-quality`, built with the above from its first commit; rules stay parts of `scorecard-quality` | 6.3 |
 
 ## 2. Decisions are kept by guards
 
@@ -247,6 +248,34 @@ in the checkout the assessor reads. Qualification shows an honest assessor can d
 not stop a dishonest one. A portal that needs a real holdout keeps its cases outside the checkout
 and passes their directory as `cases`.
 
+### 6.3 A rubric for skills, none for rules
+
+`skill-quality` (D01M92J9CE7BXAQVSM820PZ8EY6) is the first rubric built with every part above from
+its first commit: a revision and a passing and failing example on each criterion,
+`requireQuotes: true`, and calibration cases written before any assessor answered them.
+
+| Criterion | What `maintainer-skill` checks instead | Why it needs judgement |
+|---|---|---|
+| `routes-precisely` | A trigger word in the description | Whether the trigger is distinct from the siblings' |
+| `steps-reach-outcome` | Numbered steps and a code block | Whether the commands and flags exist and the last step checks the outcome |
+| `forbids-the-shortcut` | A boundary word such as "never" | Whether the boundary names the shortcut the skill's own check leaves open |
+| `evals-discriminate` | At least one eval case | Whether any case would fail an agent that ignored the skill |
+
+The workspace connector's skill record gains `hash`, a digest of every text file in the skill's
+directory, so a review goes stale when the evals or a linked reference change, not only SKILL.md.
+`review-skill` scores the review (`current-review` at bronze, `no-gaps` at silver) and is advisory.
+
+The nine cases in `.seikika/calibration/skill-quality/` cover a pass and a fail of each criterion.
+Their descriptions say what a case shows, never its verdict. The PR route `calibration` runs
+`assess calibrate` on any change to them and asks whether a changed expected verdict follows from
+the case rather than from an assessor's answers, and whether a new run was answered from the brief
+alone.
+
+**Rules get no rubric.** They are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX):
+`scorecard-quality` names each failing rule in `parts`, and each part is its own finding (§5). A
+rubric on Rule would ask the same questions once per rule and fail `meta-portal`'s
+`judges-each-chain-once`.
+
 ## 7. What the clean-room design changed
 
 | Its proposal | Here | Why |
@@ -282,6 +311,7 @@ and passes their directory as `cases`.
 | Revisions (§4) | `revisioned`, `due_criteria`, `canonical` in `crates/seikika-connect/src/assessment.rs`; `assess impact` (`crates/seikika-cli/src/assess/impact.rs`); `rubric.revision`, `rubric.replaces`; route `rubric-wording` | their tests; `crates/seikika-cli/tests/assess.rs` |
 | Findings (§5) | `crates/seikika-connect/src/finding.rs`; `finding` records of `seikika-assessments`; `assess findings` (`crates/seikika-cli/src/assess/findings.rs`); `since` carried by `assess brief`; `Finding` and `meta-finding` in `packages/meta-scoring/fragments/findings.yaml`; route `assessment-findings` | their tests; `crates/seikika-cli/tests/assess.rs`; `packages/meta-scoring/tests`; `.seikika/tests/standards.test.yaml` |
 | Calibration (§6) | `crates/seikika-connect/src/calibration.rs`; `assessorId`, `assessorQualified` on Assessment; `assess calibrate` (`crates/seikika-cli/src/assess/calibrate.rs`); `qualified-assessor` in `packages/meta-scoring/fragments/assessments.yaml` | its tests; `crates/seikika-cli/tests/assess.rs`; `.seikika/tests/standards.test.yaml` |
+| Skill rubric (§6.3) | `skill-quality` and `review-skill` in `.seikika/standards/skills.yaml`; skill `hash` in `crates/seikika-connector-workspace/src/skills.rs`; cases in `.seikika/calibration/skill-quality/`; route `calibration` | `.seikika/tests/standards.test.yaml`; `assess calibrate .seikika`; its unit tests |
 
 ## Sources
 

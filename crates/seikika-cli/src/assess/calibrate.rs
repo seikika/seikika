@@ -56,7 +56,7 @@ fn brief(r: &Rubric, c: &Calibration, set: &Set) -> Value {
         .map(|case| {
             let _ = writeln!(answers, "  {}:", case.name);
             for name in calibration::asked(r, case) {
-                let _ = writeln!(answers, "    {name}: pass   # pass | fail | unsure");
+                let _ = writeln!(answers, "    {name}:   # pass, fail or unsure");
             }
             json!({"name": case.name, "description": case.description, "facts": case.facts,
                    "criteria": calibration::asked(r, case)})
@@ -103,10 +103,10 @@ fn brief_markdown(b: &Value) -> String {
         s,
         "\n## Write it down\n\nSave one file per run under `{}`, named for you and the run, and \
          keep `rubricHash`. Two runs or more also measure how stable you are.\n\n```yaml\n{}```\n\n\
-         Then run `seikika assess calibrate --rubric {}`.\n",
+         Then run `{}`.\n",
         b["runs"].as_str().unwrap_or_default(),
         b["template"].as_str().unwrap_or_default(),
-        b["rubric"].as_str().unwrap_or_default()
+        b["score"].as_str().unwrap_or_default()
     );
     s
 }
@@ -195,7 +195,12 @@ pub fn calibrate(o: &Calibrate) -> ExitCode {
     if o.brief {
         let (r, c) = rubrics[0];
         let set = calibration::read(&dir, r, c, &parse);
-        let b = brief(r, c, &set);
+        let mut b = brief(r, c, &set);
+        b["score"] = json!(format!(
+            "seikika assess calibrate {} --rubric {}",
+            o.portal.display(),
+            r.name
+        ));
         print(&b, brief_markdown(&b));
         return ExitCode::from(u8::from(!set.problems.is_empty()));
     }

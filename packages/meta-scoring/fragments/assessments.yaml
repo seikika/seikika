@@ -92,7 +92,8 @@ scorecards:
         what each listed fail or unsure reason rests on, in a form a reader can
         open: a repository path (`crates/x/src/lib.rs:40`), a file name only one
         file has, a decision or question id that exists (D71, Q10), or a full
-        URL. A section sign or a bare number alone isn't checkable.
+        URL, or quote it under the verdict (`quotes`). A section sign or a bare
+        number alone isn't checkable.
       rationale: >-
         A finding that cites nothing a reader can open can be neither verified
         nor disputed; on the first run, 6 of 9 assessments fell below silver
@@ -104,7 +105,7 @@ scorecards:
       fix: >-
         Cite a source in every listed reason, passes included, in the same forms
         as cites-for-findings (a path, a unique file name, an existing decision
-        or question id, a URL), so a reviewer can check the verdict.
+        or question id, a URL, or a quote), so a reviewer can check the verdict.
       rationale: >-
         A pass is a claim too; without a citation a reviewer can't tell a
         checked pass from a guess, and a wrong pass hides a problem the
