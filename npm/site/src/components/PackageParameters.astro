@@ -15,7 +15,7 @@ const base = '/packages/' + slug + '/';
 {params.length ? <div class="table-wrap" tabindex="0" role="region" aria-label="Package parameters">
   <table><thead><tr><th>Key</th><th>Type</th><th>Default</th><th>How it is used</th></tr></thead><tbody>
     {params.map(([key, param]) => <tr><th scope="row"><code>{key}</code></th><td>{param.type}</td>
-      <td>{!Object.hasOwn(param,'default') ? <strong>Required</strong> : <code>{JSON.stringify(param.default)}</code>}</td><td>{param.description}{param.tighten && <small>Overrides may only {param.tighten === "lower" ? "lower" : "raise"} the default threshold.</small>}</td></tr>)}
+      <td>{!Object.hasOwn(param,'default') ? <strong>Required</strong> : <code>{JSON.stringify(param.default)}</code>}</td><td>{param.description}{param.tighten && <small>Overrides may only {param.tighten === "lower" ? "lower" : "raise"} the default threshold.</small>}{param.deprecated && <small><strong>Deprecated:</strong> {param.deprecated}</small>}</td></tr>)}
   </tbody></table>
 </div> : <p>This package declares no include parameters. Configure its input connector in the adopting portal.</p>}
 <p>Use the <a href={packageSource(slug).replace('/tree/', '/blob/') + '/tests/seikika.yaml'}>fixture manifest</a> to see how a consumer includes this package. <a href={base}>Return to the package guide</a>.</p>

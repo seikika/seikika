@@ -1,5 +1,5 @@
 # fixtures/task-runner.ndjson is list-tasks.py's output for repository/ (mise 2026.11.14, just
-# 1.59.0, Task 3.55.0). Regenerate it with the command in seikika.yaml after editing repository/.
+# 1.59.0, Task 3.55.0). Regenerate it with the command in ../README.md after editing repository/.
 name: task-runner
 assert:
   - name: >-

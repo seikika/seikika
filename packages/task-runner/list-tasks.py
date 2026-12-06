@@ -7,7 +7,7 @@ reads a config file only where that listing leaves something out (docs/design/
 task-runner-standards.md §2). It also reads the repository's GitHub Actions workflows and agent
 instruction files for the commands that call tasks, or bypass them.
 
-Usage: list-tasks.py [ROOT] [--stage LAYER:STAGE ...]
+Usage: list-tasks.py [ROOT] [--stage LAYER:STAGE ...] [--stages JSON-LIST]
 """
 
 import argparse
@@ -720,8 +720,16 @@ def main(argv=None):
     parser.add_argument("root", nargs="?", default=".", type=Path, help="the checkout to read")
     parser.add_argument("--stage", action="append", default=[], metavar="LAYER:STAGE",
                         help="an SDLC stage that must have a task tagged seikika:LAYER:STAGE")
+    parser.add_argument("--stages", default="[]", metavar="JSON-LIST",
+                        help='the same stages as one JSON list, as the package passes them: ["operator:validate"]')
     args = parser.parse_args(argv)
-    for record in collect(args.root, args.stage):
+    try:
+        stages = json.loads(args.stages)
+    except json.JSONDecodeError as error:
+        parser.error(f"--stages is not JSON: {error}")
+    if not isinstance(stages, list) or not all(isinstance(s, str) for s in stages):
+        parser.error("--stages must be a JSON list of LAYER:STAGE strings")
+    for record in collect(args.root, args.stage + [s for s in stages if s not in args.stage]):
         print(json.dumps(record, sort_keys=True))
     return 0
 

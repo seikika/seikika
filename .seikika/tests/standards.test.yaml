@@ -1817,6 +1817,99 @@ assert:
       'sdk-docs:fixture-reference-gap').rules['documented-items'] == 'pass' &&
       score('maintainer-sdk-docs',
       'sdk-docs:fixture-reference-gap').rules['reference-complete'] == 'fail'
+  # Package contracts (D01M95S4SCV0HFGRSW0WHZT89F4): fixtures/maintainer-package-contract.ndjson is
+  # the package-contract package's own fixture, inspect-packages.py's output for its tests/repository.
+  - name: typed and described parameters pass; an untyped or undescribed one fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['parameters-described'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').rules['parameters-described'] == 'fail' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').evidence['parameters-described'] == ['mode: no
+      checked type', 'command: no description']
+  - name: >-
+      examples that match pass; an undeclared or missing parameter, or no
+      example, fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['examples-match-contract'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').rules['examples-match-contract'] == 'fail' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').evidence['examples-match-contract'] ==
+      ['packages/leaky/README.md:5 sets undeclared `extra`',
+      'guides/leaky.md:3 omits required `command`'] &&
+      score('maintainer-package-contract',
+      'package:packages/bare').rules['examples-match-contract'] == 'fail'
+  - name: a deprecated parameter is not dead; an unread or undeclared one is
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['no-dead-parameters'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').evidence['no-dead-parameters'] == ['label: no
+      fragment reads it', 'missing: read but not declared']
+  - name: a SemVer version passes and a branch name fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['semver-version'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').rules['semver-version'] == 'fail'
+  - name: >-
+      running shipped code through the package token passes; telling consumers
+      to copy it fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['ships-its-own-code'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').evidence['ships-its-own-code'] ==
+      ['collect.mjs is named in consumer config or a copy step']
+  - name: a package test portal that includes .. passes; none fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['tested-at-contract'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').rules['tested-at-contract'] == 'fail'
+  - name: Python 3 in the README names python3; an unnamed program fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['prerequisites-named'] == 'pass' &&
+      score('maintainer-package-contract',
+      'package:packages/leaky').evidence['prerequisites-named'] == ['deno runs
+      but the README does not name it']
+  - name: a deprecation that names its replacement passes; an empty one fails
+    expect: >-
+      score('maintainer-package-contract',
+      'package:packages/good').rules['deprecations-point-forward'] == 'pass'
+      && score('maintainer-package-contract',
+      'package:packages/leaky').rules['deprecations-point-forward'] == 'fail'
+  - name: the levels follow the rules
+    expect: >-
+      score('maintainer-package-contract', 'package:packages/good').level ==
+      'gold' && score('maintainer-package-contract',
+      'package:packages/unnamed').level == 'silver' &&
+      score('maintainer-package-contract', 'package:packages/copied').level ==
+      'bronze' && score('maintainer-package-contract',
+      'package:packages/bare').level == 'none' &&
+      score('maintainer-package-contract', 'package:packages/leaky').level ==
+      'none'
+  - name: a current review passes; one of another version fails
+    expect: >-
+      score('maintainer-package-contract-review',
+      'package:packages/good').rules['current-review'] == 'pass' &&
+      score('maintainer-package-contract-review',
+      'package:packages/leaky').rules['current-review'] == 'fail' &&
+      score('maintainer-package-contract-review',
+      'package:packages/leaky').evidence['current-review'] ==
+      ['maintainer-package-contract-review: stale']
+  - name: a review with a failed criterion has a gap
+    expect: >-
+      score('maintainer-package-contract-review',
+      'package:packages/good').rules['no-gaps'] == 'pass' &&
+      score('maintainer-package-contract-review',
+      'package:packages/bare').rules['no-gaps'] == 'fail' &&
+      score('maintainer-package-contract-review',
+      'package:packages/bare').evidence['no-gaps'] == ['names-intent']
   # Task runners (D01M94XJB5Q7H95Y1S8HVWW5G2P): fixtures/maintainer-task-runner.ndjson is the
   # task-runner package's own fixture, list-tasks.py's output for its tests/repository.
   - name: >-

@@ -246,19 +246,27 @@ fn substitute(v: &mut Value, vals: &Map<String, Value>) -> Result<(), String> {
 /// The token a fragment or a parameter default writes for the including portal's path.
 pub const PORTAL: &str = "${seikika:portal}";
 
-/// Replace [`PORTAL`] in every string with `portal`.
-fn substitute_portal(v: &mut Value, portal: &str) {
+/// The token a fragment writes for the package's own directory, so a job can run a file the
+/// package ships (`[python3, "${seikika:package}/adapter.py"]`) without the consumer copying
+/// it or naming it. The file is pinned with the rest of the package in `seikika.lock`.
+pub const PACKAGE: &str = "${seikika:package}";
+
+/// Replace `token` in every string with `value`.
+fn substitute_token(v: &mut Value, token: &str, value: &str) {
     match v {
-        Value::String(s) if s.contains(PORTAL) => *s = s.replace(PORTAL, portal),
-        Value::Array(a) => a.iter_mut().for_each(|x| substitute_portal(x, portal)),
-        Value::Object(o) => o.values_mut().for_each(|x| substitute_portal(x, portal)),
+        Value::String(s) if s.contains(token) => *s = s.replace(token, value),
+        Value::Array(a) => a.iter_mut().for_each(|x| substitute_token(x, token, value)),
+        Value::Object(o) => o
+            .values_mut()
+            .for_each(|x| substitute_token(x, token, value)),
         _ => {}
     }
 }
 
 /// The package's fragments, parameters applied: `(label, document)` in fragment path order.
 /// `portal` is the including portal's path as Seikika was given it, which [`PORTAL`] becomes, so
-/// a job a package declares can name the portal from wherever its connector runs.
+/// a job a package declares can name the portal from wherever its connector runs. [`PACKAGE`]
+/// becomes `dir`, the package directory from the same place, normalized like the portal path.
 pub fn fragments(
     dir: &Path,
     with: &Map<String, Value>,
@@ -285,13 +293,16 @@ pub fn fragments(
                 .collect()
         })
         .unwrap_or_else(|| vec!["fragments/*.yaml".into()]);
+    // Normalized like the portal path: `.seikika/../packages/x` is `packages/x`.
+    let package = crate::reserved::normalize(dir).display().to_string();
     let mut out = Vec::new();
     for g in globs {
         for rel in crate::load::expand_in(dir, &g) {
             let t = std::fs::read_to_string(dir.join(&rel)).map_err(|e| format!("{rel}: {e}"))?;
             let mut doc: Value = serde_norway::from_str(&t).map_err(|e| format!("{rel}: {e}"))?;
             substitute(&mut doc, &vals).map_err(|e| format!("{rel}: {e}"))?;
-            substitute_portal(&mut doc, portal);
+            substitute_token(&mut doc, PORTAL, portal);
+            substitute_token(&mut doc, PACKAGE, &package);
             out.push((
                 format!("{}:{rel}", meta["name"].as_str().unwrap_or("package")),
                 doc,
@@ -377,7 +388,7 @@ mod tests {
         let mut doc =
             json!({"command": ["tool", "${param:portal}"], "note": "at ${seikika:portal}/x"});
         substitute(&mut doc, &values(p, &Map::new()).unwrap()).unwrap();
-        substitute_portal(&mut doc, "repo/.seikika");
+        substitute_token(&mut doc, PORTAL, "repo/.seikika");
         assert_eq!(
             doc,
             json!({"command": ["tool", "repo/.seikika"], "note": "at repo/.seikika/x"})
@@ -386,8 +397,33 @@ mod tests {
         let mut doc = json!({"command": ["tool", "${param:portal}"]});
         let set = values(p, json!({"portal": "elsewhere"}).as_object().unwrap()).unwrap();
         substitute(&mut doc, &set).unwrap();
-        substitute_portal(&mut doc, "repo/.seikika");
+        substitute_token(&mut doc, PORTAL, "repo/.seikika");
         assert_eq!(doc["command"][1], "elsewhere");
+    }
+
+    #[test]
+    fn the_package_token_becomes_the_package_directory() {
+        let root =
+            std::env::temp_dir().join(format!("seikika-package-token-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("fragments")).unwrap();
+        std::fs::write(
+            root.join("seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: demo\nparameters:\n  root: {type: string, default: .}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("fragments/job.yaml"),
+            "command: [python3, \"${seikika:package}/adapter.py\", \"${param:root}\", \"${seikika:portal}\"]\n",
+        )
+        .unwrap();
+        let docs = fragments(&root, &Map::new(), "repo/.seikika").unwrap();
+        let adapter = format!("{}/adapter.py", root.display());
+        assert_eq!(
+            docs[0].1,
+            json!({"command": ["python3", adapter, ".", "repo/.seikika"]})
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

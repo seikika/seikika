@@ -1289,6 +1289,42 @@ Scorecard `maintainer-task-runner` over `TaskRunner` entities, owned by group:ma
 | `locked` | gold | measured | `entity.locked` | mise's CI docs recommend a lockfile so every job installs the same tool binaries, verified by checksum. | Run mise lock, commit mise.lock, and install with mise install --locked in CI. |
 | `caches-ignored` | gold | measured | `size(entity.unignoredCaches) == 0` | Task and just keep fingerprints and caches in the checkout, and their docs say not to commit them. | Add each path in the evidence to .gitignore so runner state is not committed. |
 
+## Packages with a stable contract
+
+Each package's parameters are typed, described and used; its examples match them; consumers never name a file it ships; and what it runs and retires is stated.
+
+**Why:** A consumer's `with:` block is the package's interface. When it names the adapter's file or flags, or sets a parameter that does nothing, every change inside the package becomes a change every consumer has to make.
+
+See [What a good Seikika package looks like](https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md), [Decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md).
+
+Scorecard `maintainer-package-contract` over `PackageContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `parameters-described` | bronze | measured | `size(entity.untypedParameters) == 0 && size(entity.undescribedParameters) == 0` | The manifest is the only reference a consumer has; an untyped or undescribed parameter sends them to read the fragments. | Give each parameter in the evidence one of the loader's types (string, integer, number, boolean, array, object) and a description that says what changes when a consumer sets it. |
+| `examples-match-contract` | bronze | measured | `entity.examples > 0 && size(entity.exampleErrors) == 0` | Consumers copy the example first. One that sets a removed parameter or omits a required one fails `seikika validate` on their first try. | Show one `include:` example in the README and make every example set each required parameter and only declared ones, as the manifest says. |
+| `no-dead-parameters` | bronze | measured | `size(entity.unusedParameters) == 0 && size(entity.undeclaredReferences) == 0` | A parameter that changes nothing lets a consumer believe a check is configured when it is not. | Use the parameter in a fragment, or mark it `deprecated:` with what replaces it. Declare each name a fragment reads. |
+| `semver-version` | bronze | measured | `entity.semver` | Consumers decide whether an upgrade can break them from the version; that only works when the number follows a rule. | Set `version:` to MAJOR.MINOR.PATCH, as SemVer 2.0.0 defines it. |
+| `ships-its-own-code` | silver | measured | `size(entity.leakedFiles) == 0` | A consumer who names the adapter's file must change their config when the adapter moves or is rewritten, and a copied file drifts from the pinned package. | Run the file from the fragment through the package directory token (packages.md §3) and replace the parameter that carried its path with parameters for what the consumer wants measured. Deprecate the old parameter instead of removing it. |
+| `tested-at-contract` | silver | measured | `entity.tested` | Only a portal that includes the package the way a consumer does tests the parameters and names consumers depend on. | Add `tests/seikika.yaml` with `include: [{package: ..}]` and fixtures that make every rule pass and fail. |
+| `prerequisites-named` | gold | measured | `size(entity.unnamedPrograms) == 0` | A consumer's CI image has to provide every program the package runs; an unnamed one shows up as a failed or unknown result. | Name each program in the evidence, with the version you test, where the README says what the package needs. |
+| `deprecations-point-forward` | gold | measured | `size(entity.deprecatedWithoutReplacement) == 0` | A deprecation that doesn't say what to use instead leaves a consumer unable to move off it before it is removed. | Write what replaces the parameter in its `deprecated:` text. |
+
+## Package contracts reviewed
+
+Each package has a current review against the maintainer-package-contract-review rubric with no failed, uncertain or uncited criteria.
+
+**Why:** Whether a parameter names an intent or a mechanism, and whether the adapter could be rewritten without consumers noticing, takes reading the package as its consumers do.
+
+See [What a good Seikika package looks like](https://github.com/seikika/seikika/blob/main/docs/design/package-contract-charter.md).
+
+Scorecard `maintainer-package-contract-review` over `PackageContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | A review of an earlier version judged parameters and files consumers no longer see. | Brief the package (`seikika assess brief package:PATH --portal PORTAL --rubric maintainer-package-contract-review`), read it as a consumer would, and write the review with a quote for each verdict. |
+| `no-gaps` | silver | judged | `entity.reviewGaps.size() == 0` | Each gap is a change inside the package that its consumers would have to make too, or a result they cannot read. | Fix the package where the review fails or is unsure, then re-assess it; never edit a verdict to pass. |
+
 ## Python we maintain passes ruff
 
 Every file ruff checks is clean. The measure is its findings, so a new finding is a regression and a fixed one an improvement; a new file must arrive clean.
@@ -1342,8 +1378,12 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `name`: `"maintainer-shell"`
   - `track`: `"maintainer"`
 - `../packages/task-runner`
-  - `command`: `["python3","packages/task-runner/list-tasks.py",".","--stage","maintainer:build","--stage","maintainer:test","--stage","maintainer:verify","--stage","maintainer:design-review","--stage","maintainer:release","--stage","operator:validate","--stage","operator:test","--stage","operator:monitor","--stage","package-author:test"]`
   - `name`: `"maintainer-task-runner"`
+  - `stages`: `["maintainer:build","maintainer:test","maintainer:verify","maintainer:design-review","maintainer:release","operator:validate","operator:test","operator:monitor","package-author:test"]`
+  - `track`: `"maintainer"`
+- `../packages/package-contract`
+  - `guides`: `"npm/site/src/content/docs/packages"`
+  - `name`: `"maintainer-package-contract"`
   - `track`: `"maintainer"`
 - `../packages/sarif`
   - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","--","{files}"]`

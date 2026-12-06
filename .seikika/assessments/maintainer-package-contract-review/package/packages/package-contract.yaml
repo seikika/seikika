@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/package-contract
+rubric: maintainer-package-contract-review
+subjectHash: bf253bfd5ad4
+rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
+assessor: {kind: agent, name: claude-code}
+at: 2026-12-06
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      A consumer says which package directories to score and where their
+      guides live; neither carries the adapter's flags or files. The fragment
+      turns them into the adapter's --packages and --guides arguments.
+    quotes:
+    - path: packages/package-contract/seikika-package.yaml
+      line: 38
+      text: Globs for the package directories to score. A directory counts when it
+    - path: packages/package-contract/seikika-package.yaml
+      line: 44
+      text: >-
+        The directory that holds public guides, if any:
+        `<guides>/<package>.md`
+  - criterion: survives-a-rewrite
+    revision: 1
+    verdict: pass
+    reason: >-
+      The adapter runs from the package directory and no consumer example
+      names it; the README's direct command is the take-it-out path, not
+      configuration. The record fields describe the contract (parameters,
+      examples, leaked files), not how the Python reads them.
+    quotes:
+    - path: packages/package-contract/fragments/package-contract.yaml
+      line: 13
+      text: '- ${seikika:package}/inspect-packages.py'
+    - path: packages/package-contract/README.md
+      line: 22
+      text: 'there is nothing to copy. Include it from the checkout root:'
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      With no `with:` block it scores every package under packages/ from their
+      READMEs. The scorecard has no thresholds to loosen.
+    quotes:
+    - path: packages/package-contract/README.md
+      line: 32
+      text: >-
+        Every parameter is optional: with no `with:` block it scores
+        `packages/*` and reads READMEs only.
+  - criterion: compatibility-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README names the public surface and the deprecation rule, and says
+      which Seikika capability it needs.
+    quotes:
+    - path: packages/package-contract/README.md
+      line: 60
+      text: >-
+        The public surface is the parameters above, the scorecard and rule
+        names, the `PackageContract`
+    - path: packages/package-contract/README.md
+      line: 61
+      text: >-
+        fields and the record shape. A renamed parameter keeps working, marked
+        `deprecated:` with its
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README says examples are only fenced YAML blocks with an include
+      key, that "used" means a fragment reads the parameter, and leaves
+      whether a name is an intent to this review.
+    quotes:
+    - path: packages/package-contract/README.md
+      line: 48
+      text: >-
+        - An example is a fenced `yaml` block with an `include:` key in the
+        README or a guide page. Setup
+    - path: packages/package-contract/README.md
+      line: 48
+      text: >-
+        - A parameter counts as used when a fragment reads it. Whether its name
+        says what the consumer
+summary: >-
+  The package meets its own charter. Reviewed by the agent that wrote it,
+  so a second reader should re-check survives-a-rewrite and limits-stated.

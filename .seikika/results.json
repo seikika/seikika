@@ -1635,6 +1635,23 @@
         ]
       }
     },
+    "maintainer-package-contract": {
+      "package:packages/infrastructure": {
+        "ships-its-own-code": [
+          "e5ed8917"
+        ]
+      },
+      "package:packages/local-code-review": {
+        "ships-its-own-code": [
+          "408416c7"
+        ]
+      },
+      "package:packages/shell": {
+        "ships-its-own-code": [
+          "04edc7b2"
+        ]
+      }
+    },
     "maintainer-repo": {
       "repo:seikika/seikika": {
         "constituents-at-least-gold": [
@@ -7976,6 +7993,9 @@
       "doc:docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md": {
         "level": "skipped"
       },
+      "doc:docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md": {
+        "level": "skipped"
+      },
       "doc:docs/decisions/README.md": {
         "level": "skipped"
       },
@@ -8154,6 +8174,9 @@
         "level": "silver"
       },
       "doc:docs/design/package-author-sdlc.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/package-contract-charter.md": {
         "level": "silver"
       },
       "doc:docs/design/package-field-guides.md": {
@@ -9035,6 +9058,9 @@
       "doc:docs/research-log/2026-12-06-faster-pre-push-checks-and-hermetic-tests.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-06-package-contract-standard-scored-on-this-repositorys-packages.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-06-parallel-test-runs-and-stale-build-outputs.md": {
         "level": "skipped"
       },
@@ -9864,6 +9890,74 @@
         "level": "gold"
       }
     },
+    "maintainer-package-contract": {
+      "package:packages/capability-coverage": {
+        "level": "gold"
+      },
+      "package:packages/file-size": {
+        "level": "gold"
+      },
+      "package:packages/github-actions": {
+        "level": "gold"
+      },
+      "package:packages/infrastructure": {
+        "failing": {
+          "ships-its-own-code": 1
+        },
+        "level": "bronze"
+      },
+      "package:packages/languages": {
+        "level": "gold"
+      },
+      "package:packages/local-code-review": {
+        "failing": {
+          "ships-its-own-code": 1
+        },
+        "level": "bronze"
+      },
+      "package:packages/meta-scoring": {
+        "level": "gold"
+      },
+      "package:packages/openssf-scorecard": {
+        "level": "gold"
+      },
+      "package:packages/package-contract": {
+        "level": "gold"
+      },
+      "package:packages/pattern-count": {
+        "level": "gold"
+      },
+      "package:packages/pnpm-expo": {
+        "level": "gold"
+      },
+      "package:packages/release-retrospective": {
+        "level": "gold"
+      },
+      "package:packages/sarif": {
+        "level": "gold"
+      },
+      "package:packages/semgrep": {
+        "level": "gold"
+      },
+      "package:packages/service-catalog": {
+        "level": "gold"
+      },
+      "package:packages/shell": {
+        "failing": {
+          "ships-its-own-code": 1
+        },
+        "level": "bronze"
+      },
+      "package:packages/sre": {
+        "level": "gold"
+      },
+      "package:packages/storybook": {
+        "level": "gold"
+      },
+      "package:packages/task-runner": {
+        "level": "gold"
+      }
+    },
     "maintainer-plugin": {
       "plugin:plugins/seikika-operator": {
         "level": "gold"
@@ -9896,6 +9990,9 @@
         "level": "skipped"
       },
       "standard-package:packages/openssf-scorecard/seikika-package.yaml": {
+        "level": "skipped"
+      },
+      "standard-package:packages/package-contract/seikika-package.yaml": {
         "level": "skipped"
       },
       "standard-package:packages/pattern-count/seikika-package.yaml": {
@@ -10409,6 +10506,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/openssf-scorecard/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/package-contract.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/package-contract/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/package-contract/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/pattern-count.md": {
@@ -11229,6 +11335,12 @@
       "assessment:crate-design/crate:seikika-telemetry": {
         "level": "gold"
       },
+      "assessment:maintainer-package-contract-review/package:packages/package-contract": {
+        "level": "gold"
+      },
+      "assessment:maintainer-package-contract-review/package:packages/task-runner": {
+        "level": "gold"
+      },
       "assessment:portal-quality/portal:seikika": {
         "level": "gold"
       },
@@ -11686,6 +11798,9 @@
         "level": "gold"
       },
       "connector:seikika/maintainer-openssf": {
+        "level": "gold"
+      },
+      "connector:seikika/maintainer-package-contract": {
         "level": "gold"
       },
       "connector:seikika/maintainer-python": {
@@ -13076,6 +13191,81 @@
       "field:seikika/OpenSSFCheck.score": {
         "level": "gold"
       },
+      "field:seikika/PackageContract.deprecatedParameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.deprecatedWithoutReplacement": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.description": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.exampleErrors": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.examples": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.guides": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.hash": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.leakedFiles": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.name": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.parameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.path": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.programs": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.requiredParameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.reviewGaps": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.reviewState": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.runsOwnCode": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.scripts": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.semver": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.tested": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.undeclaredReferences": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.undescribedParameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.unnamedPrograms": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.untypedParameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.unusedParameters": {
+        "level": "gold"
+      },
+      "field:seikika/PackageContract.version": {
+        "level": "gold"
+      },
       "field:seikika/PackageJson.checkScripts": {
         "failing": {
           "described": 1
@@ -14317,6 +14507,9 @@
       "kind:seikika/OpenSSFCheck": {
         "level": "gold"
       },
+      "kind:seikika/PackageContract": {
+        "level": "gold"
+      },
       "kind:seikika/PackageJson": {
         "failing": {
           "fields-described": 13
@@ -14408,6 +14601,9 @@
     },
     "meta-rubric": {
       "rubric:seikika/crate-design": {
+        "level": "gold"
+      },
+      "rubric:seikika/maintainer-package-contract-review": {
         "level": "gold"
       },
       "rubric:seikika/portal-quality": {
@@ -14897,6 +15093,36 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-openssf/ten": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract-review/current-review": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract-review/no-gaps": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/deprecations-point-forward": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/examples-match-contract": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/no-dead-parameters": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/parameters-described": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/prerequisites-named": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/semver-version": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/ships-its-own-code": {
+        "level": "gold"
+      },
+      "rule:seikika/maintainer-package-contract/tested-at-contract": {
         "level": "gold"
       },
       "rule:seikika/maintainer-package/ci-installs-from-the-lockfile": {
@@ -15882,6 +16108,12 @@
           "fixtures-reach-every-level": 1
         },
         "level": "silver"
+      },
+      "scorecard:seikika/maintainer-package-contract": {
+        "level": "gold"
+      },
+      "scorecard:seikika/maintainer-package-contract-review": {
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-plugin": {
         "failing": {

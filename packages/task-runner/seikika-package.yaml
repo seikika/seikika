@@ -1,9 +1,11 @@
 # A Seikika package (D89): task runners in the box (D01M94XJB5Q7H95Y1S8HVWW5G2P,
 # docs/design/task-runner-standards.md). list-tasks.py reads mise, just, Task and package.json
-# scripts through their own listings and prints NDJSON records for the runner connector.
+# scripts through their own listings and prints NDJSON records for the runner connector. The
+# fragment runs it from this directory, so consumers set what to read, never the script
+# (D01M95S4SCV0HFGRSW0WHZT89F4).
 apiVersion: seikika.com/package/v0
 name: task-runner
-version: 0.1.0
+version: 0.2.0
 description: >-
   Catalog the tasks a repository declares in mise, just, Task or
   package.json scripts, and score them against what each runner's docs
@@ -29,10 +31,17 @@ parameters:
     type: string
     default: group:maintainers
     description: Owner of the scorecards.
-  command:
-    type: array
+  root:
+    type: string
+    default: .
     description: >-
-      The list-tasks.py command, run from the checkout root, followed by the
-      root to read and a `--stage LAYER:STAGE` for each SDLC stage that must
-      have a task.
+      The checkout whose task runners, workflows and agent docs are read,
+      relative to where Seikika runs.
+  stages:
+    type: array
+    default: []
+    description: >-
+      SDLC stages, as LAYER:STAGE, that must each have a task tagged
+      `seikika:LAYER:STAGE`. The runner configuration's gold rule
+      `stage-tasks` fails for each one missing.
 fragments: [fragments/task-runner.yaml]

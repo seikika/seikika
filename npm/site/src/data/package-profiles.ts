@@ -203,6 +203,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Fixture coverage and a current review establish different things. Claims about adoption still need evidence from consumers.',
     links: [['Seikika assessments', '/operators/assessments/']],
   },
+  'package-contract': {
+    group: 'Developer tooling', icon: 'puzzle',
+    uses: [
+      ['Keep consumers’ configuration stable while a package changes', 'A package author finds each parameter, example or copy step that ties consumers to the adapter’s files, and moves it inside the package before the next release.'],
+      ['Check a package before publishing it', 'A reviewer sees whether every parameter is typed, described and used, every example validates, and every retired parameter names its replacement.'],
+    ],
+    inputs: 'Each seikika-package.yaml with its fragments, README and public guide pages',
+    output: 'A contract scorecard and an advisory review scorecard for each package',
+    boundary: 'It reads files, so it sees examples in fenced YAML blocks and parameter use in fragments. Whether a parameter names an intent rather than a mechanism is a reviewer’s judgement, recorded as an assessment.',
+    links: [['Semantic Versioning', 'https://semver.org/'], ['Hyrum’s law', 'https://www.hyrumslaw.com/']],
+  },
   'task-runner': {
     group: 'Developer tooling', icon: 'list-format',
     uses: [

@@ -1,0 +1,16 @@
+apiVersion: seikika.com/package/v0
+name: leaky
+version: next
+description: A package that hands its adapter's argv to consumers.
+parameters:
+  command: {type: array}
+  label: {type: string, default: x, description: Not read by any fragment.}
+  mode:
+    type: enum
+    default: fast
+    description: The loader does not check this type.
+  old:
+    type: string
+    default: ""
+    deprecated: ""
+    description: Retired without saying what replaces it.

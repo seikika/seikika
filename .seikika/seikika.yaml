@@ -516,28 +516,23 @@ include:
     with:
       name: maintainer-task-runner
       track: maintainer
-      command:
-        - python3
-        - packages/task-runner/list-tasks.py
-        - .
-        - --stage
+      stages:
         - maintainer:build
-        - --stage
         - maintainer:test
-        - --stage
         - maintainer:verify
-        - --stage
         - maintainer:design-review
-        - --stage
         - maintainer:release
-        - --stage
         - operator:validate
-        - --stage
         - operator:test
-        - --stage
         - operator:monitor
-        - --stage
         - package-author:test
+  # Each package in packages/ against the package charter (D01M95S4SCV0HFGRSW0WHZT89F4,
+  # docs/design/package-contract-charter.md), including package-contract itself.
+  - package: ../packages/package-contract
+    with:
+      name: maintainer-package-contract
+      track: maintainer
+      guides: npm/site/src/content/docs/packages
   # The Python we maintain, checked by ruff (an existing tool) through the SARIF slot. ruff reads
   # its own ruff.toml; the box passes it nothing else (docs/design/seikika-and-tools.md).
   # CI compares the emitted paths with all tracked *.py outside the archived experiments/ tree.

@@ -21,18 +21,37 @@ this repository is D01M94XJB5Q7H95Y1S8HVWW5G2P.
 
 ## Use it
 
-Copy `list-tasks.py` from the revision you pin. It needs Python 3 with PyYAML, Git, and each
-runner the repository uses on `PATH`. Give one `--stage LAYER:STAGE` for each SDLC stage that
-must have a task tagged `seikika:LAYER:STAGE`.
+It needs Python 3 with PyYAML, Git, and each runner the repository uses on `PATH`. Seikika runs
+the adapter from the package's own directory, so there is nothing to copy. List each SDLC stage
+that must have a task tagged `seikika:LAYER:STAGE` under `stages`:
 
 ```yaml
 include:
   - package: github:seikika/seikika/packages/task-runner@<revision>
     with:
-      command: [python3, tools/list-tasks.py, ., --stage, operator:validate]
+      stages: [maintainer:test, operator:validate]
 ```
 
+Every parameter is optional. `root` (default `.`) is the checkout to read, relative to where
+Seikika runs. To see the records, run the adapter alone from your checkout, with SEIKIKA set to
+a clone of the Seikika source at the pinned revision:
+`python3 "$SEIKIKA/packages/task-runner/list-tasks.py" . --stage operator:validate`.
+
 The public guide is [Task runner standards](../../npm/site/src/content/docs/packages/task-runner.md).
+
+## Limits and compatibility
+
+- The listing needs each runner the repository uses. If one is missing, the adapter exits with
+  `mise is not on PATH` (or the runner's name), the job produces no records, and nothing is scored
+  until the runner is installed: a missing runner never reads as a pass.
+- Workflow and agent-doc commands are read as text. A check run inside a script, or inside an
+  action from another repository, is not seen; local composite actions are read.
+- The public surface is the parameters above, the two scorecards and their rule names, the `Task`
+  and `TaskRunner` fields, and the record shape. A renamed parameter keeps working, marked
+  `deprecated:` with its replacement, until the next major version. Version 0.2.0 replaced the
+  unreleased `command` parameter with `root` and `stages`. It needs a Seikika that
+  substitutes the package directory token in fragments
+  ([packages.md](../../docs/design/packages.md) §3, D01M95S4SCV0HFGRSW0WHZT89F4).
 
 ## Test it
 
@@ -43,5 +62,7 @@ seikika test packages/task-runner/tests
 
 `tests/fixtures/task-runner.ndjson` is the adapter's output for `tests/repository`, recorded with
 mise 2026.11.14, just 1.59.0 and Task 3.55.0. After changing `tests/repository`, regenerate it with
-the command in `tests/seikika.yaml` and review the diff. The Seikika-for-Seikika portal replays
+`python3 packages/task-runner/list-tasks.py packages/task-runner/tests/repository --stage
+maintainer:test --stage operator:validate --stage operator:monitor --stage operator:plan` and review
+the diff. The Seikika-for-Seikika portal replays
 the same records as `.seikika/fixtures/maintainer-task-runner.ndjson`; copy the file there too.

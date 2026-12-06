@@ -40,22 +40,15 @@ pull request workflows in `.github/workflows` and local composite actions in
 ## Configure the package
 
 You need Python 3 with PyYAML, Git, and each runner your repository uses on
-`PATH`. Copy `packages/task-runner/list-tasks.py` from the revision you pin to
-`tools/list-tasks.py`. List each stage that must have a task after `--stage`.
-Replace `<revision>` with that commit.
+`PATH`. Seikika runs the package's adapter from the package itself, so you
+don't copy any file. List each stage that must have a task under `stages`.
+Replace `<revision>` with the commit you pin.
 
 ```yaml
 include:
   - package: github:seikika/seikika/packages/task-runner@<revision>
     with:
-      command:
-        - python3
-        - tools/list-tasks.py
-        - .
-        - --stage
-        - maintainer:test
-        - --stage
-        - operator:validate
+      stages: [maintainer:test, operator:validate]
 ```
 
 Tag the task for each stage with `seikika:<layer>:<stage>`. For example, in
@@ -68,11 +61,12 @@ run = "seikika validate .seikika"
 tags = ["seikika:operator:validate"]
 ```
 
-From the checkout root, run the adapter alone first. It prints one NDJSON
-record per task and one per runner configuration:
+To see what the package reads, run its adapter alone from your checkout root.
+Set `SEIKIKA` to a clone of the Seikika source at the revision you pin. It
+prints one NDJSON record per task and one per runner configuration:
 
 ```sh
-python3 tools/list-tasks.py . --stage operator:validate
+python3 "$SEIKIKA/packages/task-runner/list-tasks.py" . --stage operator:validate
 ```
 
 Then run `seikika report .seikika --all` and look for the **One front door for

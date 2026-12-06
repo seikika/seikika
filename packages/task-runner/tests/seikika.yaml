@@ -7,16 +7,10 @@ portal:
 include:
   - package: ..
     with:
-      command:
-        - python3
-        - packages/task-runner/list-tasks.py
-        - packages/task-runner/tests/repository
-        - --stage
+      root: packages/task-runner/tests/repository
+      stages:
         - maintainer:test
-        - --stage
         - operator:validate
-        - --stage
         - operator:monitor
-        - --stage
         - operator:plan
 tests: [standards.test.yaml]
