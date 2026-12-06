@@ -3035,6 +3035,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-argocd"
+version = "0.6.0"
+dependencies = [
+ "axum",
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-cloudflare"
 version = "0.6.0"
 dependencies = [
@@ -3104,6 +3116,19 @@ dependencies = [
  "axum",
  "seikika-connect",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "seikika-connector-singer"
+version = "0.6.0"
+dependencies = [
+ "rustix",
+ "seikika-connect",
+ "seikika-connect-core",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
 ]
 

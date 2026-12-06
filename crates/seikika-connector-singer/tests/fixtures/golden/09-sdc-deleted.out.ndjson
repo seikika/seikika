@@ -1,0 +1,5 @@
+{"data":{"id":1},"externalId":"shop:orders/1","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
+{"externalId":"shop:orders/2","kind":"order","type":"delete"}
+{"data":{"_sdc_deleted_at":null,"id":3},"externalId":"shop:orders/3","kind":"order","observed_at":"2027-01-15T08:00:00Z","type":"record"}
+{"kind":"order","type":"snapshot_complete"}
+{"status":"succeeded","type":"outcome"}

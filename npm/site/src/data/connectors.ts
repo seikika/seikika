@@ -322,6 +322,40 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'The web service’s code unit is mostly TypeScript: 57.1% of its 7 code lines across 2 files and 2 languages.',
     fixture: 'packages/languages/tests',
   },
+  argocd: {
+    name: 'Argo CD',
+    family: 'Delivery',
+    runtime: 'in-image',
+    headline: 'GitOps sync status and a verified sync',
+    purpose: 'Read each Argo CD application’s sync and health status, and sync one from the portal. Seikika previews the sync, waits while Argo CD runs it and checks that the application reports Synced at the revision the run produced.',
+    useCases: [
+      {
+        title: 'Find drift before a release',
+        decision: 'A platform engineer lists the applications whose live resources differ from git, or whose last sync failed or was terminated, and decides which to sync or investigate before the release goes out.',
+        evidence: 'examples/argocd/fixtures/argocd.ndjson',
+      },
+      {
+        title: 'Sync with a checked result',
+        decision: 'An application owner previews a sync, confirms the update and any prune it would make, and gets a run that succeeds only once Argo CD reports the application Synced at the new revision. A failed sync ends the run with Argo CD’s own message.',
+        evidence: 'crates/seikika-connector-argocd/tests/connector.rs',
+      },
+    ],
+    technology: [
+      ['Argo CD', 'https://argo-cd.readthedocs.io/en/stable/'],
+      ['Argo CD API', 'https://github.com/argoproj/argo-cd/blob/v3.2.0/assets/swagger.json'],
+    ],
+    flow: ['Argo CD Application', 'argocd-application', 'Delivery scorecard + sync action'],
+    capabilities: [
+      ['Self-service action', 'Preview a sync and its prune, run it, follow it as an argocd-sync record, and verify the application afterwards.'],
+      ['Scorecards', 'Score applications on sync status, health and the last operation’s outcome.'],
+    ],
+    kinds: ['argocd-application', 'argocd-sync'],
+    upstream: 'Argo CD REST API with an account token; tested against Argo CD 2.6.15',
+    sync: 'Full read of the applications the token can see, or refresh one application or tracked sync by ID.',
+    story: 'Sync an application that drifted',
+    caption: 'The guestbook application fails In sync and Last sync succeeded: its last sync was terminated and git has moved on. It stays Healthy.',
+    fixture: 'examples/argocd',
+  },
   grafana: {
     name: 'Grafana',
     family: 'Service operations',
@@ -356,5 +390,39 @@ export const connectors: Record<string, ConnectorProfile> = {
     story: 'Distinguish zero from missing telemetry',
     caption: 'The same fixture observation shows 12.5 s of lag, a missing metric and a measured zero. The dashboard link opens the longer investigation.',
     fixture: 'examples/service-catalog',
+  },
+  singer: {
+    name: 'Singer',
+    family: 'Data pipelines',
+    runtime: 'in-image',
+    headline: 'Records from any Singer tap',
+    purpose: 'Run an unmodified Singer tap and turn each stream it reads into records of a kind you name. The adapter only reads, and it keeps Seikika’s guarantees whatever the tap prints: a snapshot closes only after a clean, complete read, and a record it cannot place is reported instead of dropped.',
+    useCases: [
+      {
+        title: 'Score an inventory a team already keeps',
+        decision: 'A platform engineer reads the service list a team keeps as a CSV file through a CSV tap and scores it, to decide which services need an owner, a rotation or a runbook before the file is replaced.',
+        evidence: 'examples/singer/fixtures/inventory.ndjson',
+      },
+      {
+        title: 'Trust a deletion only from a complete read',
+        decision: 'An operator decides whether a record that disappeared was removed upstream or missed by a tap that failed. The adapter closes a snapshot only when the tap exited cleanly and every record carried the read’s version, so a partial read never removes anything.',
+        evidence: 'crates/seikika-connector-singer/tests/faults.rs',
+      },
+    ],
+    technology: [
+      ['Singer specification', 'https://github.com/singer-io/getting-started'],
+      ['Meltano Singer SDK', 'https://github.com/meltano/sdk'],
+    ],
+    flow: ['Singer tap stream', 'kind named in config', 'Catalog entities + scorecards'],
+    capabilities: [
+      ['Standard slot', 'Use one of the hundreds of existing Singer taps, with its own config file, without writing a connector.'],
+      ['Safe resyncs', 'Close a snapshot only after a clean, complete read, and keep a stream’s bookmark as its cursor only from a clean exit.'],
+    ],
+    kinds: ['service (one kind per mapped stream, named in config)'],
+    upstream: 'Any Singer tap run as a subprocess; tested with MeltanoLabs tap-csv 1.2.0 on Singer SDK 0.54.9, and with replay and fault-injection taps',
+    sync: 'Full read of the mapped streams, or an incremental read from each stream’s bookmark where the catalog allows it. No refresh by ID.',
+    story: 'Score a service inventory kept in a spreadsheet',
+    caption: 'The Mailer service has no owner, rotation or runbook in the inventory file, so it fails all three Operable rules.',
+    fixture: 'examples/singer',
   },
 };

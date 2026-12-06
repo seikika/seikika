@@ -1,0 +1,124 @@
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: argocd-example
+  title: Argo CD applications
+  owner: group:platform
+  seikika: "0.1"
+
+connectors:
+  - name: argocd
+    package: builtin:argocd
+    runtime: in-image
+    config:
+      url: ${env:ARGOCD_URL}
+      token: ${secret:argocd-token}
+      publicUrl: ${env:ARGOCD_PUBLIC_URL}
+    records: [argocd-application, argocd-sync]
+    refresh: {argocd-application: [external_ids], argocd-sync: [external_ids]}
+    freshness: {argocd-application: 5m}
+
+kinds:
+  - name: Application
+    identityFrom: [connector:argocd]
+    fields:
+      title: {type: string}
+      argocdApplication:
+        type: string
+        description: The argocd-application external id the sync action acts on.
+      project: {type: string}
+      url: {type: string}
+      repoURL: {type: string}
+      path: {type: string}
+      targetRevision: {type: string}
+      destinationNamespace: {type: string}
+      syncStatus: {type: string}
+      syncRevision: {type: string}
+      healthStatus: {type: string}
+      autoSync: {type: boolean}
+      outOfSyncResources: {type: integer}
+      lastOperationPhase: {type: string}
+      lastRunId:
+        type: string
+        description: The Seikika run that started the last sync, empty if none did.
+    sources: {default: [connector:argocd]}
+    map:
+    - from: argocd/argocd-application
+      id: "'application:' + record.namespace + '.' + record.name"
+      set: >-
+        {'argocdApplication': 'argocd:' + record.namespace + '/' + record.name,
+         'project': record.project, 'url': record.url,
+         'repoURL': record.source.repoURL, 'path': record.source.path,
+         'targetRevision': record.source.targetRevision,
+         'destinationNamespace': record.destination.namespace,
+         'syncStatus': record.syncStatus, 'syncRevision': record.syncRevision,
+         'healthStatus': record.healthStatus, 'autoSync': record.autoSync,
+         'outOfSyncResources': record.outOfSyncResources,
+         'lastOperationPhase': record.operation == null ? '' : record.operation.phase,
+         'lastRunId': record.operation == null || record.operation.runId == null ? '' : record.operation.runId}
+
+scorecards:
+  - name: delivery
+    title: Delivery
+    kind: Application
+    owner: group:platform
+    rationale: >-
+      An application whose live resources differ from git, or whose last sync
+      failed, is not running what its owners reviewed. Bronze is what Argo CD
+      reports now; silver adds that the last sync ended well.
+    levels: [bronze, silver]
+    rules:
+    - name: in-sync
+      level: bronze
+      check: entity.syncStatus == 'Synced'
+      fix: >-
+        Review the diff in Argo CD, then run the sync action, which waits until
+        Argo CD reports the application Synced.
+      rationale: >-
+        OutOfSync means the cluster is not running the target revision.
+    - name: healthy
+      level: bronze
+      check: entity.healthStatus == 'Healthy'
+      fix: >-
+        Open the application in Argo CD and read the unhealthy resources'
+        messages.
+      rationale: >-
+        Argo CD's health assessment is what the application's resources report
+        about themselves.
+    - name: last-sync-succeeded
+      level: silver
+      check: entity.lastOperationPhase in ['', 'Succeeded']
+      fix: >-
+        Read the last operation's message in Argo CD. A terminated sync left the
+        resources partly applied: sync again.
+      rationale: >-
+        A failed or terminated sync can leave some resources at the new revision
+        and others at the old one.
+
+actions:
+  - name: sync
+    kind: Application
+    scope: day2
+    description: >-
+      Sync this application in Argo CD to its target revision, or to the
+      revision given, and wait until Argo CD reports it Synced.
+    inputs:
+      type: object
+      properties:
+        revision:
+          type: string
+          description: A branch, tag or commit; the application's target if empty.
+        prune:
+          type: boolean
+          default: false
+          description: Also delete resources Argo CD no longer manages.
+    executor: {type: connector, connector: argocd, identity: service}
+    expect:
+      postcondition: >-
+        entity.syncStatus == 'Synced' && entity.syncRevision == outputs.revision
+      refresh:
+        - connector: argocd
+          kind: argocd-application
+          ids: "[entity.argocdApplication]"
+      within: 5m
+    annotations: {destructive: false, idempotent: true, openWorld: true}

@@ -10,6 +10,8 @@ const captures = [
   ['workspace', 'examples/repo-portal-starter', 'doc:README.md', '.rc-row', 'Links resolve'],
   ['cloudflare', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Recent deployments'],
   ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
+  ['argocd', 'examples/argocd', 'application:argocd.guestbook', '.rc-row', 'Delivery'],
+  ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
   ['tokei', 'packages/languages/tests', 'code-unit:service/services/web', 'section', 'What is it?'],
 ];
 await captureReports('connectors', captures);
