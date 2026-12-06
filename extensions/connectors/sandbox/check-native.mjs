@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Run every sandbox card through `seikika connector test` and compare the failing checks with
 // cards.json. A card whose kit ran no checks, or whose exit status disagrees with its failures,
-// is wrong too. Cards run offline. Usage: node check-native.mjs path/to/seikika
+// is wrong too. Cards run offline, with their waits at SEIKIKA_SANDBOX_TIME_SCALE (default 0.05, as
+// the site's check runs them; 1 is real time). Usage: node check-native.mjs path/to/seikika
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,11 +14,13 @@ if (!seikika) {
   console.error('usage: node check-native.mjs <seikika binary>');
   process.exit(2);
 }
+const DEFAULT_TIME_SCALE = '0.05';
+const timeScale = process.env.SEIKIKA_SANDBOX_TIME_SCALE || DEFAULT_TIME_SCALE;
 const { cards } = JSON.parse(readFileSync(join(here, 'cards.json'), 'utf8'));
 const run = (card) => new Promise((resolve) => {
   execFile(seikika, ['connector', 'test', '--name', card.connector, '--portal', join(here, 'portal'), '--',
     process.execPath, join(here, 'stdio.mjs'), join(here, 'cards', `${card.key}.js`)],
-  { env: { ...process.env, SEIKIKA_SANDBOX_SESSION: '0', SEIKIKA_SANDBOX_SEED: '1', SEIKIKA_SANDBOX_OFFLINE: '1' }, timeout: 600_000 },
+  { env: { ...process.env, SEIKIKA_SANDBOX_SESSION: '0', SEIKIKA_SANDBOX_SEED: '1', SEIKIKA_SANDBOX_OFFLINE: '1', SEIKIKA_SANDBOX_TIME_SCALE: timeScale }, timeout: 600_000 },
   (err, stdout, stderr) => {
     const lines = String(stdout).split('\n');
     const failed = lines.filter((l) => l.startsWith('FAIL  ')).map((l) => l.slice(6).replace(/ {2}\(.*$/, ''));

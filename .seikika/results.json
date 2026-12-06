@@ -8968,6 +8968,9 @@
       "doc:docs/research-log/2026-12-05-the-singer-adapter.md": {
         "level": "skipped"
       },
+      "doc:docs/research-log/2026-12-06-docs-build-cache-and-sandbox-clock.md": {
+        "level": "skipped"
+      },
       "doc:docs/research-log/2026-12-06-the-research-log-split-into-one-file-per-entry.md": {
         "level": "skipped"
       },

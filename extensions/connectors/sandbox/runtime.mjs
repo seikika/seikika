@@ -55,12 +55,19 @@ export const BUNDLED_PEOPLE = [
  * @param {(reason: string) => void} o.exit  the process ended (crash)
  * @param {number} [o.session] restarts so far
  * @param {number} [o.seed]    seed for rand()
+ * @param {number} [o.timeScale] multiplies the card's own waits (sleep and upstream latency) over
+ *   100 ms, down to 100 ms; a build check passes less than 1 so a 9 s stall takes a fraction of
+ *   that. Shorter waits, which race the portal's next message, and deadlines, which are wall-clock
+ *   times, are not scaled. The browser keeps 1: readers watch the stalls.
  * @returns {{ deliver(line: string): void }} write one stdin line
  */
-export function start({ code, send, exit, session = 0, seed = 1, offline = false }) {
+export function start({ code, send, exit, session = 0, seed = 1, offline = false, timeScale = 1 }) {
   let state = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
   const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The rule of scaledDelay in npm/site/src/lib/connectors/driver.mjs, restated because this file
+  // runs in workers as text and imports nothing.
+  const unscaledMs = 100;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms > unscaledMs ? Math.max(unscaledMs, ms * timeScale) : ms));
   let dead = false;
   const emit = (m) => { if (!dead) send(typeof m === 'string' ? m : JSON.stringify(m)); };
   const log = (level, message) => emit({ type: 'log', level, message: String(message) });
