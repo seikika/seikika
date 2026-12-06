@@ -1,7 +1,10 @@
 # seikika-connector-workspace
 
 Reads a local checkout and reports facts such as Rust workspace members, Markdown links,
-and GitHub Actions workflows.
+and GitHub Actions workflows. It reads files only and never uses the network. Child portals and
+GitHub organizations moved to [seikika-connector-federation](../seikika-connector-federation/README.md),
+and assessment files to [seikika-connector-assessments](../seikika-connector-assessments/README.md)
+([workspace-debundling.md](../../docs/design/workspace-debundling.md)).
 
 This connector brings data from its source into a Seikika portal. Use the binary
 with the matching Seikika release or build both from the same source checkout.

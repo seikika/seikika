@@ -1,5 +1,7 @@
 import { h, provide } from "vue";
+import { userEvent, within } from "storybook/test";
 import PortalApp from "../../ui/src/components/PortalApp.vue";
+import PortalLiveView from "../../ui/src/components/PortalLiveView.vue";
 import type { PortalApi } from "../../ui/src/api";
 import { portalApi } from "../../ui/src/requests";
 import assessments from "../fixtures/s4s-assessments.json";
@@ -25,7 +27,7 @@ const report: ReportData = {
   catalog: { Group: ["group:payments"], Service: [id] },
   entityOverview: { [id]: fields },
   entities: { [id]: { fields, provenance: { title: "git:catalog", grafanaUrl: "git:catalog" } } },
-  scorecards: { readiness: {
+  scorecards: {     readiness: {
     title: "Production readiness", kind: "Service", levels: ["silver"],
     rules: { runbook: { title: "Runbook", level: "silver", check: "has(entity.runbookUrl)", basis: "measured" } },
   } },
@@ -34,38 +36,73 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200) {
-  const request: PortalApi = async (path, init) => {
-    const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
-    const url = new URL(path, "https://portal.example.com");
-    if (url.pathname === "/v1/views/report") return json(data, status);
-    if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
-    if (url.pathname === "/v1/views/home") {
-      if (url.searchParams.has("public_catalog")) {
-        const report = data as ReportData | null;
-        return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+  const makeRequest = (): PortalApi => {
+    let opsAttempts = 0;
+    let reportAttempts = 0;
+    let dispatchAttempts = 0;
+    let detailAttempts = 0;
+    return async (path, init) => {
+      const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
+      const url = new URL(path, "https://portal.example.com");
+      if (url.pathname === "/v1/views/report") {
+        if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
+        return json(data, status);
       }
-      return json({ owned: [{ id, levels: { readiness: "silver" }, failing: [] }] });
-    }
-    if (url.pathname === "/v1/views/ops") return json({
-      snapshot, input_version: 3, recompute_ms: 12,
-      connectors: [{ name: "git", runtime: "stdio", registered: true, last_read: { service: "2026-11-25" } }],
-      pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
-    });
-    if (url.pathname.startsWith("/v1/views/entity/")) return json({
-      actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
-      freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
-    });
-    if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
-    if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
-    if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
-    if (url.pathname === "/v1/snapshot") return json({ snapshot });
-    return json(null, 404);
+      if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
+      if (url.pathname === "/v1/views/home") {
+        if (url.searchParams.has("public_catalog")) {
+          const report = data as ReportData | null;
+          return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
+        }
+        return json({ owned: options.owned ?? [{ id, levels: { readiness: "silver" }, failing: [] }] });
+      }
+      if (url.pathname === "/v1/views/ops" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
+      if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
+      if (url.pathname === "/v1/views/ops" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
+      if (url.pathname === "/v1/views/ops" && options.connectorFailed) return json({
+        snapshot, input_version: 3, recompute_ms: 12,
+        connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null } }],
+        pending_commands: [], unverified_ownership: [], orphans: [],
+        diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
+      });
+      if (url.pathname === "/v1/views/ops") return json({
+        snapshot, input_version: 3, recompute_ms: 12,
+        connectors: [{ name: "git", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { service: "2026-11-25T12:00:00Z" } }],
+        pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
+      });
+      if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
+      if (url.pathname.startsWith("/v1/views/entity/")) return json({
+        actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
+        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
+      }, 200, options.detailSnapshotMismatch ? "demo-2" : snapshot);
+      if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
+      if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
+      if (url.pathname.endsWith("/explain") && options.ownershipRestricted) return json({ detail: "Restricted" }, 403);
+      if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
+      if (url.pathname === "/v1/actions/request-review/previews" && options.previewFails) return json({ detail: "The preview service is unavailable. Try again." }, 503);
+      if (url.pathname === "/v1/actions/request-review/previews") return json({
+        effects: ["A review request will be sent to the payments team."],
+        approval: { required: true, approvers: ["group:payments"] }, executor_preview: true, confirm_token: "demo-token",
+      });
+      if (url.pathname === "/v1/actions/request-review/runs") {
+        if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
+        return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
+      }
+      if (url.pathname === "/v1/runs/run%3Ademo") return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] });
+      if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
+      if (url.pathname === "/v1/rebellion") return json({
+        assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
+          issuer: "group:platform", revision: "demo-1" }, actions: ["challenge"] }], cases: [],
+      });
+      if (url.pathname === "/v1/snapshot") return json({ snapshot });
+      return json(null, 404);
+    };
   };
   return {
     render: () => ({
       setup() {
-        provide(portalApi, request);
+        provide(portalApi, makeRequest());
         return () => h(PortalApp, { initialRoute: route });
       },
     }),
@@ -74,10 +111,46 @@ function story(route: string, data: unknown = report, status = 200) {
 
 const entityRoute = "entity/" + encodeURIComponent(id);
 export const Home = story("overview");
+const refunds = "service:refunds";
+const ledger = "service:ledger";
+const teamReport: ReportData = {
+  ...report,
+  catalog: { Group: ["group:payments"], Service: [id, refunds, ledger] },
+  scorecards: {
+    ...report.scorecards,
+    readiness: { ...report.scorecards.readiness, levels: ["bronze", "silver", "gold"] },
+    recovery: {
+      title: "Recovery", kind: "Service", levels: ["bronze", "silver", "gold"],
+      rules: { backup: { title: "Backup", level: "bronze", check: "true", basis: "measured" } },
+    },
+  },
+  scores: {
+    readiness: {
+      [id]: { level: "silver", rules: { runbook: "pass" } },
+      [refunds]: { level: "none", rules: { runbook: "fail" } },
+      [ledger]: { level: "gold", rules: { runbook: "pass" } },
+    },
+    recovery: {
+      [id]: { level: "none", rules: { backup: "fail" } },
+      [refunds]: { level: "bronze", rules: { backup: "pass" } },
+      [ledger]: { level: "gold", rules: { backup: "pass" } },
+    },
+  },
+};
+export const OwnedEntities = story("overview", teamReport, 200, {
+  owned: [
+    { id, levels: { readiness: "silver", recovery: "none" }, failing: ["recovery:backup"] },
+    { id: refunds, levels: { readiness: "none", recovery: "bronze" }, failing: ["readiness:runbook"] },
+    { id: ledger, levels: { readiness: "gold", recovery: "gold" }, failing: [] },
+  ],
+});
 export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
 export const SearchEmpty = story("search?q=missing");
 export const Entity = story(entityRoute);
+export const EntityDetailsDifferentSnapshot = story(entityRoute, report, 200, { detailSnapshotMismatch: true });
+export const EntityDetailsUnavailable = story(entityRoute, report, 200, { detailUnavailable: true });
+export const EntityOwnershipRestricted = story(entityRoute, report, 200, { ownershipRestricted: true });
 export const EntityWithoutScore = story(entityRoute, { ...report, scores: {} });
 export const EntityRestricted = story(entityRoute, {
   ...report,
@@ -94,6 +167,60 @@ export const MetaScorecard = story("catalog/Scorecard", {
 });
 export const Campaign = story("campaign/production");
 export const Operations = story("operations");
+// The fixture is local: preview and dispatch demonstrate the UI without starting a real run.
+const actionReport = {
+  ...report,
+  actions: [{ name: "request-review", description: "Ask the owning team to review this service.",
+    kind: "Service", entities: [id], executor: "command", inputs: {
+      properties: { reason: { type: "string", title: "Reason", description: "What should the team review?" } },
+      required: ["reason"],
+    } }],
+};
+export const RequestReview = story("actions", actionReport);
+export const ActionPreview = {
+  ...RequestReview,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByText("Approval required");
+  },
+};
+export const ActionAwaitingApproval = {
+  ...RequestReview,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByText("Approval required");
+    await userEvent.click(canvas.getByRole("button", { name: "Dispatch action" }));
+    await canvas.findByText(/Awaiting approval from group:payments/);
+  },
+};
+export const ActionDispatchUncertain = story("actions", actionReport, 200, { dispatchUncertain: true });
+export const ActionPreviewError = {
+  ...story("actions", actionReport, 200, { previewFails: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    await canvas.findByRole("alert");
+  },
+};
+export const SessionExpired = story("operations", report, 200, { opsUnauthenticated: true });
+export const ConnectionLost = story("overview", report, 200, { reportConnectionLost: true });
+export const OperationsForbidden = story("operations", report, 200, { opsForbidden: true });
+export const ConnectorUnavailable = story("operations", report, 200, { connectorFailed: true });
+export const OperationsUnavailable = story("operations", report, 200, { opsUnavailable: true });
+export const OperationsRecovered = {
+  ...story("operations", report, 200, { opsUnavailable: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Retry" }));
+    await canvas.findByText("No diagnostics to show.");
+  },
+};
+export const StandardDecisions = story("standard-decisions");
 export const Assessments = story("assessments", assessments);
 export const AssessmentRun = story("assessment/" + encodeURIComponent("assessment:crate-design/crate:seikika-expr"), assessments);
 export const AssessmentRubric = story("rubric/" + encodeURIComponent("rubric:seikika/assessment-quality"), assessments);
@@ -113,6 +240,43 @@ export const PublicCatalog = story("overview", {
 });
 
 export const GuestReport = story("overview", { ...report, viewer: undefined, viewerMethod: "guest" });
+export const GuestReportDifferentScorecard = story("overview", {
+  ...report, viewer: undefined, viewerMethod: "guest",
+  scorecards: { recovery: { ...report.scorecards.readiness, title: "Recovery readiness" } },
+  scores: { recovery: report.scores.readiness }, campaigns: {},
+});
 export const GuestReportWithoutScorecards = story("overview", {
   ...report, viewer: undefined, viewerMethod: "guest", scorecards: {}, scores: {},
 });
+
+// Two scoped pages disagree on their snapshot; a retry returns a consistent result.
+export const ScopedSearchChanged = {
+  render: () => ({
+    setup() {
+      let firstPages = 0;
+      const request: PortalApi = async (path) => {
+        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
+        if (cursor) return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
+        if (firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
+        return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
+      };
+      provide(portalApi, request);
+      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+    },
+  }),
+};
+
+export const ScopedSearchInvalidCursor = {
+  render: () => ({
+    setup() {
+      let firstPages = 0;
+      const request: PortalApi = async (path) => {
+        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
+        if (cursor || firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
+        return { status: 200, snapshot: "demo-1", body: { items: [entity] } };
+      };
+      provide(portalApi, request);
+      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+    },
+  }),
+};

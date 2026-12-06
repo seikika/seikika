@@ -1,0 +1,2 @@
+{"type": "record", "kind": "file", "externalId": "file:src/lib.rs", "data": {"path": "src/lib.rs", "lines": 3}}
+{"type":"record","kind":"file","externalId":"file:src/oversize.rs","data":{"path":"src/oversize.rs","lines":6}}

@@ -11,5 +11,6 @@ pub mod federation;
 pub mod forge;
 pub mod grant;
 mod http;
+pub mod line;
 pub mod prepare;
 pub mod run;

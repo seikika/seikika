@@ -1,0 +1,14 @@
+why: >-
+  Two owners use Service; nobody decided.
+patch:
+  /portals/root/terms: null
+  +/packages/startup/manifest/kinds:
+    name: Service
+    identityFrom: [connector:wl]
+    fields: {path: {type: string}}
+    sources: {default: [connector:wl]}
+    map:
+      - from: wl/item
+        id: "'service:' + record.name"
+        set: "{'path': record.name}"
+expect: [view root warning term.collision Service]

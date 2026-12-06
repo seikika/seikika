@@ -2,3 +2,5 @@ node_modules/
 dist/
 .astro/
 .generated/
+public/federation/*.wasm
+public/connectors/*.wasm

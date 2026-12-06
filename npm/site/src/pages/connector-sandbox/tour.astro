@@ -1,0 +1,22 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Tour from '../../components/connectors/Tour.vue';
+import { sandbox } from '../../lib/connectors/data';
+
+const data = sandbox();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{
+  title: 'Connector protocol tour',
+  description: 'Eight short chapters on how Seikika runs connectors: delivery, quarantine, redelivery after a crash, held deletes, deadlines, containment, conformance and faults at scale.',
+}}>
+  <div class="fed">
+    <p>
+      Each chapter makes a claim about how Seikika treats a connector, then shows it. The site's build plays every
+      chapter with Seikika's connector core and fails if a claim stops being true. Press <em>Play it here</em> to
+      replay one in your browser: the connector runs in a Web Worker and the portal side in WebAssembly. The
+      {' '}<a href={`${base}/reference/connector-protocol/`}>protocol reference</a> has the rules in full.
+    </p>
+  </div>
+  <Tour client:load chapters={data.tour} cards={data.cards} runtime={data.runtime} wasm={`${base}/connectors/seikika-connect.wasm`} base={base} />
+</StarlightPage>

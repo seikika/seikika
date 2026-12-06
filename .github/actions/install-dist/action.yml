@@ -1,0 +1,53 @@
+name: Install dist
+description: >-
+  Download the dist release that dist-workspace.toml pins, check its
+  SHA-256 and put it in ~/.cargo/bin, which is on PATH wherever cargo is.
+  Replaces the generated `curl | sh` installer, which checks nothing. When
+  cargo-dist-version changes, update DIST_VERSION and every sum from the
+  release's .sha256 files; CI fails until the versions agree, and the
+  download fails until the sums do.
+runs:
+  using: composite
+  steps:
+    - name: Install dist (Linux, macOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      env: {DIST_VERSION: v0.34.0}
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=x86_64-unknown-linux-gnu sum=7fee44ff3ff71ed0064b32d4ec62fee6b58bd37c5887b12a86aedddc5af0c7b5 ;;
+          Linux-ARM64) target=aarch64-unknown-linux-gnu sum=58efb33edf01342875bfd0c3ce2befa9d73075579ca1b3e5dd75b98c88f92e83 ;;
+          macOS-ARM64) target=aarch64-apple-darwin sum=d1eec30e63eed23e5a5bd48fe96eae314799811bffca254ec1d2264638ba1890 ;;
+          macOS-X64) target=x86_64-apple-darwin sum=6aa89bb1e7c18f51ae8b148ce2fc6ab00ac46ed8173d4f2ed9afa12101218773 ;;
+          *) echo "no pinned dist for $RUNNER_OS-$RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        archive="$RUNNER_TEMP/cargo-dist.tar.xz"
+        curl -fsSL -o "$archive" \
+          "https://github.com/axodotdev/cargo-dist/releases/download/$DIST_VERSION/cargo-dist-$target.tar.xz"
+        echo "$sum  $archive" | shasum -a 256 -c -
+        tar -xJf "$archive" -C "$RUNNER_TEMP"
+        mkdir -p "$HOME/.cargo/bin"
+        cp "$RUNNER_TEMP/cargo-dist-$target/dist" "$HOME/.cargo/bin/dist"
+        chmod +x "$HOME/.cargo/bin/dist"
+    - name: Install dist (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env: {DIST_VERSION: v0.34.0}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $archive = Join-Path $env:RUNNER_TEMP 'cargo-dist.zip'
+        Invoke-WebRequest -OutFile $archive `
+          -Uri "https://github.com/axodotdev/cargo-dist/releases/download/$env:DIST_VERSION/cargo-dist-x86_64-pc-windows-msvc.zip"
+        $sum = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+        if ($sum -ne '7bb53fbc998321f77a3bbb044084a52747c8ed041cf6d6a604802aa57b9c80c6') {
+          throw "dist archive checksum mismatch: $sum"
+        }
+        $unpacked = Join-Path $env:RUNNER_TEMP 'cargo-dist'
+        Expand-Archive -Path $archive -DestinationPath $unpacked -Force
+        $bin = Join-Path $HOME '.cargo\bin'
+        New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Copy-Item (Join-Path $unpacked 'dist.exe') (Join-Path $bin 'dist.exe') -Force
+    - name: Show the installed dist (fails if ~/.cargo/bin is not on PATH)
+      shell: bash
+      run: dist --version

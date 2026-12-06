@@ -4,7 +4,8 @@
 on 2026-11-24 (D01M85MK7FCRXH2TRMRKXTNA5GT, [audit](../audits/seikika-report-2026-11-24.md)); tracks,
 kind groups, rationale and measured vs agent-judged results added after a second audit the same day
 (D01M868BY0KJNEYE9WBFZYEYFYH, [audit](../audits/seikika-report-2026-11-24-2.md)). This document is
-about the box: how it reports what the tools found.
+about the box: how it reports what the tools found. Standards and meta-standards are marked
+apart (D01M8VJY642P77N0NA8YQFRPZVC) and live in separate places (D01M8WNGJV4QYBRY621KEVSM8DA, §8).
 Amends the static page in [repo-portals.md](./repo-portals.md) §4. The agent skill is
 [`report-ux`](../../plugins/seikika-operator/skills/report-ux/SKILL.md); changes are judged with
 [`design-audit`](./design-audit.md).*
@@ -20,9 +21,9 @@ not a quality judgement.
 
 | Mode | Job | Primary content |
 |---|---|---|
-| **Overview** (default) | Fleet health verdict | The repository level as a medal, a one-sentence verdict, the next level and the ladder of repository standards that hold it, with standards at their top level marked and a standard that caps the repository named in the next step; a strip of track rings, furthest from its goal first; tiles for checks passing, gold entities, scorecards at `none` and campaigns on target; campaign cards with progress rings; scorecards that need attention, with the clear ones collapsed; catalog kinds as chips |
+| **Overview** (default) | What exists, then fleet health | The inventory first, provisionally (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF): the catalog's kind cards for the work's kinds, then the repository level as a medal, a one-sentence verdict, the next level and the ladder of repository standards that hold it, with standards at their top level marked and a standard that caps the repository named in the next step; a strip of track rings, furthest from its goal first; tiles for checks passing, gold entities, scorecards at `none` and campaigns on target; campaign cards with progress rings; scorecards that need attention, with the clear ones collapsed; catalog kinds as chips |
 | **Tracks** | Lines of work | One card per track, furthest from its goal first: a ring for the share of entities at the top level, the weakest scorecard, and the track's description; a comparison track gets a segmented ring instead, one segment per factor coloured ahead, at parity or behind, so it is never read as a share; a key above the cards replaces the colour prose; the comparison card names the factors it is behind on; a track page lists its scorecards and comparisons, with the other tracks as a compact strip rather than the grid again |
-| **Catalog** | What exists | Kinds in their `kindGroups`; a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |
+| **Catalog** | What exists | Kinds in their `kindGroups`, as cards packed into columns by height, each naming its first members with their weakest level and the scorecards that rate it with the share at their top level; the kind search matches member names too (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); a selected kind's list starts with a breadcrumb back to the groups, and no kind is preselected; then the scored kinds' lists with one column per scorecard → entity ids (short name primary) → that entity's scores across every scorecard |
 | **Campaigns** | Time-bound focus | Lowest progress first; progress vs target; milestones; entities not meeting includes ([campaigns.md](./campaigns.md), D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | **Scorecards** | Standards debt and proof | Ranked debt list (not equal pills); defaults to highest `none`; what each level needs; most common failures; level and outcome filters; every rule outcome on expand |
 | **Compare** | Head to head | A verdict sentence (ahead, parity, behind as a tally of factors, which are not weighted), how it was measured, one card per factor; a factor page shows each rule, what it reads and both products' values |
@@ -82,7 +83,8 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
 
 ## 6. Interaction rules
 
-- Default hash is Overview (`#` / `#overview`).
+- Default hash is Overview (`#` / `#overview`). It opens with the inventory; the status follows
+  (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF, provisional).
 - Deep links: `#tracks`, `#track/<name>`, `#scorecards`, `#catalog`, `#catalog/<Kind>`, `#entity/<id>`, `#campaign/<name>`,
   `#scorecard/<name>`, `#rule/<scorecard>/<rule>`, `#compare`, `#compare/<name>`. A scorecard's filters
   ride in the hash (`#scorecard/<name>?level=none&outcome=failing&rule=<rule>&q=<text>`), so a work list
@@ -421,6 +423,55 @@ repo-portals §4). Catalog browse and entity score rollups are computed in the e
 Not built: a change since the last snapshot beside each track ring. The report carries one snapshot
 and the committed baseline, which equals it on every published build; a pages build that also scored
 the previous release would give it something to compare with.
+
+## 7. Standards and meta-standards
+
+A **standard** rates catalog work: a page, a crate, a skill, a workflow. A **meta-standard** rates a
+standard, or the model that standard reads (a rule, scorecard, kind, field, connector, rubric,
+track, campaign or assessment). The core decides which kinds hold that model from the records
+that feed them, and reports carry the answer: `kinds[kind].model` and each scorecard's `role`
+(D01M8Y7GGW77FDT9PYVJ3GN129S). Readers never guess it from a kind's name. `maintainer-site` is a standard. `meta-rule` and `meta-scorecard` are meta-standards.
+Gold on a meta-standard means the standard is well-formed: explained, tested, and decided on
+fixtures. It does not mean the work passed, and it does not mean the standard is a good one
+(D01M831P5QWJQ4A2FT85N5MXJQF). A comparison is neither role.
+
+The mark lives in `@seikika/ui` (`RoleMark`, `.sk-role`). Report pages, the portal search, and the
+team grid compose it. They use the card, tint, line, and muted text already in the token sheet.
+They do not add a color. Medal color stays the level.
+
+| Cue | Standard | Meta-standard | Mixing them |
+|---|---|---|---|
+| Word | Standard | Meta-standard | Calling both "scorecard" on one list. `Public docs pages` at bronze beside `Rules are well-formed` at gold reads as "the standards are healthy," so a page with no title looks optional. The bronze is the page. The gold is the form of the rule `titled`. |
+| Icon | A ladder | The same ladder inside a frame | Two gold medals and no icon. The rule `titled` can be gold on `meta-rule` while site pages still fail `titled`. The author closes the rule thinking the pages passed. |
+| Surface | One line on the card color | A double line on the tint | Painting the meta-standard in a new hue, or letting gold stand for health. A new hue collides with medal colors and with the judged purple. The shape is the cue. |
+| Sentence | The level is about that work. | Gold means well-formed, not that the work passed. | "Rates every rule" with no second clause. A reader treats `meta-rule` at gold as the repository's rules succeeding at their job. |
+| Place | On each standard in a mixed list, and on that standard's page | On each meta-standard in that list, and on that meta-standard's page | The team grid's weakest level takes the minimum of `maintainer-site` and `meta-rule`. A rule at none makes the row look like the product failed. The column says which result it is. |
+
+Ordinary work, such as one site page, does not wear the mark. The scorecards on that page are
+standards about the work. A rule or scorecard page wears its own role, and each meta-standard that
+scores it wears the meta mark. Search shows the word under a scorecard or rule result. The icon
+is on the report rows and pages. The grid cells are text, so they carry the same words.
+
+## 8. The shell, scope and the explorer
+
+The report and the portal share one desktop-first shell (D01M8WNGJV4QYBRY621KEVSM8DA), designed
+for the three readers in [report-personas.md](./report-personas.md).
+
+| Region | Content | Narrow screens (under 1100px) |
+|---|---|---|
+| Brand bar (ink) | Mark, portal title, entity and scorecard counts, "Explore this page's N entities", "Explore catalog" or "Explore federation" | Wraps; actions below the title |
+| Rail | Views in groups (D01M8X97VNP9RWQ2N9CD8XBG9RP): Report (Overview, Catalog of the work's kinds, with each kind listed under it, D01M8XGKQQY4MWEVQRZFPW3BR0E), Standards (Tracks, Campaigns, Scorecards, Rubrics, Assessments), Meta-standards (Health, Catalog with the model's other kinds under it, then the same collections; each part of the model appears once, D01M8Y7GGW77FDT9PYVJ3GN129S), and Actions and Comparison when the portal has them; then the scope tree | Views become a scrolling row; meta entries keep the double line; scope opens in a sheet |
+| Page | The view; prose at 68 characters, tables and charts at full width | Same |
+| Side sheet | The federation explorer: source map, entity browser with the cascade filter, relationships | Full width |
+
+Marks still follow §7. The places are new. A report with both roles gives meta-standards their own
+rail group, a Health home (`#meta`), a meta-catalog and their own list of each collection
+(`#scorecards?role=meta` and the like, the scorecards one with an introduction for operators). It
+keeps the overview's attention list to standards and shows the top three meta-standards in a
+separate panel after it, on the meta surface (a double line on the tint). Every list is a
+collection view with cards and a grid, and each entity has one list. A kind's cards, grid and
+entity pages lead with the facts its manifest `display` names, and every grid has per-column menus
+and a condition filter ([kind-display.md](./kind-display.md)). "How groups compare" on the overview counts work entities only.
 
 ## Sources
 

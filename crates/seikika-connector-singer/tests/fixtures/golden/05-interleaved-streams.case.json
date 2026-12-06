@@ -1,0 +1,25 @@
+{
+  "streams": {
+    "orders": {
+      "kind": "order",
+      "discoveredKey": [
+        "id"
+      ]
+    },
+    "customers": {
+      "kind": "customer",
+      "discoveredKey": [
+        "id"
+      ]
+    }
+  },
+  "mode": {
+    "resync": [
+      "order",
+      "customer"
+    ]
+  },
+  "end": {
+    "exited": 0
+  }
+}

@@ -24,3 +24,14 @@ From the checkout root, run `seikika skills preflight PATH --portal .seikika` on
    - Summaries over fewer than the minimum cardinality are suppressed automatically.
 4. **Run** `validate` and `test`. Then run `plan` and check the "Scorecards" and "Declassifications"
    sections: how many entities change level, and who will be notified.
+
+In a Seikika source checkout with `openfga` installed, check the reference
+portal's current standards and fixtures:
+
+```sh
+seikika validate examples/reference-portal
+seikika test examples/reference-portal
+```
+
+Do not treat a failed validation or test as a plan ready for review; fix the
+diagnostic and rerun the checks first.

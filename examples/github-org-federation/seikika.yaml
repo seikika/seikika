@@ -6,15 +6,7 @@ include:
   - meta.yaml
   - self-publication.yaml
   - package: ../../packages/meta-scoring
-    with:
-      track: portal-quality
-      describeCommand:
-        - target/debug/seikika
-        - describe
-        - portal
-        - examples/github-org-federation/seikika.yaml
-      manifest: examples/github-org-federation/seikika.yaml
-      assessments: [examples/github-org-federation/assessments/**/*.y*ml]
+    with: {track: portal-quality, portal: examples/github-org-federation}
 
 portal:
   name: seikika-organization
@@ -24,7 +16,7 @@ portal:
 
 connectors:
   - name: github-org
-    package: builtin:workspace
+    package: builtin:federation
     runtime: in-image
     config: {githubOrg: {organization: seikika, workflows: true, reports: true}}
     records: [federated-repo, federated-workflow]

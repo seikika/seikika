@@ -19,6 +19,7 @@ and the acceptance scripts execute the tests directly.
 | Implementations or formats drift | Compare against a separately maintained oracle or a reviewed fixture. Check the complete set of expected outputs and review any update to golden files. | Compare Rust outputs with the [reference model](../../examples/reference-portal/README.md). |
 | Callers see the wrong result | Exercise public CLI, API or MCP entry points and assert observable responses, error semantics and postconditions. Where a real boundary matters, use a real compatible service or run shared contract tests against the real service and its fake. | CLI exit status and evidence in [ratchet.rs](../../crates/seikika-cli/tests/ratchet.rs). |
 | End-to-end wiring or recovery fails | Use a narrow acceptance journey with isolated state and explicit prerequisites. Include a failure or cancellation case when a partial write would matter. For browser flows, use user-facing locators and condition-based assertions. | Local and federated action journeys in [M5 acceptance](../../scripts/m5-acceptance.sh). |
+| An interactive docs page breaks in the reader's browser | Load the built page in a browser and do the reader's task with user-facing locators. Where the build computed the same result natively, compare with it. Check keyboard use, a phone width and axe-core. | [docs-simulators.mjs](../../npm/report-ui/scripts/docs-simulators.mjs), required for every hydrated island ([D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)). |
 
 A regression test should fail on the buggy behavior and pass with the fix.
 Use a negative control when feasible. For example, change the expected
@@ -62,8 +63,11 @@ based on workflow steps and test conventions. `review-testing` is advisory and
 asks an agent to read the tests, specifications and CI steps for risk coverage,
 meaningful oracles and reliable execution. The review distinguishes failed,
 uncertain, missing and stale evidence. Changes to the declaration or its
-listed files invalidate a review. List critical fixtures and dependencies in
-the contract when a change to those files would invalidate the conclusions.
+listed specification, implementation, tests and fixtures invalidate a review.
+The shared CI workflow does not: every contract names it, so any CI edit would
+stale them all. Whether CI still runs the tests is checked by `notInCi`
+instead (D01M8T5JVWYE01JCDHEEK56YB71). List critical fixtures and dependencies
+in the contract when a change to those files would invalidate the conclusions.
 
 Use `seikika assess brief testing-contract:<id> --portal .seikika` and
 `seikika assess check .seikika` for review. Run the cited suite, record

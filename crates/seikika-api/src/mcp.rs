@@ -55,6 +55,8 @@ fn read_tools() -> Vec<Value> {
              "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])}),
         json!({"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+        json!({"name": "entity_view", "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "scorecard_status", "description": "Scorecard levels and, if you may see them, rule outcomes and fixes.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id, "scorecard": {"type": "string", "description": "Only this scorecard (default: every scorecard)"}}), &["id"])}),
         json!({"name": "scorecard_report", "description": "Results of one scorecard across every entity you may see: level counts and, per entity, the failing rules with their evidence. Filter to one rule's failures to get a work list. Without `scorecard`, lists the scorecards.",
@@ -119,7 +121,7 @@ fn action_tools() -> Vec<Value> {
 
 fn standard_decision_tools() -> Vec<Value> {
     vec![
-        json!({"name":"standard_decisions","description":"List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a superseded binding).", "annotations":{"readOnlyHint":true},
+        json!({"name":"standard_decisions","description":"List visible standard assignments, your delegated actions, and current rejection and review states. Each case includes its recorded gate decision (gate) and the effective gate for its current target (effectiveGate, null for a hearing-only or superseded binding).", "annotations":{"readOnlyHint":true},
          "inputSchema":input_schema(json!({}), &[])}),
         json!({"name":"standard_decision_history","description":"Read the accessible decision history and supporting evidence for a case.", "annotations":{"readOnlyHint":true},
          "inputSchema":input_schema(json!({"caseId":{"type":"string","description":"Case ID from standard_decisions."}}), &["caseId"])}),
@@ -127,6 +129,7 @@ fn standard_decision_tools() -> Vec<Value> {
          "inputSchema":input_schema(json!({
              "assignment":{"type":"string","description":"Assigned requirement ID."},
              "revision":{"type":"string","description":"Exact immutable assignment revision."},
+             "subjectRevision":{"type":"string","description":"For meta-standard cases, copy the assessed subject revision from the binding on every event."},
              "caseId":{"type":"string","description":"Stable case ID, newly chosen for an initial declaration."},
              "eventId":{"type":"string","description":"Unique stable ID of this event."},
              "previous":{"type":"string","description":"Current case head, required after the opening event."},
@@ -213,6 +216,9 @@ async fn changes_since(
     let (Some(before), Some(after)) = (before, state.snapshot()) else {
         return Value::Null;
     };
+    let Ok(_guard) = state.guard_permissions(&after).await else {
+        return Value::Null;
+    };
     let b = &before.derived.entities;
     let a = &after.derived.entities;
     let mut changed: Vec<&str> = a
@@ -222,31 +228,52 @@ async fn changes_since(
         .chain(b.keys().filter(|k| !a.contains_key(*k)).map(String::as_str))
         .collect();
     changed.sort_unstable();
-    let fields: Vec<&String> = match (b.get(id), a.get(id)) {
-        (Some(o), Some(n)) => n
-            .fields
-            .keys()
-            .chain(o.fields.keys())
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .filter(|f| o.fields.get(*f) != n.fields.get(*f))
-            .collect(),
-        _ => vec![],
+    let Ok(caller) = state.caller(h).await else {
+        return Value::Null;
     };
-    let visible: Vec<&str> = match state.caller(h).await {
-        Ok(caller) => match state.visibility(&caller, &changed).await {
-            Ok(vis) => changed
-                .iter()
-                .zip(vis)
-                .filter(|(_, v)| v.view)
-                .map(|(e, _)| *e)
-                .collect(),
-            Err(_) => vec![],
-        },
-        Err(_) => vec![],
+    let Ok(visibility) = state.visibility(&caller, &changed).await else {
+        return Value::Null;
     };
+    let mut visible = Vec::new();
+    let mut fields = Vec::new();
+    for (entity, access) in changed.into_iter().zip(visibility) {
+        if !access.view {
+            continue;
+        }
+        if let (Some(old), Some(new)) = (b.get(entity), a.get(entity)) {
+            let Some(kind) = state.manifest.kinds.iter().find(|k| k.name == new.kind) else {
+                continue;
+            };
+            let changes = visible_changes(&old.fields, &new.fields, |field| {
+                access.allows_facet(
+                    caller.admin,
+                    kind.fields.get(field).and_then(|f| f.facet.as_deref()),
+                )
+            });
+            if changes.is_empty() {
+                continue;
+            }
+            if entity == id {
+                fields = changes;
+            }
+        }
+        visible.push(entity);
+    }
     json!({"from": before.snapshot_id, "to": after.snapshot_id, "fields": fields,
            "count": visible.len(), "entities": visible.iter().take(50).collect::<Vec<_>>()})
+}
+
+fn visible_changes<'a>(
+    old: &'a serde_json::Map<String, Value>,
+    new: &'a serde_json::Map<String, Value>,
+    readable: impl Fn(&str) -> bool,
+) -> Vec<&'a String> {
+    old.keys()
+        .chain(new.keys())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .filter(|name| readable(name) && old.get(*name) != new.get(*name))
+        .collect()
 }
 
 /// With `SEIKIKA_MCP_TRACE=<file>`, append one line per `tools/call` (`{"tool", "error"}`), so a
@@ -376,6 +403,16 @@ async fn run_tool(
                 h,
                 Method::GET,
                 format!("/v1/entities/{id}/explain?field=ownership"),
+                None,
+            )
+            .await
+        }
+        "entity_view" => {
+            call_rest(
+                state,
+                h,
+                Method::GET,
+                format!("/v1/entities/{id}/view"),
                 None,
             )
             .await
@@ -696,6 +733,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let title = e["fields"]
                     .get("title")
                     .or(e["fields"].get("displayName"))
+                    .or(e["fields"].get("name"))
                     .map(show)
                     .unwrap_or_default();
                 let extra = match e["fields"].get("ownership") {
@@ -759,6 +797,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let _ = writeln!(s, "\nFix: {fix}.");
             }
         }
+        "entity_view" => return crate::view::markdown(v) + &snap,
         "scorecard_status" => {
             for (card, c) in v["scorecards"].as_object().into_iter().flatten() {
                 if a.get("scorecard")
@@ -1109,4 +1148,26 @@ pub async fn handle(
         Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": e}),
     };
     axum::Json(body).into_response()
+}
+
+#[cfg(test)]
+mod refresh_diff_tests {
+    use super::*;
+
+    #[test]
+    fn private_field_changes_do_not_contribute_to_the_refresh_summary() {
+        let original = json!({"name": "Ana", "email": "old"});
+        for (next, expected) in [
+            (json!({"name":"Ana","email":"new"}), vec![]),
+            (json!({"name":"Ann","email":"new"}), vec!["name"]),
+            (json!({"name":"Ana"}), vec![]),
+        ] {
+            let fields = visible_changes(
+                original.as_object().unwrap(),
+                next.as_object().unwrap(),
+                |name| name == "name",
+            );
+            assert_eq!(fields, expected);
+        }
+    }
 }

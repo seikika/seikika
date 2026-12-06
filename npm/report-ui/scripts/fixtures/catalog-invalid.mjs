@@ -38,4 +38,18 @@ export default [
       element.append(toggle);
     },
   },
+  // Version 2: a page missing slots, a block whose mount throws after writing, and a block whose
+  // required field the entity lacks. The test places both blocks on the GitHubApp page.
+  {
+    apiVersion: 2, target: "page", id: "test/short-page", kind: "GitHubApp",
+    mount(element) { element.append(Object.assign(document.createElement("slot"), { name: "what" })); },
+  },
+  {
+    apiVersion: 2, target: "block", id: "test/throwing-block",
+    mount(element) { element.textContent = "partial block"; throw new Error("Test block mount"); },
+  },
+  {
+    apiVersion: 2, target: "block", id: "test/needs-missing", requires: ["fields.nothing"],
+    mount(element) { element.textContent = "unexpected mount"; },
+  },
 ];

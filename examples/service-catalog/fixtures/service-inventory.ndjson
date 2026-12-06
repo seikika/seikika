@@ -1,0 +1,2 @@
+{"type":"record","kind":"service","externalId":"service:seikika-demo","data":{"id":"seikika-demo","title":"Seikika demo","description":"Public service catalog","owner":"group:platform","lifecycle":"production","code":"seikika/seikika","repository":"repository:seikika"}}
+{"type":"record","kind":"service-environment","externalId":"service-environment:seikika-demo@production","data":{"id":"seikika-demo@production","service":"seikika-demo","environment":"production","title":"Production","worker":"seikika","serviceName":"seikika-demo","dashboardUid":"seikika-runtime"}}

@@ -1,0 +1,29 @@
+{
+  "name": "seikika-release-tools",
+  "private": true,
+  "description": "Prepare reviewed Seikika release candidates with the Changesets SDK.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && node --test *.test.ts"
+  },
+  "dependencies": {
+    "@changesets/apply-release-plan": "8.2.0",
+    "@changesets/assemble-release-plan": "7.1.0",
+    "@changesets/changelog-git": "1.0.1",
+    "@changesets/config": "4.1.0",
+    "@changesets/read": "1.1.0",
+    "@changesets/types": "7.1.0",
+    "semver": "7.8.6",
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/semver": "7.8.0",
+    "typescript": "5.9.3"
+  }
+}

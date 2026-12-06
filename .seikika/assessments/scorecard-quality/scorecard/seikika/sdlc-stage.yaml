@@ -1,59 +1,74 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/sdlc-stage
 rubric: scorecard-quality
-subjectHash: 00c1715b64e4
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-24
+subjectHash: c439bbe13ced
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All six rules (.seikika/standards/sdlc.yaml:167-243) ask whether one
-      stage of the SDLC catalogue is defined, operable and built, for the
-      maintainers who curate the catalogue (D87). The stages belong to four
-      layers, but the question and the audience are one; the new rationale
-      states it as "each stage has a gate an agent can run"
-      (sdlc.yaml:150-154). The rationale, links and track change no rule.
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze is a defined stage (status, exit criterion, a doc that exists),
-      silver an operable one (commands that resolve, checks a workflow runs),
-      gold a built one, which is the climb the rationale describes. Gold
-      `built` still reads the declared status, but it needs the silver facts
-      first, and docs/design/thresholds.md:75-77 explains why it isn't tied to
-      a review (D01M831P5QWJQ4A2FT85N5MXJQF). The live levels spread (8
-      bronze, 12 silver, 6 gold in the report), so each rung separates stages.
-  - criterion: no-obvious-gap
+      The rules describe successive evidence that a declared stage exists, is
+      runnable and is implemented. They all target the maintainer of the
+      stage. (.seikika/standards/sdlc.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The step-name loophole is closed: only `run:`, `uses:` and `with:` text
-      counts as run by CI now (crates/seikika-connector-workspace/src/data.rs:
-      148-171 and the test at :313-330). But a path still counts when any run
-      line contains it (`run_by_ci`, data.rs:203-218). maintainer/build is
-      gold with `rust-toolchain.toml` as a check
-      (.seikika/sdlc/stages/maintainer.yaml:23), and the only run line naming
-      it hashes it into a cache key (actions/report/action.yml:98). Nothing
-      asks that a stage's checks pass, and no rule ties the exit criterion to
-      a listed command or check. The `automated` rationale says CI "keeps it
-      true after every change" (sdlc.yaml:231-234), which holds only once
-      checks are shown to run and pass.
-    suggestion: >-
-      Add a gold `checks-green` rule that reads the workflow-runs record of
-      each workflow running a stage's checks (failingStreak 0, from the
-      github-actions connector) and is unknown when that connector is skipped;
-      and count a check as run only when a command executes it, not when a
-      line reads the file.
-  - criterion: actionable
-    verdict: pass
+      agent-operable checks command resolution. A known executable invoked
+      with irrelevant arguments can pass without performing the operation
+      promised by the stage's exit criterion. (.seikika/standards/sdlc.yaml)
+    suggestion: Run a stage-specific fixture with an assertion on the promised output.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
     reason: >-
-      I tried sdlc-stage:maintainer/plan, at bronze and failing agent-operable
-      and automated in the report. The evidence names the stage, and the fixes
-      name `commands:`, `checks:`, .seikika/sdlc/stages/<layer>.yaml and
-      .github/workflows (sdlc.yaml:212-230), so listing a resolvable command
-      and a check CI runs raises it to silver. Only has-exit-criterion's fix
-      names no file or field (sdlc.yaml:182-184).
+      beyond-one-reference checks references.size() >= 2. Two copies of the
+      same reference can satisfy the rule without demonstrating a second
+      environment. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Deduplicate reference identities and require an observation from each
+      distinct reference.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      The has-exit-criterion fix asks for a checkable command or artifact. The
+      example cargo test passes names a command and outcome, but
+      .seikika/standards/sdlc.yaml still rejects it because the check requires
+      at least 20 characters.
+    suggestion: >-
+      Explain the threshold in the fix or replace the length proxy with
+      structured command and outcome fields.
+  - criterion: levels-justified
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-exit-criterion requires at least 20 characters.
+      docs/design/thresholds.md explains why a stated criterion is bronze, but
+      gives no source for 20 characters as a useful minimum for a verifiable
+      exit. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Justify the chosen length with counterexamples or require a named
+      artifact, test or observable condition.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      has-exit-check and automated establish declared checks and their
+      invocation. Neither verifies that their assertions test the stage's
+      stated exit condition. (.seikika/standards/sdlc.yaml)
+    suggestion: >-
+      Link each stage criterion to a named assertion and prove that a violated
+      exit condition fails the check.
 summary: >-
-  Re-assessed after the scorecard gained a rationale, links and a track.
-  Step names no longer count as running a check, but a stage can still be
-  gold when its checks are only read by CI, never shown to run or pass.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

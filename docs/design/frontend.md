@@ -1,14 +1,23 @@
 # Frontend: Delightful Self-Service UIs Defined in Code
 
-*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2).
+*Status:* Astro and Vue are the maintained frontend stack (D01M8A5518E6GYEY9EG8Z7FPXK2). The design system is Calibration: our own language and components, with Ark UI as the headless behavior layer (D01M8WNGJSMZMHNEKQ9V3H9J8H9; [design-system.md](./design-system.md)). Token documents live in `@seikika/design` and render into the CSS sheet that ships in `@seikika/ui`, so the public package does not depend on a private workspace package (D01M8TSPPNHCGC2KGWJQXKP2KKC). The site, docs, portal and reports share the brand palette. The Zag.js cascade select is the hierarchical listbox, with operators by field type (D01M8TTFW0T8VQJPAX7NJAGEJG2, D01M8WNGJWM5WFG1NWHH5SW32XS). The report and portal share one desktop-first shell (D01M8WNGJV4QYBRY621KEVSM8DA), whose rail mirrors standards and meta-standards and whose lists are one cards-or-grid collection view (D01M8X97VNP9RWQ2N9CD8XBG9RP). Report addresses are hash routes by default and paths on hosts that serve a page per route (D01M8X6TNQA34YD06YRCKPH2WYX).
 
 ## Current architecture
 
-The box's first-party UI uses Astro and Vue under one PNPM workspace. The hosted portal builds into
+The box's first-party UI uses Astro and Vue under one PNPM workspace. `@seikika/design` holds the token documents and renders them into `@seikika/ui`'s `tokens.css`. `@seikika/ui` ships that sheet, the `components.css` skin and the Vue components (the primitives on Ark UI, the domain components on our own markup), and points `--bg`, `--accent`, `--pass`, and the other theme names at the tokens. Storybook's "Design system" section is the style guide. The hosted portal builds into
 the Rust release. The hosted portal and the `@seikika/astro-report` integration mount the same Vue
 app, with the `@seikika/ui` theme and components. The shared app renders catalogs, scorecards,
-rules, campaigns, tracks, comparisons, assessments, and actions. Publish the component and page
+rules, campaigns, tracks, comparisons, assessments, and actions. A standard and a meta-standard
+use `RoleMark` from this kit. The mark is a word and an icon on the existing card, tint, line, and
+muted text. It does not add a color (D01M8VJY642P77N0NA8YQFRPZVC,
+[report UX](./report-ux.md#7-standards-and-meta-standards)). Publish the component and page
 stories with the Astro docs.
+
+Report addresses are hash routes by default (`/report/#catalog/Crate`), so the offline file,
+Storybook and the hosted portal work on any host. A static site that serves a page per route can
+build the integration with `routing: "path"`: a small page for every report address and one shared
+`data.json`. seikika.com does, so its report reads `/report/catalog/Crate/`, and older `#` links
+open at the path address ([D01M8X6TNQA34YD06YRCKPH2WYX](../decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md)).
 
 The hosted portal loads the viewer's authorized snapshot and uses slots and callbacks to attach
 search, operations, CEL filters and entity refresh. The static integration loads a published
@@ -17,6 +26,32 @@ supports build-time registration of trusted field renderers and entity layouts. 
 portal, Astro integration and offline report accept the same component module. The v1 examples
 cover React, Svelte and Vue. [Authoring kit](../../examples/catalog-ui-extensions/README.md) ·
 [Design and primary sources](../../examples/catalog-ui-extensions/DESIGN.md)
+
+## Interactive docs pages
+
+The docs site hydrates Vue islands that run Seikika's engines in the reader's browser: the
+connector workbench, tour and fault lab, the federation playground, scenario pages and evolution
+simulator, and the CLI reference. They are tested on the built site, not in Storybook
+([D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)). The reasons:
+an island reads the site's generated data and WebAssembly, the report's Storybook may not import
+the site ([module coupling](./module-coupling.md)), and the built page is what readers get.
+
+| Rule | How it is checked |
+|---|---|
+| Every component a page hydrates with `client:` is named in a testing contract's `implementation` | `node npm/site/scripts/check-islands.mjs` in `pages.yml` |
+| The reader's main task works, with user-facing locators | `npm/report-ui/scripts/docs-simulators.mjs` against `npm/site/dist` in Chromium |
+| A result that the build or native code also computes is the same in the browser: conformance verdicts, tour claims, the replay hashes `sim.rs` pins, scenario tests | The same script, reading `npm/site/.generated` and `sim.rs` |
+| No script error; tab lists and radio groups use arrow keys with one Tab stop (`npm/site/src/lib/rove.ts`); scroll areas are focusable | The same script |
+| No horizontal overflow at 390 px; no serious or critical axe-core WCAG A/AA violation in the islands, light and dark | The same script |
+
+Sandboxes edit code in `npm/site/src/components/CodeEditor.vue`, which wraps CodeMirror 6 and loads
+it, and one language, after hydration ([D01M949J9E8ZHE2Q9BGZ25S097S](../decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md)).
+Tab indents; Escape, then Tab, leaves the editor. Problems an engine reports at a line and column are
+passed as `problems` and marked in the text.
+
+The checks do not establish usability with readers, screen reader output, other browsers or visual
+stability. A component that becomes reusable moves to `@seikika/ui`, where it gets stories and the
+Storybook probe.
 
 The sections below record the earlier self-service design. Framework recommendations there were
 superseded by [the Astro and Vue decision](../decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md).
@@ -174,10 +209,10 @@ export default function InstallApprovedApp({ entity }: { entity?: string }) {
 | Entity-dependent options (`enumFrom`) | Planned ([action-entities.md](./action-entities.md) §5b) | **Add rich option metadata in code:** `label`, `description`, `icon`, `badges`, `group`, `searchOn`, `disabledWhen: { expr, reason }`, all computed in the recompute pipeline, so options stay current |
 | **Option-search API** | **New** | `GET /v1/actions/{id}/options/{field}?entity=…&q=…&cursor=…` returns ranked, permission-shaped options with disabled reasons. The same data is exposed to agents via an MCP `action_options` tool, so agents and humans see identical labels and reasons |
 | Dry-run | Planned (§4.3 of plan) | **Add a latency SLO** (p95 ≤ 150 ms) and caching by `(inputs hash, snapshot id)`, so live preview is viable |
-| Run timeline | Planned (SSE, durable workflows) | Step events map to timeline states |
+| Run timeline | Planned (SSE over run records; durable workflows are out of core, D01M938EYJJEDCA61SXAB3YS1F7) | Step events map to timeline states |
 | Read context | Composite view endpoints (D56) | View and action UIs use the typed client generated from the portal's OpenAPI |
 
-**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, durable
+**Validated against the current architecture: nothing here conflicts.** Dry-run, `enumFrom`, recorded
 runs with SSE, composite view endpoints, operator-only code-defined UI and no per-portal native
 codegen all already exist in the design. The additions are the option-search API with rich option
 metadata, a dry-run latency SLO, the `ui` field on actions, and committing to React (§4).

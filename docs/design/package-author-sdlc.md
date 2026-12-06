@@ -321,3 +321,19 @@ Read on 2026-11-20 through web search summaries; secondary sources are marked.
   [sdlc.md](../sdlc.md), [maintainer-sdlc.md](./maintainer-sdlc.md),
   [seikika-for-seikika.md](./seikika-for-seikika.md), [decisions.md](../decisions/README.md) D40, D45, D63,
   D70, D87, Q12, Q15.
+
+### Verify a first-party package in the working tree
+
+From the repository root after the normal workspace install and CLI build, run
+`pnpm --silent verify:package capability-coverage` (replace the slug).
+The JSON result names the first failed stage, downstream stages left unrun, and remaining CI gates.
+The command validates the fixture portal, runs its expectations, builds the site in a new
+directory and follows the selected package's directory card, overview, reference, worked
+example and screenshot in Chromium. Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE` for a system browser
+or install Playwright Chromium. A fixture that expects a rule to report a finding should pass.
+
+A portal can advertise a local recipe in `policies.consumerChecks`. Each entry declares
+a name, checkout-relative path regexes with a named `subject` capture, command arguments
+and expected artifacts. An optional `except` list omits exact checkout paths. Preflight substitutes `{subject}` and returns both lists for the
+first matching pattern of each recipe, including for proposed paths. The command is an
+argument array for the reviewer to inspect. Preflight itself does not execute it.

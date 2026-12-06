@@ -34,8 +34,15 @@ export function provideCatalogRegistry(source: () => CatalogExtensionSource | un
   return request;
 }
 
+/** The registry, loading a lazy extension module once the calling component mounts. */
 export function useCatalogRegistry() {
   const context = inject(key, undefined);
   if (context) onMounted(context.request);
   return context?.registry;
+}
+
+/** The registry as loaded so far, without asking for the module: for components on every route,
+ * so a catalog listing never loads the detail components. */
+export function peekCatalogRegistry() {
+  return inject(key, undefined)?.registry;
 }

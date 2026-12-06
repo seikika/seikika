@@ -8,6 +8,7 @@ records:
     exitCriterion: The canonical manifest validates.
     commands: [seikika validate]
     checks: [examples/repo-portal-starter/seikika.yaml]
+    references: [examples/reference-portal, examples/repo-portal-starter]
     docs: [docs/design/typescript-builder.md, docs/design/sdlc.md]
     status: partial
     gaps:
@@ -28,6 +29,9 @@ records:
     checks:
     - crates/seikika-connect/src/conformance.rs
     - crates/seikika-cli/tests/install.rs
+    references:
+    - scripts/m4-acceptance.sh
+    - scripts/service-catalog-acceptance.sh
     docs: [docs/design/connector-control.md, docs/design/package-author-sdlc.md]
     status: partial
     gaps: [no scaffold or SDK outside Rust]
@@ -39,6 +43,7 @@ records:
     exitCriterion: seikika validate reports 0 errors.
     commands: [seikika validate]
     checks: [scripts/validate-parity.py]
+    references: [examples/reference-portal, examples/repo-portal-starter]
     docs: [docs/v1-spec.md]
     status: built
     gaps: []
@@ -50,6 +55,7 @@ records:
     exitCriterion: seikika test passes.
     commands: [seikika test]
     checks: [.seikika/tests/standards.test.yaml]
+    references: [examples/reference-portal, examples/repo-portal-starter]
     docs: [docs/v1-spec.md]
     status: built
     gaps: []
@@ -63,6 +69,7 @@ records:
     exitCriterion: A plan against the running portal's data is attached to the PR.
     commands: [seikika plan --local]
     checks: []
+    references: [examples/reference-portal]
     docs: [docs/design/sdlc.md]
     status: partial
     gaps: ["plan --remote (against live data) is designed for M6, not built"]
@@ -74,6 +81,7 @@ records:
     exitCriterion: A preview URL per PR, torn down on merge.
     commands: []
     checks: []
+    references: []
     docs: [docs/design/sdlc.md]
     status: designed
     gaps: [no preview deploys]
@@ -85,6 +93,7 @@ records:
     exitCriterion: A tagged image deploys and rolls back on Cloud Run or equivalent.
     commands: [seikika serve]
     checks: []
+    references: [examples/cloudflare-containers]
     docs: [docs/plan.md]
     status: designed
     gaps:
@@ -99,6 +108,7 @@ records:
     exitCriterion: seikika verify passes against the deployed portal.
     commands: []
     checks: []
+    references: []
     docs: [docs/design/sdlc.md]
     status: designed
     gaps: ["`seikika verify` doesn't exist"]
@@ -114,6 +124,7 @@ records:
       OTLP export and Prometheus /metrics both carry the catalog.
     commands: [seikika serve]
     checks: [scripts/m4-acceptance.sh]
+    references: [examples/reference-portal]
     docs: [docs/design/minimal-ui.md, docs/design/observability.md]
     status: partial
     gaps:

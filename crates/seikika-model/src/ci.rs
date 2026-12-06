@@ -15,7 +15,7 @@ pub const NONE: &str = "none";
 pub enum CiType {
     GithubActions,
     GitlabCi,
-    /// A service that speaks the executor protocol over HTTP and bridges to any CI.
+    /// A service that speaks the connector protocol over HTTP and bridges to any CI.
     Http,
 }
 

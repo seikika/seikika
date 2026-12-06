@@ -6,9 +6,11 @@ description: Shared Vue components and the Astro report integration in the Seiki
 import NpmPackageCatalog from '../../../components/NpmPackageCatalog.vue';
 import packages from '../../../data/npm-packages.json';
 
+Choose `@seikika/ui` when you are building a Vue view over catalog data. Choose `@seikika/astro-report` when you already have a report snapshot and want to publish it with Astro. Check the README for the version you install.
+
 <NpmPackageCatalog packages={packages} />
 
-The package references cover public imports, options, props, and slots. [Vue component reference](https://github.com/seikika/seikika/tree/main/ui-kit#api-reference), [Astro report integration reference](https://github.com/seikika/seikika/tree/main/report-ui#api-reference)
+The package references cover public imports, options, props, and slots. [Vue component reference](https://github.com/seikika/seikika/tree/main/npm/ui-kit#api-reference), [Astro report integration reference](https://github.com/seikika/seikika/tree/main/npm/report-ui#api-reference)
 
 Browse examples of the shared components in [Storybook](/storybook/).
 

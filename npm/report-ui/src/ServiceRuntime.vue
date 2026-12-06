@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hrefTo } from "./lib/nav";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { entityOverview, safeWebHref } from "@seikika/ui/entity";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
@@ -11,7 +12,8 @@ interface Deployment {
   versions: { versionId: string; percentage: number }[];
 }
 interface Observation {
-  observedAt: number;
+  /** RFC 3339 time the connector read the source (the record envelope's `observed_at`). */
+  observedAt: string | null;
 }
 interface Metrics extends Observation {
   dashboardUrl?: string;
@@ -25,8 +27,10 @@ onMounted(() => { clock = setInterval(() => { now.value = Date.now(); }, 15_000)
 onUnmounted(() => clearInterval(clock));
 
 const freshness = (observation: Observation, maxAgeSeconds: number) =>
-  now.value <= (observation.observedAt + maxAgeSeconds) * 1000;
-const utc = (value: string | number) => {
+  observation.observedAt != null &&
+  now.value <= Date.parse(observation.observedAt) + maxAgeSeconds * 1000;
+const utc = (value: string | number | null | undefined) => {
+  if (value == null) return "unknown";
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? String(value) : date.toISOString();
 };
@@ -36,6 +40,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
   const fields = props.data.entities?.[edge.from]?.fields;
   if (!fields || typeof fields.environment !== "string") return [];
   const deployments = fields.deployments as (Observation & { recent?: Deployment[] }) | null;
+  const schedules = fields.workerSchedules as (Observation & { cron: string[] }) | null;
   const metrics = fields.metrics as Metrics | null;
   return [{
     ...entityOverview(edge.from, "Service environment", fields),
@@ -43,6 +48,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
     serviceName: fields.serviceName,
     dashboardUid: fields.dashboardUid,
     deployments: Array.isArray(deployments?.recent) ? deployments : null,
+    schedules: Array.isArray(schedules?.cron) ? schedules : null,
     telemetry: Array.isArray(metrics?.metrics) ? metrics : null,
     dashboardHref: safeWebHref(metrics?.dashboardUrl),
   }];
@@ -50,7 +56,7 @@ const environments = computed(() => (props.detail.relations?.in ?? []).flatMap(e
 const repositoryHref = computed(() => {
   const repository = props.detail.fields.repository;
   return typeof repository === "string" && props.data.catalog.Repository?.includes(repository)
-    ? "#" + catalogEntityPath(props.data, repository)
+    ? hrefTo(catalogEntityPath(props.data, repository))
     : undefined;
 });
 </script>
@@ -100,7 +106,7 @@ const repositoryHref = computed(() => {
       <template v-else>
         <p class="sub">
           <strong v-if="!freshness(env.deployments, 360)">Stale · </strong>Checked
-          <time :datetime="utc(env.deployments.observedAt * 1000)">{{ utc(env.deployments.observedAt * 1000) }}</time>
+          <time :datetime="utc(env.deployments.observedAt)">{{ utc(env.deployments.observedAt) }}</time>
         </p>
         <p v-if="!env.deployments.recent?.length" class="sub">Cloudflare returned no deployments.</p>
         <div v-else class="tablewrap">
@@ -121,12 +127,23 @@ const repositoryHref = computed(() => {
         </div>
       </template>
     </section>
+    <section v-if="env.schedules">
+      <h4>Cron Triggers (UTC)</h4>
+      <p class="sub">
+        <strong v-if="!freshness(env.schedules, 360)">Stale · </strong>Checked
+        <time :datetime="utc(env.schedules.observedAt)">{{ utc(env.schedules.observedAt) }}</time>
+      </p>
+      <ul v-if="env.schedules.cron.length">
+        <li v-for="expression in env.schedules.cron" :key="expression"><code>{{ expression }}</code></li>
+      </ul>
+      <p v-else>Cloudflare returned no configured triggers.</p>
+    </section>
     <section v-if="env.serviceName">
       <h4>Grafana metrics</h4>
       <p v-if="env.dashboardHref"><a :href="env.dashboardHref">Open Grafana dashboard</a></p>
       <p v-if="!env.telemetry" class="sub">Metric observations are unavailable.</p>
       <template v-else>
-        <p class="sub">Queried <time :datetime="utc(env.telemetry.observedAt * 1000)">{{ utc(env.telemetry.observedAt * 1000) }}</time></p>
+        <p class="sub">Queried <time :datetime="utc(env.telemetry.observedAt)">{{ utc(env.telemetry.observedAt) }}</time></p>
         <p v-if="!freshness(env.telemetry, 180)" class="sub">Metrics are stale. Open Grafana for current values.</p>
         <dl v-else class="service-identities">
           <div v-for="metric in env.telemetry.metrics" :key="metric.id">

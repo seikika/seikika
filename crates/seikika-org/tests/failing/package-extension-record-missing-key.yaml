@@ -1,0 +1,8 @@
+why: >-
+  An extension rule reading record.projct, which no record has.
+patch:
+  /packages/ci/manifest/kindExtensions/0/map/0/id: "'service:' + record.projct"
+expect:
+  - derive other map.error
+  - derive platform map.error
+  - derive squad map.error

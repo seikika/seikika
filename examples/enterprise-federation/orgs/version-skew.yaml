@@ -1,0 +1,231 @@
+name: version-skew
+title: Teams on different versions of one standard
+pattern: Platform rollout
+summary: >-
+  The CI/CD team ships version 2 of its package with a new provenance
+  field. Half the company upgrades and half doesn't, and the federated
+  view keeps working. A breaking 3.0 is caught at the fleet level before
+  anyone adopts it.
+story: |
+  Standards evolve. The CI/CD platform team ships **ci 2.0**, which adds `ci.provenance` (the SLSA
+  level of a build) and a gold level that requires it. Teams upgrade on their own schedule: the
+  storefront and search teams are on 2.0, while the ledger team stays on 1.4 for now.
+
+  The company's view keeps working through the rollout. One owner, one namespace, two versions:
+  Seikika merges `ci` from every source and shows `provenance` where it exists. It reports the
+  skew as information, naming who is still on the earlier version, which is the rollout's
+  burn-down.
+
+  Then the platform team drafts **ci 3.0**, which changes `ci.minutes` from an integer to a
+  string. The scenario previews it under a second root. The company view reports
+  `namespace.breaking`: every consumer that compares `ci.minutes <= 10` would start failing. The
+  remedy is the oldest rule in API design: add a new field, don't change a published one.
+highlights:
+  - >-
+    Additive change is safe. The view merges two versions and reports the
+    skew as a rollout burn-down.
+  - >-
+    A type change to a published field is a breaking change, caught across
+    the fleet before rollout.
+  - >-
+    The same scorecard name can carry different rules in different versions,
+    and each source keeps its own result.
+capabilities:
+  - version-skew
+  - breaking-changes
+  - plan-before-merge
+  - kind-extensions
+recognize: >-
+  A platform team ships new versions of a standard, and teams upgrade on
+  their own schedule.
+grouping: [platform, rollout]
+references:
+  - {title: Semantic Versioning 2.0.0, url: https://semver.org/}
+  - title: Confluent Schema Registry compatibility types
+    url: https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+squads:
+  template: storefront
+  token: storefront
+  stack: [service:shop/storefront, service:shop/storefront-api]
+teams:
+  - {id: cto, title: CTO, type: leadership}
+  - {id: ci-platform, title: CI/CD platform, type: platform, parent: cto}
+  - {id: storefront, title: Storefront, type: stream-aligned, parent: cto}
+  - {id: search, title: Search, type: stream-aligned, parent: cto}
+  - {id: ledger, title: Ledger, type: stream-aligned, parent: cto}
+packages:
+  catalog:
+    owner: cto
+    version: 3.0.0
+    manifest:
+      connectors:
+        - name: gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+        - name: gitlab-ci
+          package: builtin:gitlab
+          runtime: remote
+          records: [pipeline]
+      kinds:
+        - name: Service
+          identityFrom: [connector:gitlab]
+          fields: {path: {type: string}, team: {type: string}}
+          sources: {default: [connector:gitlab]}
+          map:
+          - from: gitlab/project
+            id: "'service:' + record.path"
+            set: "{'path': record.path, 'team': record.team}"
+  ci@1:
+    name: ci
+    owner: ci-platform
+    version: 1.4.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          fields: {signed: {type: boolean}, minutes: {type: integer}}
+          map:
+          - from: gitlab-ci/pipeline
+            id: "'service:' + record.project"
+            set: "{'signed': record.signed, 'minutes': record.minutes}"
+      scorecards:
+        - name: ci-baseline
+          kind: Service
+          levels: [bronze, silver]
+          rules:
+          - name: signed
+            level: bronze
+            check: has(entity.ci.signed) && entity.ci.signed
+            fix: >-
+              Turn on artifact signing in the service's GitLab CI pipeline so it
+              reports ci.signed as true.
+          - name: fast
+            level: silver
+            check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
+  ci@2:
+    name: ci
+    owner: ci-platform
+    version: 2.0.0
+    description: Adds provenance (SLSA level) and a gold level that requires level 3.
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          fields:
+            signed: {type: boolean}
+            minutes: {type: integer}
+            provenance: {type: integer}
+          map:
+          - from: gitlab-ci/pipeline
+            id: "'service:' + record.project"
+            set: >-
+              {'signed': record.signed, 'minutes': record.minutes, 'provenance':
+              record.slsa}
+      scorecards:
+        - name: ci-baseline
+          kind: Service
+          levels: [bronze, silver, gold]
+          rules:
+          - name: signed
+            level: bronze
+            check: has(entity.ci.signed) && entity.ci.signed
+            fix: >-
+              Turn on artifact signing in the service's GitLab CI pipeline so it
+              reports ci.signed as true.
+          - name: fast
+            level: silver
+            check: has(entity.ci.minutes) && entity.ci.minutes <= 10
+            fix: >-
+              Cut the service's GitLab CI pipeline to ten minutes or less, for example
+              by caching dependencies or splitting slow jobs.
+          - name: slsa-3
+            level: gold
+            check: has(entity.ci.provenance) && entity.ci.provenance >= 3
+            fix: >-
+              Generate SLSA level 3 provenance for the service's builds in its GitLab
+              CI pipeline.
+  ci@3-draft:
+    name: ci
+    owner: ci-platform
+    version: 3.0.0-draft
+    description: Draft. Reports minutes as a human-readable string.
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ci
+          fields:
+            signed: {type: boolean}
+            minutes: {type: string}
+            provenance: {type: integer}
+          map:
+          - from: gitlab-ci/pipeline
+            id: "'service:' + record.project"
+            set: >-
+              {'signed': record.signed, 'minutes': string(record.minutes) + 'm',
+              'provenance': record.slsa}
+world:
+  gitlab/project:
+    - {path: shop/storefront, team: storefront}
+    - {path: shop/storefront-api, team: storefront}
+    - {path: shop/search, team: search}
+    - {path: fin/ledger, team: ledger}
+  gitlab-ci/pipeline:
+    - {project: shop/storefront, signed: true, minutes: 6, slsa: 3}
+    - {project: shop/storefront-api, signed: true, minutes: 5, slsa: 3}
+    - {project: shop/search, signed: true, minutes: 12, slsa: 2}
+    - {project: fin/ledger, signed: true, minutes: 9, slsa: 3}
+portals:
+  company: {owner: cto, include: [catalog]}
+  storefront:
+    owner: storefront
+    parent: company
+    include: [catalog, ci@2]
+    scope: {gitlab: "record.team == 'storefront'"}
+  search:
+    owner: search
+    parent: company
+    include: [catalog, ci@2]
+    scope: {gitlab: "record.team == 'search'"}
+  ledger:
+    owner: ledger
+    parent: company
+    include: [catalog, ci@1]
+    scope: {gitlab: "record.team == 'ledger'"}
+  preview: {owner: cto, title: Company (preview of ci 3.0), include: [catalog]}
+  preview-storefront:
+    owner: storefront
+    parent: preview
+    include: [catalog, ci@3-draft]
+    scope: {gitlab: "record.team == 'storefront'"}
+  preview-ledger:
+    owner: ledger
+    parent: preview
+    include: [catalog, ci@1]
+    scope: {gitlab: "record.team == 'ledger'"}
+assert:
+  - name: two versions merge, and the skew names who is still on the earlier one
+    expect: >-
+      !views.company.findings.exists(f, f.severity == 'error') &&
+      views.company.findings.exists(f, f.code == 'namespace.skew' && f.sources
+      == ['ledger'] && f.message.contains('provenance'))
+  - name: >-
+      the merged view shows provenance where it exists, and nothing where it
+      doesn't
+    expect: >-
+      views.company.catalog.Service['service:shop/storefront'].fields.ci.provenance
+      == 3 &&
+      !has(views.company.catalog.Service['service:fin/ledger'].fields.ci.provenance)
+  - name: each source keeps its own version's result
+    expect: >-
+      portals.storefront.scores['ci-baseline']['service:shop/storefront'] ==
+      'gold' && portals.ledger.scores['ci-baseline']['service:fin/ledger'] ==
+      'silver' && views.company.scores.filter(s, s.scorecard ==
+      'ci-baseline').map(s, s.levels.size()) == [2, 3, 3]
+  - name: the breaking draft is caught across the fleet before rollout
+    expect: >-
+      views.preview.findings.exists(f, f.code == 'namespace.breaking' && f.term == 'Service' &&
+        f.message.contains('ci.minutes'))

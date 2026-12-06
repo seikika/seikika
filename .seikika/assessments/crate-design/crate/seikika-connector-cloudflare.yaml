@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-cloudflare
+rubric: crate-design
+subjectHash: 2c6ddce05f0f
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: codex, model: GPT-6}
+contributors: [Codex release crate and stage assessor]
+at: 2026-12-05
+verdicts:
+  - criterion: one-responsibility
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-cloudflare/src/main.rs and its README describe
+      one connector that reads Workers deployment histories and schedules.
+  - criterion: small-contract
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-cloudflare/src/main.rs is a binary using
+      seikika_connect::sdk::Source and run_stdio; the brief reports no
+      dependent crates and it exports no public Rust items.
+  - criterion: replaceable-defaults
+    verdict: pass
+    reason: >-
+      crates/seikika-connector-cloudflare/src/main.rs confines reqwest and the
+      upstream API behind the Source stdio protocol; no other crate depends on
+      its private implementation.
+  - criterion: tests-match-risk
+    verdict: fail
+    reason: >-
+      crates/seikika-connector-cloudflare/src/main.rs tests bounded history
+      and capability selection; scripts/service-catalog-acceptance.sh
+      exercises 503 and empty schedules, but has no direct cases for malformed
+      configuration or authorization failure.
+    suggestion: >-
+      Add tests for malformed account and target values and unauthorized API
+      responses, asserting failed reads do not publish a snapshot.
+summary: >-
+  The connector has a bounded protocol role; direct tests of important
+  failure paths are incomplete.

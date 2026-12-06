@@ -1,0 +1,4 @@
+why: >-
+  A scope for a connector this portal doesn't declare filters nothing.
+patch: {/portals/squad/scope: {gitlab: "true"}}
+expect: [portal squad scenario.scope-connector /scope/gitlab]

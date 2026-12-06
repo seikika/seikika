@@ -3,6 +3,25 @@
 # rule means; the live portal applies the same rules to the whole repository.
 name: standards
 assert:
+  - name: >-
+      product security requires executable CI evidence and scopes out other
+      contracts
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').rules['checks-in-ci']
+      == 'pass' && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').rules['checks-in-ci']
+      == 'fail' && score('maintainer-product-security',
+      'testing-contract:verified').level == 'skipped'
+  - name: product security fixtures show both coverage levels
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').level ==
+      'verified' && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').level == 'none'
+      && score('maintainer-product-security',
+      'testing-contract:product-security-connector-isolation').evidence['checks-in-ci']
+      == ['scripts/manual.sh']
   - name: a standards package reaches bronze with a public guide
     expect: >-
       score('maintainer-standard-package',
@@ -169,22 +188,25 @@ assert:
       ['actions/checkout@v4 at line 12', 'actions/setup-python@v5 at line 18',
       'actions/setup-go@v5 at line 24', 'actions/setup-node@v4 at line 72']
   - name: >-
-      a waived high finding keeps its evidence, and a write token on the same
-      workflow still fails silver
+      with no zizmor finding, a write token on a risky trigger still keeps
+      release.yml at bronze
     expect: >-
       score('maintainer-ci-security',
       'workflow:.github/workflows/release.yml').rules['no-high-findings'] ==
-      'waived' && score('maintainer-ci-security',
-      'workflow:.github/workflows/release.yml').evidence['no-high-findings']
-      == ['high dangerous-triggers at line 3: use of fundamentally insecure
-      workflow trigger'] && score('maintainer-ci-security',
+      'pass' && score('maintainer-ci-security',
       'workflow:.github/workflows/release.yml').rules['no-write-tokens-on-risky-triggers']
-      == 'fail'
-  - name: An unwaived high finding fails the security rule
+      == 'fail' && score('maintainer-ci-security',
+      'workflow:.github/workflows/release.yml').level == 'bronze'
+  - name: >-
+      An unwaived high finding fails the security rule and names its tool rule
+      and line
     expect: >-
       score('maintainer-ci-security',
       'workflow:.github/workflows/demo/unsafe.yml').rules['no-high-findings']
-      == 'fail'
+      == 'fail' && score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/unsafe.yml').evidence['no-high-findings']
+      == ['high dangerous-triggers at line 1: use of fundamentally insecure
+      workflow trigger']
   - name: without actionlint's output its rule is unknown, not failing
     expect: >-
       score('maintainer-ci-security',
@@ -465,6 +487,11 @@ assert:
       'connector:crates/demo/focused').rules['exercised-in-ci'] == 'pass' &&
       score('maintainer-connector',
       'connector:crates/demo/focused').rules['no-hardcoded-secrets'] == 'pass'
+  - name: a scan-only connector needs no not_found to reach gold
+    expect: >-
+      score('maintainer-connector', 'connector:crates/demo/scan').level ==
+      'gold' && score('maintainer-connector',
+      'connector:crates/demo/scan').rules['reports-missing-ids'] == 'pass'
   - name: a connector with crate documentation alone fails the public guide rule
     expect: >-
       score('maintainer-connector', 'connector:crates/demo/unlisted').level ==
@@ -482,7 +509,8 @@ assert:
       ['resync never sends snapshot_complete'] &&
       score('maintainer-connector',
       'connector:crates/demo/partial').evidence['reports-missing-ids'] ==
-      ['refresh never sends not_found'] && score('maintainer-connector',
+      ['refreshes by external_ids but never sends not_found'] &&
+      score('maintainer-connector',
       'connector:crates/demo/partial').evidence['has-tests'] == ['0 #[test]
       functions'] && score('maintainer-connector',
       'connector:crates/demo/partial').evidence['exercised-in-ci'] == ['0
@@ -949,47 +977,6 @@ assert:
       score('meta-connector',
       'connector:seikika/surfaces').rules['refreshable'] == 'pass'
   # Judgement: agent assessments (D79)
-  - name: an assessment file becomes an entity related to what it assesses
-    expect: >-
-      entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').verdict
-      == 'fail' &&
-      entity('rule:seikika/maintainer-ci-security/least-privilege-token').reviewFailing
-      == ['hard-to-game']
-  - name: >-
-      a fresh, all-pass assessment is gold; an open finding is none; doubts
-      stop at silver; a stale review's failing criteria stay open
-    expect: >-
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').level ==
-      'none' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').evidence['no-open-findings']
-      == ['hard-to-game'] && score('review-rule',
-      'rule:seikika/meta-rule/tested').level == 'none' && score('review-rule',
-      'rule:seikika/meta-rule/tested').evidence['no-open-findings'] ==
-      ['hard-to-game (from a stale review: re-assess to close it)'] &&
-      score('review-rule',
-      'rule:seikika/user-cli/has-help').rules['no-open-findings'] == 'pass' &&
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').level ==
-      'gold' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/least-privilege-token').rules['passes-review']
-      == 'fail' && score('review-rule',
-      'rule:seikika/user-cli/has-help').level == 'silver' &&
-      score('review-rule',
-      'rule:seikika/user-cli/has-help').rules['no-doubts'] == 'fail'
-  - name: an assessment of an older version is stale, not current
-    expect: >-
-      entity('rule:seikika/meta-rule/tested').reviewState == 'stale' &&
-      score('review-rule', 'rule:seikika/meta-rule/tested').rules['assessed']
-      == 'fail' && score('review-rule',
-      'rule:seikika/meta-rule/tested').evidence['assessed'] == ['the rule
-      changed since it was assessed']
-  - name: only our own rules are reviewed
-    expect: >-
-      score('review-rule', 'rule:demo/sprawling/everything').level ==
-      'skipped' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['assessed']
-      == 'pass'
   - name: >-
       user CLI structured output requires a format flag except for the stdio
       bridge
@@ -1006,11 +993,12 @@ assert:
       'scorecard:seikika/maintainer-ci-security').level == 'silver' &&
       score('review-scorecard',
       'scorecard:seikika/maintainer-ci-security').evidence['passes-review'] ==
-      ['actionable cites nothing that resolves'] && score('review-scorecard',
+      ['fixes-lead-to-pass cites nothing that resolves'] &&
+      score('review-scorecard',
       'scorecard:seikika/meta-rule').rules['no-open-findings'] == 'fail' &&
       score('review-scorecard',
       'scorecard:seikika/meta-rule').evidence['passes-review'] ==
-      ['no-obvious-gap'] && score('review-scorecard',
+      ['covers-the-concern'] && score('review-scorecard',
       'scorecard:seikika/user-cli').rules['assessed'] == 'fail' &&
       score('review-scorecard',
       'scorecard:seikika/meta-rule').rules['assessed'] == 'pass' &&
@@ -1020,13 +1008,42 @@ assert:
       'scorecard:seikika/user-cli').rules['no-doubts'] == 'fail' &&
       score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
       'gold'
+  # Rules are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX), so the review
+  # ladder is pinned on scorecards.
+  - name: an assessment file becomes an entity related to the scorecard it judges
+    expect: >-
+      entity('assessment:scorecard-quality/scorecard:seikika/meta-rule').verdict
+      == 'fail' && entity('scorecard:seikika/meta-rule').meta.reviewFailing ==
+      ['covers-the-concern']
+  - name: >-
+      a fresh, clean, cited scorecard review is gold, and one with no
+      assessment and no finding is bronze
+    expect: >-
+      score('review-scorecard', 'scorecard:seikika/operator-cli').level ==
+      'gold' && score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['passes-review'] == 'pass' &&
+      score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['no-doubts'] == 'pass' &&
+      score('review-scorecard', 'scorecard:seikika/user-cli').level ==
+      'bronze' && score('review-scorecard',
+      'scorecard:seikika/user-cli').rules['no-open-findings'] == 'pass'
+  - name: >-
+      a scorecard review of an older version is stale, and other portals' are
+      skipped
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').rules['assessed'] == 'fail' &&
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').evidence['assessed'] == ['the
+      scorecard changed since it was assessed'] && score('review-scorecard',
+      'scorecard:demo/sprawling').level == 'skipped'
   - name: a stale scorecard assessment keeps its finding open
     expect: >-
-      entity('scorecard:seikika/maintainer-docs').reviewState == 'stale' &&
-      score('review-scorecard', 'scorecard:seikika/maintainer-docs').level ==
-      'none' && score('review-scorecard',
+      entity('scorecard:seikika/maintainer-docs').meta.reviewState == 'stale'
+      && score('review-scorecard', 'scorecard:seikika/maintainer-docs').level
+      == 'none' && score('review-scorecard',
       'scorecard:seikika/maintainer-docs').evidence['no-open-findings'] ==
-      ['no-obvious-gap (from a stale review: re-assess to close it)']
+      ['covers-the-concern (from a stale review: re-assess to close it)']
   - name: >-
       crates are reviewed against crate-design, and go stale when their
       sources change
@@ -1044,24 +1061,6 @@ assert:
       'crate:seikika-connector-git-files').rules['assessed'] == 'fail' &&
       score('review-crate', 'crate:seikika-derive').rules['assessed'] ==
       'pass'
-  - name: >-
-      crate gold needs a second assessor's grounded review of the crate-design
-      assessment
-    expect: >-
-      score('review-crate',
-      'crate:seikika-derive').rules['independently-reviewed'] == 'pass' &&
-      score('review-crate',
-      'crate:seikika-expr').evidence['independently-reviewed'] == ['no current
-      assessment-quality review of the crate-design assessment by another
-      assessor that cites it or its sources']
-  - name: review rules pass where the assessment is current and clean
-    expect: >-
-      score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['passes-review']
-      == 'pass' && score('review-rule',
-      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['no-doubts']
-      == 'pass'
-  # Assessments and rubrics are standards too (D80)
   - name: an assessment that cites a source for every verdict reaches gold
     expect: >-
       score('meta-assessment',
@@ -1070,7 +1069,7 @@ assert:
       'assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security').level
       == 'silver' && score('meta-assessment',
       'assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security').evidence['cites-everything']
-      == ['actionable']
+      == ['fixes-lead-to-pass']
   - name: a fail without a suggestion, or an unnamed assessor, fails bronze
     expect: >-
       score('meta-assessment',
@@ -1086,6 +1085,64 @@ assert:
       == 'pass' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['suggests-fixes']
       == 'pass'
+  - name: a quote not found where it says it is fails bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').level == 'none' &&
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').evidence['quotes-hold']
+      == ['measures-intent: .seikika/seikika.yaml does not contain the quoted
+      text'] && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['quotes-hold']
+      == 'pass'
+  - name: >-
+      a finding on the current question that quotes its evidence reaches
+      silver
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').level ==
+      'silver' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').level ==
+      'bronze' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').rules['shows-evidence']
+      == 'fail'
+  - name: a verdict that names parts raises one finding per part
+    expect: >-
+      entity('finding:scorecard-quality/scorecard:seikika/maintainer-docs#covers-the-concern/links-resolve').part
+      == 'links-resolve'
+  - name: a finding whose criterion the rubric revised must be answered again
+    expect: >-
+      score('meta-finding',
+      'finding:sdlc-stage-quality/sdlc-stage:demo-partial/plan#agent-can-complete').rules['current-question']
+      == 'fail' && score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['current-question']
+      == 'pass'
+  - name: an assessor the rubric's calibration did not qualify stops at bronze
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').rules['qualified-assessor']
+      == 'fail' && score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').level ==
+      'bronze' && score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['qualified-assessor']
+      == 'pass'
+  - name: >-
+      a skill's current review passes bronze, a gap stops it there, and an
+      unreviewed skill is missing
+    expect: >-
+      score('review-skill', 'skill:plugins/demo/focused').level == 'silver' &&
+      score('review-skill',
+      'skill:plugins/demo/focused').rules['current-review'] == 'pass' &&
+      score('review-skill', 'skill:plugins/demo/focused').rules['no-gaps'] ==
+      'pass' && score('review-skill',
+      'skill:plugins/demo/partial').rules['no-gaps'] == 'fail' &&
+      score('review-skill',
+      'skill:plugins/demo/unsafe').rules['current-review'] == 'fail' &&
+      score('review-skill', 'skill:plugins/demo/partial').level == 'bronze' &&
+      score('review-skill', 'skill:plugins/demo/partial').evidence['no-gaps']
+      == ['evals-discriminate'] && score('review-skill',
+      'skill:plugins/demo/unsafe').evidence['current-review'] ==
+      ['skill-quality review: missing']
   - name: an uncited finding stops at bronze
     expect: >-
       score('meta-assessment',
@@ -1105,12 +1162,15 @@ assert:
       && score('meta-rubric', 'rubric:seikika/crate-design').level == 'bronze'
       && score('meta-rubric', 'rubric:seikika/crate-design').rules['guided']
       == 'fail' && score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
-  - name: a criterion without both decisive verdicts keeps a rubric from gold
+  - name: >-
+      a criterion without a passing and a failing fixture example keeps a
+      rubric from gold, however many assessments use it
     expect: >-
       score('meta-rubric', 'rubric:seikika/rule-quality').level == 'silver' &&
       score('meta-rubric',
       'rubric:seikika/rule-quality').evidence['discriminates'] ==
-      ['fix-leads-to-pass needs a passing and a failing example'] &&
+      ['fix-leads-to-pass needs a passing and a failing fixture example, each
+      with a case of 8 or more words and a reason of 3 or more'] &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['guided'] ==
       'pass' && score('meta-rubric',
       'rubric:demo/sharp').rules['discriminates'] == 'pass' &&
@@ -1118,35 +1178,12 @@ assert:
       == 'pass' && score('meta-rubric',
       'rubric:seikika/rule-quality').rules['in-use'] == 'pass'
   - name: >-
-      assessments are reviewed against assessment-quality, and the reviews are
-      not
+      a rubric with fixture examples for every criterion needs only one
+      assessment for gold
     expect: >-
-      score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').level
-      == 'gold' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/user-cli/has-help').rules['no-open-findings']
-      == 'fail' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/user-cli/has-help').evidence['passes-review']
-      == ['complete', 'the review cites neither this assessment nor anything
-      it cites (fix the review)', 'need a complete current review with a
-      rubric hash and a different named assessor'] &&
-      score('review-assessment',
-      'assessment:assessment-quality/assessment:rule-quality/rule:seikika/user-cli/has-help').level
-      == 'skipped'
-  - name: a review of an older version of an assessment is stale
-    expect: >-
-      entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').reviewState
-      == 'stale' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').rules['assessed']
-      == 'fail' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['assessed']
-      == 'pass' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['passes-review']
-      == 'pass' && score('review-assessment',
-      'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['no-doubts']
-      == 'pass' && score('review-assessment',
-      'assessment:crate-design/crate:seikika-derive').rules['no-doubts'] ==
-      'fail'
+      score('meta-rubric', 'rubric:demo/calibrated').level == 'gold' &&
+      score('meta-rubric', 'rubric:demo/calibrated').rules['discriminates'] ==
+      'pass'
   # The SDLC layers and their stages (D87)
   - name: a built, documented, automated stage with a command reaches gold
     expect: >-
@@ -1158,7 +1195,22 @@ assert:
       'sdlc-stage:demo-done/plan').rules['agent-operable'] == 'pass' &&
       score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['automated'] ==
       'pass' && score('sdlc-stage',
-      'sdlc-stage:demo-done/plan').rules['built'] == 'pass'
+      'sdlc-stage:demo-done/plan').rules['built'] == 'pass' &&
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['has-exit-check']
+      == 'pass' && score('sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['beyond-one-reference'] == 'pass'
+  - name: >-
+      a stage with no listed check fails bronze, and one proven on a single
+      reference stops below silver
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-gap/release').evidence['has-exit-check'] == ['no check
+      is listed for the exit of demo-gap/release: The fixture command passes
+      in CI and its output is committed.'] && score('sdlc-stage',
+      'sdlc-stage:demo-partial/ship').evidence['beyond-one-reference'] ==
+      ['only examples/reference-portal is exercised'] && score('sdlc-stage',
+      'sdlc-stage:demo-gap/release').evidence['beyond-one-reference'] == ['no
+      reference is declared']
   - name: a vague exit criterion or a missing doc fails bronze
     expect: >-
       score('sdlc-stage',
@@ -1405,17 +1457,6 @@ assert:
       'benchmark:demo-bare').evidence['results-recorded'] == ['no outcome',
       'no results path'] && score('maintainer-benchmark',
       'benchmark:demo-bare').rules['closes-the-loop'] == 'fail'
-  - name: >-
-      a review written by the assessment's own assessor is no independent
-      check
-    expect: >-
-      entity('assessment:crate-design/crate:seikika-connector-git-files').selfReviewed
-      && score('review-assessment',
-      'assessment:crate-design/crate:seikika-connector-git-files').rules['assessed']
-      == 'fail' && score('review-assessment',
-      'assessment:crate-design/crate:seikika-connector-git-files').evidence['assessed']
-      == ['the assessment and review share an author'] &&
-      !entity('assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').selfReviewed
   - name: >-
       a test that asserts nothing fails has-tests, an ignored test fails
       tests-pass, and too few tests for the code fail silver
@@ -1730,8 +1771,8 @@ assert:
       score('vs-backstage-capabilities',
       'product:backstage').rules['community'] == 'fail'
   - name: >-
-      a campaign over two kinds scopes rules by review-rule and scorecards by
-      review-scorecard, rather than finding nothing in both
+      a campaign over the review-scorecard card scopes its scorecards, rather
+      than finding nothing
     expect: >-
       campaign('close-review-findings').inScope > 0 &&
       campaign('close-review-findings').meeting <
@@ -1859,17 +1900,6 @@ assert:
       score('meta-rule',
       'rule:seikika/maintainer-ci-security/no-medium-findings').rules['pins-both-outcomes']
       == 'pass'
-  - name: A rule with no assessment and no recorded finding reaches review bronze
-    expect: >-
-      score('review-rule', 'rule:seikika/meta-rule/pins-both-outcomes').level
-      == 'bronze'
-  - name: A current but ungrounded independent assessment review stops at silver
-    expect: >-
-      score('review-assessment',
-      'assessment:crate-design/crate:seikika-expr').level == 'silver' &&
-      score('review-assessment',
-      'assessment:crate-design/crate:seikika-expr').rules['passes-review'] ==
-      'fail'
   - name: a module with no coupling findings meets the policy
     expect: >-
       score('maintainer-module-coupling',
@@ -1905,3 +1935,218 @@ assert:
       'benchmark:demo-placeholders').rules['closes-the-loop'] == 'fail' &&
       score('maintainer-benchmark',
       'benchmark:demo-placeholders').rules['sound-method'] == 'fail'
+  - name: a review map with documented audience, evidence and limits passes
+    expect: >-
+      score('maintainer-storybook-review', 'storybook-review:good').level ==
+      'ready' && score('maintainer-storybook-review',
+      'storybook-review:good').rules['scope-declared'] == 'pass' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['evidence-resolves'] == 'pass' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['limits-declared'] == 'pass'
+  - name: a review map missing context and evidence fails
+    expect: >-
+      score('maintainer-storybook-review', 'storybook-review:bad').level ==
+      'none' && score('maintainer-storybook-review',
+      'storybook-review:bad').rules['scope-declared'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:bad').rules['evidence-resolves'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:bad').rules['limits-declared'] == 'fail'
+  - name: a covered crate reaches silver
+    expect: >-
+      score('maintainer-rust-coverage', 'crate:seikika-expr').level ==
+      'silver' && score('maintainer-rust-coverage',
+      'crate:seikika-expr').rules['lines-covered'] == 'pass' &&
+      entity('crate:seikika-expr').linePercent == 100
+  - name: uncovered lines keep a crate at bronze
+    expect: >-
+      score('maintainer-rust-coverage', 'crate:seikika-derive').level ==
+      'bronze' && score('maintainer-rust-coverage',
+      'crate:seikika-derive').rules['reported'] == 'pass' &&
+      score('maintainer-rust-coverage',
+      'crate:seikika-derive').rules['lines-covered'] == 'fail' &&
+      score('maintainer-rust-coverage',
+      'crate:seikika-derive').evidence['lines-covered'] ==
+      ['crates/seikika-derive/src/plan.rs:12-14'] &&
+      entity('crate:seikika-derive').uncoveredLineCount == 3
+  - name: a crate whose coverage record names no tool fails bronze
+    expect: >-
+      score('maintainer-rust-coverage',
+      'crate:fixture-undocumented').rules['reported'] == 'fail' &&
+      score('maintainer-rust-coverage', 'crate:fixture-undocumented').level ==
+      'none'
+  - name: a crate with no coverage record is outside the card
+    expect: >-
+      score('maintainer-rust-coverage', 'crate:fixture-empty').level ==
+      'skipped'
+  - name: a covered standards package reaches silver
+    expect: >-
+      score('maintainer-py-coverage',
+      'standard-package:packages/demo-listed/seikika-package.yaml').level ==
+      'silver' && score('maintainer-py-coverage',
+      'standard-package:packages/demo-listed/seikika-package.yaml').rules['lines-covered']
+      == 'pass' &&
+      entity('standard-package:packages/demo-listed/seikika-package.yaml').linePercent
+      == 100
+  - name: uncovered lines keep a standards package at bronze
+    expect: >-
+      score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').level ==
+      'bronze' && score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').rules['reported']
+      == 'pass' && score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').rules['lines-covered']
+      == 'fail' && score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').evidence['lines-covered']
+      == ['packages/infrastructure/collect.py:12-14'] &&
+      entity('standard-package:packages/demo-unlisted/seikika-package.yaml').uncoveredLineCount
+      == 3
+  - name: a standards package whose coverage record names no tool fails bronze
+    expect: >-
+      score('maintainer-py-coverage',
+      'standard-package:packages/demo-silent/seikika-package.yaml').rules['reported']
+      == 'fail' && score('maintainer-py-coverage',
+      'standard-package:packages/demo-silent/seikika-package.yaml').level ==
+      'none'
+  - name: line coverage campaign sums the packages
+    expect: >-
+      campaign('raise-line-coverage').inScope == 9 &&
+      campaign('raise-line-coverage').meeting == 3 &&
+      campaign('raise-line-coverage').measure == 9.0 &&
+      campaign('raise-line-coverage').entities['package-json:packages/demo/partial/package.json'].meeting
+      == false &&
+      campaign('raise-line-coverage').entities['package-json:packages/demo/focused/package.json'].meeting
+      == true
+  - name: a package whose measured lines all ran reaches silver
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/focused/package.json').level == 'silver' &&
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/focused/package.json').rules['lines-covered']
+      == 'pass' &&
+      entity('package-json:packages/demo/focused/package.json').linePercent ==
+      100
+  - name: uncovered lines in a package keep that package at bronze
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').level == 'bronze' &&
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').rules['reported'] ==
+      'pass' && score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').rules['lines-covered']
+      == 'fail' && score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').evidence['lines-covered']
+      == ['src/gap.mjs:12-14'] &&
+      entity('package-json:packages/demo/partial/package.json').uncoveredLineCount
+      == 3
+  - name: a package with no Node coverage tool fails bronze
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/unsafe/package.json').rules['reported'] ==
+      'fail' && score('maintainer-js-coverage',
+      'package-json:packages/demo/unsafe/package.json').level == 'none'
+  - name: a measured guard that names its decision and a check CI runs is guarding
+    expect: >-
+      score('maintainer-decision-guard', 'decision-guard:measured').level ==
+      'guarding' && score('maintainer-decision-guard',
+      'decision-guard:measured').rules['names-the-breach'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['resolves'] == 'pass' &&
+      entity('decision-guard:measured').caughtBy == 'crates/x/src/contract.rs'
+      && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').rules['has-a-guard']
+      == 'pass' && score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').level == 'guarded'
+  - name: a judged guard whose criterion no route asks catches nothing
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').level == 'none' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['catches-something'] == 'pass' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:judged-unasked').evidence['resolves'] ==
+      ['.seikika/assessment-pr.json never names needed-by-core']
+  - name: a guard with no statement, basis check or files fails every rule
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:empty').rules['names-the-breach'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['names-the-breach'] == ['no statement',
+      'no decision id'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['catches-something'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['catches-something'] == ['basis
+      measured without what it needs'] && score('maintainer-decision-guard',
+      'decision-guard:empty').rules['resolves'] == 'fail' &&
+      score('maintainer-decision-guard',
+      'decision-guard:empty').evidence['resolves'] ==
+      ['docs/decisions/D01GONE.md is missing', 'crates/x/tests/gone.rs is not
+      run by CI']
+  - name: a decision no guard names is not guarded
+    expect: >-
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').level == 'none' &&
+      score('maintainer-decision-coverage',
+      'doc:docs/decisions/D01FIXTUREUNGUARDED000000000.md').rules['has-a-guard']
+      == 'fail' && score('maintainer-decision-coverage',
+      'doc:docs/design/dashboards.md').level == 'skipped'
+  # Languages: the package's kinds over tokei's records, and our extensions that connect them to
+  # this portal's code kinds (standards/languages.yaml).
+  - name: tokei's counts become a Language with its share of our code
+    expect: >-
+      entity('language:rust').name == 'Rust' &&
+      !entity('language:rust').literate && entity('language:rust').files == 17
+      && entity('language:rust').code == 7080 &&
+      entity('language:rust').comments == 880 &&
+      entity('language:rust').blanks == 553 && entity('language:rust').lines
+      == 8513 && entity('language:rust').codeShare == 93.6 &&
+      entity('language:rust').commentRatio == 12.4 &&
+      entity('language:rust').embeddedCode == 6 &&
+      entity('language:rust').embeddedFiles == 1 &&
+      entity('language:rust').embeddedComments == 0 &&
+      entity('language:rust').embeddedBlanks == 1 &&
+      !entity('language:rust').inaccurate && entity('language:rust').unitCount
+      == 4
+  - name: >-
+      a language says how many of our crates, npm, standard packages and
+      plugins use it
+    expect: >-
+      entity('language:rust').s4s.crates == 3 &&
+      entity('language:rust').s4s.npmPackages == 0 &&
+      entity('language:typescript').s4s.npmPackages == 1 &&
+      entity('language:python').s4s.standardPackages == 1 &&
+      entity('language:markdown').s4s.plugins == 1 &&
+      entity('language:json').s4s.crates == 0
+  - name: a code unit carries its counts and primary language
+    expect: >-
+      entity('code-unit:crate/crates/seikika-derive').group == 'crate' &&
+      entity('code-unit:crate/crates/seikika-derive').name == 'seikika-derive'
+      && entity('code-unit:crate/crates/seikika-derive').path ==
+      'crates/seikika-derive' &&
+      entity('code-unit:crate/crates/seikika-derive').files == 13 &&
+      entity('code-unit:crate/crates/seikika-derive').code == 5222 &&
+      entity('code-unit:crate/crates/seikika-derive').comments == 641 &&
+      entity('code-unit:crate/crates/seikika-derive').blanks == 413 &&
+      entity('code-unit:crate/crates/seikika-derive').lines == 6276 &&
+      entity('code-unit:crate/crates/seikika-derive').primary == 'rust' &&
+      entity('code-unit:crate/crates/seikika-derive').languages == ['rust',
+      'toml'] && entity('code-unit:crate/crates/seikika-derive').primaryShare
+      == 99.6 && entity('code-unit:crate/crates/seikika-derive').languageCount
+      == 2 && entity('code-unit:plugin/plugins/demo/focused').primary ==
+      'json'
+  - name: each code unit names the entity of ours it measures
+    expect: >-
+      entity('code-unit:crate/crates/seikika-derive').s4s.measures ==
+      'crate:seikika-derive' &&
+      entity('code-unit:npm-package/packages/demo/focused').s4s.measures ==
+      'package-json:packages/demo/focused/package.json' &&
+      entity('code-unit:standard-package/packages/demo-listed').s4s.measures
+      == 'standard-package:packages/demo-listed/seikika-package.yaml' &&
+      entity('code-unit:plugin/plugins/demo/focused').s4s.measures ==
+      'plugin:plugins/demo/focused' &&
+      entity('code-unit:repository/.').s4s.measures == 'repo:seikika/seikika'

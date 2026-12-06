@@ -120,7 +120,8 @@ async function checkSearchAudience(browser, live, guest) {
   } finally { await page.close(); }
 }
 
-const valueOf = (page, name) => page.locator("dt").filter({ hasText: new RegExp("^" + name + "$") }).locator("+ dd");
+// Rows are labelled in words ("Released at"); `data-field` keeps the field's own name.
+const valueOf = (page, name) => page.locator(`dt[data-field="${name}"]`).locator("+ dd");
 
 async function checkExample(page, url, live = false) {
   await page.goto(url);
@@ -144,7 +145,8 @@ async function checkExample(page, url, live = false) {
     assert.equal(await dd.locator("time").getAttribute("datetime"), iso);
     assert.equal(await dd.locator("time").getAttribute("lang"), "fr-FR");
     assert.match(await dd.locator("time").innerText(), text);
-    assert.match(await dd.locator("small").innerText(), /native/);
+    // The source is said once when most fields share it, so read it from the row's data.
+    assert.match(await dd.getAttribute("data-source"), /native/);
   }
   await toggle.focus();
   await toggle.press("Space");
@@ -165,9 +167,29 @@ async function checkExample(page, url, live = false) {
     assert.deepEqual(await other.evaluate(el => [...el.shadowRoot.querySelectorAll("slot")].map(slot =>
       [slot.name, slot.assignedElements().length])), [["context", 1], ["actions", 1], ["facts", 1], ["scores", 1]]);
   }
+  await checkVersion2(page);
   await page.evaluate(() => { location.hash = "entity/repository%3Apayments-api"; });
   await toggle.waitFor();
   assert.equal(await toggle.getAttribute("aria-pressed"), "false", "new entity gets fresh component state");
+}
+
+// Version 2: the Vue page arranges the GitHubApp sections the host draws, and one of them holds
+// the React block the page spec places, with the text the core evaluated.
+async function checkVersion2(page) {
+  await page.evaluate(() => { location.hash = "entity/githubapp%3Arenovate"; });
+  const host = page.locator('[data-catalog-extension="example/app-page"]');
+  await host.waitFor();
+  const block = host.locator('[data-catalog-extension="example/permission-list"]');
+  await block.getByText("renovate asks for these permissions.", { exact: true }).waitFor();
+  assert.deepEqual(await block.locator("li code").allInnerTexts(), ["checks", "contents", "issues", "metadata", "pull_requests"]);
+  const slots = await host.evaluate(el => Object.fromEntries([...el.shadowRoot.querySelectorAll("slot")]
+    .map(slot => [slot.name, slot.assignedElements().map(node => node.dataset.section)])));
+  assert.deepEqual(slots.permissions, ["permissions"], "the block's section fills its slot");
+  for (const [name, assigned] of Object.entries(slots)) {
+    assert(assigned.every(section => section === name), `slot ${name} holds only its own section`);
+  }
+  assert.equal(await host.locator(":scope > [data-section]").evaluateAll(nodes => nodes.filter(n => !n.assignedSlot).length), 0,
+    "every drawn section is placed by the page");
 }
 
 async function checkCatalog() {
@@ -319,6 +341,9 @@ async function checkCatalog() {
   Object.assign(altered.entities["repository:payments-api"].fields, {
     secret: { redacted: true, reason: "Permission required" }, nullable: null, list: ["a", "b"],
   });
+  const appPage = altered.kinds?.GitHubApp?.page;
+  assert.ok(appPage, "the report carries the GitHubApp page spec");
+  appPage.sections.find(section => section.id === "what").blocks.push({ "test/throwing-block": {} }, { "test/needs-missing": {} });
   const negative = join(temp, "invalid.json");
   await writeFile(negative, JSON.stringify(altered));
   const invalid = fileURLToPath(new URL("./fixtures/catalog-invalid.mjs", import.meta.url));
@@ -340,6 +365,18 @@ async function checkCatalog() {
   await failed.getByRole("heading", { name: "Fields", exact: true }).waitFor();
   await valueOf(page, "title").getByText("Payments API", { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.extensionAborts.sort()), ["field", "layout"]);
+  // A page with a missing slot falls back to one slot per section, each holding its own section.
+  await page.evaluate(() => { location.hash = "entity/githubapp%3Arenovate"; });
+  const shortPage = page.locator('[data-catalog-extension="test/short-page"]');
+  await shortPage.waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-catalog-extension="test/short-page"]')?.shadowRoot?.children.length > 1);
+  const restored = await shortPage.evaluate(el => [...el.shadowRoot.children].map(slot => [slot.name, slot.assignedElements().map(n => n.dataset.section)]));
+  assert.deepEqual(restored.map(([name]) => name), appPage.sections.map(section => section.id), "one slot per section after the fallback");
+  for (const [name, assigned] of restored) assert(assigned.every(section => section === name), `slot ${name} holds its own section`);
+  const thrown = page.locator('[data-catalog-extension="test/throwing-block"]');
+  assert.deepEqual(await thrown.evaluate(el => [...el.shadowRoot.children].map(n => n.tagName)), ["SLOT"], "a throwing block leaves an empty slot");
+  assert.equal(await page.getByText("partial block").count(), 0);
+  assert.equal(await page.locator('[data-catalog-extension="test/needs-missing"]').count(), 0, "a block without its required field is left out");
   await page.evaluate(() => { location.hash = "entity/group%3Apayments"; });
   const changing = page.locator('[data-catalog-extension="test/changing-layout"]');
   await changing.getByRole("button", { name: "Remove facts region" }).click();
@@ -353,7 +390,7 @@ async function checkCatalog() {
   await valueOf(page, "releasedAt").getByText("2024-03-10T07:00:00Z", { exact: true }).waitFor();
   assert.equal(await page.locator("[data-catalog-extension]").count(), 0);
   assert.deepEqual(errors, []);
-  console.log("PASS module-load, async/throwing mount, registration and updated-slot fallbacks, cleanup and protected values");
+  console.log("PASS module-load, async/throwing mount, registration and updated-slot fallbacks, v2 page and block fallbacks, cleanup and protected values");
 }
 
 try {

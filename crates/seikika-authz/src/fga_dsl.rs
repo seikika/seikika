@@ -180,6 +180,37 @@ fn direct_type(t: &str) -> Value {
 /// A type being parsed: (name, relations, relation metadata).
 type TypeDef = (String, Map<String, Value>, Map<String, Value>);
 
+fn add_definition(line: &str, line_no: usize, current: &mut Option<TypeDef>) -> Result<(), String> {
+    let rest = line.trim_start_matches("define").trim();
+    let (name, body) = rest
+        .split_once(':')
+        .ok_or(format!("line {line_no}: expected `define <name>: <expr>`"))?;
+    let Some((_, rels, meta)) = current.as_mut() else {
+        return Err(format!("line {line_no}: `define` outside a type"));
+    };
+    let mut p = Parser {
+        toks: lex(body, line_no)?,
+        pos: 0,
+        line: line_no,
+        direct: None,
+    };
+    let expr = p.expr()?;
+    if p.pos != p.toks.len() {
+        return Err(format!(
+            "line {line_no}: unexpected tokens after the expression"
+        ));
+    }
+    rels.insert(name.trim().to_owned(), expr);
+    meta.insert(
+        name.trim().to_owned(),
+        match p.direct {
+            Some(t) => json!({"directly_related_user_types": t}),
+            None => json!({}),
+        },
+    );
+    Ok(())
+}
+
 /// Transform a model in the OpenFGA DSL to its JSON form.
 pub fn to_json(dsl: &str) -> Result<Value, String> {
     let mut types: Vec<Value> = Vec::new();
@@ -220,35 +251,7 @@ pub fn to_json(dsl: &str) -> Result<Value, String> {
                 current = Some((name.to_owned(), Map::new(), Map::new()));
             }
             Some("relations") => {}
-            Some("define") => {
-                let rest = line.trim_start_matches("define").trim();
-                let (name, body) = rest
-                    .split_once(':')
-                    .ok_or(format!("line {line_no}: expected `define <name>: <expr>`"))?;
-                let Some((_, rels, meta)) = current.as_mut() else {
-                    return Err(format!("line {line_no}: `define` outside a type"));
-                };
-                let mut p = Parser {
-                    toks: lex(body, line_no)?,
-                    pos: 0,
-                    line: line_no,
-                    direct: None,
-                };
-                let expr = p.expr()?;
-                if p.pos != p.toks.len() {
-                    return Err(format!(
-                        "line {line_no}: unexpected tokens after the expression"
-                    ));
-                }
-                rels.insert(name.trim().to_owned(), expr);
-                meta.insert(
-                    name.trim().to_owned(),
-                    match p.direct {
-                        Some(t) => json!({"directly_related_user_types": t}),
-                        None => json!({}),
-                    },
-                );
-            }
+            Some("define") => add_definition(line, line_no, &mut current)?,
             Some(other) => return Err(format!("line {line_no}: unexpected `{other}`")),
             None => {}
         }

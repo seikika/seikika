@@ -48,3 +48,7 @@ The driver starts the connector and requests records for `example-item`. Look fo
 4. Update the example manifest's `records` and mappings. Run both commands again and check that the expected kind, ID, and fields arrive.
 
 For the language-neutral exchange, see the [stdio protocol reference](/reference/connector-protocol/). For remote connectors, see the [connector control design](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md) and its [JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json). For examples of how operators configure shipped connectors, see the [connector directory](/connectors/).
+
+## Publish a first-party guide
+
+List at least two distinct decisions your connector supports. For each, identify the reader, the field or relationship they inspect, and what they can do with it. Put one reproducible fixture under **Worked example** after the use cases. If both uses lead to the same action, revisit the connector’s capabilities before publishing. The first-party publishing standard includes the review criteria, shared components and screenshot workflow. [Connector publication standard](https://github.com/seikika/seikika/blob/main/docs/design/connector-field-guides.md) · [GitLab worked example](/connectors/gitlab/example/)

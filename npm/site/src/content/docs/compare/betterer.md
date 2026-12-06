@@ -23,3 +23,7 @@ Betterer checks a repository against saved results and catches regressions. Seik
 If your project already uses Betterer, keep its tests in CI. Seikika's workspace connector can read `.betterer.results` for reporting. Use [Gate pull requests](/operators/ci/) when you want one baseline for several tools or a standard shared across projects.
 
 Seikika learned the committed-baseline workflow from Betterer. See [Running Betterer](https://phenomnomnominal.github.io/betterer/docs/running-betterer/) and [Seikika's ratchet design](https://github.com/seikika/seikika/blob/main/docs/design/ratchets.md).
+
+## Try one regression
+
+Choose an existing Betterer check with known debt. Keep its baseline and try a change that adds one finding in a disposable branch. Compare the evidence a reviewer gets from the existing job with the Seikika report. If the current job already identifies the change and nobody needs a cross-tool report, that job answers the question.

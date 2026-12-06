@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Called by Version Packages from a clean main checkout.
+set -euo pipefail
+
+branch=changeset-release/version-packages
+ref="refs/heads/$branch"
+base=$(git rev-parse HEAD)
+
+if [[ -n $(git status --porcelain) ]]; then
+  echo "Version Packages requires a clean checkout" >&2
+  exit 1
+fi
+plan=$(mktemp)
+body=$(mktemp)
+trap 'rm -f "$plan" "$body"' EXIT
+node scripts/release/apply.ts | tee "$plan"
+if [[ -z $(git status --porcelain) ]]; then
+  exit 0
+fi
+if ! git diff --quiet -- Cargo.toml; then
+  cargo update --workspace
+  # The reserved kinds this release ships can't be removed or retyped by the next one
+  # (reserved.removed, reserved.retyped, D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
+  if [[ -d crates/seikika-model ]]; then
+    version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model write_released -- --ignored
+  fi
+fi
+
+gh auth setup-git
+# Snapshot the branch before deciding which candidate to replace. An empty
+# lease creates the branch only if another run hasn't created it first.
+refs=$(git ls-remote origin refs/heads/main "$ref")
+main=$(awk '$2 == "refs/heads/main" { print $1 }' <<<"$refs")
+previous=$(awk -v ref="$ref" '$2 == ref { print $1 }' <<<"$refs")
+if [[ "$base" != "$main" ]]; then
+  echo "main advanced; regenerate from the current main" >&2
+  exit 1
+fi
+
+git add -A
+tree=$(git write-tree)
+if [[ -n "$previous" ]] &&
+  [[ $(git show -s --format='%P %T' "$previous" 2>/dev/null || true) == "$base $tree" ]]; then
+  echo "Candidate already pushed at $previous"
+else
+  git -c user.name='github-actions[bot]' \
+    -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+    commit -m "Version packages"
+  git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
+fi
+
+# PR lookup failure is different from a successful empty result.
+number=$(gh api --method GET 'repos/{owner}/{repo}/pulls' -f base=main -f state=open \
+  -f "head=${GITHUB_REPOSITORY_OWNER}:$branch" --jq '.[0].number // empty')
+{
+  echo 'Review the versions, changelogs and lockfiles. Merging authorizes the changed release lanes. Publishing waits for CI on the merged revision.'
+  echo
+  echo '### Release impact'
+  echo
+  LC_ALL=C awk '/^impact: / {
+    line="    " substr($0,9)
+    if (used+length(line)>55000) { print "    See .changeset/release-plan.json for the full plan."; exit }
+    print line; used+=length(line)+1
+  }' "$plan"
+  echo
+  echo 'See docs/RELEASING.md for checks and retry instructions.'
+} >"$body"
+
+if [[ -n "$number" ]]; then
+  gh api --method PATCH "repos/{owner}/{repo}/pulls/$number" -F "body=@$body" --silent
+  echo "Updated Version Packages PR #$number"
+elif ! gh pr create --base main --head "$branch" --title "Version Packages" \
+  --body-file "$body"; then
+  echo "Candidate is on $branch. An authorized maintainer can open its PR against main or retry Version Packages." >&2
+  exit 1
+fi

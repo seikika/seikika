@@ -1,0 +1,107 @@
+{
+  "assertions": 5,
+  "portals": {
+    "backend": {
+      "diagnostics": [],
+      "scores": {
+        "backend-latency": {
+          "service:shop/checkout-api": "bronze",
+          "service:shop/checkout-web": "skipped",
+          "service:shop/search-api": "none"
+        }
+      },
+      "valid": true
+    },
+    "checkout": {
+      "diagnostics": [],
+      "scores": {
+        "backend-latency": {
+          "service:shop/checkout-api": "bronze",
+          "service:shop/checkout-web": "skipped"
+        },
+        "frontend-budget": {
+          "service:shop/checkout-api": "skipped",
+          "service:shop/checkout-web": "bronze"
+        },
+        "operability": {
+          "service:shop/checkout-api": "bronze",
+          "service:shop/checkout-web": "bronze"
+        },
+        "test-coverage": {
+          "service:shop/checkout-api": "silver",
+          "service:shop/checkout-web": "bronze"
+        },
+        "vulnerabilities": {
+          "service:shop/checkout-api": "none",
+          "service:shop/checkout-web": "bronze"
+        }
+      },
+      "valid": true
+    },
+    "engineering": {
+      "diagnostics": [],
+      "scores": {},
+      "valid": true
+    },
+    "frontend": {
+      "diagnostics": [],
+      "scores": {
+        "frontend-budget": {
+          "service:shop/checkout-api": "skipped",
+          "service:shop/checkout-web": "bronze",
+          "service:shop/search-api": "skipped"
+        }
+      },
+      "valid": true
+    },
+    "ops": {
+      "diagnostics": [],
+      "scores": {
+        "operability": {
+          "service:shop/checkout-api": "bronze",
+          "service:shop/checkout-web": "bronze",
+          "service:shop/search-api": "none"
+        }
+      },
+      "valid": true
+    },
+    "qa": {
+      "diagnostics": [],
+      "scores": {
+        "test-coverage": {
+          "service:shop/checkout-api": "silver",
+          "service:shop/checkout-web": "bronze",
+          "service:shop/search-api": "none"
+        }
+      },
+      "valid": true
+    },
+    "security": {
+      "diagnostics": [],
+      "scores": {
+        "vulnerabilities": {
+          "service:shop/checkout-api": "none",
+          "service:shop/checkout-web": "bronze",
+          "service:shop/search-api": "bronze"
+        }
+      },
+      "valid": true
+    }
+  },
+  "views": {
+    "engineering": {
+      "catalog": {
+        "Service": [
+          "service:shop/checkout-api",
+          "service:shop/checkout-web",
+          "service:shop/search-api"
+        ]
+      },
+      "conflicts": 0,
+      "findings": [],
+      "terms": {
+        "Service": "inherited [\"self\",\"backend\",\"checkout\",\"frontend\",\"ops\",\"qa\",\"security\"]"
+      }
+    }
+  }
+}

@@ -9,6 +9,14 @@ kinds:
       catalog, alert stubs and assessment evidence for OTel/Prometheus
       instrumentation.
     identityFrom: [connector:workspace]
+    display:
+      summary: intent
+      facts:
+        - alerts
+        - {field: missingAlerts, label: Missing alerts}
+        - {field: missingAssessment, label: Missing assessment}
+        - {field: notInCi, label: Not in CI}
+        - {field: missingPaths, label: Missing paths}
     fields:
       title: {type: string, description: Human title for the checklist.}
       intent: {type: string, description: What the checklist is for.}

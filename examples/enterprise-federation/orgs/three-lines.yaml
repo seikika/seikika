@@ -1,0 +1,226 @@
+name: three-lines
+title: Product teams, risk and compliance, and an independent audit
+pattern: Three lines
+summary: >-
+  Product teams manage risk in the first line, risk and compliance set
+  controls in the second, and internal audit runs an independent portal
+  over both. Audit owns no standard, so it can't mark its own homework.
+story: |
+  Regulated firms organize assurance in the **Three Lines Model**. The *first line*, the teams
+  that build and run products, owns and manages risk. The *second line*, risk and compliance,
+  sets policy, defines controls and monitors them. The *third line*, internal audit, gives
+  independent assurance to the board, and its independence is what makes that assurance credible.
+
+  The Seikika shape follows directly:
+
+  - **Compliance** owns a closed `Control` kind (`extensible: false`), so a first-line team can't
+    add fields to the control register. It also owns the `sox` namespace on `Service` and the
+    `change-management` scorecard. Every first-line portal includes it.
+  - **First-line teams** add their own standards in their own namespaces, beside compliance's.
+  - **Internal audit** runs the root portal. It includes no package it owns and declares strict
+    vocabulary, so every merged word is an explicit decision. Its view shows every control,
+    every team and every result, all attributed to their owners.
+highlights:
+  - >-
+    The control register is a closed kind, so only compliance defines what a
+    control is.
+  - >-
+    Audit's portal owns no standards, and the scenario checks that
+    independence.
+  - >-
+    Strict vocabulary means every merge audit relies on was declared by
+    someone.
+capabilities:
+  - closed-kinds
+  - strict-terms
+  - horizontal-portals
+  - kind-extensions
+  - independence
+recognize: >-
+  You are regulated: product teams, a risk and compliance function, and
+  internal audit.
+grouping: [assurance]
+references:
+  - title: The IIA's Three Lines Model (2020)
+    url: https://www.theiia.org/globalassets/documents/resources/the-iias-three-lines-model-an-update-of-the-three-lines-of-defense-july-2020/three-lines-model-updated-english.pdf
+squads:
+  template: trading
+  token: trading
+  stack: [service:trading/engine, service:trading/blotter]
+teams:
+  - {id: board, title: Board audit committee, type: leadership}
+  - id: audit
+    title: Internal audit (third line)
+    type: function
+    parent: board
+  - {id: cro, title: Chief risk officer, type: leadership, parent: board}
+  - id: compliance
+    title: Risk and compliance (second line)
+    type: function
+    parent: cro
+  - {id: coo, title: Chief operating officer, type: leadership, parent: board}
+  - id: trading
+    title: Trading platform (first line)
+    type: stream-aligned
+    parent: coo
+    interactions: [{with: compliance, mode: facilitating}]
+  - id: onboarding
+    title: Client onboarding (first line)
+    type: stream-aligned
+    parent: coo
+    interactions: [{with: compliance, mode: facilitating}]
+packages:
+  catalog:
+    owner: cro
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+        - name: grc
+          package: builtin:runner
+          runtime: remote
+          records: [control, evidence, release]
+      kinds:
+        - name: Service
+          identityFrom: [connector:gitlab]
+          fields: {team: {type: string}, inScope: {type: boolean}}
+          sources: {default: [connector:gitlab]}
+          map:
+          - from: gitlab/project
+            id: "'service:' + record.path"
+            set: "{'team': record.team, 'inScope': record.sox}"
+  controls:
+    owner: compliance
+    version: 2026.4.0
+    manifest:
+      kinds:
+        - name: Control
+          extensible: false
+          identityFrom: [connector:grc]
+          fields: {objective: {type: string}, tested: {type: boolean}}
+          sources: {default: [connector:grc]}
+          map:
+          - from: grc/control
+            id: "'control:' + record.id"
+            set: "{'objective': record.objective, 'tested': record.tested}"
+      kindExtensions:
+        - kind: Service
+          namespace: sox
+          fields: {approvedChanges: {type: number}}
+          map:
+          - from: grc/evidence
+            id: "'service:' + record.service"
+            set: "{'approvedChanges': record.approved}"
+      scorecards:
+        - name: change-management
+          kind: Service
+          levels: [bronze]
+          appliesTo: entity.inScope
+          rules:
+          - name: changes-approved
+            level: bronze
+            check: has(entity.sox.approvedChanges) && entity.sox.approvedChanges >= 1.0
+            fix: >-
+              Get every production change to the in-scope service approved, and file
+              the approvals as evidence in the GRC tool.
+        - name: control-testing
+          kind: Control
+          levels: [bronze]
+          rules:
+          - name: tested-this-period
+            level: bronze
+            check: entity.tested
+            fix: >-
+              Test the control this period and record the result against it in the GRC
+              tool.
+  trading:
+    owner: trading
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: trading
+          fields: {killSwitch: {type: boolean}}
+          map:
+          - from: grc/release
+            id: "'service:' + record.service"
+            set: "{'killSwitch': record.killSwitch}"
+      scorecards:
+        - name: trading-safety
+          kind: Service
+          levels: [bronze]
+          rules:
+          - name: kill-switch
+            level: bronze
+            check: has(entity.trading.killSwitch) && entity.trading.killSwitch
+            fix: >-
+              Add a kill switch to the trading service and record it with the release
+              in the GRC tool.
+world:
+  gitlab/project:
+    - {path: trading/engine, team: trading, sox: true}
+    - {path: trading/risk-limits, team: trading, sox: true}
+    - {path: trading/blotter, team: trading, sox: true}
+    - {path: onboarding/kyc, team: onboarding, sox: false}
+  grc/control:
+    - id: CM-1
+      objective: Changes to in-scope systems are approved
+      tested: true
+    - {id: AC-3, objective: Access is reviewed quarterly, tested: false}
+  grc/evidence:
+    - {service: trading/engine, approved: 1.0}
+    - {service: trading/risk-limits, approved: 0.93}
+    - {service: trading/blotter, approved: 1.0}
+  grc/release:
+    - {service: trading/engine, killSwitch: true}
+    - {service: trading/blotter, killSwitch: true}
+portals:
+  audit: {owner: audit, include: [catalog, controls], strictTerms: true}
+  compliance: {owner: compliance, parent: audit, include: [catalog, controls]}
+  trading:
+    owner: trading
+    parent: audit
+    include: [catalog, controls, trading]
+    scope: {gitlab: "record.team == 'trading'"}
+  onboarding:
+    owner: onboarding
+    parent: audit
+    include: [catalog, controls]
+    scope: {gitlab: "record.team == 'onboarding'"}
+  trading-sandbox:
+    owner: trading
+    title: Trading, proposing its own control fields
+    parent: trading
+    include: [catalog, controls]
+    manifest:
+      kindExtensions:
+        - {kind: Control, namespace: trading, fields: {waived: {type: boolean}}}
+assert:
+  - name: audit owns no standard it reports on
+    expect: >-
+      portals.audit.includes.all(i, i.owner != 'group:audit') &&
+      views.audit.scores.all(s, s.owner != 'group:audit')
+  - name: only compliance defines what a control is
+    expect: >-
+      portals['trading-sandbox'].diagnostics.exists(d, d.code ==
+      'extension.closed' && d.message.contains('group:compliance'))
+  - name: the change-management control catches the partially approved service
+    expect: >-
+      portals.trading.scores['change-management']['service:trading/risk-limits']
+      == 'none' &&
+      portals.onboarding.scores['change-management']['service:onboarding/kyc']
+      == 'skipped'
+  - name: >-
+      audit's strict view has nothing undeclared and attributes every field to
+      its owner
+    expect: >-
+      !views.audit.findings.exists(f, f.severity == 'error') &&
+      views.audit.catalog.Service['service:trading/engine'].provenance['trading.killSwitch']
+      == 'trading' && views.audit.terms.Control.meaning == 'inherited'
+  - name: a portal scoped away from an extension's evidence says so
+    expect: >-
+      portals.onboarding.deriveDiagnostics.exists(d, d.code == 'map.no-match')
+      && portals.trading.deriveDiagnostics.size() == 0

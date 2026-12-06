@@ -1,0 +1,5 @@
+{"type": "record", "kind": "group", "externalId": "gitlab:group/acme", "data": {"slug": "acme", "name": "acme", "members": [], "access": {}}}
+{"type": "record", "kind": "group", "externalId": "gitlab:group/acme/commerce", "data": {"slug": "acme/commerce", "name": "commerce", "members": [], "access": {}, "parent": "acme"}}
+{"type": "record", "kind": "group", "externalId": "gitlab:group/acme/commerce/payments", "data": {"slug": "acme/commerce/payments", "name": "payments", "members": [], "access": {}, "parent": "acme/commerce"}}
+{"type": "record", "kind": "group", "externalId": "gitlab:group/acme/commerce/payments/platform", "data": {"slug": "acme/commerce/payments/platform", "name": "platform", "members": [], "access": {}, "parent": "acme/commerce/payments"}}
+{"type": "record", "kind": "project", "externalId": "gitlab:project/71", "data": {"id": 71, "path": "acme/commerce/payments/platform/store", "namespace": "acme/commerce/payments/platform", "name": "store", "default_branch": "main", "archived": false, "web_url": "https://gitlab.example/acme/commerce/payments/platform/store"}}

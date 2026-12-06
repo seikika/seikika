@@ -1,0 +1,31 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: acme, owner: group:platform, seikika: "0.1"}
+federation:
+  components: {payments: {directory: services/payments}, web: {directory: web}}
+connectors:
+  - name: gitlab
+    package: builtin:gitlab
+    runtime: remote
+    config: {group: acme}
+    records: [group, project]
+kinds:
+  # Group and User are reserved (docs/design/reserved-kinds.md): no `fields` binds the connector.
+  - name: Group
+    identityFrom: [connector:gitlab]
+    sources: {default: [connector:gitlab]}
+    map:
+    - from: gitlab/group
+      id: "'group:' + record.slug"
+      set: >-
+        {'title': record.slug, 'externalIds': ['gitlab:' + record.slug],
+        'parent': has(record.parent) ? 'group:' + record.parent : null}
+  - name: Project
+    identityFrom: [connector:gitlab]
+    fields: {path: {type: string}}
+    sources: {default: [connector:gitlab]}
+    relations: {namespace: {to: Group, many: false}}
+    map:
+    - from: gitlab/project
+      id: "'project:' + string(record.id)"
+      set: "{'path': record.path}"
+      relations: {namespace: "['group:' + record.namespace]"}

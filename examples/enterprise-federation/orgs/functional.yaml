@@ -1,0 +1,279 @@
+name: functional
+title: Functional departments, each owning one layer
+pattern: Functional
+summary: >-
+  Front-end, back-end, QA, operations and security are departments. Each
+  owns the standards for its craft, and all five land on the same
+  services.
+story: |
+  A **functional organization** groups people by craft: one department for front end, one for back
+  end, one for QA, one for operations, one for security. Each department head is accountable for
+  how their craft is done everywhere, but none of them owns a product.
+
+  In Seikika each department publishes one package. It extends the architecture group's `Service`
+  kind with a namespace for its craft (`fe`, `be`, `qa`, `ops`, `sec`) and adds a scorecard. Each
+  department runs a portal that shows its own standard across every service. The checkout team
+  includes all five packages and sees one service with five owners' fields side by side.
+
+  Five owners on one kind and no conflicts: each owns its namespace, and the architecture group
+  owns the kind itself.
+highlights:
+  - >-
+    Five departments extend one kind, and each sees only its own namespace
+    in its own portal.
+  - >-
+    A product team includes all five packages and gets every department's
+    scorecard on one service.
+  - >-
+    The VP's view needs no declarations, because one architecture package
+    defines `Service`.
+capabilities: [kind-extensions, horizontal-portals, inherited-terms]
+recognize: >-
+  Engineers report by craft: a front-end department, a back-end
+  department, QA, operations and security.
+grouping: [function]
+references:
+  - title: Mintzberg, Structure in Fives (1983), the functional form
+  - title: Conway's law
+    url: https://www.melconway.com/Home/Conways_Law.html
+squads:
+  template: checkout
+  token: checkout
+  stack: [service:shop/checkout-web, service:shop/checkout-api]
+teams:
+  - {id: vp-eng, title: VP Engineering, type: leadership}
+  - id: architecture
+    title: Architecture group
+    type: function
+    parent: vp-eng
+  - {id: frontend, title: Front-end department, type: function, parent: vp-eng}
+  - {id: backend, title: Back-end department, type: function, parent: vp-eng}
+  - {id: qa, title: Quality assurance, type: function, parent: vp-eng}
+  - {id: ops, title: Operations, type: function, parent: vp-eng}
+  - {id: security, title: Security, type: function, parent: vp-eng}
+  - id: checkout
+    title: Checkout product team
+    type: stream-aligned
+    parent: vp-eng
+    interactions:
+    - {with: frontend, mode: dotted-line}
+    - {with: backend, mode: dotted-line}
+packages:
+  architecture:
+    owner: architecture
+    version: 1.0.0
+    manifest:
+      connectors:
+        - name: gitlab
+          package: builtin:gitlab
+          runtime: remote
+          records: [project]
+        - name: facts
+          package: builtin:runner
+          runtime: remote
+          records: [fe, be, qa, ops, sec]
+      kinds:
+        - name: Service
+          identityFrom: [connector:gitlab]
+          fields: {path: {type: string}}
+          sources: {default: [connector:gitlab]}
+          map:
+          - from: gitlab/project
+            id: "'service:' + record.path"
+            set: "{'path': record.path}"
+  frontend:
+    owner: frontend
+    version: 2.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: fe
+          fields: {bundleKb: {type: integer}}
+          map:
+          - from: facts/fe
+            id: "'service:' + record.service"
+            set: "{'bundleKb': record.bundleKb}"
+      scorecards:
+        - name: frontend-budget
+          kind: Service
+          levels: [bronze]
+          appliesTo: has(entity.fe.bundleKb)
+          rules:
+          - name: under-budget
+            level: bronze
+            check: entity.fe.bundleKb <= 250
+            fix: >-
+              Shrink the service's front-end bundle to 250 KB or less; the frontend
+              team reports it as fe.bundleKb.
+  backend:
+    owner: backend
+    version: 3.1.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: be
+          fields: {p99ms: {type: integer}}
+          map:
+          - from: facts/be
+            id: "'service:' + record.service"
+            set: "{'p99ms': record.p99ms}"
+      scorecards:
+        - name: backend-latency
+          kind: Service
+          levels: [bronze]
+          appliesTo: has(entity.be.p99ms)
+          rules:
+          - name: fast
+            level: bronze
+            check: entity.be.p99ms <= 300
+            fix: >-
+              Bring the service's p99 latency under 300 ms; the backend team reports
+              it as be.p99ms.
+  qa:
+    owner: qa
+    version: 1.4.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: qa
+          fields: {coverage: {type: number}}
+          map:
+          - from: facts/qa
+            id: "'service:' + record.service"
+            set: "{'coverage': record.coverage}"
+      scorecards:
+        - name: test-coverage
+          kind: Service
+          levels: [bronze, silver]
+          rules:
+          - name: covered
+            level: bronze
+            check: has(entity.qa.coverage) && entity.qa.coverage >= 0.6
+            fix: >-
+              Add tests until the service's line coverage reaches 60%, as the QA
+              team's coverage report measures it.
+          - name: well-covered
+            level: silver
+            check: has(entity.qa.coverage) && entity.qa.coverage >= 0.8
+            fix: >-
+              Add tests until the service's line coverage reaches 80%, as the QA
+              team's coverage report measures it.
+  ops:
+    owner: ops
+    version: 1.0.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: ops
+          fields: {runbook: {type: boolean}, onCall: {type: string}}
+          map:
+          - from: facts/ops
+            id: "'service:' + record.service"
+            set: >-
+              {'runbook': record.runbook, 'onCall': has(record.onCall) ? record.onCall
+              : null}
+      scorecards:
+        - name: operability
+          kind: Service
+          levels: [bronze]
+          rules:
+          - name: runbook-and-rota
+            level: bronze
+            check: has(entity.ops.runbook) && entity.ops.runbook && has(entity.ops.onCall)
+            fix: >-
+              Write a runbook for the service and put it on an on-call rota in the ops
+              team's records.
+  security:
+    owner: security
+    version: 6.2.0
+    manifest:
+      kindExtensions:
+        - kind: Service
+          namespace: sec
+          fields: {criticalVulns: {type: integer}}
+          map:
+          - from: facts/sec
+            id: "'service:' + record.service"
+            set: "{'criticalVulns': record.critical}"
+      scorecards:
+        - name: vulnerabilities
+          kind: Service
+          levels: [bronze]
+          rules:
+          - name: no-criticals
+            level: bronze
+            check: has(entity.sec.criticalVulns) && entity.sec.criticalVulns == 0
+            fix: >-
+              Patch or remove every dependency with a critical vulnerability that the
+              security team's scan reports for the service.
+world:
+  gitlab/project:
+    - {path: shop/checkout-web}
+    - {path: shop/checkout-api}
+    - {path: shop/search-api}
+  facts/fe: [{service: shop/checkout-web, bundleKb: 212}]
+  facts/be:
+    - {service: shop/checkout-api, p99ms: 180}
+    - {service: shop/search-api, p99ms: 420}
+  facts/qa:
+    - {service: shop/checkout-web, coverage: 0.71}
+    - {service: shop/checkout-api, coverage: 0.86}
+    - {service: shop/search-api, coverage: 0.4}
+  facts/ops:
+    - {service: shop/checkout-web, runbook: true, onCall: checkout}
+    - {service: shop/checkout-api, runbook: true, onCall: checkout}
+    - {service: shop/search-api, runbook: false}
+  facts/sec:
+    - {service: shop/checkout-web, critical: 0}
+    - {service: shop/checkout-api, critical: 1}
+    - {service: shop/search-api, critical: 0}
+portals:
+  engineering: {owner: vp-eng, include: [architecture]}
+  frontend:
+    owner: frontend
+    parent: engineering
+    include: [architecture, frontend]
+  backend:
+    owner: backend
+    parent: engineering
+    include: [architecture, backend]
+  qa: {owner: qa, parent: engineering, include: [architecture, qa]}
+  ops: {owner: ops, parent: engineering, include: [architecture, ops]}
+  security:
+    owner: security
+    parent: engineering
+    include: [architecture, security]
+  checkout:
+    owner: checkout
+    parent: engineering
+    include: [architecture, frontend, backend, qa, ops, security]
+    scope: {gitlab: "record.path.startsWith('shop/checkout')"}
+assert:
+  - name: each department's portal holds only its own namespace
+    expect: >-
+      portals.qa.entities['service:shop/checkout-api'].fields.all(k, k in
+      ['path', 'qa']) &&
+      portals.security.entities['service:shop/checkout-api'].fields.sec.criticalVulns
+      == 1
+  - name: the product team sees five owners' fields on one service
+    expect: >-
+      ['fe', 'be', 'qa', 'ops', 'sec'].all(ns, ns in
+      portals.checkout.entities['service:shop/checkout-api'].fields) &&
+      portals.checkout.kinds[0].fields.size() == 7
+  - name: five scorecards, five owners
+    expect: >-
+      portals.checkout.scorecards.map(c, c.owner).size() == 5 &&
+      portals.checkout.scorecards.all(c, c.owner != 'group:checkout')
+  - name: department standards apply where their facts exist
+    expect: >-
+      portals.frontend.scores['frontend-budget']['service:shop/checkout-api']
+      == 'skipped' &&
+      portals.backend.scores['backend-latency']['service:shop/search-api'] ==
+      'none'
+  - name: the VP's view merges all six portals' services without a declaration
+    expect: >-
+      views.engineering.terms.Service.meaning == 'inherited' &&
+      views.engineering.terms.Service.sources.size() == 7 &&
+      views.engineering.findings.size() == 0 &&
+      views.engineering.catalog.Service['service:shop/checkout-api'].fields.sec.criticalVulns
+      == 1

@@ -58,7 +58,7 @@ inputs:
 
 outputs:
   result:
-    description: pass, regressed, stale, missing-baseline, unknown or error
+    description: pass, regressed, stale, missing-baseline, unknown, incomplete or error
     value: ${{ steps.run.outputs.result }}
   exit-code:
     description: Exit code of seikika report (0 pass, 1 ratchet failure, 2 error).
@@ -144,9 +144,11 @@ runs:
         pnpm install --frozen-lockfile
         pnpm build
         cargo build --locked --target-dir "$RUNNER_TEMP/seikika-target" \
-          -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner
+          -p seikika-cli -p seikika-connector-workspace -p seikika-connector-assessments \
+          -p seikika-connector-federation -p seikika-connector-runner \
+          -p seikika-meta-signals -p seikika-connector-tokei
         mkdir -p "$RUNNER_TEMP/seikika-bin"
-        cp "$RUNNER_TEMP"/seikika-target/debug/seikika "$RUNNER_TEMP"/seikika-target/debug/seikika-connector-* "$RUNNER_TEMP/seikika-bin/" 2>/dev/null || true
+        cp "$RUNNER_TEMP"/seikika-target/debug/seikika "$RUNNER_TEMP"/seikika-target/debug/seikika-connector-* "$RUNNER_TEMP"/seikika-target/debug/seikika-meta-signals "$RUNNER_TEMP/seikika-bin/" 2>/dev/null || true
         rm -f "$RUNNER_TEMP"/seikika-bin/*.d
     - name: Seikika report
       id: run

@@ -2,43 +2,75 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-org-fit
 rubric: scorecard-quality
 subjectHash: c831646e4a55
-assessor: {kind: agent, name: cursor-assessor-17, model: claude-opus-5.5}
-at: 2026-11-28
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [cursor-assessor-17, Codex]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml addresses whether the
-      product supports both repository-local and federated organizational
-      work.
-  - criterion: levels-are-a-ladder
+      repo-scoped and federation both ask what topology teams can use, from a
+      standalone repository to child inventories joined in a parent.
+      (.seikika/standards/backstage-comparison.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      .seikika/standards/backstage-comparison.yaml joins repo-local and
-      federation booleans at one bronze tier. Independent capabilities can be
-      useful separately even when the overall tier remains low.
+      federation reduces organizational interoperability to a Boolean in
+      experiments/backstage-compare/facts.yaml. A child entity propagating
+      once says nothing about staleness or tolerated version skew that F12
+      calls out. (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Show the individual capability outcomes prominently or distinguish
-      repository-local usability from federation progression.
-  - criterion: no-obvious-gap
+      Exercise the parent and child at documented versions and measure updates
+      and disappearance over time.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      .seikika/comparisons/seikika.yaml records a frozen historical federates
-      value. docs/design/federation-inventory.md now describes implemented
-      inventory, while the comparison still lacks a newer measured counterpart
-      for each product and the full standards flow.
+      repoScopedWithoutServer is a manual fact. A claimed offline success
+      needs no observed inventory or computed score from that product to
+      satisfy the predicate. (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Register a fresh comparison of the two currently tested releases with
-      equivalent inventory and standards-flow probes.
-  - criterion: actionable
+      Derive this field from an offline fixture producing an expected,
+      nonempty report.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      The historical records for both products have federates false. Running
+      the named Seikika example can document support in a newer release but
+      cannot implement missing parent-child inventory in an unsupported
+      product. (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Distinguish an absent feature from missing evidence; identify which
+      product needs implementation and define its equivalent propagation
+      acceptance test.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      .seikika/standards/backstage-comparison.yaml now names
-      examples/github-org-federation and asks the operator to record each
-      product result in a subsequent benchmark.
+      The rule rationales set two explicit qualitative requirements for the
+      published baseline: a team can operate independently first and parent
+      inventories can join team data later. Each Boolean addresses a named
+      organizational need. (.seikika/standards/backstage-comparison.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F12 in experiments/backstage-compare/RESEARCH.md specifies service
+      count, CI time and secret requirements for repository mode and
+      propagation staleness and tolerated version skew for federation. Neither
+      Boolean covers these costs.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Publish the repository setup inventory and a versioned propagation and
+      freshness run for each product.
 summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 1d01a2d06d609948839eb0695b1bba667b2ebe2c4b50224dbd8ac05d5b3cb334
-contributors: [Codex]
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by cursor-assessor-17 on 2026-11-28.

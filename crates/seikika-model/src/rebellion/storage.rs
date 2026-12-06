@@ -167,6 +167,7 @@ fn private_options() -> OpenOptions {
 
 fn ensure_journal(dir: &Path) -> Result<(), Error> {
     if !directory(dir)? {
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {
@@ -195,11 +196,13 @@ fn write_record(root: &Path, id: &str, record: &Record) -> Result<(), Error> {
     if bytes.len() as u64 + 1 > MAX_FILE {
         return Err(Error::Invalid("rebellion case exceeds 16 MiB".into()));
     }
-    let mut file = private_options().create_new(true).open(&tmp)?;
-    file.write_all(&bytes)?;
-    file.write_all(b"\n")?;
-    file.sync_all()?;
-    drop(file);
+    {
+        // Closed at the end of this block, before the rename (which Windows requires).
+        let mut file = private_options().create_new(true).open(&tmp)?;
+        file.write_all(&bytes)?;
+        file.write_all(b"\n")?;
+        file.sync_all()?;
+    }
     fs::rename(tmp, path)?;
     #[cfg(unix)]
     File::open(dir)?.sync_all()?;
@@ -258,7 +261,9 @@ impl Record {
         if cmd.previous.is_some() {
             return Err(Error::Conflict("unknown predecessor for new case".into()));
         }
-        if assignment.binding.revision != cmd.revision {
+        if assignment.binding.revision != cmd.revision
+            || assignment.binding.subject_revision() != cmd.subject_revision.as_deref()
+        {
             return Err(Error::Conflict("assignment revision changed".into()));
         }
         Ok(Self {

@@ -45,7 +45,7 @@ What the experiment showed:
 
 | Layer | What is catalogued | Scorecards here |
 |---|---|---|
-| 1. Maintainer | Crates, docs, scripts and tests of this repository, the agent skills it ships, its first-party connectors, the libraries it builds against, the instruction files agents load, the npm manifests it builds, the JSON Schemas it compiles, the examples it asks agents to copy, the agent plugin packages it ships, the public docs pages it publishes, and the repository's own supply-chain config | `maintainer-crate`, `maintainer-docs`, `maintainer-skill`, `maintainer-connector`, `maintainer-dependency`, `maintainer-agent-doc`, `maintainer-package`, `maintainer-schema`, `maintainer-example`, `maintainer-plugin`, `maintainer-site`, `maintainer-supply-chain`, `maintainer-repo` |
+| 1. Maintainer | Crates, docs, scripts and tests of this repository, the agent skills it ships, its first-party connectors, the libraries it builds against, the instruction files agents load, the npm manifests it builds, the JSON Schemas it compiles, the examples it asks agents to copy, the agent plugin packages it ships, the public docs pages it publishes, the repository's own supply-chain config, and line coverage summed on each package | `maintainer-crate`, `maintainer-docs`, `maintainer-skill`, `maintainer-connector`, `maintainer-dependency`, `maintainer-agent-doc`, `maintainer-package`, `maintainer-schema`, `maintainer-example`, `maintainer-plugin`, `maintainer-site`, `maintainer-supply-chain`, `maintainer-repo`, `maintainer-rust-coverage`, `maintainer-py-coverage`, `maintainer-js-coverage` |
 | 2. Operator | The commands and docs operators use to build portals (and, through the [meta catalog](./meta-catalog.md), a portal's own configuration) | `operator-cli` |
 | 3. User | The contracts apps and agents rely on: MCP tools and read commands | `user-mcp`, `user-cli` |
 
@@ -72,12 +72,14 @@ is a layer-4 (user) use of Seikika: developers building on its context.
 scripts/self-portal.sh serve|report|snapshot
   └─ seikika serve .seikika/      (in-memory store, dev auth, no OpenFGA)
        ├─ workspace connector   cargo metadata + syn → crate; markdown → doc; scripts/tests → file
+       ├─ maintainer connector  skills, connector crates, schemas, site pages → S4S-only records
        └─ runner connector      cargo test -p / cargo clippy -p → test, clippy;  seikika describe → command, mcp-tool
 ```
 
 | Piece | What it does | Generic? |
 |---|---|---|
-| [`seikika-connector-workspace`](../../crates/seikika-connector-workspace) | `crate` records: `cargo metadata` plus a `syn` parse of each crate. Reports every function (lines, cyclomatic complexity), every undocumented public item, unit and integration test counts, unwraps outside tests, and in-workspace dependencies. `doc` records: title, status banner, sources section, broken relative links, inline code spans. `file` records: lines. `skill` records: one per `SKILL.md` (D72, [skill-standards.md](./skill-standards.md)). `connector` records: one per `seikika-connector-*` crate (D73, [connector-standards.md](./connector-standards.md)). `dependency` records: one per direct Cargo dependency (D74, [dependency-standards.md](./dependency-standards.md)). `agent-doc` records: one per `AGENTS.md` and its aliases (D75, [agents-md-standards.md](./agents-md-standards.md)). `package-json` records: one per npm manifest (D76, [package-standards.md](./package-standards.md)). `json-schema` records: one per document in `crates/seikika-model/schema/` (D77, [schema-standards.md](./schema-standards.md)). `example` records: one per example or experiment write-up (D78, [example-standards.md](./example-standards.md)). `plugin` records: one per `plugins/*/plugin.json` (D81, [plugin-standards.md](./plugin-standards.md)). `site-page` records: one per Starlight content page (D91, [site-standards.md](./site-standards.md)). `repo` records: one per checkout, with Dependabot, code scanning, a security policy and CODEOWNERS (D85, [supply-chain-standards.md](./supply-chain-standards.md)). Docs and files also get **configurable regex `captures` and `counts`** | Any Rust workspace, markdown docs, Agent Skills directories, connector crates, agent instruction files, npm manifests, JSON Schemas, example write-ups, agent plugin packages, and a Starlight docs site |
+| [`seikika-connector-workspace`](../../crates/seikika-connector-workspace) | `crate` records: `cargo metadata` plus a `syn` parse of each crate. Reports every function (lines, cyclomatic complexity), every undocumented public item, unit and integration test counts, unwraps outside tests, and in-workspace dependencies. `doc` records: title, broken relative links, inline code spans. `file` records: lines. `dependency` records: one per direct Cargo dependency (D74, [dependency-standards.md](./dependency-standards.md)). `package-json` records: one per npm manifest (D76, [package-standards.md](./package-standards.md)). `repo` records: one per checkout, with Dependabot, code scanning, a security policy and CODEOWNERS (D85, [supply-chain-standards.md](./supply-chain-standards.md)). Docs and files also get **configurable regex `captures` and `counts`** | Any Rust workspace, markdown docs and npm manifests |
+| [`seikika-maintainer-facts`](../../crates/seikika-maintainer-facts) (`builtin:maintainer`, not released, [workspace-debundling.md](./workspace-debundling.md) §3.5) | `skill` records: one per `SKILL.md` (D72, [skill-standards.md](./skill-standards.md)). `connector` records: one per `seikika-connector-*` crate (D73, [connector-standards.md](./connector-standards.md)). `agent-doc` records: one per `AGENTS.md` and its aliases (D75, [agents-md-standards.md](./agents-md-standards.md)). `json-schema` records: one per document in `crates/seikika-model/schema/` (D77, [schema-standards.md](./schema-standards.md)). `example` records: one per example or experiment write-up (D78, [example-standards.md](./example-standards.md)). `plugin` records: one per `plugins/*/plugin.json` (D81, [plugin-standards.md](./plugin-standards.md)). `site-page` records: one per Starlight content page (D91, [site-standards.md](./site-standards.md)). `doc-conventions` records: each Markdown file's status banner, Sources section and decision ids | Seikika's own repository: Agent Skills directories, connector crates, agent instruction files, JSON Schemas, example write-ups, agent plugin packages and the Starlight docs site. Each of `skill`, `agent-doc` and `plugin` becomes a standalone tool once another repository needs it |
 | [`seikika-connector-runner`](../../crates/seikika-connector-runner) | Runs configured jobs, per crate or once, and parses `cargo test`, clippy JSON, or passes through NDJSON records from any command. Supports refresh by external id | Any local command |
 | `seikika describe` | Prints Seikika's CLI commands (from clap) and built-in MCP tools as connector records: help, undocumented arguments, structured output, the MCP tool each read command calls | Seikika-specific, and doubles as a contract snapshot for the user SDLC |
 | [`.seikika/seikika.yaml`](../../.seikika/seikika.yaml) | Kinds `Crate`, `Doc`, `File`, `Command`, `McpTool`. Relations from docs and files to commands, tools and crates come from captures. Five scorecards; one policy (append-only docs exempt from wording rules) | — |
@@ -134,7 +136,7 @@ The rules are deliberately simple. Their value is in the evidence fields an agen
 
 ## 6. The agent loop
 
-*(Results of the two runs are recorded in [research-log.md](../research-log.md).)*
+*(Results of the two runs are recorded in the research log: [the self-portal](../research-log/2026-11-20-seikika-for-seikika.md) and [the fresh-agent run](../research-log/2026-11-20-seikika-for-seikika-fresh-agent-run.md).)*
 
 1. **Maintainer docs (by the authoring agent).** The agent ran `query --kind Doc --filter …` for
    failing docs, read `score doc:…` for the rule and fix, and edited the five docs. It then killed the
@@ -225,7 +227,7 @@ The original findings follow.
    - acceptance scenarios (A1–A12) as entities, with status from the scripts;
    - decisions and open questions as entities, so an agent can ask "which decisions have no owning
      design doc?";
-   - coverage through a runner job (`cargo llvm-cov`) once the toolchain component is available in CI.
+   - Line coverage on the package: `llvm-cov` on the crate (`maintainer-rust-coverage`), coverage.py on the standards package (`maintainer-py-coverage`), and `node --test` on the npm package (`maintainer-js-coverage`, D01M8T71FV7XFSARYGJJPGX4AHK). `raise-line-coverage` is the aggregate across those packages (D01M8T6JWZXH1X82H31Q5XWYMHC). Shell has no coverage tool in CI.
 4. Offer the two connectors to operators and users as built-ins (`builtin:workspace`,
    `builtin:runner`), with a starter manifest for "score this repo locally".
 
@@ -235,7 +237,7 @@ The original findings follow.
   [`crates/seikika-connector-workspace`](../../crates/seikika-connector-workspace),
   [`crates/seikika-connector-runner`](../../crates/seikika-connector-runner),
   [`scripts/self-portal.sh`](../../scripts/self-portal.sh).
-- Measurements and both agent runs: [research-log.md](../research-log.md).
+- Measurements and both agent runs: [research-log/](../research-log/README.md).
 - Connector control and scoped refresh: [connector-control.md](./connector-control.md).
 - Cyclomatic complexity as used here: McCabe, "A Complexity Measure", IEEE TSE SE-2(4), 1976
   (counted as 1 + `if`/`while`/`for`/`loop` + match arms beyond the first + `&&`/`||`).

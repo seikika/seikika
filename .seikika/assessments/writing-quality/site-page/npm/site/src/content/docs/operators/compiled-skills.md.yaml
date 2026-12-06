@@ -1,41 +1,43 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 78e02da86cc4
-rubricHash: 252879d6494946944922edbc919ce49ac4865755ca71b598aaf9b2968cee1fee
-assessor: {kind: agent, name: Codex writing review, model: GPT-6}
-at: 2026-11-29
+subjectHash: 6d0ac604c6d1
+rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
+assessor: {kind: agent, name: Codex release 0.5 assessor, model: GPT-6}
+contributors:
+  - Codex release readiness assessor
+  - Codex v0.6 release evidence reviewer
+at: 2026-12-05
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The lead of npm/site/src/content/docs/operators/compiled-skills.md
-      identifies the publisher and operator separately. Its decision table
-      gives each reader a reason to act or defer.
+      npm/site/src/content/docs/operators/compiled-skills.md assigns guidance
+      to the package author and local scope to the operator. Its decision
+      table identifies when an author can pilot a skill in a consumer.
+    revision: 1
   - criterion: task-completion
     verdict: pass
     reason: >-
-      Under “Operators bind the local standard” the guide identifies the
-      example files, package path, fresh destination and expected total of
-      five. “Test discovery, behavior and drift” names both failure controls
-      and recovery.
+      I replayed examples/standard-skill-consumer/verify.py packages/file-size
+      with the v0.6.0 CLI. A clean consumer detected size and behavior
+      regressions, distinguished exempt from absent files, and reported guide
+      drift after either the consumer limit or publisher guide changed.
+    revision: 1
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The installed consumer rehearsed in
-      .seikika/writing-evidence/compiled-skills.json validates the configured
-      limit, exact CLI exit, skipped exemption JSON, missing-entity diagnostic
-      and behavioral counterexample. The pre-edit replay verified pending page
-      scope, overlapping assignments and the CI outcomes described in
-      npm/site/src/content/docs/operators/compiled-skills.md.
+      examples/standard-skill-consumer/verify.py exercises the guide's
+      two-line limit and checks that two plus three yields five. The replay
+      detected changes to both the local limit and the upstream guide. The
+      page blob matches .seikika/writing-evidence/compiled-skills.json.
+    revision: 1
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The headings in npm/site/src/content/docs/operators/compiled-skills.md
-      describe successive tasks and the links name their destinations. The
-      scoped Chromium receipt in
-      .seikika/writing-evidence/compiled-skills.json found no overflow at
-      375px and reached main links and a copy control by keyboard.
-summary: >-
-  Two-role consumer procedure verified with behavioral and rendered
-  controls.
+      The compiled-skills.md Git blob still equals pageGitBlob in
+      .seikika/writing-evidence/compiled-skills.json. Its recorded 375-pixel
+      Chromium procedure reached the main links and activated Copy. The
+      changes to the assessment scope’s Rust authoring files leave that
+      published page source unchanged.
+    revision: 1

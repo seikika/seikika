@@ -1,0 +1,9 @@
+why: >-
+  The parent aliases startup's Workload to Service; the startup portal
+  aliases itself to another kind.
+patch:
+  /portals/root/terms/Service/aliases: {startup: Workload}
+  /portals/startup/terms: {Service: {meaning: shared, aliases: {"": Asset}}}
+expect:
+  - view root error term.alias-conflict Service
+  - view root info term.steward Service

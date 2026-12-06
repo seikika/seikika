@@ -20,7 +20,8 @@ function repoRoot(start: string): string {
 }
 export const REPO_ROOT = repoRoot(dirname(fileURLToPath(import.meta.url)));
 
-function resolveSeikika(): string {
+/** Locate the source-track CLI used by the documentation build. */
+export function resolveSeikika(): string {
   const env = process.env.SEIKIKA_BIN;
   if (env && existsSync(env)) return env;
   for (const c of [

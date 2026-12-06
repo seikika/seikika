@@ -1,0 +1,77 @@
+"""Prepare the staged diff for OCR and read a maintainer's review attestation."""
+
+import argparse
+import json
+import subprocess
+import sys
+
+
+def git(*args, data=None):
+    return subprocess.check_output(["git", *args], input=data, text=True).strip()
+
+
+def empty_tree():
+    return git("hash-object", "-w", "-t", "tree", "--stdin", data="")
+
+
+def first_parent(revision):
+    # Read the header so a shallow clone cannot mistake a boundary for a root.
+    for line in git("cat-file", "commit", revision).split("\n\n", 1)[0].splitlines():
+        if line.startswith("parent "):
+            return line.split()[1]
+    return None
+
+
+def tree(revision):
+    return git("rev-parse", "--verify", revision + "^{tree}") if revision else empty_tree()
+
+
+def staged_base(amend):
+    head = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"],
+                          capture_output=True, text=True)
+    if head.returncode == 1 and not amend:
+        return None
+    head.check_returncode()
+    return first_parent(head.stdout.strip()) if amend else head.stdout.strip()
+
+
+def attestation(base, result):
+    return f"v1 {tree(base)} {result}"
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="command", required=True)
+    candidate = commands.add_parser("candidate", help="print a detached commit for the current index")
+    trailer = commands.add_parser("trailer", help="print the trailer after completing the review")
+    for command in (candidate, trailer):
+        command.add_argument("--amend", action="store_true", help="review the replacement commit's first-parent diff")
+    trailer.add_argument("candidate", help="the commit ID reviewed by OCR")
+    evidence = commands.add_parser("evidence", help="emit a Seikika record for a committed diff")
+    evidence.add_argument("revision", nargs="?", default="HEAD")
+    args = cli.parse_args()
+    if args.command == "evidence":
+        revision = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}")
+        value = attestation(first_parent(revision), tree(revision))
+        trailers = git("show", "-s", "--format=%(trailers:key=Open-Code-Review,valueonly)", revision).splitlines()
+        print(json.dumps({"type": "record", "kind": "commit", "externalId": "commit:" + revision,
+                          "data": {"revision": revision, "reviewed": trailers == [value]}}))
+        return
+    base = staged_base(args.amend)
+    result = git("write-tree")
+    if args.command == "candidate":
+        # A synthetic empty parent makes the initial diff usable by OCR's --commit mode.
+        parent = base or git("commit-tree", empty_tree(), "-m", "Empty review base")
+        print(git("commit-tree", result, "-p", parent, "-m", "Staged Open Code Review candidate"))
+        return
+    reviewed = git("rev-parse", "--verify", "--end-of-options", args.candidate + "^{commit}")
+    if tree(reviewed) != result or tree(first_parent(reviewed)) != tree(base):
+        cli.exit(1, "The staged diff changed. Prepare and review a new candidate.\n")
+    print("Open-Code-Review: " + attestation(base, result))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)

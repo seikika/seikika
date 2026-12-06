@@ -3,7 +3,9 @@
 //! it (D37). The executable reference is `examples/reference-portal/tools/reference.py`; the
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
+pub mod compose;
 pub mod judged;
+pub mod model_kinds;
 pub mod plan;
 pub mod pyjson;
 pub mod testing;
@@ -16,6 +18,7 @@ use seikika_store::InputSnapshot;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Derived state, recomputed from inputs (D37).
@@ -196,7 +199,9 @@ impl Derived {
 /// Compiled expressions for one manifest.
 struct Pipeline<'m> {
     m: &'m Manifest,
-    exprs: HashMap<String, Result<Expr, String>>,
+    /// Each expression the manifest declares, compiled on first use: a rule whose source sent no
+    /// records, like most of the reserved kinds' in a portal that doesn't feed them, costs nothing.
+    exprs: HashMap<String, OnceLock<Result<Expr, String>>>,
     policy: ExprValue,
 }
 
@@ -238,14 +243,18 @@ impl<'m> Pipeline<'m> {
         sources.extend(enum_from.iter().map(String::as_str));
         let exprs = sources
             .into_iter()
-            .map(|s| (s.to_owned(), Expr::compile(s)))
+            .map(|s| (s.to_owned(), OnceLock::new()))
             .collect();
         let policy = ExprValue::from_json(&Value::Object(m.policies.clone()));
         Pipeline { m, exprs, policy }
     }
 
     fn expr(&self, src: &str) -> Result<&Expr, String> {
-        match self.exprs.get(src) {
+        match self
+            .exprs
+            .get(src)
+            .map(|c| c.get_or_init(|| Expr::compile(src)))
+        {
             Some(Ok(e)) => Ok(e),
             Some(Err(e)) => Err(e.clone()),
             None => Err(format!("expression not compiled: {src}")),
@@ -258,12 +267,13 @@ impl<'m> Pipeline<'m> {
 
     fn run(&self, inputs: &InputSnapshot) -> Derived {
         let timings = std::env::var_os("SEIKIKA_TIMINGS").is_some();
-        let mut clock = std::time::Instant::now();
+        // Read the clock only when asked: wasm32 (the federation playground) has none.
+        let mut clock = timings.then(std::time::Instant::now);
         let mut lap = |label: &str| {
-            if timings {
-                eprintln!("  {label:<22} {:>8.2?}", clock.elapsed());
+            if let Some(c) = clock.as_mut() {
+                eprintln!("  {label:<22} {:>8.2?}", c.elapsed());
+                *c = std::time::Instant::now();
             }
-            clock = std::time::Instant::now();
         };
         let mut d = Derived {
             snapshot: inputs.version.to_string(),
@@ -275,6 +285,19 @@ impl<'m> Pipeline<'m> {
         // 1. Map raw records to fragments per source, plus relation edges.
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, String> = HashMap::new();
+        // An extension's rules decorate entities and never create them, even when they read an
+        // identity source. For a kind with extensions, record which of its own rules' sources saw
+        // each entity; a kind without extensions keeps the plain check, at no cost.
+        let extended: std::collections::HashSet<&str> = self
+            .m
+            .kinds
+            .iter()
+            .filter(|k| k.map.iter().any(|r| r.namespace.is_some()))
+            .map(|k| k.name.as_str())
+            .collect();
+        let mut identified: HashMap<String, Vec<String>> = HashMap::new();
+        // Entity ids each extension rule decorated, to find rules that matched no entity.
+        let mut decorated: Vec<(String, Vec<String>)> = Vec::new();
         let mut records_of: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
         // Relation edges grouped by source: (source id, [(relation, target id)]). Relation names
         // borrow the manifest, so an edge allocates only its target.
@@ -292,49 +315,95 @@ impl<'m> Pipeline<'m> {
                     .par_iter()
                     .map(|r| {
                         let record = ExprValue::from_json(&r.data);
-                        with_vars(&[("record", &record)], |ctx| {
-                            let id = match self.json_in(&rule.id, ctx)? {
-                                Value::String(s) => s,
-                                other => {
-                                    return Err(format!(
-                                        "{}: id must be a string, got {other}",
-                                        r.external_id
-                                    ));
-                                }
-                            };
-                            let values = match self.json_in(&rule.set, ctx)? {
-                                Value::Object(m) => m,
-                                other => {
-                                    return Err(format!(
-                                        "{}: set must be a map, got {other}",
-                                        r.external_id
-                                    ));
-                                }
-                            };
-                            let mut rels = Vec::new();
-                            for (rel, e) in &rule.relations {
-                                match self.json_in(e, ctx)? {
-                                    Value::Array(ts) => {
-                                        rels.extend(ts.into_iter().filter_map(|t| match t {
-                                            Value::String(t) => Some((rel.as_str(), t)),
-                                            _ => None,
-                                        }))
-                                    }
+                        // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
+                        let observed_at = ExprValue::from_json(
+                            &r.observed_at.as_deref().map_or(Value::Null, Value::from),
+                        );
+                        with_vars(
+                            &[("record", &record), ("observedAt", &observed_at)],
+                            |ctx| {
+                                let id = match self.json_in(&rule.id, ctx)? {
+                                    Value::String(s) => s,
                                     other => {
                                         return Err(format!(
-                                            "relation {rel} must be a list, got {other}"
+                                            "{}: id must be a string, got {other}",
+                                            r.external_id
                                         ));
                                     }
+                                };
+                                let values = match self.json_in(&rule.set, ctx)? {
+                                    // An extension's rule sets its own namespace's fields.
+                                    Value::Object(m) => match &rule.namespace {
+                                        Some(ns) => m
+                                            .into_iter()
+                                            .map(|(k, v)| (format!("{ns}.{k}"), v))
+                                            .collect(),
+                                        None => m,
+                                    },
+                                    other => {
+                                        return Err(format!(
+                                            "{}: set must be a map, got {other}",
+                                            r.external_id
+                                        ));
+                                    }
+                                };
+                                let mut rels = Vec::new();
+                                for (rel, e) in &rule.relations {
+                                    match self.json_in(e, ctx)? {
+                                        Value::Array(ts) => {
+                                            rels.extend(ts.into_iter().filter_map(|t| match t {
+                                                Value::String(t) => Some((rel.as_str(), t)),
+                                                _ => None,
+                                            }))
+                                        }
+                                        other => {
+                                            return Err(format!(
+                                                "relation {rel} must be a list, got {other}"
+                                            ));
+                                        }
+                                    }
                                 }
-                            }
-                            Ok((id, values, rels))
-                        })
+                                Ok((id, values, rels))
+                            },
+                        )
                     })
                     .collect();
+                let mut sampled = false;
+                let mut ids_decorated: Vec<String> = Vec::new();
                 for (rec, item) in recs.iter().zip(mapped) {
                     match item {
                         Ok((id, values, rels)) => {
+                            // One record per rule: a `set` key the kind doesn't declare is
+                            // dropped at the merge, so a typo would otherwise vanish quietly.
+                            if !sampled {
+                                sampled = true;
+                                let unknown: Vec<&str> = values
+                                    .keys()
+                                    .map(String::as_str)
+                                    .filter(|k| !kind.fields.contains_key(*k))
+                                    .collect();
+                                if !unknown.is_empty() {
+                                    d.diagnostics.push(Diagnostic {
+                                        code: "map.unknown-field",
+                                        location: format!("kinds[{}].map[{ri}]", kind.name),
+                                        message: format!(
+                                            "sets {}, which kind {} doesn't declare; the value is dropped",
+                                            unknown.join(", "),
+                                            kind.name
+                                        ),
+                                    });
+                                }
+                            }
+                            if rule.namespace.is_some() {
+                                ids_decorated.push(id.clone());
+                            }
                             kind_of.insert(id.clone(), kind.name.clone());
+                            if rule.namespace.is_none() && extended.contains(kind.name.as_str()) {
+                                let sources = identified.entry(id.clone()).or_default();
+                                if !sources.contains(&source) {
+                                    sources.push(source.clone());
+                                }
+                            }
                             records_of.entry(id.clone()).or_default().push((
                                 rec.connector.clone(),
                                 rec.kind.clone(),
@@ -356,6 +425,9 @@ impl<'m> Pipeline<'m> {
                             message: e,
                         }),
                     }
+                }
+                if !ids_decorated.is_empty() {
+                    decorated.push((format!("kinds[{}].map[{ri}]", kind.name), ids_decorated));
                 }
             }
         }
@@ -384,11 +456,28 @@ impl<'m> Pipeline<'m> {
                 else {
                     return (id, None);
                 };
-                if !kind.identity_from.iter().any(|s| by_source.contains_key(s)) {
+                let checked = extended.contains(kind.name.as_str());
+                let established = |s: &String| {
+                    if !checked || s == "native" {
+                        by_source.contains_key(s)
+                    } else {
+                        identified
+                            .get(&id)
+                            .is_some_and(|sources| sources.contains(s))
+                    }
+                };
+                if !kind.identity_from.iter().any(established) {
                     return (id, None);
                 }
                 let mut fields = Map::new();
                 let mut provenance = BTreeMap::new();
+                // Each extension namespace is an object, empty without data, so CEL can ask
+                // `has(entity.ci.coverage)` of any entity of the kind.
+                for ns in kind.fields.values().filter_map(|f| f.namespace.as_ref()) {
+                    fields
+                        .entry(ns.clone())
+                        .or_insert_with(|| Value::Object(Map::new()));
+                }
                 for (name, spec) in &kind.fields {
                     if spec.computed.is_some() || spec.authority.is_some() {
                         continue;
@@ -404,7 +493,7 @@ impl<'m> Pipeline<'m> {
                             .and_then(|f| f.remove(name))
                             .map(|v| (s, v))
                     }) {
-                        fields.insert(name.clone(), v);
+                        seikika_model::extend::put(&mut fields, name, v);
                         provenance.insert(name.clone(), src.clone());
                     }
                 }
@@ -430,6 +519,21 @@ impl<'m> Pipeline<'m> {
             );
         }
 
+        // An extension rule whose every id matched no entity usually has a typo in its id.
+        for (location, ids) in decorated {
+            if !ids.iter().any(|id| d.entities.contains_key(id)) {
+                d.diagnostics.push(Diagnostic {
+                    code: "map.no-match",
+                    location,
+                    message: format!(
+                        "none of its {} record(s) matched an entity of the kind (e.g. {}); check \
+                         the id expression",
+                        ids.len(),
+                        ids[0]
+                    ),
+                });
+            }
+        }
         lap("native+merge");
         // 5. CODEOWNERS authority (D17).
         self.authority(&mut d, &kinds);
@@ -551,7 +655,7 @@ impl<'m> Pipeline<'m> {
             match r {
                 Ok(v) => {
                     let e = d.entities.get_mut(&ids[i]).unwrap();
-                    e.fields.insert(field.clone(), v);
+                    seikika_model::extend::put(&mut e.fields, &field, v);
                     e.provenance.insert(field, "computed".into());
                 }
                 Err(msg) => d.diagnostics.push(Diagnostic {
@@ -847,11 +951,12 @@ impl<'m> Pipeline<'m> {
                 Err(_) => "unknown",
             };
             if outcome == "fail"
-                && self
-                    .m
-                    .waivers
-                    .iter()
-                    .any(|w| w.scorecard == sc.name && w.entity == entity && w.rule == r.name)
+                && self.m.waivers.iter().any(|w| {
+                    w.lapsed.is_none()
+                        && w.scorecard == sc.name
+                        && w.entity == entity
+                        && w.rule == r.name
+                })
             {
                 outcome = "waived";
             }
@@ -984,23 +1089,26 @@ impl<'m> Pipeline<'m> {
 
     fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>) {
         let mut updates: Vec<(String, String, Value)> = Vec::new();
-        let mut team_maps: HashMap<&str, HashMap<String, &str>> = HashMap::new();
+        // CODEOWNERS teams (`@acme/payments`) by the reserved Group whose externalIds name them on
+        // a forge (`github:acme/payments`, `gitlab:acme/payments`).
+        let team_to_group: HashMap<String, &str> = d
+            .entities
+            .iter()
+            .filter(|(_, g)| g.kind == "Group")
+            .flat_map(|(gid, g)| {
+                g.fields
+                    .get("externalIds")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter_map(|x| x.strip_prefix("github:").or(x.strip_prefix("gitlab:")))
+                    .map(move |t| (format!("@{t}"), gid.as_str()))
+            })
+            .collect();
         for (id, e) in &d.entities {
             for (fname, spec) in &kinds[e.kind.as_str()].fields {
                 let Some(a) = &spec.authority else { continue };
-                let team_to_group = team_maps.entry(a.team_field.as_str()).or_insert_with(|| {
-                    let (team_kind, team_field) = a.team_field.split_once('.').unwrap_or_default();
-                    d.entities
-                        .iter()
-                        .filter(|(_, g)| g.kind == team_kind)
-                        .filter_map(|(gid, g)| {
-                            g.fields
-                                .get(team_field)
-                                .and_then(Value::as_str)
-                                .map(|t| (format!("@{t}"), gid.as_str()))
-                        })
-                        .collect()
-                });
                 let claim = e.fields.get(&a.claim).and_then(Value::as_str);
                 let owning: Vec<&str> = codeowners_for(e.fields.get(&a.rules), &a.path)
                     .iter()

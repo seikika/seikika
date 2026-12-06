@@ -179,7 +179,20 @@ pub fn check(
             vec![]
         }
     };
-    let entity_cel = ExprValue::from_json(&entity);
+    out.related = related(action, derived, &entity, inputs, policies);
+    Ok(out)
+}
+
+/// Resolve context lookups against the same entity, inputs and policies as the action check.
+fn related(
+    action: &Action,
+    derived: &Derived,
+    entity: &Value,
+    inputs: &Map<String, Value>,
+    policies: &Map<String, Value>,
+) -> Map<String, Value> {
+    let mut related = Map::new();
+    let entity_cel = ExprValue::from_json(entity);
     let inputs_cel = ExprValue::from_json(&Value::Object(inputs.clone()));
     let policy = ExprValue::from_json(&Value::Object(policies.clone()));
     for (lname, lk) in &action.context {
@@ -204,9 +217,9 @@ pub fn check(
                 )
             })
             .collect();
-        out.related.insert(lname.clone(), Value::Array(matches));
+        related.insert(lname.clone(), Value::Array(matches));
     }
-    Ok(out)
+    related
 }
 
 /// An approval entry that is a list of principals is satisfied by any one of them; it is kept as

@@ -1,0 +1,4 @@
+why: >-
+  Fixtures for a record kind no connector declares are never read.
+patch: {/portals/squad/fixtures: {git/projet: [{path: org/squad-x}]}}
+expect: [portal squad scenario.fixture /fixtures/git/projet]

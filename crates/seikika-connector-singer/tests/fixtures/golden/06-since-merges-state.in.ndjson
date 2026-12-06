@@ -1,0 +1,5 @@
+{"type":"SCHEMA","stream":"orders","schema":{"type":"object","properties":{"id":{"type":"integer"}}},"key_properties":["id"]}
+{"type":"ACTIVATE_VERSION","stream":"orders","version":1764930000000}
+{"type":"RECORD","stream":"orders","record":{"id":5,"updated_at":"2026-12-04"},"version":1764930000000}
+{"type":"RECORD","stream":"orders","record":{"id":6,"updated_at":"2026-12-05"},"version":1764930000000}
+{"type":"STATE","value":{"bookmarks":{"orders":{"replication_key":"updated_at","replication_key_value":"2026-12-05"}}}}

@@ -5,6 +5,8 @@ sidebar:
   order: 5
 ---
 
+Reading a finding? Follow the **entity** to its **scorecard**, then compare the result with the **baseline**. Publishing a check? A **package** carries it and the operator includes it in a **manifest**.
+
 | Term | Meaning |
 |---|---|
 | Action | A change you can request through a portal, with declared inputs, effects, and any approvals |

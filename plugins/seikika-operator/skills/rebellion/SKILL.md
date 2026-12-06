@@ -19,6 +19,10 @@ seikika rebellion reject build-layout --revision v3 --scope project:editor \
 seikika rebellion show CASE
 ```
 
+## Challenge a governing requirement
+
+For an adoption mandate, framework convention or package default, identify the issuer and affected definition at their respective immutable revisions. Find the charter assignment with `metaStandard`. The issuer can be a maintainer, operator or package author. File the challenge with `--subject-revision` and prepare the steward draft with `seikika rebellion show CASE --handoff --public-summary TEXT`. Review the disclosure before delivering through the authorized queue. If the CLI or charter is unavailable, use the issuer’s issue or private hearing process. For a project-owned requirement use the [hearing template](https://github.com/seikika/seikika/issues/new?template=meta-standard-hearing.md).
+
 ## Review and enforcement
 
 Use `seikika rebellion respond CASE ACTION --previous HEAD --reason TEXT` after reading the current case. The steward can acknowledge, uphold, correct, narrow, replace or retire. A filer or delegate can appeal a decision. An independent appeal owner can affirm or remand. The adopter can withdraw its stance or verify the fix by rerunning the original counterexample. Write the reason for a ruling so the adopter and case participants can read it. Put private supporting material in the evidence reference.

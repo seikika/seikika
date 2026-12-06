@@ -1,0 +1,6 @@
+why: >-
+  A steward that isn't a team here.
+patch: {/portals/root/terms/Service/steward: group:ghost}
+expect:
+  - issue warning term.steward-unknown
+  - view root info term.steward Service

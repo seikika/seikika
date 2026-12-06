@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-30",
+  "provider": "GitLab CE 19.6.1",
+  "scope": "Disposable private group and subgroup. Each project started without Seikika.",
+  "source": "acceptance-gitlab.py",
+  "scores": [
+    {
+      "id": "project:4",
+      "project": "fleet-2c437aa2f22b/clean",
+      "before": "pass",
+      "beforeCommit": "d4cf6c4487372c07abcbb151dc82c07bab8ad808",
+      "diagnostics": [],
+      "proposed": null,
+      "centralWhileProposed": "pass",
+      "after": "pass",
+      "afterCommit": "d4cf6c4487372c07abcbb151dc82c07bab8ad808",
+      "served": "pass"
+    },
+    {
+      "id": "project:5",
+      "project": "fleet-2c437aa2f22b/platform/broken",
+      "before": "fail",
+      "beforeCommit": "feb175fd00f96879861330b1975c50d551c1981a",
+      "diagnostics": [
+        "jobs:test:script config should be a string or a nested array of strings up to 10 levels deep"
+      ],
+      "proposed": "pass",
+      "centralWhileProposed": "fail",
+      "after": "pass",
+      "afterCommit": "c5c542cbb4807fdbe42d36a1beb79f0c0705e3d6",
+      "served": "pass"
+    },
+    {
+      "id": "project:6",
+      "project": "fleet-2c437aa2f22b/platform/empty",
+      "before": "unknown",
+      "beforeCommit": null,
+      "diagnostics": [
+        "default branch unavailable"
+      ],
+      "proposed": null,
+      "centralWhileProposed": "unknown",
+      "after": "unknown",
+      "afterCommit": null,
+      "served": "unknown"
+    }
+  ]
+}

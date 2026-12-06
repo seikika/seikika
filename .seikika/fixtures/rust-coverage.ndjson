@@ -1,0 +1,3 @@
+{"type":"record","kind":"crate-coverage","externalId":"crate:seikika-expr","data":{"name":"seikika-expr","path":"crates/seikika-expr","tool":"llvm-cov","linePercent":100,"uncoveredLines":[],"uncoveredLineCount":0}}
+{"type":"record","kind":"crate-coverage","externalId":"crate:seikika-derive","data":{"name":"seikika-derive","path":"crates/seikika-derive","tool":"llvm-cov","linePercent":40,"uncoveredLines":["crates/seikika-derive/src/plan.rs:12-14"],"uncoveredLineCount":3}}
+{"type":"record","kind":"crate-coverage","externalId":"crate:fixture-undocumented","data":{"name":"fixture-undocumented","path":"crates/fixture-undocumented","tool":"","linePercent":100,"uncoveredLines":[],"uncoveredLineCount":0}}

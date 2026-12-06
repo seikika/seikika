@@ -7,7 +7,14 @@ kinds:
     description: >-
       A JSON Schema document the binary compiles: its dialect, id, title,
       description, external references and whether it is wired in.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:maintainer]
+    display:
+      summary: path
+      facts:
+        - {field: wired, label: Wired into the binary}
+        - {field: draft202012, label: Draft 2020-12}
+        - {field: externalRefs, label: External refs}
+        - {field: descriptionChars, label: Description, unit: chars}
     fields:
       path: {type: string}
       name: {type: string}
@@ -19,9 +26,9 @@ kinds:
       wired: {type: boolean}
       draft202012: {type: boolean}
       secretHits: {type: list, items: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:maintainer]}
     map:
-    - from: workspace/json-schema
+    - from: maintainer/json-schema
       id: "'json-schema:' + record.path"
       set: >-
         {'path': record.path, 'name': record.name, 'dialect': record.dialect, 'schemaId': record.schemaId,

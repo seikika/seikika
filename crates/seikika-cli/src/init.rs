@@ -293,6 +293,13 @@ impl Draft {
         doc.as_object_mut()
             .expect("manifest object")
             .remove("include");
+        // Loading adds the reserved kinds and fills Group and User bindings; check what will load.
+        let root = manifest.parent().unwrap_or(Path::new("."));
+        let file = manifest
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or("seikika.yaml");
+        seikika_model::reserved::inject(root, file, &mut doc);
         let (_, errors) = seikika_model::validate_manifest(&doc, &manifest.display().to_string());
         if !errors.is_empty() {
             return Err(errors

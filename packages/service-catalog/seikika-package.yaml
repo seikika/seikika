@@ -1,9 +1,9 @@
 apiVersion: seikika.com/package/v0
 name: service-catalog
-version: 0.2.1
+version: 0.6.0
 description: >-
   The default Service and ServiceEnvironment kinds, with optional
-  Cloudflare Workers rollouts and Grafana observations.
+  Cloudflare Workers rollouts, Cron Triggers and Grafana observations.
 parameters:
   root:
     type: string

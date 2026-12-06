@@ -1,0 +1,4 @@
+why: >-
+  A typo'd alias key (`sorce`).
+patch: {/portals/root/aliases: [{sorce: squad, kind: Service, from: a, to: b}]}
+expect: [issue error scenario.parse sorce]

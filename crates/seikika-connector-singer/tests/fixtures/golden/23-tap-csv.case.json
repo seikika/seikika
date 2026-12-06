@@ -1,0 +1,18 @@
+{
+  "streams": {
+    "services": {
+      "kind": "service",
+      "discoveredKey": [
+        "id"
+      ]
+    }
+  },
+  "mode": {
+    "resync": [
+      "service"
+    ]
+  },
+  "end": {
+    "exited": 0
+  }
+}

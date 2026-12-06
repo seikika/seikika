@@ -1,74 +1,71 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/deploy
 rubric: sdlc-stage-quality
-subjectHash: e1b44c93a5e2
-assessor: {kind: agent, name: cursor-assessor-21, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+subjectHash: 916b59cd49f4
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
+assessor:
+  kind: agent
+  name: Codex independent release stage reviewer
+  model: GPT-6
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-assessor-21
+  - Codex
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    revision: 1
+    verdict: unsure
+    since: 2026-11-30
     reason: >-
-      `checks: []` (.seikika/sdlc/stages/operator.yaml:80-93). Nothing deploys
-      an image and rolls it back. .github/workflows/image.yml builds and
-      attests the server image but never runs it, and no tag has gone through
-      it yet (the maintainer/release gap at
-      .seikika/sdlc/stages/maintainer.yaml:90-93).
+      .seikika/sdlc/stages/operator.yaml lists serve and no deployment check.
+      examples/cloudflare-containers/README.md documents Wrangler deployment
+      and readiness; the stage has no check for rollback to the prior image.
     suggestion: >-
-      Add a CI job that builds an operator image FROM the server image with
-      examples/repo-portal-starter copied to /portal, runs it with Postgres,
-      waits for `/readyz`, then swaps to the previous tag and checks again.
-      List the job under `checks:`.
+      Register an isolated deployment rehearsal that observes the running
+      digest and confirms rollback to the previous image.
   - criterion: agent-can-complete
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
-      There is no published image to deploy: v0.1.0 and v0.1.1 have none until
-      a person runs `gh workflow run image.yml -f tag=<tag>`
-      (docs/RELEASING.md:62-66). There is no `seikika build`, and the listed
-      doc, docs/plan.md §6.2, is design. The only command listed is `seikika
-      serve`, which runs a server but neither deploys nor rolls back. Cloud
-      Run also needs credentials the stage doesn't name.
+      docs/design/sdlc.md §7 describes an operator image build and deploy hook
+      as future work. examples/cloudflare-containers/README.md includes real
+      deployment steps that require provisioned database credentials and
+      Cloudflare access.
     suggestion: >-
-      Publish the image for the latest tag. Add an operator page: write a
-      Dockerfile FROM ghcr.io/<owner>/seikika:<version> with COPY portal/
-      /portal/, set DATABASE_URL, deploy, and roll back by redeploying the
-      previous digest. List the secrets it needs.
+      Document a complete, least-privilege deployment recipe with provider
+      prerequisites and rollback.
   - criterion: reuses-artifacts
-    verdict: pass
+    revision: 1
+    verdict: fail
+    since: 2026-11-30
     reason: >-
-      The designed path compiles nothing. image/Dockerfile:1-4 is the release
-      binaries plus a SHA-256-pinned OpenFGA, and operators build FROM it and
-      copy their portal in. image.yml:40-57 downloads and checksum-verifies
-      the release archives instead of building from source.
+      examples/cloudflare-containers/README.md documents staging Linux
+      binaries from a compatible source checkout and points to release
+      archives as an alternative. The primary Workers Builds recipe compiles
+      the checkout, so prebuilt pinned artifacts are optional.
+    suggestion: >-
+      Make a verified, pinned binary set the primary documented deployment
+      input and show the deployed digest.
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
-      An operator's image is two lines on top of the server image
-      (image/Dockerfile:3-4, `CMD ["serve", "/portal"]`). Deploy targets are
-      the operator's own tooling (docs/design/sdlc.md:154-155), so no crate or
-      schema change is needed to ship a portal.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+      examples/cloudflare-containers/README.md instructs the operator to copy
+      the deployment directory, supply a portal and database, then stage and
+      deploy through Wrangler. That deployment can be owned outside the core
+      repository.
   - criterion: fast-feedback
+    revision: 1
     verdict: fail
+    since: 2026-11-30
     reason: >-
-      .seikika/sdlc/stages/operator.yaml defines the stage exit but declares
-      no runnable local check for it. docs/plan.md documents the intended
-      workflow.
+      .seikika/sdlc/stages/operator.yaml lists no deploy or rollback check to
+      time. The CLI serve command only starts a process.
     suggestion: >-
-      Add a runnable local check for this exit and record its measured time in
-      docs/plan.md.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/operator.yaml declares no executable reference for
-      the exit, and docs/plan.md describes the workflow without supplying a
-      second exercised reference.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/operator.yaml.
+      Add and time a disposable deployment-and-rollback test that identifies
+      the restored digest.
 summary: >-
-  The pieces are closer than the stage record says: a release-built server
-  image and a FROM-and-COPY recipe exist, so the gap "no published base
-  image" in .seikika/sdlc/stages/operator.yaml is partly stale. No image
-  has been published and nothing checks a deploy or rollback, so the stage
-  can't be completed or verified yet.
+  Source and released-archive deployment paths exist for Cloudflare.
+  Deployment credentials and a check covering rollback are still required.

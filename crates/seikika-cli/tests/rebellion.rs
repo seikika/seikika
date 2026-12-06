@@ -185,3 +185,96 @@ fn rule_digest_pins_the_installed_reference_portal_rule() {
     assert_eq!(digest.len(), 64);
     assert!(digest.bytes().all(|b| b.is_ascii_hexdigit()));
 }
+
+#[test]
+fn meta_hearing_routes_without_a_manifest_and_preserves_both_pins() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("seikika.yaml"), "broken: [").unwrap();
+    let actor = success(root, &["seikika rebellion identity"])["principal"].clone();
+    let governing = "a".repeat(40);
+    let subject = "b".repeat(40);
+    for role in ["maintainer", "operator", "package-author"] {
+        let route = format!("private-queue:{role}");
+        let mut charter = json!({"adopter":"team:test","assignments":[{
+            "id":role,"issuer":role,"standard":"AGENTS.md#preflight","revision":governing,
+            "scope":"practice:authoring","metaStandard":{"stewardRole":role,"subjectRevision":subject},
+            "delegates":[actor],"gateOwners":[actor],"hearingRoute":route}]});
+        let save =
+            |v: &Value| fs::write(root.join("rebellion-policy.json"), v.to_string()).unwrap();
+        save(&charter);
+        let args = [
+            "seikika rebellion reject",
+            role,
+            "--revision",
+            &governing,
+            "--subject-revision",
+            &subject,
+            "--reason",
+            "customer-secret",
+            "--evidence",
+            "private-evidence",
+        ];
+        let case = success(root, &args);
+        assert_eq!(case, success(root, &args));
+        let id = case["caseId"].as_str().unwrap();
+        assert_eq!(case["gate"], "notApplicable");
+        let draft = success(
+            root,
+            &[
+                "seikika rebellion show",
+                id,
+                "--handoff",
+                "--public-summary",
+                "test the equivalent control",
+            ],
+        );
+        assert_eq!(draft["destination"], route);
+        assert_eq!(draft["draft"]["requirementRevision"], governing);
+        assert_eq!(draft["draft"]["subjectRevision"], subject);
+        assert_eq!(draft["draft"]["summary"], "test the equivalent control");
+        assert!(!draft.to_string().contains("customer-secret"));
+        assert!(!draft.to_string().contains("private-evidence"));
+        assert!(!draft["draft"].to_string().contains("private-queue"));
+        let hold = invoke(
+            root,
+            &[
+                "seikika rebellion respond",
+                id,
+                "hold",
+                "--previous",
+                case["head"].as_str().unwrap(),
+                "--until",
+                "9999999999",
+                "--reason",
+                "trial",
+            ],
+        );
+        assert!(!hold.status.success());
+        charter["assignments"][0]["metaStandard"]["subjectRevision"] = json!("c".repeat(40));
+        save(&charter);
+        assert!(!invoke(root, &args).status.success());
+        assert!(
+            !invoke(root, &["seikika rebellion show", id, "--handoff"])
+                .status
+                .success()
+        );
+        let successor = success(
+            root,
+            &[
+                "seikika rebellion reject",
+                role,
+                "--reason",
+                "customer-secret",
+            ],
+        );
+        assert_ne!(successor["caseId"], case["caseId"]);
+        charter["assignments"][0]["revision"] = json!("main");
+        save(&charter);
+        assert!(
+            !invoke(root, &["seikika rebellion assignments"])
+                .status
+                .success()
+        );
+    }
+}

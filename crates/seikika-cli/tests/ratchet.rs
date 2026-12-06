@@ -298,21 +298,18 @@ fn judged_rules_are_marked_in_the_gate_and_the_markdown() {
     let dir = std::env::temp_dir().join(format!("seikika-judged-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let manifest = MANIFEST
-        .replace("records: [thing], freshness: {thing: 1h}", "records: [thing, assessment], freshness: {thing: 1h, assessment: 1h}")
         .replace(
             "      undocumented: {type: list, items: string, description: Its undocumented parts.}\n",
             "      undocumented: {type: list, items: string, description: Its undocumented parts.}\n      reviewFailing: {type: list, items: string, description: What its review failed., computed: \"inbound.assesses.size() == 0 ? [] : inbound.assesses[0].failing\"}\n",
         )
-        .replace("scorecards:\n", r#"  - name: Assessment
-    description: An agent's review of a thing.
-    identityFrom: [connector:things]
-    fields:
-      failing: {type: list, items: string, description: The criteria it failed.}
+        .replace("scorecards:\n", r#"kindExtensions:
+  - kind: Assessment
+    namespace: review
+    description: Links an agent's review to the thing it reviewed.
     relations:
       assesses: {to: Thing, many: false, unresolved: ignore}
-    sources: {default: [connector:things]}
     map:
-      - {from: things/assessment, id: "'assessment:' + record.entity", set: "{'failing': record.failing}", relations: {assesses: "[record.entity]"}}
+      - {from: seikika-assessments/assessment, id: "'assessment:' + record.rubric + '/' + record.entity", set: "{}", relations: {assesses: "[record.entity]"}}
 scorecards:
   - name: review
     kind: Thing
@@ -324,11 +321,14 @@ scorecards:
     let write = |failing: &[&str]| {
         portal(&dir, &[("a", true, &[])]);
         std::fs::write(dir.join("seikika.yaml"), &manifest).unwrap();
+        // The core's connector feeds the reserved Assessment kind.
         let review = serde_json::json!({"type": "record", "kind": "assessment", "externalId": "assessment:thing:a",
-            "data": {"entity": "thing:a", "failing": failing}});
-        let things = dir.join("fixtures/things.ndjson");
-        let thing = std::fs::read_to_string(&things).unwrap();
-        std::fs::write(things, format!("{thing}\n{review}")).unwrap();
+            "data": {"entity": "thing:a", "rubric": "review", "subjectHash": "0", "failing": failing}});
+        std::fs::write(
+            dir.join("fixtures/seikika-assessments.ndjson"),
+            review.to_string(),
+        )
+        .unwrap();
     };
     let run = |extra: &[&str]| {
         let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
@@ -835,4 +835,279 @@ fn report_exports_only_public_hold_attribution() {
     }
     assert_eq!(std::fs::read(baseline_path).unwrap(), original_baseline);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn independently_reviewed_inventory_guards_subject_removal() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    let manifest = MANIFEST.replace(
+        "    kind: Thing",
+        "    expectedInventory: roster.json\n    kind: Thing",
+    );
+    let configure = || std::fs::write(dir.join("seikika.yaml"), &manifest).unwrap();
+    let roster = dir.join("roster.json");
+    let baseline = dir.join("results.json");
+    portal(dir, &[("a", true, &[]), ("b", true, &[])]);
+    configure();
+    let (code, v) = report(dir, &["--update"]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(v["coverage"]["quality"]["status"], "unknown");
+    assert!(!baseline.exists());
+
+    std::fs::write(&roster, r#"{"subjects":["thing:b","thing:a"]}"#).unwrap();
+    let (code, v) = report(dir, &["--update"]);
+    assert_eq!(code, 0, "{v}");
+    let first = v["coverage"]["quality"].clone();
+    assert_eq!(first["observedExpected"], 2);
+    assert_eq!(first["source"], "roster.json");
+    assert!(first["revision"].as_str().unwrap().starts_with("sha256:"));
+    let initial = std::fs::read(&baseline).unwrap();
+
+    // Keep the number of observations constant but replace b and regress a.
+    portal(dir, &[("a", false, &[]), ("c", true, &[])]);
+    configure();
+    for flags in [&["--ci"][..], &["--update", "--accept", "quality"]] {
+        let (code, v) = report(dir, flags);
+        assert_eq!(code, 1, "{v}");
+        assert_eq!(v["result"], "incomplete");
+        assert_eq!(
+            v["coverage"]["quality"]["missing"],
+            serde_json::json!(["thing:b"])
+        );
+        assert_eq!(v["regressions"][0]["entity"], "thing:a");
+        assert_eq!(v["written"], false);
+        assert_eq!(v["coverage"]["quality"]["reported"], 2);
+        assert_eq!(v["coverage"]["quality"]["observedExpected"], 1);
+        assert_eq!(std::fs::read(&baseline).unwrap(), initial);
+    }
+    // A row that is out of scope is distinct from an absent observation.
+    std::fs::write(
+        dir.join("seikika.yaml"),
+        manifest.replace("    rules:", "    appliesTo: entity.tested\n    rules:"),
+    )
+    .unwrap();
+    let (code, v) = report(dir, &["--ci"]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(
+        v["coverage"]["quality"]["skipped"],
+        serde_json::json!(["thing:a"])
+    );
+
+    portal(dir, &[("a", true, &[])]);
+    configure();
+    for invalid in [
+        "{}",
+        "broken",
+        r#"{"subjects":[]}"#,
+        r#"{"subjects":["thing:a","thing:a"]}"#,
+    ] {
+        std::fs::write(&roster, invalid).unwrap();
+        let (code, v) = report(dir, &["--update"]);
+        assert_eq!(code, 1, "{v}");
+        assert_eq!(v["coverage"]["quality"]["status"], "unknown");
+        assert_eq!(std::fs::read(&baseline).unwrap(), initial);
+    }
+    std::fs::write(&roster, r#"{"subjects":["thing:a"]}"#).unwrap();
+    let (code, v) = report(dir, &["--ci"]);
+    assert_eq!(v["coverage"]["quality"]["status"], "complete");
+    assert_ne!(v["coverage"]["quality"]["revision"], first["revision"]);
+    assert_eq!((code, v["result"].as_str()), (1, Some("stale")));
+    assert_eq!(report(dir, &["--update"]).0, 0);
+    assert_eq!(report(dir, &["--ci"]).0, 0);
+    std::fs::write(dir.join("fixtures/things.ndjson"), r#"{"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a","tested":null,"undocumented":[]}}"#).unwrap();
+    let (code, v) = report(dir, &["--fail-on-unknown"]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(v["result"], "unknown");
+    assert_eq!(v["coverage"]["quality"]["status"], "complete");
+    assert_eq!(v["unknownRules"], 1);
+}
+
+#[test]
+fn scoped_waiver_cannot_supply_an_absent_observation() {
+    let repo = tempfile::tempdir().unwrap();
+    let portal_dir = repo.path().join(".seikika");
+    let decisions = repo.path().join("docs/decisions");
+    std::fs::create_dir_all(&decisions).unwrap();
+    let decision = "D01M7W5BEAG0000000000000000";
+    std::fs::write(
+        decisions.join(format!("{decision}.md")),
+        "Accepted in this fixture.",
+    )
+    .unwrap();
+    let manifest = format!(
+        "{}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {decision}, expires: 2099-12-31, reason: Approved exception.}}\n",
+        MANIFEST.replace(
+            "    kind: Thing",
+            "    expectedInventory: roster.json\n    kind: Thing"
+        )
+    );
+    portal(&portal_dir, &[("a", true, &[]), ("b", false, &[])]);
+    std::fs::write(
+        portal_dir.join("roster.json"),
+        r#"{"subjects":["thing:a","thing:b"]}"#,
+    )
+    .unwrap();
+    std::fs::write(portal_dir.join("seikika.yaml"), &manifest).unwrap();
+    let (code, v) = report(&portal_dir, &["--update"]);
+    assert_eq!(code, 0, "{v}");
+    let baseline: Value =
+        serde_json::from_slice(&std::fs::read(portal_dir.join("results.json")).unwrap()).unwrap();
+    assert_eq!(
+        baseline["results"]["quality"]["thing:b"]["waived"][0],
+        "tested"
+    );
+    portal(&portal_dir, &[("a", true, &[])]);
+    std::fs::write(portal_dir.join("seikika.yaml"), &manifest).unwrap();
+    let (code, v) = report(&portal_dir, &["--ci"]);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(v["coverage"]["quality"]["missing"][0], "thing:b");
+    // Without the opt-in the original check still allows the disappearance.
+    std::fs::write(portal_dir.join("seikika.yaml"), MANIFEST).unwrap();
+    let (code, v) = report(&portal_dir, &["--fail-on-unknown"]);
+    assert_eq!(code, 0, "{v}");
+    assert!(v.get("coverage").is_none());
+}
+
+/// A waiver holds until its `expires` day or until a file it pins changes; then the rule fails
+/// again, the ratchet blocks, and stderr names the lapsed waiver (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+#[test]
+fn a_waiver_lapses_at_its_expiry_or_when_a_pinned_file_changes() {
+    let repo = tempfile::tempdir().unwrap();
+    let portal_dir = repo.path().join(".seikika");
+    let decisions = repo.path().join("docs/decisions");
+    std::fs::create_dir_all(&decisions).unwrap();
+    let decision = "D01M7W5BEAG0000000000000000";
+    std::fs::write(
+        decisions.join(format!("{decision}.md")),
+        "decided: 2026-01-01\n",
+    )
+    .unwrap();
+    portal(&portal_dir, &[("a", true, &[]), ("b", false, &[])]);
+    let pinned = portal_dir.join("pinned.txt");
+    std::fs::write(&pinned, "v1").unwrap();
+    let v1 = "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe";
+    let waiver = |extra: &str| {
+        format!(
+            "{MANIFEST}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {decision}, reason: Approved exception., {extra}}}\n"
+        )
+    };
+    let write = |m: &str| std::fs::write(portal_dir.join("seikika.yaml"), m).unwrap();
+    write(&waiver(&format!(
+        "expires: 2099-12-31, until: [{{file: pinned.txt, sha256: {v1}}}]"
+    )));
+    let (code, v) = report(&portal_dir, &["--update"]);
+    assert_eq!(code, 0, "{v}");
+    let baseline: Value =
+        serde_json::from_slice(&std::fs::read(portal_dir.join("results.json")).unwrap()).unwrap();
+    assert_eq!(
+        baseline["results"]["quality"]["thing:b"]["waived"][0],
+        "tested"
+    );
+    assert_eq!(report(&portal_dir, &["--ci"]).0, 0);
+
+    // The pinned file changes: the waiver lapses and the rule fails again.
+    std::fs::write(&pinned, "v2").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&portal_dir)
+        .args(["--fixtures", "-o", "json", "--ci", "--baseline"])
+        .arg(portal_dir.join("results.json"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("no longer applies: pinned.txt changed"),
+        "{stderr}"
+    );
+
+    // Past its expiry, likewise.
+    std::fs::write(&pinned, "v1").unwrap();
+    write(&waiver("expires: 2020-01-01"));
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("report")
+        .arg(&portal_dir)
+        .args(["--fixtures", "-o", "json", "--ci", "--baseline"])
+        .arg(portal_dir.join("results.json"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("no longer applies: expired after 2020-01-01"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn advisory_inventory_reports_missing_ids_without_blocking_the_ratchet() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    portal(dir, &[("night shift", true, &[])]);
+    let manifest = MANIFEST
+        .replace(
+            "    kind: Thing",
+            "    expectedInventory: roster.json\n    kind: Thing",
+        )
+        .replace(
+            "ratchet: {newEntitiesAtLeast: bronze}",
+            "ratchet: {advisory: true}",
+        );
+    std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+    std::fs::write(
+        dir.join("roster.json"),
+        r#"{"subjects":["thing:night shift","thing:day shift"]}"#,
+    )
+    .unwrap();
+    for flag in ["--update", "--ci"] {
+        let (code, v) = report(dir, &[flag]);
+        assert_eq!(code, 0, "{v}");
+        assert_eq!(
+            v["coverage"]["quality"]["missing"],
+            serde_json::json!(["thing:day shift"])
+        );
+        assert_eq!(v["coverage"]["quality"]["observedExpected"], 1);
+    }
+}
+
+/// `-o standard` describes the manifest: it runs no connector, so a portal whose connector cannot
+/// start still gets its STANDARD.md, and a gate flag is refused instead of silently ignored.
+#[test]
+fn the_standard_comes_from_the_manifest_alone() {
+    let dir = std::env::temp_dir().join(format!("seikika-standard-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let manifest = MANIFEST.replace(
+        "package: builtin:git-files, runtime: remote",
+        "package: seikika-connector-not-installed, runtime: in-image",
+    );
+    std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+    let run = |extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("report")
+            .arg(&dir)
+            .args(["-o", "standard"])
+            .args(extra)
+            .output()
+            .expect("seikika runs")
+    };
+    let o = run(&[]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.starts_with("# Demo: standards\n"), "{text}");
+    assert!(text.contains("quality"), "{text}");
+    for flag in [
+        &["--update"][..],
+        &["--ci"],
+        &["--fail-on-unknown"],
+        &["--accept", "quality"],
+        &["--html", "page.html"],
+    ] {
+        let o = run(&[&["--baseline", "results.json"][..], flag].concat());
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(2), "{flag:?} is refused: {stderr}");
+        assert!(stderr.contains("runs no gate"), "{flag:?}: {stderr}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

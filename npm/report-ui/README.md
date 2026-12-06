@@ -32,8 +32,9 @@ Call `seikikaReport(options)` and add the returned integration to `astro.config.
 | `aliases` | Extra Astro route patterns that serve the same snapshot. Defaults to `[]`. Use aliases when moving a report and keeping existing URLs. |
 | `layout` | Path or file URL for an Astro layout with a `title` prop and default slot. Defaults to the bundled document layout. |
 | `extensions` | Local JS/TS registration module for catalog field and entity layout components. A file URL resolves relative to the Astro config. Omit it to use the standard view. |
+| `routing` | `"hash"` (the default) or `"path"`. With `hash`, the report is one page and its address follows `#`, as in `/report/#catalog/Crate`. With `path`, the build writes a small page for every report address, as in `/report/catalog/Crate/`, publishes the snapshot once at `<path>/data.json`, and turns each alias into a page that forwards to `path`. Older `#` links still open at their new address. Choose `path` for a static host that serves each built page, such as GitHub Pages. |
 
-Missing `data` or an invalid file URL fails when configuring the integration. If Astro cannot read or parse the file while rendering the report, check that `data` points to the `report.json` from `seikika report -o web`.
+Missing `data`, an invalid file URL or an unknown `routing` fails when configuring the integration. If Astro cannot read or parse the file while rendering the report, check that `data` points to the `report.json` from `seikika report -o web`.
 
 For a custom Astro shell, the named `catalogExtensions(file)` integration provides the same bundled registry through `virtual:seikika-catalog-extensions`. Pass the `loadExtensions` function to the report app's `extensions` prop. It runs on entity navigation or the first catalog outlet, so a direct entity page can load data and widget code in parallel. A declaration array remains supported. The report integration configures this for its own routes.
 
@@ -45,7 +46,7 @@ The authoring guide includes the props, slots, version and fallback rules, insta
 
 ### `@seikika/astro-report/page.astro`
 
-The report page renders the snapshot and mounts the Vue report in the browser. The integration registers this page at `path` and `aliases`. To render it from your own Astro route, configure the integration first. The page uses the layout and snapshot provided by the integration and takes no props or slots.
+The report page renders the snapshot and mounts the Vue report in the browser. With hash routing, the integration registers this page at `path` and `aliases`. To render it from your own Astro route, configure the integration first. The page uses the layout and snapshot provided by the integration and takes no props or slots.
 
 ### `@seikika/astro-report/default-layout.astro`
 
@@ -58,7 +59,8 @@ Use this export to wrap content in the report's default Astro document layout. T
 ### `@seikika/astro-report/app`
 
 Mount the Vue report app on the client when a host supplies the snapshot as its `data` prop.
-Use `initialRoute` to initialize a route without a hash. Hosts with live APIs can pass
+Use `initialRoute` to initialize a route without a hash. Pass `routing: { mode: "path", base: "/report" }`
+when the host serves a page at every report address; the default keeps routes after `#`. Hosts with live APIs can pass
 `requestAction` and `filterCatalog` callbacks. Set `embedded` when the host provides the header.
 
 | Slot | Content |

@@ -7,6 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const FRESH_FOR: u64 = 7 * 24 * 60 * 60;
 
+#[cfg(test)]
+thread_local! {
+    /// Child reports walked on this thread, so a test can tell a cached rollup from a new one.
+    pub(super) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 type Standard = (String, String, String);
 type Heads = BTreeMap<String, PublicCase>;
 type Exposure = (String, String, String);
@@ -39,10 +45,7 @@ fn field<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
 fn read_state(row: &Value) -> Option<(Binding, Heads)> {
     let row: PublicAssignment = PublicAssignment::deserialize(row).ok()?;
     let binding = row.binding;
-    if [&binding.scorecard, &binding.scope, &binding.rule]
-        .iter()
-        .any(|value| value.trim().is_empty())
-    {
+    if binding.scope.trim().is_empty() || binding.validate_target().is_err() {
         return None;
     }
     if let Some(digest) = &binding.rule_digest {
@@ -57,7 +60,9 @@ fn read_state(row: &Value) -> Option<(Binding, Heads)> {
     }
     let mut heads = BTreeMap::new();
     for case in row.cases {
-        if case.case_id.trim().is_empty()
+        if (case.gate == seikika_model::rebellion::Gate::NotApplicable)
+            != binding.meta_standard.is_some()
+            || case.case_id.trim().is_empty()
             || case.head.trim().is_empty()
             || heads.insert(case.case_id.clone(), case).is_some()
         {
@@ -121,10 +126,14 @@ impl Inventory {
         }
     }
 
-    fn visit_children(&mut self, children: &[Value], now: u64) {
-        for child in children {
-            let report = &child["report"];
-            if !report.is_object() || !child["error"].is_null() {
+    /// Visit each child report and everything nested in it. A node is a child's report and
+    /// whether its entry carries an error.
+    fn visit<'a>(&mut self, nodes: impl IntoIterator<Item = (&'a Value, bool)>, now: u64) {
+        let mut pending: Vec<_> = nodes.into_iter().collect();
+        while let Some((report, error)) = pending.pop() {
+            #[cfg(test)]
+            WALKED.with(|walked| walked.set(walked.get() + 1));
+            if !report.is_object() || error {
                 self.missing += 1;
                 continue;
             }
@@ -133,8 +142,10 @@ impl Inventory {
             } else {
                 self.legacy += 1;
             }
-            if let Some(nested) = report["children"].as_array() {
-                self.visit_children(nested, now);
+            for field in ["children", "sourceTree"] {
+                if let Some(nested) = report[field].as_array() {
+                    pending.extend(nested.iter().map(node));
+                }
             }
         }
     }
@@ -208,12 +219,26 @@ impl CaseMetrics {
     }
 }
 
+/// A child entry as a node to visit: its report, and whether the entry carries an error.
+pub(super) fn node(child: &Value) -> (&Value, bool) {
+    (&child["report"], !child["error"].is_null())
+}
+
 pub(super) fn rollup(local: Option<&Value>, children: &[Value], now: u64) -> Option<Value> {
+    rollup_nodes(local, children.iter().map(node), now)
+}
+
+/// [`rollup`] over child reports read in place, so a caller need not clone them into entries.
+pub(super) fn rollup_nodes<'a>(
+    local: Option<&Value>,
+    children: impl IntoIterator<Item = (&'a Value, bool)>,
+    now: u64,
+) -> Option<Value> {
     let mut inventory = Inventory::default();
     if let Some(section) = local.filter(|s| !s.is_null()) {
         inventory.read(section, now);
     }
-    inventory.visit_children(children, now);
+    inventory.visit(children, now);
     if !inventory.advertised {
         return None;
     }
@@ -285,6 +310,28 @@ mod tests {
         json!({"format":"seikika-rebellion/v1","adopter":"team","asOf":time,"assignments":[{
             "id":"deployment","scope":"service:one","issuer":"package:x","standard":"approval","revision":"v1","scorecard":"release","rule":"protected","cases":cases
         }]})
+    }
+
+    #[test]
+    fn meta_hearings_count_without_an_executable_rule_and_require_both_pins() {
+        let mut observation = publication(
+            100,
+            json!([{"caseId":"C","head":"E","stance":"rejected","openedAt":90}]),
+        );
+        let row = &mut observation["assignments"][0];
+        row.as_object_mut().unwrap().remove("scorecard");
+        row.as_object_mut().unwrap().remove("rule");
+        row["cases"][0]["gate"] = json!("notApplicable");
+        row["revision"] = json!("a".repeat(40));
+        row["metaStandard"] = json!({"stewardRole":"operator","subjectRevision":"b".repeat(40)});
+        let measured = rollup(Some(&observation), &[], 100).unwrap();
+        assert_eq!(measured["observedAssignments"], 1);
+        assert_eq!(measured["activeRejections"], 1);
+        observation["assignments"][0]["metaStandard"]["subjectRevision"] = json!("latest");
+        assert_eq!(
+            rollup(Some(&observation), &[], 100).unwrap()["observedAssignments"],
+            0
+        );
     }
 
     #[test]

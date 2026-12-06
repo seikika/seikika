@@ -22,12 +22,12 @@ so any portal can apply the same standards to a fleet. Related: [seikika-for-sei
 
 | Card | Level | Why |
 |---|---|---|
-| Security | silver on `ci.yml`; `release.yml`'s template findings are waived | `ci.yml` pins every third-party `uses:` and sets `persist-credentials: false`. What remains is low or informational (`self-repository` on `./actions/report`, which actionlint 1.7.12 rejects as `$/…`, plus `adhoc-packages` and template injection). `release.yml` is dist's bytes (D98). Its high, medium and remaining zizmor findings are waived in `portal/waivers.yaml` (D01M7Y5VWNAWB8K1DNMY31KQPQ0), with the evidence kept. The first measurement, 30 findings, is in the research log |
+| Security | silver on `ci.yml`; `release.yml` has no finding and no waiver | `ci.yml` pins every third-party `uses:` and sets `persist-credentials: false`. What remains is low or informational (`self-repository` on `./actions/report`, which actionlint 1.7.12 rejects as `$/…`, plus `adhoc-packages` and template injection). `release.yml` starts as dist's bytes (D98) and keeps a reviewed patch under `allow-dirty`: a SHA-256-pinned dist from `.github/actions/install-dist`, and matrix values passed through `env:`. Its three waivers were deleted (D01M8Z2FXGPT86NTKBEAVKGYMW1). The first measurement, 30 findings, is in the research log |
 | Reliability | none where timeouts or concurrency fail; silver where they pass and run history is unknown | `ci.yml` and `release.yml` have no `timeout-minutes` and no concurrency group, so they stay none. `codeql.yml` is bronze (no concurrency). `image.yml`, `pages.yml` and `scale-slo.yml` are silver: their structural rules pass, and the six run-history rules are `unknown` in the fast ratchet, which does not grant gold (D01M7Y5VWKW5TDS0VQWZFPRQ27N). When the GitHub API connector runs, 11 of the last 12 runs on main failed |
 | Supply chain | bronze | Every third-party action is pinned to a commit in every workflow. Bronze is this card's only level |
 
 The reliability numbers are not hypothetical. They are why CI was examined at all: acceptance had
-never run on GitHub, and the scale budget fails on 2-vCPU runners ([research-log.md](../research-log.md)).
+never run on GitHub, and the scale budget fails on 2-vCPU runners ([research log](../research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md)).
 
 **Key design choices:**
 1. **Use the linters; don't re-implement them.**
@@ -160,6 +160,10 @@ path ([federation.md](./federation.md) §6).
 | G4 | shellcheck | Enable it on both sides (install it locally, or run the linters only in CI) to regain its checks |
 | G5 | Job-level history | `workflow-runs` is per workflow. Per-job failure rates would name the flaky job, which the GitHub API supports via the runs' jobs |
 | G6 | Thresholds | The fail-rate, re-run and p90 thresholds are proposals. Revisit with fleet data |
+
+The maintainer portal's offline workflow security score includes the internal
+composite actions under `.github/actions/`. The [security monitoring workflow](./security-operations.md#delivery)
+checks known-vulnerable action references against GitHub advisories and documents the release waiver review.
 
 ## Sources
 

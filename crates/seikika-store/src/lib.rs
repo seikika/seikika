@@ -4,9 +4,16 @@
 //! snapshots and authorization tuples, personal access tokens, action runs, and spent confirmation
 //! tokens.
 
+#[cfg(feature = "exec")]
+pub mod exec;
+#[cfg(feature = "postgres")]
 pub mod pg;
 
-pub use pg::{PgStore, Publication};
+#[cfg(feature = "exec")]
+pub use exec::ExecStore;
+
+#[cfg(feature = "postgres")]
+pub use pg::{PgStore, Publication, PublicationHead};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,6 +27,10 @@ pub struct Record {
     pub kind: String,
     pub external_id: String,
     pub data: Value,
+    /// When the connector observed `data`, from the message envelope's `observed_at` (RFC 3339).
+    /// Kept out of `data` so that re-reading an unchanged source yields identical data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_at: Option<String>,
 }
 
 /// One native value revision (a field whose source of truth is Seikika, D13).
@@ -47,6 +58,7 @@ pub struct InputSnapshot {
     pub native: Vec<NativeValue>,
 }
 
+/// A storage operation failed, conflicted with a revision, or found invalid input.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("{0}")]
@@ -74,6 +86,40 @@ pub trait Store: Send + Sync {
     async fn input_version(&self) -> Result<u64, StoreError>;
     /// A consistent read of all inputs.
     async fn snapshot(&self) -> Result<InputSnapshot, StoreError>;
+    /// What this store's input versions count from. Versions compare only within one epoch: a
+    /// store that starts again empty, or a database restored as a new one, has a new epoch, so a
+    /// reader can tell a reset from a rollback.
+    async fn epoch(&self) -> Result<String, StoreError> {
+        Ok(process_epoch().to_owned())
+    }
+    /// Where the inputs live: `memory`, `postgres` or `exec`, shown in publications.
+    fn kind(&self) -> &'static str {
+        "memory"
+    }
+}
+
+/// An epoch for stores that live as long as this process.
+pub fn process_epoch() -> &'static str {
+    static EPOCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    EPOCH.get_or_init(|| {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        format!("process-{:x}-{nanos:x}", std::process::id())
+    })
+}
+
+/// The oldest observation still in effect: the earliest `observed_at` among current records, as
+/// written (RFC 3339 in UTC). Data is at least as fresh as this. `None` when no record has one.
+pub fn oldest_observation(inputs: &InputSnapshot) -> Option<String> {
+    inputs
+        .records
+        .iter()
+        .filter_map(|r| r.observed_at.as_deref())
+        .filter(|t| t.ends_with('Z') && t.len() >= 20)
+        .min()
+        .map(str::to_owned)
 }
 
 /// `MemStore` behind a lock, as a [`Store`].
@@ -100,11 +146,12 @@ impl Store for SharedMem {
 #[derive(Debug, Clone, Default)]
 pub struct MemStore {
     version: u64,
-    records: BTreeMap<(String, String, String), Value>,
+    records: BTreeMap<(String, String, String), (Value, Option<String>)>,
     native: BTreeMap<(String, String), NativeValue>,
 }
 
 impl MemStore {
+    /// Create an empty in-memory input store.
     pub fn new() -> Self {
         Self::default()
     }
@@ -122,8 +169,12 @@ impl MemStore {
             let key = (connector.to_owned(), field("kind"), field("externalId"));
             match msg.get("type").and_then(Value::as_str) {
                 Some("record") => {
-                    self.records
-                        .insert(key, msg.get("data").cloned().unwrap_or(Value::Null));
+                    let observed_at = msg
+                        .get("observed_at")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned);
+                    let data = msg.get("data").cloned().unwrap_or(Value::Null);
+                    self.records.insert(key, (data, observed_at));
                 }
                 Some("delete") => {
                     self.records.remove(&key);
@@ -175,17 +226,19 @@ impl MemStore {
         Ok(self.version)
     }
 
+    /// Read all current inputs at their committed watermark.
     pub fn snapshot(&self) -> InputSnapshot {
         InputSnapshot {
             version: self.version,
             records: self
                 .records
                 .iter()
-                .map(|((c, k, id), data)| Record {
+                .map(|((c, k, id), (data, observed_at))| Record {
                     connector: c.clone(),
                     kind: k.clone(),
                     external_id: id.clone(),
                     data: data.clone(),
+                    observed_at: observed_at.clone(),
                 })
                 .collect(),
             native: self.native.values().cloned().collect(),

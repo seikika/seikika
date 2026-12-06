@@ -1,25 +1,23 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/monitor
 rubric: sdlc-stage-quality
-subjectHash: 7d33e920671a
+subjectHash: f614cfa90cba
+rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex]
-at: 2026-11-25
+contributors: [Codex, Codex v0.6 release evidence reviewer]
+at: 2026-12-05
 verdicts:
   - criterion: executable-exit
-    verdict: fail
+    verdict: unsure
     reason: >-
-      `checks: []` (.seikika/sdlc/stages/user.yaml:58). No crate emits a
-      Deprecation or Sunset header or an MCP notice. The only "deprecated" in
-      the server is a Prometheus alias's help text
-      (crates/seikika-telemetry/src/metrics_prom.rs:75), and
-      crates/seikika-model/schema/manifest.schema.json has no way to mark a
-      field or action deprecated.
+      The monitor stage lists no checks. docs/design/user-sdlc.md
+      distinguishes the shipped /v1 prefix from its planned timeline and
+      notice policy, and the stage has-exit-check rule already decides the
+      missing check.
     suggestion: >-
-      Add `deprecated: {since, removeAfter}` to fields, actions and MCP tools
-      in the manifest. Emit it as Deprecation/Sunset headers and MCP tool
-      annotations, and assert both in crates/seikika-api/tests/mcp.rs and an
-      m3 step.
+      List a test that fails when a declared change omits its deadline in REST
+      or MCP.
+    revision: 1
   - criterion: agent-can-complete
     verdict: fail
     reason: >-
@@ -31,12 +29,14 @@ verdicts:
       Expose deprecations on a read surface (a `/v1/deprecations` view or MCP
       resource), with a CLI command and skill, so an agent can poll what its
       app depends on.
+    revision: 1
   - criterion: reuses-artifacts
     verdict: pass
     reason: >-
       Nothing is built or installed in the stage. An app would read notices
       from the served portal it already calls (docs/design/user-sdlc.md:59,
       "Versioned `/v1`, deprecation headers and notices").
+    revision: 1
   - criterion: decoupled-from-core
     verdict: fail
     reason: >-
@@ -47,7 +47,7 @@ verdicts:
     suggestion: >-
       Implement the §4 contract in core once, so operators then declare
       deprecations in their manifest without further crate changes.
-# Codex evaluated the two added criteria. Earlier verdicts retain their original attribution.
+    revision: 1
   - criterion: fast-feedback
     verdict: fail
     reason: >-
@@ -57,15 +57,7 @@ verdicts:
     suggestion: >-
       Add a runnable local check for this exit and record its measured time in
       docs/design/user-sdlc.md.
-  - criterion: beyond-one-reference
-    verdict: fail
-    reason: >-
-      .seikika/sdlc/stages/user.yaml declares no executable reference for the
-      exit, and docs/design/user-sdlc.md describes the workflow without
-      supplying a second exercised reference.
-    suggestion: >-
-      Exercise this exit on a second reference and cite the result in
-      .seikika/sdlc/stages/user.yaml.
+    revision: 1
 summary: >-
   Designed only. There is no check, no command and no deprecation metadata
   in the manifest schema or the API, and `plan`'s removed-tool count is an

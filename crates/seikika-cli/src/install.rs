@@ -1,12 +1,12 @@
 //! `seikika install` and `seikika doctor` (D90): released executable connectors and the upstream
 //! tools a portal needs, without building anything.
 //!
-//! `install` downloads every `github:owner/repo[/app]@version` connector and in-image executor
-//! package for this platform, checks
-//! the archive's SHA-256 against `seikika.lock` (recording it from the release's published `.sha256`
-//! the first time, unless `--frozen`), and unpacks the binary into the cache. `doctor` reports
-//! whether each connector and executor package resolves and each declared tool prints its pinned version; `--mise` prints
-//! the `[tools]` section that installs them.
+//! `install` downloads every `github:owner/repo[/app]@version` connector for this platform, checks
+//! the archive's SHA-256 against `seikika.lock` (recording it from the release's published
+//! `.sha256` the first time, unless `--frozen`), and unpacks the binary into the cache. A connector
+//! also carries out the actions it lists, so there is no separate action package. `doctor` reports
+//! whether each connector resolves and each declared tool prints its pinned version; `--mise`
+//! prints the `[tools]` section that installs them.
 
 use seikika_api::artifacts::{self, Spec};
 use serde_json::{Value, json};
@@ -34,7 +34,7 @@ fn read_lock(root: &Path) -> Value {
         .unwrap_or_else(|| json!({"format": "seikika-lock/v1", "connectors": {}, "packages": {}}))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -251,8 +251,7 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
             c.package.as_str(),
         )
     });
-    let executors = executor_packages(&m).map(|(a, p)| ("executors", "action", a, p));
-    for (section, what, name, package) in connectors.chain(executors) {
+    for (section, what, name, package) in connectors {
         let Some(spec) = artifacts::parse(package) else {
             continue;
         };
@@ -283,14 +282,30 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// `(action, package)` for each action whose executor runs a released binary.
-fn executor_packages(m: &seikika_model::Manifest) -> impl Iterator<Item = (&str, &str)> {
-    m.actions
+/// The version line a tool prints for its version arguments, if it runs (see `version_line`).
+/// Each declared tool and whether this host has it at its pinned version: `Ok` with an `ok` line,
+/// or `Err` with a `WRONG` or `MISSING` line saying what to do.
+pub(crate) fn tool_pins(m: &seikika_model::Manifest) -> Vec<(String, Result<String, String>)> {
+    m.tools
         .iter()
-        .filter_map(|a| Some((a.name.as_str(), a.executor["package"].as_str()?)))
+        .map(|(name, t)| {
+            let args = t
+                .version_args
+                .clone()
+                .unwrap_or_else(|| vec!["--version".into()]);
+            let status = match tool_version(name, &args) {
+                Some(v) if v.contains(&t.version) => Ok(format!("ok      tool {name} {}", t.version)),
+                Some(v) => Err(format!("WRONG   tool {name}: wants {}, found \"{v}\"", t.version)),
+                None => Err(format!(
+                    "MISSING tool {name} {}: install it (seikika tools install, or seikika tools config --for mise)",
+                    t.version
+                )),
+            };
+            (name.clone(), status)
+        })
+        .collect()
 }
 
-/// The version line a tool prints for its version arguments, if it runs (see `version_line`).
 pub(crate) fn tool_version(name: &str, args: &[String]) -> Option<String> {
     let out = std::process::Command::new(name).args(args).output().ok()?;
     let text = format!(
@@ -356,9 +371,31 @@ fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
     usize::from(problem)
 }
 
+/// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
+/// from the portal upward), otherwise a release that ships it or `SEIKIKA_CONNECTORS_DIR`.
+fn build_hint(root: &Path, package: &str) -> String {
+    let crate_name = package
+        .strip_prefix("builtin:")
+        .map(|name| format!("seikika-connector-{name}"));
+    let checkout = crate_name.as_ref().and_then(|name| {
+        root.canonicalize()
+            .ok()?
+            .ancestors()
+            .find(|dir| dir.join("crates").join(name).join("Cargo.toml").is_file())
+            .map(Path::to_path_buf)
+    });
+    match (crate_name, checkout) {
+        (Some(name), Some(dir)) => format!(
+            "build it with `cargo build -p {name}` in {}, or point SEIKIKA_CONNECTORS_DIR at a directory that has it",
+            dir.display()
+        ),
+        _ => "install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it".to_owned(),
+    }
+}
+
 /// `seikika doctor`: report connectors and tools (exit 1 on problems), or print the mise config.
 pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
-    let (_, m) = match manifest(portal) {
+    let (root, m) = match manifest(portal) {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
@@ -371,16 +408,18 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let mut problems = 0;
+    let mut missing = Vec::new();
     for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
         let bin = seikika_api::connectors::binary_for(&c.package);
         let found = Path::new(&bin).is_file() || which(&bin);
         if !found {
             problems += 1;
+            missing.push(c.name.as_str());
         }
         let hint = if artifacts::parse(&c.package).is_some() {
-            "run seikika install"
+            "run seikika install".to_owned()
         } else {
-            "build or install it"
+            build_hint(&root, &c.package)
         };
         println!(
             "{} connector {} ({}){}",
@@ -394,36 +433,21 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
             }
         );
     }
-    problems += doctor_confinement(&m);
-    for (action, package) in executor_packages(&m) {
-        let found = artifacts::parse(package).is_some_and(|s| s.installed().is_file());
-        if found {
-            println!("ok      executor {package} (action {action})");
-        } else {
-            problems += 1;
-            println!("MISSING executor {package} (action {action}): run seikika install");
-        }
+    if !missing.is_empty() {
+        println!(
+            "        until then, run commands that start connectors with --skip {}",
+            missing.join(",")
+        );
     }
-    for (name, t) in &m.tools {
-        let args = t
-            .version_args
-            .clone()
-            .unwrap_or_else(|| vec!["--version".into()]);
-        let line = match tool_version(name, &args) {
-            Some(v) if v.contains(&t.version) => format!("ok      tool {name} {}", t.version),
-            Some(v) => {
+    problems += doctor_confinement(&m);
+    for (_, status) in tool_pins(&m) {
+        match status {
+            Ok(line) => println!("{line}"),
+            Err(line) => {
                 problems += 1;
-                format!("WRONG   tool {name}: wants {}, found \"{v}\"", t.version)
+                println!("{line}");
             }
-            None => {
-                problems += 1;
-                format!(
-                    "MISSING tool {name} {}: install it (seikika tools install, or seikika tools config --for mise)",
-                    t.version
-                )
-            }
-        };
-        println!("{line}");
+        }
     }
     if problems == 0 {
         ExitCode::SUCCESS

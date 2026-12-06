@@ -82,8 +82,7 @@ unmeasured. **Parity**: neither leads. **Backstage**: Backstage leads.
   - *Seikika:* a release tag, its installer binaries and the image from `image/Dockerfile`, all
     recorded by digest.
   - *Prerequisite:* get approval (Q18) to run `npx @backstage/create-app`. A previous session's
-    policy refused it (`docs/research-log.md`,
-    results-spec row).
+    policy refused it (`docs/research-log/2026-11-22-results-spec-prior-art.md`).
 - **Corpus:** one seeded, deterministic synthetic org written as `catalog-info.yaml` files: Domains,
   Systems, Components, APIs, Groups and Users with owners and `dependsOn`. Sizes are S = 1k, M = 10k
   and L = 100k entities. L may exhaust 8 GB on either side, and that is a result.

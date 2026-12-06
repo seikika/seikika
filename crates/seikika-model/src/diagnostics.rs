@@ -36,9 +36,13 @@ pub struct Report {
     /// Number of fixture messages validated.
     pub messages: usize,
     pub errors: Vec<Diagnostic>,
+    /// Problems that don't fail validation yet, such as reading a deprecated reserved field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<Diagnostic>,
 }
 
 impl Report {
+    /// Whether validation completed without errors.
     pub fn ok(&self) -> bool {
         self.errors.is_empty()
     }

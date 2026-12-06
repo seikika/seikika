@@ -1,0 +1,39 @@
+---
+title: Local Open Code Review
+description: Review staged changes before committing and check that the Git commit carries a matching review attestation.
+sidebar:
+  label: Overview
+  order: 1
+---
+
+Use this standard when maintainers should run Open Code Review locally before committing. It checks the commit's first-parent diff against the maintainer's recorded review. The scorecard names the commit that passed or failed.
+
+## Review staged changes
+
+Copy the package directory into your checkout at `packages/local-code-review`. Install Open Code Review and stage the intended changes with Git. From the repository root, run the following commands with a configured OCR provider.
+
+```sh
+review=packages/local-code-review/review.py
+candidate=$(python3 "$review" candidate)
+ocr review --commit "$candidate"
+```
+
+A reviewing agent can also use OCR's delegate mode. The package guide explains how to review the selected files, resolve findings, and prepare a new candidate if the staged changes move. [Package guide](https://github.com/seikika/seikika/tree/main/packages/local-code-review)
+
+After completing the review, attach its trailer to the commit.
+
+```sh
+trailer=$(python3 "$review" trailer "$candidate") &&
+  git commit --trailer "$trailer" -m "Describe the change"
+```
+
+## Verify the committed diff
+
+Add this include to your repository's portal manifest at `.seikika/seikika.yaml`.
+
+```yaml
+include:
+  - package: ../packages/local-code-review
+```
+
+Run `seikika report .seikika --all` from the checkout root. Find the commit ID under **Local review before committing**. A matching review earns **reviewed**. If the rule fails, inspect the commit trailer and review the current staged diff before amending. The report reads local Git evidence and does not call a model.

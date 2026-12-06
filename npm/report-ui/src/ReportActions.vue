@@ -14,9 +14,17 @@ const preview = ref<{
   effects?: unknown; warnings?: string[]; blockers?: string[];
   approval?: unknown; confirm_token?: string; executor_preview?: boolean;
 }>();
+const approval = computed(() => {
+  const value = preview.value?.approval;
+  if (!value || typeof value !== "object" || !("required" in value) || typeof value.required !== "boolean") return null;
+  return value as { required: boolean; approvers?: unknown[] };
+});
 const result = ref("");
+interface RunStatus { id: string; state: string; error?: string; pending_approvers?: string[] }
+const run = ref<RunStatus>();
 const error = ref("");
 const busy = ref(false);
+const pending = ref<"preview" | "dispatch" | "status" | null>(null);
 let revision = 0;
 const actions = computed(() => (props.data.actions ?? []).filter(action => !props.entity || action.entities.includes(props.entity)));
 const action = computed(() => actions.value[chosen.value]);
@@ -30,7 +38,8 @@ watch([action, () => props.entity], () => {
   target.value = props.entity ?? action.value?.entities[0] ?? "";
   inputs.value = Object.assign(Object.create(null), Object.fromEntries(properties.value.map(([name, item]) => {
     const value = item.default;
-    return [name, item.type === "boolean" && !item.enum?.length ? value === true : value == null
+    const optionalBoolean = item.type === "boolean" && value == null && !action.value?.inputs?.required?.includes(name);
+    return [name, optionalBoolean ? "" : item.type === "boolean" && !item.enum?.length ? value === true : value == null
       ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)];
   })));
 }, { immediate: true });
@@ -40,7 +49,9 @@ watch([action, target, inputs], () => {
   result.value = "";
   error.value = "";
   busy.value = false;
+  pending.value = null;
 }, { deep: true });
+watch([action, target], () => { run.value = undefined; });
 
 function title(item: ReportAction) {
   const source = sourceLabel(props.data, item.source) || item.portal?.name;
@@ -69,7 +80,8 @@ function value(input: ActionInput, raw: string | boolean) {
     return n;
   }
   if (input.type === "array" || input.type === "object") {
-    const parsed = JSON.parse(String(raw));
+    let parsed: unknown;
+    try { parsed = JSON.parse(String(raw)); } catch { throw new Error("Enter valid JSON for " + (input.title ?? "this field") + "."); }
     if (input.type === "array" ? !Array.isArray(parsed) : !parsed || Array.isArray(parsed) || typeof parsed !== "object") {
       throw new Error("Enter a JSON " + input.type + ".");
     }
@@ -102,11 +114,15 @@ function show(v: unknown) {
 
 async function submit(dispatch: boolean) {
   const item = action.value;
-  if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token))) return;
+  if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token || preview.value.blockers?.length))) return;
   const id = ++revision;
   error.value = "";
   result.value = "";
   busy.value = true;
+  pending.value = dispatch ? "dispatch" : "preview";
+  if (!dispatch) preview.value = undefined;
+  let requestSent = false;
+  let responseStatus: number | undefined;
   try {
     const parameters = inputsFor(item);
     if (!live.value || !props.request) {
@@ -115,23 +131,53 @@ async function submit(dispatch: boolean) {
       return;
     }
     const uri = "/v1/actions/" + encodeURIComponent(item.name) + (dispatch ? "/runs" : "/previews");
+    // A previous run is not the outcome of this new dispatch.
+    if (dispatch) run.value = undefined;
+    requestSent = true;
     const response = await props.request(uri, { method: "POST", body: JSON.stringify({
       entity: item.target || target.value || null, inputs: parameters,
       ...(dispatch ? { confirm_token: preview.value?.confirm_token } : {}),
     }) });
     if (id !== revision) return;
-    const body = response.body as { detail?: string; id?: string; state?: string } & NonNullable<typeof preview.value>;
-    if (response.status >= 400) throw new Error(body?.detail || "Action request failed.");
+    responseStatus = response.status;
+    const body = response.body as { detail?: string; id?: string; state?: string; error?: string; pending_approvers?: string[] } & NonNullable<typeof preview.value>;
+    if (response.status < 200 || response.status >= 300) throw new Error(body?.detail || "Action request failed. Please try again.");
     if (dispatch) {
-      result.value = [body?.id, body?.state].filter(Boolean).join(" · ") || "Action submitted.";
+      run.value = body?.id ? { id: body.id, state: body.state ?? "unknown", error: body.error, pending_approvers: body.pending_approvers } : undefined;
+      result.value = "Action submitted.";
       preview.value = undefined;
     } else {
       preview.value = body;
     }
   } catch (reason) {
+    if (id === revision) {
+      if (dispatch) preview.value = undefined;
+      const detail = reason instanceof Error ? reason.message : String(reason);
+      const uncertain = dispatch && requestSent && (responseStatus == null || responseStatus === 0 || responseStatus >= 500);
+      error.value = uncertain ? detail + " The action may have been submitted. Contact your portal operator to check before trying again." : detail;
+    }
+  } finally {
+    if (id === revision) { busy.value = false; pending.value = null; }
+  }
+}
+
+async function checkRun() {
+  if (!run.value || !props.request || busy.value) return;
+  const id = revision;
+  const runId = run.value.id;
+  busy.value = true;
+  pending.value = "status";
+  error.value = "";
+  try {
+    const response = await props.request("/v1/runs/" + encodeURIComponent(runId), { method: "GET" });
+    if (id !== revision) return;
+    const body = response.body as { state?: string; detail?: string; error?: string; pending_approvers?: string[] } | null;
+    if (response.status !== 200 || !body?.state) throw new Error(body?.detail ?? "Could not check the run status.");
+    run.value = { id: runId, state: body.state, error: body.error, pending_approvers: body.pending_approvers };
+  } catch (reason) {
     if (id === revision) error.value = reason instanceof Error ? reason.message : String(reason);
   } finally {
-    if (id === revision) busy.value = false;
+    if (id === revision) { busy.value = false; pending.value = null; }
   }
 }
 </script>
@@ -142,7 +188,7 @@ async function submit(dispatch: boolean) {
     <p v-if="!actions.length" class="sub">No actions are available for this selection.</p>
     <template v-else>
       <label class="report-field">Action
-        <select v-model.number="chosen" @change="selectAction">
+        <select v-model.number="chosen" :disabled="busy" @change="selectAction">
           <option v-if="!action" :value="-1" disabled>Choose an action</option>
           <option v-for="(item, index) in actions" :key="index" :value="index">{{ title(item) }}</option>
         </select>
@@ -151,6 +197,7 @@ async function submit(dispatch: boolean) {
       <SectionCard v-else :title="action.name" :description="action.description">
         <p class="sub">{{ sourceLabel(data, action.source) || action.portal?.name || "Local portal" }} · {{ action.executor }}</p>
         <form @submit.prevent="submit(false)">
+          <fieldset :disabled="busy" class="report-action-fields">
           <label v-if="action.entities.length" class="report-field">Target
             <select v-model="target">
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
@@ -162,6 +209,9 @@ async function submit(dispatch: boolean) {
               <option value="">Select a value</option>
               <option v-for="option in options(name, input)" :key="String(option)" :value="String(option)">{{ option }}</option>
             </select>
+            <select v-else-if="input.type === 'boolean' && input.default == null && !action.inputs?.required?.includes(name)" v-model="inputs[name]">
+              <option value="">Not specified</option><option value="true">Yes</option><option value="false">No</option>
+            </select>
             <input v-else-if="input.type === 'boolean'" v-model="inputs[name]" type="checkbox" />
             <textarea v-else-if="input.type === 'array' || input.type === 'object'" v-model="inputs[name] as string"
               :placeholder="input.type === 'array' ? '[]' : '{}'" rows="3"></textarea>
@@ -171,20 +221,40 @@ async function submit(dispatch: boolean) {
           </label>
           <div class="report-filters">
             <button type="submit" :disabled="busy">Preview action</button>
-            <button type="button" :disabled="!live || busy || !preview?.confirm_token" @click="submit(true)">Dispatch action</button>
+            <button type="button" :disabled="!live || busy || !preview?.confirm_token || Boolean(preview?.blockers?.length)" @click="submit(true)">Dispatch action</button>
           </div>
+          </fieldset>
           <p v-if="!live" class="sub">Preview only. Action dispatch requires a running portal.</p>
+          <p v-else-if="preview?.blockers?.length" class="sub">Resolve the blockers below before dispatching.</p>
+          <p v-else-if="preview && !preview.confirm_token" class="sub">This preview cannot be dispatched. Request a new preview or contact your portal operator.</p>
+          <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>
-        <p v-if="result" role="status">{{ result }}</p>
+        <div v-if="result || run" role="status">
+          <p v-if="result">{{ result }}</p>
+          <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
+          <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ run.pending_approvers.join(", ") }}.</p>
+          <p v-if="run?.error">Run detail: {{ run.error }}</p>
+        </div>
+        <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" aria-live="polite">
           <h3>Dispatch preview</h3>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
-          <ul v-if="preview.blockers?.length || preview.warnings?.length">
-            <li v-for="(line, index) in [...(preview.blockers ?? []), ...(preview.warnings ?? [])]" :key="index">{{ line }}</li>
-          </ul>
+          <p v-else-if="preview.executor_preview === false" class="sub">The executor did not provide a preview of its effects.</p>
+          <template v-if="preview.blockers?.length">
+            <h4>Blockers</h4>
+            <ul><li v-for="(line, index) in preview.blockers" :key="index">{{ line }}</li></ul>
+          </template>
+          <template v-if="preview.warnings?.length">
+            <h4>Warnings</h4>
+            <ul><li v-for="(line, index) in preview.warnings" :key="index">{{ line }}</li></ul>
+          </template>
           <pre v-if="preview.effects != null">{{ show(preview.effects) }}</pre>
-          <p v-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
+          <template v-if="approval">
+            <p>{{ approval.required ? "Approval required" : "No approval required" }}</p>
+            <p v-if="approval.required && approval.approvers?.length">Approvers: {{ approval.approvers.map(show).join(", ") }}</p>
+          </template>
+          <p v-else-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
         </div>
       </SectionCard>
       <slot v-if="action?.catalogId" :id="action.catalogId" />

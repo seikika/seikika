@@ -13,6 +13,7 @@ service ownership, scorecards, and self-service actions.
 | If you want to | Start here |
 | --- | --- |
 | Adopt standards in one repository | [Audit a recent change](https://seikika.com/start/quickstart/#audit-your-repository) to choose a useful first check and record the starting evidence. |
+| Review standards coverage in a checkout | Run `seikika tools coverage` for applicable tools and join a full score report to review missing evidence. [Guide and JSON contract](docs/design/standards-coverage.md) |
 | Explore a hosted portal | [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](https://seikika.com/demo/organization/). Operations requires sign-in. |
 | Practice running a check | Run `seikika init` to choose connectors and standards packages. [Follow the quickstart](https://seikika.com/start/quickstart/) to catch a broken link. |
 | Run a catalog locally | [Explore a portal](https://seikika.com/start/portal/) to look up a service, see who owns it, and inspect its score. |
@@ -36,8 +37,8 @@ and the [releases](https://github.com/seikika/seikika/releases) for available bi
 ## Project status
 
 Seikika v1 is in development. Repository checks, catalog reads, and federated
-self-service actions are implemented. Durable action runs and action pages in the
-portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
+self-service actions are implemented, with runs recorded in Postgres. Action pages
+in the portal UI are planned. See the [implementation contract](docs/v1-spec.md) for details.
 
 Seikika [scores this repository](https://seikika.com/report/) using its own standards.
 The [developer experience benchmarks](.seikika/benchmarks/) record how agents fare

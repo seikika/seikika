@@ -1,53 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-gitlab
 rubric: crate-design
-subjectHash: 46a25a76e700
-assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: fde2a2e163d7
+rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
+assessor: {kind: agent, name: Codex release candidate assessor, model: GPT-6}
+at: 2026-11-30
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      One job: read a GitLab group's subgroups, with members, and its
-      projects, as `group` and `project` records
-      (crates/seikika-connector-gitlab/src/main.rs:1-19). The crate docs name
-      the config, both record shapes and the exact endpoints. They also say
-      why `parent` is reported rather than inherited members computed
-      (main.rs:13-14). That matches the `gitlab` entry of docs/v1-spec.md:100
-      and the F6 story in docs/design/forges.md:78.
+      The crate README and crate docs in
+      crates/seikika-connector-gitlab/src/main.rs describe GitLab group and
+      project inventory. The optional ciLint mode enriches the same project
+      record with diagnostics and the audited revision.
   - criterion: small-contract
     verdict: pass
     reason: >-
-      A binary with no dependents. It uses only `Out`, `Source` and
-      `run_stdio` from the SDK
-      (crates/seikika-connector-gitlab/src/main.rs:22;
-      crates/seikika-connect/src/sdk.rs:9-132). Its capabilities declare
-      exactly the two kinds it emits (main.rs:198-201), which the conformance
-      kit checks against the manifest (main.rs:7-8).
+      The stdio Source in crates/seikika-connector-gitlab/src/main.rs
+      advertises group and project and implements scoped refresh.
+      examples/gitlab-fleet-ci/seikika.yaml consumes project facts. The GitLab
+      HTTP client and response handling stay inside the binary.
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      It wraps none of the charter defaults. Its dependencies are reqwest,
-      serde_json, tokio and seikika-connect
-      (crates/seikika-connector-gitlab/Cargo.toml). GitLab is the source it
-      reads, not a default behind a Seikika contract.
+      crates/seikika-connector-gitlab/src/main.rs accepts url, apiUrl and
+      group through connector configuration. It returns Seikika records
+      through run_stdio, so the catalog and scoring code do not import reqwest
+      or GitLab response types.
   - criterion: tests-match-risk
-    verdict: pass
+    verdict: unsure
     reason: >-
-      The riskiest path is who counts as a member, since approvals hang on it
-      (forges.md:78). It has a direct test: blocked users and access below
-      `minAccess` are excluded, members are sorted and `parent` is set
-      (main.rs:255-271). Config defaults and path encoding are tested at
-      main.rs:273-291. The protocol and the real API are covered end to end:
-      scripts/gitlab-acceptance.sh:213-217 runs the conformance kit against
-      GitLab CE 19.6.1 in CI (.github/workflows/ci.yml:178-200). There, a
-      member removed in GitLab lost their approval (docs/research-log.md:147).
-      Pagination past 100 items is only covered indirectly (main.rs:74-91). A
-      resync skips archived projects (main.rs:133), but a refresh by id
-      returns them (main.rs:144-151); no test pins that asymmetry.
-summary: >-
-  A compact, single-purpose connector whose crate docs read like a spec.
-  Its riskiest logic, membership at a minimum access level, has a unit
-  test, and the whole connector passed the conformance kit against a real
-  GitLab in CI. The minor gaps are pagination and the archived-project
-  asymmetry between resync and refresh.
+      crates/seikika-connector-gitlab/src/main.rs tests pinned lint, failed
+      provider reads and access levels.
+      examples/gitlab-fleet-ci/acceptance-gitlab.py verifies three in-group
+      outcomes. Neither directly checks a scoped refresh by ID for an archived
+      project or a project outside the configured group.
+    suggestion: >-
+      Set ciLint to true and exercise scoped project refresh with an archived
+      in-group ID and an active out-of-group ID. Assert both are reported as
+      not found and neither emits a record.
+summary: ''

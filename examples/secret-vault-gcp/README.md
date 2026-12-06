@@ -1,7 +1,8 @@
 # GCP Secret Manager → Seikika connectors
 
-Worked example: the same logical `${secret:…}` names resolve from a local file mount in
-dev, and from GCP Secret Manager in production, without changing connector config.
+Worked example: the same logical `${secret:…}` names resolve from environment variables in
+dev, and from GCP Secret Manager in production, without changing connector config. Seikika
+keeps the values in memory and reads none from a file (D01M8VTR44WHRZXHKDKCWYZ7JP0).
 
 ## Secrets to create
 
@@ -37,18 +38,14 @@ export GOOGLE_ACCESS_TOKEN="$(gcloud auth print-access-token)"
 ## Connector author (local, no GCP)
 
 ```bash
-mkdir -p .secrets   # gitignore this
-cp ~/github-app.pem .secrets/github-app-private-key
-echo "$JIRA_TOKEN" > .secrets/jira-app-token
-cp ~/sa.json .secrets/gcp-sa-key
-export SEIKIKA_SECRETS_DIR=$PWD/.secrets
+export SEIKIKA_SECRET_GITHUB_APP_PRIVATE_KEY="$(cat ~/github-app.pem)"
+export SEIKIKA_SECRET_JIRA_APP_TOKEN="$JIRA_TOKEN"
+export SEIKIKA_SECRET_GCP_SA_KEY="$(cat ~/sa.json)"
 export GITHUB_APP_ID=…
-# same seikika.yaml — file backend satisfies ${secret:…}
+# same seikika.yaml — the env backend satisfies ${secret:…}
 ```
 
 Install the GitHub App on the configured organization. The connector looks up its installation when it runs.
-
-Or: `export SEIKIKA_SECRET_GITHUB_APP_PRIVATE_KEY="$(cat …)"` (env backend).
 
 ## CI
 

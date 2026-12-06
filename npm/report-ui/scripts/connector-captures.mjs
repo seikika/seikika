@@ -1,0 +1,19 @@
+import { captureReports } from './capture-reports.mjs';
+
+const captures = [
+  // Slug, fixture portal, entity, and the region a reader needs to inspect.
+  ['github', 'examples/reference-portal', 'repository:checkout-web', '.rc-row', 'Branch protected'],
+  ['git-files', 'examples/reference-portal', 'repository:payments-api', '.seikika-entity', 'Payments API'],
+  ['gitlab', 'examples/nested-monorepo/.seikika', 'project:71', '.report-entity-details', 'Related entities'],
+  ['scim', 'examples/reference-portal', 'group:checkout', '.seikika-entity', 'Checkout'],
+  ['runner', 'packages/sarif/tests', 'py-lint:app/messy.py', '.rc-row', 'No findings'],
+  ['workspace', 'examples/repo-portal-starter', 'doc:README.md', '.rc-row', 'Links resolve'],
+  ['cloudflare', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Recent deployments'],
+  ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
+  ['argocd', 'examples/argocd', 'application:argocd.guestbook', '.rc-row', 'Delivery'],
+  ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
+  ['tokei', 'packages/languages/tests', 'code-unit:service/services/web', 'section', 'What is it?'],
+  ['federation', 'examples/github-org-federation', 'repository:seikika/no-codeowners', '.rc-row', 'Has codeowners'],
+  ['assessments', 'packages/meta-scoring/tests', 'assessment:scorecard-quality/scorecard:meta-package-test/open-finding', 'section', 'Verdict'],
+];
+await captureReports('connectors', captures);

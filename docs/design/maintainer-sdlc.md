@@ -32,9 +32,23 @@ and assess the evidence for high-consequence behaviors.
 | **Test** | Unit and integration tests, the differential tests, the relevant acceptance script | §4 |
 | **Review** | `cargo fmt --check`, `cargo clippy -D warnings`; read your own diff | CI |
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |
-| **Record** | Results in [research-log.md](../research-log.md); decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
+| **Record** | Results in [research-log/](../research-log/README.md), one file per entry; decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
+
+Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
+
+The required UI job tests report refresh state with `node --test npm/report-ui/scripts/portal-requests.test.mjs`.
+Run `node npm/report-ui/scripts/portal-regression.mjs` after building the embedded UI and installing
+Playwright Chromium to verify catalog focus, animation, and federation with local fixtures.
+The browser clock triggers refreshes without waiting for the live poll interval.
+Check live readiness on rollout using the [Cloudflare runbook](../../examples/cloudflare-containers/README.md#verify-a-rollout).
+
+### Tooling for each maintained language and file format
+
+When a change introduces a language or file format into maintained code, its author records a tooling review in `.seikika/coverage.json`. The reviewer checks which paths it covers, the actual commands used in CI, and what failure they catch. Consider formatting, lint or static analysis, behavior tests, and dependency or security checks where applicable. Reuse an existing harness when it exercises the relevant behavior. Name any open gap and its owner, or explain why a check is unnecessary for that scope. For example, CSS needs a parser that catches an invalid declaration, while the Go connector needs a protocol test that exercises the SDK. A data or generated format can cite its validator or producer.
+
+Run `seikika tools coverage --changed-since BASE --fail-on-new-type` with the PR merge base. CI prints the first path and fails for an introduced type without a recorded review. Experiments remain in the inventory. Their existing extensions do not satisfy the maintained-code review when an SDK later adopts them. Use the full inventory when auditing older languages. The gate verifies that a decision exists. The named check and a known failing input establish that it works. [Decision](../decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md) · [Coverage policy](../../.seikika/coverage.json) · [Report contract](./standards-coverage.md)
 
 ## 3. Measured loop (4 vCPU container, warm caches)
 
@@ -42,13 +56,33 @@ and assess the evidence for high-consequence behaviors.
 |---|---|
 | Rebuild after editing `seikika-derive` | 2.1 s |
 | Rebuild after editing `seikika-api` | 1.4 s |
-| `cargo test` (all crates, 30 tests, needs `SEIKIKA_OPENFGA_BIN`) | 3.6 s |
+| `cargo test` (all crates, 930 tests, needs `SEIKIKA_OPENFGA_BIN`; 2026-12-06) | 98 s |
+| `cargo nextest run` (the same tests, in parallel across binaries; 2026-12-06) | 50 s |
 | `seikika test examples/reference-portal` (20 expectations + `.fga.yaml`) | 0.2 s |
 | `cargo clippy --all-targets -D warnings` | 4.7 s |
 | `scripts/m4-acceptance.sh` (Postgres, OpenFGA, three connectors, Chromium) | 7.9 s |
-| `npm run check` in `report-ui` (`tsc`, then the Vite bundle against the committed one) | 0.5 s |
-| `npm run build-storybook` (53 stories over five fixtures) | 1.3 s |
-| `npm run probe` (53 stories × 4 views = 212 checks; 4 workers) | 33 s |
+| `pnpm build` (embedded UI and offline report) | 8.9 s |
+| `pnpm check:ui` (every UI package's types and bundles) | 38 s |
+| `pnpm --filter @seikika/astro-report check` (`report-ui` alone) | 17 s |
+| `pnpm storybook:build` (172 stories) | 5.4 s |
+| `node scripts/probe.mjs storybook-static --filter <story>` (one story × 4 views) | 4.4 s |
+| `pnpm storybook:probe` (172 stories × 4 views = 688 checks; 4 workers) | 290 s |
+| `node scripts/smoke.mjs` in `report-ui` (hosted portal, offline report, docs site) | 57 s |
+| `pnpm docs:build` (Starlight site and Storybook; the sandbox and federation checks reuse their last result while their inputs are unchanged) | 15 s; 25 s when the checks rerun |
+| `pnpm check:browser-waits` | 0.1 s |
+
+The UI rows were measured on 2026-12-04, and the `docs:build` row on 2026-12-06
+([research log](../research-log/2026-12-06-docs-build-cache-and-sandbox-clock.md)). The story probe has regressed from 33 s for 53 stories: it
+now checks 3.2 times as many story views, and each view takes 2.7 times as long (0.42 s against
+0.16 s). While editing one view, probe its stories with `--filter` and leave the full run to CI. This is
+the kind of regression D44 waits for; probing only the stories a change affects is the candidate,
+and it is not built.
+
+`cargo test` runs each test binary in turn, and four of them take 56 s of its 98 s. Locally,
+`cargo nextest run` (cargo-nextest 0.9.152: `cargo install --locked cargo-nextest@0.9.152`) runs
+them side by side and gives the same results. CI still runs `cargo test`. Cargo never deletes the
+executables and incremental sessions an edit replaces; after a long session,
+`python3 scripts/clean-target.py` keeps the newest of each (it freed 8.0 GB of a 22 GB target).
 
 The workspace has 13 crates. The deferred velocity tooling (hakari, affected-test selection, result
 caching) comes back only when these numbers regress (D44, [developer-velocity.md](./developer-velocity.md)).
@@ -58,6 +92,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Level | Check | Proves | Command |
 |---|---|---|---|
 | Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `cargo test` |
+| Line coverage | One record per package: the `seikika-secrets` crate, the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `scripts/validate-parity.py` |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
@@ -68,12 +103,15 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Acceptance | One script per milestone, on real Postgres 16, OpenFGA, connectors and Chromium (M5 needs none of them) | Exit criteria | `scripts/m2-acceptance.sh`, `m3-…`, `m4-…`, `m5-…` |
 | Scale | 100k entities / 2M relations / 100 rules ≤ 10 s | Budget §10.4 | `cargo run --release -p seikika-derive --example scale` |
 | Format | Tracked `.yaml` and `.yml` match Yamark's fixed point (D97) | One style for embedded objects | `yamark format --check` |
+| Stylesheets and npm manifests | `pnpm lint:files` checks standalone CSS and maintained package manifests in the Git inventory, including local additions. Frozen connector experiment manifests are excluded. | CSS declaration errors and repeated npm dependencies fail the UI job. |
+| Go connector SDK | In `extensions/connectors/go`, run `gofmt -l . ../tests/sources/catalog.go`, `go vet ./...`, `go vet ../tests/sources/catalog.go` and `go test ./...`. | The Go job requires a clean format check. The cross-language behavior suite is documented in [connector verification](../../extensions/connectors/verification.md). |
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
 | Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `pnpm check`, `pnpm build` |
-| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `pnpm storybook:build`, `pnpm storybook:probe` |
+| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `pnpm check:browser-waits` |
 | Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `seikika test .seikika`; [run the ratchet locally](../../.seikika/README.md#run-it) |
 
-Each row is recorded with its result in [research-log.md](../research-log.md) when a milestone
+Each row is recorded with its result in [research-log/](../research-log/README.md) when a milestone
 closes.
 
 **Above the pyramid: DX Benchmarks** ([dx-benchmarks.md](./dx-benchmarks.md),
@@ -195,7 +233,7 @@ maintained shell scripts. CI also runs the Bats suite. See the
 |---|---|
 | Workspace, pinned toolchain, fmt/clippy gates | ✅ |
 | Reference-model differential tests, parity, conformance kit | ✅ |
-| Acceptance scripts M2–M4, scale budget, UI freshness in CI | ⚠️ First observed 2026-11-20: acceptance had never run (no Postgres 16 on the runner; fixed); the scale budget fails on 2-vCPU runners (24.4 s vs 10 s; open decision). See [research-log.md](../research-log.md) |
+| Acceptance scripts M2–M4, scale budget, UI freshness in CI | ⚠️ First observed 2026-11-20: acceptance had never run (no Postgres 16 on the runner; fixed); the scale budget fails on 2-vCPU runners (24.4 s vs 10 s; open decision). See the [research log](../research-log/2026-11-20-ci-observed-on-github-for-the-first-time.md) |
 | Acceptance for M5 | ✅ `scripts/m5-acceptance.sh` (no network, no Postgres) and `scripts/gitlab-acceptance.sh` (a real GitLab), both in CI |
 | Acceptance for M6 | Planned with that milestone |
 | Property tests over generated portals (P1–P13 beyond the reference portal) | Planned ([verification.md](./verification.md)) |
@@ -204,13 +242,16 @@ maintained shell scripts. CI also runs the Bats suite. See the
 
 ## Releasing (D90)
 
-A version tag releases everything; nothing is built by hand.
+The TypeScript release adapter delegates version planning, npm dependency propagation and
+changelog generation to the Changesets SDK (D01M8NNYKJCWHW1N18TD6501SAF). Node 24 runs
+the source in the same environment as the existing pnpm build. Maintainers approve the versions in the rolling Version Packages PR (D01M8N848MN5YH2V3HP6WZP08N3).
 
-1. Set `version` in the root `Cargo.toml` (`[workspace.package]`) and run `dist plan` to see the
-   artifacts.
-2. `git tag v<version> && git push origin v<version>`.
+1. Add changesets on feature branches. Review the accumulated package versions and changelogs.
+2. Merge Version Packages to release its changed lanes after green main CI. The portable
+   lane tags the exact commit after registry smoke and image rehearsal. The npm lane uses
+   its own manifest versions and trusted publisher. See the [release guide](../RELEASING.md).
 3. `.github/workflows/release.yml`, generated by `dist` from `dist-workspace.toml`, does the rest.
-   It carries hand patches (job-level permissions, SHA-pinned installers, the image job), which
+   It carries hand patches (job-level permissions, SHA-pinned installers, stable-tag dispatch, the image job), which
    `allow-dirty = ["ci"]` keeps: `dist plan` no longer compares the file to the generator, and
    `dist generate` would drop the patches, so reapply them after regenerating. Yamark does not
    format it (D98).
@@ -233,8 +274,8 @@ A version tag releases everything; nothing is built by hand.
 
 ## Sources
 
-- Measurements and acceptance results: [research-log.md](../research-log.md) (M0–M4 rows and the
-  maintainer loop timings).
+- Measurements and acceptance results: [research-log/](../research-log/README.md) (the M0–M4 entries and the
+  [maintainer loop timings](../research-log/2026-11-20-maintainer-loop-timings.md)).
 - Milestones and exit criteria: [v1-spec.md](../v1-spec.md) §3; properties §11.3.
 - CI: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml); acceptance scripts in
   [`scripts/`](../../scripts).

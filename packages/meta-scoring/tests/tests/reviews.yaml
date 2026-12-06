@@ -6,7 +6,7 @@ assert:
       'gold'
   - name: A rubric edit makes a previously clean review stale
     expect: >-
-      entity('scorecard:meta-package-test/stale-rubric').reviewState ==
+      entity('scorecard:meta-package-test/stale-rubric').meta.reviewState ==
       'stale' && score('review-scorecard',
       'scorecard:meta-package-test/stale-rubric').rules['assessed'] == 'fail'
   - name: A stale finding stays visible until reviewed
@@ -21,3 +21,33 @@ assert:
       score('review-scorecard',
       'scorecard:meta-package-test/incomplete').rules['passes-review'] ==
       'fail'
+  - name: A clean, cited, current rubric-quality assessment reaches gold
+    expect: >-
+      score('review-rubric', 'rubric:meta-package-test/fresh-rubric').level ==
+      'gold'
+  - name: A rubric-quality edit makes a previously clean rubric review stale
+    expect: >-
+      entity('rubric:meta-package-test/stale-rubric-version').meta.reviewState
+      == 'stale' && score('review-rubric',
+      'rubric:meta-package-test/stale-rubric-version').rules['assessed'] ==
+      'fail'
+  - name: >-
+      A finding on the current question that quotes its evidence reaches
+      silver
+    expect: >-
+      score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#levels-are-a-ladder').level
+      == 'silver'
+  - name: >-
+      A finding whose criterion the rubric revised must be answered again and
+      quoted
+    expect: >-
+      score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#actionable').rules['current-question']
+      == 'fail' && score('meta-finding',
+      'finding:scorecard-quality/scorecard:meta-package-test/open-finding#actionable').rules['shows-evidence']
+      == 'fail'
+  - name: A finding links the assessment that raised it
+    expect: >-
+      entity('assessment:scorecard-quality/scorecard:meta-package-test/open-finding').finding.open
+      .size() == 2

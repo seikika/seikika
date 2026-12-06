@@ -49,7 +49,7 @@ const Repository = kind("Repository", {
     tier: field.enum(["0", "1", "2", "3"]),
     archived: field.boolean(),
     ownership: field.codeowners({ claim: "ownerClaim", rules: "codeowners",
-                                  path: "catalog-info.yaml", teamField: "Group.githubTeam" }),
+                                  path: "catalog-info.yaml" }),  // teams match Group.externalIds
     // …
   },
   sources: { default: [github.source], fields: { tier: ["git:catalog-info", "native"] } },  // keys checked

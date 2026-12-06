@@ -1,58 +1,74 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-mcp
 rubric: scorecard-quality
-subjectHash: b1730f78b4e2
-assessor: {kind: agent, name: cursor-assessor-14, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: ec338dc5885f
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-14]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      Every rule is about one thing: the built-in MCP tools as a contract for
-      users' agents and apps (.seikika/standards/cli.yaml:251-260), the
-      surface docs/design/user-sdlc.md:69 promises is additive within a major
-      version. Its 17 entities come straight from `builtin_tools`
-      (crates/seikika-api/src/mcp.rs:20-97).
-  - criterion: levels-are-a-ladder
-    verdict: pass
-    reason: >-
-      Bronze lets an agent choose a tool and a client tell a read from a
-      write; silver lets it call the tool correctly and find it in the spec;
-      gold proves a successful call over MCP (cli.yaml:256-260, 270-345;
-      docs/design/seikika-for-seikika.md:108). Gold's justification is in
-      docs/design/thresholds.md:49. All 17 are at silver or gold, and the 4 at
-      silver are the action-run tools (`run_action`, `get_run`, `list_runs`)
-      and `campaign_report` (.seikika/results.json), so gold is real work.
-  - criterion: no-obvious-gap
+      described, annotated, inputs-described, documented and contract-tested
+      address the discovery, selection and direct use of MCP tools by agents.
+      (.seikika/standards/cli.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      The user SDLC's stability contract puts MCP tool names, input schemas
-      and `structuredContent` shapes under "additive within a major version",
-      enforced by tool-list snapshot tests (docs/design/user-sdlc.md:69). No
-      rule checks either: the tools declare no `outputSchema`, and nothing
-      compares the schemas with the spec. They already disagree: v1-spec §7.3
-      lists `get_run` with input `run_id` and `action_options` with `q?`
-      (docs/v1-spec.md:335-338), while the schemas take `run` and have no `q`
-      (crates/seikika-api/src/mcp.rs:72-76, 90-91). `documented` passes both
-      because it checks the name only.
+      annotated only tests for the presence of readOnlyHint. A write operation
+      incorrectly marked read-only passes even though it misinforms the
+      client's approval decision. (.seikika/standards/cli.yaml)
     suggestion: >-
-      Have `seikika describe` emit each tool's input properties and, from
-      v1-spec §7.3, the documented ones, and add a silver rule that they
-      match; and add a gold rule that each tool declares an `outputSchema` (or
-      that a committed tool-list snapshot covers it), per user-sdlc.md §4.
-  - criterion: actionable
+      Compare the annotation with an operation-level read/write contract and
+      test a deliberately wrong hint.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      contract-tested falls back to exercisedBy when no observed calls are
+      collected. A static tools/call reference can pass without a successful
+      response or a usable structuredContent value.
+      (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Record a successful direct call and validate the returned payload for
+      the requested tool.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      contract-tested tells authors to call the tool directly. When observed
+      exists, a call returning an error leaves calls minus errors at zero, so
+      following that instruction alone does not turn the rule green.
+      (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Require a successful call with valid arguments and assert its expected
+      result.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      A fresh agent with only the portal's CLI and MCP took this card from 4
-      silver and 7 bronze to 11 gold
-      (docs/design/seikika-for-seikika.md:147-158, docs/research-log.md:62).
-      The fixes name crates/seikika-api/src/mcp.rs, docs/v1-spec.md §7.3 and
-      crates/seikika-api/tests, and each rule has evidence. `described` and
-      `annotated` don't name the file, but their evidence names the tool, all
-      defined in one function.
+      docs/design/thresholds.md states why tool selection needs a longer
+      20-character summary than command help. The card orders discovery before
+      input documentation and places direct contract exercise last.
+      (.seikika/standards/cli.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      The contract-tested rationale promises to protect MCP schema and
+      structuredContent. Neither a static mention nor a count of successful
+      calls verifies the returned schema. (.seikika/standards/cli.yaml)
+    suggestion: >-
+      Validate the actual shape and semantics of the direct tools/call result
+      in a consumer assertion.
 summary: >-
-  The strongest of the three CLI and MCP cards: one concern, a ladder
-  whose gold is justified in thresholds.md, and fixes proven by a fresh
-  agent. Its obvious gap is the rest of the contract it exists for: input
-  and output schemas against the spec, where §7.3 has already drifted for
-  `get_run` and `action_options`.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

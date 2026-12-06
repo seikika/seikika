@@ -5,8 +5,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+/// The complete portal configuration after includes have been merged, with kind extensions folded
+/// into the kinds they extend (`crate::extend`).
 #[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", remote = "Self")]
 pub struct Manifest {
     pub api_version: String,
     pub portal: Portal,
@@ -14,6 +16,7 @@ pub struct Manifest {
     pub policies: Map<String, Value>,
     #[serde(default)]
     pub connectors: Vec<Connector>,
+    #[serde(default)]
     pub kinds: Vec<Kind>,
     #[serde(default)]
     pub scorecards: Vec<Scorecard>,
@@ -52,6 +55,91 @@ pub struct Manifest {
     pub mcp: Option<Value>,
     #[serde(default)]
     pub tests: Vec<String>,
+    /// How this portal arranges federated pages: namespace order and focus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<PortalDisplay>,
+    /// Fields other owners add to a kind under their namespace. Already folded into `kinds`; kept
+    /// to describe who owns what. Not serialized, so a serialized manifest never folds twice.
+    #[serde(default, skip_serializing)]
+    pub kind_extensions: Vec<KindExtension>,
+    /// Conflicts found while folding `kind_extensions`; `validate` reports them.
+    #[serde(skip)]
+    pub extension_conflicts: Vec<crate::extend::Conflict>,
+}
+
+impl<'de> Deserialize<'de> for Manifest {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let mut doc = Value::deserialize(d)?;
+        let conflicts = crate::extend::fold(&mut doc);
+        let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
+        m.extension_conflicts = conflicts;
+        Ok(m)
+    }
+}
+
+impl Serialize for Manifest {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Manifest::serialize(self, s)
+    }
+}
+
+/// One `kindExtensions` entry: fields a team owns on a kind another team owns.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KindExtension {
+    /// The kind extended.
+    pub kind: String,
+    /// The extension's namespace on the kind: its fields read as `entity.<namespace>.<field>`.
+    pub namespace: String,
+    /// Who owns the namespace.
+    pub owner: Option<String>,
+    /// What the extension is for.
+    pub description: Option<String>,
+    /// The extension's fields, without the namespace.
+    #[serde(default)]
+    pub fields: BTreeMap<String, Field>,
+    /// Relations the extension adds to the kind. Their names may not shadow the kind's own.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub relations: BTreeMap<String, Relation>,
+    /// How the namespace reads on an entity's page. It may name only the extension's own fields
+    /// (entity-pages.md §8.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<ExtensionDisplay>,
+}
+
+/// A namespace's card on an entity page: its title and the facts it features.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExtensionDisplay {
+    /// The card's title; the namespace when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The extension's fields to feature, by their names without the namespace.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub facts: Vec<DisplayFact>,
+}
+
+/// The viewing portal's arrangement of federated pages: it orders and hides what other owners
+/// define, and never redefines it (entity-pages.md §8.2).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PortalDisplay {
+    /// The namespace this portal is about: its card comes first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<String>,
+    /// The order of namespace cards, and the namespaces left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespaces: Option<NamespaceOrder>,
+}
+
+/// `display.namespaces`: namespace cards in this order, then the rest; `hide` leaves some out.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NamespaceOrder {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hide: Vec<String>,
 }
 
 /// `federation:` (docs/design/federated-actions.md §5).
@@ -63,12 +151,22 @@ pub struct Federation {
     /// A parent's child portals by git repository, kept at their branch (`crate::federation`).
     #[serde(default)]
     pub children: Vec<GitChild>,
+    /// Local component portals, keyed by their report source segment.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub components: BTreeMap<String, ComponentPortal>,
     /// Parent-staged report artifacts, keyed by their namespace in the report.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub report_sources: BTreeMap<String, ReportSource>,
     /// Parent-approved equivalences between a child catalog record and a parent record.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub catalog_aliases: Vec<CatalogAlias>,
+    /// What words mean across this portal and the portals below it: `shared` concepts merge,
+    /// `distinct` homonyms stay apart (`crate::vocabulary`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub terms: BTreeMap<String, crate::vocabulary::TermDecl>,
+    /// An undeclared collision is an error rather than a warning.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub strict_terms: bool,
     /// The relation a caller needs on a child portal entity (default `can_run_actions`).
     pub permission: Option<String>,
     /// How a parent may dispatch this portal's actions: `{type: local}` or `{type: github-workflow, …}`.
@@ -83,17 +181,76 @@ pub struct Federation {
     pub accept_approvals_from: Vec<TrustedParent>,
 }
 
-/// A snapshot artifact selected and staged by the receiving portal.
+/// A reviewed local portal and the working directory for its connectors.
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ComponentPortal {
+    /// Directory relative to the declaring component's working directory.
+    pub directory: String,
+    /// Manifest file or directory inside the component. Defaults to `.seikika`.
+    pub portal: Option<String>,
+}
+
+/// A child's published report that the receiving portal reads, from one of four transports:
+/// a staged file (`path`), a file at a git ref (`git` + `path`), a served portal (`url`), or a
+/// command that prints it (`command`). See docs/design/federated-storage.md.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportSource {
-    /// Artifact path relative to the parent manifest directory.
-    pub path: String,
+    /// Artifact path relative to the parent manifest directory, or within the repository with
+    /// `git`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     /// Source label shown in the report.
     pub title: String,
-    /// Permit inclusion in the guest report and offline publications.
+    /// Permit inclusion in the guest report and offline publications (`audience: public`).
     #[serde(default)]
     pub public: bool,
+    /// A served child portal's base URL; the parent reads its `/v1/views/report`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Environment variable holding the bearer token the parent reads a `url` source with. The
+    /// child shapes what it publishes for that token's principal, so this is the child's ceiling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+    /// A git repository (a path relative to the manifest directory, or a URL) holding `path`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub git: Option<String>,
+    /// The ref to read with `git` (default `HEAD`).
+    #[serde(default, rename = "ref", skip_serializing_if = "Option::is_none")]
+    pub git_ref: Option<String>,
+    /// A command whose standard output is the publication: a custom storage adapter.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub command: Vec<String>,
+    /// Environment variables passed to `command`; it starts with a cleared environment.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub env: Vec<String>,
+    /// Pin the artifact's bytes (`sha256:<hex>`); other bytes are refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
+    /// How old the source's data may be (`30s`, `15m`, `1h`, `1d`) before it shows as stale.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_staleness: Option<String>,
+    /// How often a server reads the source again (default `60s`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<String>,
+    /// Who in this portal sees the source: `public`, `members`, `admins` (the default) or
+    /// `group:<id>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+}
+
+/// Parse a duration written as a whole number and one unit: `s`, `m`, `h` or `d`.
+pub fn parse_duration(s: &str) -> Option<std::time::Duration> {
+    let (n, unit) = s.split_at(s.len().checked_sub(1)?);
+    let n: u64 = n.parse().ok()?;
+    let secs = match unit {
+        "s" => n,
+        "m" => n.checked_mul(60)?,
+        "h" => n.checked_mul(3600)?,
+        "d" => n.checked_mul(86_400)?,
+        _ => return None,
+    };
+    Some(std::time::Duration::from_secs(secs))
 }
 
 /// An approved mapping from a child observation to an existing parent entity.
@@ -166,6 +323,7 @@ pub struct TrustedParent {
     pub key: String,
 }
 
+/// Identity and ownership metadata for a portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Portal {
     pub name: String,
@@ -179,11 +337,19 @@ pub struct Portal {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub assessment_directories: BTreeMap<String, String>,
+    /// Other portals, relative to this one, that the core describes alongside it, so their
+    /// standards are scored here too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub describes: Vec<String>,
 }
 
+/// A configured connector and the records it supplies.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Connector {
     pub name: String,
+    /// Declared by the core to feed reserved kinds; a portal can't set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reserved: bool,
     pub package: String,
     pub runtime: String,
     pub config: Option<Value>,
@@ -194,10 +360,20 @@ pub struct Connector {
     pub freshness: BTreeMap<String, String>,
 }
 
+/// An entity kind, its fields, relations, and source mappings.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Kind {
     pub name: String,
+    /// Declared by the core in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W); a portal can't set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reserved: bool,
+    /// Who owns the kind's meaning: its base fields and identity. Others extend it by namespace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// `false` closes the kind to `kindExtensions`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extensible: Option<bool>,
     /// The name readers see; reports fall back to the kind name split into words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -212,8 +388,103 @@ pub struct Kind {
     pub write_back: BTreeMap<String, String>,
     #[serde(default)]
     pub map: Vec<MapRule>,
+    /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<KindDisplay>,
 }
 
+/// How a kind's entities are shown. Each named field must be a field of the kind.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KindDisplay {
+    /// A text field shown under the entity's name; reports fall back to `description`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The facts that matter most, in order: on cards, as grid columns, and atop the entity's page.
+    #[serde(default)]
+    pub facts: Vec<DisplayFact>,
+    /// The field a kind's grid groups by when a reader first opens it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_by: Option<String>,
+    /// The page template the kind's entities use (`guide` when unset).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
+    /// What the kind is, in the words its owner chooses, with a link to read more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<DisplayAbout>,
+    /// The words readers see for each relation (`^name` for the inbound side), or `false` to hide it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub relations: BTreeMap<String, RelationLabel>,
+    /// The question each page section answers, by section id, in the kind's own words.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub questions: BTreeMap<String, String>,
+    /// Page sections the kind's entities leave out, by id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hide: Vec<String>,
+    /// A page spec patching the template (tier 2): sections by id, new sections and their blocks,
+    /// with display expressions (entity-pages.md §4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<serde_json::Value>,
+}
+
+impl KindDisplay {
+    /// Whether any key changes the page from the default template.
+    pub fn shapes_page(&self) -> bool {
+        self.template.is_some()
+            || self.about.is_some()
+            || !self.relations.is_empty()
+            || !self.questions.is_empty()
+            || !self.hide.is_empty()
+            || self.page.is_some()
+    }
+}
+
+/// A kind's own description for its entity pages, and where to read more.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DisplayAbout {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+}
+
+/// How a relation reads on a page: the words readers see, or `false` to leave it out.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum RelationLabel {
+    Label(String),
+    Shown(bool),
+}
+
+/// One featured fact: a field name, or a field with the words and unit readers see.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum DisplayFact {
+    Field(String),
+    Labelled {
+        field: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        label: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unit: Option<String>,
+        /// Which way the value improves, `lower` or `higher`, as comparative rules say it. Left
+        /// out, readers infer it from scorecard checks that compare the field with a number.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        better: Option<String>,
+    },
+}
+
+impl DisplayFact {
+    /// The field this fact shows.
+    pub fn field(&self) -> &str {
+        match self {
+            DisplayFact::Field(f) | DisplayFact::Labelled { field: f, .. } => f,
+        }
+    }
+}
+
+/// The type and derivation or authority of an entity field.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Field {
     #[serde(rename = "type")]
@@ -226,8 +497,20 @@ pub struct Field {
     pub authority: Option<Authority>,
     /// What the field means, for people and agents.
     pub description: Option<String>,
+    /// The extension namespace that added this field (`ci` for `ci.pipeline`), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
+    /// The owner of the extension that added this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// Why the field is going and what replaces it (`reserved.deprecated`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecated: Option<String>,
 }
 
+/// Configuration for resolving an authoritative field value. CODEOWNERS teams (`@acme/payments`)
+/// match the reserved `Group` whose `externalIds` hold `github:acme/payments` or
+/// `gitlab:acme/payments`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Authority {
@@ -236,9 +519,9 @@ pub struct Authority {
     pub claim: String,
     pub rules: String,
     pub path: String,
-    pub team_field: String,
 }
 
+/// A relation to another kind and its unresolved-edge policy.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Relation {
     pub to: String,
@@ -248,6 +531,7 @@ pub struct Relation {
     pub unresolved: Option<String>,
 }
 
+/// Source precedence for merging fields of an entity.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Sources {
     pub default: Vec<String>,
@@ -255,10 +539,14 @@ pub struct Sources {
     pub fields: BTreeMap<String, Vec<String>>,
 }
 
+/// Expressions mapping connector records into entity fragments and relations.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MapRule {
     pub from: String,
     pub source: Option<String>,
+    /// The extension namespace whose fields this rule sets: derive prefixes each key it sets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
     pub id: String,
     pub set: String,
     #[serde(default)]
@@ -280,6 +568,7 @@ impl MapRule {
     }
 }
 
+/// A set of rules and levels used to evaluate entities of a kind.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Scorecard {
@@ -294,6 +583,12 @@ pub struct Scorecard {
     pub track: Option<String>,
     pub levels: Vec<String>,
     pub applies_to: Option<String>,
+    /// Portal-relative expected subjects file for report coverage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_inventory: Option<String>,
+    /// Raw score outcomes to inspect at named lifecycle moments.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lifecycle: BTreeMap<String, String>,
     /// Why the standard matters: the outcome it protects, for readers deciding whether to care.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rationale: Option<String>,
@@ -451,10 +746,62 @@ pub struct Rubric {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub require_rubric_hash: bool,
+    /// Every verdict must quote the text it rests on (D01M92BWVDKYNJ0Z8V319RV4E96).
+    #[serde(
+        rename = "requireQuotes",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub require_quotes: bool,
+    /// Held-out cases that qualify an assessor for this rubric (D01M92BWVM0DGQ2WAM3F7CZGK53).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibration: Option<Calibration>,
+    /// Lifecycle moments at which an agent must inspect these judgments.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lifecycle: BTreeMap<String, String>,
     pub criteria: Vec<Criterion>,
     /// Documentation and examples that explain how to apply the rubric.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<Link>,
+}
+
+/// Where a rubric's calibration cases live and the bars an assessor must meet on them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Calibration {
+    /// Directory of calibration cases, relative to the portal.
+    pub cases: String,
+    /// Lowest chance-corrected agreement (Gwet's AC1) with the expected verdicts.
+    #[serde(
+        rename = "minAgreement",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_agreement: Option<f64>,
+    /// Lowest share of expected fails the assessor also fails.
+    #[serde(
+        rename = "minFailRecall",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_fail_recall: Option<f64>,
+    /// Lowest agreement of an assessor with itself across repeated runs.
+    #[serde(
+        rename = "minStability",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_stability: Option<f64>,
+}
+
+impl Calibration {
+    /// The agreement, fail-recall and stability bars, with their defaults.
+    pub fn bars(&self) -> (f64, f64, f64) {
+        (
+            self.min_agreement.unwrap_or(0.6),
+            self.min_fail_recall.unwrap_or(0.7),
+            self.min_stability.unwrap_or(0.85),
+        )
+    }
 }
 
 impl Rubric {
@@ -470,8 +817,39 @@ pub struct Criterion {
     pub name: String,
     pub question: String,
     pub guidance: Option<String>,
+    /// Fields that together version all evidence needed for this question.
+    #[serde(
+        rename = "evidenceFields",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub evidence_fields: Vec<String>,
+    /// The criterion's meaning, counted: rewording keeps verdicts, a new revision makes them due.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<u32>,
+    /// Earlier names of this criterion, newest first; verdicts under them answer this one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<String>,
+    /// Representative cases with the verdict each should get. A passing and a failing example
+    /// show assessors where the criterion draws its line; they are calibration fixtures, not
+    /// assessments, so they don't change the rubric's hash.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<CriterionExample>,
 }
 
+/// One representative case for a criterion and the verdict it should get.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CriterionExample {
+    /// `pass` or `fail`.
+    pub verdict: String,
+    /// The situation, described so an assessor can recognise it in a real subject.
+    pub case: String,
+    /// Why that situation gets this verdict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// A scorecard check and its optional evidence, measure, and guidance.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Rule {
     pub name: String,
@@ -521,8 +899,35 @@ pub struct Waiver {
     /// A decision file id (`docs/decisions/<id>.md`).
     pub decision: String,
     pub reason: String,
+    /// `waiver` (the default) or `mitigated`: other rules on the entity meet the rule's intent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Last day the waiver holds (UTC `YYYY-MM-DD`). Required by validation; after it the rule
+    /// fails again (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Files the waiver depends on: it lapses as soon as one no longer has the pinned digest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub until: Vec<WaiverPin>,
+    /// For a mitigated waiver, the `scorecard/rule`s on the same entity that meet its intent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mitigations: Vec<String>,
+    /// Why the waiver no longer holds (expired, or a pinned file changed), when the loader found
+    /// it lapsed. A lapsed waiver waives nothing. Not part of the manifest.
+    #[serde(skip)]
+    pub lapsed: Option<String>,
 }
 
+/// A file a waiver depends on, pinned by content.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WaiverPin {
+    /// Path from the portal root.
+    pub file: String,
+    /// Lowercase hex SHA-256 of the file's bytes when the waiver was decided.
+    pub sha256: String,
+}
+
+/// Authorization model, tests, and tuple derivations for the portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Authz {
     pub model: String,
@@ -531,6 +936,7 @@ pub struct Authz {
     pub tuples: Vec<TupleDerivation>,
 }
 
+/// Static tuples or an expression that emits tuples for each entity of a kind.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum TupleDerivation {
@@ -552,6 +958,7 @@ fn can_run_actions() -> String {
     "can_run_actions".into()
 }
 
+/// An operation that can be run against an entity.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Action {
     pub name: String,
@@ -575,6 +982,7 @@ pub struct Action {
     pub ui: Option<ActionUi>,
 }
 
+/// A query for entities made available to an action as context.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ContextLookup {
     pub kind: String,
@@ -582,6 +990,7 @@ pub struct ContextLookup {
     pub where_: String,
 }
 
+/// The postcondition and refreshes used to verify an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Expect {
     pub postcondition: String,
@@ -590,6 +999,7 @@ pub struct Expect {
     pub within: String,
 }
 
+/// A connector refresh requested while verifying an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Refresh {
     pub connector: String,
@@ -598,17 +1008,20 @@ pub struct Refresh {
     pub ids: Option<String>,
 }
 
+/// The UI bundle associated with an action.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ActionUi {
     pub bundle: String,
 }
 
+/// UI bundles configured for a portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Ui {
     #[serde(default)]
     pub bundles: Vec<UiBundle>,
 }
 
+/// A UI bundle and the locations where it can be mounted.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UiBundle {
     pub name: String,

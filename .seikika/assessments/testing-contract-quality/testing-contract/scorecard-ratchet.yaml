@@ -1,27 +1,42 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 5f2e3dbbed07
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-27
+subjectHash: 8db4b9f41349
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - cursor-agent
+  - Codex release 0.5 assessor
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs covers new failures, growing
-      evidence, existing debt, and unknown evidence. It also asserts that
-      advisory failures remain visible without blocking the gate and that
-      explicit skips preserve unknown evidence.
+      crates/seikika-cli/tests/ratchet.rs covers a new failure, existing debt,
+      advisory inventory and an explicitly skipped connector. Its
+      fail_on_unknown_catches_a_missing_tool case distinguishes missing input
+      from a deliberate skip of the same evidence.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks exit codes, stable verdict
-      reasons, the exact new evidence, and whether the baseline write was
-      refused.
+      crates/seikika-cli/tests/ratchet.rs requires exit 1 with the precise
+      rule, entity and added evidence on a regression. The advisory inventory
+      case requires exit 0 and the exact missing subject, while strict mode
+      must count the skipped rule as unknown.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs cargo test --locked. The cases in
-      crates/seikika-cli/tests/ratchet.rs use isolated fixture portals and the
-      built binary.
+      .github/workflows/ci.yml runs cargo test --locked.
+      crates/seikika-cli/tests/ratchet.rs launches CARGO_BIN_EXE_seikika
+      against private fixture portals, checking the report exit code and
+      structured evidence for regressions, skipped inputs, advisory inventory
+      and lapsed waivers.
+    revision: 1

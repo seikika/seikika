@@ -67,7 +67,7 @@ result=$(sed -n 's/^ *"result": "\([a-z-]*\)".*/\1/p' "$verdict" 2>/dev/null | h
 # One annotation per regression, on the run and the pull request (needs jq, as GitHub's runners have),
 # with its root cause: the evidence, how to reproduce it, and for a repository level the scorecard
 # that fell and the change below it (docs/design/root-causes.md).
-if [[ "$result" == regressed ]] && command -v jq >/dev/null; then
+if [[ "$result" == regressed || "$result" == incomplete ]] && command -v jq >/dev/null; then
   jq -r 'def lines: "\(.scorecard) · \(.entity): \(.message)", ((.detail // [])[] | "  " + .), ((.causes // [])[] | lines | "  " + .);
     .regressions[] | "::error title=Ratchet: \(.scorecard)::" + ([lines] | join("\n") | gsub("%"; "%25") | gsub("\n"; "%0A"))' "$verdict"
 fi
@@ -93,6 +93,7 @@ fi
       fi
       ;;
     regressed) echo "Something got worse than \`$baseline\`. Fix it, or (if the change is intended) update the baseline in this PR: \`seikika report $portal --baseline $baseline --update\`." ;;
+    incomplete) echo "Inspect the coverage rows for missing or skipped subjects, or an unreadable inventory. Restore the observations or review the inventory change." ;;
     unknown) echo "Some rules couldn't be evaluated (a tool or its data is missing), so the ratchet can't compare them; install the tools the portal declares (\`seikika doctor $portal\`)." ;;
     stale) echo "Nothing got worse, but \`$baseline\` doesn't record the improvements yet: update it in this PR (\`seikika report $portal --baseline $baseline --update\`, or run this action with \`mode: update\` and commit the uploaded file)." ;;
     missing-baseline) echo "There is no \`$baseline\` yet: run this action once with \`mode: update\` and commit the \`results.json\` it uploads, or run \`seikika report $portal --baseline $baseline --update\` locally." ;;

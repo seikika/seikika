@@ -1,0 +1,9 @@
+why: >-
+  An alias from a portal that isn't below.
+patch:
+  /portals/root/aliases:
+    - source: nowhere
+      kind: Service
+      from: service:org/squad-web
+      to: service:org/squad-web
+expect: [view root error alias.source Service]

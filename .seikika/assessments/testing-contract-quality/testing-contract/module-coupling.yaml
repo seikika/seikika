@@ -1,35 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 7bb4c020ed1d
-rubricHash: 8fc4906aea03cad1a6948469884ba31acc9d4a0259296c9a643f6d7b612e198e
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-11-28
+subjectHash: 66c3ea02dce1
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release 0.5 assessor
+  - Codex release contract reviewer
+  - claude-code
+at: 2026-12-05
 verdicts:
   - criterion: risk-coverage
     verdict: pass
-    reason: >-
-      scripts/check-coupling.test.mjs covers crate and npm cycles, direct
-      deployment and private imports, and fixed links. Its Astro fixture also
-      accepts an inherited alias to a local Vue component and rejects an alias
-      to example data, an alias to a sibling package's private source, and an
-      unresolved alias. It checks Astro script bodies and src attributes,
-      ignores markup inside comments, and rejects custom inline Vite alias
-      maps.
+    reason: |-
+      scripts/check-coupling.test.mjs exercises dependency cycles and forbidden import edges. npm/report-ui/stories/portal.stories.ts now supplies three guest reports: the readiness scorecard, no scorecards, and a different nonempty scorecard (recovery, "Recovery readiness"), so a destination fixed to readiness is no longer indistinguishable from one derived from the portal's data.
+    revision: 1
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      scripts/check-coupling.test.mjs checks the exact cycle paths and
-      blocking exit code. npm/report-ui/scripts/probe.mjs asserts that the
-      link is absent when no public scorecards exist, and checks the current
-      scorecard list contains the readiness route and display name from
-      npm/report-ui/stories/portal.stories.ts.
+      npm/report-ui/scripts/probe.mjs tests nonempty Recovery readiness and
+      Readiness guest reports. It checks the distinct label and route in both
+      directions and rejects the other report's link. The current
+      ScorecardIndexRow.vue and ScorecardIndexView.vue derive their routes
+      from the supplied scorecards. The previous assessor's four-view
+      mutation, on the earlier list implementation, showed why the separate
+      recovery control was needed.
+    revision: 1
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      .github/workflows/ci.yml runs the offline gate and its mutation tests,
-      builds Storybook, installs Chromium, and probes the guest states.
+      .github/workflows/ci.yml runs the coupling CLI fixture and the built
+      Storybook probe. The coupling fixture passed locally.
+      npm/report-ui/scripts/probe.mjs checks the alternate guest story for the
+      recovery route and absence of the default readiness route.
+    revision: 1
 summary: >-
-  Maintainer self-review. The mutation tests cover the documented Astro
-  alias mechanism and the guest probes verify navigation against alternate
-  portal data.
+  The coupling gate is tested on cycles and forbidden edges, and guest
+  navigation is now checked against a second portal's scorecard, so a
+  hardcoded destination fails. Reassessed after porting #250; the verdicts
+  that changed need an independent review.

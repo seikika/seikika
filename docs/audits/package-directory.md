@@ -4,6 +4,8 @@
 
 Seikika had nine first-party standards packages at the audited source revision. All nine had repository READMEs and test portals, but the public site had no standards package directory or individual package guides. The public npm directory lists JavaScript libraries. The Seikika standards package format adds checks to a portal manifest and uses a Git pin and lockfile.
 
+The [November 30 follow-up](package-product-marketing.md) reviews all fourteen packages against the operator selection and publishing criteria.
+
 ## Method
 
 Follow the same reader task in five nearby ecosystems. Find a package, determine its publisher and applicable version, copy its configuration, identify the inputs and results, and find a check that confirms it works. Review the directory and one representative detail page or linked source. These are documentation scores. They describe the sampled journey and do not measure package safety, popularity, or runtime behavior.

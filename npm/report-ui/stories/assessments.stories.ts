@@ -18,6 +18,15 @@ const timed = {
 
 export const RecentRuns = page(data, "assessments");
 export const Overview = page(data, "overview");
+export const FailedReview = page(data, "assessment/" + encodeURIComponent("assessment:assessment-quality/assessment:crate-design/crate:seikika-authz"));
+// A snapshot may contain a verdict without a record path, citations, or URL evidence.
+export const NoEvidenceReferences = page({
+  ...data,
+  entities: {
+    ...data.entities,
+    [id]: { ...data.entities![id], fields: { ...fields, path: "", cited: [], reasons: ["pass example: No references were included."] } },
+  },
+}, "assessment/" + encodeURIComponent(id));
 export const RunDetail = page(data, "assessment/" + encodeURIComponent(id));
 export const ReviewDetail = page(data, "assessment/" + encodeURIComponent("assessment:assessment-quality/" + id));
 export const TimedRun = page(timed, "assessments");

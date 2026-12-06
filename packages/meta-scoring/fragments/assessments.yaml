@@ -1,186 +1,5 @@
 # Judgement pushed by coding agents, and its standards (D79, D80).
 
-kinds:
-  - name: Assessment
-    description: >-
-      One coding agent's (or person's) judgement of one entity against a
-      rubric: a file in the portal's `assessments/` directory, written after
-      `seikika assess brief`.
-    identityFrom: [connector:meta-assessments]
-    fields:
-      entity: {type: string, description: The entity assessed.}
-      rubric: {type: string, description: The rubric it was assessed against.}
-      subjectHash:
-        type: string
-        description: The entity's hash when assessed; a different hash now means stale.
-      rubricHash:
-        type: string
-        description: Rubric version recorded when the assessor prepared the assessment.
-      rubricValid:
-        type: boolean
-        description: The assessment covers the criteria of the current rubric.
-      rubricCurrent:
-        type: boolean
-        description: >-
-          The connector validated the assessment against the current rubric and
-          matched its hash.
-      assessorName:
-        type: string
-        description: The agent harness or person (assessor.name).
-      contributors:
-        type: list
-        items: string
-        description: Other declared authors of the assessment's verdicts.
-      reviewAuthorConflict:
-        type: boolean
-        description: The assessment and its review have an author in common.
-      assessorKind: {type: string, description: agent or person.}
-      at: {type: string, description: When it was assessed.}
-      verdict:
-        type: string
-        description: fail if any criterion failed, else unsure if any was unsure, else pass.
-      failing: {type: list, items: string, description: Criteria that failed.}
-      unsure:
-        type: list
-        items: string
-        description: Criteria the assessor could not decide.
-      reasons:
-        type: list
-        items: string
-        description: "One line per criterion: verdict, name and reason."
-      suggestions:
-        type: list
-        items: string
-        description: Follow-up changes proposed by the assessor, keyed by criterion.
-      summary: {type: string, description: "The assessor's summary."}
-      path: {type: string, description: The file it was read from.}
-      unsuggested:
-        type: list
-        items: string
-        description: Criteria judged fail or unsure without a suggestion.
-      uncited:
-        type: list
-        items: string
-        description: >-
-          Criteria whose reason cites nothing that resolves in the repository: a
-          path that exists, a file name only one file has, a decision or question
-          id that exists, or a URL.
-      hash:
-        type: string
-        description: >-
-          Content hash of the assessment: what an assessment-quality review of it
-          is versioned by.
-      cited:
-        type: list
-        items: string
-        description: The repository files its reasons cite (paths that exist).
-      groundedIn:
-        type: list
-        items: string
-        description: >-
-          For a review: what it cites that its subject also cites, or the
-          subject's own file. Empty for a review that cites only unrelated files.
-      independentReview:
-        type: string
-        description: >-
-          Verdict of a current review of this assessment by another named assessor
-          that is grounded in it: pass, fail, unsure, or empty when there is none.
-      reviewState:
-        type: string
-        description: "assessment-quality review: fresh, stale or missing."
-        computed: >-
-          inbound.assessesAssessment.size() == 0 ? 'missing' :
-          (inbound.assessesAssessment[0].subjectHash == entity.hash &&
-          inbound.assessesAssessment[0].rubricValid &&
-          (!has(inbound.assessesAssessment[0].rubricHash) ||
-          inbound.assessesAssessment[0].rubricCurrent) ? 'fresh' : 'stale')
-      reviewFailing:
-        type: list
-        items: string
-        description: Criteria the assessment-quality review failed.
-        computed: >-
-          inbound.assessesAssessment.size() == 0 ? [] :
-          inbound.assessesAssessment[0].failing
-      reviewUnsure:
-        type: list
-        items: string
-        description: Criteria the reviewer was unsure of.
-        computed: >-
-          inbound.assessesAssessment.size() == 0 ? [] :
-          inbound.assessesAssessment[0].unsure
-      reviewUncited:
-        type: list
-        items: string
-        description: >-
-          Criteria whose reasons in the current review cite nothing that resolves
-          in the repository: a review that can't be checked.
-        computed: >-
-          inbound.assessesAssessment.size() == 0 ? [] :
-          inbound.assessesAssessment[0].uncited
-      reviewGrounded:
-        type: boolean
-        description: >-
-          The current review cites this assessment's file or a source it cites,
-          rather than only unrelated files.
-        computed: >-
-          inbound.assessesAssessment.size() > 0 &&
-          inbound.assessesAssessment[0].groundedIn.size() > 0
-      reviewVerified:
-        type: boolean
-        description: A complete, current review by a different named assessor.
-        computed: >-
-          entity.independentReview != ''
-      selfReviewed:
-        type: boolean
-        description: >-
-          An assessor or contributor authored part of their own review.
-        computed: >-
-          entity.reviewAuthorConflict || (inbound.assessesAssessment.size() > 0 &&
-          has(entity.assessorName) && inbound.assessesAssessment[0].assessorName
-          == entity.assessorName)
-    relations:
-      assessesAssessment: {to: Assessment, many: false, unresolved: ignore}
-      assessesSdlcStage: ${param:sdlcStageRelation}
-      assessesRule: {to: Rule, many: false, unresolved: ignore}
-      assessesScorecard: {to: Scorecard, many: false, unresolved: ignore}
-      assessesSitePage: ${param:sitePageRelation}
-      assessesTestingContract: ${param:testingContractRelation}
-      assessesCrate: ${param:crateRelation}
-    sources: {default: [connector:meta-assessments]}
-    map:
-    - from: meta-assessments/assessment
-      id: "'assessment:' + record.rubric + '/' + record.entity"
-      set: >-
-        {'entity': record.entity, 'rubric': record.rubric, 'subjectHash': record.subjectHash,
-         'rubricHash': has(record.rubricHash) ? record.rubricHash : null,
-         'rubricValid': !has(record.rubricValid) || record.rubricValid,
-         'rubricCurrent': has(record.rubricCurrent) && record.rubricCurrent,
-         'assessorName': has(record.assessor.name) ? record.assessor.name : null, 'assessorKind': record.assessor.kind,
-         'contributors': has(record.contributors) ? record.contributors : [],
-         'reviewAuthorConflict': has(record.reviewAuthorConflict) && record.reviewAuthorConflict,
-         'at': string(record.at), 'verdict': record.verdict, 'failing': record.failing, 'unsure': record.unsure,
-         'reasons': record.verdicts.map(v, v.verdict + ' ' + v.criterion + ': ' + v.reason),
-         'suggestions': record.verdicts.filter(v, has(v.suggestion)).map(v, v.criterion + ': ' + v.suggestion),
-         'summary': record.summary, 'path': record.path, 'unsuggested': record.unsuggested,
-         'uncited': record.uncited, 'hash': record.hash,
-         'cited': has(record.cited) ? record.cited : [],
-         'groundedIn': has(record.groundedIn) ? record.groundedIn : [],
-         'independentReview': has(record.independentReview) ? record.independentReview : ''}
-      relations:
-        assessesAssessment: >-
-          record.rubric == 'assessment-quality' &&
-          record.entity.startsWith('assessment:') ? [record.entity] : []
-        assessesSdlcStage: ${param:sdlcStageMapping}
-        assessesRule: >-
-          record.rubric == 'rule-quality' && record.entity.startsWith('rule:') ?
-          [record.entity] : []
-        assessesScorecard: >-
-          record.rubric == 'scorecard-quality' &&
-          record.entity.startsWith('scorecard:') ? [record.entity] : []
-        assessesSitePage: ${param:sitePageMapping}
-        assessesTestingContract: ${param:testingContractMapping}
-        assessesCrate: ${param:crateMapping}
-
 scorecards:
   # Deterministic, so ratcheted: what any assessment must contain to be worth reading.
   - name: meta-assessment
@@ -188,7 +7,8 @@ scorecards:
     kind: Assessment
     description: >-
       What every assessment must contain to be worth reading: a named
-      assessor, suggestions for findings and citations that resolve in the
+      assessor, suggestions for findings, quotes that hold, an assessor the
+      rubric's calibration qualifies, and citations that resolve in the
       repository (D80).
     rationale: >-
       Agents act on assessments and review cards read them, so a malformed one
@@ -231,9 +51,36 @@ scorecards:
         Set `assessor.name` to the agent harness or person who made the
         assessment.
       rationale: >-
-        An unnamed assessment can't be weighed or challenged, and
-        review-assessment needs the name to tell an independent review from a
-        self-review.
+        An unnamed assessment can't be weighed or challenged, and a reader
+        comparing two assessments of one entity needs to know whether they came
+        from the same assessor.
+    - name: quotes-hold
+      level: bronze
+      check: entity.unverifiedQuotes.size() == 0
+      evidence: entity.unverifiedQuotes
+      fix: >-
+        Correct each listed quote so it copies the text from the file and line
+        it names, or drop the quote and say what the verdict rests on; if the
+        file changed since, reassess the criterion.
+      rationale: >-
+        A quote is the one part of a verdict a reader can check mechanically;
+        one that isn't where it says misstates the evidence, which is worse than
+        citing none (D01M92BWVDKYNJ0Z8V319RV4E96).
+    - name: qualified-assessor
+      level: silver
+      check: "!has(entity.assessorQualified) || entity.assessorQualified != false"
+      evidence: >-
+        [entity.assessorId + ' has not met the calibration bars of ' +
+        entity.rubric]
+      fix: >-
+        Run `seikika assess calibrate --rubric <rubric> --brief`, answer the
+        cases as the assessor that made this assessment, commit the run, and
+        reassess with an assessor that qualifies if this one doesn't.
+      rationale: >-
+        A rubric with calibration cases says how far to trust an assessor on it;
+        a verdict from one that misses the known fails is a guess with a
+        citation (D01M92BWVM0DGQ2WAM3F7CZGK53). Rubrics without calibration
+        trust every assessor equally, so this passes.
     - name: cites-for-findings
       level: silver
       check: >-
@@ -245,7 +92,8 @@ scorecards:
         what each listed fail or unsure reason rests on, in a form a reader can
         open: a repository path (`crates/x/src/lib.rs:40`), a file name only one
         file has, a decision or question id that exists (D71, Q10), or a full
-        URL. A section sign or a bare number alone isn't checkable.
+        URL, or quote it under the verdict (`quotes`). A section sign or a bare
+        number alone isn't checkable.
       rationale: >-
         A finding that cites nothing a reader can open can be neither verified
         nor disputed; on the first run, 6 of 9 assessments fell below silver
@@ -257,144 +105,9 @@ scorecards:
       fix: >-
         Cite a source in every listed reason, passes included, in the same forms
         as cites-for-findings (a path, a unique file name, an existing decision
-        or question id, a URL), so a reviewer can check the verdict.
+        or question id, a URL, or a quote), so a reviewer can check the verdict.
       rationale: >-
         A pass is a claim too; without a citation a reviewer can't tell a
         checked pass from a guess, and a wrong pass hides a problem the
         assessment was meant to find.
     facets: {summary: public, details: public}
-
-  # Judgement of judgement. Stops here: reviews made with assessment-quality are not reviewed.
-  - name: review-assessment
-    title: Assessments, reviewed
-    kind: Assessment
-    description: >-
-      Each assessment reviewed against assessment-quality by another assessor,
-      advisory; reviews of reviews are not made (D80,
-      D01M831P5QWJQ4A2FT85N5MXJQF).
-    rationale: >-
-      A deterministic check sees that an assessment cites something, not that
-      the source says what the reason claims; a second assessor's review
-      checks that. Reviews stop at one level, so assessments made with
-      assessment-quality are skipped, and the card is advisory because a
-      review goes stale on every edit.
-    links:
-    - title: 'Decision: assessments are reviewed'
-      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md
-    - title: Findings first decision
-      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
-    - title: Meta standards review
-      url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards-review.md
-    owner: ${param:owner}
-    track: ${param:track}
-    levels: [bronze, silver, gold]
-    ratchet: {advisory: true}
-    appliesTo: entity.rubric != 'assessment-quality'
-    rules:
-    - name: no-open-findings
-      level: bronze
-      check: entity.reviewFailing.size() == 0
-      evidence: >-
-        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
-        a stale review: re-assess to close it)') : entity.reviewFailing
-      fix: >-
-        A current assessment-quality assessment failed the listed criteria: act
-        on its suggestions in the assessment file, then re-assess. If the
-        finding is wrong, say why in a new assessment by another assessor.
-      rationale: >-
-        Failing reviews were lost among the unreviewed lines and went unacted
-        for days; putting the assessment at none makes an open finding head the
-        report until it is fixed or disputed.
-    - name: assessed
-      level: silver
-      check: entity.reviewState == 'fresh' && !entity.selfReviewed
-      evidence: >-
-        [entity.selfReviewed ? 'the assessment and review share an author' :
-        (entity.reviewState == 'stale' ? 'the assessment changed since it was
-        reviewed' : 'not reviewed against assessment-quality')]
-      fix: >-
-        Run `seikika assess brief <assessment id> --portal <manifest>`; a
-        different agent or person should review it.
-      rationale: >-
-        A review by the assessment's own assessor repeats its blind spots and is
-        no independent check; one of the first three assessment reviews was a
-        self-review.
-    - name: passes-review
-      level: gold
-      check: >-
-        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
-        entity.reviewUncited.size() == 0 && entity.reviewGrounded &&
-        entity.reviewVerified
-      evidence: >-
-        entity.reviewState != 'fresh' ? ['no current review'] :
-        entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
-        that resolves (fix the review)') + (entity.reviewGrounded ? [] : ['the
-        review cites neither this assessment nor anything it cites (fix the
-        review)']) + (entity.reviewVerified ? [] : ['need a complete current
-        review with a rubric hash and a different named assessor'])
-      fix: >-
-        For a listed criterion, revise the assessment file in the portal's
-        `assessments/` directory where the review found it unsupported or
-        incomplete, then have it reviewed again. For an item marked "fix the
-        review", the review file is at fault: its reasons must cite what they
-        rest on, including this assessment's file or the sources it cites.
-      rationale: >-
-        Gold means an independent reviewer checked the assessment against its
-        own sources and found it sound; a review that cites only unrelated files
-        can't have checked it.
-    - name: no-doubts
-      level: gold
-      check: entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0
-      evidence: >-
-        entity.reviewState == 'fresh' ? entity.reviewUnsure : ['no current
-        review']
-      fix: >-
-        Read the unsure criteria and suggestions in the assessment-quality
-        review under `assessments/`. Clarify the original assessment against its
-        sources, then have a different assessor review the revised file.
-      rationale: >-
-        A reviewer's doubt usually means a verdict rests on taste rather than a
-        cited source, so a second assessor reading the same sources might reach
-        a different one.
-    facets: {summary: public, details: public}
-
-rubrics:
-  # What a coding agent judges, given `seikika assess brief` (or the assessment_brief MCP tool).
-  # Criteria are questions a deterministic check can't answer; anything a check can answer belongs
-  # in a scorecard rule instead (docs/design/scorecards-for-scorecards.md §6).
-  - name: assessment-quality
-    kind: Assessment
-    description: >-
-      Is this assessment trustworthy? Read the assessment, then the sources
-      its reasons cite, and the entity it judges (seikika get <entity>).
-      Review someone else's assessment, not your own.
-    links:
-    - title: How assessments are reviewed
-      url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80
-    criteria:
-    - name: supported
-      question: Is every verdict supported by the sources its reason cites?
-      guidance: >-
-        Open each cited file, decision or number. Fail when a cited source
-        doesn't say what the reason claims.
-    - name: complete
-      question: >-
-        Did the assessment get every criterion right, missing no failure the
-        sources show?
-      guidance: >-
-        Fail and name the criterion that should have failed or been unsure, with
-        the evidence.
-    - name: reproducible
-      question: >-
-        Would a second assessor, reading the same sources, reach the same
-        verdicts?
-      guidance: >-
-        Unsure when a verdict rests on taste rather than on something the
-        sources state.
-    - name: actionable
-      question: >-
-        Would following the suggestions change the verdicts they are attached
-        to?
-      guidance: >-
-        Fail when a suggestion improves something else (another rule, the
-        scorecard) but leaves this entity's verdict as it is.

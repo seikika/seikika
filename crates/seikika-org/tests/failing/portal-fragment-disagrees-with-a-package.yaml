@@ -1,0 +1,4 @@
+why: >-
+  A portal's fragment setting a scalar a package already set differently.
+patch: {/portals/squad/manifest: {apiVersion: seikika.com/v2}}
+expect: ["portal squad include.conflict "]

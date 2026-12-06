@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-deployment-defaults
+rubric: testing-contract-quality
+subjectHash: b893d725a3f3
+rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
+assessor:
+  kind: agent
+  name: Codex release contract reviewer
+  model: GPT-6
+  config: assess-entity
+contributors:
+  - Codex release contract reviewer
+  - claude-code
+  - Codex release 0.5 assessor
+at: 2026-12-05
+verdicts:
+  - criterion: risk-coverage
+    verdict: pass
+    reason: >-
+      crates/seikika-cli/src/server.rs tests default loopback, PORT-based
+      binding, and acknowledgement for off-loopback development.
+      crates/seikika-authz/tests/authn.rs checks explicit issuer and audience,
+      while crates/seikika-api/tests/authz.rs covers ambiguous versus unique
+      external identity mappings.
+    revision: 1
+  - criterion: meaningful-oracles
+    verdict: pass
+    reason: >-
+      scripts/security-smoke.py requires anonymous REST and MCP denial, an
+      authorized request returning the expected identity, and explicit
+      unrestricted opt-in before model-free shared startup. These
+      complementary controls detect both permissive and deny-everything
+      regressions.
+    revision: 1
+  - criterion: reliable-execution
+    verdict: pass
+    reason: >-
+      .github/workflows/ci.yml provisions OpenFGA for the authentication tests
+      and executes scripts/security-smoke.py against the built CLI. The local
+      smoke passed the off-loopback development refusal, REST and MCP
+      authentication checks, and explicit shared-access opt-in.
+    revision: 1

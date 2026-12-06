@@ -1,65 +1,76 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-crate
 rubric: scorecard-quality
-subjectHash: 869ea3546375
-assessor: {kind: agent, name: cursor-cloud-agent, model: claude-opus-5.5}
-at: 2026-11-24
+subjectHash: b7659b107c97
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All five rules (.seikika/standards/crates.yaml:351-426) read one thing,
-      the crate-design assessment of a crate and its review, for one audience,
-      maintainers. The card is advisory (`ratchet: {advisory: true}`,
-      crates.yaml:348), as D79 and D01M831P5QWJQ4A2FT85N5MXJQF set out, and
-      its rationale gives the reason: "a review that goes stale on every
-      change must not gate the ratchet" (crates.yaml:331-337). The rewritten
-      description (crates.yaml:326-330) states the same ladder in plain words
-      and changes no rule.
-  - criterion: levels-are-a-ladder
+      assessed, no-open-findings and no-doubts track the state and disposition
+      of one crate-design review. (.seikika/standards/crates.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: fail
+    reason: >-
+      .seikika/standards/crates.yaml can report a matching crate subject as
+      fresh when the assessment has no rubricHash, regardless of
+      rubricCurrent. A revision-2 criterion can therefore pass assessed with a
+      valid legacy record whose verdict answered revision 1. Editorial
+      guidance changes correctly keep the revisioned rubric current.
+    suggestion: >-
+      Require rubricCurrent for revisioned records even when a legacy
+      whole-rubric hash is absent.
+  - criterion: hard-to-game
+    revision: 1
+    verdict: fail
+    reason: >-
+      passes-review uses reviewUncited. Resolving a real path in
+      crates/seikika-connect/src/assessment.rs proves its existence but not
+      that it supports the claimed design property.
+      (.seikika/standards/crates.yaml)
+    suggestion: >-
+      Require a concrete symbol or observed behavior in the reason and sample
+      whether the cited source entails it.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: fail
+    reason: >-
+      passes-review suggests acting on failing criteria only. A fresh review
+      with no failures but one uncited reason still fails its third conjunct.
+      (.seikika/standards/crates.yaml)
+    suggestion: >-
+      Distinguish stale, failed and uncited cases in the fix and ask for a
+      resolving citation in the latter.
+  - criterion: levels-justified
+    revision: 1
     verdict: pass
     reason: >-
-      Bronze is no open finding, stale ones included (crates.yaml:351-364).
-      Silver is a current review (crates.yaml:365-377). Every gold rule also
-      needs a current review and adds something more: clean and cited, no
-      doubts, and a second assessor's grounded review of the assessment
-      (`independently-reviewed`, crates.yaml:409-426), as
-      docs/design/thresholds.md:55 states and the description now says ("a
-      clean review that a second agent checked is gold"). Fixtures reach none
-      and gold (.seikika/tests/standards.test.yaml:916-941). No fixture sits
-      at silver, so that rung is untested, but it is still a coherent step. In
-      this build 14 crates sit at bronze, 1 at gold and 2 are out of scope.
-  - criterion: no-obvious-gap
-    verdict: pass
+      The rationale places known findings before freshness, followed by
+      grounded passing judgments and resolution of doubts.
+      docs/design/scorecards-for-scorecards.md explicitly records the move
+      away from second-order assessment reviews.
+      (.seikika/standards/crates.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
     reason: >-
-      Gold needs a current, grounded review of the crate-design assessment by
-      a different named assessor (`reviewIndependent`, crates.yaml:85-92),
-      computed by `link_reviews` in crates/seikika-connect/src/assessment.rs
-      and unit-tested there. The hash description matches the code
-      (crates.yaml:51-54, `source_hash` in
-      crates/seikika-connector-workspace/src/rust.rs:395). Assessor identity
-      is still a self-chosen name, which thresholds.md:63-70 records as not
-      checked, and why: git can't tell the agents apart either. The
-      independently-reviewed rationale's claim that one of three assessment
-      reviews was self-review when the rule was added is the finding
-      D01M831P5QWJQ4A2FT85N5MXJQF records.
-  - criterion: actionable
-    verdict: pass
-    reason: >-
-      I tried crate:seikika-expr, the one crate with a live assessment
-      (.seikika/assessments/crate-design/crate/seikika-expr.yaml). The fix for
-      `independently-reviewed` gives the exact brief command
-      (crates.yaml:417-421). I ran `seikika assess brief
-      assessment:crate-design/crate:seikika-expr --portal .seikika`, and it
-      printed the assessment-quality rubric and the file to write. The bronze
-      and silver fixes point at the failing criteria's suggestions and the
-      crate brief (crates.yaml:357-374); the silver fix now says what to do in
-      words first ("Have an agent review the crate's current sources") and
-      then gives the same two commands, unchanged.
+      assessed is intended to cover currentness, but the no-hash branch in
+      .seikika/standards/crates.yaml does not account for a due criterion
+      revision. Current subject hashes and syntactically valid records do not
+      cover that case.
+    suggestion: >-
+      Test a legacy record with the same subject and an older criterion
+      revision.
 summary: >-
-  Re-assessed after the silver rule's fix was reworded to lead with a
-  plain instruction before its commands; no check, level or command
-  changed. Independence is required at gold, the hash description is
-  right, and the rationale says why the card is advisory, so the ladder
-  has no obvious gap. It is still untested at silver, and assessor
-  identity is a self-declared name, which is a documented limit.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

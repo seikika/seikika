@@ -1,0 +1,5 @@
+why: >-
+  The display hides a section the template does not have, so nothing is
+  hidden. Use a section id of the template.
+patch: {/kinds/0/display: {hide: [field]}}
+expect: [xref.display /kinds/0/display/hide/0]

@@ -1,0 +1,38 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import EvolutionSimulator from '../../components/federation/EvolutionSimulator.vue';
+import { ordered } from '../../lib/federation-data';
+import { evolution } from '../../lib/evolution-data';
+import '../../styles/federation.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const data = evolution();
+const scenarios = ordered().map((s) => ({
+  name: s.name, title: s.result.title, yaml: s.yaml,
+  portals: s.result.order.map((k: string) => ({ key: k, parent: s.result.portals[k].parent ?? null })),
+}));
+---
+<StarlightPage frontmatter={{
+  title: 'Evolution simulator',
+  description: 'Watch a reorganization, a change to a standard and a federation without a root play out step by step, with Seikika checking every state in your browser.',
+  template: 'splash',
+}}>
+  <div class="fed">
+    <p>
+      Organizations change: teams move, standards get stricter, and some teams adopt Seikika before anyone above them does.
+      This simulator plays each change two ways. The naive way is how people usually make the change. The protocol way
+      borrows from consensus systems such as Raft: a joint state before a commit, and expand before contract. Seikika's own
+      validator, derivation and federation composition run in your browser as WebAssembly, and check every state in between
+      against five invariants.
+    </p>
+    <p>
+      The changes come from the <a href={`${base}/federation/`}>sixteen organizations</a>, and the design behind the protocols
+      is in <a href="https://github.com/seikika/seikika/blob/main/docs/design/federation-evolution.md">federation evolution</a>.
+      To change an organization itself, use the <a href={`${base}/federation/playground/`}>playground</a>.
+    </p>
+  </div>
+  <style is:global>
+    :root { --sl-content-width: 100rem; }
+  </style>
+  <EvolutionSimulator client:load evolution={data} scenarios={scenarios} wasm={`${base}/federation/seikika-org.wasm`} />
+</StarlightPage>

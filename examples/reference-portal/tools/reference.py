@@ -64,8 +64,21 @@ def cel(expr, activation, functions=None):
 
 
 # ------------------------------------------------------------------------------------------ inputs
+RESERVED = os.path.join(ROOT, "..", "..", "crates", "seikika-model", "reserved", "kinds.yaml")
+
+
+def bind_reserved(manifest):
+    """A kind entry with a reserved name and no fields binds connectors to the core's declaration:
+    the core supplies the fields (docs/design/reserved-kinds.md §2.2)."""
+    core = {k["name"]: k for k in load_yaml(RESERVED)["kinds"]}
+    for kind in manifest["kinds"]:
+        if "fields" not in kind and kind["name"] in core:
+            kind["fields"] = core[kind["name"]]["fields"]
+    return manifest
+
+
 def load():
-    manifest = load_yaml(os.path.join(ROOT, "seikika.yaml"))
+    manifest = bind_reserved(load_yaml(os.path.join(ROOT, "seikika.yaml")))
     records = []  # (connector, record kind, data)
     for path in sorted(glob.glob(os.path.join(ROOT, "fixtures", "*.ndjson"))):
         connector = os.path.splitext(os.path.basename(path))[0]
@@ -87,6 +100,47 @@ def codeowners_for(rules, path):
         if pat == "*" or (pat.startswith("/") and pat[1:] == path) or fnmatch.fnmatch(path, pat):
             owners = rule["owners"]
     return owners
+
+
+def fga_types(path):
+    """{type: {relation: words of its definition}} from an OpenFGA model, by line."""
+    types, current = {}, None
+    for line in open(path):
+        line = line.split(" #")[0].strip()
+        if line.startswith("type "):
+            current = types.setdefault(line[5:].strip(), {})
+        elif line.startswith("define ") and current is not None:
+            rel, rhs = line[7:].split(":", 1)
+            current[rel.strip()] = set(rhs.replace("[", " ").replace("]", " ").replace(",", " ")
+                                       .replace("(", " ").replace(")", " ").split())
+    return types
+
+
+def core_tuples(manifest, entities, kinds):
+    """The tuples the core emits from Group and from CODEOWNERS authority, when the model has the
+    types they write (docs/design/reserved-kinds.md §3.2)."""
+    types = fga_types(os.path.join(ROOT, manifest["authz"]["model"]))
+    member = types.get("group", {}).get("member", set())
+    out = []
+    for eid, e in sorted(entities.items()):
+        ent = e["entity"]
+        if e["kind"] == "Group":
+            if "user" in types and "user" in member:
+                out += [{"user": "user:" + m, "relation": "member", "object": eid}
+                        for m in ent.get("members", [])]
+            if "group#member" in member:
+                if ent.get("parent"):
+                    out.append({"user": eid + "#member", "relation": "member", "object": ent["parent"]})
+                out += [{"user": g + "#member", "relation": "member", "object": eid}
+                        for g in ent.get("memberGroups", [])]
+        typ = eid.split(":", 1)[0]
+        if "group" not in types.get(typ, {}).get("owner", set()):
+            continue
+        for field, spec in kinds[e["kind"]]["fields"].items():
+            value = ent.get(field, {})
+            if "authority" in spec and value.get("status") in ("verified", "inferred"):
+                out.append({"user": value["owner"], "relation": "owner", "object": eid})
+    return out
 
 
 def run(manifest):
@@ -135,9 +189,11 @@ def run(manifest):
         entities[eid] = {"kind": kind["name"], "entity": ent, "provenance": prov}
 
     # 5. CODEOWNERS authority for permission-relevant claims (D17).
+    # A CODEOWNERS team (@acme/payments) is the Group whose externalIds name it on a forge.
     team_to_group = {
-        "@" + e["entity"]["githubTeam"]: eid
-        for eid, e in entities.items() if e["kind"] == "Group" and "githubTeam" in e["entity"]
+        "@" + x.split(":", 1)[1]: eid
+        for eid, e in entities.items() if e["kind"] == "Group"
+        for x in e["entity"].get("externalIds", []) if x.split(":", 1)[0] in ("github", "gitlab")
     }
     for eid, e in entities.items():
         for field, spec in kinds[e["kind"]]["fields"].items():
@@ -209,6 +265,7 @@ def run(manifest):
         for eid, e in sorted(entities.items()):
             if e["kind"] == t["kind"]:
                 tuples.extend(cel(t["emit"], {"entity": e["entity"], "policy": policy}))
+    tuples.extend(core_tuples(manifest, entities, kinds))
     tuples = sorted({json.dumps(x, sort_keys=True) for x in tuples})
     tuples = [json.loads(x) for x in tuples]
 

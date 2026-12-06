@@ -7,6 +7,48 @@ kinds:
       A Rust crate in the Cargo workspace: its docs, size, functions, tests
       and lint results.
     identityFrom: [connector:workspace]
+    display:
+      facts:
+        - {field: codeLines, label: Code, unit: lines}
+        - {field: linePercent, label: Line coverage, unit: "%"}
+        - {field: testsPerKloc, label: Tests per 1k lines}
+        - {field: maxComplexity, label: Highest complexity}
+        # The unwrap check is a ratio to code lines, so no threshold says which way is better.
+        - {field: unwraps, label: Unwraps, better: lower}
+        - {field: docCoverage, label: Public API documented, unit: "%"}
+        - {field: reviewState, label: Design review}
+      questions:
+        what: What does this crate do?
+        relate: What does it build on, and what uses it?
+      relations:
+        dependsOn: Builds on
+        ^dependsOn: Used by
+        ^mentionsCrate: Mentioned in
+        ^assessesCrate: Assessed in
+      # Tier 2 (entity-pages.md §4): a section the guide template lacks, with values the core
+      # evaluates per crate. Each function links to its line on GitHub.
+      page:
+        sections:
+          - id: hotspots
+            after: better
+            question: Where is the code hardest to change?
+            blocks:
+            - note:
+                when: has(entity.functions) && entity.functions.size() > 0
+                text: >-
+                  ${num(entity.functions.size())} functions measured; the most complex
+                  scores ${entity.maxComplexity}.
+            - table:
+                rows: entity.functions
+                sort: row.complexity
+                desc: true
+                limit: 5
+                caption: The most complex functions
+                empty: No functions measured.
+                columns:
+                  - {label: Function, value: row.name, link: source(row.at)}
+                  - {label: Complexity, value: row.complexity}
+                  - {label: Lines, value: row.lines}
     fields:
       path: {type: string}
       description: {type: string}
@@ -48,6 +90,26 @@ kinds:
       unwraps: {type: integer}
       tests: {type: object} # from the runner: status, passed, failed, output
       clippy: {type: object} # from the runner: status, warnings, messages
+      tool:
+        type: string
+        description: >-
+          Coverage tool that summed this crate's counted lines. llvm-cov is the
+          rustup component. Empty when a coverage record carried no tool.
+      linePercent:
+        type: integer
+        description: >-
+          Nearest percent of counted lines with a hit, summed across the crate's
+          measured sources. 100 means every counted line ran.
+      uncoveredLines:
+        type: list
+        items: string
+        description: >-
+          Counted lines with no hit, as path:range
+          (crates/seikika-secrets/src/b64.rs:12 or a range). The campaign pays the
+          count down.
+      uncoveredLineCount:
+        type: integer
+        description: Count of counted lines with no hit, summed across the crate.
       hash:
         type: string
         description: >-
@@ -85,15 +147,6 @@ kinds:
         computed: >-
           inbound.assessesCrate.size() == 0 ? [] :
           inbound.assessesCrate[0].uncited
-      reviewIndependent:
-        type: string
-        description: >-
-          Verdict of a current, grounded assessment-quality review of the
-          crate-design assessment by another assessor: pass, fail, unsure, or
-          empty when there is none.
-        computed: >-
-          inbound.assessesCrate.size() == 0 ? '' :
-          inbound.assessesCrate[0].independentReview
       docCoverage:
         type: integer
         computed: >-
@@ -118,7 +171,13 @@ kinds:
     relations: {dependsOn: {to: Crate, many: true}}
     sources:
       default: [connector:workspace]
-      fields: {tests: [connector:runner], clippy: [connector:runner]}
+      fields:
+        tests: [connector:runner]
+        clippy: [connector:runner]
+        tool: [connector:rust-coverage]
+        linePercent: [connector:rust-coverage]
+        uncoveredLines: [connector:rust-coverage]
+        uncoveredLineCount: [connector:rust-coverage]
     map:
     - from: workspace/crate
       id: "'crate:' + record.name"
@@ -140,6 +199,28 @@ kinds:
     - from: runner/clippy
       id: "'crate:' + record.crate"
       set: "{'clippy': record}"
+    - from: rust-coverage/crate-coverage
+      id: "'crate:' + record.name"
+      set: >-
+        {'tool': record.tool, 'linePercent': record.linePercent,
+         'uncoveredLines': record.uncoveredLines,
+         'uncoveredLineCount': record.uncoveredLineCount}
+
+# Assessments of a Crate link to it, so its review state can read them. The core's Assessment
+# kind is reserved; a relation is added with an extension (docs/design/reserved-kinds.md).
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations: {assessesCrate: {to: Crate, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesCrate: >-
+          record.entity.startsWith('crate:') ? [record.entity] : []
 
 scorecards:
   - name: maintainer-crate
@@ -359,16 +440,18 @@ scorecards:
     kind: Crate
     description: >-
       An agent reviews each crate's design: no open finding is bronze, a
-      current review is silver, and a clean review that a second agent checked
-      is gold. Any change to the crate's code makes its review stale, and the
-      card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
+      current review is silver, and a clean, cited review with no doubts is
+      gold. Any change to the crate's code makes its review stale, and the
+      card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF,
+      D01M8XJEK8YFTC5R51AKQA6P33X).
     rationale: >-
       Deterministic rules measure a crate's form; whether it is well designed
       for its place takes judgement, so agents assess it against crate-design.
       Open findings come first at bronze, silver needs a review of the current
-      sources, and gold a passing, grounded review checked by a second
-      assessor. It is advisory, because a review that goes stale on every
-      change must not gate the ratchet.
+      sources, and gold a passing review whose reasons all cite something
+      real. The crate-design rubric itself is judged by rubric-quality, rather
+      than each review by a second agent. It is advisory, because a review
+      that goes stale on every change must not gate the ratchet.
     links:
     - title: D79 judgement is pushed
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md
@@ -441,27 +524,6 @@ scorecards:
         An unsure verdict is an unanswered question about the design; at gold it
         must be settled with a source, not left as a doubt that reads like a
         pass.
-    - name: independently-reviewed
-      level: gold
-      check: entity.reviewState == 'fresh' && entity.reviewIndependent == 'pass'
-      evidence: >-
-        [entity.reviewIndependent == '' ? 'no current assessment-quality review
-        of the crate-design assessment by another assessor that cites it or its
-        sources' : 'the review of the crate-design assessment found it ' +
-        entity.reviewIndependent]
-      fix: >-
-        Have another agent or person review the crate-design assessment:
-        `seikika assess brief assessment:crate-design/crate:<name> --portal
-        portal`, with reasons that cite the assessment file or the sources it
-        cites; act on what that review fails.
-      rationale: >-
-        An assessor reviewing its own assessment tends to confirm it, and when
-        this rule was added one of three assessment reviews was self-review. A
-        second assessor's grounded review makes the verdict more than one
-        agent's opinion.
-      links:
-      - title: Independent reviews decision
-        url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
     facets: {summary: public, details: public}
 
 rubrics:
@@ -475,32 +537,79 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#4-architecture-and-crates
     criteria:
     - name: one-responsibility
+      revision: 1
       question: >-
         Does the crate do one thing, stated in its crate docs, that matches its
         role in docs/v1-spec.md §4?
       guidance: >-
         Fail when the crate docs are missing, stale, or describe several
         unrelated jobs.
+      examples:
+      - verdict: pass
+        case: >-
+          The crate docs say it hosts the REST, MCP and browser server, and its
+          modules publish snapshots and serve runs for that server.
+        reason: One job, stated, matching its v1-spec role.
+      - verdict: fail
+        case: >-
+          A connector runtime crate also fingerprints assessment evidence for
+          offline lifecycle planning.
+        reason: A second, unrelated job that its crate docs do not state.
     - name: small-contract
+      revision: 1
       question: >-
         Do other crates use it through a small, documented public API rather
         than its internals?
       guidance: >-
         Search other crates for `use <crate>::`; fail when they reach internals
         or receive third-party types.
+      examples:
+      - verdict: pass
+        case: >-
+          The only dependent uses the crate through a documented trait object and
+          module-level public functions.
+        reason: Callers reach no internals and receive no third-party types.
+      - verdict: fail
+        case: >-
+          Another crate imports a host-only helper module to reuse fingerprinting
+          and report internals.
+        reason: It depends on internals outside the documented interface.
     - name: replaceable-defaults
+      revision: 1
       question: >-
-        If it wraps a default (cel-rust, OpenFGA, DBOS, Postgres, React), could
-        that default be swapped behind a Seikika-owned contract (charter goal
-        3)?
+        If it wraps a default (cel-rust, OpenFGA, Postgres, React), could that
+        default be swapped behind a Seikika-owned contract (charter goal 3)?
       guidance: >-
         Pass when it wraps no third-party default. Fail when a public signature
         names the default's types, or a caller depends on the default directly
         (its Cargo.toml), so swapping it would change other crates.
+      examples:
+      - verdict: pass
+        case: >-
+          The crate keeps OpenFGA behind a Seikika-owned trait, and callers hold
+          only that trait.
+        reason: Swapping the engine changes no other crate.
+      - verdict: fail
+        case: >-
+          A public function takes a sqlx pool, or a caller constructs the concrete
+          store type directly.
+        reason: Replacing the default would change the callers.
     - name: tests-match-risk
+      revision: 1
       question: >-
         Are its riskiest paths (parsing, authorization, persistence, protocol
         handling) tested, not only the easy ones?
       guidance: >-
         List the riskiest paths first, then find a test for each; unsure when
         coverage is only indirect.
+      examples:
+      - verdict: pass
+        case: >-
+          The parsing, authorization and persistence paths each have a direct
+          test, including cancellation while a write holds its locks.
+        reason: Each listed risky path is found with a test.
+      - verdict: fail
+        case: >-
+          A connector tests history bounds but has no case for malformed
+          configuration or an authorization failure from its API.
+        reason: A risky protocol path is covered only indirectly or not at all.

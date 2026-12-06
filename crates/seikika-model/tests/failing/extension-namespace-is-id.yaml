@@ -1,0 +1,6 @@
+why: >-
+  `id` is the entity's own key in CEL, so no namespace may take it.
+patch: {/kindExtensions/0/namespace: id}
+expect:
+  - cel.field /scorecards/0/rules/0/check
+  - extension.reserved /kindExtensions/0/namespace

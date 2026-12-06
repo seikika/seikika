@@ -42,6 +42,12 @@ permissions:
 # If there's a prerelease-style suffix to the version, then the release(s)
 # will be marked as a prerelease.
 on:
+  workflow_dispatch:
+    inputs:
+      resume_run:
+        description: Failed tagged cargo-dist run to finish publishing from main
+        type: string
+        required: false
   pull_request:
   push:
     tags:
@@ -50,6 +56,7 @@ on:
 jobs:
   # Run 'dist plan' (or host) to determine what tasks we need to do
   plan:
+    if: github.event_name != 'workflow_dispatch' || (github.ref_type == 'tag' && inputs.resume_run == '')
     runs-on: "ubuntu-22.04"
     permissions:
       "contents": "write"
@@ -88,9 +95,23 @@ jobs:
       # functionality based on whether this is a pull_request, and whether it's from a fork.
       # (PRs run on the *source* but secrets are usually on the *target* -- that's *good*
       # but also really annoying to build CI around when it needs secrets to work right.)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: github.event_name == 'workflow_dispatch'
+        with: {python-version: "3.13"}
       - id: plan
+        env:
+          DIST_TAG: ${{ !github.event.pull_request && github.ref_name || '' }}
         run: |
-          dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
+          if [[ -n "$DIST_TAG" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+              [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              [[ "$DIST_TAG" == "v$version" ]]
+            fi
+            dist host --steps=create --tag="$DIST_TAG" --output-format=json > plan-dist-manifest.json
+          else
+            dist plan --output-format=json > plan-dist-manifest.json
+          fi
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -121,7 +142,6 @@ jobs:
       # - N "local" tasks that build each platform's binaries and platform-specific installers
       matrix: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix }}
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container && matrix.container.image || null }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       BUILD_MANIFEST_NAME: target/distrib/${{ join(matrix.targets, '-') }}-dist-manifest.json
@@ -137,22 +157,12 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Install Rust non-interactively if not already installed
-        if: ${{ matrix.container }}
-        run: |
-          set -euo pipefail
-          if ! command -v cargo > /dev/null 2>&1; then
-            curl -fsSL -o /tmp/rustup-init \
-              https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init
-            echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  /tmp/rustup-init" | sha256sum -c -
-            chmod +x /tmp/rustup-init
-            /tmp/rustup-init -y
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
       - name: "Build embedded UI"
         uses: "./.github/actions/build-embedded-ui" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: Install dist
-        run: ${{ matrix.install_dist.run }}
+        # SHA-256-pinned per runner instead of the generated unchecked installer;
+        # allow-dirty keeps this patch (D01M8Z2FXGPT86NTKBEAVKGYMW1).
+        uses: "./.github/actions/install-dist" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # Get the dist-manifest
       - name: Fetch local artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -160,15 +170,19 @@ jobs:
           pattern: artifacts-*
           path: target/distrib/
           merge-multiple: true
-      - name: Install dependencies
-        run: |
-          ${{ matrix.packages_install }}
       - name: Build artifacts
+        shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
+          DIST_ARGS: ${{ matrix.dist_args }}
         run: |
-          # Actually do builds and make zips and whatnot
-          dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
+          # Actually do builds and make zips and whatnot. Both values are flag lists, split on purpose.
+          # shellcheck disable=SC2086
+          dist build $TAG_FLAG --print=linkage --output-format=json $DIST_ARGS > dist-manifest.json
           echo "dist ran successfully"
       - name: Attest
+        # Only releases are attested, so a pull request's rehearsal build signs nothing.
+        if: ${{ needs.plan.outputs.publishing == 'true' }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: "target/distrib/*${{ join(matrix.targets, ', ') }}*"
@@ -222,8 +236,11 @@ jobs:
           merge-multiple: true
       - id: cargo-dist
         shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
         run: |
-          dist build ${{ needs.plan.outputs.tag-flag }} --output-format=json "--artifacts=global" > dist-manifest.json
+          # shellcheck disable=SC2086
+          dist build $TAG_FLAG --output-format=json "--artifacts=global" > dist-manifest.json
           echo "dist ran successfully"
 
           # Parse out what we just built and upload it to scratch storage
@@ -274,8 +291,11 @@ jobs:
           merge-multiple: true
       - id: host
         shell: bash
+        env:
+          TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
         run: |
-          dist host ${{ needs.plan.outputs.tag-flag }} --steps=upload --steps=release --output-format=json > dist-manifest.json
+          # shellcheck disable=SC2086
+          dist host $TAG_FLAG --steps=upload --steps=release --output-format=json > dist-manifest.json
           echo "artifacts uploaded and released successfully"
           cat dist-manifest.json
           echo "manifest=$(jq -c "." dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -301,12 +321,12 @@ jobs:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
           ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
           ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
-          RELEASE_COMMIT: "${{ github.sha }}"
+          RELEASE_TAG: "${{ needs.plan.outputs.tag }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
           echo "$ANNOUNCEMENT_BODY" > $RUNNER_TEMP/notes.txt
 
-          gh release create "${{ needs.plan.outputs.tag }}" --target "$RELEASE_COMMIT" $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
+          gh release create "$RELEASE_TAG" --verify-tag $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
 
   announce:
     needs:
@@ -327,15 +347,55 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+  recover-host:
+    if: >-
+      github.repository == 'seikika/seikika' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.resume_run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {actions: read, contents: write}
+    concurrency: {group: recover-dist-host, cancel-in-progress: false}
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      sha: ${{ steps.source.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: {node-version: 24, package-manager-cache: false}
+      - id: source
+        name: Verify the producer run and original release tag
+        env: {RESUME_RUN: "${{ inputs.resume_run }}"}
+        run: node scripts/release/dist-host.ts source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: artifacts-*
+          path: ${{ runner.temp }}/dist-assets
+          merge-multiple: true
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Finish the verified release draft
+        env:
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+          RELEASE_SHA: ${{ steps.source.outputs.sha }}
+        run: node scripts/release/dist-host.ts publish "$RUNNER_TEMP/dist-assets"
+
   # dist's post-announce jobs (dist-workspace.toml), patched under allow-dirty:
   # no `secrets: inherit`, because image.yml needs only github.token (zizmor secrets-inherit).
   custom-image:
     needs:
       - plan
       - announce
-    uses: ./.github/workflows/image.yml
+      - recover-host
+    if: ${{ always() && (needs.announce.result == 'success' || needs.recover-host.result == 'success') }}
+    uses: ./.github/workflows/image.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
-      plan: ${{ needs.plan.outputs.val }}
+      plan: ${{ needs.plan.outputs.val || '{}' }}
+      release-tag: ${{ needs.recover-host.outputs.tag }}
+      release-sha: ${{ needs.recover-host.outputs.sha }}
     permissions:
       "attestations": "write"
       "contents": "read"
@@ -346,9 +406,14 @@ jobs:
     needs:
       - plan
       - announce
-    if: ${{ !fromJSON(needs.plan.outputs.val).announcement_is_prerelease }}
-    uses: ./.github/workflows/mise.yml
+      - recover-host
+    if: >-
+      always() && (needs.recover-host.result == 'success' || (needs.announce.result == 'success' &&
+      !fromJSON(needs.plan.outputs.val || '{}').announcement_is_prerelease))
+    uses: ./.github/workflows/mise.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
-      plan: ${{ needs.plan.outputs.val }}
+      plan: ${{ needs.plan.outputs.val || '{}' }}
+      release-tag: ${{ needs.recover-host.outputs.tag }}
+      release-sha: ${{ needs.recover-host.outputs.sha }}
     permissions:
       "contents": "read"

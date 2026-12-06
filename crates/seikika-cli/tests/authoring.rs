@@ -121,3 +121,32 @@ fn preflight_identifies_a_prospective_page_and_its_review_scope() {
             .any(|rubric| rubric["name"] == "writing-quality" && rubric["state"] == "outside")
     );
 }
+
+#[test]
+fn preflight_explains_its_single_subject_on_excess_paths_and_help() {
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["skills", "preflight"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert_eq!(cli(&[]).status.code(), Some(2));
+    assert_eq!(
+        cli(&["one.md", "--entity", "doc:one"]).status.code(),
+        Some(2)
+    );
+    let extra = cli(&["one.md", "two.md"]);
+    assert_eq!(extra.status.code(), Some(2));
+    let diagnostic = String::from_utf8(extra.stderr).unwrap();
+    assert!(diagnostic.contains("two.md"), "{diagnostic}");
+    assert!(
+        diagnostic.contains("ONE_FILE") && diagnostic.contains("--entity"),
+        "{diagnostic}"
+    );
+
+    let help = cli(&["--help"]);
+    assert!(help.status.success());
+    let help = String::from_utf8(help.stdout).unwrap();
+    assert!(help.contains("Run once per file"), "{help}");
+}

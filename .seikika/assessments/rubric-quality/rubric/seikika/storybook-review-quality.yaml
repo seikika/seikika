@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/storybook-review-quality
+rubric: rubric-quality
+subjectHash: 7e8da0192c3b
+rubricHash: c7b1007850f74dae9617cae543fd18a24ece7b4de4defd73124842bada3ba94a
+assessor:
+  kind: agent
+  name: claude-code-rubric-assessor-2
+  model: claude-opus-5-5
+at: 2026-12-05
+verdicts:
+  - criterion: needs-judgement
+    verdict: pass
+    reason: >-
+      Navigation, state coverage, viewport and keyboard behaviour, and honesty
+      about limits (.seikika/standards/storybook.yaml:106-178) need a reader
+      of the rendered stories. maintainer-storybook-review's rules
+      (storybook.yaml:65-95) only check that scope is declared, links and
+      labels resolve (npm/report-ui/scripts/review-map.mjs) and limitations
+      are non-empty; axe output is ruled out as a verdict by the guidance.
+    revision: 1
+  - criterion: answerable
+    verdict: fail
+    reason: >-
+      .seikika/standards/storybook.yaml now gives a failure example for each
+      criterion. responsive-and-accessible identifies axe-only evidence as
+      insufficient, but still leaves how to judge mixed evidence unclear, for
+      example a working keyboard path with documented mobile overflow.
+      docs/design/storybook-review.md describes the combined checks.
+    suggestion: >-
+      Link the guide and define the verdict when one required accessibility
+      sub-check fails.
+    revision: 1
+  - criterion: covers-the-risks
+    verdict: unsure
+    reason: >-
+      The rubric names no source for its risks. The five review questions in
+      docs/design/storybook-review.md, which maintainer-storybook-review
+      links, map to the four criteria plus the card's scope-declared rule, but
+      the rubric doesn't send an assessor there.
+    suggestion: >-
+      Link docs/design/storybook-review.md from the rubric and say its review
+      questions list the risks.
+    revision: 1
+  - criterion: fails-when-it-should
+    verdict: pass
+    reason: >-
+      The brief's alwaysPass is empty: the rubric has one assessment
+      (.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml),
+      fewer than the three the fact needs.
+    revision: 1
+  - criterion: right-grain
+    verdict: pass
+    reason: >-
+      One subject per declared review plan (the single entry in
+      .seikika/storybook/review.yaml), 4 verdicts per refresh. Per-story
+      assessments would multiply that without a new place to act, since fixes
+      land in the map or the stories it lists.
+    revision: 1
+  - criterion: stable-subject
+    verdict: fail
+    reason: >-
+      The Storybook subject names the review map, story files and guide. The
+      outcome also depends on the actual rendering, Storybook tooling and
+      dependencies; the same story source can render differently after an
+      upgrade. Compare the recorded evidence paths in
+      .seikika/standards/storybook.yaml with the browser build and probe
+      described in docs/design/storybook-review.md.
+    suggestion: >-
+      Pin rendered-build evidence or include the verified Storybook build
+      inputs.
+    revision: 1
+summary: >-
+  The right questions at the right grain, but it names no sources, draws
+  no fail line on three criteria, joins three checks in one, and its hash
+  misses the components the stories render.
+contributors: [Codex v0.6 release evidence reviewer]

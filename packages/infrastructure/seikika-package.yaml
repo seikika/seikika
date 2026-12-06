@@ -1,0 +1,21 @@
+apiVersion: seikika.com/package/v0
+name: infrastructure
+version: 0.6.0
+description: >-
+  Evidence for controlled infrastructure change, observed state and tested
+  recovery per deployment target.
+parameters:
+  owner:
+    type: string
+    default: group:platform
+    description: Standard steward. Each stack also carries its operational owner.
+  minimum:
+    type: string
+    default: bronze
+    description: Required level for new targets (bronze, silver or gold).
+  command:
+    type: array
+    description: >-
+      Trusted inventory and observation adapter. Emits one stack record per
+      enrolled target.
+fragments: [fragments/*.yaml]

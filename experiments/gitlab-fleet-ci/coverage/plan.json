@@ -1,0 +1,93 @@
+{
+  "assessment-plan": {
+    "uuid": "a4b4ad74-42dd-467d-b11c-dd6904ebc015",
+    "metadata": {
+      "title": "GitLab fleet CI assessment scope",
+      "last-modified": "2026-11-30T00:00:00Z",
+      "version": "1",
+      "oscal-version": "1.2.3"
+    },
+    "import-ssp": {
+      "href": "urn:example:gitlab-fleet:system-security-plan",
+      "remarks": "This standalone scope fixture supplies local inventory. The system security plan is outside the replay."
+    },
+    "local-definitions": {
+      "inventory-items": [
+        {
+          "uuid": "da782c24-8643-5739-962b-3ee907b889e5",
+          "description": "GitLab fleet project 101",
+          "props": [
+            {
+              "name": "project-id",
+              "ns": "https://seikika.com/ns/gitlab-fleet",
+              "value": "project:101"
+            }
+          ]
+        },
+        {
+          "uuid": "0a18ced5-7c96-595d-9362-78bf96e68b58",
+          "description": "GitLab fleet project 102",
+          "props": [
+            {
+              "name": "project-id",
+              "ns": "https://seikika.com/ns/gitlab-fleet",
+              "value": "project:102"
+            }
+          ]
+        },
+        {
+          "uuid": "3b6a93e2-c7f9-57a5-aaa1-b1b599ba9351",
+          "description": "GitLab fleet project 103",
+          "props": [
+            {
+              "name": "project-id",
+              "ns": "https://seikika.com/ns/gitlab-fleet",
+              "value": "project:103"
+            }
+          ]
+        },
+        {
+          "uuid": "1b57142e-51a1-40dc-9cb3-142cb91f6738",
+          "description": "An inventory item outside this assessment.",
+          "props": [
+            {
+              "name": "project-id",
+              "ns": "https://seikika.com/ns/gitlab-fleet",
+              "value": "project:900"
+            }
+          ]
+        }
+      ]
+    },
+    "reviewed-controls": {
+      "control-selections": [
+        {
+          "include-controls": [
+            {
+              "control-id": "valid-config"
+            }
+          ]
+        }
+      ]
+    },
+    "assessment-subjects": [
+      {
+        "type": "inventory-item",
+        "include-subjects": [
+          {
+            "subject-uuid": "da782c24-8643-5739-962b-3ee907b889e5",
+            "type": "inventory-item"
+          },
+          {
+            "subject-uuid": "0a18ced5-7c96-595d-9362-78bf96e68b58",
+            "type": "inventory-item"
+          },
+          {
+            "subject-uuid": "3b6a93e2-c7f9-57a5-aaa1-b1b599ba9351",
+            "type": "inventory-item"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,496 @@
+type UseCase = { title: string; decision: string; evidence: string };
+
+export interface ConnectorProfile {
+  name: string;
+  family: string;
+  runtime: 'in-image' | 'remote';
+  headline: string;
+  purpose: string;
+  useCases: [UseCase, UseCase, ...UseCase[]];
+  technology: [string, string][];
+  flow: [string, string, string];
+  capabilities: [string, string][];
+  kinds: string[];
+  upstream: string;
+  sync: string;
+  story: string;
+  caption: string;
+  fixture: string;
+}
+
+export const connectors: Record<string, ConnectorProfile> = {
+  github: {
+    name: 'GitHub',
+    family: 'Source control',
+    runtime: 'in-image',
+    headline: 'Repository governance and app access',
+    purpose: 'Bring repository settings, code ownership, app installations and workflow runs into your portal. Each record can support a different review.',
+    useCases: [
+      {
+        title: 'Prioritize unprotected branches',
+        decision: 'A repository maintainer checks the default branch protection flag alongside CODEOWNERS to decide which team to ask for a review rule.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Review installed apps',
+        decision: 'An organization administrator checks which repositories their token can see for an installation and compares the app with the approved list before requesting removal or an exception.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Investigate an unreliable workflow',
+        decision: 'A CI maintainer checks the failure streak and failed run links for a workflow before deciding which runs to investigate.',
+        evidence: 'packages/github-actions/tests/fixtures/github-actions.ndjson',
+      },
+    ],
+    technology: [
+      ['GitHub', 'https://github.com/'],
+      ['CODEOWNERS', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners'],
+      ['GitHub Actions', 'https://docs.github.com/en/actions'],
+    ],
+    flow: ['Default branch + CODEOWNERS', 'Repository fields', 'Ownership scorecard'],
+    capabilities: [
+      ['Ownership', 'Check a catalog owner claim against the team responsible for the descriptor.'],
+      ['App review', 'Join an installation to the repositories it can reach and compare the app with an approved list.'],
+      ['Workflow health', 'Read a bounded window of runs for a named repository and branch.'],
+    ],
+    kinds: ['repository','codeowners','installation','app','workflow-runs'],
+    upstream: 'GitHub.com or an Enterprise Server REST API root',
+    sync: 'Full read and refresh by ID. Installations also accept a selector.',
+    story: 'Review an unprotected default branch',
+    caption: 'Checkout has an owner. Its ownership score stays at bronze because the default branch is unprotected.',
+    fixture: 'examples/reference-portal',
+  },
+  'git-files': {
+    name: 'Git files',
+    family: 'Source control',
+    runtime: 'in-image',
+    headline: 'Service descriptors and repository file checks',
+    purpose: 'Read the files that teams maintain in Git. Map a descriptor into the catalog, or check for a required file across repositories.',
+    useCases: [
+      {
+        title: 'Find the team for a service',
+        decision: 'A service owner maps a Backstage descriptor’s owner claim. The reference portal checks that claim against CODEOWNERS before directing a reader to the team.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Find repositories missing a README',
+        decision: 'A maintainer enables split mode and includes README.md in the file check. The repository’s hasReadme field identifies where to add onboarding instructions.',
+        evidence: 'examples/acme-live/seikika.yaml',
+      },
+      {
+        title: 'Discover APIs by system',
+        decision: 'An engineer uses the API descriptor’s system relation and lifecycle to find the interface to evaluate before building a new integration.',
+        evidence: 'examples/acme-live/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['Git', 'https://git-scm.com/'],
+      ['Backstage catalog format', 'https://backstage.io/docs/features/software-catalog/descriptor-format/'],
+      ['GitHub Contents API', 'https://docs.github.com/en/rest/repos/contents'],
+    ],
+    flow: ['catalog-info.yaml', 'catalog-info record', 'Payments API in the catalog'],
+    capabilities: [
+      ['Catalog mapping', 'Map descriptor fields onto existing entities. A portal can require separate evidence before applying the owner.'],
+      ['Multi-document YAML', 'Split five supported Backstage kinds into separately addressable records.'],
+      ['File presence', 'In split mode, check selected paths such as README.md alongside descriptors.'],
+    ],
+    kinds: ['catalog-info','component','api','system','domain','resource','file'],
+    upstream: 'Local repository directories or GitHub Contents API',
+    sync: 'Full read and refresh by external ID.',
+    story: 'Trace the owner on a service page',
+    caption: 'Payments API displays a verified owner. The descriptor supplies the claim and GitHub CODEOWNERS supplies the authority.',
+    fixture: 'examples/reference-portal',
+  },
+  gitlab: {
+    name: 'GitLab',
+    family: 'Source control',
+    runtime: 'in-image',
+    headline: 'Project discovery and group membership',
+    purpose: 'Read project paths, subgroup ancestry and direct group members from a GitLab organization.',
+    useCases: [
+      {
+        title: 'Locate a project in a subgroup',
+        decision: 'An engineer follows a project’s namespace and parent groups to find the right project when several groups use the same short name.',
+        evidence: 'examples/nested-monorepo/.seikika/seikika.yaml',
+      },
+      {
+        title: 'Choose an approval group',
+        decision: 'A release operator filters direct members with minAccess, then maps the release group into portal policy to determine who can approve a change.',
+        evidence: 'examples/federated-actions/gitlab-org/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['GitLab', 'https://about.gitlab.com/'],
+      ['Groups API', 'https://docs.gitlab.com/api/groups/'],
+      ['Group members API', 'https://docs.gitlab.com/api/group_members/'],
+    ],
+    flow: ['Projects + subgroups', 'Project.namespace', 'Parent group chain'],
+    capabilities: [
+      ['Catalog relations', 'Map the project namespace and each subgroup’s parent to navigable entities.'],
+      ['Access policy', 'Map direct members above a chosen access level into a group that portal policy can use.'],
+    ],
+    kinds: ['group','project'],
+    upstream: 'GitLab.com or self-managed GitLab API v4',
+    sync: 'Full read and refresh by external ID.',
+    story: 'Find the group behind the store project',
+    caption: 'Project 71 keeps its full path and links to the platform subgroup under payments.',
+    fixture: 'examples/nested-monorepo',
+  },
+  workspace: {
+    name: 'Workspace',
+    family: 'Repository standards',
+    runtime: 'in-image',
+    headline: 'Repository documentation and package inventory',
+    purpose: 'Inspect a checkout to score documentation or discover which packages and dependencies a team maintains.',
+    useCases: [
+      {
+        title: 'Repair a broken runbook link',
+        decision: 'An on-call maintainer looks at the source document and missing relative path to decide which link or file to repair.',
+        evidence: 'examples/repo-portal-starter',
+      },
+      {
+        title: 'Inventory direct Rust dependencies',
+        decision: 'A platform maintainer enables the dependency collector to compare a direct dependency’s declared requirement with its locked versions before planning an upgrade.',
+        evidence: '.seikika/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['Git', 'https://git-scm.com/'],
+      ['Cargo metadata', 'https://doc.rust-lang.org/cargo/commands/cargo-metadata.html'],
+      ['GitHub Actions', 'https://docs.github.com/en/actions'],
+      ['Betterer', 'https://phenomnomnominal.github.io/betterer/'],
+    ],
+    flow: ['README.md links', 'doc.brokenLinks', 'Docs with working links'],
+    capabilities: [
+      ['Repository standards', 'Measure file size, links and declared patterns against a checkout.'],
+      ['Package inventory', 'Read workspace members and manifests to score each crate or package.'],
+    ],
+    kinds: ['doc','file','repo','crate','workflow','action-ref','betterer','dependency','package-json','js-workspace','expo-app','storybook','Configured data kinds'],
+    upstream: 'Local checkout; Cargo metadata for crate records',
+    sync: 'Full read. Refresh by ID for advertised refresh kinds. Betterer uses resync.',
+    story: 'Repair a missing runbook link',
+    caption: 'The README fails Links resolve. The rule names docs/runbook.md, the path a maintainer can restore or correct.',
+    fixture: 'examples/repo-portal-starter',
+  },
+  federation: {
+    name: 'Federation',
+    family: 'Organization standards',
+    runtime: 'in-image',
+    headline: 'Child portals and organization repositories',
+    purpose: 'Find the portals your repositories keep, in a checkout, from Git remotes or across a GitHub organization, so a parent portal can roll standards out, run child actions and score repositories that have no portal yet.',
+    useCases: [
+      {
+        title: 'Select repositories for a standards rollout',
+        decision: 'An organization operator inventories repositories with the GitHub organization mode and reads which already publish a portal before choosing the ones to bring into the rollout.',
+        evidence: 'examples/github-org-federation/public-connector.yaml',
+      },
+      {
+        title: 'Ask a team for a code owner',
+        decision: 'An organization operator opens a repository that fails Has codeowners, reads where the connector looked for a CODEOWNERS rule, and asks the owning team to add one.',
+        evidence: 'examples/github-org-federation/fixtures/github-org.ndjson',
+      },
+      {
+        title: 'Run an action in a child portal',
+        decision: 'A parent portal’s operator lists the actions each child portal declares, from its portal record, and runs one in the child that owns it.',
+        evidence: 'examples/federated-actions/org/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['GitHub REST API', 'https://docs.github.com/en/rest'],
+      ['Git', 'https://git-scm.com/'],
+      ['zizmor', 'https://github.com/zizmorcore/zizmor'],
+    ],
+    flow: ['GitHub organization', 'federated-repo', 'Repository basics scorecard'],
+    capabilities: [
+      ['Federation', 'federation.children declares this connector for a parent portal: child checkouts are read in place or cloned and kept at their branch.'],
+      ['Organization scorecards', 'Score README, LICENSE and CODEOWNERS on every visible default branch, without a checkout, and audit workflows offline with zizmor.'],
+    ],
+    kinds: ['portal', 'federated-repo', 'federated-workflow'],
+    upstream: 'Child checkouts, Git remotes, or one GitHub organization through the REST API',
+    sync: 'Full read, and refresh by ID for every kind it reports. Only the GitHub organization mode uses the network.',
+    story: 'Ask a team for a code owner',
+    caption: 'seikika/no-codeowners is at none on Repository basics: Has codeowners fails because no CODEOWNERS rule names a recognizable owner in .github/, the root or docs/.',
+    fixture: 'examples/github-org-federation',
+  },
+  assessments: {
+    name: 'Assessments',
+    family: 'Review evidence',
+    runtime: 'in-image',
+    headline: 'Recorded judgements and their open findings',
+    purpose: 'Read the assessment files a portal keeps, check each against its rubric and the files it cites, and report one finding per failed or unsure verdict. Every portal runs it as the core connector seikika-assessments.',
+    useCases: [
+      {
+        title: 'Re-assess a stale review',
+        decision: 'A maintainer reads rubricCurrent and the recorded subject hash on an assessment to see that the rubric or the subject changed since the review, and requests a new brief before trusting the verdict.',
+        evidence: 'packages/meta-scoring/tests/fixtures/seikika-assessments.ndjson',
+      },
+      {
+        title: 'Close an open finding',
+        decision: 'A team lead lists the findings an assessment left, each with its criterion, reason and suggestion, and decides which to fix or contest first.',
+        evidence: 'crates/seikika-connect/src/finding.rs',
+      },
+    ],
+    technology: [
+      ['YAML 1.2', 'https://yaml.org/spec/1.2.2/'],
+      ['JSON Schema', 'https://json-schema.org/'],
+    ],
+    flow: ['assessments/*.yaml', 'assessment + finding', 'Assessment verdict page'],
+    capabilities: [
+      ['Reserved kinds', 'Feeds the Assessment kind the core declares in every portal, so a rubric’s verdicts reach the catalog without a mapping.'],
+      ['Meta-scoring', 'Reports whether each record names its assessor, cites files that exist and suggests fixes, which the meta-scoring package scores.'],
+    ],
+    kinds: ['assessment', 'finding'],
+    upstream: 'Assessment files in the portal’s checkout, validated against the schema compiled into the connector',
+    sync: 'Full read of the configured globs, and refresh by ID.',
+    story: 'Read why a scorecard review failed',
+    caption: 'The open-finding review fails: 3 of 4 criteria pass, and One concern fails with the reviewer’s reason.',
+    fixture: 'packages/meta-scoring/tests',
+  },
+  runner: {
+    name: 'Runner',
+    family: 'Repository standards',
+    runtime: 'in-image',
+    headline: 'Lint findings and test results',
+    purpose: 'Run existing tools and turn their output into catalog records. The configured parser determines which questions a reader can answer.',
+    useCases: [
+      {
+        title: 'Triage an active lint finding',
+        decision: 'A developer uses the SARIF file, line, rule and suppression state to choose a finding to fix and reproduce it locally.',
+        evidence: 'packages/sarif/tests',
+      },
+      {
+        title: 'Find a crate with failing tests',
+        decision: 'A maintainer runs the cargo-test parser per workspace member and uses each crate’s test totals to choose which member to rerun.',
+        evidence: '.seikika/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['SARIF 2.1.0', 'https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html'],
+      ['Ruff', 'https://docs.astral.sh/ruff/'],
+      ['Cargo', 'https://doc.rust-lang.org/cargo/'],
+    ],
+    flow: ['Ruff SARIF output', 'Per-file lint record', 'Finding + rerun command'],
+    capabilities: [
+      ['Scorecards', 'Count active findings per file and preserve which results the tool suppressed.'],
+      ['Existing checks', 'Read records directly from NDJSON, use exit codes for pass/fail or parse Cargo test results.'],
+    ],
+    kinds: ['Job name','Kinds declared by NDJSON jobs'],
+    upstream: 'Local executables and their configured output format',
+    sync: 'Full read and refresh by ID. Per-crate jobs can rerun one Cargo member.',
+    story: 'Reproduce a Ruff finding from the report',
+    caption: 'The No findings rule points to line 3 of messy.py. Its active F401 finding is the unused os import.',
+    fixture: 'packages/sarif/tests',
+  },
+  scim: {
+    name: 'SCIM',
+    family: 'Identity',
+    runtime: 'remote',
+    headline: 'User directory and team access',
+    purpose: 'Receive users and groups from an identity provider. User attributes support directory lookups, while group updates feed the portal’s access policy.',
+    useCases: [
+      {
+        title: 'Find a colleague’s contact details',
+        decision: 'An authorized directory reader looks up a login and uses the provisioned display name and email to contact the right person.',
+        evidence: 'examples/reference-portal/seikika.yaml',
+      },
+      {
+        title: 'Review access after a team change',
+        decision: 'A team lead checks the group’s member logins and parent after the provider sends an update. The portal policy uses those relationships to decide access.',
+        evidence: 'examples/reference-portal/authz/model.fga',
+      },
+    ],
+    technology: [
+      ['SCIM 2.0 protocol', 'https://www.rfc-editor.org/rfc/rfc7644'],
+      ['SCIM resource schemas', 'https://www.rfc-editor.org/rfc/rfc7643'],
+      ['OpenFGA', 'https://openfga.dev/'],
+    ],
+    flow: ['Provider sends Group', 'Member IDs → logins', 'Portal group membership'],
+    capabilities: [
+      ['Directory', 'Map user and group resources to catalog identities.'],
+      ['Authorization', 'Use updated members and parent groups in the portal’s relationship tuples.'],
+    ],
+    kinds: ['user','group'],
+    upstream: 'SCIM 2.0 Users and Groups with full resource updates',
+    sync: 'Provider pushes changes and deletes. Replay users before groups after a restart.',
+    story: 'Review who belongs to Checkout',
+    caption: 'Checkout lists bob as a member and Payments as its parent. Each field names the idp connector as its source.',
+    fixture: 'examples/reference-portal',
+  },
+  cloudflare: {
+    name: 'Cloudflare Workers',
+    family: 'Service operations',
+    runtime: 'in-image',
+    headline: 'Worker deployments and scheduled jobs',
+    purpose: 'Read the versions assigned traffic on each Worker. Enable schedule collection to see which jobs Cloudflare is configured to invoke.',
+    useCases: [
+      {
+        title: 'Inspect a gradual rollout',
+        decision: 'An on-call engineer checks the active deployment’s version IDs and assigned percentages before deciding which version to investigate.',
+        evidence: 'examples/service-catalog/fixtures/cloudflare.ndjson',
+      },
+      {
+        title: 'Audit a scheduled Worker',
+        decision: 'A service owner compares the observed UTC cron expressions with the job’s intended cadence. An empty list after a successful read is a reason to check the trigger configuration.',
+        evidence: 'examples/service-catalog/emulator.py',
+      },
+    ],
+    technology: [
+      ['Cloudflare Workers', 'https://developers.cloudflare.com/workers/'],
+      ['Gradual deployments', 'https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/'],
+    ],
+    flow: ['Worker deployments', 'worker-deployments record', 'Production rollout history'],
+    capabilities: [
+      ['Service catalog', 'Join the observed Worker by name to a declared service environment.'],
+      ['Schedule inventory', 'Read the configured UTC expressions per Worker when schedule collection is enabled.'],
+      ['Rollout inspection', 'Read the last five deployments, creation times, version IDs and traffic percentages.'],
+    ],
+    kinds: ['worker-deployments','worker-schedules'],
+    upstream: 'Cloudflare Workers Deployments and Schedules APIs v4',
+    sync: 'Full read of configured Workers or refresh one target by ID.',
+    story: 'Read an 80/20 production rollout',
+    caption: 'At the fixture snapshot, the newer deployment assigns 80% to one version and 20% to the other. The previous deployment assigned 100% to one version.',
+    fixture: 'examples/service-catalog',
+  },
+  tokei: {
+    name: 'Tokei',
+    family: 'Code inventory',
+    runtime: 'in-image',
+    headline: 'Lines of code per language and directory',
+    purpose: 'Count code, comment and blank lines per language with the tokei library, and break the counts down by the directories you name. The languages package turns them into Language and CodeUnit entities.',
+    useCases: [
+      {
+        title: 'Scope a toolchain change',
+        decision: 'A platform engineer opens a Language page to see which code units contain it and how many lines each holds, then decides which teams a linter or compiler upgrade affects.',
+        evidence: 'packages/languages/tests/fixtures/tokei.ndjson',
+      },
+      {
+        title: 'Choose standards by primary language',
+        decision: 'An operator reads each code unit’s primary language and its share of the unit’s code to decide which standards package or reviewer group a directory belongs to.',
+        evidence: 'packages/languages/tests/languages.test.yaml',
+      },
+      {
+        title: 'Find code hidden in documentation',
+        decision: 'A docs maintainer compares a language’s embedded lines, such as Rust blocks in Markdown, with its own lines to decide whether the examples need a doc-test job.',
+        evidence: 'crates/seikika-connector-tokei/src/tests.rs',
+      },
+    ],
+    technology: [
+      ['Tokei', 'https://github.com/XAMPPRocky/tokei'],
+      ['.gitignore patterns', 'https://git-scm.com/docs/gitignore'],
+    ],
+    flow: ['Files under root', 'language + code-unit', 'Language and CodeUnit pages'],
+    capabilities: [
+      ['Languages package', 'Map the records to Language and CodeUnit entities with relations between them.'],
+      ['Kind extensions', 'Relate a language’s units to your own kinds, such as services or crates, under your namespace.'],
+    ],
+    kinds: ['language', 'code-unit'],
+    upstream: 'The tokei 15 library, linked into the binary; no tokei executable',
+    sync: 'Counts the whole root on each resync, or refreshes named languages and units by ID.',
+    story: 'Find which services a TypeScript upgrade touches',
+    caption: 'The web service’s code unit is mostly TypeScript: 57.1% of its 7 code lines across 2 files and 2 languages.',
+    fixture: 'packages/languages/tests',
+  },
+  argocd: {
+    name: 'Argo CD',
+    family: 'Delivery',
+    runtime: 'in-image',
+    headline: 'GitOps sync status and a verified sync',
+    purpose: 'Read each Argo CD application’s sync and health status, and sync one from the portal. Seikika previews the sync, waits while Argo CD runs it and checks that the application reports Synced at the revision the run produced.',
+    useCases: [
+      {
+        title: 'Find drift before a release',
+        decision: 'A platform engineer lists the applications whose live resources differ from git, or whose last sync failed or was terminated, and decides which to sync or investigate before the release goes out.',
+        evidence: 'examples/argocd/fixtures/argocd.ndjson',
+      },
+      {
+        title: 'Sync with a checked result',
+        decision: 'An application owner previews a sync, confirms the update and any prune it would make, and gets a run that succeeds only once Argo CD reports the application Synced at the new revision. A failed sync ends the run with Argo CD’s own message.',
+        evidence: 'crates/seikika-connector-argocd/tests/connector.rs',
+      },
+    ],
+    technology: [
+      ['Argo CD', 'https://argo-cd.readthedocs.io/en/stable/'],
+      ['Argo CD API', 'https://github.com/argoproj/argo-cd/blob/v3.2.0/assets/swagger.json'],
+    ],
+    flow: ['Argo CD Application', 'argocd-application', 'Delivery scorecard + sync action'],
+    capabilities: [
+      ['Self-service action', 'Preview a sync and its prune, run it, follow it as an argocd-sync record, and verify the application afterwards.'],
+      ['Scorecards', 'Score applications on sync status, health and the last operation’s outcome.'],
+    ],
+    kinds: ['argocd-application', 'argocd-sync'],
+    upstream: 'Argo CD REST API with an account token; tested against Argo CD 2.6.15',
+    sync: 'Full read of the applications the token can see, or refresh one application or tracked sync by ID.',
+    story: 'Sync an application that drifted',
+    caption: 'The guestbook application fails In sync and Last sync succeeded: its last sync was terminated and git has moved on. It stays Healthy.',
+    fixture: 'examples/argocd',
+  },
+  grafana: {
+    name: 'Grafana',
+    family: 'Service operations',
+    runtime: 'in-image',
+    headline: 'Service metrics and dashboard discovery',
+    purpose: 'Query Prometheus through Grafana and resolve the dashboard attached to a service environment. The data source query and dashboard lookup supply independent evidence.',
+    useCases: [
+      {
+        title: 'Triage a delayed collector',
+        decision: 'An on-call engineer compares the snapshot lag with the sample status and observation time to decide whether to investigate ingestion or a missing series.',
+        evidence: 'examples/service-catalog/fixtures/grafana.ndjson',
+      },
+      {
+        title: 'Check a dashboard handoff',
+        decision: 'A service owner checks whether the declared dashboard UID resolves before putting its link in a handoff. A dashboard lookup returning 404 leaves the link empty even if metric queries succeed.',
+        evidence: 'crates/seikika-connector-grafana/src/main.rs',
+      },
+    ],
+    technology: [
+      ['Grafana', 'https://grafana.com/oss/grafana/'],
+      ['PromQL', 'https://prometheus.io/docs/prometheus/latest/querying/basics/'],
+      ['OpenTelemetry service.name', 'https://opentelemetry.io/docs/specs/semconv/resource/service/'],
+    ],
+    flow: ['PromQL via Grafana', 'grafana-observation', 'Service metrics + dashboard'],
+    capabilities: [
+      ['Service catalog', 'Match the service name and dashboard UID to the declared environment.'],
+      ['Metric interpretation', 'Preserve numeric zero, missing series and unusable query results as distinct outcomes.'],
+    ],
+    kinds: ['grafana-observation'],
+    upstream: 'Grafana HTTP API with a Prometheus data source',
+    sync: 'Full read of configured environments or refresh one target by ID.',
+    story: 'Distinguish zero from missing telemetry',
+    caption: 'The same fixture observation shows 12.5 s of lag, a missing metric and a measured zero. The dashboard link opens the longer investigation.',
+    fixture: 'examples/service-catalog',
+  },
+  singer: {
+    name: 'Singer',
+    family: 'Data pipelines',
+    runtime: 'in-image',
+    headline: 'Records from any Singer tap',
+    purpose: 'Run an unmodified Singer tap and turn each stream it reads into records of a kind you name. The adapter only reads, and it keeps Seikika’s guarantees whatever the tap prints: a snapshot closes only after a clean, complete read, and a record it cannot place is reported instead of dropped.',
+    useCases: [
+      {
+        title: 'Score an inventory a team already keeps',
+        decision: 'A platform engineer reads the service list a team keeps as a CSV file through a CSV tap and scores it, to decide which services need an owner, a rotation or a runbook before the file is replaced.',
+        evidence: 'examples/singer/fixtures/inventory.ndjson',
+      },
+      {
+        title: 'Trust a deletion only from a complete read',
+        decision: 'An operator decides whether a record that disappeared was removed upstream or missed by a tap that failed. The adapter closes a snapshot only when the tap exited cleanly and every record carried the read’s version, so a partial read never removes anything.',
+        evidence: 'crates/seikika-connector-singer/tests/faults.rs',
+      },
+    ],
+    technology: [
+      ['Singer specification', 'https://github.com/singer-io/getting-started'],
+      ['Meltano Singer SDK', 'https://github.com/meltano/sdk'],
+    ],
+    flow: ['Singer tap stream', 'kind named in config', 'Catalog entities + scorecards'],
+    capabilities: [
+      ['Standard slot', 'Use one of the hundreds of existing Singer taps, with its own config file, without writing a connector.'],
+      ['Safe resyncs', 'Close a snapshot only after a clean, complete read, and keep a stream’s bookmark as its cursor only from a clean exit.'],
+    ],
+    kinds: ['service (one kind per mapped stream, named in config)'],
+    upstream: 'Any Singer tap run as a subprocess; tested with MeltanoLabs tap-csv 1.2.0 on Singer SDK 0.54.9, and with replay and fault-injection taps',
+    sync: 'Full read of the mapped streams, or an incremental read from each stream’s bookmark where the catalog allows it. No refresh by ID.',
+    story: 'Score a service inventory kept in a spreadsheet',
+    caption: 'The Mailer service has no owner, rotation or runbook in the inventory file, so it fails all three Operable rules.',
+    fixture: 'examples/singer',
+  },
+};

@@ -1,6 +1,6 @@
 [package]
 name = "seikika-connector-workspace"
-description = "Seikika connector: a local Rust workspace (crates and code metrics), its markdown docs and other files, read statically (docs/design/seikika-for-seikika.md)."
+description = "Seikika connector: a local checkout — files, docs, the repository, declared data, Cargo crates and dependencies, workflows and JS workspace facts — read statically, without the network (docs/reference/workspace-connector.md)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,20 +9,19 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-proc-macro2 = { version = "1", features = ["span-locations"] }
+proc-macro2.workspace = true
 regex.workspace = true
-reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 sha2.workspace = true
-syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
-tempfile.workspace = true
+syn.workspace = true
 tokio.workspace = true
-seikika-connect = { workspace = true, features = ["github-app"] }
-seikika-model.workspace = true
+seikika-connect = { workspace = true, features = ["facts"] }
 walkdir.workspace = true
-pulldown-cmark = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

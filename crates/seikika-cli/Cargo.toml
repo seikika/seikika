@@ -19,13 +19,14 @@ mimalloc.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 regex.workspace = true
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 serde.workspace = true
 sha2.workspace = true
 seikika-expr.workspace = true
 seikika-model.workspace = true
 seikika-derive.workspace = true
 seikika-exec.workspace = true
-seikika-store.workspace = true
+seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-api.workspace = true
 seikika-authz.workspace = true
 seikika-connect.workspace = true
@@ -38,7 +39,7 @@ tokio.workspace = true
 reqwest.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
+rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 whoami = { version = "2.1", default-features = false, features = ["std"] }
@@ -57,3 +58,7 @@ pkg-fmt = "txz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
 pkg-fmt = "zip"
+
+[dev-dependencies]
+seikika-org.workspace = true
+tempfile.workspace = true

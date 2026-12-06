@@ -16,16 +16,39 @@ async fn start() -> String {
     start_with(|_| {}).await
 }
 
+/// Point each built-in connector at a program that does not exist. A `builtin:` package resolves
+/// through `SEIKIKA_CONNECTORS_DIR` and `PATH`, so a developer who built the connectors would
+/// otherwise run them here, and the tools' results would depend on that shell.
+fn without_installed_connectors(document: &mut Value) {
+    for c in document["connectors"].as_array_mut().into_iter().flatten() {
+        if let Some(name) = c["package"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("builtin:"))
+        {
+            c["package"] = json!(format!("seikika-connector-{name}-not-installed"));
+        }
+    }
+}
+
 /// Start a server on the reference portal with its manifest document changed by `edit`.
 async fn start_with(edit: impl FnOnce(&mut Value)) -> String {
     start_portal(edit, None).await
 }
 
 async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf>) -> String {
+    start_portal_task(edit, report_root, None).await
+}
+
+async fn start_portal_task(
+    edit: impl FnOnce(&mut Value),
+    report_root: Option<PathBuf>,
+    guard: Option<&mut RunTestServer>,
+) -> String {
     let mut src = seikika_model::load::load(&portal()).unwrap();
+    without_installed_connectors(&mut src.document);
     edit(&mut src.document);
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
-    assert!(errors.is_empty());
+    assert!(errors.is_empty(), "{errors:?}");
     let store = Arc::new(SharedMem(Mutex::new(
         seikika_store::load_fixtures(&portal()).unwrap(),
     )));
@@ -37,7 +60,10 @@ async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf
     let state = seikika_api::app_state(m.unwrap(), &src.document, store, None, config);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(seikika_api::serve(state, listener));
+    let task = tokio::spawn(seikika_api::serve(state, listener));
+    if let Some(guard) = guard {
+        guard.task = Some(task);
+    }
     for _ in 0..100 {
         if reqwest::get(format!("{url}/readyz"))
             .await
@@ -48,6 +74,31 @@ async fn start_portal(edit: impl FnOnce(&mut Value), report_root: Option<PathBuf
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("server not ready");
+}
+
+/// Abort the test server and remove the uniquely named durable run directory, even on panic.
+struct RunTestServer {
+    task: Option<tokio::task::JoinHandle<std::io::Result<()>>>,
+    directory: PathBuf,
+}
+
+impl RunTestServer {
+    async fn shutdown(&mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+            let _ = task.await;
+        }
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+impl Drop for RunTestServer {
+    fn drop(&mut self) {
+        if let Some(task) = &self.task {
+            task.abort();
+        }
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
 }
 
 /// One JSON-RPC request to `/mcp` as `dave`; checks the envelope and returns its `result`.
@@ -99,6 +150,7 @@ async fn tools_list_describes_every_input() {
             "query",
             "graph",
             "owner_of",
+            "entity_view",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
@@ -269,6 +321,34 @@ async fn read_tools_over_tools_call() {
 
     let (v, text) = ok(
         &url,
+        json!({"name": "entity_view", "arguments": {"id": "repository:checkout-web"}}),
+    )
+    .await;
+    assert_eq!(v["apiVersion"], "seikika.com/view/v1");
+    let ownership = v["standings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["scorecard"] == "ownership")
+        .unwrap();
+    assert_eq!(ownership["level"], "bronze");
+    assert_eq!(ownership["next"]["state"], "blocked");
+    assert!(
+        ownership["next"]["rules"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("branch-protected")),
+        "{ownership}"
+    );
+    assert!(text.starts_with("**"), "{text}");
+    assert!(text.contains("\nOwner: "), "{text}");
+    assert!(
+        text.contains("**ownership**: bronze — next silver needs"),
+        "{text}"
+    );
+
+    let (v, text) = ok(
+        &url,
         json!({"name": "explain", "arguments": {"id": "repository:checkout-web",
             "rule": "github-app-hygiene/only-approved-apps"}}),
     )
@@ -370,6 +450,78 @@ async fn action_tools_over_tools_call() {
     );
 }
 
+#[tokio::test]
+async fn campaign_and_pending_run_over_tools_call() {
+    // Served runs are durable and scoped by portal name. A fresh name prevents parallel or
+    // repeated tests from reading each other's pending approvals or spent confirmation tokens.
+    let portal_name = format!(
+        "mcp-{}",
+        seikika_exec::run::new_id("test").replace('_', "-")
+    );
+    let mut server = RunTestServer {
+        task: None,
+        directory: seikika_api::actions::served_dir(&portal_name),
+    };
+    let url = start_portal_task(
+        |doc| {
+            doc["portal"]["name"] = json!(portal_name);
+            doc["campaigns"] = json!([{"name": "ownership-drive", "title": "Ownership drive",
+            "owner": "group:platform", "status": "active", "targetPercent": 100,
+            "includes": [{"scorecard": "ownership", "atLeast": "silver"}]}]);
+            doc["actions"][0]["approval"] = json!("['group:security']");
+        },
+        None,
+        Some(&mut server),
+    )
+    .await;
+
+    let (campaigns, text) = ok(&url, json!({"name": "campaign_report", "arguments": {}})).await;
+    assert_eq!(campaigns["campaigns"][0]["name"], "ownership-drive");
+    assert!(text.contains("**ownership-drive**"), "{text}");
+    let (campaign, text) = ok(
+        &url,
+        json!({"name": "campaign_report", "arguments": {"campaign": "ownership-drive"}}),
+    )
+    .await;
+    assert_eq!(campaign["campaign"]["name"], "ownership-drive");
+    assert!(text.contains("**ownership-drive**"), "{text}");
+
+    let inputs =
+        json!({"app": "snyk-security", "justification": "dependency scanning for checkout"});
+    let (preview, _) = ok(
+        &url,
+        json!({"name": "preview_action", "arguments": {
+        "action": "install-approved-app", "id": "repository:checkout-web", "inputs": inputs}}),
+    )
+    .await;
+    let token = preview["confirm_token"].as_str().unwrap();
+    let (run, text) = ok(
+        &url,
+        json!({"name": "run_action", "arguments": {
+        "action": "install-approved-app", "id": "repository:checkout-web", "inputs": inputs,
+        "confirm_token": token}}),
+    )
+    .await;
+    assert_eq!(run["state"], "awaiting_approval");
+    assert_eq!(run["pending_approvers"], json!(["group:security"]));
+    assert!(text.contains("awaiting_approval"), "{text}");
+    let id = run["id"].as_str().unwrap();
+    let (fetched, text) = ok(&url, json!({"name": "get_run", "arguments": {"run": id}})).await;
+    assert_eq!(fetched["id"], id);
+    assert_eq!(fetched["state"], "awaiting_approval");
+    assert!(text.contains(id), "{text}");
+    let (runs, text) = ok(
+        &url,
+        json!({"name": "list_runs", "arguments": {
+        "id": "repository:checkout-web", "state": "awaiting_approval"}}),
+    )
+    .await;
+    assert_eq!(runs["runs"].as_array().unwrap().len(), 1);
+    assert_eq!(runs["runs"][0]["id"], id);
+    assert!(text.contains(id), "{text}");
+    server.shutdown().await;
+}
+
 /// `refresh_entity` against a remote connector played by the test: the tool waits for the
 /// command to complete and reports the snapshot that holds the fresh data.
 #[tokio::test]
@@ -461,7 +613,7 @@ async fn refresh_entity_over_tools_call() {
     );
 
     // What changed: the entity's fields, over the snapshot range the refresh covered.
-    assert_eq!(v["changes"]["fields"], json!(["displayName"]), "{v}");
+    assert_eq!(v["changes"]["fields"], json!(["name"]), "{v}");
     assert_eq!(v["changes"]["to"], json!(snapshot));
     assert!(
         v["changes"]["entities"]
@@ -470,7 +622,7 @@ async fn refresh_entity_over_tools_call() {
             .contains(&json!("user:dave"))
     );
     assert!(
-        text.starts_with("`user:dave`: changed displayName (snapshot "),
+        text.starts_with("`user:dave`: changed name (snapshot "),
         "{text}"
     );
 
@@ -480,7 +632,7 @@ async fn refresh_entity_over_tools_call() {
         json!({"name": "get", "arguments": {"id": "user:dave"}}),
     )
     .await;
-    assert_eq!(v["fields"]["displayName"], "Dave Kim-Park");
+    assert_eq!(v["fields"]["name"], "Dave Kim-Park");
 }
 
 #[tokio::test]

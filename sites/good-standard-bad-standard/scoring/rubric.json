@@ -4,21 +4,21 @@
     "label": "Definition",
     "criterion": "A public specification or rule describes the expected behavior and the conditions where it applies.",
     "question": "Can two readers identify the same obligation?",
-    "guidance": "Look for the intended outcome, who or what must conform, and which requirements are optional. A version or dated specification gives both readers the same starting point."
+    "guidance": "Look for the intended outcome, who or what must conform, and which requirements are optional. A version or dated specification gives both readers the same starting point. Who would act differently because of this result? Name the person, the decision and the evidence they need. One consequential decision is sufficient for a focused standard."
   },
   {
     "id": "measurement",
     "label": "Measurement",
     "criterion": "A documented procedure produces an observable result against a defined metric, threshold or diagnostic.",
     "question": "Can someone repeat the measurement?",
-    "guidance": "Identify the inputs, procedure, units and conditions. If timing or human judgment can change the result, explain how to compare observations."
+    "guidance": "Identify the inputs, procedure, units and conditions. If timing or human judgment can change the result, explain how to compare observations. What could still be wrong if this check passes? Give a plausible counterexample and identify the observation that would expose it."
   },
   {
     "id": "conformance",
     "label": "Conformance",
     "criterion": "Published test cases, reference fixtures or a conformance suite exercise the specified behavior with expected outcomes.",
     "question": "What would demonstrate a violation?",
-    "guidance": "Look for published test cases, reference fixtures or a conformance suite with expected results. Passing and failing examples reveal how the rule handles boundary cases."
+    "guidance": "Look for published test cases, reference fixtures or a conformance suite with expected results. Passing and failing examples reveal how the rule handles boundary cases. Can you vary the claimed input and observe its effect through the actual consumer? Hold other inputs fixed and compare the resulting behavior. A parser accepting both inputs establishes only that it accepts them."
   },
   {
     "id": "ci",

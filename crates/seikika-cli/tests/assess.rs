@@ -13,7 +13,6 @@ apiVersion: seikika.com/v1alpha1
 portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
 connectors:
   - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}
-  - {name: assessments, package: builtin:git-files, runtime: remote, records: [assessment]}
 kinds:
   - name: Thing
     description: A thing worth judging.
@@ -27,18 +26,15 @@ kinds:
     sources: {default: [connector:things]}
     map:
       - {from: things/thing, id: "'thing:' + record.name", set: "{'title': record.name, 'hash': record.hash}"}
-  - name: Assessment
-    identityFrom: [connector:assessments]
-    fields:
-      subjectHash: {type: string}
-      verdict: {type: string}
+kindExtensions:
+  - kind: Assessment
+    namespace: demo
     relations:
       assesses: {to: Thing, many: false}
-    sources: {default: [connector:assessments]}
     map:
-      - from: assessments/assessment
+      - from: seikika-assessments/assessment
         id: "'assessment:' + record.rubric + '/' + record.entity"
-        set: "{'subjectHash': record.subjectHash, 'verdict': record.verdict}"
+        set: "{}"
         relations: {assesses: "[record.entity]"}
 scorecards:
   - name: reviewed
@@ -151,11 +147,16 @@ fn describe_brief_check_and_submit() {
             .iter()
             .any(|r| r["externalId"] == "field:demo/Thing.hash" && r["data"]["described"] == true)
     );
+    // The core's own connectors are not the portal's, so they aren't described.
     assert!(
         kinds
             .iter()
-            .any(|r| r["externalId"] == "connector:demo/assessments"
-                && r["data"]["withoutFreshness"] == serde_json::json!(["assessment"]))
+            .any(|r| r["externalId"] == "connector:demo/things")
+    );
+    assert!(
+        !kinds
+            .iter()
+            .any(|r| r["externalId"] == "connector:demo/seikika-assessments")
     );
 
     // The brief names the rubric, the subject hash and where to write the file.
@@ -296,7 +297,7 @@ fn reviews_stop_at_one_level() {
         )
     };
     std::fs::write(
-        dir.join("fixtures/assessments.ndjson"),
+        dir.join("fixtures/seikika-assessments.ndjson"),
         [
             record(first, "thing:a", "thing-review", "aaaaaaaaaaaa"),
             record(review, first, "assessment-review", "bbbbbbbbbbbb"),
@@ -417,70 +418,140 @@ fn reviews_stop_at_one_level() {
 }
 
 #[test]
-fn rubric_usage_requires_a_valid_unambiguous_assessment_of_the_current_rubric() {
+fn rubric_usage_requires_a_valid_unambiguous_assessment() {
     let dir = portal_with("rubric-usage", MANIFEST);
     let assessments = dir.join("assessments");
     let path = assessments.join("a.yaml");
+    // (committed uses, uses of the current rubric)
     let count = || {
         let output = stdout(&seikika(&["describe", "portal", dir.to_str().unwrap()]));
-        output
+        let data = output
             .lines()
             .map(|line| serde_json::from_str::<Value>(line).unwrap())
             .find(|record| record["externalId"] == "rubric:demo/thing-review")
-            .unwrap()["data"]["assessments"]
-            .as_u64()
-            .unwrap()
+            .unwrap()["data"]
+            .clone();
+        (
+            data["assessments"].as_u64().unwrap(),
+            data["currentAssessments"].as_u64().unwrap(),
+        )
     };
 
     std::fs::write(&path, ASSESSMENT).unwrap();
-    assert_eq!(count(), 1);
+    assert_eq!(count(), (1, 1));
 
     let duplicate = assessments.join("duplicate.yaml");
     std::fs::write(&duplicate, ASSESSMENT).unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (0, 0));
     std::fs::remove_file(duplicate).unwrap();
 
+    // An assessment of an older rubric is still a use, and a re-assessment the next refresh pays
+    // for, but it says nothing about how the current criteria behave (D01M8Y571ZWW2ETYM027VJ8N5AX).
     let stale = format!("{ASSESSMENT}rubricHash: \"{}\"\n", "0".repeat(64));
     std::fs::write(&path, stale).unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (1, 0));
 
     std::fs::write(
         &path,
         ASSESSMENT.replace("criterion: useful", "criterion: typo"),
     )
     .unwrap();
-    assert_eq!(count(), 0);
+    assert_eq!(count(), (0, 0));
     std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
-fn uncertain_rubric_verdicts_do_not_supply_a_decision_boundary() {
+fn rubric_examples_not_real_verdicts_supply_the_decision_boundary() {
     let dir = portal_with("rubric-boundary", MANIFEST);
     let assessments = dir.join("assessments");
-    for (name, verdict) in [("a", "pass"), ("b", "unsure"), ("c", "unsure")] {
-        let body = ASSESSMENT
-            .replace("thing:a", &format!("thing:{name}"))
-            .replace("verdict: pass", &format!("verdict: {verdict}"));
-        std::fs::write(assessments.join(format!("{name}.yaml")), body).unwrap();
-    }
-    let coverage = || {
+    let describe = || {
         let output = stdout(&seikika(&["describe", "portal", dir.to_str().unwrap()]));
         output
             .lines()
             .map(|line| serde_json::from_str::<Value>(line).unwrap())
             .find(|record| record["externalId"] == "rubric:demo/thing-review")
-            .unwrap()["data"]["oneSided"]
+            .unwrap()["data"]
             .clone()
     };
-    assert_eq!(coverage(), serde_json::json!(["useful"]));
-    std::fs::write(
-        assessments.join("b.yaml"),
-        ASSESSMENT
-            .replace("thing:a", "thing:b")
-            .replace("verdict: pass", "verdict: fail"),
-    )
-    .unwrap();
-    assert_eq!(coverage(), serde_json::json!([]));
+    // Real subjects that pass and fail don't show the boundary: only the rubric's fixtures do.
+    for (name, verdict) in [("a", "pass"), ("b", "fail"), ("c", "unsure")] {
+        let body = ASSESSMENT
+            .replace("thing:a", &format!("thing:{name}"))
+            .replace("verdict: pass", &format!("verdict: {verdict}"));
+        std::fs::write(assessments.join(format!("{name}.yaml")), body).unwrap();
+    }
+    let rubric_hash = || {
+        let brief = stdout(&seikika(&[
+            "assess",
+            "brief",
+            "thing:a",
+            "--portal",
+            dir.to_str().unwrap(),
+            "--fixtures",
+            "-o",
+            "json",
+        ]));
+        serde_json::from_str::<Value>(&brief).unwrap()["rubricHash"].clone()
+    };
+    let before = describe();
+    let hash_before = rubric_hash();
+    assert!(hash_before.is_string(), "{hash_before}");
+    assert_eq!(before["oneSided"], serde_json::json!(["useful"]));
+    assert_eq!(before["assessments"], serde_json::json!(3));
+
+    let criterion = "      - {name: useful, question: Is it useful?}";
+    let with = |examples: &str| {
+        std::fs::write(
+            dir.join("seikika.yaml"),
+            MANIFEST.replace(
+                criterion,
+                &format!("      - name: useful\n        question: Is it useful?\n        examples:\n{examples}"),
+            ),
+        )
+        .unwrap();
+    };
+    with("          - {verdict: pass, case: It does what its description says.}\n");
+    assert_eq!(describe()["oneSided"], serde_json::json!(["useful"]));
+    with(
+        "          - {verdict: pass, case: It does what its description says.}\n          - {verdict: fail, case: \"  \"}\n",
+    );
+    let blank = seikika(&["validate", dir.to_str().unwrap()]);
+    assert!(!blank.status.success(), "a blank case is no fixture");
+    let report = String::from_utf8_lossy(&blank.stdout).into_owned()
+        + &String::from_utf8_lossy(&blank.stderr);
+    assert!(report.contains("examples/1/case"), "{report}");
+    // Tokens on both sides are not fixtures: a case needs 8 words and a reason 3.
+    with(
+        "          - {verdict: pass, case: good, reason: ok}\n          - {verdict: fail, case: bad, reason: no}\n",
+    );
+    assert_eq!(describe()["oneSided"], serde_json::json!(["useful"]));
+    with(
+        "          - {verdict: pass, case: It does what its description says for every caller., reason: It meets its description.}\n          - {verdict: fail, case: It duplicates another thing that already does the same job., reason: Nothing new is offered.}\n",
+    );
+    let after = describe();
+    assert_eq!(after["oneSided"], serde_json::json!([]));
+    // Calibration fixtures don't change what a verdict answers, so assessments stay current.
+    assert_eq!(rubric_hash(), hash_before);
+    // Assessors see where the line is.
+    let brief = stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        dir.to_str().unwrap(),
+        "--fixtures",
+    ]));
+    assert!(
+        brief.contains("  Passes: It does what its description says for every caller. (It meets its description.)\n"),
+        "{brief}"
+    );
+    assert!(
+        brief.contains(
+            "  Fails: It duplicates another thing that already does the same job. (Nothing new is offered.)\n"
+        ),
+        "{brief}"
+    );
+    assert_eq!(after["assessments"], serde_json::json!(3));
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -1035,4 +1106,583 @@ fn a_focused_portal_can_brief_and_validate_a_shared_strict_rubric() {
     let row = state();
     assert_eq!(row["state"], "fresh");
     assert_eq!(row["verdict"], "pass");
+}
+
+/// Run `seikika lifecycle plan` through the same binary used by local hooks and CI.
+#[test]
+fn lifecycle_reuses_each_judgment_across_moments_and_uses_staged_evidence() {
+    let manifest = MANIFEST.replace("    criteria:", "    lifecycle: {pre-edit: advisory, draft: advisory, pre-commit: required, pre-pr: required, ci: required, audit: advisory}\n    criteria:")
+        .replace("- {name: useful, question: Is it useful?}", "- {name: useful, question: Is the purpose clear?, evidenceFields: [title]}\n      - {name: example, question: Does the example work?, evidenceFields: [hash]}");
+    let manifest = manifest
+        .replace("    levels:", "    lifecycle: {ci: required}\n    levels:")
+        .replace("entity.reviewState == 'fresh'", "entity.title != ''");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir(root.join("fixtures")).unwrap();
+    std::fs::create_dir(root.join("assessments")).unwrap();
+    std::fs::write(
+        root.join("seikika.yaml"),
+        manifest.replace("tests: [tests/t.test.yaml]", ""),
+    )
+    .unwrap();
+    let facts = |hash: &str| {
+        std::fs::write(root.join("fixtures/things.ndjson"), serde_json::json!({"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a","title":"Page purpose","hash":hash}}).to_string()).unwrap()
+    };
+    facts("0123456789ab");
+    let cmd = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        if args.contains(&"pre-commit") {
+            command.env("GIT_INDEX_FILE", ".git/index");
+        }
+        command.current_dir(root).args(args).output().unwrap()
+    };
+    let plan = |at: &str, code: i32| {
+        let out = cmd(&[
+            "lifecycle",
+            "plan",
+            "--at",
+            at,
+            "--fixtures",
+            "-o",
+            "json",
+            "--web",
+            "web",
+        ]);
+        assert_eq!(
+            out.status.code(),
+            Some(code),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let web: Value =
+            serde_json::from_slice(&std::fs::read(root.join("web/report.json")).unwrap()).unwrap();
+        assert_eq!(web["lifecycle"], v);
+        v
+    };
+    let brief = || -> Value {
+        serde_json::from_slice(
+            &cmd(&[
+                "assess",
+                "brief",
+                "thing:a",
+                "--portal",
+                ".",
+                "--fixtures",
+                "-o",
+                "json",
+            ])
+            .stdout,
+        )
+        .unwrap()
+    };
+    assert_eq!(plan("pre-edit", 0)["obligations"][0]["state"], "due");
+    let readable = stdout(&cmd(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        ".",
+        "--fixtures",
+    ]));
+    assert!(readable.contains("Evidence fields: title"));
+    assert!(readable.contains("Keep unchanged verdict rows"));
+    std::fs::write(root.join("assessments/unrelated.yaml"), "[").unwrap();
+    let b = brief();
+    let mut doc: Value = serde_norway::from_str(b["template"].as_str().unwrap()).unwrap();
+    doc["at"] = "2026-12-01".into();
+    for row in doc["verdicts"].as_array_mut().unwrap() {
+        row["reason"] = "Verified against the example fixture.".into()
+    }
+    let save =
+        |doc: &Value| std::fs::write(root.join("assessments/page.json"), doc.to_string()).unwrap();
+    save(&doc);
+    for stage in ["draft", "pre-pr", "ci", "audit"] {
+        let result = plan(stage, 0);
+        assert!(
+            result["obligations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["state"] == "current")
+        );
+    }
+    let git = |args: &[&str]| {
+        assert!(
+            Command::new("git")
+                .current_dir(root)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        )
+    };
+    git(&["init", "-q"]);
+    assert_eq!(
+        cmd(&[
+            "lifecycle",
+            "plan",
+            "--at",
+            "ci",
+            "--materialized-tree",
+            "bogus",
+            "--fixtures"
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+    git(&["add", "fixtures", "assessments", "seikika.yaml"]);
+    facts("0123456789ac");
+    assert_eq!(plan("pre-commit", 0)["obligations"][1]["state"], "current");
+    git(&["add", "fixtures"]);
+    let indexed = plan("pre-commit", 1);
+    assert_eq!(indexed["obligations"][0]["state"], "current");
+    assert_eq!(indexed["obligations"][1]["state"], "due");
+    let audit = plan("audit", 0);
+    assert_eq!(audit["obligations"][1]["state"], "due");
+    assert_eq!(plan("ci", 1)["obligations"][1]["recordedVerdict"], "pass");
+    std::fs::remove_file(root.join("assessments/unrelated.yaml")).unwrap();
+    assert!(
+        !cmd(&["assess", "check", ".", "--fixtures", "--require-fresh"])
+            .status
+            .success()
+    );
+    let renewed = brief();
+    doc["verdicts"][1]["inputHash"] = renewed["rubric"]["criteria"][1]["inputHash"].clone();
+    doc["verdicts"][1]["verdict"] = "fail".into();
+    doc["verdicts"][1]["suggestion"] = "Repair the example command.".into();
+    save(&doc);
+    let failed = plan("ci", 1);
+    assert_eq!(failed["obligations"][1]["state"], "current");
+    assert_eq!(failed["obligations"][1]["recordedVerdict"], "fail");
+    doc["verdicts"][1]["verdict"] = "pass".into();
+    save(&doc);
+    assert!(
+        cmd(&["assess", "check", ".", "--fixtures", "--require-fresh"])
+            .status
+            .success()
+    );
+    let passing = plan("ci", 0);
+    assert_eq!(passing["blocked"], false);
+    assert_eq!(passing["checks"][0]["outcome"], "pass");
+    doc["verdicts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("inputHash");
+    save(&doc);
+    assert_eq!(plan("ci", 1)["obligations"][0]["state"], "due");
+    std::fs::write(root.join("fixtures/things.ndjson"), "").unwrap();
+    assert_eq!(plan("ci", 1)["missingScopes"][0]["rubric"], "thing-review");
+}
+
+/// Runs `seikika assess refresh thing:a --portal <dir> --fixtures --by tester` on a missing, an
+/// unattributed, a stale and a current assessment.
+#[test]
+fn refresh_repins_a_stale_assessment_and_records_who_checked_it() {
+    let dir = portal_with("refresh", MANIFEST);
+    let file = dir.join("assessments/thing-review/thing/a.yaml");
+    let p = dir.to_str().unwrap();
+    let refresh = |by: &str| {
+        seikika(&[
+            "assess",
+            "refresh",
+            "thing:a",
+            "--portal",
+            p,
+            "--fixtures",
+            "--by",
+            by,
+        ])
+    };
+
+    let missing = refresh("tester");
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("no assessment at"));
+
+    std::fs::write(&file, ASSESSMENT.replace("0123456789ab", "ffffffffffff")).unwrap();
+    assert!(
+        !refresh(" ").status.success(),
+        "a refresh must name who checked"
+    );
+    let out = stdout(&refresh("tester"));
+    assert!(out.contains("verdicts unchanged"), "{out}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("subjectHash: 0123456789ab\nrubricHash: "),
+        "{text}"
+    );
+    assert!(text.contains("contributors: [tester]\nat: "), "{text}");
+    assert!(text.contains("criterion: useful, verdict: pass"), "{text}");
+    let check = stdout(&seikika(&["assess", "check", p, "--fixtures"]));
+    assert!(check.contains("fresh `thing:a`"), "{check}");
+    assert!(stdout(&refresh("tester")).contains("already current"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_current_assessment_must_quote_what_is_there() {
+    let dir = portal_with(
+        "quotes",
+        &MANIFEST.replace(
+            "  - name: thing-review\n    kind: Thing\n",
+            "  - name: thing-review\n    kind: Thing\n    requireQuotes: true\n",
+        ),
+    );
+    std::fs::write(
+        dir.join("notes.md"),
+        "# Notes\n\nThe thing is\n  useful to everyone.\n",
+    )
+    .unwrap();
+    let file = dir.join("assessments/thing-review/thing/a.yaml");
+    let p = dir.to_str().unwrap();
+    let check = || seikika(&["assess", "check", p, "--fixtures"]);
+    let quoted = |quote: &str| {
+        ASSESSMENT.replace(
+            "reason: It does what it says on the tin.}",
+            &format!("reason: notes.md says so, quotes: [{quote}]}}"),
+        )
+    };
+
+    std::fs::write(&file, ASSESSMENT).unwrap();
+    let out = check();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("useful quotes no evidence"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 4, text: 'The thing is useful'}"),
+    )
+    .unwrap();
+    assert!(stdout(&check()).contains("fresh `thing:a`"));
+
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 3, text: 'The thing is useless'}"),
+    )
+    .unwrap();
+    let out = check();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stdout)
+            .contains("useful: notes.md does not contain the quoted text"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+
+    // Once the subject changes the assessment is stale, and staleness, not a quote, reports it.
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 3, text: 'The thing is useless'}")
+            .replace("0123456789ab", "ffffffffffff"),
+    )
+    .unwrap();
+    assert!(stdout(&check()).contains("stale `thing:a`"));
+    // Re-pinning it unchanged is refused while a quote doesn't hold.
+    let refresh = || {
+        seikika(&[
+            "assess",
+            "refresh",
+            "thing:a",
+            "--portal",
+            p,
+            "--fixtures",
+            "--by",
+            "tester",
+        ])
+    };
+    let out = refresh();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("notes.md does not contain"));
+    std::fs::write(
+        &file,
+        quoted("{path: notes.md, line: 1, text: 'The thing is useful'}")
+            .replace("0123456789ab", "ffffffffffff"),
+    )
+    .unwrap();
+    assert!(stdout(&refresh()).contains("verdicts unchanged"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_due() {
+    let revisioned = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+    );
+    let dir = portal_with("revisions", &revisioned);
+    let base = dir.join("base.yaml");
+    std::fs::write(&base, &revisioned).unwrap();
+    std::fs::write(
+        dir.join("assessments/thing-review/thing/a.yaml"),
+        ASSESSMENT,
+    )
+    .unwrap();
+    let p = dir.to_str().unwrap();
+    let edit = |manifest: &str| std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
+    let check = || stdout(&seikika(&["assess", "check", p, "--fixtures"]));
+    let impact = || {
+        stdout(&seikika(&[
+            "assess",
+            "impact",
+            p,
+            "--base",
+            base.to_str().unwrap(),
+        ]))
+    };
+    assert!(check().contains("fresh `thing:a`"));
+
+    edit(&revisioned.replace("Is it useful?", "Would someone use it this month?"));
+    assert!(
+        check().contains("fresh `thing:a`"),
+        "rewording keeps verdicts"
+    );
+    let out = impact();
+    assert!(out.contains("`useful`: reworded: verdicts kept"), "{out}");
+    assert!(out.contains("0 assessment(s) due, 1 reworded"), "{out}");
+
+    edit(&revisioned.replace("name: useful,", "name: helpful, replaces: [useful],"));
+    assert!(
+        check().contains("fresh `thing:a`"),
+        "a renamed criterion answers to its old name"
+    );
+    assert!(impact().contains("`helpful` (was useful): renamed: verdicts kept"));
+
+    let raised = revisioned.replace("revision: 1}", "revision: 2}");
+    edit(&raised);
+    assert!(
+        check().contains("stale `thing:a`"),
+        "a new revision makes the criterion due"
+    );
+    let out = impact();
+    assert!(out.contains("`useful`: revised: verdicts due"), "{out}");
+    assert!(out.contains("1 assessment(s) due"), "{out}");
+
+    std::fs::write(&base, &raised).unwrap();
+    edit(&revisioned);
+    let lowered = seikika(&["assess", "impact", p, "--base", base.to_str().unwrap()]);
+    assert!(!lowered.status.success(), "a revision can't go down");
+
+    let mixed = revisioned.replace(
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+        "      - {name: useful, question: Is it useful?, revision: 1}\n      - {name: cheap, question: Is it cheap?}",
+    );
+    edit(&mixed);
+    let out = seikika(&["validate", p]);
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("rubric.revision"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Runs `seikika assess impact <dir> --changed-since main` in a git repository whose branch
+/// revised a criterion, so the base is read from the merge base.
+#[test]
+fn impact_reads_the_base_from_the_merge_base() {
+    let revisioned = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}",
+    );
+    let repo = portal_with("impact-git", &revisioned);
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "base"]);
+    std::fs::write(
+        repo.join("seikika.yaml"),
+        revisioned.replace("revision: 1}", "revision: 2}"),
+    )
+    .unwrap();
+    let p = repo.to_str().unwrap();
+    let out = stdout(&seikika(&[
+        "assess",
+        "impact",
+        p,
+        "--changed-since",
+        "main",
+        "-o",
+        "json",
+    ]));
+    let report: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        report["rubrics"][0]["criteria"][0]["classes"],
+        serde_json::json!(["revised"])
+    );
+    let worktrees = Command::new("git")
+        .arg("-C")
+        .arg(&repo)
+        .args(["worktree", "list"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&worktrees.stdout).lines().count(),
+        1,
+        "the base worktree is removed"
+    );
+    std::fs::remove_dir_all(repo).unwrap();
+}
+
+/// Runs `seikika assess findings <dir> --changed-since main`: findings keep their id across a
+/// re-assessment, carry `since` through the brief, and close only by a fresh pass; a verdict
+/// flipped in place, or a deleted assessment, exits 1.
+#[test]
+fn a_finding_closes_only_by_a_fresh_pass() {
+    let repo = portal_with("findings-git", MANIFEST);
+    let file = repo.join("assessments/thing-review/thing/a.yaml");
+    let failing = ASSESSMENT.replace(
+        "verdict: pass, reason: It does what it says on the tin.}",
+        "verdict: fail, reason: It does not say what it is for., suggestion: Say what it is for.}",
+    );
+    std::fs::write(&file, &failing).unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "base"]);
+    let p = repo.to_str().unwrap();
+    let findings = |extra: &[&str]| {
+        let mut args = vec!["assess", "findings", p, "--fixtures", "-o", "json"];
+        args.extend(extra);
+        seikika(&args)
+    };
+    let open: Value = serde_json::from_str(&stdout(&findings(&[]))).unwrap();
+    assert_eq!(open["open"][0]["id"], "finding:thing-review/thing:a#useful");
+    assert_eq!(open["open"][0]["state"], "open");
+    assert_eq!(open["open"][0]["owner"], "group:maintainers");
+    // The brief carries the day the finding was raised.
+    let brief = stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        p,
+        "--fixtures",
+    ]));
+    assert!(brief.contains("since: \"2026-11-20\""), "{brief}");
+
+    // Flipped in place: the same `at`, so not a fresh pass.
+    std::fs::write(&file, ASSESSMENT).unwrap();
+    let edited = findings(&["--changed-since", "main"]);
+    assert_eq!(edited.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&edited.stdout).unwrap();
+    assert_eq!(report["closed"][0]["how"], "edited");
+
+    // Deleted while the subject remains.
+    std::fs::remove_file(&file).unwrap();
+    let deleted: Value =
+        serde_json::from_slice(&findings(&["--changed-since", "main"]).stdout).unwrap();
+    assert_eq!(deleted["closed"][0]["how"], "deleted");
+
+    // Re-assessed later and passed: closed.
+    std::fs::write(&file, ASSESSMENT.replace("2026-11-20", "2026-12-01")).unwrap();
+    let passed: Value =
+        serde_json::from_str(&stdout(&findings(&["--changed-since", "main"]))).unwrap();
+    assert_eq!(passed["closed"][0]["how"], "passed");
+    assert_eq!(passed["open"], serde_json::json!([]));
+    std::fs::remove_dir_all(repo).unwrap();
+}
+
+/// Runs `seikika assess calibrate <dir> --rubric thing-review --brief`, then scores the runs: the
+/// brief withholds the expected verdicts, scoring qualifies the assessor whose
+/// runs find the fails and agree with each other, and `assess check` marks an assessment by an
+/// assessor the cases didn't qualify.
+#[test]
+fn an_assessor_qualifies_on_the_calibration_cases() {
+    let calibrated = MANIFEST.replace(
+        "      - {name: useful, question: Is it useful?}",
+        "      - {name: useful, question: Is it useful?, revision: 1}\n    calibration: {cases: calibration/thing-review}",
+    );
+    let dir = portal_with("calibrate", &calibrated);
+    let cases = dir.join("calibration/thing-review");
+    std::fs::create_dir_all(cases.join("runs")).unwrap();
+    std::fs::write(
+        cases.join("handy.yaml"),
+        "description: A thing people reach for daily.\nexpected: {useful: pass}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        cases.join("dusty.yaml"),
+        "description: A thing nobody has opened in years.\nexpected: {useful: fail}\n",
+    )
+    .unwrap();
+    let p = dir.to_str().unwrap();
+    let brief = stdout(&seikika(&[
+        "assess",
+        "calibrate",
+        p,
+        "--rubric",
+        "thing-review",
+        "--brief",
+        "-o",
+        "json",
+    ]));
+    let b: Value = serde_json::from_str(&brief).unwrap();
+    assert!(!brief.contains("expected"), "{brief}");
+    let hash = b["rubricHash"].as_str().unwrap().to_owned();
+    let run = |name: &str, dusty: &str| {
+        format!(
+            "assessor: {{kind: agent, name: {name}}}\nrubricHash: \"{hash}\"\nat: \"2026-12-05\"\nanswers:\n  handy: {{useful: pass}}\n  dusty: {{useful: {dusty}}}\n"
+        )
+    };
+    std::fs::write(cases.join("runs/careful-1.yaml"), run("careful", "fail")).unwrap();
+    std::fs::write(cases.join("runs/careful-2.yaml"), run("careful", "fail")).unwrap();
+    std::fs::write(cases.join("runs/generous-1.yaml"), run("generous", "pass")).unwrap();
+    let report: Value =
+        serde_json::from_str(&stdout(&seikika(&["assess", "calibrate", p, "-o", "json"]))).unwrap();
+    let assessors = &report[0]["assessors"];
+    assert_eq!(assessors["careful"]["qualified"], true, "{report}");
+    assert_eq!(assessors["generous"]["qualified"], false);
+    assert_eq!(assessors["generous"]["failRecall"], 0.0);
+
+    // An assessment by the unqualified assessor is marked so.
+    std::fs::write(
+        dir.join("assessments/thing-review/thing/a.yaml"),
+        ASSESSMENT.replace("name: test", "name: generous"),
+    )
+    .unwrap();
+    let check: Value = serde_json::from_str(&stdout(&seikika(&[
+        "assess",
+        "check",
+        p,
+        "--fixtures",
+        "-o",
+        "json",
+    ])))
+    .unwrap();
+    let row = &check["rubrics"]["thing-review"][0];
+    assert_eq!(row["assessorId"], "generous");
+    assert_eq!(row["qualified"], false);
+    std::fs::remove_dir_all(dir).unwrap();
 }

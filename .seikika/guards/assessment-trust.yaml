@@ -1,0 +1,192 @@
+# Guards for the assessment-trust decisions (docs/design/assessment-trust.md). See reserved-kinds.yaml
+# for the format.
+records:
+  - id: guards-resolve
+    name: maintainer-decision-guard
+    decision: D01M92BWVB63N28XT73VD7BR2V0
+    decisionDoc: docs/decisions/D01M92BWVB63N28XT73VD7BR2V0.md
+    statement: >-
+      Every guard names its decision and a check that exists and runs, and new
+      decisions arrive guarded.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards/guards.yaml, .seikika/guards]
+  - id: quotes-checked-verbatim
+    name: quote_problems
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      A quote holds only while its text occurs verbatim, whitespace aside, in
+      the checkout file it names.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: current-assessments-quote-truly
+    name: assess check quotes
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      `seikika assess check` refuses a current assessment whose quotes don't
+      hold, or that quotes nothing under a rubric with requireQuotes.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope: [crates/seikika-cli/src/assess.rs]
+  - id: quotes-hold-scored
+    name: quotes-hold
+    decision: D01M92BWVDKYNJ0Z8V319RV4E96
+    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    statement: >-
+      meta-assessment's bronze floor fails any assessment carrying a quote
+      that isn't where it says.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/assessments.yaml]
+  - id: revisions-decide-what-is-due
+    name: due_criteria
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      In a rubric whose criteria carry revisions, rewording or renaming a
+      criterion keeps its verdicts and pins; only an added criterion or a
+      higher revision makes one due.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: revisions-end-to-end
+    name: assess impact
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      `assess check` keeps a reworded or renamed criterion's assessment fresh,
+      `assess impact` classes each edit and refuses a lower revision, and
+      `validate` refuses a rubric with revisions on some criteria only.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess.rs
+    - crates/seikika-cli/src/assess/impact.rs
+    - crates/seikika-model/src/validate.rs
+  - id: rewordings-keep-meaning
+    name: reworded-keeps-meaning
+    decision: D01M92BWVFY8EDK7BBMXPY80K1G
+    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
+    statement: >-
+      A criterion reworded at the same revision still asks what its recorded
+      verdicts answered.
+    basis: judged
+    route: rubric-wording
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/standards, packages/meta-scoring/fragments]
+  - id: findings-keep-their-id
+    name: finding_id
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      A finding's id names its criterion's first name, so rewording, renaming
+      and re-assessing keep it, and each named part is its own finding.
+    basis: measured
+    check: crates/seikika-connect/src/finding.rs
+    scope: [crates/seikika-connect/src/finding.rs]
+  - id: findings-close-by-a-fresh-pass
+    name: assess findings
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      `assess findings --changed-since` exits 1 when a finding closed because
+      its verdict was flipped in place or its assessment deleted, and the
+      brief carries each open finding's `since`.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess/findings.rs
+    - crates/seikika-connect/src/finding.rs
+  - id: passes-re-read-the-subject
+    name: closed-by-a-fresh-pass
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      A finding closed as passed closed because a new assessment re-read the
+      subject and found it fixed, not because the verdict was softened.
+    basis: judged
+    route: assessment-findings
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/assessments]
+  - id: findings-scored
+    name: meta-finding
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      meta-finding fails a finding whose criterion is due at bronze and one
+      that quotes nothing at silver, and a waiver on it needs an expiry.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/findings.yaml]
+  - id: calibration-scores-runs
+    name: calibration::score
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      An assessor qualifies on a rubric only when its runs on the current
+      rubric version meet the agreement (AC1), fail-recall and stability bars;
+      runs on another version or with a case unanswered are set aside.
+    basis: measured
+    check: crates/seikika-connect/src/calibration.rs
+    scope: [crates/seikika-connect/src/calibration.rs]
+  - id: calibration-end-to-end
+    name: assess calibrate
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      The calibration brief withholds expected verdicts, `assess calibrate`
+      qualifies a careful assessor and not a generous one, and `assess check`
+      names each assessment's assessor id and whether it is qualified.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope:
+    - crates/seikika-cli/src/assess/calibrate.rs
+    - crates/seikika-cli/src/assess.rs
+    - crates/seikika-connector-assessments/src/main.rs
+  - id: qualified-assessor-scored
+    name: qualified-assessor
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      meta-assessment fails an assessment by an assessor its rubric's
+      calibration did not qualify at silver, and passes one under a rubric
+      without calibration.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/assessments.yaml]
+  - id: skill-reviews-stale-with-any-file
+    name: content_hash
+    decision: D01M92J9CE7BXAQVSM820PZ8EY6
+    decisionDoc: docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md
+    statement: >-
+      A skill's hash covers every text file in its directory, so editing its
+      evals or a linked reference stales its skill-quality review.
+    basis: measured
+    check: crates/seikika-maintainer-facts/src/skills.rs
+    scope: [crates/seikika-maintainer-facts/src/skills.rs]
+  - id: skill-reviews-scored
+    name: review-skill
+    decision: D01M92J9CE7BXAQVSM820PZ8EY6
+    decisionDoc: docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md
+    statement: >-
+      review-skill passes a skill with a current gap-free review at silver,
+      stops one with a gap at bronze, and reports an unreviewed one as
+      missing.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards/skills.yaml]
+  - id: calibration-labels-not-tuned
+    name: labels-not-tuned
+    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
+    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
+    statement: >-
+      Expected verdicts follow from the case and criterion, not from the
+      answers that would make an assessor qualify, and runs are answered from
+      the brief alone.
+    basis: judged
+    route: calibration
+    policy: .seikika/assessment-pr.json
+    scope: [.seikika/calibration]

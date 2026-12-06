@@ -29,6 +29,12 @@ enum Operation {
     Show {
         /// Case ID returned by file or reject.
         case: String,
+        /// Prepare a local, redacted hearing draft for the meta-standard steward.
+        #[arg(long)]
+        handoff: bool,
+        /// An explicitly shareable explanation to include in the hearing draft.
+        #[arg(long, requires = "handoff")]
+        public_summary: Option<String>,
     },
     /// Compute the digest of the loaded rule to pin when delegating authority to hold a gate.
     Digest {
@@ -69,6 +75,9 @@ struct Declaration {
     /// Revision observed by the filer. When omitted, use the current assignment revision.
     #[arg(long)]
     revision: Option<String>,
+    /// Pin the observed definition or adoption decision when challenging a meta-standard.
+    #[arg(long)]
+    subject_revision: Option<String>,
     /// Stable ID for this case. The default is derived from the declaration.
     #[arg(long)]
     case_id: Option<String>,
@@ -171,27 +180,35 @@ fn declaration(
             assigned.id, assigned.scope
         ));
     }
+    if let Some(pin) = input.subject_revision.as_deref()
+        && Some(pin) != assigned.subject_revision()
+    {
+        return Err("assessed subject revision changed; reread the assignment".into());
+    }
     let case_id = input.case_id.unwrap_or_else(|| {
-        key(
-            "case",
-            &json!([
-                policy.adopter,
-                assigned.id,
-                assigned.revision,
-                assigned.scope,
-                actor,
-                action,
-                input.statement.reason,
-            ]),
-        )
+        let mut identity = json!([
+            policy.adopter,
+            assigned.id,
+            assigned.revision,
+            assigned.scope,
+            actor,
+            action,
+            input.statement.reason
+        ]);
+        if assigned.meta_standard.is_some() {
+            identity = json!([identity, assigned]);
+        }
+        key("case", &identity)
     });
-    Ok(event(
+    let mut cmd = event(
         case_id,
         assigned.id.clone(),
         assigned.revision.clone(),
         action,
         input.statement,
-    ))
+    );
+    cmd.subject_revision = assigned.subject_revision().map(str::to_owned);
+    Ok(cmd)
 }
 
 fn event(
@@ -203,6 +220,7 @@ fn event(
 ) -> Command {
     Command {
         case_id,
+        subject_revision: None,
         assignment,
         revision,
         action,
@@ -213,6 +231,36 @@ fn event(
         until: None,
         event_id: statement.event_id.unwrap_or_default(),
     }
+}
+
+fn hearing_draft(
+    root: &Path,
+    actor: &str,
+    case: &Case,
+    public_summary: Option<String>,
+) -> Result<Value, String> {
+    let policy = rebellion::policy(root).map_err(|e| e.to_string())?;
+    let assignment = policy
+        .assignment(&case.assignment.id)
+        .filter(|a| policy.adopter == case.adopter && a.binding == case.assignment)
+        .ok_or("cannot route a superseded binding using the current charter")?;
+    if !Action::ALL
+        .iter()
+        .any(|action| assignment.permits(actor, *action))
+    {
+        return Err("current assignment delegation required for a hearing draft".into());
+    }
+    let target = case
+        .assignment
+        .meta_standard
+        .as_ref()
+        .ok_or("handoff requires a meta-standard assignment")?;
+    Ok(
+        json!({"format":"seikika-hearing-draft/v1","destination":assignment.hearing_route,
+        "draft":{"stewardRole":target.steward_role,"issuer":case.assignment.issuer,"requirement":case.assignment.standard,
+        "requirementRevision":case.assignment.revision,"subject":case.assignment.scope,"subjectRevision":target.subject_revision,
+        "summary":public_summary,"stance":case.stance,"requestedDisposition":"Review the counterexample and control, and record a reasoned disposition."}}),
+    )
 }
 
 fn execute(options: Options) -> Result<Value, String> {
@@ -235,10 +283,17 @@ fn execute(options: Options) -> Result<Value, String> {
                 .map_err(|error| error.to_string());
         }
         Operation::Digest { scorecard, rule } => return describe_digest(root, &scorecard, &rule),
-        Operation::Show { case } => {
+        Operation::Show {
+            case,
+            handoff,
+            public_summary,
+        } => {
             let summary = case_by_id(root, &case, now)?;
             let events =
                 rebellion::history_for(root, &actor, &case).map_err(|error| error.to_string())?;
+            if handoff {
+                return hearing_draft(root, &actor, &summary, public_summary);
+            }
             return Ok(json!({"case":summary,"events":events}));
         }
         Operation::File(input) => declaration(root, &actor, input, Action::Challenge)?,
@@ -253,6 +308,7 @@ fn execute(options: Options) -> Result<Value, String> {
             let summary = case_by_id(root, &case, now)?;
             let action =
                 serde_json::from_value(json!(action)).map_err(|error| error.to_string())?;
+            let subject_revision = summary.assignment.subject_revision().map(str::to_owned);
             let mut command = event(
                 case,
                 summary.assignment.id,
@@ -260,6 +316,7 @@ fn execute(options: Options) -> Result<Value, String> {
                 action,
                 statement,
             );
+            command.subject_revision = subject_revision;
             command.previous = Some(previous);
             command.until = until;
             command

@@ -1,74 +1,78 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
-subjectHash: d52516c070e8
-assessor: {kind: agent, name: cursor-assessor-16, model: claude-opus-5.5}
-at: 2026-11-25
+subjectHash: 0f9db378728e
+rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
+assessor:
+  kind: agent
+  name: Codex release assessor C
+  model: GPT-6
+  config: assess-entity@bb7d473c
+contributors: [codex-release-scorecard-assessor, cursor-assessor-16]
+at: 2026-12-05
 verdicts:
   - criterion: one-concern
+    revision: 1
     verdict: pass
     reason: >-
-      All eight rules ask what an attacker gets from the product as shipped:
-      an unauthenticated client, a forger, a leaked client token, or a
-      malicious extension
-      (.seikika/standards/backstage-comparison.yaml:438-562). That covers F6
-      (secure defaults) and F7 (extension isolation), both under ISO 25010
-      security (docs/design/backstage-comparison.md:51-52). The audience is
-      the operator deciding what to deploy, and the rationale ties the card to
-      OWASP ASVS V13.
-  - criterion: levels-are-a-ladder
+      The authentication, listener, field-access and extension-isolation rules
+      all examine the trust boundary presented by the product as shipped.
+      (.seikika/standards/backstage-comparison.yaml)
+  - criterion: rules-measure-intent
+    revision: 1
     verdict: fail
     reason: >-
-      There is one bronze level of eight booleans, and Seikika sits at none
-      because two of them fail (.seikika/results.json:
-      extension-credential-isolated, loopback-by-default). Bronze mixes
-      table-stakes probes (401 on an anonymous GET) with the hardest property
-      in the card, credential isolation against a same-user canary
-      (ADJUDICATION.md:426-452). It also includes a rule the shipped image
-      cannot pass without breaking Cloud Run: PORT=8080 binds 0.0.0.0
-      (image/Dockerfile:22-24). So bronze is not reachable now, and there is
-      no higher level for isolation to anchor.
+      client-cannot-delete scores only the historical read-only REST client
+      while its rationale acknowledges that the MCP-capable token had
+      different privileges on Backstage. That pass cannot establish the broad
+      claim about a client token.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Make bronze the probes every product should pass today: anonymous-read,
-      forged-identity, anonymous-mcp, client-cannot-delete and a restated
-      loopback rule. Put owner-only-fields and extension-process-isolated at
-      silver, and extension-credential-isolated at gold.
-  - criterion: no-obvious-gap
+      Specify and test the intended non-administrative client roles for each
+      supported interface, reporting them separately.
+  - criterion: hard-to-game
+    revision: 1
     verdict: fail
     reason: >-
-      The brief pre-registered seven F6 probes
-      (experiments/backstage-compare/RESEARCH.md:180-187). Two have no rule:
-      P6, the frontend bundle served without auth, and P7, the config changes
-      the docs require before an Internet-facing deployment. P7 is the measure
-      closest to the ASVS V13 sentence this card's rationale quotes. F7
-      attempt 6, an extension writing outside its own directory
-      (experiments/backstage-compare/RESEARCH.md:204), is also missing, and
-      experiments/backstage-compare/RESULTS.md:243-244 leaves it unverified.
+      experiments/backstage-compare/facts.yaml supplies several manual
+      positives, including field access. The scoring predicate accepts the
+      Boolean without requiring a current as-shipped control test or binding
+      it to a particular image digest.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Add `internet-ready-defaults` (P7, the count of required config changes,
-      lower is better, bar 0) and `extension-write-confined` (F7 attempt 6) to
-      surface.py and the scorecard.
-  - criterion: actionable
+      Bind the observation to the shipped artifact and require the
+      corresponding access-control test result.
+  - criterion: fixes-lead-to-pass
+    revision: 1
     verdict: fail
     reason: >-
-      Seikika fails bronze on two rules, and neither rule's fix leads to a
-      pass. loopback-by-default names crates/seikika-cli/src/main.rs, which
-      already binds 127.0.0.1 when no PORT is set
-      (crates/seikika-cli/src/server.rs:8-16), while the cause is
-      image/Dockerfile:24. extension-credential-isolated asks for the cleared
-      environment that connectors.rs:316-318 already applies, while the open
-      work is Landlock confinement (crates/seikika-api/src/confine.rs) and a
-      canary rerun on the image
-      (experiments/backstage-compare/RESULTS.md:250-257). Both values sit in
-      the hand-set experiments/backstage-compare/facts.yaml, which no fix
-      mentions.
+      Both shipped images historically fail loopback-by-default. Changing only
+      the CLI listener default as instructed can leave an image entry point's
+      explicit listener unchanged.
+      (.seikika/standards/backstage-comparison.yaml)
     suggestion: >-
-      Rewrite those two fixes to name the Dockerfile, confine.rs, the canary
-      rerun and facts.yaml with snapshot.py. Then retry raising Seikika to
-      bronze from the fixes alone.
+      Check the effective bind address of each built image and correct the
+      configuration that determines that image's default.
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      Each rule has a specific harm at the as-installed boundary, such as
+      unauthenticated catalog access or exposure of another component's
+      credentials. The single baseline consistently requires all security
+      properties that it lists. (.seikika/standards/backstage-comparison.yaml)
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: fail
+    reason: >-
+      F6 in experiments/backstage-compare/RESEARCH.md includes anonymously
+      served frontend material and changes required of an adopter to secure
+      deployment. Neither is measured by the API, MCP or connector checks.
+      (.seikika/standards/backstage-comparison.yaml)
+    suggestion: >-
+      Add an as-installed frontend observation and record the required
+      configuration steps.
 summary: >-
-  The concern is coherent and the four live probes are strong. As a
-  standard it falls short: a single flat level mixes easy defaults with
-  the hardest isolation property, two pre-registered probes (P6 and P7)
-  are missing, and the fixes for the two rules that keep Seikika at none
-  point at work already done.
+  Reviewed all six current criteria against the candidate sources. The
+  prior assessment was recorded by codex-release-scorecard-assessor on
+  2026-11-30.

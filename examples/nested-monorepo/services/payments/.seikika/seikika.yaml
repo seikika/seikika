@@ -1,0 +1,3 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: payments, owner: group:platform, seikika: "0.1"}
+federation: {components: {runtime: {directory: runtime}}}

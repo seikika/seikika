@@ -68,7 +68,7 @@ shows its own contracts.
 | `examples/reference-portal/README.md` | gold | Names the three checks and links `expected/` |
 | `examples/repo-portal-starter/README.md` | gold | Names `seikika report` and `seikika test` |
 | `examples/reference-portal/ui/install-approved-app/README.md` | gold | Names `npm run build` and links the spec |
-| `examples/reference-portal/executors/github-apps/README.md` | bronze | Links resolve and it cites D40. It names no command that checks the executor |
+| `examples/reference-portal/actions/README.md` | bronze | Links resolve and it cites D01M93WWPNRQ4ZACJ7HX61CPY54. It names no command that checks the connector's actions |
 | `experiments/README.md` and the four experiment READMEs | gold | Each names a run command and a design doc |
 | `docs/examples/approved-github-apps.md` | gold | The narrative points at the reference portal and the design |
 

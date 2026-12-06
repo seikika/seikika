@@ -1,43 +1,56 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 15cd4c9441bb
-assessor: {kind: agent, name: cursor-assessor-19, model: claude-opus-5.5}
-at: 2026-11-28
+subjectHash: a72b8cddb6c4
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Codex release crate and stage assessor
+  model: GPT-6
+contributors: [cursor-assessor-19, Codex, claude-code]
+at: 2026-12-05
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      The crate docs in crates/seikika-connect/src/lib.rs now explain the
-      protocol SDK, conformance and command hub. The same crate still exports
-      assessment parsing and general path utilities.
+      crates/seikika-connect/src/lib.rs describes the connector runtime and
+      SDK. Its assessment module now fingerprints criterion evidence for
+      offline lifecycle planning via crates/seikika-api/src/assess.rs and
+      crates/seikika-cli/src/lifecycle.rs, a separate responsibility from
+      connector protocol handling.
     suggestion: >-
-      Keep protocol types, SDK and conformance together, and move unrelated
-      helpers to the domain that owns them.
+      Give shared judgment validation and fingerprinting a documented home
+      that both the CLI and portal can consume independently of the connector
+      runtime.
+    revision: 1
+    since: 2026-12-01
   - criterion: small-contract
-    verdict: unsure
+    verdict: fail
     reason: >-
-      crates/seikika-connect/src/lib.rs provides documented SDK entry points
-      alongside public hub and utility modules. The intended public contract
-      is clearer, but the boundary of the auxiliary exports remains broad.
+      crates/seikika-cli/src/lifecycle.rs calls
+      seikika_connect::assessment::schema_problems directly, and
+      crates/seikika-connector-assessments/src/main.rs consumes the assessment
+      and file modules. These contracts extend beyond the Source and transport
+      interface documented in crates/seikika-connect/src/lib.rs.
     suggestion: >-
-      Identify the intentionally supported imports and migrate internal
-      cross-crate helpers before reducing exposure.
+      Document one shared assessment interface for the planner and connector,
+      and restrict internal validation and file helpers to their intended
+      consumers.
+    revision: 1
+    since: 2026-12-01
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      The Source trait in crates/seikika-connect/src/sdk.rs admits stdio and
-      remote transports without requiring a framework-specific source type
-      from callers.
+      The Source trait and run_stdio/run_remote entry points in
+      crates/seikika-connect/src/sdk.rs allow one source implementation to
+      switch transport. Its on-wire boundary is the connector messages schema.
+    revision: 1
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/hub.rs now verifies kind-scoped snapshot
-      reconciliation and expiry without dispatch. The SDK conformance cases in
-      crates/seikika-connect/src/conformance.rs cover the message boundary.
-summary: >-
-  Reassessed the current subject and recorded the remaining limits. The
-  earlier assessment remains credited and this revision requires
-  independent review.
-rubricHash: 43a87759a8d84ce60684ab59e5e34ed4f95ac1a8bdf84ace55a1fda1aa6b4bae
-contributors: [Codex]
+      crates/seikika-connect/src/sdk.rs tests cancellation, deadlines, partial
+      results and batch sequence reuse. crates/seikika-connect-core/src/hub.rs
+      tests scoped delivery and lost sessions, and
+      crates/seikika-connect-core/src/conformance.rs rejects incomplete,
+      duplicate and unrelated refresh results.
+    revision: 1

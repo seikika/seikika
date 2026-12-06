@@ -4,8 +4,7 @@ use serde_json::Value;
 use std::io::{self, ErrorKind};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt};
 
-/// Maximum encoded frame size in bytes, including an optional CR and excluding LF.
-pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
+pub use seikika_connect_core::stdio::MAX_FRAME_BYTES;
 
 /// Reads one LF-terminated JSON value at a time, retaining partial data across waits.
 pub struct FrameReader<R> {

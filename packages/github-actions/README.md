@@ -11,7 +11,9 @@ it like any consumer.
 | Kinds | `Workflow`, `ActionDependency` |
 | Scorecards | `ci-security`, `ci-reliability`, `ci-speed`, `action-deps`, each after the `prefix` parameter (Seikika for Seikika passes `maintainer-`) |
 
-It needs a `workspace` connector with `workflows` globs.
+The `workspace` connector's `workflows` globs should include `.github/workflows/*.y*ml`,
+`.github/actions/**/action.y*ml`, and `actions/*/action.y*ml` so every file the
+package scans has a catalog entity.
 
 **Box or tool:** a kit carrying two existing tools
 ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)). zizmor fits the box's SARIF slot.

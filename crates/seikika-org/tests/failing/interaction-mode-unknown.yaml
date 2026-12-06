@@ -1,0 +1,4 @@
+why: >-
+  An interaction mode the diagrams don't know.
+patch: {/teams/2/interactions/0/mode: vibes}
+expect: [issue warning interaction.mode]

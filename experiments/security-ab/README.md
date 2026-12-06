@@ -96,7 +96,7 @@ arms: what a home build adds beyond the standard, and what it drops
 
 - **Vulnerabilities fails open here.** api.osv.dev is unreachable, and
   Scorecard then scores 10 ("0 existing vulnerabilities")
-  ([../../docs/research-log.md](../../docs/research-log.md)). Its
+  ([research log](../../docs/research-log/2026-11-22-scorecards-vulnerabilities-check-fails-open.md)). Its
   verdict is judged like any other. Arm A has no vulnerability database
   either.
 - **`--local` is a subset.** Checks that need the GitHub API

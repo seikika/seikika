@@ -35,6 +35,29 @@ pub struct TestResult {
     pub error: Option<String>,
 }
 
+/// Why `score(card, id)` has nothing: no such scorecard, no such entity, an entity of another
+/// kind than the scorecard scores, or one its scope leaves out.
+fn missing_score(d: &Derived, card: &str, id: &str) -> String {
+    let Some(entity) = d.entities.get(id) else {
+        return format!("no score {card} for {id}: there is no entity {id}");
+    };
+    let scored_kind = d
+        .scores
+        .get(card)
+        .and_then(|m| m.keys().find_map(|scored| d.entities.get(scored)))
+        .map(|e| e.kind.as_str());
+    match scored_kind {
+        None => format!(
+            "no score {card} for {id}: no scorecard {card} scores any entity (check its name and kind)"
+        ),
+        Some(kind) if kind != entity.kind => format!(
+            "no score {card} for {id}: {card} scores {kind} entities and {id} is a {}",
+            entity.kind
+        ),
+        Some(_) => format!("no score {card} for {id}: the scorecard's scope leaves it out"),
+    }
+}
+
 /// Serialize a derived value for an expectation.
 fn json(v: impl Serialize) -> Result<serde_json::Value, String> {
     serde_json::to_value(v).map_err(|e| e.to_string())
@@ -69,7 +92,7 @@ fn env(d: Arc<Derived>, lookups: Option<Lookups>) -> Env {
             .scores
             .get(card)
             .and_then(|m| m.get(id))
-            .ok_or_else(|| format!("no score {card} for {id}"))
+            .ok_or_else(|| missing_score(&s, card, id))
             .and_then(json);
         lookup(result, id, &lookups)
     })
